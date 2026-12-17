@@ -21,7 +21,11 @@
 //! A rule rewrites only the words of the form it matches, and never touches
 //! text in backticks, a path or a command-line flag. File names need no rule:
 //! the recognizer writes "billing.ts" itself.
+//!
+//! A Russian number said in words is written in digits by `ru_numbers`, which
+//! runs last here.
 
+use crate::ru_numbers;
 use crate::span::{self, SpanKind};
 
 /// Top-level domains common enough to be dictated. Ones that are also file
@@ -67,15 +71,16 @@ fn joiner(word: &str) -> Option<&'static str> {
     }
 }
 
-/// Write every spoken e-mail address and link in `text` as it is written.
+/// Write every spoken e-mail address and link in `text` as it is written,
+/// then every Russian number said in words in digits (`ru_numbers`).
 pub fn write(text: &str) -> String {
     let mut pieces = Pieces::new(text);
     let addressed = pieces.write_addresses();
     let linked = pieces.write_links();
     if addressed || linked {
-        pieces.rendered()
+        ru_numbers::write(&pieces.rendered())
     } else {
-        text.to_string()
+        ru_numbers::write(text)
     }
 }
 
@@ -127,36 +132,36 @@ fn is_segment(text: &str) -> bool {
 
 /// One word with the whitespace in front of it. `locked` marks a word inside
 /// backticks, a path or a flag, which no rule touches.
-struct Piece {
-    separator: String,
-    text: String,
-    locked: bool,
+pub(crate) struct Piece {
+    pub(crate) separator: String,
+    pub(crate) text: String,
+    pub(crate) locked: bool,
 }
 
 impl Piece {
     /// The word without its closing punctuation.
-    fn core(&self) -> &str {
+    pub(crate) fn core(&self) -> &str {
         self.text
             .trim_end_matches(|c: char| TRAILING_PUNCTUATION.contains(&c))
     }
 
     /// The closing punctuation alone.
-    fn tail(&self) -> &str {
+    pub(crate) fn tail(&self) -> &str {
         &self.text[self.core().len()..]
     }
 
-    fn word(&self) -> String {
+    pub(crate) fn word(&self) -> String {
         self.core().to_lowercase()
     }
 }
 
-struct Pieces {
-    items: Vec<Piece>,
+pub(crate) struct Pieces {
+    pub(crate) items: Vec<Piece>,
     trailing: String,
 }
 
 impl Pieces {
-    fn new(text: &str) -> Self {
+    pub(crate) fn new(text: &str) -> Self {
         let characters: Vec<char> = text.chars().collect();
         let locked: Vec<(usize, usize)> = span::detect(text)
             .into_iter()
@@ -190,7 +195,7 @@ impl Pieces {
         }
     }
 
-    fn rendered(&self) -> String {
+    pub(crate) fn rendered(&self) -> String {
         let mut result: String = self
             .items
             .iter()

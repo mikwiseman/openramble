@@ -13066,5 +13066,278 @@
     "allowPressReturnCommand": false,
     "phoneticMatching": true,
     "input": "сделай мердж и не трогай мерджа"
+  },
+  {
+    "name": "ru numbers: a count in the genitive",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "в отчёте две тысячи пятьсот сорок три строки"
+  },
+  {
+    "name": "ru numbers: a million said whole",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "население города один миллион двести тысяч человек"
+  },
+  {
+    "name": "ru numbers: two counts in one sentence",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "нам нужно сорок пять стульев и двенадцать столов"
+  },
+  {
+    "name": "ru numbers: a round number keeps its scale word",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "переведи мне пятнадцать тысяч рублей до пятницы"
+  },
+  {
+    "name": "ru numbers: money with kopecks",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "цена девятьсот девяносто девять рублей девяносто копеек"
+  },
+  {
+    "name": "ru numbers: a range with prepositions",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "работаем с десяти до восемнадцати"
+  },
+  {
+    "name": "ru numbers: a small number tied to a big one",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "от пяти до пятнадцати человек"
+  },
+  {
+    "name": "ru numbers: a percent",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "скидка двадцать процентов"
+  },
+  {
+    "name": "ru numbers: a small percent",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "скидка пять процентов"
+  },
+  {
+    "name": "ru numbers: a written number before a percent word",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "это стоило 20 процентов бюджета"
+  },
+  {
+    "name": "ru numbers: a small number with a unit",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "купи пять килограммов картошки"
+  },
+  {
+    "name": "ru numbers: a decimal with whole and hundredths",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "число пи равно три целых четырнадцать сотых"
+  },
+  {
+    "name": "ru numbers: a decimal said with and",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "инфляция составила восемь и три десятых процента"
+  },
+  {
+    "name": "ru numbers: and a half before a scale word",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "мы привлекли два с половиной миллиона долларов"
+  },
+  {
+    "name": "ru numbers: one and a half percent",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "конверсия выросла на полтора процента"
+  },
+  {
+    "name": "ru numbers: a temperature said the short way",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "температура тридцать шесть и шесть"
+  },
+  {
+    "name": "ru numbers: a version",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "обнови до версии три точка одиннадцать"
+  },
+  {
+    "name": "ru numbers: a time after a preposition",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "встреча в четырнадцать тридцать"
+  },
+  {
+    "name": "ru numbers: a time on the hour",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "перенесём на шестнадцать ноль ноль"
+  },
+  {
+    "name": "ru numbers: an hour of the morning",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "созвон завтра в девять утра"
+  },
+  {
+    "name": "ru numbers: a date",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "дедлайн двадцать пятого декабря"
+  },
+  {
+    "name": "ru numbers: a day of the month",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "отправь счёт до пятого числа"
+  },
+  {
+    "name": "ru numbers: a year",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "родился в тысяча девятьсот девяносто первом году"
+  },
+  {
+    "name": "ru numbers: a range of dates",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "отпуск с пятнадцатого по тридцатое июля"
+  },
+  {
+    "name": "ru numbers: a range of minutes",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "подожди десять пятнадцать минут"
+  },
+  {
+    "name": "ru numbers: a phone number",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "мой номер восемь девятьсот шестнадцать сто двадцать три сорок пять шестьдесят семь"
+  },
+  {
+    "name": "ru numbers: a code said digit by digit",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "код подтверждения четыре семь два девять"
+  },
+  {
+    "name": "ru numbers: a postal code in two halves",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "индекс сто двадцать три четыреста пятьдесят шесть"
+  },
+  {
+    "name": "ru numbers: a small count stays a word",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "погибли два полицейских"
+  },
+  {
+    "name": "ru numbers: a lone scale word stays",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "тысячи людей вышли на улицы"
+  },
+  {
+    "name": "ru numbers: idioms with сто stay",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "сто раз тебе говорил я на все сто уверен"
+  },
+  {
+    "name": "ru numbers: the bird stays",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "белобокая сорока прилетела"
+  },
+  {
+    "name": "ru numbers: an ordinal that is not a date stays",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "мы живём в двадцать первом веке"
+  },
+  {
+    "name": "ru numbers: two days of something stay",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "приду через два три дня"
+  },
+  {
+    "name": "ru numbers: a list stays a list",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "нужны страницы двенадцать и три, а также пятнадцать"
+  },
+  {
+    "name": "ru numbers: ukrainian stays",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "двісті тисяч гривень"
+  },
+  {
+    "name": "ru numbers: backticks stay",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "напиши `сто двадцать` в коде"
+  },
+  {
+    "name": "ru numbers: a number after a dictionary word",
+    "dictionary": [
+      {
+        "spoken": "петров",
+        "written": "Petrov",
+        "inflects": true,
+        "allowsPhoneticMatching": false
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "закажи двадцать пять футболок у петрову"
   }
 ]

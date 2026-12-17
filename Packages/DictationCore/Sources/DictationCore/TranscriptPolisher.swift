@@ -6,8 +6,10 @@ import Foundation
 /// Edits here do not change the meaning - they remove traces of the fact that the text came from
 /// recognition, and was not typed by hand.
 ///
-/// We do NOT consciously do this: we do not expand the numerals (“twenty-five” → “25”)
-/// - in Russian it depends on declensions and cases and breaks more than it fixes.
+/// Numbers are not written here. A Russian number said in words becomes digits
+/// earlier, in `RussianNumbers` (written forms), which leaves the words around
+/// it in their case and keeps ordinals other than dates and years in words, so
+/// it never has to guess an ending.
 public enum TranscriptPolisher {
     /// Transform the recognized text into a form suitable for insertion.
     ///

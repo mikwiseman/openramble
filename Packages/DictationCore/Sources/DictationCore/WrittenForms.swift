@@ -20,6 +20,9 @@ import Foundation
 ///   8000" becomes "http://192.168.1.20:8000", and "https colon slash slash
 ///   example.com" becomes "https://example.com".
 ///
+/// A Russian number said in words is written in digits by `RussianNumbers`,
+/// which runs last here.
+///
 /// A rule rewrites only the words of the form it matches, and never touches
 /// text in backticks, a path or a command-line flag. File names need no rule:
 /// the recognizer writes "billing.ts" itself.
@@ -28,7 +31,7 @@ enum WrittenForms {
         var pieces = Pieces(text)
         let addressed = pieces.writeAddresses()
         let linked = pieces.writeLinks()
-        return addressed || linked ? pieces.rendered : text
+        return RussianNumbers.write(addressed || linked ? pieces.rendered : text)
     }
 
     /// Top-level domains common enough to be dictated. Ones that are also

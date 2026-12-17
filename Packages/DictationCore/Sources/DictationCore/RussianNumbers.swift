@@ -1,0 +1,666 @@
+import Foundation
+
+/// Writes a Russian number said in words the way it is written: in digits.
+///
+/// The recognizer writes most Russian numbers in digits itself, but not every
+/// time. On the FLEURS Russian test set, read by people, 30% of the sentences
+/// with a number came back with at least one of them in words, and the same
+/// sentence read by two people came back as "25 листовок" and "двадцать пять
+/// листовок". This stage makes the rest look like what the recognizer writes
+/// when it gets it right. Digits do not decline, so a number in any case
+/// becomes the same digits and the words around it keep their endings.
+///
+/// - Ten and above: "сорок пять стульев" becomes "45 стульев", "с десяти до
+///   восемнадцати" becomes "с 10 до 18". A round number with one scale word
+///   keeps that word, as the recognizer does: "пятнадцать тысяч рублей"
+///   becomes "15 тысяч рублей", "три миллиона" becomes "3 миллиона". Any
+///   other number is written whole: "тысяча двести" is "1200", "миллион
+///   двести тысяч" is "1 200 000", grouped by a space from five digits on.
+/// - Below ten, only with a unit, money or a percent ("пять килограммов" is
+///   "5 килограммов", "двадцать процентов" is "20%") or beside a number that
+///   became digits ("от пяти до пятнадцати" is "от 5 до 15"). Otherwise it
+///   stays a word, as in written Russian: "погибли два человека".
+/// - Times after a preposition: "в четырнадцать тридцать" is "в 14:30", "на
+///   шестнадцать ноль ноль" is "на 16:00", "в девять утра" is "в 9 утра".
+/// - Dates and years, which are said as ordinals: "двадцать пятого декабря" is
+///   "25 декабря", "двенадцатого числа" is "12 числа", "в тысяча девятьсот
+///   девяносто первом году" is "в 1991 году".
+///   Any other ordinal stays in words, because its digits would need an ending
+///   ("21-м") that dictation should not guess.
+/// - Decimals said as decimals: "три целых четырнадцать сотых" is "3,14", "два с
+///   половиной миллиона" is "2,5 миллиона", "полтора процента" is "1,5%",
+///   "тридцать шесть и шесть" at the end of a sentence is "36,6", "версия два
+///   точка ноль" is "версия 2.0".
+/// - A range: "десять пятнадцать минут" is "10–15 минут". Two numbers from
+///   ten up that are not a range, or three numbers or more in a row, are a
+///   phone number or a code: "сто двадцать три четыреста пятьдесят шесть" is
+///   "123 456", "четыре семь два девять" is "4729".
+///
+/// A scale word on its own stays a word, since "тысячи людей" means many
+/// people and not a thousand. So do "сорока" alone (a magpie) and "сто" in
+/// "сто раз" and "на все сто". Text with a Ukrainian or Belarusian letter is
+/// left alone, since some number words are spelled the same there.
+enum RussianNumbers {
+    static func write(_ text: String) -> String {
+        guard !text.contains(where: { Self.otherCyrillic.contains($0) }) else { return text }
+        var pieces = WrittenForms.Pieces(text)
+        guard pieces.items.contains(where: { piece in
+            !piece.locked && (Self.isNumberWord(piece.word) || Self.percentWords.contains(piece.word))
+        }) else { return text }
+        let replacements = Reader(items: pieces.items).replacements()
+        guard !replacements.isEmpty else { return text }
+        for replacement in replacements.sorted(by: { $0.start > $1.start }) {
+            let tail = pieces.items[replacement.end].tail
+            pieces.items[replacement.start].text = replacement.text + tail
+            if replacement.end > replacement.start {
+                pieces.items.removeSubrange((replacement.start + 1)...replacement.end)
+            }
+        }
+        return pieces.rendered
+    }
+
+    /// Letters of Ukrainian and Belarusian that Russian does not have.
+    static let otherCyrillic: Set<Character> = ["і", "ї", "є", "ґ", "ў", "І", "Ї", "Є", "Ґ", "Ў"]
+
+    // MARK: Words
+
+    enum Kind { case zero, unit, teen, tens, hundred, scale }
+
+    struct Word {
+        let value: Int
+        let kind: Kind
+        let ordinal: Bool
+    }
+
+    static func isNumberWord(_ word: String) -> Bool {
+        cardinals[word] != nil || ordinal(word) != nil || halves.contains(word)
+    }
+
+    static func lookUp(_ word: String) -> Word? {
+        if let cardinal = cardinals[word] { return cardinal }
+        if let value = ordinal(word) {
+            return Word(value: value, kind: kind(of: value), ordinal: true)
+        }
+        return nil
+    }
+
+    static func kind(of value: Int) -> Kind {
+        switch value {
+        case 0: .zero
+        case 1...9: .unit
+        case 10...19: .teen
+        case 20...99: .tens
+        case 100...999: .hundred
+        default: .scale
+        }
+    }
+
+    /// Every case of every cardinal number word.
+    static let cardinals: [String: Word] = {
+        let forms: [(Int, [String])] = [
+            (0, ["ноль", "нуль", "ноля", "нуля", "нолю", "нулю", "нолём", "нолем", "нулём", "нулем", "ноле", "нуле"]),
+            (1, ["один", "одна", "одно", "одни", "одного", "одной", "одному", "одним", "одном", "одну", "одною", "одних", "одними"]),
+            (2, ["два", "две", "двух", "двум", "двумя"]),
+            (3, ["три", "трёх", "трех", "трём", "трем", "тремя"]),
+            (4, ["четыре", "четырёх", "четырех", "четырём", "четырем", "четырьмя"]),
+            (5, ["пять", "пяти", "пятью"]),
+            (6, ["шесть", "шести", "шестью"]),
+            (7, ["семь", "семи", "семью"]),
+            (8, ["восемь", "восьми", "восемью", "восьмью"]),
+            (9, ["девять", "девяти", "девятью"]),
+            (10, ["десять", "десяти", "десятью"]),
+            (11, ["одиннадцать", "одиннадцати", "одиннадцатью"]),
+            (12, ["двенадцать", "двенадцати", "двенадцатью"]),
+            (13, ["тринадцать", "тринадцати", "тринадцатью"]),
+            (14, ["четырнадцать", "четырнадцати", "четырнадцатью"]),
+            (15, ["пятнадцать", "пятнадцати", "пятнадцатью"]),
+            (16, ["шестнадцать", "шестнадцати", "шестнадцатью"]),
+            (17, ["семнадцать", "семнадцати", "семнадцатью"]),
+            (18, ["восемнадцать", "восемнадцати", "восемнадцатью"]),
+            (19, ["девятнадцать", "девятнадцати", "девятнадцатью"]),
+            (20, ["двадцать", "двадцати", "двадцатью"]),
+            (30, ["тридцать", "тридцати", "тридцатью"]),
+            (40, ["сорок", "сорока"]),
+            (50, ["пятьдесят", "пятидесяти", "пятьюдесятью"]),
+            (60, ["шестьдесят", "шестидесяти", "шестьюдесятью"]),
+            (70, ["семьдесят", "семидесяти", "семьюдесятью"]),
+            (80, ["восемьдесят", "восьмидесяти", "восемьюдесятью", "восьмьюдесятью"]),
+            (90, ["девяносто", "девяноста"]),
+            (100, ["сто", "ста"]),
+            (200, ["двести", "двухсот", "двумстам", "двумястами", "двухстах"]),
+            (300, ["триста", "трёхсот", "трехсот", "трёмстам", "тремстам", "тремястами", "трёхстах", "трехстах"]),
+            (400, ["четыреста", "четырёхсот", "четырехсот", "четырёмстам", "четыремстам", "четырьмястами", "четырёхстах", "четырехстах"]),
+            (500, ["пятьсот", "пятисот", "пятистам", "пятьюстами", "пятистах"]),
+            (600, ["шестьсот", "шестисот", "шестистам", "шестьюстами", "шестистах"]),
+            (700, ["семьсот", "семисот", "семистам", "семьюстами", "семистах"]),
+            (800, ["восемьсот", "восьмисот", "восьмистам", "восемьюстами", "восьмьюстами", "восьмистах"]),
+            (900, ["девятьсот", "девятисот", "девятистам", "девятьюстами", "девятистах"]),
+            (1_000, ["тысяча", "тысячи", "тысяче", "тысячу", "тысячей", "тысячею", "тысяч", "тысячам", "тысячами", "тысячах"]),
+            (1_000_000, ["миллион", "миллиона", "миллиону", "миллионом", "миллионе", "миллионы", "миллионов", "миллионам", "миллионами", "миллионах"]),
+            (1_000_000_000, ["миллиард", "миллиарда", "миллиарду", "миллиардом", "миллиарде", "миллиарды", "миллиардов", "миллиардам", "миллиардами", "миллиардах"]),
+        ]
+        var table: [String: Word] = [:]
+        for (value, words) in forms {
+            for word in words {
+                table[word] = Word(value: value, kind: kind(of: value), ordinal: false)
+            }
+        }
+        return table
+    }()
+
+    /// Ordinal stems; an ordinal is a stem and an adjective ending.
+    static let ordinalStems: [(String, Int)] = [
+        ("перв", 1), ("втор", 2), ("четвёрт", 4), ("четверт", 4), ("пят", 5), ("шест", 6), ("седьм", 7),
+        ("восьм", 8), ("девят", 9), ("десят", 10), ("одиннадцат", 11), ("двенадцат", 12), ("тринадцат", 13),
+        ("четырнадцат", 14), ("пятнадцат", 15), ("шестнадцат", 16), ("семнадцат", 17), ("восемнадцат", 18),
+        ("девятнадцат", 19), ("двадцат", 20), ("тридцат", 30), ("сороков", 40), ("пятидесят", 50),
+        ("шестидесят", 60), ("семидесят", 70), ("восьмидесят", 80), ("девяност", 90), ("сот", 100),
+        ("двухсот", 200), ("трёхсот", 300), ("трехсот", 300), ("четырёхсот", 400), ("четырехсот", 400),
+        ("пятисот", 500), ("шестисот", 600), ("семисот", 700), ("восьмисот", 800), ("девятисот", 900),
+        ("тысячн", 1_000), ("двухтысячн", 2_000),
+    ]
+
+    /// Singular endings only: a day and a year are one of something, and
+    /// the plural "сотых" and "десятых" are fractions.
+    static let ordinalEndings: Set<String> = ["ый", "ой", "ого", "ому", "ым", "ом", "ая", "ую", "ое"]
+
+    static let thirdForms: Set<String> = [
+        "третий", "третьего", "третьему", "третьим", "третьем", "третья", "третьей", "третью", "третье",
+    ]
+
+    static func ordinal(_ word: String) -> Int? {
+        if thirdForms.contains(word) { return 3 }
+        for (stem, value) in ordinalStems where word.hasPrefix(stem) {
+            if ordinalEndings.contains(String(word.dropFirst(stem.count))) { return value }
+        }
+        return nil
+    }
+
+    /// "полтора часа", "полторы тысячи", "полутора процентов".
+    static let halves: Set<String> = ["полтора", "полторы", "полутора"]
+
+    static let percentWords: Set<String> = [
+        "процент", "процента", "проценту", "процентом", "проценте", "проценты", "процентов", "процентам",
+        "процентами", "процентах",
+    ]
+
+    /// Units and money: a number below ten is written in digits before them.
+    static let unitWords: Set<String> = {
+        var words: Set<String> = [
+            "рубль", "рубля", "рублю", "рублём", "рублем", "рубле", "рубли", "рублей", "рублям", "рублями", "рублях",
+            "евро", "копейка", "копейки", "копейке", "копейку", "копейкой", "копеек", "копейкам", "копейками",
+            "копейках", "тонна", "тонны", "тонне", "тонну", "тонной", "тонн", "тоннам", "тоннами", "тоннах",
+            "штука", "штуки", "штуке", "штуку", "штукой", "штук", "штукам", "штуками", "штуках",
+            "км", "кг", "см", "мм", "мл", "гб", "мб", "тб", "кб", "ггц", "мгц", "мач", "квт", "вт",
+        ]
+        let masculine = [
+            "метр", "километр", "сантиметр", "миллиметр", "килограмм", "грамм", "литр", "миллилитр", "градус",
+            "байт", "килобайт", "мегабайт", "гигабайт", "терабайт", "дюйм", "доллар", "цент", "фунт", "юань",
+            "килобит", "мегабит", "гигабит", "ватт", "киловатт",
+        ]
+        for stem in masculine {
+            for ending in ["", "а", "у", "ом", "е", "ы", "ов", "ам", "ами", "ах"] { words.insert(stem + ending) }
+        }
+        // "юаней", "юаня": the stem ends in a soft sign in the other cases.
+        words.formUnion(["юаня", "юаню", "юанем", "юане", "юани", "юаней", "юаням", "юанями", "юанях"])
+        return words
+    }()
+
+    /// Months in the genitive: the only case a date takes after a day.
+    static let months: Set<String> = [
+        "января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября",
+        "ноября", "декабря",
+    ]
+
+    static let yearWords: Set<String> = ["год", "года", "году", "годом", "годе"]
+
+    /// After an hour: "в девять утра". Not "дня", since "на два дня" is a
+    /// length of time.
+    static let partsOfDay: Set<String> = ["утра", "вечера", "ночи"]
+
+    /// Words a time follows: "в 14:30", "к 9:30", "на 16:00".
+    static let timePrepositions: Set<String> = [
+        "в", "во", "к", "ко", "до", "после", "около", "на", "с", "со", "по", "от",
+    ]
+
+    /// What two numbers in a row count when they are a range, not a time:
+    /// "на десять пятнадцать минут".
+    static let countedWords: Set<String> = [
+        "минута", "минуты", "минуту", "минут", "минутами", "минутах", "секунда", "секунды", "секунду", "секунд",
+        "час", "часа", "часов", "часам", "часами", "день", "дня", "дней", "дням", "днями", "неделя", "недели",
+        "недель", "месяц", "месяца", "месяцев", "год", "года", "лет", "раз", "раза", "человек", "человека",
+    ]
+
+    /// Words that tie two numbers: "от пяти до пятнадцати", "45 из 117".
+    static let connectors: Set<String> = ["до", "на", "из", "и", "или", "по", "от", "x", "х"]
+
+    /// What can stand before an amount: "около сорока", "более сорока".
+    static let amountPrepositions: Set<String> = [
+        "около", "до", "после", "более", "менее", "свыше", "от", "из", "с", "со", "к", "порядка", "почти",
+    ]
+
+    static let wholeWords: Set<String> = ["целая", "целой", "целую", "целых", "целыми"]
+
+    /// Number words in the nominative, the case of "тридцать шесть и шесть".
+    static let nominatives: Set<String> = [
+        "один", "одна", "одно", "два", "две", "три", "четыре", "пять", "шесть", "семь", "восемь", "девять",
+        "десять", "одиннадцать", "двенадцать", "тринадцать", "четырнадцать", "пятнадцать", "шестнадцать",
+        "семнадцать", "восемнадцать", "девятнадцать", "двадцать", "тридцать", "сорок", "пятьдесят",
+        "шестьдесят", "семьдесят", "восемьдесят", "девяносто", "сто", "двести", "триста", "четыреста",
+        "пятьсот", "шестьсот", "семьсот", "восемьсот", "девятьсот",
+    ]
+
+    /// The fraction word after "целых", and how many digits it stands for.
+    static func fractionDigits(_ word: String) -> Int? {
+        for (stem, digits) in [("десят", 1), ("сот", 2), ("тысячн", 3)] where word.hasPrefix(stem) {
+            if ["ая", "ой", "ую", "ых", "ыми"].contains(String(word.dropFirst(stem.count))) { return digits }
+        }
+        return nil
+    }
+
+    static let versionWords: Set<String> = ["версия", "версии", "версию", "версией", "версий", "версиям"]
+
+    // MARK: Writing digits
+
+    /// "2543", and from five digits on grouped by a space as the recognizer
+    /// writes them: "15 000", "1 200 000".
+    static func digits(_ value: Int) -> String {
+        let plain = String(value)
+        guard plain.count >= 5 else { return plain }
+        var groups: [String] = []
+        var rest = Substring(plain)
+        while rest.count > 3 {
+            groups.insert(String(rest.suffix(3)), at: 0)
+            rest = rest.dropLast(3)
+        }
+        groups.insert(String(rest), at: 0)
+        return groups.joined(separator: " ")
+    }
+
+    // MARK: Reading
+
+    struct Replacement {
+        let start: Int
+        let end: Int
+        let text: String
+    }
+
+    /// One number said in words: the pieces it spans and what it adds up to.
+    struct Group {
+        var start: Int
+        var end: Int
+        var value: Int
+        var ordinal: Bool
+        var scales: Int
+        /// The last word is the only scale word, after a multiplier:
+        /// "пятнадцать тысяч". Such a number keeps its scale word.
+        var roundScale: Bool
+        /// A scale word with nothing before it in the group: "тысяча двести".
+        var bareScaleStart: Bool
+        var words: Int
+    }
+
+    struct Reader {
+        let items: [WrittenForms.Piece]
+
+        func word(_ index: Int) -> String? {
+            guard items.indices.contains(index), !items[index].locked else { return nil }
+            return items[index].word
+        }
+
+        /// No punctuation closes the piece, so the words after it belong to
+        /// the same phrase.
+        func isOpen(_ index: Int) -> Bool {
+            items.indices.contains(index) && items[index].tail.isEmpty
+        }
+
+        // MARK: Groups
+
+        func groups() -> [Group] {
+            var found: [Group] = []
+            var index = 0
+            while index < items.count {
+                if let group = group(at: index) {
+                    found.append(group)
+                    index = group.end + 1
+                } else {
+                    index += 1
+                }
+            }
+            return found
+        }
+
+        /// The longest number that starts at `start`.
+        func group(at start: Int) -> Group? {
+            var total = 0
+            var block = 0
+            var hasHundred = false, hasTens = false, hasTeen = false, hasUnit = false
+            var lastScale = Int.max
+            var scales = 0
+            var bareScaleStart = false
+            var ordinal = false
+            var end = start - 1
+            var index = start
+            var lastWasScale = false
+            while let word = word(index), let found = RussianNumbers.lookUp(word) {
+                let blockEmpty = !(hasHundred || hasTens || hasTeen || hasUnit)
+                let groupEmpty = index == start
+                var accepted = false
+                switch found.kind {
+                case .zero:
+                    accepted = groupEmpty
+                case .hundred:
+                    accepted = blockEmpty
+                case .tens, .teen:
+                    accepted = !(hasTens || hasTeen || hasUnit)
+                case .unit:
+                    accepted = !(hasTeen || hasUnit)
+                case .scale:
+                    accepted = found.value < lastScale && (!blockEmpty || groupEmpty)
+                }
+                guard accepted else { break }
+                switch found.kind {
+                case .zero:
+                    break
+                case .hundred:
+                    hasHundred = true
+                    block += found.value
+                case .tens:
+                    hasTens = true
+                    block += found.value
+                case .teen:
+                    hasTeen = true
+                    block += found.value
+                case .unit:
+                    hasUnit = true
+                    block += found.value
+                case .scale:
+                    if groupEmpty { bareScaleStart = true }
+                    total += max(block, 1) * found.value
+                    block = 0
+                    hasHundred = false; hasTens = false; hasTeen = false; hasUnit = false
+                    lastScale = found.value
+                    scales += 1
+                }
+                lastWasScale = found.kind == .scale
+                end = index
+                if found.ordinal || found.kind == .zero || !isOpen(index) {
+                    ordinal = found.ordinal
+                    break
+                }
+                index += 1
+            }
+            guard end >= start else { return nil }
+            let words = end - start + 1
+            return Group(
+                start: start,
+                end: end,
+                value: total + block,
+                ordinal: ordinal,
+                scales: scales,
+                roundScale: lastWasScale && scales == 1 && !bareScaleStart && !ordinal,
+                bareScaleStart: bareScaleStart,
+                words: words
+            )
+        }
+
+        // MARK: Decisions
+
+        func replacements() -> [Replacement] {
+            let found = groups()
+            var decided: [Int: Replacement] = [:]  // keyed by group index
+            var used = Set<Int>()
+
+            // Runs of numbers with nothing between them: a time, a range, a code.
+            var runStart = 0
+            while runStart < found.count {
+                var runEnd = runStart
+                while runEnd + 1 < found.count, found[runEnd + 1].start == found[runEnd].end + 1,
+                      isOpen(found[runEnd].end) {
+                    runEnd += 1
+                }
+                if runEnd > runStart {
+                    let run = Array(found[runStart...runEnd])
+                    if let replacement = readRun(run) {
+                        decided[runStart] = replacement
+                        for index in runStart...runEnd { used.insert(index) }
+                    } else {
+                        // Two numbers that are none of these stay as they were said.
+                        for index in runStart...runEnd { used.insert(index) }
+                    }
+                }
+                runStart = runEnd + 1
+            }
+
+            // Dates first, so a range of dates can follow them.
+            for (index, group) in found.enumerated() where !used.contains(index) && group.ordinal {
+                if let next = word(group.end + 1), isOpen(group.end),
+                   RussianNumbers.months.contains(next) || next == "числа", (1...31).contains(group.value) {
+                    decided[index] = Replacement(start: group.start, end: group.end, text: String(group.value))
+                    used.insert(index)
+                } else if let next = word(group.end + 1), isOpen(group.end), RussianNumbers.yearWords.contains(next),
+                          (1000...2199).contains(group.value) {
+                    decided[index] = Replacement(start: group.start, end: group.end, text: String(group.value))
+                    used.insert(index)
+                }
+            }
+            // "с пятнадцатого по тридцатое июля": the first day of a range.
+            for (index, group) in found.enumerated() where !used.contains(index) && group.ordinal {
+                guard (1...31).contains(group.value), isOpen(group.end), index + 1 < found.count,
+                      let connector = word(group.end + 1), ["по", "до", "и", "или"].contains(connector),
+                      isOpen(group.end + 1), found[index + 1].start == group.end + 2,
+                      decided[index + 1] != nil, found[index + 1].ordinal
+                else { continue }
+                decided[index] = Replacement(start: group.start, end: group.end, text: String(group.value))
+                used.insert(index)
+            }
+
+            // A number read as part of the one before it ("и шесть" in
+            // "тридцать шесть и шесть") is not read again on its own.
+            func covered(_ group: Group) -> Bool {
+                decided.values.contains { $0.start <= group.start && group.end <= $0.end }
+            }
+            for (index, group) in found.enumerated() where !used.contains(index) && !group.ordinal {
+                guard !covered(group) else { continue }
+                if let replacement = readOne(group, at: index, in: found) {
+                    decided[index] = replacement
+                }
+            }
+
+            // A small number tied to one written in digits: "от пяти до 15".
+            var changed = true
+            while changed {
+                changed = false
+                for (index, group) in found.enumerated()
+                where decided[index] == nil && !used.contains(index) && !group.ordinal && group.scales == 0
+                    && (0...9).contains(group.value) && group.value != 1 && !covered(group) {
+                    let before = index > 0 && decided[index - 1] != nil && found[index - 1].end + 2 == group.start
+                        && isOpen(found[index - 1].end) && isOpen(group.start - 1)
+                        && word(group.start - 1).map(RussianNumbers.connectors.contains) == true
+                    let after = index + 1 < found.count && decided[index + 1] != nil
+                        && group.end + 2 == found[index + 1].start && isOpen(group.end) && isOpen(group.end + 1)
+                        && word(group.end + 1).map(RussianNumbers.connectors.contains) == true
+                    if before || after {
+                        decided[index] = plain(group)
+                        changed = true
+                    }
+                }
+            }
+
+            var result = Array(decided.values)
+            func overlaps(_ start: Int, _ end: Int) -> Bool {
+                result.contains { $0.start <= end && start <= $0.end }
+            }
+            // "полтора процента", "полторы тысячи", "полтора километра".
+            for index in items.indices where !items[index].locked && RussianNumbers.halves.contains(items[index].word) {
+                guard isOpen(index), let next = word(index + 1), !overlaps(index, index + 1) else { continue }
+                if RussianNumbers.percentWords.contains(next) {
+                    result.append(Replacement(start: index, end: index + 1, text: "1,5%"))
+                } else if let scale = RussianNumbers.cardinals[next], scale.kind == .scale {
+                    result.append(Replacement(start: index, end: index + 1, text: "1,5 " + items[index + 1].core))
+                } else if RussianNumbers.unitWords.contains(next) {
+                    result.append(Replacement(start: index, end: index, text: "1,5"))
+                }
+            }
+            // A number the recognizer already wrote, before a percent word.
+            for index in items.indices {
+                guard !items[index].locked, isOpen(index), let next = word(index + 1),
+                      RussianNumbers.percentWords.contains(next), !overlaps(index, index + 1)
+                else { continue }
+                let core = items[index].core
+                if !core.isEmpty, core.allSatisfy({ $0.isASCII && ($0.isNumber || $0 == "," || $0 == ".") }),
+                   core.first!.isNumber, core.last!.isNumber {
+                    result.append(Replacement(start: index, end: index + 1, text: core + "%"))
+                }
+            }
+            return result
+        }
+
+        func plain(_ group: Group) -> Replacement {
+            Replacement(start: group.start, end: group.end, text: RussianNumbers.digits(group.value))
+        }
+
+        /// A time, a range or a code: numbers said one after another.
+        func readRun(_ run: [Group]) -> Replacement? {
+            guard run.allSatisfy({ !$0.ordinal && $0.scales == 0 }) else { return nil }
+            let first = run[0], last = run[run.count - 1]
+            let before = word(first.start - 1)
+            let beforeOpen = first.start > 0 && isOpen(first.start - 1)
+            let after = isOpen(last.end) ? word(last.end + 1) : nil
+            let counted = after.map(RussianNumbers.countedWords.contains) ?? false
+            // "в четырнадцать тридцать", "на шестнадцать ноль ноль".
+            if let before, beforeOpen, RussianNumbers.timePrepositions.contains(before), !counted,
+               (0...23).contains(first.value) {
+                if run.count == 2, (10...59).contains(run[1].value) {
+                    return Replacement(start: first.start, end: last.end, text: "\(first.value):\(run[1].value)")
+                }
+                if run.count == 3, run[1].value == 0, run[1].words == 1, (0...9).contains(run[2].value),
+                   run[2].words == 1 {
+                    return Replacement(start: first.start, end: last.end, text: "\(first.value):0\(run[2].value)")
+                }
+            }
+            // "десять пятнадцать минут".
+            if run.count == 2, run[1].value > first.value, run[1].value >= 10, first.value >= 1,
+               run[1].value <= 2 * first.value + 10 {
+                return Replacement(
+                    start: first.start, end: last.end,
+                    text: RussianNumbers.digits(first.value) + "–" + RussianNumbers.digits(run[1].value)
+                )
+            }
+            // "индекс сто двадцать три четыреста пятьдесят шесть": two numbers
+            // from ten up that are not a range are a code, written as said.
+            if run.count == 2, first.value >= 10, run[1].value >= 10 {
+                return Replacement(
+                    start: first.start, end: last.end,
+                    text: String(first.value) + " " + String(run[1].value)
+                )
+            }
+            // A phone number or a code.
+            if run.count >= 3 {
+                if run.allSatisfy({ $0.words == 1 && (0...9).contains($0.value) }) {
+                    return Replacement(start: first.start, end: last.end, text: run.map { String($0.value) }.joined())
+                }
+                return Replacement(start: first.start, end: last.end, text: run.map { String($0.value) }.joined(separator: " "))
+            }
+            return nil
+        }
+
+        /// One number on its own.
+        func readOne(_ group: Group, at index: Int, in found: [Group]) -> Replacement? {
+            if group.bareScaleStart && group.words == 1 { return nil }
+            let first = word(group.start) ?? ""
+            let next = isOpen(group.end) ? word(group.end + 1) : nil
+            let nextIsUnit = next.map { RussianNumbers.unitWords.contains($0) } ?? false
+            let nextIsPercent = next.map { RussianNumbers.percentWords.contains($0) } ?? false
+
+            // "три целых четырнадцать сотых", "семь и четыре десятых".
+            if let next, RussianNumbers.wholeWords.contains(next) || next == "и", isOpen(group.end + 1),
+               index + 1 < found.count, found[index + 1].start == group.end + 2, !found[index + 1].ordinal,
+               found[index + 1].scales == 0, isOpen(found[index + 1].end),
+               let fraction = word(found[index + 1].end + 1), let places = RussianNumbers.fractionDigits(fraction),
+               String(found[index + 1].value).count <= places, group.scales == 0 {
+                let decimals = String(found[index + 1].value)
+                let padded = String(repeating: "0", count: places - decimals.count) + decimals
+                return withSuffix(
+                    start: group.start, end: found[index + 1].end + 1,
+                    number: "\(group.value),\(padded)", requireUnit: false
+                )
+            }
+            // A fraction this stage does not read ("три четвёртых") keeps the
+            // whole number in words rather than half of it in digits.
+            if let next, RussianNumbers.wholeWords.contains(next) { return nil }
+            // "тридцать шесть и шесть", "девяносто два и пять": a temperature
+            // or a rate, said the short way. Only a number from ten up, then
+            // one digit that ends the sentence or comes before a percent word,
+            // both in the nominative.
+            if next == "и", isOpen(group.end + 1), (10...999).contains(group.value), group.scales == 0,
+               index + 1 < found.count, found[index + 1].start == group.end + 2, found[index + 1].words == 1,
+               !found[index + 1].ordinal, (1...9).contains(found[index + 1].value),
+               (group.start...found[index + 1].end).allSatisfy({ $0 == group.end + 1 || word($0).map(RussianNumbers.nominatives.contains) == true }),
+               group.start == 0 || (isOpen(group.start - 1) && word(group.start - 1).map { $0 != "и" && !RussianNumbers.isNumberWord($0) } ?? true) {
+                let tenth = found[index + 1]
+                let after = isOpen(tenth.end) ? word(tenth.end + 1) : nil
+                // The end of the sentence, so "страницы двенадцать и три, а
+                // также пятнадцать" stays a list.
+                let endsSentence = tenth.end == items.count - 1
+                    || items[tenth.end].tail.first.map { ".!?…".contains($0) } == true
+                if endsSentence || after.map(RussianNumbers.percentWords.contains) == true {
+                    return withSuffix(start: group.start, end: tenth.end, number: "\(group.value),\(tenth.value)", requireUnit: false)
+                }
+            }
+            // "два с половиной миллиона", "шестнадцать с половиной процентов".
+            if next == "с", isOpen(group.end + 1), word(group.end + 2) == "половиной", group.scales == 0 {
+                return withSuffix(
+                    start: group.start, end: group.end + 2,
+                    number: "\(group.value),5", requireUnit: group.value < 10
+                )
+            }
+            // "версия два точка ноль".
+            if next == "точка", isOpen(group.end + 1), index + 1 < found.count,
+               found[index + 1].start == group.end + 2, !found[index + 1].ordinal, found[index + 1].scales == 0,
+               group.scales == 0,
+               (1...2).contains(where: { word(group.start - $0).map(RussianNumbers.versionWords.contains) == true }) {
+                return Replacement(start: group.start, end: found[index + 1].end, text: "\(group.value).\(found[index + 1].value)")
+            }
+
+            if nextIsPercent {
+                return Replacement(start: group.start, end: group.end + 1, text: RussianNumbers.digits(group.value) + "%")
+            }
+            // "в девять утра", "к семи вечера": an hour, written as one.
+            if let next, RussianNumbers.partsOfDay.contains(next), (1...12).contains(group.value), group.scales == 0,
+               let before = word(group.start - 1), isOpen(group.start - 1),
+               RussianNumbers.timePrepositions.contains(before) {
+                return plain(group)
+            }
+            if group.value < 10 && !nextIsUnit { return nil }
+            if group.words == 1 && !nextIsUnit {
+                if first == "сорока", !(word(group.start - 1).map(RussianNumbers.amountPrepositions.contains) ?? false) {
+                    return nil
+                }
+                if first == "сто", next == "раз" || next == "лет" || word(group.start - 1) == "все" { return nil }
+            }
+            if group.roundScale {
+                let multiplier = group.value / RussianNumbers.cardinals[word(group.end)!]!.value
+                return Replacement(
+                    start: group.start, end: group.end,
+                    text: RussianNumbers.digits(multiplier) + " " + items[group.end].core
+                )
+            }
+            return plain(group)
+        }
+
+        /// A decimal, with a percent sign or a scale word after it when one
+        /// was said: "1,5%", "2,5 миллиона".
+        func withSuffix(start: Int, end: Int, number: String, requireUnit: Bool) -> Replacement? {
+            let next = isOpen(end) ? word(end + 1) : nil
+            if let next, RussianNumbers.percentWords.contains(next) {
+                return Replacement(start: start, end: end + 1, text: number + "%")
+            }
+            if let next, let scale = RussianNumbers.cardinals[next], scale.kind == .scale {
+                return Replacement(start: start, end: end + 1, text: number + " " + items[end + 1].core)
+            }
+            if requireUnit && !(next.map(RussianNumbers.unitWords.contains) ?? false) { return nil }
+            return Replacement(start: start, end: end, text: number)
+        }
+    }
+}

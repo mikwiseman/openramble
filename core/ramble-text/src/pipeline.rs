@@ -15,7 +15,7 @@
 //! | 4.5 | dictionary: name spelling | a name the recognizer spelled its own way ("anti-gravity", "test flight") — outside spans only |
 //! | 4.6 | context-gated term pack | built-in AI & developer pack + English phonetic near-misses gated on surrounding evidence |
 //! | 5 | Clean Verbatim | deletes hesitations, hedges, stutters, spoken corrections — never rewords; spans are atomic |
-//! | 6 | written forms | a spoken e-mail address or link as written: "at" → "@", "slash" → "/"; spans untouched |
+//! | 6 | written forms | a spoken e-mail address or link as written: "at" → "@", "slash" → "/"; a Russian number in digits: "сорок пять" → "45"; spans untouched |
 //! | 7 | typography fold | twelve characters, outside spans |
 //! | 8 | polisher | spaces, punctuation, first letter — outside spans |
 //! | 9 | materialize the newline | strictly last: the polisher trims `\n` |
@@ -350,8 +350,9 @@ impl TextPipeline {
             self.mode,
         );
 
-        // Stage 6: a spoken e-mail address or link in its written form. It
-        // rewrites only the words of the form it matches.
+        // Stage 6: a spoken e-mail address or link in its written form, and
+        // a Russian number said in words in digits. It rewrites only the
+        // words of the form it matches.
         let written = written::write(&cleaned);
 
         // Stage 6.5: explicit spoken bullets in prose mode only.

@@ -5557,7 +5557,7 @@
     "spans" : [
 
     ],
-    "text" : "Коллеги, завтра созвон в десять."
+    "text" : "Коллеги, завтра созвон в 10."
   },
   {
     "afterDictionary" : "Hey team, um, quick update.",
@@ -6439,7 +6439,7 @@
     "spans" : [
 
     ],
-    "text" : "Не длиннее пятнадцати секунд."
+    "text" : "Не длиннее 15 секунд."
   },
   {
     "afterDictionary" : "Сделай отдельный, э, отдельный endpoint.",
@@ -17948,5 +17948,547 @@
 
     ],
     "text" : "Сделай merge и не трогай мерджа"
+  },
+  {
+    "afterDictionary" : "в отчёте две тысячи пятьсот сорок три строки",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "в отчёте две тысячи пятьсот сорок три строки",
+    "name" : "ru numbers: a count in the genitive",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "В отчёте 2543 строки"
+  },
+  {
+    "afterDictionary" : "население города один миллион двести тысяч человек",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "население города один миллион двести тысяч человек",
+    "name" : "ru numbers: a million said whole",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Население города 1 200 000 человек"
+  },
+  {
+    "afterDictionary" : "нам нужно сорок пять стульев и двенадцать столов",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "нам нужно сорок пять стульев и двенадцать столов",
+    "name" : "ru numbers: two counts in one sentence",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Нам нужно 45 стульев и 12 столов"
+  },
+  {
+    "afterDictionary" : "переведи мне пятнадцать тысяч рублей до пятницы",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "переведи мне пятнадцать тысяч рублей до пятницы",
+    "name" : "ru numbers: a round number keeps its scale word",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Переведи мне 15 тысяч рублей до пятницы"
+  },
+  {
+    "afterDictionary" : "цена девятьсот девяносто девять рублей девяносто копеек",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "цена девятьсот девяносто девять рублей девяносто копеек",
+    "name" : "ru numbers: money with kopecks",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Цена 999 рублей 90 копеек"
+  },
+  {
+    "afterDictionary" : "работаем с десяти до восемнадцати",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "работаем с десяти до восемнадцати",
+    "name" : "ru numbers: a range with prepositions",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Работаем с 10 до 18"
+  },
+  {
+    "afterDictionary" : "от пяти до пятнадцати человек",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "от пяти до пятнадцати человек",
+    "name" : "ru numbers: a small number tied to a big one",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "От 5 до 15 человек"
+  },
+  {
+    "afterDictionary" : "скидка двадцать процентов",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "скидка двадцать процентов",
+    "name" : "ru numbers: a percent",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Скидка 20%"
+  },
+  {
+    "afterDictionary" : "скидка пять процентов",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "скидка пять процентов",
+    "name" : "ru numbers: a small percent",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Скидка 5%"
+  },
+  {
+    "afterDictionary" : "это стоило 20 процентов бюджета",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "это стоило 20 процентов бюджета",
+    "name" : "ru numbers: a written number before a percent word",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Это стоило 20% бюджета"
+  },
+  {
+    "afterDictionary" : "купи пять килограммов картошки",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "купи пять килограммов картошки",
+    "name" : "ru numbers: a small number with a unit",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Купи 5 килограммов картошки"
+  },
+  {
+    "afterDictionary" : "число пи равно три целых четырнадцать сотых",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "число пи равно три целых четырнадцать сотых",
+    "name" : "ru numbers: a decimal with whole and hundredths",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Число пи равно 3,14"
+  },
+  {
+    "afterDictionary" : "инфляция составила восемь и три десятых процента",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "инфляция составила восемь и три десятых процента",
+    "name" : "ru numbers: a decimal said with and",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Инфляция составила 8,3%"
+  },
+  {
+    "afterDictionary" : "мы привлекли два с половиной миллиона долларов",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "мы привлекли два с половиной миллиона долларов",
+    "name" : "ru numbers: and a half before a scale word",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Мы привлекли 2,5 миллиона долларов"
+  },
+  {
+    "afterDictionary" : "конверсия выросла на полтора процента",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "конверсия выросла на полтора процента",
+    "name" : "ru numbers: one and a half percent",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Конверсия выросла на 1,5%"
+  },
+  {
+    "afterDictionary" : "температура тридцать шесть и шесть",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "температура тридцать шесть и шесть",
+    "name" : "ru numbers: a temperature said the short way",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Температура 36,6"
+  },
+  {
+    "afterDictionary" : "обнови до версии три точка одиннадцать",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "обнови до версии три точка одиннадцать",
+    "name" : "ru numbers: a version",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Обнови до версии 3.11"
+  },
+  {
+    "afterDictionary" : "встреча в четырнадцать тридцать",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "встреча в четырнадцать тридцать",
+    "name" : "ru numbers: a time after a preposition",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Встреча в 14:30"
+  },
+  {
+    "afterDictionary" : "перенесём на шестнадцать ноль ноль",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "перенесём на шестнадцать ноль ноль",
+    "name" : "ru numbers: a time on the hour",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Перенесём на 16:00"
+  },
+  {
+    "afterDictionary" : "созвон завтра в девять утра",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "созвон завтра в девять утра",
+    "name" : "ru numbers: an hour of the morning",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Созвон завтра в 9 утра"
+  },
+  {
+    "afterDictionary" : "дедлайн двадцать пятого декабря",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "дедлайн двадцать пятого декабря",
+    "name" : "ru numbers: a date",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Дедлайн 25 декабря"
+  },
+  {
+    "afterDictionary" : "отправь счёт до пятого числа",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "отправь счёт до пятого числа",
+    "name" : "ru numbers: a day of the month",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Отправь счёт до 5 числа"
+  },
+  {
+    "afterDictionary" : "родился в тысяча девятьсот девяносто первом году",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "родился в тысяча девятьсот девяносто первом году",
+    "name" : "ru numbers: a year",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Родился в 1991 году"
+  },
+  {
+    "afterDictionary" : "отпуск с пятнадцатого по тридцатое июля",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "отпуск с пятнадцатого по тридцатое июля",
+    "name" : "ru numbers: a range of dates",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Отпуск с 15 по 30 июля"
+  },
+  {
+    "afterDictionary" : "подожди десять пятнадцать минут",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "подожди десять пятнадцать минут",
+    "name" : "ru numbers: a range of minutes",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Подожди 10–15 минут"
+  },
+  {
+    "afterDictionary" : "мой номер восемь девятьсот шестнадцать сто двадцать три сорок пять шестьдесят семь",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "мой номер восемь девятьсот шестнадцать сто двадцать три сорок пять шестьдесят семь",
+    "name" : "ru numbers: a phone number",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Мой номер 8 916 123 45 67"
+  },
+  {
+    "afterDictionary" : "код подтверждения четыре семь два девять",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "код подтверждения четыре семь два девять",
+    "name" : "ru numbers: a code said digit by digit",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Код подтверждения 4729"
+  },
+  {
+    "afterDictionary" : "индекс сто двадцать три четыреста пятьдесят шесть",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "индекс сто двадцать три четыреста пятьдесят шесть",
+    "name" : "ru numbers: a postal code in two halves",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Индекс 123 456"
+  },
+  {
+    "afterDictionary" : "погибли два полицейских",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "погибли два полицейских",
+    "name" : "ru numbers: a small count stays a word",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Погибли два полицейских"
+  },
+  {
+    "afterDictionary" : "тысячи людей вышли на улицы",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "тысячи людей вышли на улицы",
+    "name" : "ru numbers: a lone scale word stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Тысячи людей вышли на улицы"
+  },
+  {
+    "afterDictionary" : "сто раз тебе говорил я на все сто уверен",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "сто раз тебе говорил я на все сто уверен",
+    "name" : "ru numbers: idioms with сто stay",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Сто раз тебе говорил я на все сто уверен"
+  },
+  {
+    "afterDictionary" : "белобокая сорока прилетела",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "белобокая сорока прилетела",
+    "name" : "ru numbers: the bird stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Белобокая сорока прилетела"
+  },
+  {
+    "afterDictionary" : "мы живём в двадцать первом веке",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "мы живём в двадцать первом веке",
+    "name" : "ru numbers: an ordinal that is not a date stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Мы живём в двадцать первом веке"
+  },
+  {
+    "afterDictionary" : "приду через два три дня",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "приду через два три дня",
+    "name" : "ru numbers: two days of something stay",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Приду через два три дня"
+  },
+  {
+    "afterDictionary" : "нужны страницы двенадцать и три, а также пятнадцать",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "нужны страницы двенадцать и три, а также пятнадцать",
+    "name" : "ru numbers: a list stays a list",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Нужны страницы 12 и 3, а также 15"
+  },
+  {
+    "afterDictionary" : "двісті тисяч гривень",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "двісті тисяч гривень",
+    "name" : "ru numbers: ukrainian stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Двісті тисяч гривень"
+  },
+  {
+    "afterDictionary" : "напиши `сто двадцать` в коде",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "напиши `сто двадцать` в коде",
+    "name" : "ru numbers: backticks stay",
+    "phoneticMatching" : true,
+    "spans" : [
+      {
+        "end" : 21,
+        "kind" : "backticks",
+        "start" : 7,
+        "text" : "`сто двадцать`"
+      }
+    ],
+    "text" : "Напиши `сто двадцать` в коде"
+  },
+  {
+    "afterDictionary" : "закажи двадцать пять футболок у Petrov",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : false,
+        "inflects" : true,
+        "spoken" : "петров",
+        "written" : "Petrov"
+      }
+    ],
+    "input" : "закажи двадцать пять футболок у петрову",
+    "name" : "ru numbers: a number after a dictionary word",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Закажи 25 футболок у Petrov"
   }
 ]
