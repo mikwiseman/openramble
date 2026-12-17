@@ -1352,31 +1352,27 @@ static int ore_decode_beam(struct ore_session * s, const float * proj, int T, in
                 const float raw_floor = best_raw - tok_prune_m;
 
                 // 1. Blank transitions (advance at least 1 frame, reuse pred_slot).
-                // When a non-blank token wins the frame, the duration head is
-                // predicting that token's span — never let a losing blank borrow
-                // a multi-frame jump to teleport past an entire spoken word, and
-                // score forced dur=1 blanks with dur=1's actual duration log-prob.
-                const float blank_lp      = hlog[blank] - lse_tok;
-                const int   blank_won     = (hlog[blank] >= best_nb_raw);
-                const int   force_step1   = (step1_before_first && h.n_toks == 0);
-                const int   b_dkeep       = (blank_won && !force_step1) ? n_dkeep : 1;
-                int         pushed_dur1   = 0;
-                for (int di_k = 0; di_k < b_dkeep; ++di_k) {
-                    const int   di      = d_idx[di_k];
+                // Use the single best duration on blank (matching NeMo TDT ALSD++):
+                // forking blanks across multiple durations floods every ring frame
+                // (4x decode slowdown) and lets blank paths harvest spurious
+                // logaddexp merges across silence that suppress short 1-word replies.
+                // When a non-blank token wins the frame, force dur = 1 and score it
+                // with dur=1's actual duration log-prob.
+                const float blank_lp    = hlog[blank] - lse_tok;
+                const int   blank_won   = (hlog[blank] >= best_nb_raw);
+                const int   force_step1 = (step1_before_first && h.n_toks == 0);
+                {
+                    const int   di      = d_idx[0];
                     const int   raw_dur = m->durations[di];
                     const int   clamped = (!blank_won || force_step1 || raw_dur == 0);
                     const int   dur     = clamped ? 1 : raw_dur;
-                    if (dur == 1) {
-                        if (pushed_dur1) continue;
-                        pushed_dur1 = 1;
-                    }
-                    const float dur_lp = (clamped && !force_step1 && dur1_idx >= 0)
-                                             ? (hlog[NT + dur1_idx] - lse_dur)
-                                             : (d_val[di_k] - lse_dur);
-                    const float sc     = h.score + blank_lp + dur_lp;
-                    beam_hyp    nh     = h;
-                    nh.score           = sc;
-                    nh.same_frame      = 0;
+                    const float dur_lp  = (clamped && !force_step1 && dur1_idx >= 0)
+                                              ? (hlog[NT + dur1_idx] - lse_dur)
+                                              : (d_val[0] - lse_dur);
+                    const float sc      = h.score + blank_lp + dur_lp;
+                    beam_hyp    nh      = h;
+                    nh.score            = sc;
+                    nh.same_frame       = 0;
                     if (step + dur >= T) {
                         nh.pred_slot = -1;
                         if (!beam_list_push(&done, &nh)) ok = 0;
@@ -1390,7 +1386,10 @@ static int ore_decode_beam(struct ore_session * s, const float * proj, int T, in
                 }
 
                 // 2. Non-blank top-K token transitions (only if acoustically plausible).
-                if (!ok || h.same_frame >= max_sym) {
+                // Skip non-blank expansion entirely on high-confidence silence frames
+                // (blank > best_nb + 4.0 nats => p(blank) > 98.2%) to avoid running
+                // wasted 2-layer LSTM predictor steps across silence.
+                if (!ok || h.same_frame >= max_sym || (blank_won && hlog[blank] - best_nb_raw > 4.0f)) {
                     hlog[blank] = blank_orig;
                     continue;
                 }
