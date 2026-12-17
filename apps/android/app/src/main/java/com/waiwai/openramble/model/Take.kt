@@ -46,6 +46,8 @@ data class Take(
     val words: List<TimedWord> = emptyList(),
     val state: TakeState = TakeState.WRITING,
     val failure: TakeFailure? = null,
+    val voiceLockSuppressed: Boolean = false,
+    val voiceLockPartialFiltered: Boolean = false,
 ) {
     val hasWords: Boolean
         get() = state == TakeState.WRITTEN && text.isNotBlank()

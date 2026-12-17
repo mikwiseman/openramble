@@ -1,0 +1,15 @@
+{
+  "modelID": "speaker-diarization-coreml",
+  "repository": "FluidInference/speaker-diarization-coreml",
+  "revision": "7eab74f3463c736418d0eb10296261ae581146c9",
+  "runtimeVersion": "ore_speaker 1.0",
+  "quantization": "FP16",
+  "license": "MIT / CC-BY-4.0",
+  "files": [
+    {
+      "path": "wespeaker_v2.mlmodelc/weights/weight.bin",
+      "byteCount": 7243904,
+      "sha256": "34004f6798d35cad7071e2fdc67e63faaa782f53697e1cb49bcb452cf81ae151"
+    }
+  ]
+}

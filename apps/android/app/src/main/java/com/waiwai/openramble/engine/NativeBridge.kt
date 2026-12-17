@@ -338,8 +338,10 @@ class NativeSpeakerEmbedder(
         val diarRoot = File(modelsRoot, "speaker-diarization-coreml")
         val subdirs = diarRoot.listFiles()?.filter { it.isDirectory }?.sortedBy { it.name }.orEmpty()
         for (dir in subdirs) {
-            val candidate = File(dir, "wespeaker_v2.mlmodelc/weights/weight.bin")
-            if (isValidWeightSize(candidate)) return candidate
+            val directInRev = File(dir, "wespeaker_v2.mlmodelc/weights/weight.bin")
+            if (isValidWeightSize(directInRev)) return directInRev
+            val inEngineFolder = File(dir, "speaker-diarization/wespeaker_v2.mlmodelc/weights/weight.bin")
+            if (isValidWeightSize(inEngineFolder)) return inEngineFolder
         }
         return null
     }

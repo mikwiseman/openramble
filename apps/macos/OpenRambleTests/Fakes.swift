@@ -720,6 +720,8 @@ final class AppHarness {
     var keyboardLanguages = KeyboardLanguages(current: "en", enabled: ["en"])
     /// Where a test announces a switch of keyboards.
     let keyboardNotifications = NotificationCenter()
+    /// Optional microphone UID override for per-microphone Voice Lock tests.
+    var activeInputDeviceUIDOverride: (@Sendable (AudioDeviceID?) -> String?)?
 
     func makeState() -> AppState {
         AppState(
@@ -828,7 +830,8 @@ final class AppHarness {
                 keyboardLanguages: { [weak self] in
                     self?.keyboardLanguages ?? KeyboardLanguages(current: "en", enabled: ["en"])
                 },
-                keyboardNotifications: keyboardNotifications
+                keyboardNotifications: keyboardNotifications,
+                activeInputDeviceUID: activeInputDeviceUIDOverride ?? AudioInputDevices.recordingUID(of:)
             )
         )
     }

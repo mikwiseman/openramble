@@ -5,13 +5,11 @@
   "quote": "“{text}”",
   "cancel": "Ikkanċella",
   "refused": "Dan ma setax jinbidel: {detail}",
-
   "key.rightControl": "Ctrl tal-lemin",
   "key.rightAlt": "Alt tal-lemin",
   "key.rightShift": "Shift tal-lemin",
   "key.leftControl": "Ctrl tax-xellug",
   "key.paste": "Ctrl+V",
-
   "wizard.step": "Pass {n} minn {total}",
   "wizard.skip": "Aqbeż għall-Issettjar",
   "wizard.back": "Lura",
@@ -23,7 +21,6 @@
   "wizard.sayFirst": "L-ewwel għid ftit kliem, jew agħfas “Aqbeż”.",
   "wizard.busy": "Stenna li tispiċċa din id-dettatura.",
   "wizard.done": "Lest",
-
   "welcome.gesture": "Żomm, tkellem, erħi",
   "welcome.instead": "Tkellem minflok tittajpja, f'kull app fuq il-kompjuter tiegħek.",
   "demo.types": "Hu jikteb",
@@ -31,7 +28,6 @@
   "welcome.waiting": "Jekk it-test ma jitwaħħalx",
   "welcome.waitingText": "Jekk m'hemmx qasam tat-test fejn jidħol, kliemek jibqa' fuq l-iskrin.",
   "welcome.privacy": "Leħnek u t-test tiegħek jibqgħu fuq dan il-kompjuter. OpenRamble juża l-internet biss meta titolbu jniżżel il-mudell tad-diskors.",
-
   "setup.microphone": "Mikrofonu",
   "setup.key": "Tasta",
   "setup.model": "Mudell tad-diskors",
@@ -53,7 +49,6 @@
   "setup.modelWaits": "Il-mudell tad-diskors għadu qed jitniżżel.",
   "setup.doneTitle": "Kollox imħejji",
   "setup.doneText": "Li jmiss: l-ewwel dettatura tiegħek.",
-
   "voice.download": "Niżżel",
   "voice.downloadNew": "Niżżel v3",
   "voice.retry": "Erġa' pprova",
@@ -67,23 +62,19 @@
   "voice.previousReady": "Voice v3 lest. Tista' tiddetta waqt li jitniżżel Voice v4.",
   "voice.missing": "OpenRamble Voice għadu mhux installat.",
   "voice.damaged": "Il-mudell tad-diskors installat ma jistax jintuża ({reason}). Jekk terġa' tniżżlu, dan jissewwa.",
-
   "download.failed": "Il-mudell tad-diskors ma setax jitniżżel: {detail}. Iċċekkja l-konnessjoni u erġa' pprova.",
   "download.redirected": "It-tniżżil intbagħat lejn server mhux mistenni ({host}) u twaqqaf.",
   "download.unsaved": "Il-mudell tad-diskors ma setax jiġi ssejvjat: {detail}",
   "download.mismatch": "Il-mudell tad-diskors imniżżel ma qabilx ma' dak mistenni ({detail}). Ma ġie installat xejn.",
   "download.running": "Diġà qed isir tniżżil.",
-
   "computer.title": "Dan il-kompjuter",
   "notice.clipboardOnly": "Dan id-desktop ma jħallix lill-apps jiktbu f'twieqi oħra. It-test iddettat jitqiegħed fil-clipboard: waħħlu int. Jekk tinstalla ydotool, OpenRamble iwaħħlu għalik.",
   "notice.noKey": "Id-dettatura bit-tastiera mhix disponibbli f'din is-sessjoni Wayland. Idħol f'sessjoni X11 biex tuża t-tasta tad-dettatura.",
   "notice.toggleOnly": "Dan id-desktop jinnota biss meta tagħfas it-tasta tad-dettatura, mhux meta terħiha. Agħfasha darba biex tibda tiddetta u darba oħra biex tieqaf.",
   "notice.slowProcessor": "Dan il-proċessur huwa eqdem minn dawk li għalihom huwa mfassal ir-rikonoxximent. Id-dettatura xorta taħdem, imma tkun aktar bil-mod.",
-
   "startup.title": "Ftuħ awtomatiku",
   "startup.windows": "Iftaħ meta tidħol",
   "startup.linux": "Iftaħ meta tidħol",
-
   "try.now": "Issa għid xi ħaġa",
   "try.how": "Żomm {key}, tkellem, imbagħad erħi.",
   "try.clear": "Battal",
@@ -95,14 +86,11 @@
   "try.everyApp": "Jaħdem bl-istess mod f'kull app. Poġġi l-kursur fejn trid il-kliem.",
   "try.sentencePhrase": "Nistgħu niltaqgħu nhar l-Erbgħa fit-tlieta?",
   "try.sentenceNote": "Il-punteġġjatura u l-ittri kapitali jiġu waħedhom.",
-
   "dictating.title": "Dettatura",
   "dictating.how": "Żomm {key}, tkellem, imbagħad erħi. Il-kliem jidher fejn kont qed tittajpja.",
-
   "language.title": "Lingwa tal-interfaċċja",
   "language.note": "Din hija l-lingwa tal-kliem tal-app innifisha. Dak li tiddetta jingħaraf waħdu f'25 lingwa, tkun xi tkun l-għażla tiegħek hawn.",
   "language.hebrew": "Id-diskors bl-Ebrajk għadu ma jingħarafx fuq Windows u Linux. Iddetta f'waħda mill-25 lingwa elenkati fil-gwida.",
-
   "terms.title": "It-termini tiegħek",
   "terms.note": "Kliem li r-rikonoxximent jiktbu b'mod differenti minn kif tridu int. It-termini tal-iżviluppaturi li jiġu mal-app diġà mixgħula; dawn huma tiegħek.",
   "terms.heard": "Tinstema' bħala",
@@ -110,7 +98,6 @@
   "terms.heardExample": "ċentri",
   "terms.add": "Żid",
   "terms.remove": "Neħħi",
-
   "history.title": "Storja",
   "history.empty": "Id-dettaturi tiegħek u r-reġistrazzjonijiet tal-awdjo tagħhom se jidhru hawn.",
   "history.deleteAll": "Ħassar kollox",
@@ -119,20 +106,17 @@
   "history.copy": "Ikkopja",
   "history.copied": "Ikkupjat",
   "history.delete": "Ħassar",
-
   "guide.replay": "Erġa' ara l-introduzzjoni",
   "guide.lead": "Kif taħdem kull funzjoni fuq Windows u Linux.",
   "guide.topics": "Suġġetti tal-gwida",
   "guide.dictation": "Dettatura",
   "guide.desktop": "L-istorja u dan il-kompjuter",
   "guide.privacy": "Lingwi u privatezza",
-
   "guide.hold": "Żomm biex titkellem f'kull app",
   "guide.holdText": "Żomm it-tasta tad-dettatura, tkellem b'mod naturali u erħi. OpenRamble jikteb dak li għidt fuq dan il-kompjuter u jwaħħal il-kliem fejn hemm il-kursur.",
   "guide.waitingText": "Jekk m'hemmx qasam tat-test fejn jitwaħħal, kliemek jibqa' fuq il-pannell żgħir fuq l-iskrin. Ikklikkja f'qasam tat-test u agħfas {key} biex twaħħlu, jew agħżel “{later}” biex iżżommu fl-istorja.",
   "guide.clipboard": "Il-clipboard tiegħek jibqa' tiegħek",
   "guide.clipboardText": "OpenRamble jerġa' jpoġġi dak li kien fil-clipboard eżatt wara l-waħħil, biex sentenza ddettata ma tħassarx dak li kkopjajt qabel.",
-
   "guide.rules": "Kif jaħdem Clean Verbatim",
   "guide.rulesText": "Clean Verbatim iħassar kliem żejjed, temtim, bidu mill-ġdid u korrezzjonijiet li tgħid, mingħajr ma jbiddel kliemek.",
   "guide.rulesLanguages": "It-tindif u l-kmandi bil-vuċi jaħdmu meta titkellem bl-Ingliż jew bir-Russu.",
@@ -147,21 +131,18 @@
   "guide.scratchText": "Ineħħi l-frażi jew is-sentenza li għidt eżatt qabel il-kmand. Bl-Ingliż: {english}. Bir-Russu: {russian}.",
   "guide.newLine": "Linja ġdida",
   "guide.newLineText": "Għidu bħala l-aħħar kliem tad-dettatura, u t-test jispiċċa b'linja ġdida. Bl-Ingliż: {english}. Bir-Russu: {russian}.",
-
   "guide.developer": "Termini tal-iżviluppaturi, diġà inklużi",
   "guide.developerText": "Termini komuni tal-ipprogrammar, frameworks u għodod huma mixgħula mill-bidu, biex id-dettatura teknika tkun preċiża mill-ewwel.",
   "guide.teach": "Għallem ismijiet u akronimi",
   "guide.teachText": "Fl-Issettjar, taħt “{terms}”, ikteb dak li jisma' r-rikonoxximent, imbagħad kif trid li jinkiteb. Jibda jgħodd mid-dettatura li jmiss.",
   "guide.dictionary": "Dizzjunarju wieħed kullimkien",
   "guide.dictionaryText": "Din l-app taqra l-istess fajl “Dizzjunarju ta' OpenRamble” esportat mill-Mac, mill-iPhone jew mill-plugin ta' OpenRamble għal Antigravity, Claude u Codex, issejvjat bħala {file} fil-folder ta' OpenRamble tiegħek.",
-
   "guide.history": "L-istorja, fuq dan il-kompjuter",
   "guide.historyText": "Id-dettaturi lesti jidhru taħt “{history}” fl-Issettjar, u l-awdjo tagħhom jinżamm magħhom. Ikkopja kwalunkwe waħda bi klikk, jew ħassar waħda jew kollha meta trid.",
   "guide.tray": "L-ikona ħdejn l-arloġġ u l-ftuħ awtomatiku",
   "guide.trayText": "Jekk tagħlaq it-tieqa, OpenRamble jibqa' għaddej fiż-żona tan-notifiki, ħdejn l-arloġġ. Ixgħel “{switch}” fl-Issettjar biex ikun lest hekk kif tidħol.",
   "guide.limits": "Limitazzjonijiet tas-sistema",
   "guide.limitsText": "Fuq desktop Wayland jew proċessur eqdem, OpenRamble jelenka l-limiti eżatti taħt “{computer}” fl-Issettjar, biex tkun taf x'jaħdem u għaliex.",
-
   "guide.languages": "25 lingwa Ewropea",
   "guide.languagesText": "Tkellem bl-Ingliż, bir-Russu, bil-Ġermaniż, bil-Franċiż, bl-Ispanjol, bit-Taljan, bil-Pollakk, bl-Ukren u 17-il lingwa oħra, lingwa waħda f'kull dettatura, mingħajr ma tibdel xejn fl-Issettjar.",
   "guide.offline": "Rikonoxximent mingħajr internet",
@@ -170,7 +151,6 @@
   "guide.clipboardHistoryText": "OpenRamble jimmarka t-test iddettat bħala privat. Xi programmi tal-clipboard fuq Linux, fosthom Xfce Clipman, xorta jistgħu jżommuh.",
   "guide.network": "Aċċess għall-internet",
   "guide.networkText": "OpenRamble juża l-internet biss meta titolbu jniżżel il-mudell tad-diskors, u jiċċekkja kull fajl bil-checksum SHA-256 tiegħu qabel ma jużah.",
-
   "tour.title": "U hemm aktar",
   "tour.lead": "Ħarsa ta' malajr lejn il-bqija. Kollox jaħdem fuq dan il-kompjuter.",
   "tour.punctuation": "Punteġġjatura awtomatika",
@@ -187,7 +167,6 @@
   "sign.doneText": "It-test iddaħħal.",
   "sign.needsYou": "Meħtieġa azzjoni",
   "sign.needsYouText": "Il-messaġġ jindika x’għandek tagħmel.",
-
   "tray.quit": "Oħroġ minn OpenRamble",
   "tray.listening": "OpenRamble: qed nisma'",
   "tray.writing": "OpenRamble: qed nikteb",
@@ -195,7 +174,6 @@
   "tray.noMicrophone": "OpenRamble: l-ebda mikrofonu",
   "tray.waiting": "OpenRamble: Ma setax jitwaħħal it-test",
   "tray.ready": "OpenRamble: żomm {key} biex tiddetta",
-
   "take.listening": "Qed nisma'",
   "take.writing": "Qed nikteb",
   "take.pasted": "Imwaħħal",
@@ -210,13 +188,11 @@
   "take.copy": "Ikkopja",
   "take.later": "Aktar tard",
   "take.laterKeeps": "Iżomm il-kliem fl-istorja",
-
   "voiceLock.note": "Jitgħallem leħnek lokalment wara 12-il sekonda ta’ dittatura normali u jinjora ilħna oħra waqt il-waqfiet.",
   "voiceLock.active": "Attiv · maħżun fuq dan il-kompjuter biss.",
   "voiceLock.learning": "Qed jitgħallem leħnek: {learned} / 12 s",
   "voiceLock.modelMissing": "Il-mudell lokali tal-kelliem għadu mhux installat. Id-dittatura tibqa’ miftuħa sakemm ikun lest.",
   "voiceLock.reset": "Irrisettja l-profil tal-vuċi",
-
   "meetings.title": "Laqgħat",
   "meetings.note": "Jirrekordja l-mikrofonu u l-awdjo tas-sistema lokalment fuq dan il-kompjuter. Xejn ma jittella’.",
   "meetings.start": "Irrekordja laqgħa",
@@ -231,5 +207,10 @@
   "meetings.recovered": "Irkuprat",
   "meetings.noTranscript": "Ma nstab l-ebda diskors f’din ir-reġistrazzjoni.",
   "meetings.copy": "Ikkopja t-traskrizzjoni",
-  "meetings.delete": "Ħassar il-laqgħa"
+  "meetings.delete": "Ħassar il-laqgħa",
+  "take.voiceLocked": "Dak ma kienx leħnek. Xejn ma nkiteb.",
+  "take.typeAnyway": "Ikteb xorta waħda",
+  "history.anotherVoice": "Leħen ieħor",
+  "history.showText": "Uri t-test",
+  "history.coverText": "Aħbi t-test"
 }

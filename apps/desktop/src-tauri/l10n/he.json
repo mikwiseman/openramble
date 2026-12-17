@@ -5,13 +5,11 @@
   "quote": "״{text}״",
   "cancel": "ביטול",
   "refused": "לא ניתן היה לבצע את השינוי: {detail}",
-
   "key.rightControl": "Ctrl ימני",
   "key.rightAlt": "Alt ימני",
   "key.rightShift": "Shift ימני",
   "key.leftControl": "Ctrl שמאלי",
   "key.paste": "Ctrl+V",
-
   "wizard.step": "שלב {n} מתוך {total}",
   "wizard.skip": "דילוג להגדרות",
   "wizard.back": "אחורה",
@@ -23,7 +21,6 @@
   "wizard.sayFirst": "יש לומר קודם כמה מילים, או ללחוץ על ״דילוג״.",
   "wizard.busy": "יש לחכות שההכתבה הזו תסתיים.",
   "wizard.done": "סיום",
-
   "welcome.gesture": "מחזיקים, מדברים, משחררים",
   "welcome.instead": "מדברים במקום להקליד, בכל יישום במחשב שלך.",
   "demo.types": "מוקלד",
@@ -31,7 +28,6 @@
   "welcome.waiting": "אם הטקסט לא הודבק",
   "welcome.waitingText": "כשאין שדה טקסט להדביק בו, המילים שלך נשארות על המסך.",
   "welcome.privacy": "הקול והטקסט שלך נשארים במחשב הזה. OpenRamble מתחבר לאינטרנט רק כשמבקשים ממנו להוריד את מודל הדיבור.",
-
   "setup.microphone": "מיקרופון",
   "setup.key": "מקש",
   "setup.model": "מודל הדיבור",
@@ -53,7 +49,6 @@
   "setup.modelWaits": "מודל הדיבור עדיין בהורדה.",
   "setup.doneTitle": "הכול מוכן",
   "setup.doneText": "השלב הבא: ההכתבה הראשונה שלך.",
-
   "voice.download": "הורדה",
   "voice.downloadNew": "הורדת v3",
   "voice.retry": "ניסיון חוזר",
@@ -67,23 +62,19 @@
   "voice.previousReady": "Voice v3 מוכן. אפשר להכתיב בזמן ש-Voice v4 יורד.",
   "voice.missing": "OpenRamble Voice עדיין לא מותקן.",
   "voice.damaged": "אי אפשר להשתמש במודל הדיבור המותקן ({reason}). הורדה מחדש תפתור את זה.",
-
   "download.failed": "לא ניתן היה להוריד את מודל הדיבור: {detail}. יש לבדוק את החיבור לאינטרנט ולנסות שוב.",
   "download.redirected": "ההורדה הופנתה לשרת לא צפוי ({host}) ונעצרה.",
   "download.unsaved": "לא ניתן היה לשמור את מודל הדיבור: {detail}",
   "download.mismatch": "מודל הדיבור שהורד שונה ממה שהיה צפוי ({detail}). שום דבר לא הותקן.",
   "download.running": "הורדה כבר מתבצעת.",
-
   "computer.title": "המחשב הזה",
   "notice.clipboardOnly": "שולחן העבודה הזה לא מאפשר ליישומים להקליד בחלונות אחרים. הטקסט שהוכתב מועתק ללוח ההעתקה, ומשם אפשר להדביק אותו. אחרי התקנה של ydotool, OpenRamble ידביק אותו בשבילך.",
   "notice.noKey": "בסשן Wayland הזה אי אפשר להכתיב מהמקלדת. כדי להשתמש במקש ההכתבה, יש להיכנס לסשן X11.",
   "notice.toggleOnly": "שולחן העבודה הזה מדווח רק על לחיצה על מקש ההכתבה, ולא על שחרורו. לוחצים פעם אחת כדי להתחיל להכתיב, ופעם נוספת כדי לעצור.",
   "notice.slowProcessor": "המעבד הזה ישן יותר מהמעבדים שמנוע הזיהוי מותאם להם. ההכתבה עובדת, אבל לאט יותר.",
-
   "startup.title": "הפעלה אוטומטית",
   "startup.windows": "הפעלה בכניסה למערכת",
   "startup.linux": "הפעלה בכניסה למערכת",
-
   "try.now": "עכשיו אומרים משהו",
   "try.how": "מחזיקים את {key}, מדברים ומשחררים.",
   "try.clear": "מחיקה",
@@ -95,14 +86,11 @@
   "try.everyApp": "זה עובד אותו דבר בכל יישום. שמים את הסמן במקום שבו המילים צריכות להופיע.",
   "try.sentencePhrase": "Can we meet on Wednesday at three?",
   "try.sentenceNote": "סימני הפיסוק מופיעים לבד.",
-
   "dictating.title": "הכתבה",
   "dictating.how": "מחזיקים את {key}, מדברים ומשחררים. המילים מופיעות במקום שבו הקלדת.",
-
   "language.title": "שפת הממשק",
   "language.note": "זו השפה של היישום עצמו. מה שמכתיבים מזוהה לבד ב-25 שפות, לא משנה מה בוחרים כאן.",
   "language.hebrew": "דיבור בעברית עדיין לא מזוהה ב-Windows וב-Linux. אפשר להכתיב באחת מ-25 השפות שמופיעות במדריך.",
-
   "terms.title": "המונחים שלך",
   "terms.note": "מילים שמנוע הזיהוי כותב אחרת ממה שהתכוונת. מונחי הפיתוח המובנים כבר פעילים, וכאן מוסיפים את המונחים שלך.",
   "terms.heard": "נשמע כמו",
@@ -110,7 +98,6 @@
   "terms.heardExample": "century",
   "terms.add": "הוספה",
   "terms.remove": "הסרה",
-
   "history.title": "היסטוריה",
   "history.empty": "כאן יופיעו ההכתבות שלך עם הקלטות השמע שלהן.",
   "history.deleteAll": "מחיקת הכול",
@@ -119,20 +106,17 @@
   "history.copy": "העתקה",
   "history.copied": "הועתק",
   "history.delete": "מחיקה",
-
   "guide.replay": "הצגת מסך הפתיחה שוב",
   "guide.lead": "איך כל תכונה עובדת ב-Windows וב-Linux.",
   "guide.topics": "נושאי המדריך",
   "guide.dictation": "הכתבה",
   "guide.desktop": "היסטוריה והמחשב הזה",
   "guide.privacy": "שפות ופרטיות",
-
   "guide.hold": "מחזיקים ומדברים, בכל יישום",
   "guide.holdText": "מחזיקים את מקש ההכתבה, מדברים כרגיל ומשחררים. OpenRamble הופך את הדיבור לטקסט במחשב הזה ומדביק את המילים במקום הסמן.",
   "guide.waitingText": "אם אין שדה טקסט שאפשר להדביק בו, המילים שלך נשארות בחלונית הצפה. כדי להדביק אותן, לוחצים על שדה טקסט ואז על {key}. אפשר גם ללחוץ על ״{later}״ כדי לשמור אותן בהיסטוריה.",
   "guide.clipboard": "לוח ההעתקה נשאר שלך",
   "guide.clipboardText": "מיד אחרי ההדבקה, OpenRamble מחזיר ללוח ההעתקה את מה שהיה בו, כך שהכתבה לא מוחקת את מה שהעתקת קודם.",
-
   "guide.rules": "איך Clean Verbatim עובד",
   "guide.rulesText": "Clean Verbatim מוחק מילות מילוי, גמגומים, התחלות מחדש ותיקונים שנאמרו בקול, בלי לנסח מחדש את הדברים שלך.",
   "guide.rulesLanguages": "ניקוי הטקסט והפקודות הקוליות פועלים כשמדברים אנגלית או רוסית.",
@@ -147,21 +131,18 @@
   "guide.scratchText": "מוחק את הביטוי או את המשפט שנאמרו ממש לפני הפקודה. באנגלית: {english}. ברוסית: {russian}.",
   "guide.newLine": "שורה חדשה",
   "guide.newLineText": "אומרים את זה כמילים האחרונות בהכתבה, והטקסט יסתיים במעבר שורה. באנגלית: {english}. ברוסית: {russian}.",
-
   "guide.developer": "מונחי פיתוח מובנים",
   "guide.developerText": "מונחי תכנות נפוצים, פריימוורקים וכלים פעילים כבר מההתחלה, כך שגם הכתבה טכנית מדויקת מהרגע הראשון.",
   "guide.teach": "לימוד שמות וראשי תיבות",
   "guide.teachText": "בהגדרות, תחת ״{terms}״, כותבים מה מנוע הזיהוי שומע, ואחר כך את האיות הרצוי. ההכתבה הבאה כבר תשתמש בזה.",
   "guide.dictionary": "מילון אחד בכל מקום",
   "guide.dictionaryText": "גרסת Windows ו-Linux קוראת את אותו קובץ ״מילון OpenRamble״ שמיוצא מ-Mac, מ-iPhone או מהתוסף של OpenRamble ל-Antigravity, ל-Claude ול-Codex, כשהוא שמור בשם {file} בתיקיית OpenRamble שלך.",
-
   "guide.history": "היסטוריה, במחשב הזה",
   "guide.historyText": "הכתבות שהסתיימו מופיעות בהגדרות, תחת ״{history}״, והשמע שלהן נשמר יחד איתן. אפשר להעתיק כל אחת בלחיצה, או למחוק אחת או את כולן בכל רגע.",
   "guide.tray": "מגש המערכת והפעלה אוטומטית",
   "guide.trayText": "כשסוגרים את החלון, OpenRamble ממשיך לפעול במגש המערכת. כדי שיהיה מוכן כבר מההתחלה, מפעילים בהגדרות את ״{switch}״.",
   "guide.limits": "מגבלות המערכת",
   "guide.limitsText": "בשולחן עבודה עם Wayland או במעבד ישן יותר, OpenRamble מפרט את המגבלות המדויקות בהגדרות, תחת ״{computer}״, כדי שיהיה ברור מה עובד ולמה.",
-
   "guide.languages": "25 שפות אירופיות",
   "guide.languagesText": "מדברים אנגלית, רוסית, גרמנית, צרפתית, ספרדית, איטלקית, פולנית, אוקראינית ועוד 17 שפות, שפה אחת בכל הכתבה, בלי לשנות שום הגדרה.",
   "guide.offline": "זיהוי בלי אינטרנט",
@@ -170,7 +151,6 @@
   "guide.clipboardHistoryText": "OpenRamble מסמן טקסט שהוכתב כפרטי. חלק ממנהלי לוח ההעתקה ב-Linux, כולל Xfce Clipman, עדיין עלולים לשמור אותו.",
   "guide.network": "גישה לאינטרנט",
   "guide.networkText": "OpenRamble מתחבר לאינטרנט רק כשמבקשים ממנו להוריד את מודל הדיבור, ובודק כל קובץ לפי סכום הביקורת SHA-256 שלו לפני השימוש בו.",
-
   "tour.title": "ויש עוד",
   "tour.lead": "מבט קצר על כל השאר. הכול פועל במחשב הזה.",
   "tour.punctuation": "הפיסוק מופיע לבד",
@@ -187,7 +167,6 @@
   "sign.doneText": "הטקסט הוכנס.",
   "sign.needsYou": "נדרשת פעולה",
   "sign.needsYouText": "ההודעה מסבירה איך להמשיך.",
-
   "tray.quit": "יציאה מ-OpenRamble",
   "tray.listening": "OpenRamble: מקשיב",
   "tray.writing": "OpenRamble: כותב",
@@ -195,7 +174,6 @@
   "tray.noMicrophone": "OpenRamble: אין מיקרופון",
   "tray.waiting": "OpenRamble: לא ניתן היה להדביק את הטקסט",
   "tray.ready": "OpenRamble: מחזיקים את {key} ומדברים",
-
   "take.listening": "מקשיב",
   "take.writing": "כותב",
   "take.pasted": "הודבק",
@@ -210,13 +188,11 @@
   "take.copy": "העתקה",
   "take.later": "מאוחר יותר",
   "take.laterKeeps": "שומר את המילים בהיסטוריה",
-
   "voiceLock.note": "לומד את הקול שלך מקומית לאחר 12 שניות של הכתבה רגילה ומתעלם מקולות אחרים בהפסקות.",
   "voiceLock.active": "פעיל · נשמר רק במחשב זה.",
   "voiceLock.learning": "לומד את הקול שלך: {learned} / 12 שניות",
   "voiceLock.modelMissing": "מודל הדובר המקומי עדיין לא מותקן. ההכתבה נשארת פתוחה עד שיהיה מוכן.",
   "voiceLock.reset": "איפוס טביעת הקול",
-
   "meetings.title": "פגישות",
   "meetings.note": "מקליט את המיקרופון ושמע המערכת מקומית במחשב זה. דבר אינו מועלה.",
   "meetings.start": "הקלטת פגישה",
@@ -231,5 +207,10 @@
   "meetings.recovered": "שוחזר",
   "meetings.noTranscript": "לא זוהה דיבור בהקלטה זו.",
   "meetings.copy": "העתקת תמליל",
-  "meetings.delete": "מחיקת פגישה"
+  "meetings.delete": "מחיקת פגישה",
+  "take.voiceLocked": "זה לא היה הקול שלך. דבר לא הוקלד.",
+  "take.typeAnyway": "להקליד בכל זאת",
+  "history.anotherVoice": "קול אחר",
+  "history.showText": "הצג טקסט",
+  "history.coverText": "הסתר טקסט"
 }

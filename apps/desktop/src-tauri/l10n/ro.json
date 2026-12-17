@@ -5,13 +5,11 @@
   "quote": "„{text}”",
   "cancel": "Anulați",
   "refused": "Nu s-a putut modifica: {detail}",
-
   "key.rightControl": "Ctrl din dreapta",
   "key.rightAlt": "Alt din dreapta",
   "key.rightShift": "Shift din dreapta",
   "key.leftControl": "Ctrl din stânga",
   "key.paste": "Ctrl+V",
-
   "wizard.step": "Pasul {n} din {total}",
   "wizard.skip": "Treceți la setări",
   "wizard.back": "Înapoi",
@@ -23,7 +21,6 @@
   "wizard.sayFirst": "Mai întâi spuneți câteva cuvinte sau apăsați „Omiteți”.",
   "wizard.busy": "Așteptați să se încheie această dictare.",
   "wizard.done": "Gata",
-
   "welcome.gesture": "Țineți apăsat, vorbiți, eliberați",
   "welcome.instead": "Vorbiți în loc să tastați, în orice aplicație de pe computer.",
   "demo.types": "Se scrie",
@@ -31,7 +28,6 @@
   "welcome.waiting": "Dacă textul nu se lipește",
   "welcome.waitingText": "Fără un câmp de text în care să ajungă, cuvintele dvs. rămân pe ecran.",
   "welcome.privacy": "Vocea și textul dvs. rămân pe acest computer. OpenRamble folosește internetul doar când îi cereți să descarce modelul de vorbire.",
-
   "setup.microphone": "Microfon",
   "setup.key": "Tastă",
   "setup.model": "Model de vorbire",
@@ -53,7 +49,6 @@
   "setup.modelWaits": "Modelul de vorbire încă se descarcă.",
   "setup.doneTitle": "Totul este configurat",
   "setup.doneText": "Urmează: prima dvs. dictare.",
-
   "voice.download": "Descărcați",
   "voice.downloadNew": "Descărcați v3",
   "voice.retry": "Încercați din nou",
@@ -67,23 +62,19 @@
   "voice.previousReady": "Voice v3 este gata. Puteți dicta cât timp se descarcă Voice v4.",
   "voice.missing": "OpenRamble Voice nu este încă instalat.",
   "voice.damaged": "Modelul de vorbire instalat nu poate fi folosit ({reason}). Dacă îl descărcați din nou, problema se rezolvă.",
-
   "download.failed": "Modelul de vorbire nu a putut fi descărcat: {detail}. Verificați conexiunea și încercați din nou.",
   "download.redirected": "Descărcarea a fost redirecționată către un server neașteptat ({host}) și a fost oprită.",
   "download.unsaved": "Modelul de vorbire nu a putut fi salvat: {detail}",
   "download.mismatch": "Modelul de vorbire descărcat nu corespunde celui așteptat ({detail}). Nu s-a instalat nimic.",
   "download.running": "O descărcare este deja în curs.",
-
   "computer.title": "Acest computer",
   "notice.clipboardOnly": "Acest mediu desktop nu permite aplicațiilor să scrie în alte ferestre. Textul dictat este pus în clipboard, de unde îl lipiți dvs. Dacă instalați ydotool, OpenRamble îl poate lipi în locul dvs.",
   "notice.noKey": "Dictarea de la tastatură nu este disponibilă în această sesiune Wayland. Autentificați-vă într-o sesiune X11 pentru a folosi tasta de dictare.",
   "notice.toggleOnly": "Acest mediu desktop semnalează doar când este apăsată tasta de dictare, nu și când este eliberată. Apăsați o dată pentru a începe dictarea și încă o dată pentru a o opri.",
   "notice.slowProcessor": "Acest procesor este mai vechi decât cele pentru care este optimizată recunoașterea vorbirii. Dictarea funcționează, dar mai încet.",
-
   "startup.title": "Pornire",
   "startup.windows": "Pornește la conectare",
   "startup.linux": "Pornește la autentificare",
-
   "try.now": "Acum spuneți ceva",
   "try.how": "Țineți apăsat {key}, vorbiți, apoi eliberați.",
   "try.clear": "Goliți",
@@ -95,14 +86,11 @@
   "try.everyApp": "Funcționează la fel în orice aplicație. Puneți cursorul acolo unde doriți să apară cuvintele.",
   "try.sentencePhrase": "Ne putem vedea miercuri la trei?",
   "try.sentenceNote": "Punctuația și literele mari apar de la sine.",
-
   "dictating.title": "Dictare",
   "dictating.how": "Țineți apăsat {key}, vorbiți și eliberați. Cuvintele apar acolo unde scriați.",
-
   "language.title": "Limba interfeței",
   "language.note": "Aceasta este limba textelor din aplicație. Ce dictați este recunoscut automat în 25 de limbi, orice ați alege aici.",
   "language.hebrew": "Vorbirea în ebraică nu este încă recunoscută în Windows și Linux. Dictați într-una dintre cele 25 de limbi enumerate în ghid.",
-
   "terms.title": "Termenii dvs.",
   "terms.note": "Cuvinte pe care recunoașterea vorbirii le scrie altfel decât doriți. Termenii de programare incluși sunt deja activi, iar aceștia sunt ai dvs.",
   "terms.heard": "Auzit ca",
@@ -110,7 +98,6 @@
   "terms.heardExample": "centru",
   "terms.add": "Adăugați",
   "terms.remove": "Eliminați",
-
   "history.title": "Istoric",
   "history.empty": "Aici vor apărea dictările și înregistrările lor audio.",
   "history.deleteAll": "Ștergeți tot",
@@ -119,20 +106,17 @@
   "history.copy": "Copiați",
   "history.copied": "Copiat",
   "history.delete": "Ștergeți",
-
   "guide.replay": "Reluați prezentarea inițială",
   "guide.lead": "Toate funcțiile, explicate pentru Windows și Linux.",
   "guide.topics": "Subiectele ghidului",
   "guide.dictation": "Dictare",
   "guide.desktop": "Istoricul și acest computer",
   "guide.privacy": "Limbi și confidențialitate",
-
   "guide.hold": "Țineți apăsat și vorbiți în orice aplicație",
   "guide.holdText": "Țineți apăsată tasta de dictare, vorbiți firesc și eliberați. OpenRamble transcrie totul pe acest computer și lipește cuvintele la cursor.",
   "guide.waitingText": "Dacă niciun câmp de text nu poate primi cuvintele, ele rămân în panoul plutitor. Faceți clic într-un câmp de text și apăsați {key} ca să le lipiți sau alegeți „{later}” ca să le păstrați în istoric.",
   "guide.clipboard": "Clipboardul rămâne al dvs.",
   "guide.clipboardText": "Imediat după lipire, OpenRamble pune la loc ce era în clipboard, așa că o propoziție dictată nu șterge ce ați copiat înainte.",
-
   "guide.rules": "Cum funcționează Clean Verbatim",
   "guide.rulesText": "Clean Verbatim elimină cuvintele de umplutură, bâlbâielile, reluările și corecturile rostite, fără să vă reformuleze.",
   "guide.rulesLanguages": "Curățarea textului și comenzile vocale funcționează când vorbiți în engleză sau în rusă.",
@@ -147,21 +131,18 @@
   "guide.scratchText": "Elimină fraza sau propoziția pe care ați spus-o chiar înainte de comandă. În engleză: {english}. În rusă: {russian}.",
   "guide.newLine": "Un rând nou",
   "guide.newLineText": "Spuneți comanda la sfârșitul dictării, iar textul se încheie cu un rând nou. În engleză: {english}. În rusă: {russian}.",
-
   "guide.developer": "Termeni de programare incluși",
   "guide.developerText": "Termenii uzuali din programare, frameworkurile și instrumentele sunt incluși de la început, așa că dictarea tehnică iese corectă din prima.",
   "guide.teach": "Învățați-l nume și acronime",
   "guide.teachText": "În setări, la „{terms}”, scrieți ce aude recunoașterea vorbirii, apoi forma dorită. Următoarea dictare o folosește deja.",
   "guide.dictionary": "Un singur dicționar peste tot",
   "guide.dictionaryText": "Aplicația desktop citește același fișier „Dicționar OpenRamble” exportat de pe Mac, de pe iPhone sau din pluginul OpenRamble pentru Antigravity, Claude și Codex, salvat ca {file} în folderul OpenRamble.",
-
   "guide.history": "Istoricul, pe acest computer",
   "guide.historyText": "Dictările încheiate apar în setări, la „{history}”, iar sunetul lor este păstrat împreună cu ele. Copiați oricare dintre ele cu un clic sau ștergeți una ori pe toate, oricând.",
   "guide.tray": "Zona de notificare și pornirea automată",
   "guide.trayText": "Dacă închideți fereastra, OpenRamble rulează în continuare în zona de notificare. Activați „{switch}” în setări ca să fie gata imediat ce porniți computerul.",
   "guide.limits": "Limitări de sistem",
   "guide.limitsText": "Într-o sesiune Wayland sau pe un procesor mai vechi, OpenRamble enumeră exact limitele în setări, la „{computer}”, ca să știți ce funcționează și de ce.",
-
   "guide.languages": "25 de limbi europene",
   "guide.languagesText": "Vorbiți în engleză, rusă, germană, franceză, spaniolă, italiană, poloneză, ucraineană și alte 17 limbi, câte o limbă pe dictare, fără să schimbați vreo setare.",
   "guide.offline": "Recunoaștere fără internet",
@@ -170,7 +151,6 @@
   "guide.clipboardHistoryText": "OpenRamble marchează textul dictat ca privat. Unele managere de clipboard din Linux, inclusiv Xfce Clipman, îl pot salva totuși.",
   "guide.network": "Acces la internet",
   "guide.networkText": "OpenRamble folosește internetul doar când îi cereți să descarce modelul de vorbire și verifică fiecare fișier după suma de control SHA-256 înainte să-l folosească.",
-
   "tour.title": "Și asta nu e tot",
   "tour.lead": "Restul, pe scurt. Totul funcționează pe acest computer.",
   "tour.punctuation": "Punctuație de la sine",
@@ -187,7 +167,6 @@
   "sign.doneText": "Textul a fost inserat.",
   "sign.needsYou": "Acțiune necesară",
   "sign.needsYouText": "Mesajul vă arată cum să continuați.",
-
   "tray.quit": "Ieșiți din OpenRamble",
   "tray.listening": "OpenRamble: ascult",
   "tray.writing": "OpenRamble: scriu",
@@ -195,7 +174,6 @@
   "tray.noMicrophone": "OpenRamble: niciun microfon",
   "tray.waiting": "OpenRamble: Nu s-a putut lipi textul",
   "tray.ready": "OpenRamble: țineți apăsat {key} pentru a dicta",
-
   "take.listening": "Ascult",
   "take.writing": "Scriu",
   "take.pasted": "Lipit",
@@ -210,13 +188,11 @@
   "take.copy": "Copiați",
   "take.later": "Mai târziu",
   "take.laterKeeps": "Păstrează cuvintele în istoric",
-
   "voiceLock.note": "Îți învață vocea local după 12 secunde de dictare normală și ignoră alte voci în timpul pauzelor.",
   "voiceLock.active": "Activ · stocat doar pe acest computer.",
   "voiceLock.learning": "Îți învață vocea: {learned} / 12 s",
   "voiceLock.modelMissing": "Modelul local de vorbitor nu este încă instalat. Dictarea rămâne deschisă până când este gata.",
   "voiceLock.reset": "Resetează amprenta vocală",
-
   "meetings.title": "Întâlniri",
   "meetings.note": "Înregistrează microfonul și sunetul sistemului local pe acest computer. Nimic nu este încărcat.",
   "meetings.start": "Înregistrează întâlnire",
@@ -231,5 +207,10 @@
   "meetings.recovered": "Recuperată",
   "meetings.noTranscript": "Nu s-a detectat vorbire în această înregistrare.",
   "meetings.copy": "Copiază transcrierea",
-  "meetings.delete": "Șterge întâlnirea"
+  "meetings.delete": "Șterge întâlnirea",
+  "take.voiceLocked": "Nu a fost vocea ta. Nu s-a tastat nimic.",
+  "take.typeAnyway": "Tastează oricum",
+  "history.anotherVoice": "Altă voce",
+  "history.showText": "Arată textul",
+  "history.coverText": "Acoperă textul"
 }

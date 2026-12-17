@@ -181,11 +181,13 @@ pub fn run() {
             commands::get_meeting_transcript,
             commands::delete_meeting,
             commands::install_model,
+            commands::install_speaker_model,
             commands::cancel_install,
             commands::take_block,
             commands::take_block_fits,
             commands::take_block_act,
             commands::take_block_later,
+            commands::take_block_type_anyway,
         ])
         .setup(move |app| {
             let (open, leave) = {

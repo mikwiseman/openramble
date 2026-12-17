@@ -157,6 +157,24 @@ fun HomeScreen(
                             )
                         }
                     }
+                    ui.isRecording -> {
+                        // Start clean: while recording, never display earlier dictations.
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 24.dp),
+                        ) {
+                            if (ui.liveDraft.isNotBlank()) {
+                                Text(
+                                    text = ui.liveDraft,
+                                    style = Bauspiel.Typography.words.contentStyle(),
+                                    color = palette.ink,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
+                        }
+                    }
                     else -> {
                         LazyColumn(
                             contentPadding = PaddingValues(
@@ -479,7 +497,7 @@ private fun TakeRow(
                     }
                 }
             }
-            if (take.hasWords) {
+            if (take.hasWords && !take.voiceLockSuppressed) {
                 CopyBlock(onCopy = onCopy)
             }
         }
@@ -487,15 +505,24 @@ private fun TakeRow(
         when (take.state) {
             TakeState.WRITTEN -> {
                 Spacer(Modifier.height(4.dp))
-                // Full width, so a short take sits on the side its own script starts from.
-                Text(
-                    text = take.text,
-                    style = Bauspiel.Typography.wordsSmall.contentStyle(),
-                    color = palette.ink,
-                    maxLines = 8,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                if (take.voiceLockSuppressed) {
+                    Text(
+                        text = stringResource(R.string.notice_voice_lock_ignored),
+                        style = Bauspiel.Typography.note.textStyle(),
+                        color = palette.grey,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                } else {
+                    // Full width, so a short take sits on the side its own script starts from.
+                    Text(
+                        text = take.text,
+                        style = Bauspiel.Typography.wordsSmall.contentStyle(),
+                        color = palette.ink,
+                        maxLines = 8,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
             }
             TakeState.WRITING -> {
                 if (!draft.isNullOrBlank()) {

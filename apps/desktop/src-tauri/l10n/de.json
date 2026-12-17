@@ -5,13 +5,11 @@
   "quote": "„{text}“",
   "cancel": "Abbrechen",
   "refused": "Das konnte nicht geändert werden: {detail}",
-
   "key.rightControl": "Strg rechts",
   "key.rightAlt": "Alt Gr",
   "key.rightShift": "Umschalt rechts",
   "key.leftControl": "Strg links",
   "key.paste": "Strg+V",
-
   "wizard.step": "Schritt {n} von {total}",
   "wizard.skip": "Direkt zu den Einstellungen",
   "wizard.back": "Zurück",
@@ -23,7 +21,6 @@
   "wizard.sayFirst": "Sag zuerst ein paar Worte oder klicke auf „Überspringen“.",
   "wizard.busy": "Warte, bis dieses Diktat fertig ist.",
   "wizard.done": "Fertig",
-
   "welcome.gesture": "Halten, sprechen, loslassen",
   "welcome.instead": "Sprich, statt zu tippen, in jeder App auf deinem Computer.",
   "demo.types": "Daraus wird",
@@ -31,7 +28,6 @@
   "welcome.waiting": "Wenn sich Text nicht einfügen lässt",
   "welcome.waitingText": "Gibt es kein Textfeld, bleibt dein Text auf dem Bildschirm.",
   "welcome.privacy": "Deine Stimme und dein Text bleiben auf diesem Computer. OpenRamble nutzt das Internet nur, wenn du das Sprachmodell herunterlädst.",
-
   "setup.microphone": "Mikrofon",
   "setup.key": "Taste",
   "setup.model": "Sprachmodell",
@@ -53,7 +49,6 @@
   "setup.modelWaits": "Das Sprachmodell wird noch heruntergeladen.",
   "setup.doneTitle": "Alles eingerichtet",
   "setup.doneText": "Als Nächstes: dein erstes Diktat.",
-
   "voice.download": "Herunterladen",
   "voice.downloadNew": "v3 herunterladen",
   "voice.retry": "Erneut versuchen",
@@ -67,23 +62,19 @@
   "voice.previousReady": "Voice v3 ist bereit. Du kannst diktieren, während Voice v4 heruntergeladen wird.",
   "voice.missing": "OpenRamble Voice ist noch nicht installiert.",
   "voice.damaged": "Das installierte Sprachmodell ist nicht nutzbar ({reason}). Erneutes Herunterladen behebt das.",
-
   "download.failed": "Das Sprachmodell konnte nicht heruntergeladen werden: {detail}. Prüfe die Verbindung und versuche es erneut.",
   "download.redirected": "Der Download wurde zu einem unerwarteten Server ({host}) umgeleitet und abgebrochen.",
   "download.unsaved": "Das Sprachmodell konnte nicht gespeichert werden: {detail}",
   "download.mismatch": "Das heruntergeladene Sprachmodell war nicht das erwartete ({detail}). Es wurde nichts installiert.",
   "download.running": "Es läuft bereits ein Download.",
-
   "computer.title": "Dieser Computer",
   "notice.clipboardOnly": "Dieser Desktop lässt Anwendungen nicht in andere Fenster tippen. Diktierter Text kommt in die Zwischenablage, von dort fügst du ihn selbst ein. Installiere ydotool, dann fügt OpenRamble ihn für dich ein.",
   "notice.noKey": "In dieser Wayland-Sitzung ist Diktieren per Tastatur nicht verfügbar. Melde dich in einer X11-Sitzung an, um die Diktiertaste zu nutzen.",
   "notice.toggleOnly": "Dieser Desktop meldet nur das Drücken der Diktiertaste, nicht das Loslassen. Drücke sie einmal zum Starten und noch einmal zum Beenden.",
   "notice.slowProcessor": "Die Spracherkennung ist auf neuere Prozessoren als diesen abgestimmt. Diktieren funktioniert trotzdem, nur langsamer.",
-
   "startup.title": "Autostart",
   "startup.windows": "Beim Anmelden starten",
   "startup.linux": "Beim Anmelden starten",
-
   "try.now": "Sag jetzt etwas",
   "try.how": "Halte {key} gedrückt, sprich und lass dann los.",
   "try.clear": "Leeren",
@@ -95,14 +86,11 @@
   "try.everyApp": "Das funktioniert in jeder App gleich. Setze den Cursor dorthin, wo der Text stehen soll.",
   "try.sentencePhrase": "Treffen wir uns am Mittwoch um drei?",
   "try.sentenceNote": "Satzzeichen und Großbuchstaben kommen von selbst.",
-
   "dictating.title": "Diktieren",
   "dictating.how": "Halte {key} gedrückt, sprich und lass los. Deine Worte erscheinen dort, wo du gerade getippt hast.",
-
   "language.title": "Anzeigesprache",
   "language.note": "In dieser Sprache zeigt die App ihre eigenen Texte an. Was du diktierst, wird in 25 Sprachen von selbst erkannt, egal was du hier wählst.",
   "language.hebrew": "Hebräisch wird unter Windows und Linux noch nicht erkannt. Diktiere in einer der 25 Sprachen, die in der Anleitung stehen.",
-
   "terms.title": "Deine Wörter",
   "terms.note": "Wörter, die OpenRamble anders schreibt, als du sie meinst. Gängige Entwicklerbegriffe sind schon eingebaut, diese hier sind deine eigenen.",
   "terms.heard": "Erkannt als",
@@ -110,7 +98,6 @@
   "terms.heardExample": "Center",
   "terms.add": "Hinzufügen",
   "terms.remove": "Entfernen",
-
   "history.title": "Verlauf",
   "history.empty": "Hier erscheinen deine Diktate mit den zugehörigen Tonaufnahmen.",
   "history.deleteAll": "Alle löschen",
@@ -119,20 +106,17 @@
   "history.copy": "Kopieren",
   "history.copied": "Kopiert",
   "history.delete": "Löschen",
-
   "guide.replay": "Einführung wiederholen",
   "guide.lead": "Wie alles unter Windows und Linux funktioniert.",
   "guide.topics": "Themen der Anleitung",
   "guide.dictation": "Diktieren",
   "guide.desktop": "Verlauf und dieser Computer",
   "guide.privacy": "Sprachen und Datenschutz",
-
   "guide.hold": "Halten und sprechen, in jeder App",
   "guide.holdText": "Halte deine Diktiertaste gedrückt, sprich ganz normal und lass los. OpenRamble macht daraus auf diesem Computer Text und fügt ihn am Cursor ein.",
   "guide.waitingText": "Nimmt kein Textfeld den Text an, bleibt er in der schwebenden Anzeige. Klicke in ein Textfeld und drücke kurz {key}, um ihn einzufügen, oder wähle „{later}“, um ihn im Verlauf zu speichern.",
   "guide.clipboard": "Deine Zwischenablage bleibt, wie sie war",
   "guide.clipboardText": "Direkt nach dem Einfügen stellt OpenRamble wieder her, was in deiner Zwischenablage war. Ein diktierter Satz löscht also nicht, was du vorher kopiert hast.",
-
   "guide.rules": "So funktioniert Clean Verbatim",
   "guide.rulesText": "Clean Verbatim entfernt Füllwörter, Stottern, Neuanfänge und gesprochene Korrekturen, ohne deine Worte umzuformulieren.",
   "guide.rulesLanguages": "Bereinigung und Sprachbefehle funktionieren, wenn du Englisch oder Russisch sprichst.",
@@ -147,21 +131,18 @@
   "guide.scratchText": "Entfernt die Wendung oder den Satz, den du direkt vor dem Befehl gesagt hast. Englisch: {english}. Russisch: {russian}.",
   "guide.newLine": "Neue Zeile",
   "guide.newLineText": "Sag den Befehl ganz am Ende eines Diktats, dann endet der Text mit einem Zeilenumbruch. Englisch: {english}. Russisch: {russian}.",
-
   "guide.developer": "Entwicklerbegriffe schon eingebaut",
   "guide.developerText": "Gängige Programmierbegriffe, Frameworks und Tools sind von Anfang an aktiv, damit auch technische Diktate sofort stimmen.",
   "guide.teach": "Namen und Abkürzungen beibringen",
   "guide.teachText": "Trage in den Einstellungen unter „{terms}“ ein, was OpenRamble hört, und daneben die gewünschte Schreibweise. Schon das nächste Diktat nutzt sie.",
   "guide.dictionary": "Ein Wörterbuch überall",
   "guide.dictionaryText": "Diese App liest dieselbe Datei „OpenRamble-Wörterbuch“, die du vom Mac, vom iPhone oder aus dem OpenRamble-Plug-in für Antigravity, Claude und Codex exportierst. Speichere sie als {file} in deinem OpenRamble-Ordner.",
-
   "guide.history": "Verlauf, auf diesem Computer",
   "guide.historyText": "Fertige Diktate erscheinen in den Einstellungen unter „{history}“, zusammen mit ihrem Audio. Kopiere jedes mit einem Klick oder lösche einzelne oder alle, wann immer du willst.",
   "guide.tray": "Infobereich und Autostart",
   "guide.trayText": "Wenn du das Fenster schließt, läuft OpenRamble im Infobereich weiter. Schalte in den Einstellungen „{switch}“ ein, damit es gleich nach dem Anmelden bereit ist.",
   "guide.limits": "Systemeinschränkungen",
   "guide.limitsText": "Auf einem Wayland-Desktop oder einem älteren Prozessor nennt OpenRamble in den Einstellungen unter „{computer}“ die genauen Einschränkungen. So weißt du, was funktioniert und warum.",
-
   "guide.languages": "25 europäische Sprachen",
   "guide.languagesText": "Sprich Deutsch, Englisch, Russisch, Französisch, Spanisch, Italienisch, Polnisch, Ukrainisch und 17 weitere, eine Sprache pro Diktat, ohne etwas umzustellen.",
   "guide.offline": "Erkennung ohne Internet",
@@ -170,7 +151,6 @@
   "guide.clipboardHistoryText": "OpenRamble markiert diktierten Text als privat. Manche Zwischenablage-Manager unter Linux, etwa Xfce Clipman, können ihn trotzdem speichern.",
   "guide.network": "Internetzugriff",
   "guide.networkText": "OpenRamble nutzt das Internet nur, wenn du das Sprachmodell herunterlädst, und prüft jede Datei vor der Nutzung anhand ihrer SHA-256-Prüfsumme.",
-
   "tour.title": "Und es gibt noch mehr",
   "tour.lead": "Ein kurzer Blick auf den Rest. Alles läuft auf diesem Computer.",
   "tour.punctuation": "Satzzeichen von selbst",
@@ -187,7 +167,6 @@
   "sign.doneText": "Der Text ist eingefügt.",
   "sign.needsYou": "Aktion erforderlich",
   "sign.needsYouText": "Die Meldung zeigt dir den nächsten Schritt.",
-
   "tray.quit": "OpenRamble beenden",
   "tray.listening": "OpenRamble: hört zu",
   "tray.writing": "OpenRamble: schreibt auf",
@@ -195,7 +174,6 @@
   "tray.noMicrophone": "OpenRamble: kein Mikrofon",
   "tray.waiting": "OpenRamble: Text konnte nicht eingefügt werden",
   "tray.ready": "OpenRamble: zum Diktieren {key} gedrückt halten",
-
   "take.listening": "Hört zu",
   "take.writing": "Schreibt auf",
   "take.pasted": "Eingefügt",
@@ -210,13 +188,11 @@
   "take.copy": "Kopieren",
   "take.later": "Später",
   "take.laterKeeps": "Speichert den Text im Verlauf",
-
   "voiceLock.note": "Lernt deine Stimme lokal nach 12 Sekunden normalem Diktieren und ignoriert andere Stimmen in Pausen.",
   "voiceLock.active": "Aktiv · nur auf diesem Computer gespeichert.",
   "voiceLock.learning": "Lernt deine Stimme: {learned} / 12 s",
   "voiceLock.modelMissing": "Lokales Sprechermodell noch nicht installiert. Das Diktieren bleibt offen, bis es bereit ist.",
   "voiceLock.reset": "Stimmprofil zurücksetzen",
-
   "meetings.title": "Besprechungen",
   "meetings.note": "Nimmt Mikrofon und Systemton lokal auf diesem Computer auf. Nichts wird hochgeladen.",
   "meetings.start": "Besprechung aufnehmen",
@@ -231,5 +207,10 @@
   "meetings.recovered": "Wiederhergestellt",
   "meetings.noTranscript": "In dieser Aufnahme wurde keine Sprache erkannt.",
   "meetings.copy": "Transkript kopieren",
-  "meetings.delete": "Besprechung löschen"
+  "meetings.delete": "Besprechung löschen",
+  "take.voiceLocked": "Das war nicht deine Stimme. Nichts wurde getippt.",
+  "take.typeAnyway": "Trotzdem tippen",
+  "history.anotherVoice": "Andere Stimme",
+  "history.showText": "Text anzeigen",
+  "history.coverText": "Text verdecken"
 }

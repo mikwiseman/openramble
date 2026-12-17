@@ -19,6 +19,13 @@ import com.waiwai.openramble.system.AppLanguage
 import com.waiwai.openramble.ui.screens.RootScreen
 import com.waiwai.openramble.ui.theme.BauspielTheme
 
+object IncomingIntentPolicy {
+    fun shouldHandleOnCreate(savedInstanceStatePresent: Boolean): Boolean = !savedInstanceStatePresent
+
+    fun shouldConsumeAndClear(action: String?): Boolean =
+        action == Intent.ACTION_VIEW || action == Intent.ACTION_SEND
+}
+
 class MainActivity : ComponentActivity() {
     private val container: AppContainer
         get() = (application as OpenRambleApp).container
@@ -69,7 +76,9 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        handleIncomingIntent(intent)
+        if (IncomingIntentPolicy.shouldHandleOnCreate(savedInstanceState != null)) {
+            handleIncomingIntent(intent)
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -145,6 +154,9 @@ class MainActivity : ComponentActivity() {
                     container.dictation.importAudioUri(streamUri)
                 }
             }
+        }
+        if (IncomingIntentPolicy.shouldConsumeAndClear(intent.action)) {
+            setIntent(Intent(this, MainActivity::class.java).setAction(Intent.ACTION_MAIN))
         }
     }
 }

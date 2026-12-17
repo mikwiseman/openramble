@@ -674,9 +674,31 @@ public final class AppState: ObservableObject {
     @Published public private(set) var diarizingRecordingID: UUID?
     /// Locally saved speaker Voiceprints (256-dim centroids, never synced).
     @Published public private(set) var voiceprints: [Voiceprint] = []
-    /// Locally auto-learned Voice Lock voiceprint for the Mac's owner (~1 KB,
+    /// Locally auto-learned Voice Lock profiles keyed by microphone UID (~1 KB each,
     /// excluded from cloud backups, removable in one click).
+    @Published public private(set) var voiceLockProfiles: [String: VoiceLockProfile] = [:]
+    /// Most recently updated Voice Lock profile (kept for callers observing profile presence).
     @Published public private(set) var voiceLockProfile: VoiceLockProfile?
+
+    /// The microphone UID Voice Lock currently evaluates against.
+    public var activeVoiceLockDeviceUID: String? {
+        activeInputDeviceUID(preferredInputDeviceID)
+    }
+
+    /// The Voice Lock profile for the active microphone, if one has been learned.
+    public var voiceLockProfileForActiveDevice: VoiceLockProfile? {
+        voiceLockProfiles[VoiceLockProfileStore.deviceKey(for: activeVoiceLockDeviceUID)]
+    }
+
+    /// True only when Voice Lock has a finished profile for the active microphone.
+    public var isVoiceLockActiveForCurrentMicrophone: Bool {
+        guard voiceLockEnabled,
+              diarizationModelState.isReady,
+              let profile = voiceLockProfileForActiveDevice else {
+            return false
+        }
+        return profile.isReady(requiredSeconds: voiceLockGate.requiredEnrolledSeconds)
+    }
     /// How much the installation button will download: the full volume or additional volume after the update.
     /// Published from the bundled manifest as soon as it is read, before any
     /// view can draw the button.
@@ -1876,6 +1898,7 @@ public final class AppState: ObservableObject {
                 fileURL: try paths.support().appending(path: "voice-lock-profile.json", directoryHint: .notDirectory)
             )
             voiceLockStore = vlStore
+            voiceLockProfiles = vlStore.loadAll()
             voiceLockProfile = vlStore.load()
 
             publishRemainingDownload(main: modelState, speaker: diarizationModelState)
@@ -6206,10 +6229,11 @@ public final class AppState: ObservableObject {
         voiceprints = updated
     }
 
-    /// Removes the locally learned Voice Lock voiceprint in one click.
+    /// Removes all locally learned Voice Lock profiles in one click.
     public func resetVoiceLockProfile() {
         invalidateVoiceLockEnrollment()
         try? voiceLockStore?.clear()
+        voiceLockProfiles = [:]
         voiceLockProfile = nil
     }
 
@@ -6239,13 +6263,16 @@ public final class AppState: ObservableObject {
         guard !samples.isEmpty,
               voiceLockEnabled,
               diarizationModelState.isReady,
-              let modelDir = diarizationModelDirectory,
-              let profile = voiceLockProfile,
-              profile.isReady(requiredSeconds: voiceLockGate.requiredEnrolledSeconds) else {
+              let modelDir = diarizationModelDirectory else {
             return nil
         }
         let deviceUID = activeInputDeviceUID(preferredInputDeviceID)
-        guard profile.enrolledDeviceUID == deviceUID else { return nil }
+        let key = VoiceLockProfileStore.deviceKey(for: deviceUID)
+        guard let profile = voiceLockProfiles[key],
+              profile.isReady(requiredSeconds: voiceLockGate.requiredEnrolledSeconds),
+              profile.enrolledDeviceUID == deviceUID else {
+            return nil
+        }
         let embedding = profile.embedding
         let diarizer = speakerDiarizer
         guard let fddt = await diarizer.voiceFDDT(
@@ -6274,7 +6301,9 @@ public final class AppState: ObservableObject {
         }
 
         let deviceUID = activeInputDeviceUID(preferredInputDeviceID)
-        let currentProfile = voiceLockProfile
+        let key = VoiceLockProfileStore.deviceKey(for: deviceUID)
+        let currentProfile = voiceLockProfiles[key]
+        let hadOtherDeviceProfile = currentProfile == nil && !voiceLockProfiles.isEmpty
         let gate = voiceLockGate
         let diarizer = speakerDiarizer
 
@@ -6282,13 +6311,18 @@ public final class AppState: ObservableObject {
             VoiceLockGate.analyzeAudio(samples: audio)
         }.value
 
-        if let failOpenReason = gate.precheckFailOpen(
-            stats: stats,
-            activeDeviceUID: deviceUID,
-            profile: currentProfile
-        ) {
+        let failOpenReason: VoiceLockKeepReason? = if hadOtherDeviceProfile {
+            .microphoneChanged
+        } else {
+            gate.precheckFailOpen(
+                stats: stats,
+                activeDeviceUID: deviceUID,
+                profile: currentProfile
+            )
+        }
+        if let failOpenReason {
             // Silently learn clean solo takes in background until 12 s (or
-            // re-adapt cleanly after a microphone switch) with zero added paste latency.
+            // learn a separate profile on a new microphone) with zero added paste latency.
             if voiceLockEnabled, let generation, generation == voiceLockResetGeneration,
                (failOpenReason == .profileNotReady || failOpenReason == .microphoneChanged),
                gate.isCleanEnrollmentCandidate(stats: stats) {
@@ -6373,13 +6407,16 @@ public final class AppState: ObservableObject {
                       self.voiceLockEnabled,
                       self.voiceLockResetGeneration == generation,
                       let store = self.voiceLockStore else { return }
+                let key = VoiceLockProfileStore.deviceKey(for: deviceUID)
+                let existing = self.voiceLockProfiles[key]
                 guard let updated = gate.enroll(
-                    profile: self.voiceLockProfile,
+                    profile: existing,
                     embedding: embedding,
                     stats: stats,
                     activeDeviceUID: deviceUID
                 ) else { return }
                 if (try? store.save(updated)) != nil {
+                    self.voiceLockProfiles[key] = updated
                     self.voiceLockProfile = updated
                 }
             }

@@ -55,6 +55,9 @@ struct Take: Codable, Identifiable, Equatable, Sendable {
     /// Older takes have no recorded decision.
     var voiceLockSuppressed: Bool?
 
+    /// True when Voice Lock left out part of another voice from this dictation.
+    var voiceLockPartialFiltered: Bool?
+
     enum Source: String, Codable, Sendable {
         case microphone
         case file

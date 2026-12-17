@@ -60,7 +60,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
             .filter { $0 }
             .sink { [weak self] _ in
                 Task { @MainActor [weak self] in
-                    self?.openAndRaise(RecordingsWindow.windowID)
+                    self?.openAndRaise(SystemAudioIntroSheet.windowID)
                 }
             }
             .store(in: &cancellables)
@@ -70,7 +70,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
             .filter { $0 }
             .sink { [weak self] _ in
                 Task { @MainActor [weak self] in
-                    self?.openAndRaise(RecordingsWindow.windowID)
+                    self?.openAndRaise(ScreenRecordingSetup.windowID)
                 }
             }
             .store(in: &cancellables)
@@ -366,6 +366,20 @@ struct OpenRambleApp: App {
 
         Window(L10n.tr("OpenRamble Voice"), id: VoiceUpgradeView.windowID) {
             VoiceUpgradeView(state: state)
+                .followingInterfaceLanguage()
+        }
+        .windowResizability(.contentSize)
+        .windowStyle(.hiddenTitleBar)
+
+        Window(L10n.tr("Record Screen"), id: ScreenRecordingSetup.windowID) {
+            ScreenRecordingSetup(state: state)
+                .followingInterfaceLanguage()
+        }
+        .windowResizability(.contentSize)
+        .windowStyle(.hiddenTitleBar)
+
+        Window(L10n.tr("Ready to record"), id: SystemAudioIntroSheet.windowID) {
+            SystemAudioIntroSheet(state: state)
                 .followingInterfaceLanguage()
         }
         .windowResizability(.contentSize)

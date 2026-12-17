@@ -6,13 +6,11 @@
   "cancel": "Cancel",
   "cleanVerbatim": "Clean Verbatim",
   "refused": "This could not be changed: {detail}",
-
   "key.rightControl": "right Ctrl",
   "key.rightAlt": "right Alt",
   "key.rightShift": "right Shift",
   "key.leftControl": "left Ctrl",
   "key.paste": "Ctrl+V",
-
   "wizard.step": "Step {n} of {total}",
   "wizard.skip": "Skip to settings",
   "wizard.back": "Back",
@@ -24,7 +22,6 @@
   "wizard.sayFirst": "Say a few words first, or press “Skip”.",
   "wizard.busy": "Wait for this dictation to finish.",
   "wizard.done": "Done",
-
   "welcome.gesture": "Hold, speak, let go",
   "welcome.instead": "Dictate wherever you type.",
   "demo.types": "You get",
@@ -34,7 +31,6 @@
   "welcome.waiting": "If text won’t paste",
   "welcome.waitingText": "Your text stays on screen so you can paste or copy it.",
   "welcome.privacy": "Your voice and text stay on this computer. OpenRamble only goes online when you choose to download the speech model.",
-
   "setup.microphone": "Microphone",
   "setup.key": "Key",
   "setup.model": "Speech model",
@@ -56,7 +52,6 @@
   "setup.modelWaits": "The speech model is still downloading.",
   "setup.doneTitle": "Everything is set",
   "setup.doneText": "Now try your first dictation.",
-
   "voice.title": "OpenRamble Voice",
   "voice.download": "Download",
   "voice.downloadNew": "Download v3",
@@ -71,23 +66,19 @@
   "voice.previousReady": "Voice v3 is ready. You can dictate while Voice v4 downloads.",
   "voice.missing": "OpenRamble Voice is not installed yet.",
   "voice.damaged": "The speech model couldn’t load ({reason}). Download it again to retry.",
-
   "download.failed": "The speech model could not be downloaded: {detail}. Check the connection and try again.",
   "download.redirected": "The download was redirected to an unexpected server ({host}) and was stopped.",
   "download.unsaved": "The speech model could not be saved: {detail}",
   "download.mismatch": "The downloaded speech model did not match what was expected ({detail}). Nothing was installed.",
   "download.running": "A download is already running.",
-
   "computer.title": "This computer",
   "notice.clipboardOnly": "This desktop does not allow applications to type into other windows. Dictated text is placed on the clipboard — press paste to insert it. Installing ydotool lets OpenRamble insert it for you.",
   "notice.noKey": "The dictation key doesn’t work in this Wayland session. Sign in to an X11 session to use it.",
   "notice.toggleOnly": "This desktop reports only when the dictation key is pressed, not when it is released. Press once to start dictating and again to stop.",
   "notice.slowProcessor": "Dictation may take longer on this processor.",
-
   "startup.title": "Startup",
   "startup.windows": "Start when you sign in",
   "startup.linux": "Start when you log in",
-
   "try.now": "Try dictating",
   "try.how": "Hold {key}, talk, then let go.",
   "try.clear": "Clear",
@@ -99,7 +90,6 @@
   "try.everyApp": "It works the same way in every app. Put the cursor where you want the words.",
   "try.sentencePhrase": "Can we meet on Wednesday at three?",
   "try.sentenceNote": "OpenRamble adds punctuation and capital letters.",
-
   "said.cleanup.en": "Let’s meet Tuesday. Scratch that. Let’s meet Wednesday.",
   "said.cleanup.ru": "Встретимся во вторник. Отмени последнее. Встретимся в среду.",
   "said.correction.en": "Um, so the deploy failed, uh, scratch that, the deploy passed.",
@@ -120,14 +110,11 @@
   "commands.scratch.ru": "«отмени последнее», «удали последнее», «сотри последнее», «забудь это»",
   "commands.newLine.en": "“new line”",
   "commands.newLine.ru": "«новая строка», «с новой строки»",
-
   "dictating.title": "Dictating",
   "dictating.how": "Hold {key}, speak, and let go. The words appear where you were typing.",
-
   "language.title": "Interface language",
   "language.note": "This changes the menus and labels. OpenRamble automatically detects which of 25 languages you’re speaking.",
   "language.hebrew": "Hebrew speech is not recognized on Windows and Linux yet. Dictate in one of the 25 languages listed in the guide.",
-
   "terms.title": "Your terms",
   "terms.note": "Enter what OpenRamble heard and the spelling you want. Common programming terms are already included.",
   "terms.heard": "Heard as",
@@ -136,7 +123,6 @@
   "terms.writtenExample": "Sentry",
   "terms.add": "Add",
   "terms.remove": "Remove",
-
   "history.title": "History",
   "history.empty": "Your dictations and their audio will appear here.",
   "history.deleteAll": "Delete all",
@@ -145,20 +131,17 @@
   "history.copy": "Copy",
   "history.copied": "Copied",
   "history.delete": "Delete",
-
   "guide.replay": "Show welcome again",
   "guide.lead": "How every feature works on Windows and Linux.",
   "guide.topics": "Guide topics",
   "guide.dictation": "Dictation",
   "guide.desktop": "History and this computer",
   "guide.privacy": "Languages and privacy",
-
   "guide.hold": "Hold to talk in any app",
   "guide.holdText": "Hold your dictation key, speak naturally, and let go. OpenRamble writes it down on this computer and pastes the words at your cursor.",
   "guide.waitingText": "Your text stays on screen. Click a text field and tap {key} to paste. Choose “{later}” to return to the text in History.",
   "guide.clipboard": "After pasting",
   "guide.clipboardText": "OpenRamble puts back what was on your clipboard right after pasting, so dictating a sentence does not wipe what you copied earlier.",
-
   "guide.rules": "How Clean Verbatim works",
   "guide.rulesText": "Clean Verbatim deletes filler words, stutters, restarts, and spoken corrections without rewording you.",
   "guide.rulesLanguages": "Clean-up and spoken commands work when you speak English or Russian.",
@@ -173,21 +156,18 @@
   "guide.scratchText": "Removes the phrase or sentence you spoke right before the command. English: {english}. Russian: {russian}.",
   "guide.newLine": "A new line",
   "guide.newLineText": "Say it as the last words of a dictation, and the text ends with a line break. English: {english}. Russian: {russian}.",
-
   "guide.developer": "Built-in programming terms",
   "guide.developerText": "OpenRamble recognizes the names of common programming tools and frameworks.",
   "guide.teach": "Teach names and acronyms",
   "guide.teachText": "Under “{terms}” in settings, write what the recognizer hears, then the spelling you want. The next dictation uses it.",
   "guide.dictionary": "One dictionary everywhere",
   "guide.dictionaryText": "The desktop reads the same OpenRamble Dictionary file exported from the Mac, the iPhone, or the OpenRamble plugin for Antigravity, Claude and Codex, saved as {file} in your OpenRamble folder.",
-
   "guide.history": "History, on this computer",
   "guide.historyText": "Finished dictations appear under “{history}” in settings, and their audio is kept with them. Copy any one in a click, or delete one or all of them at any time.",
   "guide.tray": "The tray and startup",
   "guide.trayText": "Closing the window keeps OpenRamble running in your system tray. Turn on “{switch}” in settings to have it ready from the start.",
   "guide.limits": "System limitations",
   "guide.limitsText": "Open “{computer}” in Settings to check for limitations on Wayland or older processors.",
-
   "guide.languages": "25 European languages",
   "guide.languagesText": "Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian and 17 more, one language per take, without changing a setting.",
   "guide.offline": "Offline dictation",
@@ -196,7 +176,6 @@
   "guide.clipboardHistoryText": "OpenRamble marks dictated text as private. Some Linux clipboard managers, including Xfce Clipman, can still save it.",
   "guide.network": "Internet access",
   "guide.networkText": "OpenRamble only connects when you request a speech model download. It verifies each file’s SHA-256 checksum before use.",
-
   "tour.title": "What else you can do",
   "tour.lead": "A quick look at the rest. All of it runs on this computer.",
   "tour.messy.en": "Say it messy",
@@ -217,7 +196,6 @@
   "sign.doneText": "Text inserted.",
   "sign.needsYou": "Action needed",
   "sign.needsYouText": "Check the message for the next step.",
-
   "tray.quit": "Quit OpenRamble",
   "tray.listening": "OpenRamble: listening",
   "tray.writing": "OpenRamble: writing",
@@ -225,7 +203,6 @@
   "tray.noMicrophone": "OpenRamble: no microphone",
   "tray.waiting": "OpenRamble: couldn’t paste the text",
   "tray.ready": "OpenRamble: hold {key} to dictate",
-
   "take.listening": "Listening",
   "take.writing": "Writing",
   "take.pasted": "Pasted",
@@ -240,14 +217,12 @@
   "take.copy": "Copy",
   "take.later": "Later",
   "take.laterKeeps": "Find this dictation in History",
-
   "voiceLock.toggle": "Voice Lock",
   "voiceLock.note": "Learns your voice locally after 12 seconds of normal dictation and ignores other voices during pauses.",
   "voiceLock.active": "Active · stored only on this computer.",
   "voiceLock.learning": "Learning your voice: {learned} / 12 s",
   "voiceLock.modelMissing": "Voice Lock will start when the speaker model is installed. Until then, OpenRamble can pick up other voices.",
   "voiceLock.reset": "Reset voiceprint",
-
   "meetings.title": "Meetings",
   "meetings.note": "Records your microphone and system audio locally on this computer. Nothing is uploaded.",
   "meetings.start": "Record meeting",
@@ -262,5 +237,10 @@
   "meetings.recovered": "Recovered",
   "meetings.noTranscript": "No speech detected in this recording.",
   "meetings.copy": "Copy transcript",
-  "meetings.delete": "Delete meeting"
+  "meetings.delete": "Delete meeting",
+  "take.voiceLocked": "That was not your voice. Nothing was typed.",
+  "take.typeAnyway": "Type it anyway",
+  "history.anotherVoice": "Another voice",
+  "history.showText": "Show text",
+  "history.coverText": "Cover text"
 }

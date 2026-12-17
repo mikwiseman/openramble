@@ -12,6 +12,7 @@ data class SettingsState(
     val spokenCorrections: Boolean = true,
     val includeStarterDictionary: Boolean = true,
     val voiceLockEnabled: Boolean = false,
+    val showRecentDictationsOnKeyboard: Boolean = false,
     val maxTakesLimit: Int = 0, // 0 = keep all
 )
 
@@ -28,6 +29,7 @@ class AppSettings(context: Context) {
         spokenCorrections = prefs.getBoolean(KEY_SPOKEN_CORRECTIONS, true),
         includeStarterDictionary = prefs.getBoolean(KEY_STARTER_DICT, true),
         voiceLockEnabled = prefs.getBoolean(KEY_VOICE_LOCK, false),
+        showRecentDictationsOnKeyboard = prefs.getBoolean(KEY_KEYBOARD_RECENT, false),
         maxTakesLimit = prefs.getInt(KEY_MAX_TAKES, 0),
     )
 
@@ -61,6 +63,11 @@ class AppSettings(context: Context) {
         it.copy(voiceLockEnabled = enabled)
     }
 
+    fun setShowRecentDictationsOnKeyboard(enabled: Boolean) = update {
+        prefs.edit().putBoolean(KEY_KEYBOARD_RECENT, enabled).apply()
+        it.copy(showRecentDictationsOnKeyboard = enabled)
+    }
+
     fun setMaxTakesLimit(limit: Int) = update {
         prefs.edit().putInt(KEY_MAX_TAKES, limit).apply()
         it.copy(maxTakesLimit = limit)
@@ -77,6 +84,7 @@ class AppSettings(context: Context) {
         private const val KEY_SPOKEN_CORRECTIONS = "spoken_corrections"
         private const val KEY_STARTER_DICT = "include_starter_dictionary"
         private const val KEY_VOICE_LOCK = "voice_lock_enabled"
+        private const val KEY_KEYBOARD_RECENT = "show_recent_dictations_on_keyboard"
         private const val KEY_MAX_TAKES = "max_takes_limit"
     }
 }

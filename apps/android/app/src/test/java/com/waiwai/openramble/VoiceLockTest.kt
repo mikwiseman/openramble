@@ -514,4 +514,53 @@ class VoiceLockTest {
             tempDir.deleteRecursively()
         }
     }
+
+    @Test
+    fun switchingMicrophonePreservesPreviousMicrophoneProfile() {
+        val tempDir = kotlin.io.path.createTempDirectory("voicelock-per-mic").toFile()
+        try {
+            val storeFile = File(tempDir, "voice-lock-profile.json")
+            val embedder = PitchEmbedder()
+            val controller = VoiceLockController(
+                store = VoiceLockProfileStore(storeFile),
+                embedder = embedder,
+            )
+            val ownerClip = voicedSpeechSignal(durationSeconds = 4.2, amplitude = 0.20f, fundamentalHz = 160.0)
+            val strangerClip = voicedSpeechSignal(durationSeconds = 4.2, amplitude = 0.20f, fundamentalHz = 280.0)
+
+            repeat(3) {
+                controller.evaluateAndMaybeEnroll(enabled = true, samples16k = ownerClip, activeDeviceUID = "mic-A")
+            }
+            assertTrue(controller.isProfileReady("mic-A"))
+            assertFalse(controller.isProfileReady("mic-B"))
+
+            // Switching to mic-B fails open and starts enrolling mic-B without erasing mic-A.
+            val onNewMic = controller.evaluateAndMaybeEnroll(enabled = true, samples16k = ownerClip, activeDeviceUID = "mic-B")
+            assertEquals(VoiceLockDecision.Keep(VoiceLockKeepReason.MICROPHONE_CHANGED), onNewMic)
+            assertTrue(controller.isProfileReady("mic-A"))
+
+            // Switching back to mic-A immediately filters strangers again.
+            val backOnMicA = controller.evaluateAndMaybeEnroll(enabled = true, samples16k = strangerClip, activeDeviceUID = "mic-A")
+            assertTrue(backOnMicA is VoiceLockDecision.SuppressStranger)
+
+            // Reloading from disk preserves both profiles.
+            val reloaded = VoiceLockController(
+                store = VoiceLockProfileStore(storeFile),
+                embedder = embedder,
+            )
+            assertTrue(reloaded.isProfileReady("mic-A"))
+            assertNotNull(reloaded.profileForDevice("mic-B"))
+        } finally {
+            tempDir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun incomingIntentPolicyPreventsReplayOnRecreationAndClearsActionableIntents() {
+        assertTrue(com.waiwai.openramble.IncomingIntentPolicy.shouldHandleOnCreate(savedInstanceStatePresent = false))
+        assertFalse(com.waiwai.openramble.IncomingIntentPolicy.shouldHandleOnCreate(savedInstanceStatePresent = true))
+        assertTrue(com.waiwai.openramble.IncomingIntentPolicy.shouldConsumeAndClear(android.content.Intent.ACTION_VIEW))
+        assertTrue(com.waiwai.openramble.IncomingIntentPolicy.shouldConsumeAndClear(android.content.Intent.ACTION_SEND))
+        assertFalse(com.waiwai.openramble.IncomingIntentPolicy.shouldConsumeAndClear(android.content.Intent.ACTION_MAIN))
+    }
 }

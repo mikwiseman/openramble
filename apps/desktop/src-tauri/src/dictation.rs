@@ -29,6 +29,7 @@ const MAC_MANIFEST: &str =
 /// 35% smaller, and stronger on Dictation Bench and non-speech pauses.
 const CPU_MANIFEST: &str = include_str!("../model-manifest.json");
 const PREVIOUS_CPU_MANIFEST: &str = include_str!("../previous-model-manifest.json");
+const SPEAKER_MANIFEST: &str = include_str!("../speaker-model-manifest.json");
 
 /// A Mac running this app shares the Swift app's install, which is keyed by
 /// model and revision rather than by file, so it must ask for the same file.
@@ -160,6 +161,7 @@ pub struct Dictation {
     vocabulary: Arc<Mutex<Vec<String>>>,
     pipeline: Mutex<TextPipeline>,
     store: ModelStore,
+    speaker_store: ModelStore,
     previous_store: Option<ModelStore>,
     history: HistoryStore,
     dictionary_directory: PathBuf,
@@ -168,11 +170,15 @@ pub struct Dictation {
     /// Words that could not land. In memory only: they are in History as
     /// well, and keeping them anywhere else would be a third store.
     waiting: Mutex<Option<Waiting>>,
+    /// Most recent take suppressed by Voice Lock, kept in memory only so the
+    /// user can click "Type it anyway". Never logged.
+    suppressed_take: Mutex<Option<String>>,
 }
 
 impl Dictation {
     pub fn new() -> Option<Self> {
         let manifest = Manifest::parse(SHIPPING_MANIFEST).ok()?;
+        let speaker_manifest = Manifest::parse(SPEAKER_MANIFEST).ok()?;
         let models = models_root()?;
         let previous_store = if cfg!(target_os = "macos") {
             None
@@ -182,9 +188,11 @@ impl Dictation {
                 .map(|manifest| ModelStore::new(manifest, &models))
         };
         let store = ModelStore::new(manifest, models.clone());
+        let speaker_store = ModelStore::new(speaker_manifest, models.clone());
         // Anything an interrupted install left behind is settled before the
         // person is shown a state.
         let _ = store.recover_interrupted_promotion();
+        let _ = speaker_store.recover_interrupted_promotion();
         let root = support_root()?;
         let voice_lock = Arc::new(VoiceLockService::open(&root, &models));
         let dictation = Dictation {
@@ -200,12 +208,14 @@ impl Dictation {
                 ramble_text::starter::developer(),
             )),
             store,
+            speaker_store,
             previous_store,
             history: HistoryStore::new(root.join("History")),
             dictionary_directory: root,
             voice_lock,
             delivery: Delivery::system(),
             waiting: Mutex::new(None),
+            suppressed_take: Mutex::new(None),
         };
         // Their own terms are in effect from the first dictation, not from the
         // first time they open settings.
@@ -230,12 +240,17 @@ impl Dictation {
                 Manifest::parse(SHIPPING_MANIFEST).expect("the shipping manifest parses"),
                 root.join("Models"),
             ),
+            speaker_store: ModelStore::new(
+                Manifest::parse(SPEAKER_MANIFEST).expect("the speaker manifest parses"),
+                root.join("Models"),
+            ),
             previous_store: None,
             history: HistoryStore::new(root.join("History")),
             dictionary_directory: root.clone(),
             voice_lock: Arc::new(VoiceLockService::open(&root, &root.join("Models"))),
             delivery,
             waiting: Mutex::new(None),
+            suppressed_take: Mutex::new(None),
         }
     }
 
@@ -328,6 +343,14 @@ impl Dictation {
 
     pub fn store(&self) -> &ModelStore {
         &self.store
+    }
+
+    pub fn speaker_store(&self) -> &ModelStore {
+        &self.speaker_store
+    }
+
+    pub fn speaker_model_is_ready(&self) -> bool {
+        self.speaker_store.state() == ModelState::Ready || self.voice_lock.status().model_ready
     }
 
     /// The person's own replacements, as stored.
@@ -439,9 +462,16 @@ impl Dictation {
     }
 
     /// How much a person is being asked to download, so the number can be shown
-    /// before they commit to it rather than after.
+    /// before they commit to it rather than after. Includes the small speaker
+    /// weights when they are not yet installed.
     pub fn download_byte_count(&self) -> i64 {
-        self.store.manifest.total_byte_count()
+        let speech = self.store.manifest.total_byte_count();
+        let speaker = if self.speaker_model_is_ready() {
+            0
+        } else {
+            self.speaker_store.manifest.total_byte_count()
+        };
+        speech + speaker
     }
 
     /// Begin recording.
@@ -689,11 +719,21 @@ impl Dictation {
         // Recorded before insertion is attempted: if putting the text into the
         // other application fails or Voice Lock suppresses another speaker, the
         // words stay in History so nothing is silently lost.
-        let kept = self.remember(&output.text, samples).is_ok();
+        let kept = self
+            .remember_marked(&output.text, samples, suppressed_all)
+            .is_ok();
         if suppressed_all {
+            *self
+                .suppressed_take
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(output.text);
             self.advance(Event::Inserted);
             return Outcome::VoiceLocked;
         }
+        *self
+            .suppressed_take
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = None;
 
         if !self.land(output.text, !kept) {
             self.advance(Event::InsertionFailed);
@@ -708,6 +748,21 @@ impl Dictation {
         }
     }
 
+    /// Deliver the most recent Voice-Lock-suppressed dictation when the user
+    /// explicitly clicks "Type it anyway".
+    pub fn type_suppressed_anyway(&self) -> Option<Ending> {
+        let words = self
+            .suppressed_take
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .take()?;
+        if self.land(words, false) {
+            Some(Ending::Pasted)
+        } else {
+            None
+        }
+    }
+
     #[cfg(test)]
     fn deliver_after_voice_lock(
         &self,
@@ -716,10 +771,15 @@ impl Dictation {
         device_uid: Option<&str>,
         truncated: bool,
     ) -> Outcome {
-        let kept = self.remember(&text, samples).is_ok();
-
         let decision = self.voice_lock.evaluate_take(samples, device_uid);
-        if !decision.should_keep() {
+        let suppressed = !decision.should_keep();
+        let kept = self.remember_marked(&text, samples, suppressed).is_ok();
+
+        if suppressed {
+            *self
+                .suppressed_take
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(text);
             self.advance(Event::Inserted);
             return Outcome::VoiceLocked;
         }
@@ -865,6 +925,15 @@ impl Dictation {
     /// file at that moment would be worse than the missing row. Where nothing
     /// is inserted, History is the only copy, and a failure has to be said.
     fn remember(&self, text: &str, samples: &[f32]) -> std::io::Result<()> {
+        self.remember_marked(text, samples, false)
+    }
+
+    fn remember_marked(
+        &self,
+        text: &str,
+        samples: &[f32],
+        voice_lock_suppressed: bool,
+    ) -> std::io::Result<()> {
         let limit = ramble_history::DEFAULT_LIMIT;
         let id = format!(
             "{:x}",
@@ -878,12 +947,13 @@ impl Dictation {
         let recorded = ramble_audio::write_wav(&audio, samples, ramble_audio::ENGINE_SAMPLE_RATE);
         let source = recorded.is_ok().then_some(audio.as_path());
 
-        let kept = self.history.record(
+        let kept = self.history.record_marked(
             text,
             source,
             limit,
             ramble_history::ReferenceDate::now(),
             id,
+            voice_lock_suppressed,
         );
         let _ = std::fs::remove_file(&audio);
         kept.map(|_| ())
@@ -1184,12 +1254,17 @@ mod tests {
                 Manifest::parse(SHIPPING_MANIFEST).expect("the shipping manifest parses"),
                 root.join("Models"),
             ),
+            speaker_store: ModelStore::new(
+                Manifest::parse(SPEAKER_MANIFEST).expect("the speaker manifest parses"),
+                root.join("Models"),
+            ),
             previous_store: None,
             history: HistoryStore::new(history),
             dictionary_directory: root.to_path_buf(),
             voice_lock: Arc::new(VoiceLockService::open(root, &root.join("Models"))),
             delivery: typing(pastes),
             waiting: Mutex::new(None),
+            suppressed_take: Mutex::new(None),
         }
     }
 
@@ -1441,6 +1516,35 @@ mod tests {
         assert_eq!(outcome, Outcome::VoiceLocked);
         assert_eq!(dictation.history().load().len(), 1);
         assert_eq!(dictation.history().load()[0].text, "Can I get a latte?");
+        assert!(dictation.history().load()[0].voice_lock_suppressed);
+
+        // User can explicitly override with "Type it anyway".
+        dictation.delivery = typing(pastes);
+        assert_eq!(dictation.type_suppressed_anyway(), Some(Ending::Pasted));
+        assert_eq!(dictation.type_suppressed_anyway(), None);
+
+        // Speaker manifest parses and installs where OreSpeakerEmbedder looks.
+        let speaker = Manifest::parse(SPEAKER_MANIFEST).expect("speaker manifest parses");
+        assert_eq!(speaker.total_byte_count(), 7_243_904);
+        assert!(
+            dictation.download_byte_count() >= 486_280_128 + 7_243_904,
+            "download_byte_count includes speaker weights"
+        );
+        let installed_weight = dictation
+            .speaker_store()
+            .layout
+            .destination(
+                &speaker.files[0],
+                &dictation.speaker_store().engine_directory(),
+            )
+            .unwrap();
+        std::fs::create_dir_all(installed_weight.parent().unwrap()).unwrap();
+        std::fs::write(&installed_weight, vec![0_u8; 7_243_904]).unwrap();
+        let probe = crate::voice_lock::OreSpeakerEmbedder::from_models_root(root.join("Models"));
+        assert_eq!(
+            probe.model_file_path().as_deref(),
+            Some(installed_weight.as_path())
+        );
 
         // User clip pastes normally.
         dictation.delivery = typing(pastes);

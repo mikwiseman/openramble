@@ -76,31 +76,26 @@ struct MenuContent: View {
         case let .take(index):
             let takes = state.menuTakes
             if takes.indices.contains(index) {
-                let words = Self.firstWords(of: takes[index])
-                // The words themselves are the row. A click pastes them where
-                // the person is; with Option held the row reads Copy and
-                // copies. Only the first carries the chord: it is the last
-                // take, the one the chord pastes.
+                // One row with no quoted words: click pastes the last dictation,
+                // Option-click copies it.
                 Button {
-                    // Before macOS 15 a menu row cannot change while Option
-                    // is held, so the click itself is asked.
                     if NSEvent.modifierFlags.contains(.option) {
                         state.copyTake(at: index)
                     } else {
                         state.pasteTake(at: index)
                     }
                 } label: {
-                    Text(L10n.tr("“%@”", words))
+                    Text(L10n.tr("Paste last dictation"))
                 }
                 .shortcutColumn(index == 0 ? state.lastTakeShortcut : nil)
                 .optionAlternate {
-                    Button(L10n.tr("Copy “%@”", words)) { state.copyTake(at: index) }
+                    Button(L10n.tr("Copy last dictation")) { state.copyTake(at: index) }
                 }
                 .disabled(state.dictationState != .idle)
-                .accessibilityLabel(L10n.tr("Paste “%@”", words))
+                .accessibilityLabel(L10n.tr("Paste last dictation"))
                 .accessibilityHint(
                     state.dictationState == .idle
-                        ? L10n.tr("Pastes these words into the app in front. Hold Option to copy them instead.")
+                        ? L10n.tr("Pastes the last dictation into the app in front. Hold Option to copy it instead.")
                         : L10n.tr("Finish or cancel the current dictation first")
                 )
             }
@@ -140,8 +135,6 @@ struct MenuContent: View {
 
         case .startScreenRecording:
             Button {
-                openWindow(id: RecordingsWindow.windowID)
-                WindowFronting.raiseOpenedWindow(id: RecordingsWindow.windowID)
                 state.prepareScreenRecording()
             } label: {
                 Self.label(L10n.tr("Record Screen…"), asset: "ic-screen-16")

@@ -35,14 +35,14 @@
       /* ---------- the capsule ---------- */
       .caps {
         display: grid;
-        grid-template-columns: auto auto;
+        grid-template-columns: auto auto auto;
         align-items: center;
         gap: calc(3 * var(--grid));
         justify-content: center;
         min-height: var(--size-capsule-height);
         min-width: var(--size-capsule-min-width);
         max-width: var(--size-capsule-max-width);
-        padding-block: 0;
+        padding-block: 6px;
         padding-inline: 14px calc(4 * var(--grid));
         border-radius: var(--r-l);
         background: var(--card);
@@ -61,6 +61,7 @@
       /* The label and clock reserve the same slot. A long take never shifts
          the meter when Listening gives way to the timer. */
       .word, .clock { grid-area: 1 / 2; justify-self: center; }
+      #type-anyway { white-space: nowrap; }
       .caps.has-time .word, .caps:not(.has-time) .clock { visibility: hidden; }
       .word { font: var(--t-label); letter-spacing: var(--t-label-tracking); }
       .clock { direction: ltr; font: var(--t-time); letter-spacing: var(--t-time-tracking); font-variant-numeric: tabular-nums; min-width: 2.6em; }
@@ -161,6 +162,7 @@
         <i class="sg need" id="need" aria-hidden="true" hidden></i>
         <span class="word" id="word"></span>
         <span class="clock" id="clock" aria-hidden="true"></span>
+        <button type="button" class="btn soft" id="type-anyway" hidden></button>
       </div>
 
       <!-- words that wait -->
@@ -226,7 +228,7 @@
 
       // ---------- drawing ----------
       function only(...shown) {
-        for (const id of ["sky", "dots", "done", "need", "word", "clock"]) el(id).toggleAttribute("hidden", !shown.includes(id));
+        for (const id of ["sky", "dots", "done", "need", "word", "clock", "type-anyway"]) el(id).toggleAttribute("hidden", !shown.includes(id));
       }
 
       // ---------- saying ----------
@@ -243,6 +245,7 @@
       function sayEnding({ ending }) {
         const word = say.label(`take.${ending}`, { shortcut: say.say("key.paste") });
         el("word").textContent = word;
+        el("type-anyway").textContent = say.label("take.typeAnyway");
         el("caps").setAttribute("aria-label", word);
       }
 
@@ -289,9 +292,14 @@
       function drawEnding({ ending }) {
         mark = "";
         rest();
-        const needs = ending === "noMicrophone" || ending === "microphonePermission";
-        only(needs ? "need" : "done", "word");
-        const sign = el(needs ? "need" : "done");
+        if (ending === "voiceLocked") {
+          only("need", "word", "type-anyway");
+        } else {
+          const needs = ending === "noMicrophone" || ending === "microphonePermission";
+          only(needs ? "need" : "done", "word");
+        }
+        const isNeeds = ending === "noMicrophone" || ending === "microphonePermission" || ending === "voiceLocked";
+        const sign = el(isNeeds ? "need" : "done");
         sign.classList.remove("is-new");
         void sign.getBoundingClientRect();
         sign.classList.add("is-new");
@@ -392,6 +400,7 @@
 
       el("act").addEventListener("click", () => invoke("take_block_act"));
       el("later").addEventListener("click", () => invoke("take_block_later"));
+      el("type-anyway").addEventListener("click", () => invoke("take_block_type_anyway"));
       // The web view's own menu has nothing to offer a block.
       addEventListener("contextmenu", (event) => event.preventDefault());
 

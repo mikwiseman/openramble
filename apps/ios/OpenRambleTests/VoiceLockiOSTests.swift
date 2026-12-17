@@ -174,7 +174,7 @@ final class VoiceLockiOSTests: XCTestCase {
         XCTAssertEqual(rig.store.takes.last?.text, "Can I get an oat latte?")
 
         // 4. Switching microphones (BuiltIn -> AirPods) fails open cleanly and
-        //    begins clean re-adaptation on the new input route.
+        //    learns a separate profile on AirPods without erasing BuiltInMic.
         rig.recorder.activeInputDeviceUID = "AirPodsPro:HFP"
         rig.recorder.recordedSamples = strangerClip
         await rig.dictation.start()
@@ -183,6 +183,20 @@ final class VoiceLockiOSTests: XCTestCase {
         XCTAssertEqual(rig.dictation.wordsArrived, 5)
         XCTAssertEqual(rig.dictation.voiceLockProfile?.enrolledDeviceUID, "AirPodsPro:HFP")
         XCTAssertEqual(rig.dictation.voiceLockProfile?.isReady, false)
+        XCTAssertEqual(rig.dictation.voiceLockProfile(forDeviceUID: "iPhoneBuiltInMic")?.isReady, true)
+
+        // Switching back to BuiltInMic immediately resumes filtering strangers.
+        rig.recorder.activeInputDeviceUID = "iPhoneBuiltInMic"
+        rig.recorder.recordedSamples = strangerClip
+        await rig.engine.say("Stranger back on built in.")
+        await rig.dictation.start()
+        await rig.dictation.finish()
+        XCTAssertEqual(rig.dictation.wordsArrived, 5)
+        XCTAssertEqual(rig.store.takes.last?.voiceLockSuppressed, true)
+
+        // Keyboard snapshot excludes recent dictations by default.
+        XCTAssertFalse(rig.dictation.showRecentDictationsOnKeyboard)
+        XCTAssertTrue(KeyboardBridge.loadSnapshot(container: rig.group).recentTakes.isEmpty)
 
         // 5. 1-click Reset wipes the stored voiceprint file completely.
         rig.dictation.resetVoiceLockProfile()

@@ -79,15 +79,18 @@ final class MenuRenderingTests: XCTestCase {
         print("MENU", all.map(\.description).joined(separator: " | "))
         let shown = all.filter { !$0.isAlternate }
 
-        // The three newest takes, as their own words, the last one first
-        // and with the chord that pastes it.
-        XCTAssertEqual(Array(shown.dropFirst().prefix(3)), [
-            Row(title: "“Fourth thought.”", shortcut: "⌃⌘V"),
-            Row(title: "“Third thought.”", shortcut: ""),
-            Row(title: "“Second thought.”", shortcut: ""),
+        // One "Paste last dictation" row with the chord, and zero dictated
+        // words anywhere in the menu.
+        XCTAssertEqual(Array(shown.dropFirst().prefix(1)), [
+            Row(title: "Paste last dictation", shortcut: "⌃⌘V"),
         ])
+        for secret in ["First thought", "Second thought", "Third thought", "Fourth thought"] {
+            XCTAssertFalse(
+                all.contains { $0.title.contains(secret) },
+                "dictated words must never appear in the menu: \(all)"
+            )
+        }
         XCTAssertFalse(shown.contains { $0.title == "Copy" }, "no verb row: Option-click copies")
-        XCTAssertFalse(shown.contains { $0.title.contains("First thought") }, "three at most")
 
         // Recording, each with its chord in the column and not in its name.
         XCTAssertTrue(shown.contains(Row(title: "Start Recording", shortcut: "⌃⌘R")), "\(shown)")
@@ -100,14 +103,11 @@ final class MenuRenderingTests: XCTestCase {
             Row(title: "Quit OpenRamble", shortcut: ""),
         ])
 
-        // With Option held, each take reads Copy. An alternate is a second
-        // item right after its row; macOS 14 has none, and the click asks.
+        // With Option held, the single row becomes Copy last dictation.
         let alternates = all.filter(\.isAlternate)
         if #available(macOS 15.0, *) {
             XCTAssertEqual(alternates, [
-                Row(title: "Copy “Fourth thought.”", shortcut: "⌃⌥⌘V", isAlternate: true),
-                Row(title: "Copy “Third thought.”", shortcut: "", isAlternate: true),
-                Row(title: "Copy “Second thought.”", shortcut: "", isAlternate: true),
+                Row(title: "Copy last dictation", shortcut: "⌃⌥⌘V", isAlternate: true),
             ])
         } else {
             XCTAssertEqual(alternates, [])

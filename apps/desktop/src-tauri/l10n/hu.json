@@ -5,13 +5,11 @@
   "quote": "„{text}”",
   "cancel": "Mégsem",
   "refused": "Ezt nem sikerült módosítani: {detail}",
-
   "key.rightControl": "jobb oldali Ctrl",
   "key.rightAlt": "jobb oldali Alt",
   "key.rightShift": "jobb oldali Shift",
   "key.leftControl": "bal oldali Ctrl",
   "key.paste": "Ctrl+V",
-
   "wizard.step": "{n}. lépés, összesen {total}",
   "wizard.skip": "Ugrás a beállításokhoz",
   "wizard.back": "Vissza",
@@ -23,7 +21,6 @@
   "wizard.sayFirst": "Előbb mondjon néhány szót, vagy kattintson a „Kihagyás” gombra.",
   "wizard.busy": "Várja meg, amíg ez a diktálás befejeződik.",
   "wizard.done": "Kész",
-
   "welcome.gesture": "Tartsa nyomva, beszéljen, engedje el",
   "welcome.instead": "Gépelés helyett beszéljen, a számítógép bármely alkalmazásában.",
   "demo.types": "Ez lesz belőle",
@@ -31,7 +28,6 @@
   "welcome.waiting": "Ha nem sikerül a beillesztés",
   "welcome.waitingText": "Ha nincs szövegmező, ahová kerülhetnének, a szavai a képernyőn maradnak.",
   "welcome.privacy": "A hangja és a szövege ezen a számítógépen marad. Az OpenRamble csak akkor használja az internetet, ha Ön a beszédmodell letöltését kéri.",
-
   "setup.microphone": "Mikrofon",
   "setup.key": "Billentyű",
   "setup.model": "Beszédmodell",
@@ -53,7 +49,6 @@
   "setup.modelWaits": "A beszédmodell letöltése még tart.",
   "setup.doneTitle": "Minden be van állítva",
   "setup.doneText": "Következik az első diktálás.",
-
   "voice.download": "Letöltés",
   "voice.downloadNew": "v3 letöltése",
   "voice.retry": "Próbálja újra",
@@ -67,23 +62,19 @@
   "voice.previousReady": "A Voice v3 készen áll. Diktálhat, amíg a Voice v4 letöltődik.",
   "voice.missing": "Az OpenRamble Voice még nincs telepítve.",
   "voice.damaged": "A telepített beszédmodell nem használható ({reason}). Ha újra letölti, a hiba megszűnik.",
-
   "download.failed": "Nem sikerült letölteni a beszédmodellt: {detail}. Ellenőrizze a kapcsolatot, és próbálja újra.",
   "download.redirected": "A letöltést váratlan szerverre irányították át ({host}), ezért leállt.",
   "download.unsaved": "Nem sikerült menteni a beszédmodellt: {detail}",
   "download.mismatch": "A letöltött beszédmodell nem egyezett a várttal ({detail}). Semmi sem települt.",
   "download.running": "Már folyamatban van egy letöltés.",
-
   "computer.title": "Ez a számítógép",
   "notice.clipboardOnly": "Ez az asztali környezet nem engedi, hogy az alkalmazások más ablakokba gépeljenek. A diktált szöveg a vágólapra kerül: illessze be onnan. Ha telepíti a ydotool programot, az OpenRamble beilleszti Ön helyett.",
   "notice.noKey": "Ebben a Wayland-munkamenetben nem lehet billentyűvel diktálni. A diktálóbillentyű használatához jelentkezzen be egy X11-munkamenetbe.",
   "notice.toggleOnly": "Ez az asztali környezet csak a diktálóbillentyű lenyomását jelzi, a felengedését nem. A diktálás indításához nyomja meg egyszer, a leállításához még egyszer.",
   "notice.slowProcessor": "Ez a processzor régebbi azoknál, amelyekre a felismerőt hangolták. A diktálás így is működik, csak lassabban.",
-
   "startup.title": "Indítás",
   "startup.windows": "Indítás bejelentkezéskor",
   "startup.linux": "Indítás bejelentkezéskor",
-
   "try.now": "Most mondjon valamit",
   "try.how": "Tartsa nyomva a {key} billentyűt, beszéljen, majd engedje el.",
   "try.clear": "Törlés",
@@ -95,14 +86,11 @@
   "try.everyApp": "Minden alkalmazásban ugyanígy működik. Helyezze a kurzort oda, ahová a szavakat szeretné.",
   "try.sentencePhrase": "Találkozhatunk szerdán háromkor?",
   "try.sentenceNote": "Az írásjelek és a nagybetűk maguktól kerülnek a helyükre.",
-
   "dictating.title": "Diktálás",
   "dictating.how": "Tartsa nyomva a {key} billentyűt, beszéljen, majd engedje el. A szavak ott jelennek meg, ahol gépelt.",
-
   "language.title": "A felület nyelve",
   "language.note": "Ez az alkalmazás saját szövegeinek nyelve. Amit diktál, azt az OpenRamble 25 nyelven magától felismeri, bármit is választ itt.",
   "language.hebrew": "A héber beszéd felismerése Windowson és Linuxon még nem érhető el. Az útmutatóban felsorolt 25 nyelv egyikén diktáljon.",
-
   "terms.title": "Saját kifejezések",
   "terms.note": "Szavak, amelyeket a felismerő nem úgy ír le, ahogy Ön szeretné. A beépített fejlesztői szakszavak már be vannak kapcsolva, ezek itt az Önéi.",
   "terms.heard": "Hallott alak",
@@ -110,7 +98,6 @@
   "terms.heardExample": "szentély",
   "terms.add": "Hozzáadás",
   "terms.remove": "Eltávolítás",
-
   "history.title": "Előzmények",
   "history.empty": "Itt jelennek meg a diktált szövegek és a hozzájuk tartozó hangfelvételek.",
   "history.deleteAll": "Az összes törlése",
@@ -119,20 +106,17 @@
   "history.copy": "Másolás",
   "history.copied": "Kimásolva",
   "history.delete": "Törlés",
-
   "guide.replay": "Bemutató újraindítása",
   "guide.lead": "Így működik minden funkció Windowson és Linuxon.",
   "guide.topics": "Az útmutató témái",
   "guide.dictation": "Diktálás",
   "guide.desktop": "Előzmények és ez a számítógép",
   "guide.privacy": "Nyelvek és adatvédelem",
-
   "guide.hold": "Tartsa nyomva, és beszéljen bármely alkalmazásban",
   "guide.holdText": "Tartsa nyomva a diktálóbillentyűt, beszéljen természetesen, majd engedje el. Az OpenRamble ezen a számítógépen leírja, amit mondott, és a kurzor helyére illeszti a szavakat.",
   "guide.waitingText": "Ha nincs szövegmező, amely fogadná a beillesztést, a szavai a lebegő panelen maradnak. Kattintson egy szövegmezőbe, és nyomja meg a {key} billentyűt a beillesztéshez, vagy válassza a „{later}” lehetőséget, hogy az előzményekbe kerüljenek.",
   "guide.clipboard": "A vágólap az Öné marad",
   "guide.clipboardText": "Beillesztés után az OpenRamble azonnal visszaállítja a vágólap korábbi tartalmát, így a diktálás nem törli azt, amit korábban kimásolt.",
-
   "guide.rules": "A Clean Verbatim működése",
   "guide.rulesText": "A Clean Verbatim törli a töltelékszavakat, a dadogást, az újrakezdéseket és a kimondott javításokat, de nem fogalmazza át, amit mond.",
   "guide.rulesLanguages": "A tisztítás és a hangparancsok akkor működnek, ha angolul vagy oroszul beszél.",
@@ -147,21 +131,18 @@
   "guide.scratchText": "Törli a közvetlenül a parancs előtt kimondott kifejezést vagy mondatot. Angolul: {english}. Oroszul: {russian}.",
   "guide.newLine": "Új sor",
   "guide.newLineText": "Ha a diktálás legvégén mondja ki, a szöveg sortöréssel zárul. Angolul: {english}. Oroszul: {russian}.",
-
   "guide.developer": "Beépített fejlesztői szakszavak",
   "guide.developerText": "A gyakori programozási kifejezések, keretrendszerek és eszközök már az elejétől be vannak kapcsolva, így a műszaki szöveg diktálása rögtön pontos.",
   "guide.teach": "Tanítsa meg a neveket és rövidítéseket",
   "guide.teachText": "A beállítások „{terms}” részében írja be, mit hall a felismerő, majd azt, ahogyan írni szeretné. A következő diktálás már ezt használja.",
   "guide.dictionary": "Egy szótár mindenhol",
   "guide.dictionaryText": "Az asztali alkalmazás ugyanazt az OpenRamble-szótárat olvassa, amelyet a Macről, az iPhone-ról vagy az Antigravityhez, Claude-hoz és Codexhez készült OpenRamble bővítményből exportált. A fájlt {file} néven, az OpenRamble mappájában keresi.",
-
   "guide.history": "Előzmények, ezen a számítógépen",
   "guide.historyText": "A kész diktálások a beállítások „{history}” részében jelennek meg, a hangjukkal együtt. Bármelyiket egy kattintással kimásolhatja, és bármikor törölhet egyet vagy az összeset.",
   "guide.tray": "Értesítési terület és automatikus indítás",
   "guide.trayText": "Ha bezárja az ablakot, az OpenRamble tovább fut az értesítési területen, az óra mellett. Kapcsolja be a beállításokban az „{switch}” kapcsolót, hogy már a bejelentkezéstől készen álljon.",
   "guide.limits": "Rendszerkorlátok",
   "guide.limitsText": "Wayland-munkamenetben vagy régebbi processzoron az OpenRamble a beállítások „{computer}” részében pontosan felsorolja a korlátokat, hogy tudja, mi működik és miért.",
-
   "guide.languages": "25 európai nyelv",
   "guide.languagesText": "Beszéljen angolul, oroszul, németül, franciául, spanyolul, olaszul, lengyelül, ukránul vagy további 17 nyelven. Diktálásonként egy nyelvet használjon, beállítást nem kell módosítani.",
   "guide.offline": "Felismerés internet nélkül",
@@ -170,7 +151,6 @@
   "guide.clipboardHistoryText": "Az OpenRamble a diktált szöveget bizalmasként jelöli meg. Egyes linuxos vágólapkezelők, köztük az Xfce Clipman, mégis elmenthetik.",
   "guide.network": "Internet-hozzáférés",
   "guide.networkText": "Az OpenRamble csak akkor használja az internetet, ha Ön a beszédmodell letöltését kéri, és használat előtt minden fájlt ellenőriz az SHA-256 ellenőrzőösszeg alapján.",
-
   "tour.title": "És van még más is",
   "tour.lead": "Röviden a többiről. Mindez ezen a számítógépen működik.",
   "tour.punctuation": "Írásjelek maguktól",
@@ -187,7 +167,6 @@
   "sign.doneText": "A szöveg a helyére került.",
   "sign.needsYou": "Beavatkozás szükséges",
   "sign.needsYouText": "Az üzenetben megtalálja a következő lépést.",
-
   "tray.quit": "Kilépés az OpenRamble-ből",
   "tray.listening": "OpenRamble: hallgatom",
   "tray.writing": "OpenRamble: leírom",
@@ -195,7 +174,6 @@
   "tray.noMicrophone": "OpenRamble: nincs mikrofon",
   "tray.waiting": "OpenRamble: Nem sikerült beilleszteni a szöveget",
   "tray.ready": "OpenRamble: diktáláshoz tartsa nyomva a {key} billentyűt",
-
   "take.listening": "Hallgatom",
   "take.writing": "Leírom",
   "take.pasted": "Beillesztve",
@@ -210,13 +188,11 @@
   "take.copy": "Másolás",
   "take.later": "Később",
   "take.laterKeeps": "Megőrzi a szavakat az előzményekben",
-
   "voiceLock.note": "12 másodperc normál diktálás után helyben megtanulja a hangodat, és a szünetekben figyelmen kívül hagyja mások hangját.",
   "voiceLock.active": "Aktív · csak ezen a számítógépen tárolva.",
   "voiceLock.learning": "Hangod tanulása: {learned} / 12 mp",
   "voiceLock.modelMissing": "A helyi beszélőmodell még nincs telepítve. A diktálás nyitva marad, amíg el nem készül.",
   "voiceLock.reset": "Hangprofil törlése",
-
   "meetings.title": "Megbeszélések",
   "meetings.note": "Helyben rögzíti a mikrofont és a rendszerhangot ezen a számítógépen. Semmi nem kerül feltöltésre.",
   "meetings.start": "Megbeszélés rögzítése",
@@ -231,5 +207,10 @@
   "meetings.recovered": "Helyreállítva",
   "meetings.noTranscript": "Nem észlelhető beszéd ebben a felvételben.",
   "meetings.copy": "Átirat másolása",
-  "meetings.delete": "Megbeszélés törlése"
+  "meetings.delete": "Megbeszélés törlése",
+  "take.voiceLocked": "Ez nem a te hangod volt. Semmi nem került beírásra.",
+  "take.typeAnyway": "Beírás mégis",
+  "history.anotherVoice": "Másik hang",
+  "history.showText": "Szöveg megjelenítése",
+  "history.coverText": "Szöveg elrejtése"
 }

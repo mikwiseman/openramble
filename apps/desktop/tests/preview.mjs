@@ -52,6 +52,11 @@ const tables = Object.fromEntries(
     .filter((name) => name.endsWith(".json") && name !== "notes.json")
     .map((name) => [name.slice(0, -5), JSON.parse(readFileSync(join(tauri, "l10n", name), "utf8"))]),
 );
+const speechManifest = JSON.parse(readFileSync(join(tauri, "model-manifest.json"), "utf8"));
+const speakerManifest = JSON.parse(readFileSync(join(tauri, "speaker-model-manifest.json"), "utf8"));
+const manifestTotalBytes =
+  speechManifest.files.reduce((sum, file) => sum + file.byteCount, 0) +
+  speakerManifest.files.reduce((sum, file) => sum + file.byteCount, 0);
 const policy = JSON.parse(readFileSync(join(tauri, "tauri.conf.json"), "utf8")).app.security.csp;
 
 const TYPES = {
@@ -67,7 +72,7 @@ const TYPES = {
 };
 
 // Runs in the page, before the page's own script.
-function standIn(languages, tables) {
+function standIn(languages, tables, manifestTotalBytes) {
   const asked = new URLSearchParams(location.search);
   const system = (asked.get("system") || "en-US").split(",");
   const spoken = (tag) => {
@@ -91,7 +96,7 @@ function standIn(languages, tables) {
   const heard = {};
   const emit = (event, payload) => (heard[event] ?? []).forEach((handler) => handler({ event, payload }));
 
-  const sizes = { missing: 639_000_000, ready: 0, previous: 639_000_000, damaged: 639_000_000 };
+  const sizes = { missing: manifestTotalBytes, ready: 0, previous: manifestTotalBytes, damaged: manifestTotalBytes };
   let model = asked.get("model") || "missing";
   const report = () => ({
     ready: model === "ready",
@@ -110,9 +115,9 @@ function standIn(languages, tables) {
     { spoken: "אופן רמבל", written: "OpenRamble" },
   ];
   let history = [
-    { id: 3, at: 1796817600, text: "Let’s meet on Wednesday at ten, and bring the printed contract." },
-    { id: 2, at: 1796731200, text: "Поезд уходит в шесть. Встретимся у третьего вагона." },
-    { id: 1, at: 1796644800, text: "נפגש ביום רביעי בעשר, ליד Sentry." },
+    { id: 3, at: 1796817600, text: "Let’s meet on Wednesday at ten, and bring the printed contract.", voiceLockSuppressed: false },
+    { id: 2, at: 1796731200, text: "Поезд уходит в шесть. Встретимся у третьего вагона.", voiceLockSuppressed: false },
+    { id: 1, at: 1796644800, text: "נפגש ביום רביעי בעשר, ליד Sentry.", voiceLockSuppressed: false },
   ];
   if (asked.has("empty")) history = [];
 
@@ -240,18 +245,22 @@ function standIn(languages, tables) {
     open_microphone_settings: () => void (microphone = "ready"),
     model_report: report,
     install_model: () => {
-      const total = 639_000_000;
+      const total = manifestTotalBytes;
       let received = 0;
       download = setInterval(() => {
         // A network that goes quiet: past the middle, no more bytes arrive.
         if (asked.has("stall") && received > total / 2) return;
-        received = Math.min(total, received + 21_300_000);
+        received = Math.min(total, received + Math.ceil(total / 30));
         emit("model-progress", { received, total });
         if (received < total) return;
         clearInterval(download);
         model = "ready";
         emit("model-finished", null);
       }, 120);
+    },
+    install_speaker_model: () => {
+      voiceLock = { ...voiceLock, modelReady: true };
+      emit("voice-lock-changed", voiceLock);
     },
     cancel_install: () => {
       clearInterval(download);
@@ -267,6 +276,7 @@ function standIn(languages, tables) {
     take_block_fits: (size) => void (window.__preview.fits = size),
     take_block_act: () => emit("take-block", { kind: "ending", ending: "pasted" }),
     take_block_later: () => emit("take-block", { kind: "hidden" }),
+    take_block_type_anyway: () => emit("take-block", { kind: "ending", ending: "pasted" }),
   };
 
   try {
@@ -293,7 +303,7 @@ function standIn(languages, tables) {
   };
 }
 
-const script = `(${standIn})(${JSON.stringify(languages)}, ${JSON.stringify(tables)});\n`;
+const script = `(${standIn})(${JSON.stringify(languages)}, ${JSON.stringify(tables)}, ${manifestTotalBytes});\n`;
 
 // The policy as the app completes it: every script and style sheet written
 // into a page is let in by name (here by its hash), and nothing else that is

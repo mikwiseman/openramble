@@ -131,6 +131,9 @@ pub enum Ending {
     Copied,
     /// The words are in History. Kept is not waiting, so it is not yellow.
     Kept,
+    /// Voice Lock judged the dictation to be another voice. Nothing was typed;
+    /// the user can click "Type it anyway".
+    VoiceLocked,
     /// The microphone gave nothing: it could not be opened, or it is muted,
     /// dead or held by another application.
     NoMicrophone,
@@ -145,6 +148,7 @@ impl Ending {
             Ending::Pasted => Duration::from_millis(700),
             Ending::Copied => Duration::from_secs(4),
             Ending::Kept => Duration::from_millis(1_500),
+            Ending::VoiceLocked => Duration::from_secs(4),
             Ending::NoMicrophone | Ending::MicrophonePermission => Duration::from_secs(3),
         }
     }
@@ -219,8 +223,11 @@ impl Block {
             Outcome::SilentInput => Block::Ending {
                 ending: Ending::NoMicrophone,
             },
-            Outcome::TakenBack | Outcome::VoiceLocked => Block::Ending {
+            Outcome::TakenBack => Block::Ending {
                 ending: Ending::Kept,
+            },
+            Outcome::VoiceLocked => Block::Ending {
+                ending: Ending::VoiceLocked,
             },
             Outcome::Inserted
             | Outcome::Truncated
@@ -258,7 +265,13 @@ impl Block {
     /// Whether the block has something to click. Otherwise the pointer passes
     /// through it, so it never takes a click meant for the app underneath.
     pub fn takes_clicks(&self) -> bool {
-        matches!(self, Block::Waiting { .. })
+        matches!(
+            self,
+            Block::Waiting { .. }
+                | Block::Ending {
+                    ending: Ending::VoiceLocked
+                }
+        )
     }
 }
 
@@ -546,6 +559,7 @@ mod tests {
             Ending::Pasted,
             Ending::Copied,
             Ending::Kept,
+            Ending::VoiceLocked,
             Ending::NoMicrophone,
         ] {
             let (after, next) = Block::Ending { ending }.follows().expect("it leaves");
@@ -615,6 +629,12 @@ mod tests {
             Block::after(&Outcome::TakenBack, None, key),
             Block::Ending {
                 ending: Ending::Kept
+            }
+        );
+        assert_eq!(
+            Block::after(&Outcome::VoiceLocked, None, key),
+            Block::Ending {
+                ending: Ending::VoiceLocked
             }
         );
         // A paste that landed leaves no banner.

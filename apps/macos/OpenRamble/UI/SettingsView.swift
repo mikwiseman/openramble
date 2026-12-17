@@ -648,9 +648,13 @@ private struct GeneralSettings: View {
     private var voiceLockStatusDetail: String? {
         guard state.isDiarizationModelAvailable else { return L10n.tr("Unavailable on this Mac") }
         guard state.voiceLockEnabled, state.diarizationModelState.isReady else { return nil }
-        if state.voiceLockProfile?.isReady == true { return L10n.tr("Active") }
+        if state.isVoiceLockActiveForCurrentMicrophone { return L10n.tr("Active") }
+        let activeProfile = state.voiceLockProfileForActiveDevice
+        if activeProfile == nil && !state.voiceLockProfiles.isEmpty {
+            return L10n.tr("Voice Lock off on this microphone")
+        }
         let required = VoiceLockGate.defaultRequiredEnrolledSeconds
-        let learned = min(required, state.voiceLockProfile?.enrolledSeconds ?? 0)
+        let learned = min(required, activeProfile?.enrolledSeconds ?? 0)
         return L10n.mac("Learning your voice · %@ / %@ s", String(Int(learned)), String(Int(required)))
     }
 }

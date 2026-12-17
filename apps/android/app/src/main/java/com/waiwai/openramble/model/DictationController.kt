@@ -661,6 +661,7 @@ class DictationController(
             var effectiveRaw = raw
             var effectiveWords: List<NativeTimedWord> = allWords
             var suppressedAll = false
+            var partialFiltered = false
 
             if (fromMicrophone && settings.state.value.voiceLockEnabled && !usedSpeakerConditioning) {
                 val viterbiWords = allWords.map {
@@ -686,6 +687,7 @@ class DictationController(
                         if (keptRaw.isEmpty()) {
                             suppressedAll = true
                         } else {
+                            partialFiltered = keptWords.size < allWords.size
                             effectiveRaw = keptRaw
                             effectiveWords = keptWords
                         }
@@ -708,6 +710,8 @@ class DictationController(
                     words = timedWords,
                     state = TakeState.WRITTEN,
                     failure = null,
+                    voiceLockSuppressed = suppressedAll,
+                    voiceLockPartialFiltered = partialFiltered && !suppressedAll,
                 )
             }
 

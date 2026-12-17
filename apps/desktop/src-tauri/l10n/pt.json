@@ -5,13 +5,11 @@
   "quote": "“{text}”",
   "cancel": "Cancelar",
   "refused": "Não foi possível fazer essa alteração: {detail}",
-
   "key.rightControl": "Ctrl direito",
   "key.rightAlt": "Alt direito",
   "key.rightShift": "Shift direito",
   "key.leftControl": "Ctrl esquerdo",
   "key.paste": "Ctrl+V",
-
   "wizard.step": "Etapa {n} de {total}",
   "wizard.skip": "Pular para as configurações",
   "wizard.back": "Voltar",
@@ -23,7 +21,6 @@
   "wizard.sayFirst": "Primeiro diga algumas palavras ou clique em “Pular”.",
   "wizard.busy": "Espere este ditado terminar.",
   "wizard.done": "Concluído",
-
   "welcome.gesture": "Segure, fale, solte",
   "welcome.instead": "Fale em vez de digitar, em qualquer app do seu computador.",
   "demo.types": "O app digita",
@@ -31,7 +28,6 @@
   "welcome.waiting": "Se o texto não for colado",
   "welcome.waitingText": "Sem um campo de texto para recebê-las, suas palavras ficam na tela.",
   "welcome.privacy": "Sua voz e seu texto ficam neste computador. O OpenRamble só usa a internet quando você pede para baixar o modelo de fala.",
-
   "setup.microphone": "Microfone",
   "setup.key": "Tecla",
   "setup.model": "Modelo de fala",
@@ -53,7 +49,6 @@
   "setup.modelWaits": "O modelo de fala ainda está sendo baixado.",
   "setup.doneTitle": "Tudo configurado",
   "setup.doneText": "A seguir: seu primeiro ditado.",
-
   "voice.download": "Baixar",
   "voice.downloadNew": "Baixar v3",
   "voice.retry": "Tentar novamente",
@@ -67,23 +62,19 @@
   "voice.previousReady": "O Voice v3 está pronto. Você pode ditar enquanto o Voice v4 é baixado.",
   "voice.missing": "O OpenRamble Voice ainda não está instalado.",
   "voice.damaged": "O modelo de fala instalado não pode ser usado ({reason}). Baixe-o novamente para resolver isso.",
-
   "download.failed": "Não foi possível baixar o modelo de fala: {detail}. Verifique a conexão e tente novamente.",
   "download.redirected": "O download foi redirecionado para um servidor inesperado ({host}) e foi interrompido.",
   "download.unsaved": "Não foi possível salvar o modelo de fala: {detail}",
   "download.mismatch": "O modelo de fala baixado não era o esperado ({detail}). Nada foi instalado.",
   "download.running": "Já há um download em andamento.",
-
   "computer.title": "Este computador",
   "notice.clipboardOnly": "Esta área de trabalho não permite que apps digitem em outras janelas. O texto ditado vai para a área de transferência: é só colar. Instale o ydotool para o OpenRamble inserir o texto por você.",
   "notice.noKey": "O ditado pelo teclado não está disponível nesta sessão Wayland. Para usar a tecla de ditado, entre em uma sessão X11.",
   "notice.toggleOnly": "Esta área de trabalho só informa quando a tecla de ditado é pressionada, não quando é solta. Pressione uma vez para começar a ditar e outra vez para parar.",
   "notice.slowProcessor": "O reconhecimento foi ajustado para processadores mais novos que este. O ditado continua funcionando, mas fica mais lento.",
-
   "startup.title": "Inicialização",
   "startup.windows": "Abrir ao entrar no Windows",
   "startup.linux": "Abrir ao iniciar sessão",
-
   "try.now": "Agora diga alguma coisa",
   "try.how": "Segure {key}, fale e solte.",
   "try.clear": "Limpar",
@@ -95,14 +86,11 @@
   "try.everyApp": "Funciona do mesmo jeito em qualquer app. Coloque o cursor onde você quer as palavras.",
   "try.sentencePhrase": "Podemos nos encontrar na quarta às três?",
   "try.sentenceNote": "A pontuação e as letras maiúsculas aparecem sozinhas.",
-
   "dictating.title": "Ditado",
   "dictating.how": "Segure {key}, fale e solte. As palavras aparecem onde você estava digitando.",
-
   "language.title": "Idioma da interface",
   "language.note": "É o idioma dos textos do próprio app. O ditado reconhece 25 idiomas sozinho, seja qual for a sua escolha aqui.",
   "language.hebrew": "A fala em hebraico ainda não é reconhecida no Windows e no Linux. Dite em um dos 25 idiomas listados no guia.",
-
   "terms.title": "Seus termos",
   "terms.note": "Palavras que o reconhecimento escreve de um jeito diferente do que você quer. Os termos de desenvolvimento já vêm incluídos. Estes são os seus.",
   "terms.heard": "Soa como",
@@ -110,7 +98,6 @@
   "terms.heardExample": "centro",
   "terms.add": "Adicionar",
   "terms.remove": "Remover",
-
   "history.title": "Histórico",
   "history.empty": "Seus ditados e as gravações de áudio aparecerão aqui.",
   "history.deleteAll": "Excluir tudo",
@@ -119,20 +106,17 @@
   "history.copy": "Copiar",
   "history.copied": "Copiado",
   "history.delete": "Excluir",
-
   "guide.replay": "Ver as boas-vindas de novo",
   "guide.lead": "Como cada recurso funciona no Windows e no Linux.",
   "guide.topics": "Tópicos do guia",
   "guide.dictation": "Ditado",
   "guide.desktop": "Histórico e este computador",
   "guide.privacy": "Idiomas e privacidade",
-
   "guide.hold": "Segure para falar em qualquer app",
   "guide.holdText": "Segure a tecla de ditado, fale normalmente e solte. O OpenRamble transforma sua fala em texto neste computador e cola as palavras onde está o cursor.",
   "guide.waitingText": "Se não houver um campo de texto para colar, suas palavras ficam no painel flutuante. Clique em um campo de texto e pressione {key} para colá-las, ou escolha “{later}” para salvá-las no histórico.",
   "guide.clipboard": "A área de transferência continua sua",
   "guide.clipboardText": "Logo depois de colar, o OpenRamble restaura o que estava na área de transferência, para que ditar uma frase não apague o que você copiou antes.",
-
   "guide.rules": "Como funciona o Clean Verbatim",
   "guide.rulesText": "O Clean Verbatim apaga muletas de linguagem, repetições, recomeços e correções faladas sem mudar suas palavras.",
   "guide.rulesLanguages": "A limpeza e os comandos de voz funcionam quando você fala inglês ou russo.",
@@ -147,21 +131,18 @@
   "guide.scratchText": "Remove a expressão ou a frase que você disse logo antes do comando. Em inglês: {english}. Em russo: {russian}.",
   "guide.newLine": "Nova linha",
   "guide.newLineText": "Diga isso no fim de um ditado, e o texto termina com uma quebra de linha. Em inglês: {english}. Em russo: {russian}.",
-
   "guide.developer": "Termos de desenvolvimento já incluídos",
   "guide.developerText": "Termos comuns de programação, frameworks e ferramentas já vêm ativados, então o ditado técnico sai certo desde o início.",
   "guide.teach": "Ensine nomes e siglas",
   "guide.teachText": "Em “{terms}”, nas configurações, escreva o que o reconhecimento ouve e depois a grafia que você quer. O próximo ditado já usa isso.",
   "guide.dictionary": "Um só dicionário em todo lugar",
   "guide.dictionaryText": "Este app lê o mesmo arquivo “Dicionário do OpenRamble” exportado do Mac, do iPhone ou do plugin do OpenRamble para Antigravity, Claude e Codex, salvo como {file} na sua pasta do OpenRamble.",
-
   "guide.history": "Histórico, neste computador",
   "guide.historyText": "Os ditados concluídos aparecem em “{history}”, nas configurações, com o áudio guardado junto. Copie qualquer um com um clique, ou exclua um ou todos quando quiser.",
   "guide.tray": "Bandeja do sistema e inicialização",
   "guide.trayText": "Ao fechar a janela, o OpenRamble continua funcionando na bandeja do sistema. Ative “{switch}” nas configurações para que ele já esteja pronto quando você ligar o computador.",
   "guide.limits": "Limitações do sistema",
   "guide.limitsText": "Em uma área de trabalho Wayland ou em um processador mais antigo, o OpenRamble mostra os limites exatos em “{computer}”, nas configurações, para você saber o que funciona e por quê.",
-
   "guide.languages": "25 idiomas europeus",
   "guide.languagesText": "Fale inglês, russo, alemão, francês, espanhol, italiano, polonês, ucraniano e mais 17 idiomas, um idioma por ditado, sem mudar nenhuma configuração.",
   "guide.offline": "Reconhecimento sem internet",
@@ -170,7 +151,6 @@
   "guide.clipboardHistoryText": "O OpenRamble marca o texto ditado como privado. Alguns gerenciadores de área de transferência do Linux, entre eles o Xfce Clipman, ainda podem salvá-lo.",
   "guide.network": "Acesso à internet",
   "guide.networkText": "O OpenRamble só usa a internet quando você pede para baixar o modelo de fala e confere cada arquivo pela soma de verificação SHA-256 antes de usá-lo.",
-
   "tour.title": "E tem mais",
   "tour.lead": "Uma olhada rápida no resto. Tudo isso funciona neste computador.",
   "tour.punctuation": "Pontuação automática",
@@ -187,7 +167,6 @@
   "sign.doneText": "O texto foi inserido.",
   "sign.needsYou": "Ação necessária",
   "sign.needsYouText": "Veja na mensagem o que fazer a seguir.",
-
   "tray.quit": "Sair do OpenRamble",
   "tray.listening": "OpenRamble: ouvindo",
   "tray.writing": "OpenRamble: escrevendo",
@@ -195,7 +174,6 @@
   "tray.noMicrophone": "OpenRamble: sem microfone",
   "tray.waiting": "OpenRamble: Não foi possível colar o texto",
   "tray.ready": "OpenRamble: segure {key} para ditar",
-
   "take.listening": "Ouvindo",
   "take.writing": "Escrevendo",
   "take.pasted": "Colado",
@@ -210,13 +188,11 @@
   "take.copy": "Copiar",
   "take.later": "Mais tarde",
   "take.laterKeeps": "Salva as palavras no histórico",
-
   "voiceLock.note": "Aprende sua voz localmente após 12 segundos de ditado normal e ignora outras vozes durante pausas.",
   "voiceLock.active": "Ativo · armazenado apenas neste computador.",
   "voiceLock.learning": "Aprendendo sua voz: {learned} / 12 s",
   "voiceLock.modelMissing": "O modelo local de locutor ainda não está instalado. O ditado permanece aberto até ficar pronto.",
   "voiceLock.reset": "Redefinir perfil de voz",
-
   "meetings.title": "Reuniões",
   "meetings.note": "Grava o microfone e o áudio do sistema localmente neste computador. Nada é enviado.",
   "meetings.start": "Gravar reunião",
@@ -231,5 +207,10 @@
   "meetings.recovered": "Recuperada",
   "meetings.noTranscript": "Nenhuma fala detectada nesta gravação.",
   "meetings.copy": "Copiar transcrição",
-  "meetings.delete": "Excluir reunião"
+  "meetings.delete": "Excluir reunião",
+  "take.voiceLocked": "Essa não era a sua voz. Nada foi digitado.",
+  "take.typeAnyway": "Digitar mesmo assim",
+  "history.anotherVoice": "Outra voz",
+  "history.showText": "Mostrar texto",
+  "history.coverText": "Ocultar texto"
 }
