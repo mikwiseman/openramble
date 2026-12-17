@@ -51,7 +51,7 @@ pub fn default_name() -> Option<String> {
     use cpal::traits::{DeviceTrait, HostTrait};
     cpal::default_host()
         .default_input_device()
-        .and_then(|device| device.name().ok())
+        .and_then(|device| device.description().ok().map(|d| d.name().to_string()))
         .map(|name| name.trim().to_string())
         .filter(|name| !name.is_empty())
 }
