@@ -385,13 +385,22 @@ fn is_agreeing_adjective(word: &str, command: &Command) -> bool {
 }
 
 /// A sentence plainly ends after `last`: the text ends, the recognizer closed
-/// it, the next word has a capital, or a line break follows.
+/// it, the next word has a capital (unless "собака" or "точка" follows it, as
+/// in an address), or a line break follows.
 fn ends_here(last: usize, items: &[Piece]) -> bool {
     if last + 1 >= items.len() {
         return true;
     }
     if items[last].tail().contains(SENTENCE_ENDING) {
         return true;
+    }
+    // "иван точка Петров собака яндекс точка ру" is an address.
+    if items[last].tail().is_empty()
+        && items[last + 1].tail().is_empty()
+        && last + 2 < items.len()
+        && ["собака", "точка"].contains(&items[last + 2].word().as_str())
+    {
+        return false;
     }
     if items[last + 1]
         .core()

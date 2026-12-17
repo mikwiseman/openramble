@@ -13621,5 +13621,186 @@
     "allowPressReturnCommand": false,
     "phoneticMatching": true,
     "input": "Объявление в подъезде еще висит."
+  },
+  {
+    "name": "ru address: e-mail said in parts",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "напиши на почту анна собака джимейл точка ком"
+  },
+  {
+    "name": "ru address: e-mail with a capital the recognizer gave",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "мой адрес иван точка Петров собака яндекс точка ру"
+  },
+  {
+    "name": "ru address: e-mail already dotted",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "мой адрес иван.петров собака яндекс.ру"
+  },
+  {
+    "name": "ru address: e-mail with a split top-level domain",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "резюме на эйчар собака компания .ру"
+  },
+  {
+    "name": "ru address: e-mail with an underscore",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "почта мик нижнее подчёркивание вайзман собака гмейл точка ком"
+  },
+  {
+    "name": "ru address: e-mail with собака joined to the domain",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "пиши на саппорт собакаэпл.ком"
+  },
+  {
+    "name": "ru address: e-mail in .net",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "пиши на инфо собака мейл точка нет"
+  },
+  {
+    "name": "ru address: link said with точка",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "сайт называется Озон точка ру"
+  },
+  {
+    "name": "ru address: two links",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "купи на озон точка ру и на вайлдберриз точка ру"
+  },
+  {
+    "name": "ru address: link with three labels",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "документация на докс точка питон точка орг"
+  },
+  {
+    "name": "ru address: link with a path",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "открой гитхаб точка ком слэш опенрамбл"
+  },
+  {
+    "name": "ru address: link with a scheme",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "открой https двоеточие слэш слэш гугл точка ком"
+  },
+  {
+    "name": "ru address: localhost with a port and path",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "сервер запущен на локалхост двоеточие 3000 слэш апи"
+  },
+  {
+    "name": "ru address: an IP address with a port",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "адрес 192.168.1.20 двоеточие 8080"
+  },
+  {
+    "name": "ru address: a .рф domain keeps its letters",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "зайди на президент точка рф"
+  },
+  {
+    "name": "ru address: a handle",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "мой ник в телеграме собака мик"
+  },
+  {
+    "name": "ru address: a handle with an underscore",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "ник собака мик подчёркивание вайзман"
+  },
+  {
+    "name": "ru address: a function word is no name",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "это точка ру"
+  },
+  {
+    "name": "ru address: a dog stays a dog",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "моя собака лает"
+  },
+  {
+    "name": "ru address: точка из stays words",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "начальная точка из списка"
+  },
+  {
+    "name": "ru address: точка нет outside mail stays",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "я сказал точка нет"
+  },
+  {
+    "name": "ru address: a handle needs the end of a sentence",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "собака мик пришла домой"
+  },
+  {
+    "name": "ru address: localhost alone stays",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "сервер на локалхост"
+  },
+  {
+    "name": "ru address: a terminal still writes a link",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "открой гитхаб точка ком слэш опенрамбл",
+    "context": {
+      "appCategory": "terminal"
+    }
+  },
+  {
+    "name": "ru address: a code editor writes the port",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "сервер на локахост двоеточие 3000",
+    "context": {
+      "appCategory": "codeEditor"
+    }
   }
 ]

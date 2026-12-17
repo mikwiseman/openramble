@@ -231,11 +231,17 @@ enum SpokenPunctuation {
     }
 
     /// A sentence plainly ends after `last`: the text ends, the recognizer
-    /// closed it, the next word has a capital, or a line break follows.
+    /// closed it, the next word has a capital (unless "собака" or "точка"
+    /// follows it, as in an address), or a line break follows.
     static func endsHere(after last: Int, in items: [WrittenForms.Piece]) -> Bool {
         guard last + 1 < items.count else { return true }
         if items[last].tail.contains(where: { ".!?…".contains($0) }) { return true }
         let next = items[last + 1]
+        // "иван точка Петров собака яндекс точка ру" is an address.
+        if items[last].tail.isEmpty, next.tail.isEmpty, last + 2 < items.count,
+           ["собака", "точка"].contains(items[last + 2].word) {
+            return false
+        }
         if next.core.first?.isUppercase == true { return true }
         let words = items[(last + 1)...].prefix(3).map(\.word)
         return words.starts(with: ["новая", "строка"]) || words.starts(with: ["с", "новой", "строки"])

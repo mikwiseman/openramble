@@ -25,12 +25,12 @@
 //! A Russian number said in words is written in digits by `ru_numbers`, which
 //! runs last here.
 
-use crate::ru_numbers;
 use crate::span::{self, SpanKind};
+use crate::{ru_address, ru_numbers};
 
 /// Top-level domains common enough to be dictated. Ones that are also file
 /// extensions ("md", "py", "sh", "rs", "zip", "mov") are left out.
-const TOP_LEVEL_DOMAINS: &[&str] = &[
+pub(crate) const TOP_LEVEL_DOMAINS: &[&str] = &[
     "com", "org", "net", "edu", "gov", "mil", "int", "io", "co", "ai", "app", "dev", "me", "info",
     "biz", "xyz", "tech", "online", "site", "store", "cloud", "email", "school", "team", "studio",
     "design", "us", "uk", "ca", "de", "fr", "es", "it", "nl", "be", "ch", "at", "se", "no", "fi",
@@ -71,9 +71,11 @@ fn joiner(word: &str) -> Option<&'static str> {
     }
 }
 
-/// Write every spoken e-mail address and link in `text` as it is written,
-/// then every Russian number said in words in digits (`ru_numbers`).
-pub fn write(text: &str) -> String {
+/// Write every e-mail address, link and handle said in Russian
+/// (`ru_address`), every spoken e-mail address and link in `text` as it is
+/// written, then every Russian number said in words in digits (`ru_numbers`).
+pub fn write(said: &str) -> String {
+    let text = &ru_address::write(said);
     let mut pieces = Pieces::new(text);
     let addressed = pieces.write_addresses();
     let linked = pieces.write_links();
@@ -99,7 +101,7 @@ fn is_domain(text: &str) -> bool {
 }
 
 /// An IPv4 address: "192.168.1.20".
-fn is_address(text: &str) -> bool {
+pub(crate) fn is_address(text: &str) -> bool {
     let parts: Vec<&str> = text.split('.').collect();
     parts.len() == 4
         && parts.iter().all(|part| {

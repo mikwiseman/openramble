@@ -20,14 +20,17 @@ import Foundation
 ///   8000" becomes "http://192.168.1.20:8000", and "https colon slash slash
 ///   example.com" becomes "https://example.com".
 ///
-/// A Russian number said in words is written in digits by `RussianNumbers`,
-/// which runs last here.
+/// An address, a link or a handle said in Russian ("анна собака джимейл
+/// точка ком") is written by `RussianAddresses`, which runs first here, and a
+/// Russian number said in words is written in digits by `RussianNumbers`,
+/// which runs last.
 ///
 /// A rule rewrites only the words of the form it matches, and never touches
 /// text in backticks, a path or a command-line flag. File names need no rule:
 /// the recognizer writes "billing.ts" itself.
 enum WrittenForms {
-    static func write(_ text: String) -> String {
+    static func write(_ said: String) -> String {
+        let text = RussianAddresses.write(said)
         var pieces = Pieces(text)
         let addressed = pieces.writeAddresses()
         let linked = pieces.writeLinks()

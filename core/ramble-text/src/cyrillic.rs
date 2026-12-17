@@ -31,7 +31,7 @@ pub(crate) fn is_not_russian(text: &str) -> bool {
         .any(|word| BULGARIAN_WORDS.contains(&word))
 }
 
-fn is_russian_letter(c: char) -> bool {
+pub(crate) fn is_russian_letter(c: char) -> bool {
     ('\u{0410}'..='\u{044F}').contains(&c) || c == '\u{0401}' || c == '\u{0451}'
 }
 
