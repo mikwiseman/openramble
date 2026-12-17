@@ -9,6 +9,7 @@ pub mod commands;
 pub mod dictation;
 pub mod l10n;
 pub mod meetings;
+pub mod preferences;
 pub mod runner;
 pub mod session;
 pub mod stream;
@@ -172,7 +173,13 @@ pub fn run() {
             commands::set_dictation_hotkey,
             commands::session_notices,
             commands::microphone,
+            commands::microphone_name,
             commands::open_microphone_settings,
+            commands::preferences,
+            commands::set_cover_history,
+            commands::set_keep_dictations,
+            commands::set_show_words_while_talking,
+            commands::copy_last_dictation,
             commands::dictation_history,
             commands::copy_history_text,
             commands::delete_history_entry,
@@ -200,15 +207,39 @@ pub fn run() {
             commands::take_block_type_anyway,
         ])
         .setup(move |app| {
-            let (open, leave) = {
+            let (status_line, copy_last_line, meeting_line, open_line, leave) = {
                 let words = app.state::<l10n::Words>();
-                (words.line("settings", &[]), words.line("tray.quit", &[]))
+                let vl = for_setup.voice_lock().status();
+                let status_key = if vl.enabled && vl.model_ready && vl.profile_ready {
+                    "tray.statusVoiceLock"
+                } else {
+                    "tray.statusReady"
+                };
+                (
+                    words.line(status_key, &[]),
+                    words.line("tray.copyLast", &[]),
+                    words.line("meetings.start", &[]),
+                    words.line("tray.open", &[]),
+                    words.line("tray.quit", &[]),
+                )
             };
-            let settings = MenuItem::with_id(app, "settings", open, true, None::<&str>)?;
+            let status = MenuItem::with_id(app, "status", status_line, false, None::<&str>)?;
+            let copy_last =
+                MenuItem::with_id(app, "copy_last", copy_last_line, true, None::<&str>)?;
+            let record_meeting =
+                MenuItem::with_id(app, "record_meeting", meeting_line, true, None::<&str>)?;
+            let open = MenuItem::with_id(app, "open", open_line, true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", leave, true, None::<&str>)?;
-            let menu = Menu::with_items(app, &[&settings, &quit])?;
-            // Kept, so a change of language can rename them.
-            app.manage(tray::TrayMenu { settings, quit });
+            let menu =
+                Menu::with_items(app, &[&status, &copy_last, &record_meeting, &open, &quit])?;
+            // Kept, so a change of language or state can rename them.
+            app.manage(tray::TrayMenu {
+                status,
+                copy_last,
+                record_meeting,
+                open,
+                quit,
+            });
 
             // The desktop's light or dark style, read once here and then
             // followed through `ThemeChanged`.
@@ -271,6 +302,7 @@ pub fn run() {
             }
 
             let dictation = Arc::clone(&for_setup);
+            let meetings_for_tray = Arc::clone(&meetings_for_setup);
             let meetings_for_quit = Arc::clone(&meetings_for_setup);
             // One picture per state, never a template: the signs keep their
             // colour. Drawn first at rest, then whatever is true now.
@@ -287,7 +319,27 @@ pub fn run() {
                 // more than one way.
                 .show_menu_on_left_click(true)
                 .on_menu_event(move |app, event| match event.id().as_ref() {
-                    "settings" => present_settings(app),
+                    "copy_last" => {
+                        if let Some(text) = dictation.last_dictation_text() {
+                            let _ = crate::adapters::inject::copy(&text);
+                        }
+                    }
+                    "record_meeting" => {
+                        if meetings_for_tray.status().state == "recording" {
+                            let emit_app = app.clone();
+                            let _ = meetings_for_tray.stop(
+                                meetings::format::MeetingEndReason::StoppedByUser,
+                                Some(Box::new(move |_id| {
+                                    let _ = emit_app.emit("meetings-changed", ());
+                                })),
+                            );
+                        } else {
+                            let _ = meetings_for_tray.start(true);
+                        }
+                        let _ = app.emit("meetings-changed", ());
+                        tray::speak(app);
+                    }
+                    "open" => present_settings(app),
                     "quit" => {
                         meetings_for_quit.shutdown();
                         // Explicitly, before Tauri tears the process down: ggml
@@ -316,6 +368,7 @@ pub fn run() {
             // take dictation away with it.
             tauri::WindowEvent::CloseRequested { api, .. } => {
                 api.prevent_close();
+                let _ = window.app_handle().emit_to("main", "window-hidden", ());
                 let _ = window.hide();
             }
             #[cfg(target_os = "linux")]
@@ -384,6 +437,7 @@ fn present_settings(app: &tauri::AppHandle) {
         eprintln!("The settings window is missing and cannot be shown.");
         return;
     };
+    let _ = app.emit_to("main", "window-shown", ());
     if let Err(error) = window
         .unminimize()
         .and_then(|()| window.show())

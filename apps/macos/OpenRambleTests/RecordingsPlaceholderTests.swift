@@ -94,4 +94,13 @@ final class RecordingsPlaceholderTests: XCTestCase {
         )
         XCTAssertNil(RecordingsPlaceholder.degradedNote(for: unknown), "old files must not look degraded")
     }
+
+    func testNothingSelectedExplainsCoveredHistoryAndDefaultsStartClean() {
+        XCTAssertEqual(RecordingsPlaceholder.nothingSelected.symbol, "eye.slash")
+        XCTAssertEqual(RecordingsPlaceholder.nothingSelected.title, "Nothing is on show.")
+        XCTAssertTrue(RecordingsPlaceholder.nothingSelected.detail.contains("covered"))
+        XCTAssertFalse(SettingsDefaults.showsLivePreview)
+        XCTAssertTrue(SettingsDefaults.coverHistoryText)
+        XCTAssertEqual(SettingsDefaults.historyRetention, .forever)
+    }
 }

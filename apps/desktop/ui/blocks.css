@@ -91,6 +91,7 @@
 .ic-microphone { --icon: url(icons/ic-microphone-16.svg); }
 .ic-meeting { --icon: url(icons/ic-meeting-16.svg); }
 .ic-snippets { --icon: url(icons/ic-snippets-16.svg); }
+.ic-search { --icon: url(icons/ic-search-16.svg); }
 /* an arrow points the way the text runs */
 :root[dir="rtl"] :is(.ic-back, .ic-forward) { scale: -1 1; }
 

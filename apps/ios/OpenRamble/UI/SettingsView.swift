@@ -6,12 +6,14 @@ import SwiftUI
 /// colour. Section heads are short labels; the version is the last line.
 struct SettingsView: View {
     @Environment(Dictation.self) private var dictation
+    @Environment(TakeStore.self) private var store
     @Environment(ModelSetup.self) private var setup
     @Environment(DiarizationSetup.self) private var diarization
     @Environment(WordBook.self) private var words
     @Environment(\.dismiss) private var dismiss
     @State private var confirmsRemoval = false
     @State private var confirmsVoiceReset = false
+    @State private var confirmsDeleteAll = false
     @State private var showsGuide = false
     @ScaledMetric(relativeTo: .body) private var iconSide: CGFloat = 24
 
@@ -22,6 +24,16 @@ struct SettingsView: View {
                 Section {
                     Toggle(isOn: $dictation.copiesEachTake) {
                         row("Copy each dictation", tool: "ic-copy")
+                    }
+                    .tint(Self.switchOn)
+
+                    Toggle(isOn: $dictation.showWordsWhileTalking) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Show words while I talk")
+                            Text("This dictation’s words, as you say them.")
+                                .typeset(Bauspiel.Typography.note)
+                                .foregroundStyle(Bauspiel.Palette.grey)
+                        }
                     }
                     .tint(Self.switchOn)
                 } header: {
@@ -80,6 +92,16 @@ struct SettingsView: View {
                     Button { Self.openSettings() } label: {
                         leaving(row("Ramble keyboard", tool: "ic-key"))
                     }
+
+                    Toggle(isOn: $dictation.showRecentDictationsOnKeyboard) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Show recent dictations on the keyboard")
+                            Text("Anyone who sees your keyboard sees them.")
+                                .typeset(Bauspiel.Typography.note)
+                                .foregroundStyle(Bauspiel.Palette.grey)
+                        }
+                    }
+                    .tint(Self.switchOn)
                 } footer: {
                     note("In iOS Settings, tap Keyboards, turn on Ramble, then Allow Full Access.")
                 }
@@ -142,6 +164,36 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    Toggle(isOn: $dictation.coverHistoryText) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Cover text in History")
+                            Text("Text stays covered until you ask for it.")
+                                .typeset(Bauspiel.Typography.note)
+                                .foregroundStyle(Bauspiel.Palette.grey)
+                        }
+                    }
+                    .tint(Self.switchOn)
+
+                    Picker(selection: $dictation.keepDictations) {
+                        ForEach(Dictation.KeepDictations.allCases) { option in
+                            Text(option.title).tag(option)
+                        }
+                    } label: {
+                        row("Keep dictations", tool: "ic-history")
+                    }
+
+                    Button { confirmsDeleteAll = true } label: {
+                        row("Delete all dictations…", tool: "ic-delete")
+                    }
+                    .disabled(store.takes.isEmpty)
+                    .confirmationDialog("Delete all dictations?", isPresented: $confirmsDeleteAll, titleVisibility: .visible) {
+                        Button("Delete all", role: .destructive) {
+                            dictation.deleteAllTakes()
+                        }
+                    } message: {
+                        Text("This cannot be undone.")
+                    }
+
                     Link(destination: URL(string: "https://github.com/mikwiseman/openramble#privacy")!) {
                         leaving(Text("Privacy Policy"))
                     }

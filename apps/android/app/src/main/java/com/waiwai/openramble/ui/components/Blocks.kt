@@ -293,18 +293,11 @@ internal fun RecordFace(
 ) {
     val palette = BauspielPaletteCurrent
     Box(
-        modifier = modifier.size(size).background(if (recording) palette.live else palette.ink, CircleShape),
+        modifier = modifier.size(size).background(palette.live, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         if (recording) {
-            Box(Modifier.size(size * .375f).background(palette.page, RoundedCornerShape(size / 16)))
-        } else {
-            Icon(
-                painterResource(R.drawable.ic_launcher_monochrome),
-                contentDescription = null,
-                tint = palette.onInk,
-                modifier = Modifier.size(size),
-            )
+            Box(Modifier.size(size * .34f).background(palette.page, RoundedCornerShape(size / 14)))
         }
     }
 }

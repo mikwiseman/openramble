@@ -36,7 +36,8 @@ struct MenuContent: View {
                     isDictationReady: state.isDictationReady,
                     isHandsFreeActive: state.isHandsFreeActive,
                     hotkeyTitle: state.hotkey.title,
-                    waitingReason: state.waitingWords?.reason(key: state.hotkey.shortTitle)
+                    waitingReason: state.waitingWords?.reason(key: state.hotkey.shortTitle),
+                    voiceLockActive: state.isVoiceLockActiveForCurrentMicrophone
                 )
             )
 

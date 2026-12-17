@@ -192,9 +192,9 @@ private struct GeneralSettings: View {
                 )
                 BlockDivider(inset: 54)
                 toggleRow(
-                    L10n.tr("Show live preview while dictating"),
+                    L10n.tr("Show words while I talk"),
                     symbol: "text.bubble",
-                    hint: L10n.tr("Displays recognized words in the dictation capsule as you speak. Kept hidden from screen shares and recordings."),
+                    hint: L10n.tr("This dictation’s words, as you say them."),
                     isOn: $state.showsLivePreview,
                     default: SettingsDefaults.showsLivePreview
                 )
@@ -237,9 +237,32 @@ private struct GeneralSettings: View {
                 L10n.tr("History"),
                 footer: L10n.mac("Your dictations live in history, next to your recordings. Kept ones stay past the limit.")
             ) {
+                toggleRow(
+                    L10n.tr("Cover text in History"),
+                    symbol: "eye.slash",
+                    hint: L10n.tr("Text stays covered until you ask for it."),
+                    isOn: $state.coverHistoryText,
+                    default: SettingsDefaults.coverHistoryText
+                )
+                BlockDivider(inset: 54)
+                BlockRow(
+                    title: L10n.tr("Keep dictations"),
+                    symbol: "clock.arrow.circlepath",
+                    isChanged: state.historyRetention != SettingsDefaults.historyRetention,
+                    revert: { state.historyRetention = SettingsDefaults.historyRetention }
+                ) {
+                    Picker(L10n.tr("Keep dictations"), selection: $state.historyRetention) {
+                        ForEach(HistoryRetention.allCases) { retention in
+                            Text(retention.title).tag(retention)
+                        }
+                    }
+                    .labelsHidden()
+                    .accessibilityLabel(L10n.tr("Keep dictations"))
+                }
+                BlockDivider(inset: 54)
                 BlockRow(
                     title: L10n.tr("History keeps"),
-                    symbol: "clock.arrow.circlepath"
+                    symbol: "tray.full"
                 ) {
                     Picker(L10n.tr("Keep"), selection: $state.historyLimit) {
                         ForEach([5, 10, 20, 50], id: \.self) { count in

@@ -112,6 +112,62 @@ pub fn microphone() -> microphone::Microphone {
     microphone::check()
 }
 
+#[tauri::command]
+pub fn microphone_name() -> Option<String> {
+    microphone::default_name()
+}
+
+#[tauri::command]
+pub fn preferences(dictation: State<'_, Arc<Dictation>>) -> crate::preferences::Preferences {
+    dictation.preferences().get()
+}
+
+#[tauri::command]
+pub fn set_cover_history(
+    dictation: State<'_, Arc<Dictation>>,
+    enabled: bool,
+) -> Result<crate::preferences::Preferences, Line> {
+    dictation
+        .preferences()
+        .update(|p| p.cover_history = enabled)
+        .map_err(|error| action_error("error.settings", &error))
+}
+
+#[tauri::command]
+pub fn set_keep_dictations(
+    app: tauri::AppHandle,
+    dictation: State<'_, Arc<Dictation>>,
+    retention: crate::preferences::Retention,
+) -> Result<crate::preferences::Preferences, Line> {
+    let prefs = dictation
+        .preferences()
+        .update(|p| p.keep_dictations = retention)
+        .map_err(|error| action_error("error.settings", &error))?;
+    let _ = dictation.apply_retention();
+    let _ = app.emit("history-changed", ());
+    Ok(prefs)
+}
+
+#[tauri::command]
+pub fn set_show_words_while_talking(
+    dictation: State<'_, Arc<Dictation>>,
+    enabled: bool,
+) -> Result<crate::preferences::Preferences, Line> {
+    dictation
+        .preferences()
+        .update(|p| p.show_words_while_talking = enabled)
+        .map_err(|error| action_error("error.settings", &error))
+}
+
+#[tauri::command]
+pub fn copy_last_dictation(dictation: State<'_, Arc<Dictation>>) -> Result<bool, String> {
+    let Some(text) = dictation.last_dictation_text() else {
+        return Ok(false);
+    };
+    crate::adapters::inject::copy(&text).map_err(|error| error.to_string())?;
+    Ok(true)
+}
+
 /// Open Windows Settings at its microphone switches.
 #[tauri::command]
 pub fn open_microphone_settings() -> Result<(), Line> {
@@ -133,6 +189,7 @@ pub struct HistoryRow {
 
 #[tauri::command]
 pub fn dictation_history(dictation: State<'_, Arc<Dictation>>) -> Vec<HistoryRow> {
+    let _ = dictation.apply_retention();
     dictation
         .history()
         .load()
@@ -171,6 +228,7 @@ pub fn delete_history_entry(
 
 #[tauri::command]
 pub fn clear_history(dictation: State<'_, Arc<Dictation>>) -> Result<(), String> {
+    dictation.clear_last_dictation();
     dictation
         .history()
         .delete_all()
@@ -249,22 +307,30 @@ pub fn voice_lock_status(dictation: State<'_, Arc<Dictation>>) -> VoiceLockStatu
 /// Turn local Pause-Only Voice Lock on or off (opt-in, off by default).
 #[tauri::command]
 pub fn set_voice_lock_enabled(
+    app: tauri::AppHandle,
     dictation: State<'_, Arc<Dictation>>,
     enabled: bool,
 ) -> Result<VoiceLockStatus, Line> {
-    dictation
+    let status = dictation
         .voice_lock()
         .set_enabled(enabled)
-        .map_err(|error| action_error("error.voiceLock", &error))
+        .map_err(|error| action_error("error.voiceLock", &error))?;
+    crate::tray::speak(&app);
+    Ok(status)
 }
 
 /// Delete the locally learned Voice Lock voiceprint in one click.
 #[tauri::command]
-pub fn reset_voice_lock(dictation: State<'_, Arc<Dictation>>) -> Result<VoiceLockStatus, Line> {
-    dictation
+pub fn reset_voice_lock(
+    app: tauri::AppHandle,
+    dictation: State<'_, Arc<Dictation>>,
+) -> Result<VoiceLockStatus, Line> {
+    let status = dictation
         .voice_lock()
         .reset()
-        .map_err(|error| action_error("error.voiceLock", &error))
+        .map_err(|error| action_error("error.voiceLock", &error))?;
+    crate::tray::speak(&app);
+    Ok(status)
 }
 
 /// Current live state of the local dual-track meeting recorder.
@@ -284,6 +350,7 @@ pub fn start_meeting(
         .start(capture_system.unwrap_or(true))
         .map_err(|error| action_error("error.meeting", &error))?;
     let _ = app.emit("meetings-changed", ());
+    crate::tray::speak(&app);
     Ok(status)
 }
 
@@ -304,6 +371,7 @@ pub fn stop_meeting(
         )
         .map_err(|error| action_error("error.meeting", &error))?;
     let _ = app.emit("meetings-changed", ());
+    crate::tray::speak(&app);
     Ok(row)
 }
 

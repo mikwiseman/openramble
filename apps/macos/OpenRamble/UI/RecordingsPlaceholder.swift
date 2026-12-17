@@ -18,9 +18,9 @@ struct RecordingsPlaceholder: Equatable {
     ) }
 
     static var nothingSelected: RecordingsPlaceholder { RecordingsPlaceholder(
-        symbol: "waveform",
-        title: L10n.tr("Nothing selected"),
-        detail: L10n.tr("Choose a dictation or a recording to read it here.")
+        symbol: "eye.slash",
+        title: L10n.tr("Nothing is on show."),
+        detail: L10n.mac("Pick a dictation to read it. Ramble opens here every time, with the text covered.")
     ) }
 
     /// The search, or the scope, leaves nothing to show.

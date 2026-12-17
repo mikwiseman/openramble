@@ -5,6 +5,19 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
+enum class KeepDictations(val key: String, val maxAgeMs: Long?) {
+    FOREVER("forever", null),
+    DAYS_30("30d", 30L * 86_400_000L),
+    DAYS_7("7d", 7L * 86_400_000L),
+    HOURS_24("24h", 86_400_000L),
+    NEVER("never", 0L);
+
+    companion object {
+        fun fromKey(raw: String?): KeepDictations =
+            entries.firstOrNull { it.key == raw } ?: FOREVER
+    }
+}
+
 data class SettingsState(
     val onboardingCompleted: Boolean = false,
     val firstRunStep: String? = null,
@@ -14,6 +27,11 @@ data class SettingsState(
     val includeStarterDictionary: Boolean = true,
     val voiceLockEnabled: Boolean = false,
     val showRecentDictationsOnKeyboard: Boolean = false,
+    val coverHistoryText: Boolean = true,
+    val showWordsWhileTalking: Boolean = true,
+    val keepDictations: KeepDictations = KeepDictations.FOREVER,
+    val historyMigrationNoteDismissed: Boolean = false,
+    val historyCoverNoteDismissed: Boolean = false,
     val blockScreenshots: Boolean = false,
     val maxTakesLimit: Int = 0, // 0 = keep all
 )
@@ -33,6 +51,11 @@ class AppSettings(context: Context) {
         includeStarterDictionary = prefs.getBoolean(KEY_STARTER_DICT, true),
         voiceLockEnabled = prefs.getBoolean(KEY_VOICE_LOCK, false),
         showRecentDictationsOnKeyboard = prefs.getBoolean(KEY_KEYBOARD_RECENT, false),
+        coverHistoryText = prefs.getBoolean(KEY_COVER_HISTORY, true),
+        showWordsWhileTalking = prefs.getBoolean(KEY_SHOW_WORDS, true),
+        keepDictations = KeepDictations.fromKey(prefs.getString(KEY_KEEP_DICTATIONS, null)),
+        historyMigrationNoteDismissed = prefs.getBoolean(KEY_MIGRATION_NOTE_DISMISSED, false),
+        historyCoverNoteDismissed = prefs.getBoolean(KEY_COVER_NOTE_DISMISSED, false),
         blockScreenshots = prefs.getBoolean(KEY_BLOCK_SCREENSHOTS, false),
         maxTakesLimit = prefs.getInt(KEY_MAX_TAKES, 0),
     )
@@ -79,6 +102,31 @@ class AppSettings(context: Context) {
         it.copy(showRecentDictationsOnKeyboard = enabled)
     }
 
+    fun setCoverHistoryText(enabled: Boolean) = update {
+        prefs.edit().putBoolean(KEY_COVER_HISTORY, enabled).apply()
+        it.copy(coverHistoryText = enabled)
+    }
+
+    fun setShowWordsWhileTalking(enabled: Boolean) = update {
+        prefs.edit().putBoolean(KEY_SHOW_WORDS, enabled).apply()
+        it.copy(showWordsWhileTalking = enabled)
+    }
+
+    fun setKeepDictations(retention: KeepDictations) = update {
+        prefs.edit().putString(KEY_KEEP_DICTATIONS, retention.key).apply()
+        it.copy(keepDictations = retention)
+    }
+
+    fun dismissHistoryMigrationNote() = update {
+        prefs.edit().putBoolean(KEY_MIGRATION_NOTE_DISMISSED, true).apply()
+        it.copy(historyMigrationNoteDismissed = true)
+    }
+
+    fun dismissHistoryCoverNote() = update {
+        prefs.edit().putBoolean(KEY_COVER_NOTE_DISMISSED, true).apply()
+        it.copy(historyCoverNoteDismissed = true)
+    }
+
     fun setBlockScreenshots(enabled: Boolean) = update {
         prefs.edit().putBoolean(KEY_BLOCK_SCREENSHOTS, enabled).apply()
         it.copy(blockScreenshots = enabled)
@@ -102,6 +150,11 @@ class AppSettings(context: Context) {
         private const val KEY_STARTER_DICT = "include_starter_dictionary"
         private const val KEY_VOICE_LOCK = "voice_lock_enabled"
         private const val KEY_KEYBOARD_RECENT = "show_recent_dictations_on_keyboard"
+        private const val KEY_COVER_HISTORY = "cover_history_text"
+        private const val KEY_SHOW_WORDS = "show_words_while_talking"
+        private const val KEY_KEEP_DICTATIONS = "keep_dictations"
+        private const val KEY_MIGRATION_NOTE_DISMISSED = "history_migration_note_dismissed"
+        private const val KEY_COVER_NOTE_DISMISSED = "history_cover_note_dismissed"
         private const val KEY_BLOCK_SCREENSHOTS = "block_screenshots"
         private const val KEY_MAX_TAKES = "max_takes_limit"
     }

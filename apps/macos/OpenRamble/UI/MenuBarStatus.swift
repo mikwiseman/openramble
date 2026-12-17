@@ -154,7 +154,8 @@ enum MenuBarStatus {
         isDictationReady: Bool,
         isHandsFreeActive: Bool,
         hotkeyTitle: String,
-        waitingReason: String? = nil
+        waitingReason: String? = nil,
+        voiceLockActive: Bool = false
     ) -> String {
         switch state {
         case .idle:
@@ -165,9 +166,11 @@ enum MenuBarStatus {
             }
             // The idle line teaches the one gesture the app has. "Ready"
             // alone told a new person nothing about what to do next.
-            return isDictationReady
-                ? L10n.mac("Ready. Hold %@ and speak.", String(describing: hotkeyTitle))
-                : L10n.tr("Setup needed")
+            guard isDictationReady else { return L10n.tr("Setup needed") }
+            if voiceLockActive {
+                return L10n.mac("Ready · Voice Lock on · Hold %@", String(describing: hotkeyTitle))
+            }
+            return L10n.mac("Ready. Hold %@ and speak.", String(describing: hotkeyTitle))
         case .preparing: return L10n.tr("Turning on the microphone")
         case .listening:
             // In hands-free mode the key is released and recording continues.

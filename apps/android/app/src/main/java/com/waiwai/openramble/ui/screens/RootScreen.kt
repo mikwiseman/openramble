@@ -91,6 +91,7 @@ fun RootScreen(
     val palette = BauspielPaletteCurrent
 
     var screen by rememberSaveable(stateSaver = ScreenSaver) { mutableStateOf<Screen>(Screen.Home) }
+    var activeTab by rememberSaveable { mutableStateOf(HomeTab.DICTATE) }
     var setupGuideOpen by rememberSaveable { mutableStateOf(false) }
     var requestedFirstRunStep by remember { mutableStateOf<FirstRunStep?>(null) }
     val modelName = container.modelSetup.modelName
@@ -110,6 +111,7 @@ fun RootScreen(
             MainActivity.ROUTE_HISTORY -> {
                 if (!firstRun) {
                     screen = Screen.Home
+                    activeTab = HomeTab.HISTORY
                 }
                 onConsumeRoute()
             }
@@ -193,6 +195,8 @@ fun RootScreen(
                     )
                     Screen.Home -> HomeScreen(
                         dictation = container.dictation,
+                        activeTab = activeTab,
+                        onSelectTab = { activeTab = it },
                         onToggleRecord = onRequestRecordToggle,
                         onOpenTake = { id -> screen = Screen.TakeDetail(id) },
                         onOpenAudioFile = onPickAudioFile,

@@ -303,9 +303,12 @@ pub fn refresh(app: &tauri::AppHandle) {
 }
 
 /// The tray menu's items, kept so that their words can change with the
-/// language.
+/// language or app state.
 pub struct TrayMenu {
-    pub settings: tauri::menu::MenuItem<tauri::Wry>,
+    pub status: tauri::menu::MenuItem<tauri::Wry>,
+    pub copy_last: tauri::menu::MenuItem<tauri::Wry>,
+    pub record_meeting: tauri::menu::MenuItem<tauri::Wry>,
+    pub open: tauri::menu::MenuItem<tauri::Wry>,
     pub quit: tauri::menu::MenuItem<tauri::Wry>,
 }
 
@@ -317,7 +320,29 @@ pub fn speak(app: &tauri::AppHandle) {
         app.try_state::<TrayMenu>(),
         app.try_state::<crate::l10n::Words>(),
     ) {
-        let _ = menu.settings.set_text(words.line("settings", &[]));
+        let vl_active = app
+            .try_state::<std::sync::Arc<crate::dictation::Dictation>>()
+            .is_some_and(|d| {
+                let s = d.voice_lock().status();
+                s.enabled && s.model_ready && s.profile_ready
+            });
+        let status_key = if vl_active {
+            "tray.statusVoiceLock"
+        } else {
+            "tray.statusReady"
+        };
+        let meeting_recording = app
+            .try_state::<std::sync::Arc<crate::meetings::MeetingService>>()
+            .is_some_and(|m| m.status().state == "recording");
+        let meeting_key = if meeting_recording {
+            "meetings.stop"
+        } else {
+            "meetings.start"
+        };
+        let _ = menu.status.set_text(words.line(status_key, &[]));
+        let _ = menu.copy_last.set_text(words.line("tray.copyLast", &[]));
+        let _ = menu.record_meeting.set_text(words.line(meeting_key, &[]));
+        let _ = menu.open.set_text(words.line("tray.open", &[]));
         let _ = menu.quit.set_text(words.line("tray.quit", &[]));
     }
     refresh(app);

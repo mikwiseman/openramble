@@ -90,26 +90,21 @@ struct WritingStatus: View {
 }
 
 /// One face for the real button, its walkthrough and the Lock Screen.
-/// The square and live color appear together when capture starts.
+/// At rest it is a live-red dot; while recording a white stop square appears inside it.
 struct RecordFace: View {
     let recording: Bool
     var side: CGFloat = Bauspiel.Size.recordFace
 
     var body: some View {
-        let inset = side * 0.375
+        let inset = side * 0.34
         Circle()
-            .fill(recording ? Bauspiel.Palette.live : Bauspiel.Palette.ink)
+            .fill(Bauspiel.Palette.live)
             .frame(width: side, height: side)
             .overlay {
                 if recording {
-                    RoundedRectangle(cornerRadius: side / 16)
+                    RoundedRectangle(cornerRadius: side / 14, style: .continuous)
                         .fill(Bauspiel.Palette.page)
                         .frame(width: inset, height: inset)
-                } else {
-                    Image(decorative: "brand")
-                        .resizable()
-                        .foregroundStyle(Bauspiel.Palette.onInk)
-                        .frame(width: side * 0.55, height: side * 0.55)
                 }
             }
             .accessibilityHidden(true)

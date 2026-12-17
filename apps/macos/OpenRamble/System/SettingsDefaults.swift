@@ -20,7 +20,9 @@ public enum SettingsDefaults {
     public static let presence: AppPresence = .both
     public static let detailedLogging = true
     public static let stopsOnSilence = false
-    public static let showsLivePreview = true
+    public static let showsLivePreview = false
+    public static let coverHistoryText = true
+    public static let historyRetention: HistoryRetention = .forever
     public static let detectCalls = false
     public static let spotlightIndexingEnabled = false
     public static let voiceLockEnabled = false
@@ -52,4 +54,35 @@ public enum AppPresence: String, CaseIterable, Identifiable, Sendable {
 
     public var showsMenuBarIcon: Bool { self != .dock }
     public var showsDockIcon: Bool { self != .menuBar }
+}
+
+/// How long finished dictations and their audio stay in History.
+public enum HistoryRetention: String, CaseIterable, Identifiable, Sendable {
+    case forever
+    case thirtyDays = "30d"
+    case sevenDays = "7d"
+    case twentyFourHours = "24h"
+    case never
+
+    public var id: Self { self }
+
+    public var title: String {
+        switch self {
+        case .forever: return L10n.tr("Forever")
+        case .thirtyDays: return L10n.tr("30 days")
+        case .sevenDays: return L10n.tr("7 days")
+        case .twentyFourHours: return L10n.tr("24 hours")
+        case .never: return L10n.tr("Never")
+        }
+    }
+
+    public var maxAgeSeconds: TimeInterval? {
+        switch self {
+        case .forever: return nil
+        case .thirtyDays: return 30 * 86_400
+        case .sevenDays: return 7 * 86_400
+        case .twentyFourHours: return 86_400
+        case .never: return 0
+        }
+    }
 }

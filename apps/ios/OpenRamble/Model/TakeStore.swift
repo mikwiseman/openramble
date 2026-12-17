@@ -98,14 +98,36 @@ final class TakeStore {
     func delete(_ id: Take.ID) {
         guard let index = takes.firstIndex(where: { $0.id == id }) else { return }
         let take = takes.remove(at: index)
+        removeFiles(for: take)
+        save()
+    }
+
+    /// Removes every take and its audio and timing files from this device.
+    func deleteAll() {
+        for take in takes { removeFiles(for: take) }
+        takes = []
+        save()
+    }
+
+    /// Removes completed takes older than `maxAge` relative to `now`.
+    func prune(olderThan maxAge: TimeInterval, now: Date = .now) {
+        let cutoff = now.addingTimeInterval(-maxAge)
+        let expired = takes.filter { $0.state != .writing && $0.recordedAt < cutoff }
+        guard !expired.isEmpty else { return }
+        let expiredIDs = Set(expired.map(\.id))
+        for take in expired { removeFiles(for: take) }
+        takes.removeAll { expiredIDs.contains($0.id) }
+        save()
+    }
+
+    private func removeFiles(for take: Take) {
         if let name = take.audioFileName {
             try? FileManager.default.removeItem(at: audioFolder.appending(path: name))
         }
         if let pending = take.pendingContinuation?.audioFileName {
             try? FileManager.default.removeItem(at: audioFolder.appending(path: pending))
         }
-        try? FileManager.default.removeItem(at: timesURL(for: id))
-        save()
+        try? FileManager.default.removeItem(at: timesURL(for: take.id))
     }
 
     /// Keeps when each word of a take was spoken, replacing what was kept.

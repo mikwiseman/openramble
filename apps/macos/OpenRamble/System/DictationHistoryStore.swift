@@ -232,6 +232,21 @@ public struct DictationHistoryStore: Sendable {
         return kept
     }
 
+    /// Drop unpinned entries older than `maxAge` relative to `now`, deleting their audio.
+    @discardableResult
+    public func prune(olderThan maxAge: TimeInterval, now: Date = Date()) throws -> [HistoryEntry] {
+        let entries = load()
+        let cutoff = now.addingTimeInterval(-maxAge)
+        let kept = entries.filter { $0.isKept || $0.date >= cutoff }
+        guard kept.count != entries.count else { return entries }
+        let keptIDs = Set(kept.map(\.id))
+        for evicted in entries where !keptIDs.contains(evicted.id) {
+            removeAudio(of: evicted)
+        }
+        try write(kept)
+        return kept
+    }
+
     /// `entries` within `limit`, with the audio of every evicted entry
     /// deleted. The limit counts ordinary dictations. A starred one is a
     /// promise that it stays, and a promise that the next dictation can break

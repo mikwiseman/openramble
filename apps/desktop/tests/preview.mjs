@@ -114,12 +114,14 @@ function standIn(languages, tables, manifestTotalBytes) {
     { spoken: "сентри", written: "Sentry" },
     { spoken: "אופן רמבל", written: "OpenRamble" },
   ];
+  const nowUnix = Math.floor(Date.now() / 1000);
   let history = [
-    { id: 3, at: 1796817600, text: "Let’s meet on Wednesday at ten, and bring the printed contract.", voiceLockSuppressed: false },
-    { id: 2, at: 1796731200, text: "Поезд уходит в шесть. Встретимся у третьего вагона.", voiceLockSuppressed: false },
-    { id: 1, at: 1796644800, text: "נפגש ביום רביעי בעשר, ליד Sentry.", voiceLockSuppressed: false },
+    { id: 3, at: nowUnix - 120, text: "Let’s meet on Wednesday at ten, and bring the printed contract.", voiceLockSuppressed: false },
+    { id: 2, at: nowUnix - 1400, text: "Поезд уходит в шесть. Встретимся у третьего вагона.", voiceLockSuppressed: false },
+    { id: 1, at: nowUnix - 90_000, text: "נפגש ביום רביעי בעשר, ליד Sentry.", voiceLockSuppressed: false },
   ];
   if (asked.has("empty")) history = [];
+  let prefs = { coverHistory: true, keepDictations: "forever", showWordsWhileTalking: false };
 
   // The dictation key: its code in the app, and what a key event calls it.
   const KEYS = { rightControl: "ControlRight", rightAlt: "AltRight", rightShift: "ShiftRight", leftControl: "ControlLeft" };
@@ -157,11 +159,11 @@ function standIn(languages, tables, manifestTotalBytes) {
   let microphone = asked.get("microphone") || "ready";
   let download;
   let voiceLock = {
-    enabled: false,
+    enabled: asked.get("voicelock") === "on",
     modelReady: true,
-    profileReady: false,
-    hasProfile: false,
-    enrolledSeconds: 0,
+    profileReady: asked.get("voicelock") === "on",
+    hasProfile: asked.get("voicelock") === "on",
+    enrolledSeconds: asked.get("voicelock") === "on" ? 12 : 0,
     requiredSeconds: 12,
   };
   let meetingRec = { state: "idle", activeId: null, elapsedSeconds: 0, systemAudioActive: false, transcribingCount: 0 };
@@ -252,6 +254,22 @@ function standIn(languages, tables, manifestTotalBytes) {
     },
     session_notices: () => [...(asked.has("nokey") ? ["notice.noKey"] : []), ...(asked.get("notices") || "").split(",").filter(Boolean)],
     microphone: () => microphone,
+    microphone_name: () => "USB-C Microphone",
+    preferences: () => ({ ...prefs }),
+    set_cover_history: ({ enabled }) => {
+      prefs = { ...prefs, coverHistory: Boolean(enabled) };
+      return { ...prefs };
+    },
+    set_keep_dictations: ({ retention }) => {
+      prefs = { ...prefs, keepDictations: retention };
+      if (retention === "never") history = [];
+      return { ...prefs };
+    },
+    set_show_words_while_talking: ({ enabled }) => {
+      prefs = { ...prefs, showWordsWhileTalking: Boolean(enabled) };
+      return { ...prefs };
+    },
+    copy_last_dictation: () => history.length > 0,
     // Turning the switch on in Settings, which the page notices on coming back.
     open_microphone_settings: () => void (microphone = "ready"),
     model_report: report,
