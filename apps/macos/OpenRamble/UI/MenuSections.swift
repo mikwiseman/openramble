@@ -48,8 +48,10 @@ enum MenuRow: Hashable {
 ///   the backstop for words that could not land. Three at most: a menu is
 ///   not a history. Older takes live in the Library.
 enum MenuSections {
-    /// One row: "Paste last dictation" with no quoted text.
+    /// One visible row: "Paste last dictation" with no quoted text.
     static let takeLimit = 1
+    /// Number of recent takes kept in memory for paste/copy actions and history sync.
+    static let retainedTakeLimit = 3
 
     static func sections(
         state: DictationState,

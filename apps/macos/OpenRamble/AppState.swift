@@ -2754,7 +2754,7 @@ public final class AppState: ObservableObject {
     var menuTakes: [String] {
         var takes: [String] = []
         func add(_ text: String?) {
-            guard let text, takes.count < MenuSections.takeLimit else { return }
+            guard let text, takes.count < MenuSections.retainedTakeLimit else { return }
             let words = text.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !words.isEmpty,
                   !takes.contains(where: { $0.trimmingCharacters(in: .whitespacesAndNewlines) == words })
@@ -2800,7 +2800,7 @@ public final class AppState: ObservableObject {
         else { return }
         earlierTakes.removeAll { $0.historyEntryID == take.historyEntryID }
         earlierTakes.insert(take, at: 0)
-        earlierTakes = Array(earlierTakes.prefix(MenuSections.takeLimit - 1))
+        earlierTakes = Array(earlierTakes.prefix(MenuSections.retainedTakeLimit - 1))
     }
 
     /// Paste the last take into the app in front: the paste-last chord, the
