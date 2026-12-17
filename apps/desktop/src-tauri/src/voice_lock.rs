@@ -1046,7 +1046,7 @@ mod tests {
                 _voiceprint: &[f32],
             ) -> Option<(Vec<f32>, usize)> {
                 let steps = (samples.len() / 1_280).max(1);
-                Some((vec![0.8_f32, 0.8, 0.0, 1.0].repeat(steps), steps))
+                Some(([0.8_f32, 0.8, 0.0, 1.0].repeat(steps), steps))
             }
         }
 

@@ -463,10 +463,12 @@ final class VoiceLockTests: XCTestCase {
 
     @MainActor
     func testInEncoderSpeakerConditioningBypassesPostHocVoiceLockDeletion() async {
-        let capture = StubAudioCapture()
-        let inserter = StubTextInserter()
-        let overlay = StubOverlayPresenter()
-        let sounds = StubSoundFeedback()
+        let capture = FakeCapture()
+        let rawAudio = voicedSpeechSignal(durationSeconds: 2.0, amplitude: 0.25)
+        await capture.setBufferedSamples(rawAudio)
+        let inserter = FakeInserter()
+        let overlay = FakeOverlay()
+        let sounds = FakeSounds()
         let words: [ASRResult.Word] = [
             ASRResult.Word(text: "Ship", start: 0.16, end: 0.64),
             ASRResult.Word(text: "it", start: 0.64, end: 1.12),
@@ -487,9 +489,9 @@ final class VoiceLockTests: XCTestCase {
             overlay: overlay,
             sounds: sounds
         )
-        var postHocCalled = false
+        let postHocCalled = MeasurementBox<Bool>()
         controller.filterVoiceLockWords = { _, _ in
-            postHocCalled = true
+            postHocCalled.set(true)
             return .suppressAll(score: 0.0)
         }
 
@@ -502,7 +504,7 @@ final class VoiceLockTests: XCTestCase {
             try? await Task.sleep(for: .milliseconds(5))
         }
 
-        XCTAssertFalse(postHocCalled, "post-hoc Voice Lock must be skipped when in-encoder conditioning ran")
+        XCTAssertNil(postHocCalled.get(), "post-hoc Voice Lock must be skipped when in-encoder conditioning ran")
         let inserted = await inserter.insertedTexts
         XCTAssertEqual(inserted, ["Ship it today."])
     }

@@ -1165,11 +1165,15 @@ final class Dictation {
               profile.enrolledDeviceUID == deviceUID else {
             return nil
         }
-        guard let samples = try? await Task.detached(priority: .userInitiated) {
-            try AudioFileReader().samples(from: audioURL)
-        }.value, !samples.isEmpty else {
+        let samples: [Float]
+        do {
+            samples = try await Task.detached(priority: .userInitiated) {
+                try AudioFileReader().samples(from: audioURL)
+            }.value
+        } catch {
             return nil
         }
+        guard !samples.isEmpty else { return nil }
         return await prepareSpeakerConditioning(samples: samples, deviceUID: deviceUID)
     }
 
