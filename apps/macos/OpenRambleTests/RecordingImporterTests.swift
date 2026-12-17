@@ -537,6 +537,6 @@ final class RecordingImporterTests: XCTestCase {
         XCTAssertEqual(ImportLanguageQuestion.answers(suggested: .hebrew), [.hebrew, .automatic])
         XCTAssertEqual(ImportLanguageQuestion.answers(suggested: .automatic), [.automatic, .hebrew])
         XCTAssertEqual(ImportLanguageQuestion.label(for: .hebrew), "Hebrew")
-        XCTAssertEqual(ImportLanguageQuestion.label(for: .automatic), "Another Language")
+        XCTAssertEqual(ImportLanguageQuestion.label(for: .automatic), "Another language")
     }
 }

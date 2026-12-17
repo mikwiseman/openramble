@@ -13,7 +13,7 @@ struct OpenRambleWidgets: WidgetBundle {
 }
 
 /// Control Center toggle bound to whether a dictation is currently running.
-struct DictateControlProvider: StaticControlValueProvider {
+struct DictateControlProvider: ControlValueProvider {
     var previewValue: Bool { false }
 
     func currentValue() async throws -> Bool {
@@ -38,7 +38,7 @@ struct DictateControl: ControlWidget {
             }
         }
         .displayName("Dictate")
-        .description("One tap to dictate, even in a noisy room.")
+        .description("Start or stop dictation on this device.")
     }
 }
 

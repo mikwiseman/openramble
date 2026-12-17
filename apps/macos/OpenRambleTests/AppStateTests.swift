@@ -1301,7 +1301,7 @@ final class AppStateTests: XCTestCase {
         monitor.onPress?()
 
         XCTAssertEqual(state.dictationState, .idle)
-        try await waitForNotice(containing: "model isn't downloaded")
+        try await waitForNotice(containing: "model isn’t downloaded")
     }
 
     func testScenario028() async throws {
@@ -1326,7 +1326,7 @@ final class AppStateTests: XCTestCase {
 
         XCTAssertEqual(state.dictationState, .idle)
         XCTAssertFalse(state.isHandsFreeActive)
-        try await waitForNotice(containing: "model isn't downloaded")
+        try await waitForNotice(containing: "model isn’t downloaded")
     }
 
     /// There is nothing to explain in readiness: the panel shows the dictation itself.

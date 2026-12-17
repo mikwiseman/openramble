@@ -14,13 +14,18 @@ final class LibraryLayoutTests: XCTestCase {
     func testFocusedHistoryRowSpeaksAnExcerptAndRetention() {
         let sentence = "The train leaves at nine."
         let entry = HistoryEntry(date: Date(), text: sentence, audioFileName: nil, isKept: true)
-        let spoken = DictationRow(entry: entry).accessibilityValue
+        // Covered by default: VoiceOver keeps dictated words private while speaking retention.
+        let covered = DictationRow(entry: entry).accessibilityValue
+        XCTAssertFalse(covered.contains(sentence))
+        XCTAssertTrue(covered.contains(L10n.tr("Kept")))
+        // Uncovered: VoiceOver speaks the excerpt and retention.
+        let spoken = DictationRow(entry: entry, isTextCovered: false).accessibilityValue
         XCTAssertTrue(spoken.hasPrefix(sentence))
         XCTAssertTrue(spoken.contains(L10n.tr("Kept")))
         let veryLong = HistoryEntry(date: Date(), text: String(repeating: sentence, count: 40), audioFileName: nil)
-        XCTAssertLessThan(DictationRow(entry: veryLong).accessibilityValue.count, 200)
+        XCTAssertLessThan(DictationRow(entry: veryLong, isTextCovered: false).accessibilityValue.count, 200)
         let empty = HistoryEntry(date: Date(), text: "", audioFileName: nil)
-        XCTAssertTrue(DictationRow(entry: empty).accessibilityValue.contains(L10n.tr("Nothing recognized")))
+        XCTAssertTrue(DictationRow(entry: empty, isTextCovered: false).accessibilityValue.contains(L10n.tr("Nothing recognized")))
     }
 
     func testHistorySpeaksSavedMetadataAndLeavesMissingFieldsOut() {

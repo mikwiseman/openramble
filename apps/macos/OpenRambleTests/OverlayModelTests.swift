@@ -724,7 +724,8 @@ final class OverlayModelWaitingTests: XCTestCase {
         let size = NSHostingView(rootView: OverlayView(model: model)).fittingSize
         XCTAssertEqual(model.content.waiting?.words, words)
         XCTAssertEqual(size.width, 384)
-        XCTAssertGreaterThan(size.height, 180)
+        // Waiting words stay covered until Show, keeping the card compact and actions reachable.
+        XCTAssertGreaterThanOrEqual(size.height, Bauspiel.Size.capsuleHeight * 2)
         XCTAssertLessThan(size.height, 380)
     }
 
@@ -733,7 +734,7 @@ final class OverlayModelWaitingTests: XCTestCase {
         model.setWaiting(waiting)
         let size = NSHostingView(rootView: OverlayView(model: model)).fittingSize
         XCTAssertEqual(size.width, 384)
-        XCTAssertGreaterThan(size.height, Bauspiel.Size.capsuleHeight * 2, "the words, the reason and the action")
+        XCTAssertGreaterThanOrEqual(size.height, Bauspiel.Size.capsuleHeight * 2, "the reason and actions stay reachable")
 
         var copied = waiting
         copied.isCopied = true
@@ -853,7 +854,7 @@ final class OverlayPanelSizeTests: XCTestCase {
         ))
         try await settle()
         XCTAssertEqual(panel.frame.width, 384, accuracy: 1)
-        XCTAssertGreaterThan(panel.frame.height, 2 * Bauspiel.Size.capsuleHeight, "the words, the reason and the action")
+        XCTAssertGreaterThanOrEqual(panel.frame.height, 2 * Bauspiel.Size.capsuleHeight, "the reason and actions fit the card")
 
         model.showOutcome(.pasted(into: "Notes"))
         try await settle()
