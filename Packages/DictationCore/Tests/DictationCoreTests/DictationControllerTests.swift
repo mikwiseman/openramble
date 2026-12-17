@@ -492,7 +492,7 @@ final class DictationControllerTests: XCTestCase {
         }
 
         XCTAssertEqual(controller.state, .idle)
-        XCTAssertTrue(notices.contains { $0.message.contains("unfinished file") })
+        XCTAssertTrue(notices.contains { $0.message.contains("try again when it next opens") })
         let fileURL = milestone.fileURL
         XCTAssertTrue(FileManager.default.fileExists(atPath: fileURL.path))
 
