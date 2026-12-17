@@ -917,7 +917,7 @@ final class Dictation {
         let audioName = take.audioFileName
         var heldURL: URL?
         if let originalURL, FileManager.default.fileExists(atPath: originalURL.path),
-           let audioName, duration >= Self.shortestTake {
+           audioName != nil, duration >= Self.shortestTake {
             let tempURL = FileManager.default.temporaryDirectory
                 .appending(path: "ramble-discard-\(UUID().uuidString).wav")
             if (try? FileManager.default.moveItem(at: originalURL, to: tempURL)) != nil {
