@@ -10,10 +10,11 @@ to GitHub Releases, and listed in the GitHub Pages appcast.
 - Bundle identifier: `is.waiwai.dictation`
 - Private ASR worker signature identifier: `is.waiwai.dictation.asr-worker`
 - Sparkle feed: `https://mikwiseman.github.io/openramble/appcast.xml`
-- Download page: `https://waiwai.is/ramble` — the product's main landing. It
+- Download page: `https://ramble.is/` — the product's main landing. It
   pins the version, the build number and the DMG link, so every release must
-  update it (`apps/web/src/app/ww/ramble/page.tsx` in `wai-web`, guarded by
-  `page.content.test.ts`).
+  update it and the download links in the Voice v3 article. Both live in
+  `waiwai` under `apps/web/src/app/ww/ramble/` in `page.tsx` and
+  `voice-v3/page.tsx`, each guarded by its own `page.content.test.ts`.
 - DMG name: `OpenRamble-<version>.dmg`
 
 Do not change the production bundle identifier. Existing Accessibility grants
@@ -181,7 +182,7 @@ feed must exactly match the uploaded DMG.
 4. `Contents/MacOS/openramble-asr-worker` has its fixed signature identifier
    and recognizes the synthetic fixture with `network*` denied by the OS; no
    test fixture or MCP executable is present in the application.
-5. The main landing at `https://waiwai.is/ramble` shows this version and build
+5. The main landing at `https://ramble.is/` shows this version and build
    and downloads the same DMG.
 6. An older installed build can discover and install the update through
    Sparkle.
