@@ -6,13 +6,13 @@
     <description>OpenRamble updates</description>
     <language>en</language>
     <item>
-      <title>0.56.2</title>
-      <pubDate>Mon, 14 Dec 2026 16:30:47 +0200</pubDate>
-      <sparkle:version>118</sparkle:version>
-      <sparkle:shortVersionString>0.56.2</sparkle:shortVersionString>
+      <title>0.57.0</title>
+      <pubDate>Fri, 18 Dec 2026 20:15:33 +0300</pubDate>
+      <sparkle:version>120</sparkle:version>
+      <sparkle:shortVersionString>0.57.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description>&lt;h2&gt;OpenRamble 0.56.2&lt;/h2&gt;&lt;p&gt;OpenRamble writes fewer stray words when you pause in a noisy room. It also stops a rare loop that could turn a few seconds of sound into a long string of repeated words.&lt;/p&gt;&lt;p&gt;OpenRamble can miss a one-word reply, even in a quiet room. Check that the word appears before you send your message.&lt;/p&gt;</description>
-      <enclosure url="https://github.com/mikwiseman/openramble/releases/download/v0.56.2/OpenRamble-0.56.2.dmg" length="15732575" type="application/octet-stream" sparkle:edSignature="EVFxnyCloJK4crBV0tzpzRG4HbmVVNY8lUfTB36GN5fIDLdr9EflYdCnZ1CHB7+Ly/zujmB74DktAA3s4Hb5Cg==" />
+      <description>&lt;h2&gt;Ramble (OpenRamble) 0.57.0&lt;/h2&gt;&lt;p&gt;Ramble 0.57.0 upgrades speech recognition to OpenRamble Voice v5 (894 MB across 25 European languages) with in-encoder speaker conditioning, so Voice Lock follows your voice directly inside the speech encoder in noisy rooms. Existing Voice v4 installs keep dictating while Voice v5 downloads and verifies in the background.&lt;/p&gt;&lt;p&gt;What is new:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Liquid Glass on macOS 26 and refreshed interface. Native glass toolbars and controls on macOS 26 with clean solid fallbacks on earlier macOS versions and when Reduce Transparency is enabled.&lt;/li&gt;&lt;li&gt;Private History and simpler controls. History opens with dictated text covered until you select a dictation or click the eye button, with a two-group toolbar, an eight-row menu bar menu, and seven organized Settings panes.&lt;/li&gt;&lt;li&gt;Active Voice Lock teaching and three-screen first run. First run teaches Ramble your voice in about 15 seconds while the speech model downloads, with separate voice profiles per microphone and clear live feedback.&lt;/li&gt;&lt;li&gt;Reed icon and six status marks. Updated Reed app icon and six monochrome-distinct menu bar marks for ready, turning on, listening, recording, writing, and needs attention.&lt;/li&gt;&lt;li&gt;Better Russian text formatting. Adds case-ending matching for dictionary words, ё restoration, Russian ordinals, centuries, decades, signed numbers, spoken punctuation, and email and link formatting.&lt;/li&gt;&lt;li&gt;New meeting recordings and audio exports now use the correct M4A format, so you can play them in QuickTime and on the local meeting page.&lt;/li&gt;&lt;/ul&gt;</description>
+      <enclosure url="https://github.com/mikwiseman/openramble/releases/download/v0.57.0/OpenRamble-0.57.0.dmg" length="17614333" type="application/octet-stream" sparkle:edSignature="VViikGY+w1sCm3hJg7ve6j0V2DLUXZ5oxrL2QYRVDzR1kxW8Kx1aLivlsnfMx0f7PtM9gZbAoH2A0dnW+IeaDA==" />
     </item>
   </channel>
 </rss>
