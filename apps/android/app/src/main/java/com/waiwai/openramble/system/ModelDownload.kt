@@ -38,61 +38,80 @@ object ModelDownload {
         onProgress: (received: Long, total: Long) -> Unit,
         onVerifying: () -> Unit,
     ): File = withContext(Dispatchers.IO) {
-        val spec = manifest.primaryFile
-        val finalFile = manifest.modelFile(modelsRoot)
         val readyMarker = manifest.readyMarker(modelsRoot)
         val stagingDir = manifest.stagingDir(modelsRoot)
         stagingDir.mkdirs()
-        val partFile = File(stagingDir, "${spec.path}.part")
 
-        if (finalFile.exists() && finalFile.length() == spec.byteCount) {
+        val allAlreadyValid = manifest.files.all { spec ->
+            val target = manifest.fileFor(modelsRoot, spec)
+            target.exists() && target.length() == spec.byteCount
+        }
+        if (allAlreadyValid) {
             onVerifying()
-            if (verifySha256(finalFile, spec.sha256)) {
+            if (manifest.files.all { spec -> verifySha256(manifest.fileFor(modelsRoot, spec), spec.sha256) }) {
                 writeReadyMarker(readyMarker, manifest)
-                return@withContext finalFile
+                return@withContext manifest.modelFile(modelsRoot)
             }
-            finalFile.delete()
-        }
-
-        val urls = manifest.urlsFor(spec)
-        var lastError: Throwable? = null
-
-        for (urlString in urls) {
-            currentCoroutineContext().ensureActive()
-            try {
-                downloadWithResume(urlString, partFile, spec, onProgress)
-                lastError = null
-                break
-            } catch (c: CancellationException) {
-                throw c
-            } catch (t: Throwable) {
-                lastError = t
+            for (spec in manifest.files) {
+                manifest.fileFor(modelsRoot, spec).delete()
             }
         }
 
-        if (lastError != null) {
-            throw lastError
+        val manifestTotal = manifest.totalBytes
+        var completedBytes = 0L
+        val stagedPairs = mutableListOf<Pair<File, File>>()
+
+        for (spec in manifest.files) {
+            val partFile = File(stagingDir, "${spec.path}.part")
+            partFile.parentFile?.mkdirs()
+            val urls = manifest.urlsFor(spec)
+            var lastError: Throwable? = null
+            val baseOffset = completedBytes
+
+            for (urlString in urls) {
+                currentCoroutineContext().ensureActive()
+                try {
+                    downloadWithResume(urlString, partFile, spec) { fileReceived, _ ->
+                        onProgress(baseOffset + fileReceived, manifestTotal)
+                    }
+                    lastError = null
+                    break
+                } catch (c: CancellationException) {
+                    throw c
+                } catch (t: Throwable) {
+                    lastError = t
+                }
+            }
+
+            if (lastError != null) {
+                throw lastError
+            }
+
+            onVerifying()
+            if (partFile.length() != spec.byteCount) {
+                partFile.delete()
+                throw ModelDamagedException("Downloaded model size did not match (${partFile.length()} of ${spec.byteCount} bytes).")
+            }
+            if (!verifySha256(partFile, spec.sha256)) {
+                partFile.delete()
+                throw ModelDamagedException("The downloaded voice model failed integrity verification.")
+            }
+
+            stagedPairs += partFile to manifest.fileFor(modelsRoot, spec)
+            completedBytes += spec.byteCount
         }
 
-        onVerifying()
-        if (partFile.length() != spec.byteCount) {
-            partFile.delete()
-            throw ModelDamagedException("Downloaded model size did not match (${partFile.length()} of ${spec.byteCount} bytes).")
-        }
-        if (!verifySha256(partFile, spec.sha256)) {
-            partFile.delete()
-            throw ModelDamagedException("The downloaded voice model failed integrity verification.")
-        }
-
-        finalFile.parentFile?.mkdirs()
-        if (finalFile.exists()) finalFile.delete()
-        if (!partFile.renameTo(finalFile)) {
-            partFile.copyTo(finalFile, overwrite = true)
-            partFile.delete()
+        for ((partFile, finalFile) in stagedPairs) {
+            finalFile.parentFile?.mkdirs()
+            if (finalFile.exists()) finalFile.delete()
+            if (!partFile.renameTo(finalFile)) {
+                partFile.copyTo(finalFile, overwrite = true)
+                partFile.delete()
+            }
         }
         writeReadyMarker(readyMarker, manifest)
         stagingDir.deleteRecursively()
-        finalFile
+        manifest.modelFile(modelsRoot)
     }
 
     private suspend fun downloadWithResume(

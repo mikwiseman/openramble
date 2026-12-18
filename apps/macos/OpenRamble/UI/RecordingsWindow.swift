@@ -245,18 +245,6 @@ struct RecordingsWindow: View {
         } message: {
             Text(L10n.tr("Hebrew has a speech model of its own. Every other language is recognized without asking."))
         }
-        .sheet(isPresented: Binding(
-            get: { state.isSystemAudioIntroPresented },
-            set: { if !$0 { state.dismissSystemAudioIntro() } }
-        )) {
-            SystemAudioIntroSheet(state: state)
-        }
-        .sheet(isPresented: Binding(
-            get: { state.isScreenRecordingSetupPresented },
-            set: { if !$0 { state.dismissScreenRecordingSetup() } }
-        )) {
-            ScreenRecordingSetup(state: state)
-        }
         .onAppear {
             state.reloadRecordings()
             let opened = state.takePendingOpenedFiles()
@@ -266,10 +254,10 @@ struct RecordingsWindow: View {
                 query = ""
                 selection = [spotlightID]
             }
-            // What is happening now, before what merely came last: a
-            // recording being made, then a file whose words are arriving.
+            // Never auto-select an earlier dictation on open. Only a live
+            // recording or active import selects itself.
             if selection.isEmpty,
-               let id = state.liveRecording?.id ?? state.importActivity.transcribing ?? listedIDs.first {
+               let id = state.liveRecording?.id ?? state.importActivity.transcribing {
                 selection = [id]
             }
         }
@@ -296,9 +284,6 @@ struct RecordingsWindow: View {
             if !selection.isSubset(of: available) {
                 player.unload()
                 self.selection = selection.intersection(available)
-            }
-            if selection.isEmpty, let id = listed.first {
-                self.selection = [id]
             }
         }
     }

@@ -109,15 +109,32 @@ final class Dictation {
         }
     }
 
-    /// Locally learned 256-float Voice Lock voiceprint (~1 KB, never synced).
+    /// Locally learned 256-float Voice Lock profiles keyed by microphone UID (~1 KB each, never synced).
+    private(set) var voiceLockProfiles: [String: VoiceLockProfile] = [:]
+
+    /// Most recently updated Voice Lock profile (kept for callers observing profile presence).
     private(set) var voiceLockProfile: VoiceLockProfile?
+
+    /// The Voice Lock profile for a given microphone UID, if learned.
+    func voiceLockProfile(forDeviceUID deviceUID: String?) -> VoiceLockProfile? {
+        voiceLockProfiles[VoiceLockProfileStore.deviceKey(for: deviceUID)]
+    }
+
+    /// Whether recent dictations may appear as chips on the custom keyboard.
+    /// Off by default so earlier dictations never appear in other apps.
+    var showRecentDictationsOnKeyboard: Bool {
+        didSet {
+            defaults.set(showRecentDictationsOnKeyboard, forKey: Self.keyboardRecentKey)
+            syncKeyboardSnapshot()
+        }
+    }
 
     /// Opt-in on-device CoreSpotlight indexing for takes on this iPhone.
     var spotlightIndexingEnabled: Bool {
         didSet {
             defaults.set(spotlightIndexingEnabled, forKey: Self.spotlightKey)
             if spotlightIndexingEnabled {
-                for take in store.takes where take.hasWords {
+                for take in store.takes where take.hasWords && take.voiceLockSuppressed != true {
                     SpotlightIndexer.indexTake(id: take.id, text: take.text, date: take.recordedAt)
                 }
             } else {
@@ -161,6 +178,7 @@ final class Dictation {
     static let levelCount = 56
     static let copiesKey = "copiesEachTake"
     static let voiceLockKey = "voiceLockEnabled"
+    static let keyboardRecentKey = "showRecentDictationsOnKeyboard"
     static let spotlightKey = "spotlightIndexingEnabled"
     /// Shorter than this is a tap, not a take.
     static let shortestTake: TimeInterval = 0.5
@@ -190,6 +208,8 @@ final class Dictation {
         self.voiceLockBackend = voiceLockBackend
         copiesEachTake = defaults.object(forKey: Self.copiesKey) as? Bool ?? true
         voiceLockEnabled = defaults.bool(forKey: Self.voiceLockKey)
+        showRecentDictationsOnKeyboard = defaults.bool(forKey: Self.keyboardRecentKey)
+        voiceLockProfiles = resolvedStore.loadAll()
         voiceLockProfile = resolvedStore.load()
         spotlightIndexingEnabled = defaults.bool(forKey: Self.spotlightKey)
         self.recorder.onInterruption = { [weak self] in
@@ -197,10 +217,11 @@ final class Dictation {
         }
     }
 
-    /// Deletes the locally learned Voice Lock voiceprint immediately in one tap.
+    /// Deletes all locally learned Voice Lock profiles immediately.
     func resetVoiceLockProfile() {
         invalidateVoiceLockEnrollment()
         try? voiceLockStore.clear()
+        voiceLockProfiles = [:]
         voiceLockProfile = nil
     }
 
@@ -331,16 +352,25 @@ final class Dictation {
     }
 
     func syncKeyboardSnapshot() {
-        let recent = store.takes
-            .filter { $0.hasWords && $0.voiceLockSuppressed != true }
-            .suffix(6)
-            .reversed()
-            .map { KeyboardBridge.RecentTake(id: $0.id, text: $0.text, recordedAt: $0.recordedAt) }
+        let recent: [KeyboardBridge.RecentTake] = if showRecentDictationsOnKeyboard {
+            store.takes
+                .filter { $0.hasWords && $0.voiceLockSuppressed != true }
+                .suffix(6)
+                .reversed()
+                .map { KeyboardBridge.RecentTake(id: $0.id, text: $0.text, recordedAt: $0.recordedAt) }
+        } else {
+            []
+        }
         let snippets = cachedSnippets.map {
             KeyboardBridge.Snippet(id: $0.id, trigger: $0.trigger, expansion: $0.expansion)
         }
         KeyboardBridge.saveSnapshot(
-            KeyboardBridge.Snapshot(recentTakes: recent, snippets: snippets, isModelReady: isModelOpen),
+            KeyboardBridge.Snapshot(
+                recentTakes: recent,
+                snippets: snippets,
+                isModelReady: isModelOpen,
+                showsRecentTakes: showRecentDictationsOnKeyboard
+            ),
             container: keyboardContainer
         )
     }
@@ -695,6 +725,7 @@ final class Dictation {
             var finalText = words.text
             var finalHeard = words.heard
             var suppressed = take.voiceLockSuppressed == true
+            var partialFiltered = false
             if !suppressed,
                !words.usedSpeakerConditioning,
                !words.text.isEmpty,
@@ -729,6 +760,7 @@ final class Dictation {
                         if repolished.isEmpty {
                             suppressed = true
                         } else {
+                            partialFiltered = keptHeard.count < words.heard.count
                             finalText = repolished
                             finalHeard = keptHeard
                         }
@@ -737,13 +769,14 @@ final class Dictation {
             }
             guard var current = store.take(id) else { return }
             if suppressed { current.voiceLockSuppressed = true }
+            if partialFiltered && !suppressed { current.voiceLockPartialFiltered = true }
             current.text = finalText
             current.state = finalText.isEmpty ? .silent : .written
             if current.duration == 0 { current.duration = words.audioDuration }
             current.writtenIn = Self.seconds(stoppedAt.duration(to: .now))
             store.update(current)
             store.setTimes(finalHeard, for: current.id)
-            if spotlightIndexingEnabled, current.hasWords {
+            if spotlightIndexingEnabled, current.hasWords, current.voiceLockSuppressed != true {
                 SpotlightIndexer.indexTake(id: current.id, text: current.text, date: current.recordedAt)
             }
             syncKeyboardSnapshot()
@@ -761,9 +794,15 @@ final class Dictation {
                 && current.fromKeyboard != true
             if copied {
                 autoCopy(current.text)
-                show(forKeyboard ? .message(String(localized: "Ready for your keyboard. Return to your app to insert.")) : .copied)
+                if partialFiltered {
+                    show(.message(String(localized: "Voice Lock left out another voice.")), for: 2.6)
+                } else {
+                    show(forKeyboard ? .message(String(localized: "Ready for your keyboard. Return to your app to insert.")) : .copied)
+                }
             } else if forKeyboard {
                 show(.message(String(localized: "Ready for your keyboard. Return to your app to insert.")))
+            } else if partialFiltered {
+                show(.message(String(localized: "Voice Lock left out another voice.")), for: 2.6)
             }
             wordsArrived += 1
             if current.hasWords { lastWritten = current.id }
@@ -1142,7 +1181,7 @@ final class Dictation {
               let backend = voiceLockBackend,
               backend.isModelReady(),
               let fddtFn = backend.voiceFDDT,
-              let profile = voiceLockProfile,
+              let profile = voiceLockProfile(forDeviceUID: deviceUID),
               profile.isReady(requiredSeconds: voiceLockGate.requiredEnrolledSeconds),
               profile.enrolledDeviceUID == deviceUID else {
             return nil
@@ -1160,7 +1199,7 @@ final class Dictation {
               let backend = voiceLockBackend,
               backend.isModelReady(),
               backend.voiceFDDT != nil,
-              let profile = voiceLockProfile,
+              let profile = voiceLockProfile(forDeviceUID: deviceUID),
               profile.isReady(requiredSeconds: voiceLockGate.requiredEnrolledSeconds),
               profile.enrolledDeviceUID == deviceUID else {
             return nil
@@ -1195,17 +1234,24 @@ final class Dictation {
         }
         guard !samples.isEmpty else { return .passThrough(.similarityUnavailable) }
 
-        let currentProfile = voiceLockProfile
+        let key = VoiceLockProfileStore.deviceKey(for: deviceUID)
+        let currentProfile = voiceLockProfiles[key]
+        let hadOtherDeviceProfile = currentProfile == nil && !voiceLockProfiles.isEmpty
         let gate = voiceLockGate
         let stats = await Task.detached(priority: .userInitiated) {
             VoiceLockGate.analyzeAudio(samples: samples)
         }.value
 
-        if let failOpenReason = gate.precheckFailOpen(
-            stats: stats,
-            activeDeviceUID: deviceUID,
-            profile: currentProfile
-        ) {
+        let failOpenReason: VoiceLockKeepReason? = if hadOtherDeviceProfile {
+            .microphoneChanged
+        } else {
+            gate.precheckFailOpen(
+                stats: stats,
+                activeDeviceUID: deviceUID,
+                profile: currentProfile
+            )
+        }
+        if let failOpenReason {
             if voiceLockEnabled, let capture, capture > voiceLockRevokedThrough,
                (failOpenReason == .profileNotReady || failOpenReason == .microphoneChanged),
                gate.isCleanEnrollmentCandidate(stats: stats) {
@@ -1278,18 +1324,17 @@ final class Dictation {
                 guard let self,
                       self.voiceLockEnabled,
                       capture > self.voiceLockRevokedThrough else { return }
-                // A faster write on a new input can finish before an older analysis.
-                // Keep accumulating on the same input, never switch back for an older take.
-                guard capture > self.voiceLockLastEnrolled ||
-                      self.voiceLockProfile?.enrolledDeviceUID == deviceUID else { return }
+                let key = VoiceLockProfileStore.deviceKey(for: deviceUID)
+                let existing = self.voiceLockProfiles[key]
                 guard let updated = gate.enroll(
-                    profile: self.voiceLockProfile,
+                    profile: existing,
                     embedding: embedding,
                     stats: stats,
                     activeDeviceUID: deviceUID
                 ) else { return }
                 if (try? self.voiceLockStore.save(updated)) != nil {
                     self.voiceLockLastEnrolled = max(self.voiceLockLastEnrolled, capture)
+                    self.voiceLockProfiles[key] = updated
                     self.voiceLockProfile = updated
                 }
             }

@@ -106,13 +106,20 @@ final class KeyboardViewController: UIInputViewController {
 
     private func refreshTakes() {
         let snapshot = KeyboardBridge.loadSnapshot()
-        // Takes spoken here that the app has not filed yet come first.
-        let here = (KeyboardTakes.folder().map { KeyboardTakes.waiting(in: $0) } ?? [])
-            .reversed()
-            .compactMap(\.note)
-            .filter { !$0.text.isEmpty }
-            .map { KeyboardBridge.RecentTake(id: $0.id, text: $0.text, recordedAt: $0.recordedAt) }
-        state.recentTakes = here + snapshot.recentTakes
+        let allowRecent = snapshot.showsRecentTakes == true
+        state.showsRecentTakes = allowRecent
+        if allowRecent {
+            // Takes spoken here that the app has not filed yet come first.
+            let here = (KeyboardTakes.folder().map { KeyboardTakes.waiting(in: $0) } ?? [])
+                .reversed()
+                .compactMap(\.note)
+                .filter { !$0.text.isEmpty }
+                .map { KeyboardBridge.RecentTake(id: $0.id, text: $0.text, recordedAt: $0.recordedAt) }
+            state.recentTakes = here + snapshot.recentTakes
+        } else {
+            state.recentTakes = []
+            state.stripMode = .snippets
+        }
         state.snippets = snapshot.snippets
     }
 
@@ -321,7 +328,8 @@ private final class KeyboardState {
         case snippets
     }
 
-    var stripMode: StripMode = .recent
+    var stripMode: StripMode = .snippets
+    var showsRecentTakes = false
     var recentTakes: [KeyboardBridge.RecentTake] = []
     var snippets: [KeyboardBridge.Snippet] = []
     var hasFullAccess = false
@@ -468,12 +476,13 @@ private struct KeyboardBarView: View {
     }
 
     private var chips: some View {
-        HStack(spacing: 4) {
-            if !state.snippets.isEmpty {
+        let showingRecent = state.showsRecentTakes && state.stripMode == .recent
+        return HStack(spacing: 4) {
+            if state.showsRecentTakes && !state.snippets.isEmpty {
                 Button {
                     state.stripMode = state.stripMode == .recent ? .snippets : .recent
                 } label: {
-                    Image(state.stripMode == .recent ? "ic-snippets" : "ic-history")
+                    Image(showingRecent ? "ic-snippets" : "ic-history")
                         .resizable()
                         .frame(width: Bauspiel.Size.icon, height: Bauspiel.Size.icon)
                         .foregroundStyle(Bauspiel.Palette.ink)
@@ -483,15 +492,17 @@ private struct KeyboardBarView: View {
                         .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(state.stripMode == .recent ? "Show voice snippets" : "Show recent takes")
+                .accessibilityLabel(showingRecent ? "Show voice snippets" : "Show recent takes")
             }
 
-            if state.stripMode == .recent && state.recentTakes.isEmpty {
+            if showingRecent && state.recentTakes.isEmpty {
                 note(String(localized: "Your recent takes appear here, one press to insert."), in: Bauspiel.Palette.grey)
+            } else if !showingRecent && state.snippets.isEmpty {
+                note(String(localized: "Your snippets appear here."), in: Bauspiel.Palette.grey)
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 4) {
-                        if state.stripMode == .recent {
+                        if showingRecent {
                             ForEach(state.recentTakes) { take in
                                 chip(preview(take.text)) { onInsert(take.text) }
                             }

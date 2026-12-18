@@ -758,29 +758,90 @@ private struct Radix2FFT {
     }
 }
 
-/// Strictly on-device JSON persistence for the auto-learned Voice Lock profile
-/// (`voice-lock-profile.json`). Excluded from cloud backup; never logged.
+/// Strictly on-device JSON persistence for locally learned Voice Lock profiles
+/// (`voice-lock-profile.json`, keyed per microphone). Excluded from cloud backup; never logged.
 public struct VoiceLockProfileStore: Sendable {
+    public static let defaultDeviceKey = "__default__"
+
+    private struct Archive: Codable, Sendable {
+        var version: Int
+        var profiles: [String: VoiceLockProfile]
+        var lastUpdatedKey: String?
+    }
+
     public let fileURL: URL
 
     public init(fileURL: URL) {
         self.fileURL = fileURL
     }
 
+    public static func deviceKey(for deviceUID: String?) -> String {
+        guard let uid = deviceUID, !uid.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            return defaultDeviceKey
+        }
+        return uid
+    }
+
+    private static func isValid(_ profile: VoiceLockProfile) -> Bool {
+        profile.embedding.count == VoiceLockGate.embeddingDimension
+            && profile.embedding.allSatisfy(\.isFinite)
+            && profile.enrolledSeconds.isFinite
+    }
+
+    public func loadAll() -> [String: VoiceLockProfile] {
+        guard let data = FileManager.default.contents(atPath: fileURL.path) else { return [:] }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        if let archive = try? decoder.decode(Archive.self, from: data), !archive.profiles.isEmpty {
+            return archive.profiles.filter { Self.isValid($0.value) }
+        }
+        if let legacy = try? decoder.decode(VoiceLockProfile.self, from: data), Self.isValid(legacy) {
+            return [Self.deviceKey(for: legacy.enrolledDeviceUID): legacy]
+        }
+        return [:]
+    }
+
+    public func load(forDeviceUID deviceUID: String?) -> VoiceLockProfile? {
+        loadAll()[Self.deviceKey(for: deviceUID)]
+    }
+
     public func load() -> VoiceLockProfile? {
         guard let data = FileManager.default.contents(atPath: fileURL.path) else { return nil }
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
+        if let archive = try? decoder.decode(Archive.self, from: data), !archive.profiles.isEmpty {
+            let valid = archive.profiles.filter { Self.isValid($0.value) }
+            if let key = archive.lastUpdatedKey, let preferred = valid[key] {
+                return preferred
+            }
+            return valid.values.max(by: { $0.updatedAt < $1.updatedAt })
+        }
         guard let profile = try? decoder.decode(VoiceLockProfile.self, from: data),
-              profile.embedding.count == VoiceLockGate.embeddingDimension,
-              profile.embedding.allSatisfy(\.isFinite),
-              profile.enrolledSeconds.isFinite else {
+              Self.isValid(profile) else {
             return nil
         }
         return profile
     }
 
     public func save(_ profile: VoiceLockProfile) throws {
+        var current = loadAll()
+        let key = Self.deviceKey(for: profile.enrolledDeviceUID)
+        current[key] = profile
+        try writeArchive(Archive(version: 2, profiles: current, lastUpdatedKey: key))
+    }
+
+    public func clear(deviceUID: String?) throws {
+        var current = loadAll()
+        guard current.removeValue(forKey: Self.deviceKey(for: deviceUID)) != nil else { return }
+        if current.isEmpty {
+            try clear()
+        } else {
+            let latestKey = current.max(by: { $0.value.updatedAt < $1.value.updatedAt })?.key
+            try writeArchive(Archive(version: 2, profiles: current, lastUpdatedKey: latestKey))
+        }
+    }
+
+    private func writeArchive(_ archive: Archive) throws {
         let folder = fileURL.deletingLastPathComponent()
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         var folderURL = folder
@@ -791,7 +852,7 @@ public struct VoiceLockProfileStore: Sendable {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        let data = try encoder.encode(profile)
+        let data = try encoder.encode(archive)
         try data.write(to: fileURL, options: .atomic)
         var file = fileURL
         try? file.setResourceValues(values)

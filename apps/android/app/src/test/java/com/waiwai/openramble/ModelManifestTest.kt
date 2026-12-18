@@ -45,4 +45,28 @@ class ModelManifestTest {
         val broken = shippingJson.replace("openramble-voice-v4-Q4_K_M.gguf", "../../evil.gguf")
         ModelManifest.parse(broken)
     }
+
+    @Test
+    fun parsesShippingSpeakerManifestAndResolvesWhereNativeEmbedderLooks() {
+        val speakerJson = File("src/main/assets/speaker-model-manifest.json").readText()
+        val speaker = ModelManifest.parse(speakerJson)
+        assertEquals("speaker-diarization-coreml", speaker.modelID)
+        assertEquals(7_243_904L, speaker.totalBytes)
+        assertEquals("wespeaker_v2.mlmodelc/weights/weight.bin", speaker.primaryFile.path)
+        assertEquals(
+            "34004f6798d35cad7071e2fdc67e63faaa782f53697e1cb49bcb452cf81ae151",
+            speaker.primaryFile.sha256,
+        )
+
+        val tempRoot = kotlin.io.path.createTempDirectory("openramble-speaker-test").toFile()
+        try {
+            val target = speaker.modelFile(tempRoot)
+            target.parentFile?.mkdirs()
+            target.writeBytes(ByteArray(7_243_904))
+            val embedder = com.waiwai.openramble.engine.NativeSpeakerEmbedder(tempRoot)
+            assertEquals(target.canonicalPath, embedder.modelFile()?.canonicalPath)
+        } finally {
+            tempRoot.deleteRecursively()
+        }
+    }
 }

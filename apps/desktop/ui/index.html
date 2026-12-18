@@ -162,6 +162,10 @@
         @keyframes demo-word { from { color: var(--ink); } }
       }
       .demo-after { display: grid; gap: calc(5 * var(--grid)); }
+      .history-head { display: flex; align-items: center; justify-content: space-between; gap: calc(3 * var(--grid)); }
+      .cover-bars { display: grid; gap: 6px; padding-block: 4px; cursor: pointer; }
+      .cover-bars i { display: block; height: 10px; border-radius: 5px; background: var(--soft-3); }
+      .voice-lock-tag { display: inline-block; margin-inline-start: 8px; padding: 1px 7px; border-radius: 999px; background: var(--soft); font: var(--t-meta); color: var(--grey); }
       @media (max-height: 600px) {
         #step-welcome { gap: calc(3 * var(--grid)); }
         .demo-line { padding-block: calc(3 * var(--grid)); }
@@ -665,7 +669,10 @@
         </section>
 
         <section class="group">
-          <h2 class="t-head" data-label="history.title"></h2>
+          <div class="history-head">
+            <h2 class="t-head" data-label="history.title"></h2>
+            <button type="button" class="btn quiet" id="toggle-history-cover" hidden></button>
+          </div>
           <p id="history-empty" class="t-note" data-say="history.empty"></p>
           <ul id="history" class="history"></ul>
           <div class="line" id="history-actions" hidden>
@@ -1655,11 +1662,21 @@
           head.append(title, meta);
 
           if (!isOpen && row.preview) {
-            const preview = document.createElement("span");
-            preview.className = "meeting-preview";
-            preview.dir = "auto";
-            preview.textContent = row.preview;
-            head.appendChild(preview);
+            if (historyShowAll) {
+              const preview = document.createElement("span");
+              preview.className = "meeting-preview";
+              preview.dir = "auto";
+              preview.textContent = row.preview;
+              head.appendChild(preview);
+            } else {
+              const bars = document.createElement("span");
+              bars.className = "cover-bars";
+              bars.setAttribute("aria-hidden", "true");
+              const b1 = document.createElement("i");
+              b1.style.width = "64%";
+              bars.appendChild(b1);
+              head.appendChild(bars);
+            }
           }
 
           const copy = toolButton("copy", say.say("meetings.copy"));
@@ -1781,25 +1798,97 @@
 
       // ---------- history ----------
       const copiedHold = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--copied-hold")) || 1000;
+      let historyShowAll = false;
+      const revealedHistoryIds = new Set();
+
+      function syncHistoryCoverButton(hasRows) {
+        const btn = el("toggle-history-cover");
+        btn.hidden = !hasRows;
+        btn.textContent = say.label(historyShowAll ? "history.coverText" : "history.showText");
+      }
+
+      el("toggle-history-cover").addEventListener("click", () => {
+        historyShowAll = !historyShowAll;
+        if (!historyShowAll) {
+          revealedHistoryIds.clear();
+          openMeetingId = null;
+          openMeetingTranscript = null;
+        }
+        refreshHistory();
+        refreshMeetings();
+      });
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden && (historyShowAll || revealedHistoryIds.size > 0 || openMeetingId)) {
+          historyShowAll = false;
+          revealedHistoryIds.clear();
+          openMeetingId = null;
+          openMeetingTranscript = null;
+          refreshHistory();
+          refreshMeetings();
+        }
+      });
 
       async function refreshHistory() {
         const rows = await invoke("dictation_history");
         el("history-empty").hidden = rows.length > 0;
         el("history-actions").hidden = rows.length === 0;
         el("history-confirm").hidden = true;
+        syncHistoryCoverButton(rows.length > 0);
         el("history").replaceChildren();
         for (const row of rows) {
           const item = document.createElement("li");
+          const suppressed = Boolean(row.voiceLockSuppressed);
+          const revealed = (!suppressed && historyShowAll) || revealedHistoryIds.has(row.id);
 
           const when = document.createElement("span");
           when.className = "t-meta";
           when.textContent = say.when(row.at);
+          if (suppressed) {
+            const tag = document.createElement("span");
+            tag.className = "voice-lock-tag";
+            tag.textContent = say.label("history.anotherVoice");
+            when.appendChild(tag);
+          }
 
-          // textContent, never innerHTML: these are dictated words.
-          const said = document.createElement("p");
-          said.className = "said";
-          said.dir = "auto";
-          said.textContent = row.text;
+          let body;
+          if (revealed) {
+            // textContent, never innerHTML: these are dictated words.
+            const said = document.createElement("p");
+            said.className = "said";
+            said.dir = "auto";
+            said.textContent = row.text;
+            said.addEventListener("click", () => {
+              revealedHistoryIds.delete(row.id);
+              refreshHistory();
+            });
+            body = said;
+          } else {
+            const bars = document.createElement("div");
+            bars.className = "cover-bars";
+            bars.setAttribute("role", "button");
+            bars.setAttribute("tabindex", "0");
+            bars.setAttribute("aria-label", say.label("history.showText"));
+            const firstWidth = Math.min(92, Math.max(36, Math.round(row.text.length * 1.1)));
+            const secondWidth = Math.min(76, Math.max(22, Math.round(firstWidth * 0.62)));
+            const b1 = document.createElement("i");
+            b1.style.width = `${firstWidth}%`;
+            const b2 = document.createElement("i");
+            b2.style.width = `${secondWidth}%`;
+            bars.append(b1, b2);
+            const reveal = () => {
+              revealedHistoryIds.add(row.id);
+              refreshHistory();
+            };
+            bars.addEventListener("click", reveal);
+            bars.addEventListener("keydown", (event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                reveal();
+              }
+            });
+            body = bars;
+          }
 
           const copy = toolButton("copy", say.say("history.copy"));
           const done = document.createElement("i");
@@ -1822,6 +1911,7 @@
 
           const remove = toolButton("delete", say.say("history.delete"));
           remove.addEventListener("click", async () => {
+            revealedHistoryIds.delete(row.id);
             await invoke("delete_history_entry", { id: row.id });
             refreshHistory();
             refreshTerms();
@@ -1830,7 +1920,7 @@
           const actions = document.createElement("span");
           actions.className = "acts";
           actions.append(copy, remove);
-          item.append(when, actions, said);
+          item.append(when, actions, body);
           el("history").appendChild(item);
         }
       }

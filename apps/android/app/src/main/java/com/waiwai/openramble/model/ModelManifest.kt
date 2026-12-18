@@ -54,8 +54,11 @@ data class ModelManifest(
         return out
     }
 
+    fun fileFor(rootDir: File, file: ModelFileSpec): File =
+        File(File(File(rootDir, modelID), revision), file.path)
+
     fun modelFile(rootDir: File): File =
-        File(File(File(rootDir, modelID), revision), primaryFile.path)
+        fileFor(rootDir, primaryFile)
 
     fun readyMarker(rootDir: File): File =
         File(File(File(rootDir, modelID), revision), ".ready.json")

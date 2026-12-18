@@ -78,7 +78,9 @@ struct CaptureHealthStrip: View {
 /// The one-time explanation before the first recording that captures the
 /// other side of a call.
 struct SystemAudioIntroSheet: View {
+    static let windowID = "system-audio-intro"
     @ObservedObject var state: AppState
+    @Environment(\.dismissWindow) private var dismissWindow
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
 
@@ -142,5 +144,13 @@ struct SystemAudioIntroSheet: View {
         }
         .frame(width: 468)
         .background(SurfacePalette.canvas(for: colorScheme))
+        .onChange(of: state.isSystemAudioIntroPresented) { _, presented in
+            if !presented { dismissWindow(id: Self.windowID) }
+        }
+        .onDisappear {
+            if state.isSystemAudioIntroPresented {
+                state.dismissSystemAudioIntro()
+            }
+        }
     }
 }

@@ -54,6 +54,31 @@ final class SettingsDefaultsTests: XCTestCase {
         XCTAssertNil(store.load())
     }
 
+    func testVoiceLockActiveStateDependsOnCurrentMicrophone() throws {
+        let supportDir = try AppPaths(root: harness.root).support()
+        let store = VoiceLockProfileStore(fileURL: supportDir.appending(path: "voice-lock-profile.json"))
+        let vector = [Float](repeating: 1.0 / sqrt(256.0), count: VoiceLockGate.embeddingDimension)
+        try store.save(VoiceLockProfile(
+            embedding: vector,
+            enrolledSeconds: 12.0,
+            sampleCount: 3,
+            enrolledDeviceUID: "BuiltInMic"
+        ))
+        harness.defaults.set(true, forKey: "voiceLockEnabled")
+
+        // When current microphone differs from the enrolled microphone, active profile must be nil.
+        harness.activeInputDeviceUIDOverride = { _ in "HeadsetMic" }
+        let onHeadset = harness.makeState()
+        XCTAssertNotNil(onHeadset.voiceLockProfile)
+        XCTAssertNil(onHeadset.voiceLockProfileForActiveDevice)
+        XCTAssertFalse(onHeadset.isVoiceLockActiveForCurrentMicrophone)
+
+        // When current microphone matches the enrolled microphone, active profile is found.
+        harness.activeInputDeviceUIDOverride = { _ in "BuiltInMic" }
+        let onBuiltIn = harness.makeState()
+        XCTAssertEqual(onBuiltIn.voiceLockProfileForActiveDevice?.enrolledDeviceUID, "BuiltInMic")
+    }
+
     func testExistingDiagnosticsOptOutIsRespectedAtLaunch() {
         harness.defaults.set(false, forKey: "detailedLogging")
         let state = harness.makeState()

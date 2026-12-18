@@ -128,6 +128,7 @@ pub struct HistoryRow {
     /// Stored as Foundation's own reference date; converted only here.
     pub at: f64,
     pub has_audio: bool,
+    pub voice_lock_suppressed: bool,
 }
 
 #[tauri::command]
@@ -146,6 +147,7 @@ pub fn dictation_history(dictation: State<'_, Arc<Dictation>>) -> Vec<HistoryRow
             has_audio: dictation.history().audio_path(&entry).is_some(),
             id: entry.id,
             text: entry.text,
+            voice_lock_suppressed: entry.voice_lock_suppressed,
         })
         .collect()
 }
@@ -401,14 +403,50 @@ pub fn install_model(
 
     let dictation = Arc::clone(&dictation);
     std::thread::spawn(move || {
-        let emit = app.clone();
-        let result = download::install(
-            dictation.store(),
-            &move |received, total| {
-                let _ = emit.emit("model-progress", Progress { received, total });
-            },
-            &|| CANCEL.load(Ordering::SeqCst),
-        );
+        let needs_speaker = !dictation.speaker_model_is_ready();
+        let speaker_bytes = if needs_speaker {
+            dictation.speaker_store().manifest.total_byte_count() as u64
+        } else {
+            0
+        };
+        let speech_bytes = dictation.store().manifest.total_byte_count() as u64;
+        let combined_total = speaker_bytes + speech_bytes;
+
+        let result = (|| -> Result<(), download::DownloadError> {
+            // Download the small speaker weights first so Voice Lock is ready
+            // while the larger speech model downloads.
+            if needs_speaker {
+                let emit = app.clone();
+                download::install(
+                    dictation.speaker_store(),
+                    &move |received, _total| {
+                        let _ = emit.emit(
+                            "model-progress",
+                            Progress {
+                                received,
+                                total: combined_total,
+                            },
+                        );
+                    },
+                    &|| CANCEL.load(Ordering::SeqCst),
+                )?;
+                let _ = app.emit("voice-lock-changed", dictation.voice_lock().status());
+            }
+            let emit = app.clone();
+            download::install(
+                dictation.store(),
+                &move |received, _total| {
+                    let _ = emit.emit(
+                        "model-progress",
+                        Progress {
+                            received: speaker_bytes + received,
+                            total: combined_total,
+                        },
+                    );
+                },
+                &|| CANCEL.load(Ordering::SeqCst),
+            )
+        })();
         let message = match result {
             Ok(()) => {
                 dictation.retire_previous_model();
@@ -420,7 +458,45 @@ pub fn install_model(
         // Success and failure both reported: a download that stops saying
         // anything is the state people mistake for a hang.
         let _ = app.emit("model-finished", message);
+        let _ = app.emit("voice-lock-changed", dictation.voice_lock().status());
         crate::tray::refresh(&app);
+    });
+    Ok(())
+}
+
+/// Download just the 7 MB speaker model for existing installs that already
+/// have the speech model without Voice Lock weights.
+#[tauri::command]
+pub fn install_speaker_model(
+    app: tauri::AppHandle,
+    dictation: State<'_, Arc<Dictation>>,
+) -> Result<(), Line> {
+    if dictation.speaker_model_is_ready() {
+        let _ = app.emit("voice-lock-changed", dictation.voice_lock().status());
+        return Ok(());
+    }
+    if DOWNLOADING.swap(true, Ordering::SeqCst) {
+        return Err(Line::new("download.running"));
+    }
+    CANCEL.store(false, Ordering::SeqCst);
+
+    let dictation = Arc::clone(&dictation);
+    std::thread::spawn(move || {
+        let emit = app.clone();
+        let result = download::install(
+            dictation.speaker_store(),
+            &move |received, total| {
+                let _ = emit.emit("model-progress", Progress { received, total });
+            },
+            &|| CANCEL.load(Ordering::SeqCst),
+        );
+        let message = match result {
+            Ok(()) => None,
+            Err(error) => failure(error),
+        };
+        DOWNLOADING.store(false, Ordering::SeqCst);
+        let _ = app.emit("model-finished", message);
+        let _ = app.emit("voice-lock-changed", dictation.voice_lock().status());
     });
     Ok(())
 }
@@ -482,6 +558,12 @@ pub fn take_block_act(runner: State<'_, Arc<Runner>>) {
 #[tauri::command]
 pub fn take_block_later(runner: State<'_, Arc<Runner>>) {
     runner.later();
+}
+
+/// A click on "Type it anyway" when Voice Lock suppressed another voice.
+#[tauri::command]
+pub fn take_block_type_anyway(runner: State<'_, Arc<Runner>>) {
+    runner.type_suppressed_anyway();
 }
 
 #[cfg(test)]

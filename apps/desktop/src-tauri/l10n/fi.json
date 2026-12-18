@@ -5,13 +5,11 @@
   "quote": "”{text}”",
   "cancel": "Peruuta",
   "refused": "Tätä ei voitu muuttaa: {detail}",
-
   "key.rightControl": "oikea Ctrl",
   "key.rightAlt": "Alt Gr",
   "key.rightShift": "oikea Shift",
   "key.leftControl": "vasen Ctrl",
   "key.paste": "Ctrl+V",
-
   "wizard.step": "Vaihe {n}/{total}",
   "wizard.skip": "Siirry asetuksiin",
   "wizard.back": "Takaisin",
@@ -23,7 +21,6 @@
   "wizard.sayFirst": "Sano ensin muutama sana tai paina ”Ohita”.",
   "wizard.busy": "Odota, että tämä sanelu päättyy.",
   "wizard.done": "Valmis",
-
   "welcome.gesture": "Pidä, puhu, päästä irti",
   "welcome.instead": "Puhu kirjoittamisen sijaan missä tahansa tietokoneesi sovelluksessa.",
   "demo.types": "Se kirjoittaa",
@@ -31,7 +28,6 @@
   "welcome.waiting": "Jos tekstiä ei voi liittää",
   "welcome.waitingText": "Jos tekstikenttää ei ole, sanasi jäävät näytölle.",
   "welcome.privacy": "Äänesi ja tekstisi pysyvät tällä tietokoneella. OpenRamble käyttää internetiä vain, kun pyydät sitä lataamaan puhemallin.",
-
   "setup.microphone": "Mikrofoni",
   "setup.key": "Näppäin",
   "setup.model": "Puhemalli",
@@ -53,7 +49,6 @@
   "setup.modelWaits": "Puhemallia ladataan vielä.",
   "setup.doneTitle": "Kaikki on valmista",
   "setup.doneText": "Seuraavaksi: ensimmäinen sanelusi.",
-
   "voice.download": "Lataa",
   "voice.downloadNew": "Lataa v3",
   "voice.retry": "Yritä uudelleen",
@@ -67,23 +62,19 @@
   "voice.previousReady": "Voice v3 on valmis. Voit sanella sillä aikaa, kun Voice v4 latautuu.",
   "voice.missing": "OpenRamble Voice ei ole vielä asennettuna.",
   "voice.damaged": "Asennettua puhemallia ei voi käyttää ({reason}). Lataa se uudelleen, niin ongelma korjaantuu.",
-
   "download.failed": "Puhemallia ei voitu ladata: {detail}. Tarkista verkkoyhteys ja yritä uudelleen.",
   "download.redirected": "Lataus ohjattiin odottamattomalle palvelimelle ({host}), joten se keskeytettiin.",
   "download.unsaved": "Puhemallia ei voitu tallentaa: {detail}",
   "download.mismatch": "Ladattu puhemalli ei vastannut odotettua ({detail}). Mitään ei asennettu.",
   "download.running": "Lataus on jo käynnissä.",
-
   "computer.title": "Tämä tietokone",
   "notice.clipboardOnly": "Tämä työpöytä ei salli sovellusten kirjoittaa muihin ikkunoihin. Saneltu teksti kopioidaan leikepöydälle, josta voit liittää sen itse. Asenna ydotool, niin OpenRamble liittää tekstin puolestasi.",
   "notice.noKey": "Näppäimellä sanelu ei ole käytettävissä tässä Wayland-istunnossa. Kirjaudu sisään X11-istuntoon, niin voit käyttää sanelunäppäintä.",
   "notice.toggleOnly": "Tämä työpöytä kertoo vain, milloin sanelunäppäintä painetaan, ei sitä, milloin siitä päästetään irti. Aloita sanelu painamalla kerran ja lopeta painamalla uudelleen.",
   "notice.slowProcessor": "Tämä suoritin on vanhempi kuin ne, joille puheentunnistus on viritetty. Sanelu toimii silti, mutta hitaammin.",
-
   "startup.title": "Käynnistys",
   "startup.windows": "Käynnistä, kun kirjaudut sisään",
   "startup.linux": "Käynnistä, kun kirjaudut sisään",
-
   "try.now": "Sano jotain",
   "try.how": "Pidä {key} painettuna, puhu ja päästä irti.",
   "try.clear": "Tyhjennä",
@@ -95,14 +86,11 @@
   "try.everyApp": "Tämä toimii samalla tavalla kaikissa sovelluksissa. Vie kohdistin siihen, mihin haluat sanat.",
   "try.sentencePhrase": "Tavataanko keskiviikkona kolmelta?",
   "try.sentenceNote": "Välimerkit ja isot kirjaimet tulevat itsestään.",
-
   "dictating.title": "Sanelu",
   "dictating.how": "Pidä {key} painettuna, puhu ja päästä irti. Sanat ilmestyvät sinne, missä kirjoitit.",
-
   "language.title": "Käyttöliittymän kieli",
   "language.note": "Tämä on sovelluksen omien tekstien kieli. Sanelu tunnistaa itse 25 kieltä riippumatta siitä, mitä valitset tässä.",
   "language.hebrew": "Hepreankielistä puhetta ei vielä tunnisteta Windowsissa eikä Linuxissa. Sanele jollakin oppaassa luetelluista 25 kielestä.",
-
   "terms.title": "Omat termit",
   "terms.note": "Sanat, jotka puheentunnistus kirjoittaa eri tavalla kuin tarkoitat. Valmiit ohjelmointitermit ovat jo käytössä. Nämä ovat omiasi.",
   "terms.heard": "Kuullaan",
@@ -110,7 +98,6 @@
   "terms.heardExample": "sentti",
   "terms.add": "Lisää",
   "terms.remove": "Poista",
-
   "history.title": "Historia",
   "history.empty": "Sanelusi ja niiden äänitallenteet näkyvät tässä.",
   "history.deleteAll": "Poista kaikki",
@@ -119,20 +106,17 @@
   "history.copy": "Kopioi",
   "history.copied": "Kopioitu",
   "history.delete": "Poista",
-
   "guide.replay": "Katso opastus uudelleen",
   "guide.lead": "Näin jokainen ominaisuus toimii Windowsissa ja Linuxissa.",
   "guide.topics": "Oppaan aiheet",
   "guide.dictation": "Sanelu",
   "guide.desktop": "Historia ja tämä tietokone",
   "guide.privacy": "Kielet ja tietosuoja",
-
   "guide.hold": "Pidä ja puhu missä tahansa sovelluksessa",
   "guide.holdText": "Pidä sanelunäppäintä painettuna, puhu tavalliseen tapaan ja päästä irti. OpenRamble muuntaa puheesi tekstiksi tällä tietokoneella ja liittää sanat kohdistimen kohdalle.",
   "guide.waitingText": "Jos mikään tekstikenttä ei ota sanoja vastaan, ne jäävät kelluvaan ilmaisimeen. Napsauta tekstikenttää ja liitä ne painamalla {key}, tai valitse ”{later}”, jolloin ne säilytetään historiassa.",
   "guide.clipboard": "Leikepöytäsi pysyy omanasi",
   "guide.clipboardText": "Heti liittämisen jälkeen OpenRamble palauttaa leikepöydän aiemman sisällön, joten sanelu ei pyyhi pois sitä, mitä kopioit aiemmin.",
-
   "guide.rules": "Näin Clean Verbatim toimii",
   "guide.rulesText": "Clean Verbatim poistaa täytesanat, takeltelut, uudelleen aloitetut lauseet ja puhutut korjaukset muuttamatta sanojasi.",
   "guide.rulesLanguages": "Siistiminen ja äänikomennot toimivat, kun puhut englantia tai venäjää.",
@@ -147,21 +131,18 @@
   "guide.scratchText": "Poistaa fraasin tai lauseen, jonka sanoit juuri ennen komentoa. Englanniksi: {english}. Venäjäksi: {russian}.",
   "guide.newLine": "Uusi rivi",
   "guide.newLineText": "Kun sanot sen sanelun viimeisinä sanoina, teksti päättyy rivinvaihtoon. Englanniksi: {english}. Venäjäksi: {russian}.",
-
   "guide.developer": "Ohjelmointitermit valmiina",
   "guide.developerText": "Yleiset ohjelmointitermit, sovelluskehykset ja työkalut ovat käytössä alusta asti, joten teknisetkin sanelut osuvat heti oikein.",
   "guide.teach": "Opeta nimet ja lyhenteet",
   "guide.teachText": "Kirjoita asetusten kohtaan ”{terms}”, mitä puheentunnistus kuulee, ja sitten haluamasi kirjoitusasu. Seuraava sanelu ottaa sen jo huomioon.",
   "guide.dictionary": "Yksi sanasto kaikkialla",
   "guide.dictionaryText": "Tämä sovellus lukee saman OpenRamble-sanaston, jonka voit viedä Macista, iPhonesta tai Antigravityn, Clauden ja Codexin OpenRamble-laajennuksesta. Tallenna se OpenRamble-kansioosi nimellä {file}.",
-
   "guide.history": "Historia tällä tietokoneella",
   "guide.historyText": "Valmiit sanelut näkyvät asetusten kohdassa ”{history}”, ja niiden äänet säilytetään mukana. Kopioi mikä tahansa yhdellä napsautuksella tai poista yksi tai kaikki milloin vain.",
   "guide.tray": "Ilmaisinalue ja käynnistys",
   "guide.trayText": "Kun suljet ikkunan, OpenRamble jää käyntiin ilmaisinalueelle kellon viereen. Laita asetuksista päälle ”{switch}”, niin se on valmiina heti alusta asti.",
   "guide.limits": "Järjestelmän rajoitukset",
   "guide.limitsText": "Wayland-työpöydällä tai vanhemmalla suorittimella OpenRamble luettelee tarkat rajoitukset asetusten kohdassa ”{computer}”, jotta tiedät, mikä toimii ja miksi.",
-
   "guide.languages": "25 eurooppalaista kieltä",
   "guide.languagesText": "Puhu englantia, venäjää, saksaa, ranskaa, espanjaa, italiaa, puolaa, ukrainaa tai jotakin 17 muusta kielestä. Yksi kieli sanelua kohden, eikä asetuksia tarvitse muuttaa.",
   "guide.offline": "Tunnistus ilman verkkoa",
@@ -170,7 +151,6 @@
   "guide.clipboardHistoryText": "OpenRamble merkitsee sanellun tekstin yksityiseksi. Jotkin Linuxin leikepöydän hallintaohjelmat, esimerkiksi Xfce Clipman, voivat silti tallentaa sen.",
   "guide.network": "Internet-yhteys",
   "guide.networkText": "OpenRamble käyttää internetiä vain, kun pyydät sitä lataamaan puhemallin, ja tarkistaa jokaisen tiedoston SHA-256-tarkistussumman avulla ennen käyttöä.",
-
   "tour.title": "Muutakin löytyy",
   "tour.lead": "Lyhyt katsaus muihin ominaisuuksiin. Kaikki toimii tällä tietokoneella.",
   "tour.punctuation": "Välimerkit itsestään",
@@ -187,7 +167,6 @@
   "sign.doneText": "Teksti on lisätty.",
   "sign.needsYou": "Edellyttää toimia",
   "sign.needsYouText": "Katso toimintaohjeet viestistä.",
-
   "tray.quit": "Lopeta OpenRamble",
   "tray.listening": "OpenRamble: kuunnellaan",
   "tray.writing": "OpenRamble: kirjoitetaan",
@@ -195,7 +174,6 @@
   "tray.noMicrophone": "OpenRamble: ei mikrofonia",
   "tray.waiting": "OpenRamble: Tekstin liittäminen epäonnistui",
   "tray.ready": "OpenRamble: sanele pitämällä {key} painettuna",
-
   "take.listening": "Kuunnellaan",
   "take.writing": "Kirjoitetaan",
   "take.pasted": "Liitetty",
@@ -210,13 +188,11 @@
   "take.copy": "Kopioi",
   "take.later": "Myöhemmin",
   "take.laterKeeps": "Säilyttää sanat historiassa",
-
   "voiceLock.note": "Oppii äänesi paikallisesti 12 sekunnin tavallisen sanelun aikana ja ohittaa muut äänet tauoilla.",
   "voiceLock.active": "Käytössä · tallennettu vain tälle tietokoneelle.",
   "voiceLock.learning": "Opitaan ääntäsi: {learned} / 12 s",
   "voiceLock.modelMissing": "Paikallista puhujamallia ei ole vielä asennettu. Sanelu pysyy avoinna, kunnes se on valmis.",
   "voiceLock.reset": "Nollaa ääniprofiili",
-
   "meetings.title": "Kokoukset",
   "meetings.note": "Tallentaa mikrofonin ja järjestelmän äänen paikallisesti tälle tietokoneelle. Mitään ei lähetetä.",
   "meetings.start": "Tallenna kokous",
@@ -231,5 +207,10 @@
   "meetings.recovered": "Palautettu",
   "meetings.noTranscript": "Tässä tallenteessa ei havaittu puhetta.",
   "meetings.copy": "Kopioi litterointi",
-  "meetings.delete": "Poista kokous"
+  "meetings.delete": "Poista kokous",
+  "take.voiceLocked": "Se ei ollut äänesi. Mitään ei kirjoitettu.",
+  "take.typeAnyway": "Kirjoita silti",
+  "history.anotherVoice": "Toinen ääni",
+  "history.showText": "Näytä teksti",
+  "history.coverText": "Peitä teksti"
 }

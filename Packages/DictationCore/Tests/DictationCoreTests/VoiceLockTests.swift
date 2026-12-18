@@ -320,6 +320,42 @@ final class VoiceLockTests: XCTestCase {
         XCTAssertNoThrow(try store.clear())
     }
 
+    func testProfileStoreKeepsOneProfilePerMicrophone() throws {
+        let dir = URL.temporaryDirectory.appending(path: "voicelock-per-mic-\(UUID().uuidString)", directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let fileURL = dir.appending(path: "voice-lock-profile.json", directoryHint: .notDirectory)
+        let store = VoiceLockProfileStore(fileURL: fileURL)
+
+        let dateA = Date(timeIntervalSince1970: 1_700_001_000)
+        let dateB = Date(timeIntervalSince1970: 1_700_002_000)
+        let profileA = VoiceLockProfile(
+            embedding: unitVector(dominant: 1),
+            enrolledSeconds: 13.0,
+            sampleCount: 3,
+            enrolledDeviceUID: "BuiltInMic",
+            updatedAt: dateA
+        )
+        let profileB = VoiceLockProfile(
+            embedding: unitVector(dominant: 2),
+            enrolledSeconds: 4.5,
+            sampleCount: 1,
+            enrolledDeviceUID: "AirPodsPro",
+            updatedAt: dateB
+        )
+
+        try store.save(profileA)
+        try store.save(profileB)
+
+        XCTAssertEqual(store.load(forDeviceUID: "BuiltInMic"), profileA)
+        XCTAssertEqual(store.load(forDeviceUID: "AirPodsPro"), profileB)
+        XCTAssertEqual(store.loadAll().count, 2)
+        XCTAssertEqual(store.load(), profileB)
+
+        try store.clear(deviceUID: "AirPodsPro")
+        XCTAssertEqual(store.load(forDeviceUID: "BuiltInMic"), profileA)
+        XCTAssertNil(store.load(forDeviceUID: "AirPodsPro"))
+    }
+
     // MARK: - DictationController Hook Integration
 
     @MainActor

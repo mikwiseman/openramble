@@ -5,13 +5,11 @@
   "quote": "»{text}«",
   "cancel": "Annuller",
   "refused": "Det kunne ikke ændres: {detail}",
-
   "key.rightControl": "højre Ctrl",
   "key.rightAlt": "Alt Gr",
   "key.rightShift": "højre Skift",
   "key.leftControl": "venstre Ctrl",
   "key.paste": "Ctrl+V",
-
   "wizard.step": "Trin {n} af {total}",
   "wizard.skip": "Gå til indstillinger",
   "wizard.back": "Tilbage",
@@ -23,7 +21,6 @@
   "wizard.sayFirst": "Sig et par ord først, eller tryk på »Spring over«.",
   "wizard.busy": "Vent, til denne diktering er færdig.",
   "wizard.done": "Færdig",
-
   "welcome.gesture": "Hold nede, tal, slip",
   "welcome.instead": "Tal i stedet for at skrive, i alle apps på din computer.",
   "demo.types": "Den skriver",
@@ -31,7 +28,6 @@
   "welcome.waiting": "Hvis teksten ikke bliver indsat",
   "welcome.waitingText": "Hvis der ikke er noget tekstfelt, bliver dine ord stående på skærmen.",
   "welcome.privacy": "Din stemme og din tekst bliver på denne computer. OpenRamble bruger kun internettet, når du beder den om at hente talemodellen.",
-
   "setup.microphone": "Mikrofon",
   "setup.key": "Tast",
   "setup.model": "Talemodel",
@@ -53,7 +49,6 @@
   "setup.modelWaits": "Talemodellen hentes stadig.",
   "setup.doneTitle": "Alt er klar",
   "setup.doneText": "Næste trin: din første diktering.",
-
   "voice.download": "Hent",
   "voice.downloadNew": "Hent v3",
   "voice.retry": "Prøv igen",
@@ -67,23 +62,19 @@
   "voice.previousReady": "Voice v3 er klar. Du kan diktere, mens Voice v4 hentes.",
   "voice.missing": "OpenRamble Voice er ikke installeret endnu.",
   "voice.damaged": "Den installerede talemodel kan ikke bruges ({reason}). Hent den igen, så er det i orden.",
-
   "download.failed": "Talemodellen kunne ikke hentes: {detail}. Tjek forbindelsen, og prøv igen.",
   "download.redirected": "Overførslen blev sendt videre til en uventet server ({host}) og blev stoppet.",
   "download.unsaved": "Talemodellen kunne ikke gemmes: {detail}",
   "download.mismatch": "Den hentede talemodel svarede ikke til det forventede ({detail}). Intet blev installeret.",
   "download.running": "En overførsel er allerede i gang.",
-
   "computer.title": "Denne computer",
   "notice.clipboardOnly": "Dette skrivebord tillader ikke, at apps skriver i andre vinduer. Dikteret tekst lægges i udklipsholderen, og du indsætter den selv. Installer ydotool, så kan OpenRamble indsætte den for dig.",
   "notice.noKey": "Diktering med tastaturet er ikke tilgængelig i denne Wayland-session. Log ind i en X11-session for at bruge dikteringstasten.",
   "notice.toggleOnly": "Dette skrivebord melder kun, når dikteringstasten bliver trykket ned, ikke når den bliver sluppet. Tryk én gang for at begynde at diktere, og én gang til for at stoppe.",
   "notice.slowProcessor": "Denne processor er ældre end dem, talegenkendelsen er tilpasset til. Diktering virker stadig, men langsommere.",
-
   "startup.title": "Opstart",
   "startup.windows": "Start, når du logger på",
   "startup.linux": "Start, når du logger ind",
-
   "try.now": "Sig noget nu",
   "try.how": "Hold {key} nede, tal, og slip.",
   "try.clear": "Ryd",
@@ -95,14 +86,11 @@
   "try.everyApp": "Det virker på samme måde i alle apps. Sæt markøren dér, hvor ordene skal stå.",
   "try.sentencePhrase": "Kan vi mødes på onsdag klokken tre?",
   "try.sentenceNote": "Tegnsætning og store bogstaver kommer af sig selv.",
-
   "dictating.title": "Diktering",
   "dictating.how": "Hold {key} nede, tal, og slip. Ordene dukker op der, hvor du skrev.",
-
   "language.title": "Appens sprog",
   "language.note": "Det er sproget i appens egne tekster. Det, du dikterer, genkendes af sig selv på 25 sprog, uanset hvad du vælger her.",
   "language.hebrew": "Tale på hebraisk genkendes endnu ikke i Windows og Linux. Dikter på et af de 25 sprog, der står i guiden.",
-
   "terms.title": "Dine udtryk",
   "terms.note": "Ord, som talegenkendelsen skriver anderledes, end du vil have dem. De indbyggede udtryk for udviklere er allerede slået til. Disse er dine egne.",
   "terms.heard": "Høres som",
@@ -110,7 +98,6 @@
   "terms.heardExample": "center",
   "terms.add": "Tilføj",
   "terms.remove": "Fjern",
-
   "history.title": "Historik",
   "history.empty": "Her kan du se dine dikteringer og de tilhørende lydoptagelser.",
   "history.deleteAll": "Slet alle",
@@ -119,20 +106,17 @@
   "history.copy": "Kopier",
   "history.copied": "Kopieret",
   "history.delete": "Slet",
-
   "guide.replay": "Vis introduktionen igen",
   "guide.lead": "Sådan virker alle funktionerne i Windows og Linux.",
   "guide.topics": "Emner i guiden",
   "guide.dictation": "Diktering",
   "guide.desktop": "Historik og denne computer",
   "guide.privacy": "Sprog og privatliv",
-
   "guide.hold": "Hold nede, og tal i enhver app",
   "guide.holdText": "Hold din dikteringstast nede, tal helt naturligt, og slip. OpenRamble skriver det, du siger, ned på denne computer og indsætter ordene ved markøren.",
   "guide.waitingText": "Hvis intet tekstfelt tager imod teksten, bliver dine ord stående i det svævende panel. Klik i et tekstfelt, og tryk på {key} for at indsætte dem, eller vælg »{later}« for at gemme dem i historikken.",
   "guide.clipboard": "Udklipsholderen forbliver din",
   "guide.clipboardText": "Lige efter indsættelsen lægger OpenRamble det, der lå i din udklipsholder, tilbage igen, så en dikteret sætning ikke sletter det, du kopierede før.",
-
   "guide.rules": "Sådan fungerer Clean Verbatim",
   "guide.rulesText": "Clean Verbatim fjerner fyldord, stammen, omstarter og rettelser, du siger højt, uden at ændre dine formuleringer.",
   "guide.rulesLanguages": "Oprydning og stemmekommandoer virker, når du taler engelsk eller russisk.",
@@ -147,21 +131,18 @@
   "guide.scratchText": "Fjerner den sætning eller sætningsdel, du sagde lige før kommandoen. På engelsk: {english}. På russisk: {russian}.",
   "guide.newLine": "Ny linje",
   "guide.newLineText": "Sig det som de sidste ord i en diktering, så slutter teksten med et linjeskift. På engelsk: {english}. På russisk: {russian}.",
-
   "guide.developer": "Udtryk for udviklere er indbygget",
   "guide.developerText": "Almindelige programmeringsudtryk og navne på frameworks og værktøjer er slået til fra start, så teknisk diktering rammer rigtigt fra første ord.",
   "guide.teach": "Lær den navne og forkortelser",
   "guide.teachText": "Under »{terms}« i indstillingerne skriver du, hvad talegenkendelsen hører, og derefter den stavemåde, du vil have. Næste diktering bruger den.",
   "guide.dictionary": "Én ordbog overalt",
   "guide.dictionaryText": "Appen læser den samme OpenRamble-ordbog, som du har eksporteret fra din Mac, din iPhone eller OpenRamble-pluginnet til Antigravity, Claude og Codex og gemt som {file} i din OpenRamble-mappe.",
-
   "guide.history": "Historik på denne computer",
   "guide.historyText": "Færdige dikteringer vises under »{history}« i indstillingerne, og deres lyd gemmes sammen med dem. Du kan kopiere hver enkelt med ét klik og slette en enkelt eller dem alle, når du vil.",
   "guide.tray": "Meddelelsesområdet og opstart",
   "guide.trayText": "Når du lukker vinduet, kører OpenRamble videre i meddelelsesområdet ved uret. Slå »{switch}« til i indstillingerne, så den er klar med det samme.",
   "guide.limits": "Systembegrænsninger",
   "guide.limitsText": "På et Wayland-skrivebord eller en ældre processor viser OpenRamble de præcise begrænsninger under »{computer}« i indstillingerne, så du ved, hvad der virker, og hvorfor.",
-
   "guide.languages": "25 europæiske sprog",
   "guide.languagesText": "Tal engelsk, russisk, tysk, fransk, spansk, italiensk, polsk, ukrainsk og 17 andre, ét sprog pr. diktering, uden at skifte indstilling.",
   "guide.offline": "Genkendelse uden internet",
@@ -170,7 +151,6 @@
   "guide.clipboardHistoryText": "OpenRamble markerer dikteret tekst som privat. Nogle programmer til udklipsholderen i Linux, blandt andet Xfce Clipman, kan alligevel gemme den.",
   "guide.network": "Internetadgang",
   "guide.networkText": "OpenRamble bruger kun internettet, når du beder den om at hente talemodellen, og kontrollerer hver fil med dens SHA-256-kontrolsum, før den bruges.",
-
   "tour.title": "Og der er mere",
   "tour.lead": "Et hurtigt kig på resten. Det hele kører på denne computer.",
   "tour.punctuation": "Tegnsætning helt af sig selv",
@@ -187,7 +167,6 @@
   "sign.doneText": "Teksten er indsat.",
   "sign.needsYou": "Kræver handling",
   "sign.needsYouText": "Se i beskeden, hvad du skal gøre.",
-
   "tray.quit": "Afslut OpenRamble",
   "tray.listening": "OpenRamble: lytter",
   "tray.writing": "OpenRamble: skriver ned",
@@ -195,7 +174,6 @@
   "tray.noMicrophone": "OpenRamble: ingen mikrofon",
   "tray.waiting": "OpenRamble: Teksten kunne ikke indsættes",
   "tray.ready": "OpenRamble: hold {key} nede for at diktere",
-
   "take.listening": "Lytter",
   "take.writing": "Skriver ned",
   "take.pasted": "Indsat",
@@ -210,13 +188,11 @@
   "take.copy": "Kopier",
   "take.later": "Senere",
   "take.laterKeeps": "Gemmer ordene i historikken",
-
   "voiceLock.note": "Lærer din stemme lokalt efter 12 sekunders almindelig diktering og ignorerer andre stemmer i pauser.",
   "voiceLock.active": "Aktiv · gemt kun på denne computer.",
   "voiceLock.learning": "Lærer din stemme: {learned} / 12 s",
   "voiceLock.modelMissing": "Lokal talermodel er ikke installeret endnu. Diktering forbliver åben, indtil den er klar.",
   "voiceLock.reset": "Nulstil stemmeprofil",
-
   "meetings.title": "Møder",
   "meetings.note": "Optager mikrofon og systemlyd lokalt på denne computer. Intet uploades.",
   "meetings.start": "Optag møde",
@@ -231,5 +207,10 @@
   "meetings.recovered": "Gendannet",
   "meetings.noTranscript": "Ingen tale fundet i denne optagelse.",
   "meetings.copy": "Kopiér transskription",
-  "meetings.delete": "Slet møde"
+  "meetings.delete": "Slet møde",
+  "take.voiceLocked": "Det var ikke din stemme. Intet blev skrevet.",
+  "take.typeAnyway": "Skriv det alligevel",
+  "history.anotherVoice": "En anden stemme",
+  "history.showText": "Vis tekst",
+  "history.coverText": "Skjul tekst"
 }

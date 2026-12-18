@@ -57,7 +57,7 @@ import java.lang.ref.WeakReference
 class OpenRambleImeService : InputMethodService() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var stateJob: Job? = null
-    private var stripModeSnippets = false
+    private var stripModeSnippets = true
     private var lastInsertedCount = 0
 
     private val editor = ImeEditorSession<InputConnection>()
@@ -496,20 +496,23 @@ class OpenRambleImeService : InputMethodService() {
         val row = chipsRow ?: return
         val c = container() ?: return
         row.removeAllViews()
-        stripToggle?.text = label(if (stripModeSnippets) R.string.ime_recent else R.string.ime_snippets)
+        val allowRecent = c.settings.state.value.showRecentDictationsOnKeyboard
+        val showSnippets = stripModeSnippets || !allowRecent
+        stripToggle?.visibility = if (allowRecent) View.VISIBLE else View.GONE
+        stripToggle?.text = label(if (showSnippets) R.string.ime_recent else R.string.ime_snippets)
 
-        val items: List<Pair<String, String>> = if (stripModeSnippets) {
+        val items: List<Pair<String, String>> = if (showSnippets) {
             c.wordBook.snippets.value.map { it.trigger to it.expansion }
         } else {
             c.takeStore.takes.value
-                .filter { it.hasWords }
+                .filter { it.hasWords && !it.voiceLockSuppressed }
                 .take(12)
                 .map { preview(it.text) to it.text }
         }
 
         if (items.isEmpty()) {
             val hint = TextView(this).apply {
-                text = text(if (stripModeSnippets) R.string.ime_snippets_hint else R.string.ime_recent_hint)
+                text = text(if (showSnippets) R.string.ime_snippets_hint else R.string.ime_recent_hint)
                 textDirection = ownTextDirection
                 setTextColor(palette.secondary.toArgb())
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)

@@ -5,13 +5,11 @@
   "quote": "„{text}“",
   "cancel": "Tühista",
   "refused": "Seda ei õnnestunud muuta: {detail}",
-
   "key.rightControl": "parem Ctrl",
   "key.rightAlt": "parem Alt",
   "key.rightShift": "parem Shift",
   "key.leftControl": "vasak Ctrl",
   "key.paste": "Ctrl+V",
-
   "wizard.step": "Samm {n} / {total}",
   "wizard.skip": "Mine seadetesse",
   "wizard.back": "Tagasi",
@@ -23,7 +21,6 @@
   "wizard.sayFirst": "Öelge esmalt paar sõna või vajutage „Jäta vahele“.",
   "wizard.busy": "Oodake, kuni see dikteerimine lõpeb.",
   "wizard.done": "Valmis",
-
   "welcome.gesture": "Hoia, räägi, lase lahti",
   "welcome.instead": "Rääkige kirjutamise asemel, igas rakenduses oma arvutis.",
   "demo.types": "Kirja läheb",
@@ -31,7 +28,6 @@
   "welcome.waiting": "Kui teksti ei õnnestu kleepida",
   "welcome.waitingText": "Kui pole tekstivälja, kuhu kleepida, jäävad teie sõnad ekraanile.",
   "welcome.privacy": "Teie hääl ja tekst jäävad sellesse arvutisse. OpenRamble kasutab internetti ainult siis, kui palute tal kõnemudeli alla laadida.",
-
   "setup.microphone": "Mikrofon",
   "setup.key": "Klahv",
   "setup.model": "Kõnemudel",
@@ -53,7 +49,6 @@
   "setup.modelWaits": "Kõnemudelit alles laaditakse alla.",
   "setup.doneTitle": "Kõik on paigas",
   "setup.doneText": "Järgmiseks: teie esimene dikteerimine.",
-
   "voice.download": "Laadi alla",
   "voice.downloadNew": "Laadi alla v3",
   "voice.retry": "Proovi uuesti",
@@ -67,23 +62,19 @@
   "voice.previousReady": "Voice v3 on valmis. Saate dikteerida, kuni Voice v4 alla laaditakse.",
   "voice.missing": "OpenRamble Voice pole veel paigaldatud.",
   "voice.damaged": "Paigaldatud kõnemudelit ei saa kasutada ({reason}). Uuesti allalaadimine parandab selle.",
-
   "download.failed": "Kõnemudelit ei õnnestunud alla laadida: {detail}. Kontrollige võrguühendust ja proovige uuesti.",
   "download.redirected": "Allalaadimine suunati ümber ootamatusse serverisse ({host}) ja see peatati.",
   "download.unsaved": "Kõnemudelit ei õnnestunud salvestada: {detail}",
   "download.mismatch": "Allalaaditud kõnemudel ei vastanud oodatule ({detail}). Midagi ei paigaldatud.",
   "download.running": "Allalaadimine juba käib.",
-
   "computer.title": "See arvuti",
   "notice.clipboardOnly": "See töölaud ei luba rakendustel teistesse akendesse kirjutada. Dikteeritud tekst pannakse lõikelauale: sisestamiseks kleepige see. Kui paigaldate programmi ydotool, sisestab OpenRamble teksti teie eest.",
   "notice.noKey": "Selles Wayland-seansis pole klaviatuurilt dikteerimine võimalik. Dikteerimisklahvi kasutamiseks logige sisse X11-seanssi.",
   "notice.toggleOnly": "See töölaud annab teada ainult dikteerimisklahvi vajutamisest, mitte selle lahtilaskmisest. Dikteerimise alustamiseks vajutage üks kord ja lõpetamiseks uuesti.",
   "notice.slowProcessor": "See protsessor on vanem kui need, mille jaoks tuvastaja on kohandatud. Dikteerimine töötab ikkagi, aga aeglasemalt.",
-
   "startup.title": "Käivitus",
   "startup.windows": "Käivita sisselogimisel",
   "startup.linux": "Käivita sisselogimisel",
-
   "try.now": "Nüüd öelge midagi",
   "try.how": "Hoidke all klahvi {key}, rääkige ja laske lahti.",
   "try.clear": "Tühjenda",
@@ -95,14 +86,11 @@
   "try.everyApp": "See töötab igas rakenduses ühtemoodi. Pange kursor sinna, kuhu sõnu soovite.",
   "try.sentencePhrase": "Kas saame kolmapäeval kell kolm kokku?",
   "try.sentenceNote": "Kirjavahemärgid ja suured algustähed tulevad ise.",
-
   "dictating.title": "Dikteerimine",
   "dictating.how": "Hoidke all klahvi {key}, rääkige ja laske lahti. Sõnad ilmuvad sinna, kus te kirjutasite.",
-
   "language.title": "Liidese keel",
   "language.note": "See on rakenduse enda tekstide keel. Dikteerimisel tunneb OpenRamble 25 keelt ise ära, ükskõik mida siin valite.",
   "language.hebrew": "Heebreakeelset kõnet Windowsis ja Linuxis veel ei tuvastata. Dikteerige mõnes juhendis loetletud 25 keelest.",
-
   "terms.title": "Teie terminid",
   "terms.note": "Sõnad, mida tuvastaja kirjutab teisiti, kui te soovite. Sisseehitatud arendajaterminid on juba kasutusel, need siin on teie omad.",
   "terms.heard": "Kõlab nagu",
@@ -110,7 +98,6 @@
   "terms.heardExample": "tsentri",
   "terms.add": "Lisa",
   "terms.remove": "Eemalda",
-
   "history.title": "Ajalugu",
   "history.empty": "Siin kuvatakse teie dikteeritud tekstid koos helisalvestistega.",
   "history.deleteAll": "Kustuta kõik",
@@ -119,20 +106,17 @@
   "history.copy": "Kopeeri",
   "history.copied": "Kopeeritud",
   "history.delete": "Kustuta",
-
   "guide.replay": "Vaata tutvustust uuesti",
   "guide.lead": "Kuidas iga funktsioon Windowsis ja Linuxis töötab.",
   "guide.topics": "Juhendi teemad",
   "guide.dictation": "Dikteerimine",
   "guide.desktop": "Ajalugu ja see arvuti",
   "guide.privacy": "Keeled ja privaatsus",
-
   "guide.hold": "Hoidke all ja rääkige igas rakenduses",
   "guide.holdText": "Hoidke all dikteerimisklahvi, rääkige nagu tavaliselt ja laske lahti. OpenRamble paneb öeldu selles arvutis kirja ja kleebib sõnad kursori kohale.",
   "guide.waitingText": "Kui ükski tekstiväli kleepimist vastu ei võta, jäävad teie sõnad hõljuvale paneelile. Nende kleepimiseks klõpsake tekstiväljal ja vajutage klahvi {key} või valige „{later}“, et jätta need ajalukku.",
   "guide.clipboard": "Lõikelaud jääb teie omaks",
   "guide.clipboardText": "Kohe pärast kleepimist taastab OpenRamble lõikelaua eelmise sisu, nii et lause dikteerimine ei kustuta seda, mida varem kopeerisite.",
-
   "guide.rules": "Kuidas Clean Verbatim töötab",
   "guide.rulesText": "Clean Verbatim eemaldab täitesõnad, kogelemise, uuesti alustamised ja suulised parandused, ilma teie sõnu ümber sõnastamata.",
   "guide.rulesLanguages": "Puhastus ja häälkäsklused töötavad siis, kui räägite inglise või vene keeles.",
@@ -147,21 +131,18 @@
   "guide.scratchText": "Eemaldab fraasi või lause, mille ütlesite vahetult enne käsklust. Inglise keeles: {english}. Vene keeles: {russian}.",
   "guide.newLine": "Uus rida",
   "guide.newLineText": "Öelge see dikteerimise viimaste sõnadena ja tekst lõpeb reavahetusega. Inglise keeles: {english}. Vene keeles: {russian}.",
-
   "guide.developer": "Arendajaterminid on juba sees",
   "guide.developerText": "Levinud programmeerimisterminid, raamistikud ja tööriistad on algusest peale sees, nii et ka tehniline dikteerimine on kohe täpne.",
   "guide.teach": "Õpetage selgeks nimed ja lühendid",
   "guide.teachText": "Kirjutage seadetes jaotises „{terms}“, mida tuvastaja kuuleb, ja seejärel soovitud kirjapilt. Järgmine dikteerimine arvestab sellega juba.",
   "guide.dictionary": "Üks sõnastik kõikjal",
   "guide.dictionaryText": "Windowsi ja Linuxi rakendus loeb sama OpenRamble'i sõnastiku faili, mida saab eksportida Macist, iPhone'ist või OpenRamble'i pistikprogrammist Antigravity, Claude'i ja Codexi jaoks. Salvestage see oma OpenRamble'i kausta nimega {file}.",
-
   "guide.history": "Ajalugu selles arvutis",
   "guide.historyText": "Valmis dikteerimised ilmuvad seadetes jaotises „{history}“ ja nende heli hoitakse alles. Iga dikteerimise saab ühe klõpsuga kopeerida ning igal ajal saab kustutada ühe neist või kõik.",
   "guide.tray": "Teavitusala ja käivitus",
   "guide.trayText": "Kui akna sulgete, jääb OpenRamble teavitusalasse tööle. Lülitage seadetes sisse „{switch}“, et see oleks kohe pärast sisselogimist valmis.",
   "guide.limits": "Süsteemi piirangud",
   "guide.limitsText": "Wayland-töölaual või vanemal protsessoril loetleb OpenRamble täpsed piirangud seadetes jaotises „{computer}“, et teaksite, mis töötab ja miks.",
-
   "guide.languages": "25 Euroopa keelt",
   "guide.languagesText": "Rääkige inglise, vene, saksa, prantsuse, hispaania, itaalia, poola, ukraina ja veel 17 keeles, üks keel dikteerimise kohta, ilma ühtegi seadet muutmata.",
   "guide.offline": "Tuvastus ilma internetita",
@@ -170,7 +151,6 @@
   "guide.clipboardHistoryText": "OpenRamble märgib dikteeritud teksti privaatseks. Mõni Linuxi lõikelauahaldur, sealhulgas Xfce Clipman, võib selle siiski salvestada.",
   "guide.network": "Internetiühendus",
   "guide.networkText": "OpenRamble kasutab internetti ainult siis, kui palute tal kõnemudeli alla laadida, ja kontrollib enne kasutamist iga faili SHA-256 kontrollsummat.",
-
   "tour.title": "Ja see pole veel kõik",
   "tour.lead": "Lühike pilk kõigele muule. Kõik see töötab selles arvutis.",
   "tour.punctuation": "Kirjavahemärgid tulevad ise",
@@ -187,7 +167,6 @@
   "sign.doneText": "Tekst on sisestatud.",
   "sign.needsYou": "Vaja on sekkuda",
   "sign.needsYouText": "Sõnumist leiate järgmise sammu.",
-
   "tray.quit": "Sulge OpenRamble",
   "tray.listening": "OpenRamble: kuulan",
   "tray.writing": "OpenRamble: kirjutan",
@@ -195,7 +174,6 @@
   "tray.noMicrophone": "OpenRamble: mikrofoni pole",
   "tray.waiting": "OpenRamble: Teksti ei saanud kleepida",
   "tray.ready": "OpenRamble: dikteerimiseks hoidke all klahvi {key}",
-
   "take.listening": "Kuulan",
   "take.writing": "Kirjutan",
   "take.pasted": "Kleebitud",
@@ -210,13 +188,11 @@
   "take.copy": "Kopeeri",
   "take.later": "Hiljem",
   "take.laterKeeps": "Jätab sõnad ajalukku",
-
   "voiceLock.note": "Õpib su hääle kohapeal selgeks 12 sekundi tavalise dikteerimisega ja eirab pauside ajal teisi hääli.",
   "voiceLock.active": "Aktiivne · salvestatud ainult selles arvutis.",
   "voiceLock.learning": "Hääle õppimine: {learned} / 12 s",
   "voiceLock.modelMissing": "Kohalik kõnelejamudel pole veel paigaldatud. Dikteerimine jääb avatuks, kuni see on valmis.",
   "voiceLock.reset": "Lähtesta hääleprofiil",
-
   "meetings.title": "Koosolekud",
   "meetings.note": "Salvestab mikrofoni ja süsteemiheli lokaalselt sellesse arvutisse. Midagi ei laadita üles.",
   "meetings.start": "Salvesta koosolek",
@@ -231,5 +207,10 @@
   "meetings.recovered": "Taastatud",
   "meetings.noTranscript": "Selles salvestuses ei tuvastatud kõnet.",
   "meetings.copy": "Kopeeri transkriptsioon",
-  "meetings.delete": "Kustuta koosolek"
+  "meetings.delete": "Kustuta koosolek",
+  "take.voiceLocked": "See ei olnud sinu hääl. Midagi ei sisestatud.",
+  "take.typeAnyway": "Sisesta ikkagi",
+  "history.anotherVoice": "Teine hääl",
+  "history.showText": "Kuva tekst",
+  "history.coverText": "Peida tekst"
 }

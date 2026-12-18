@@ -3,7 +3,9 @@ import SwiftUI
 
 /// The concise, tactile preflight sheet for screen recording.
 struct ScreenRecordingSetup: View {
+    static let windowID = "screen-recording-setup"
     @ObservedObject var state: AppState
+    @Environment(\.dismissWindow) private var dismissWindow
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -39,6 +41,14 @@ struct ScreenRecordingSetup: View {
         .task {
             state.refreshScreenRecordingPermissions()
             await state.refreshScreenDisplays()
+        }
+        .onChange(of: state.isScreenRecordingSetupPresented) { _, presented in
+            if !presented { dismissWindow(id: Self.windowID) }
+        }
+        .onDisappear {
+            if state.isScreenRecordingSetupPresented {
+                state.dismissScreenRecordingSetup()
+            }
         }
     }
 

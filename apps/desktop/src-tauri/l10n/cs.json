@@ -5,13 +5,11 @@
   "quote": "„{text}“",
   "cancel": "Zrušit",
   "refused": "Tuto změnu se nepodařilo provést: {detail}",
-
   "key.rightControl": "pravý Ctrl",
   "key.rightAlt": "pravý Alt",
   "key.rightShift": "pravý Shift",
   "key.leftControl": "levý Ctrl",
   "key.paste": "Ctrl+V",
-
   "wizard.step": "Krok {n} z {total}",
   "wizard.skip": "Přejít do nastavení",
   "wizard.back": "Zpět",
@@ -23,7 +21,6 @@
   "wizard.sayFirst": "Nejdřív řekněte pár slov, nebo klikněte na „Přeskočit“.",
   "wizard.busy": "Počkejte, až toto diktování skončí.",
   "wizard.done": "Hotovo",
-
   "welcome.gesture": "Podržte, mluvte, pusťte",
   "welcome.instead": "Mluvte místo psaní, v jakékoli aplikaci na svém počítači.",
   "demo.types": "Napíše se",
@@ -31,7 +28,6 @@
   "welcome.waiting": "Když se text nevloží",
   "welcome.waitingText": "Když není kam text vložit, vaše slova zůstanou na obrazovce.",
   "welcome.privacy": "Váš hlas i text zůstávají na tomto počítači. OpenRamble se připojí k internetu, jen když sami spustíte stažení řečového modelu.",
-
   "setup.microphone": "Mikrofon",
   "setup.key": "Klávesa",
   "setup.model": "Řečový model",
@@ -53,7 +49,6 @@
   "setup.modelWaits": "Řečový model se ještě stahuje.",
   "setup.doneTitle": "Vše je nastaveno",
   "setup.doneText": "Následuje vaše první diktování.",
-
   "voice.download": "Stáhnout",
   "voice.downloadNew": "Stáhnout v3",
   "voice.retry": "Zkusit znovu",
@@ -67,23 +62,19 @@
   "voice.previousReady": "Voice v3 je připravený. Během stahování Voice v4 můžete diktovat.",
   "voice.missing": "OpenRamble Voice zatím není nainstalovaný.",
   "voice.damaged": "Nainstalovaný řečový model nelze použít ({reason}). Stáhněte ho znovu a vše bude v pořádku.",
-
   "download.failed": "Řečový model se nepodařilo stáhnout: {detail}. Zkontrolujte připojení a zkuste to znovu.",
   "download.redirected": "Stahování bylo přesměrováno na neočekávaný server ({host}) a bylo zastaveno.",
   "download.unsaved": "Řečový model se nepodařilo uložit: {detail}",
   "download.mismatch": "Stažený řečový model neodpovídá tomu, co se očekávalo ({detail}). Nic se nenainstalovalo.",
   "download.running": "Stahování už probíhá.",
-
   "computer.title": "Tento počítač",
   "notice.clipboardOnly": "Toto pracovní prostředí nedovoluje aplikacím psát do jiných oken. Nadiktovaný text se uloží do schránky: vložte ho sami. Po instalaci ydotool ho OpenRamble bude vkládat za vás.",
   "notice.noKey": "V této relaci Wayland není diktování z klávesnice k dispozici. Chcete-li používat klávesu pro diktování, přihlaste se do relace X11.",
   "notice.toggleOnly": "Toto pracovní prostředí hlásí jen stisknutí klávesy pro diktování, ne její uvolnění. Jedním stisknutím diktování spustíte, dalším ho ukončíte.",
   "notice.slowProcessor": "Tento procesor je starší než ty, pro které je rozpoznávání vyladěné. Diktování funguje, jen pomaleji.",
-
   "startup.title": "Spouštění",
   "startup.windows": "Spouštět po přihlášení",
   "startup.linux": "Spouštět po přihlášení",
-
   "try.now": "Teď něco řekněte",
   "try.how": "Podržte {key}, mluvte a pak pusťte.",
   "try.clear": "Vymazat",
@@ -95,14 +86,11 @@
   "try.everyApp": "V každé aplikaci to funguje stejně. Umístěte kurzor tam, kde chcete slova mít.",
   "try.sentencePhrase": "Můžeme se sejít ve středu ve tři?",
   "try.sentenceNote": "Interpunkce a velká písmena se doplní samy.",
-
   "dictating.title": "Diktování",
   "dictating.how": "Podržte {key}, mluvte a pusťte. Slova se objeví tam, kde jste psali.",
-
   "language.title": "Jazyk rozhraní",
   "language.note": "Toto je jazyk samotné aplikace. Diktování samo rozpozná 25 jazyků, ať tu zvolíte cokoli.",
   "language.hebrew": "Hebrejská řeč se ve Windows a Linuxu zatím nerozpoznává. Diktujte v jednom z 25 jazyků uvedených v průvodci.",
-
   "terms.title": "Vaše výrazy",
   "terms.note": "Slova, která rozpoznávání píše jinak, než potřebujete. Vestavěné vývojářské výrazy už jsou zapnuté, tady jsou ty vaše.",
   "terms.heard": "Slyšeno jako",
@@ -110,7 +98,6 @@
   "terms.heardExample": "sestry",
   "terms.add": "Přidat",
   "terms.remove": "Odstranit",
-
   "history.title": "Historie",
   "history.empty": "Tady se zobrazí vaše diktáty i se zvukovými nahrávkami.",
   "history.deleteAll": "Smazat vše",
@@ -119,20 +106,17 @@
   "history.copy": "Zkopírovat",
   "history.copied": "Zkopírováno",
   "history.delete": "Smazat",
-
   "guide.replay": "Projít seznámení znovu",
   "guide.lead": "Jak fungují všechny funkce ve Windows a Linuxu.",
   "guide.topics": "Témata průvodce",
   "guide.dictation": "Diktování",
   "guide.desktop": "Historie a tento počítač",
   "guide.privacy": "Jazyky a soukromí",
-
   "guide.hold": "Podržte a mluvte v jakékoli aplikaci",
   "guide.holdText": "Podržte klávesu pro diktování, mluvte přirozeně a pusťte. OpenRamble to zapíše na tomto počítači a vloží slova tam, kde je kurzor.",
   "guide.waitingText": "Když text není kam vložit, vaše slova zůstanou na plovoucím panelu. Klikněte do textového pole a stiskněte {key}, aby se vložila, nebo zvolte „{later}“ a uloží se do historie.",
   "guide.clipboard": "Schránka zůstane vaše",
   "guide.clipboardText": "Hned po vložení OpenRamble vrátí do schránky to, co v ní bylo, takže diktování nesmaže, co jste předtím zkopírovali.",
-
   "guide.rules": "Jak funguje Clean Verbatim",
   "guide.rulesText": "Clean Verbatim odstraní výplňová slova, zakoktání, opakované začátky a vyslovené opravy. Vaše formulace přitom nemění.",
   "guide.rulesLanguages": "Úklid textu a hlasové příkazy fungují, když mluvíte anglicky nebo rusky.",
@@ -147,21 +131,18 @@
   "guide.scratchText": "Odstraní frázi nebo větu, kterou jste řekli těsně před příkazem. Anglicky: {english}. Rusky: {russian}.",
   "guide.newLine": "Nový řádek",
   "guide.newLineText": "Řekněte to jako poslední slova diktování a text skončí zalomením řádku. Anglicky: {english}. Rusky: {russian}.",
-
   "guide.developer": "Vestavěné vývojářské výrazy",
   "guide.developerText": "Běžné programátorské výrazy, frameworky a nástroje jsou zapnuté hned od začátku, takže i technické diktování je přesné napoprvé.",
   "guide.teach": "Naučte OpenRamble jména a zkratky",
   "guide.teachText": "V nastavení v části „{terms}“ napište, co rozpoznávání slyší, a potom zápis, který chcete. Další diktování ho už použije.",
   "guide.dictionary": "Jeden slovník všude",
   "guide.dictionaryText": "Aplikace pro Windows a Linux čte tentýž soubor „Slovník OpenRamble“, který se exportuje z Macu, iPhonu nebo z pluginu OpenRamble pro Antigravity, Claude a Codex. Stačí ho uložit jako {file} do složky OpenRamble.",
-
   "guide.history": "Historie na tomto počítači",
   "guide.historyText": "Hotová diktování najdete v nastavení v části „{history}“ a spolu s nimi i jejich zvuk. Kterékoli z nich zkopírujete jedním kliknutím a kdykoli můžete smazat jedno nebo všechna.",
   "guide.tray": "Oznamovací oblast a spouštění",
   "guide.trayText": "Když okno zavřete, OpenRamble dál běží v oznamovací oblasti vedle hodin. Zapněte v nastavení volbu „{switch}“ a OpenRamble se spustí hned po přihlášení.",
   "guide.limits": "Omezení systému",
   "guide.limitsText": "V relaci Wayland nebo na starším procesoru OpenRamble vypíše přesná omezení v nastavení v části „{computer}“, abyste věděli, co funguje a proč.",
-
   "guide.languages": "25 evropských jazyků",
   "guide.languagesText": "Mluvte anglicky, rusky, německy, francouzsky, španělsky, italsky, polsky, ukrajinsky nebo v 17 dalších jazycích. V jednom diktování jeden jazyk, nic nemusíte přepínat.",
   "guide.offline": "Rozpoznávání bez internetu",
@@ -170,7 +151,6 @@
   "guide.clipboardHistoryText": "OpenRamble označí nadiktovaný text jako soukromý. Někteří správci schránky v Linuxu, včetně Xfce Clipman, ho přesto mohou uložit.",
   "guide.network": "Přístup k internetu",
   "guide.networkText": "OpenRamble se připojí k internetu, jen když sami spustíte stažení řečového modelu, a každý soubor před použitím ověří podle kontrolního součtu SHA-256.",
-
   "tour.title": "A to není všechno",
   "tour.lead": "Krátce o tom ostatním. Všechno běží na tomto počítači.",
   "tour.punctuation": "Interpunkce sama od sebe",
@@ -187,7 +167,6 @@
   "sign.doneText": "Text je vložený.",
   "sign.needsYou": "Je potřeba zásah",
   "sign.needsYouText": "Ve zprávě najdete další postup.",
-
   "tray.quit": "Ukončit OpenRamble",
   "tray.listening": "OpenRamble: poslouchám",
   "tray.writing": "OpenRamble: zapisuji",
@@ -195,7 +174,6 @@
   "tray.noMicrophone": "OpenRamble: bez mikrofonu",
   "tray.waiting": "OpenRamble: Text se nepodařilo vložit",
   "tray.ready": "OpenRamble: pro diktování podržte {key}",
-
   "take.listening": "Poslouchám",
   "take.writing": "Zapisuji",
   "take.pasted": "Vloženo",
@@ -210,13 +188,11 @@
   "take.copy": "Zkopírovat",
   "take.later": "Později",
   "take.laterKeeps": "Uloží slova do historie",
-
   "voiceLock.note": "Naučí se váš hlas lokálně po 12 sekundách běžného diktování a během pauz ignoruje cizí hlasy.",
   "voiceLock.active": "Aktivní · uloženo pouze v tomto počítači.",
   "voiceLock.learning": "Učení vašeho hlasu: {learned} / 12 s",
   "voiceLock.modelMissing": "Lokální hlasový model ještě není nainstalován. Diktování zůstává otevřené, dokud nebude připraven.",
   "voiceLock.reset": "Smazat hlasový otisk",
-
   "meetings.title": "Schůzky",
   "meetings.note": "Nahrává mikrofon i systémový zvuk lokálně v tomto počítači. Nic se nenahrává na internet.",
   "meetings.start": "Nahrát schůzku",
@@ -231,5 +207,10 @@
   "meetings.recovered": "Obnoveno",
   "meetings.noTranscript": "V této nahrávce nebyla rozpoznána žádná řeč.",
   "meetings.copy": "Zkopírovat přepis",
-  "meetings.delete": "Smazat schůzku"
+  "meetings.delete": "Smazat schůzku",
+  "take.voiceLocked": "To nebyl váš hlas. Nic nebylo napsáno.",
+  "take.typeAnyway": "Přesto napsat",
+  "history.anotherVoice": "Jiný hlas",
+  "history.showText": "Zobrazit text",
+  "history.coverText": "Skrýt text"
 }

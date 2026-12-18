@@ -170,7 +170,9 @@ struct TakeList: View {
     var onShare: (Take) -> Void = { _ in }
 
     private var shown: [Take] {
-        store.takes.filter { $0.id != dictation.recordingID }
+        // Never display earlier dictations while a new recording is running.
+        if dictation.isRecording { return [] }
+        return store.takes.filter { $0.id != dictation.recordingID }
     }
 
     var body: some View {
@@ -493,7 +495,7 @@ struct TakeRow: View {
                     HStack(spacing: 8) {
                         state
                         Spacer(minLength: 8)
-                        if let kept, take.hasWords {
+                        if let kept, take.hasWords, take.voiceLockSuppressed != true {
                             HStack(spacing: 4) {
                                 if dictation.canContinue(take) {
                                     ContinueBlock(action: onContinueInline)
@@ -582,12 +584,18 @@ struct TakeRow: View {
     @ViewBuilder private var content: some View {
         switch take.state {
         case .written:
-            Text(take.text)
-                .typeset(Bauspiel.Typography.wordsSmall)
-                .foregroundStyle(Bauspiel.Palette.ink)
-                .lineLimit(8)
-                .multilineTextAlignment(.leading)
-                .inItsOwnDirection(take.text)
+            if take.voiceLockSuppressed == true {
+                Text("Another voice")
+                    .typeset(Bauspiel.Typography.note)
+                    .foregroundStyle(Bauspiel.Palette.grey)
+            } else {
+                Text(take.text)
+                    .typeset(Bauspiel.Typography.wordsSmall)
+                    .foregroundStyle(Bauspiel.Palette.ink)
+                    .lineLimit(8)
+                    .multilineTextAlignment(.leading)
+                    .inItsOwnDirection(take.text)
+            }
         case .writing:
             // What the page showed when the take stopped, or arriving words
             // from a long file, in grey until the final words settle it.

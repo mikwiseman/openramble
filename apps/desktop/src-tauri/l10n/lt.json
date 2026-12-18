@@ -5,13 +5,11 @@
   "quote": "„{text}“",
   "cancel": "Atšaukti",
   "refused": "Šio nustatymo pakeisti nepavyko: {detail}",
-
   "key.rightControl": "dešinysis Ctrl",
   "key.rightAlt": "dešinysis Alt",
   "key.rightShift": "dešinysis Shift",
   "key.leftControl": "kairysis Ctrl",
   "key.paste": "Ctrl+V",
-
   "wizard.step": "Žingsnis {n} iš {total}",
   "wizard.skip": "Pereiti į nustatymus",
   "wizard.back": "Atgal",
@@ -23,7 +21,6 @@
   "wizard.sayFirst": "Pirmiausia pasakykite kelis žodžius arba spustelėkite „Praleisti“.",
   "wizard.busy": "Palaukite, kol baigsis šis diktavimas.",
   "wizard.done": "Atlikta",
-
   "welcome.gesture": "Laikykite, kalbėkite, atleiskite",
   "welcome.instead": "Užuot rašę, kalbėkite bet kurioje kompiuterio programoje.",
   "demo.types": "Užrašoma",
@@ -31,7 +28,6 @@
   "welcome.waiting": "Jei nepavyksta įklijuoti teksto",
   "welcome.waitingText": "Jei nėra teksto lauko, kur įklijuoti, jūsų žodžiai lieka ekrane.",
   "welcome.privacy": "Jūsų balsas ir tekstas lieka šiame kompiuteryje. OpenRamble naudojasi internetu tik tada, kai paprašote atsisiųsti kalbos modelį.",
-
   "setup.microphone": "Mikrofonas",
   "setup.key": "Klavišas",
   "setup.model": "Kalbos modelis",
@@ -53,7 +49,6 @@
   "setup.modelWaits": "Kalbos modelis dar atsisiunčiamas.",
   "setup.doneTitle": "Viskas nustatyta",
   "setup.doneText": "Toliau: pirmasis diktavimas.",
-
   "voice.download": "Atsisiųsti",
   "voice.downloadNew": "Atsisiųsti v3",
   "voice.retry": "Bandyti dar kartą",
@@ -67,23 +62,19 @@
   "voice.previousReady": "Voice v3 paruoštas. Galite diktuoti, kol atsisiunčiamas Voice v4.",
   "voice.missing": "OpenRamble Voice dar neįdiegtas.",
   "voice.damaged": "Įdiegto kalbos modelio naudoti negalima ({reason}). Atsisiųskite jį iš naujo, ir viskas susitvarkys.",
-
   "download.failed": "Nepavyko atsisiųsti kalbos modelio: {detail}. Patikrinkite ryšį ir bandykite dar kartą.",
   "download.redirected": "Atsisiuntimas buvo nukreiptas į netikėtą serverį ({host}), todėl sustabdytas.",
   "download.unsaved": "Nepavyko išsaugoti kalbos modelio: {detail}",
   "download.mismatch": "Atsisiųstas kalbos modelis neatitiko to, ko tikėtasi ({detail}). Niekas neįdiegta.",
   "download.running": "Atsisiuntimas jau vyksta.",
-
   "computer.title": "Šis kompiuteris",
   "notice.clipboardOnly": "Ši darbalaukio aplinka neleidžia programoms rašyti į kitus langus. Padiktuotas tekstas įdedamas į iškarpinę: įklijuokite jį patys. Jei įdiegsite ydotool, OpenRamble įklijuos tekstą už jus.",
   "notice.noKey": "Šiame Wayland seanse diktuoti klavišu negalima. Kad galėtumėte naudotis diktavimo klavišu, prisijunkite prie X11 seanso.",
   "notice.toggleOnly": "Ši darbalaukio aplinka praneša tik apie diktavimo klavišo paspaudimą, bet ne apie atleidimą. Paspauskite vieną kartą, kad pradėtumėte diktuoti, ir dar kartą, kad baigtumėte.",
   "notice.slowProcessor": "Šis procesorius senesnis nei tie, kuriems pritaikytas kalbos atpažinimas. Diktavimas veikia, bet lėčiau.",
-
   "startup.title": "Paleistis",
   "startup.windows": "Paleisti prisijungus",
   "startup.linux": "Paleisti prisijungus",
-
   "try.now": "Dabar ką nors pasakykite",
   "try.how": "Laikykite klavišą {key}, kalbėkite, tada atleiskite.",
   "try.clear": "Išvalyti",
@@ -95,14 +86,11 @@
   "try.everyApp": "Visose programose tai veikia vienodai. Pastatykite žymeklį ten, kur turi atsirasti žodžiai.",
   "try.sentencePhrase": "Ar galime susitikti trečiadienį trečią valandą?",
   "try.sentenceNote": "Skyrybos ženklai ir didžiosios raidės atsiranda savaime.",
-
   "dictating.title": "Diktavimas",
   "dictating.how": "Laikykite klavišą {key}, kalbėkite ir atleiskite. Žodžiai atsiras ten, kur rašėte.",
-
   "language.title": "Sąsajos kalba",
   "language.note": "Tai pačios programos tekstų kalba. Diktavimas pats atpažįsta 25 kalbas, kad ir ką čia pasirinktumėte.",
   "language.hebrew": "Windows ir Linux sistemose hebrajų kalba dar neatpažįstama. Diktuokite viena iš 25 kalbų, išvardytų vadove.",
-
   "terms.title": "Jūsų terminai",
   "terms.note": "Žodžiai, kuriuos programa užrašo ne taip, kaip norite. Programuotojų terminai jau įtraukti, o čia jūsų pačių žodžiai.",
   "terms.heard": "Girdima kaip",
@@ -110,7 +98,6 @@
   "terms.heardExample": "centre",
   "terms.add": "Pridėti",
   "terms.remove": "Pašalinti",
-
   "history.title": "Istorija",
   "history.empty": "Čia matysite padiktuotus tekstus ir jų garso įrašus.",
   "history.deleteAll": "Ištrinti viską",
@@ -119,20 +106,17 @@
   "history.copy": "Kopijuoti",
   "history.copied": "Nukopijuota",
   "history.delete": "Ištrinti",
-
   "guide.replay": "Pakartoti susipažinimą",
   "guide.lead": "Kaip kiekviena funkcija veikia Windows ir Linux sistemose.",
   "guide.topics": "Vadovo temos",
   "guide.dictation": "Diktavimas",
   "guide.desktop": "Istorija ir šis kompiuteris",
   "guide.privacy": "Kalbos ir privatumas",
-
   "guide.hold": "Laikykite ir kalbėkite bet kurioje programoje",
   "guide.holdText": "Laikykite diktavimo klavišą, kalbėkite kaip įprastai ir atleiskite. OpenRamble šiame kompiuteryje paverčia kalbą tekstu ir įklijuoja žodžius ten, kur yra žymeklis.",
   "guide.waitingText": "Jei įklijuoti nėra kur, žodžiai lieka plaukiojančiame skydelyje. Spustelėkite teksto lauką ir paspauskite klavišą {key}, kad juos įklijuotumėte, arba pasirinkite „{later}“, kad išsaugotumėte juos istorijoje.",
   "guide.clipboard": "Iškarpinė lieka jūsų",
   "guide.clipboardText": "Iškart po įklijavimo OpenRamble grąžina į iškarpinę tai, kas joje buvo, todėl padiktavus sakinį neišnyksta tai, ką nukopijavote anksčiau.",
-
   "guide.rules": "Kaip veikia „Clean Verbatim“",
   "guide.rulesText": "Clean Verbatim pašalina žodžius parazitus, mikčiojimą, iš naujo pradėtus sakinius ir pataisymus balsu, neperrašydamas to, ką sakote.",
   "guide.rulesLanguages": "Valymas ir balso komandos veikia, kai kalbate angliškai arba rusiškai.",
@@ -147,21 +131,18 @@
   "guide.scratchText": "Pašalina frazę ar sakinį, kurį pasakėte prieš pat komandą. Angliškai: {english}. Rusiškai: {russian}.",
   "guide.newLine": "Nauja eilutė",
   "guide.newLineText": "Pasakykite tai pačioje diktavimo pabaigoje, ir tekstas baigsis eilutės lūžiu. Angliškai: {english}. Rusiškai: {russian}.",
-
   "guide.developer": "Programuotojų terminai jau įtraukti",
   "guide.developerText": "Dažni programavimo terminai, karkasai ir įrankiai įjungti nuo pat pradžių, todėl techninis diktavimas tikslus iš karto.",
   "guide.teach": "Išmokykite vardų ir santrumpų",
   "guide.teachText": "Nustatymų skiltyje „{terms}“ įrašykite, ką girdi programa, o tada norimą rašybą. Kitas diktavimas tai jau naudos.",
   "guide.dictionary": "Vienas žodynas visur",
   "guide.dictionaryText": "Ši programa skaito tą patį OpenRamble žodyno failą, kurį eksportuoja Mac, iPhone arba OpenRamble papildinys, skirtas Antigravity, Claude ir Codex. Išsaugokite jį savo OpenRamble aplanke kaip {file}.",
-
   "guide.history": "Istorija šiame kompiuteryje",
   "guide.historyText": "Baigti diktavimai atsiranda nustatymų skiltyje „{history}“, o jų garsas laikomas kartu su jais. Bet kurį nukopijuosite vienu spustelėjimu, o ištrinti vieną ar visus galite bet kada.",
   "guide.tray": "Pranešimų sritis ir paleistis",
   "guide.trayText": "Uždarius langą, OpenRamble toliau veikia pranešimų srityje šalia laikrodžio. Nustatymuose įjunkite „{switch}“, kad programa būtų paruošta vos įjungus kompiuterį.",
   "guide.limits": "Sistemos apribojimai",
   "guide.limitsText": "Wayland seanse ar kompiuteryje su senesniu procesoriumi OpenRamble nustatymų skiltyje „{computer}“ išvardija tikslius apribojimus, kad žinotumėte, kas veikia ir kodėl.",
-
   "guide.languages": "25 Europos kalbos",
   "guide.languagesText": "Kalbėkite angliškai, rusiškai, vokiškai, prancūziškai, ispaniškai, itališkai, lenkiškai, ukrainietiškai ar bet kuria iš dar 17 kalbų, po vieną kalbą kiekviename diktavime, nieko nekeisdami nustatymuose.",
   "guide.offline": "Atpažinimas be interneto",
@@ -170,7 +151,6 @@
   "guide.clipboardHistoryText": "OpenRamble pažymi padiktuotą tekstą kaip privatų. Kai kurios Linux iškarpinės tvarkyklės, įskaitant Xfce Clipman, vis tiek gali jį išsaugoti.",
   "guide.network": "Interneto prieiga",
   "guide.networkText": "OpenRamble naudojasi internetu tik tada, kai paprašote atsisiųsti kalbos modelį, ir kiekvieną failą prieš naudojimą patikrina pagal SHA-256 kontrolinę sumą.",
-
   "tour.title": "Ir tai dar ne viskas",
   "tour.lead": "Trumpai apie visa kita. Viskas veikia šiame kompiuteryje.",
   "tour.punctuation": "Skyryba atsiranda pati",
@@ -187,7 +167,6 @@
   "sign.doneText": "Tekstas įterptas.",
   "sign.needsYou": "Reikia imtis veiksmų",
   "sign.needsYouText": "Pranešime nurodyta, ką daryti toliau.",
-
   "tray.quit": "Išeiti iš OpenRamble",
   "tray.listening": "OpenRamble: klausausi",
   "tray.writing": "OpenRamble: užrašau",
@@ -195,7 +174,6 @@
   "tray.noMicrophone": "OpenRamble: nėra mikrofono",
   "tray.waiting": "OpenRamble: Nepavyko įklijuoti teksto",
   "tray.ready": "OpenRamble: laikykite klavišą {key} ir diktuokite",
-
   "take.listening": "Klausausi",
   "take.writing": "Užrašau",
   "take.pasted": "Įklijuota",
@@ -210,13 +188,11 @@
   "take.copy": "Kopijuoti",
   "take.later": "Vėliau",
   "take.laterKeeps": "Išsaugo žodžius istorijoje",
-
   "voiceLock.note": "Lokaliai išmoksta jūsų balsą po 12 sekundžių įprasto diktavimo ir per pauzes ignoruoja kitus balsus.",
   "voiceLock.active": "Aktyvu · saugoma tik šiame kompiuteryje.",
   "voiceLock.learning": "Mokosi jūsų balso: {learned} / 12 s",
   "voiceLock.modelMissing": "Vietinis kalbėtojo modelis dar neįdiegtas. Diktavimas lieka atviras, kol jis bus paruoštas.",
   "voiceLock.reset": "Atkurti balso profilį",
-
   "meetings.title": "Susitikimai",
   "meetings.note": "Įrašo mikrofoną ir sistemos garsą lokaliai šiame kompiuteryje. Niekas neįkeliama.",
   "meetings.start": "Įrašyti susitikimą",
@@ -231,5 +207,10 @@
   "meetings.recovered": "Atkurta",
   "meetings.noTranscript": "Šiame įraše kalbos neaptikta.",
   "meetings.copy": "Kopijuoti transkripciją",
-  "meetings.delete": "Ištrinti susitikimą"
+  "meetings.delete": "Ištrinti susitikimą",
+  "take.voiceLocked": "Tai nebuvo jūsų balsas. Nieko neįvesta.",
+  "take.typeAnyway": "Vis tiek įvesti",
+  "history.anotherVoice": "Kitas balsas",
+  "history.showText": "Rodyti tekstą",
+  "history.coverText": "Slėpti tekstą"
 }

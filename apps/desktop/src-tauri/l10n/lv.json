@@ -5,13 +5,11 @@
   "quote": "„{text}”",
   "cancel": "Atcelt",
   "refused": "Šo iestatījumu neizdevās mainīt: {detail}",
-
   "key.rightControl": "labais Ctrl",
   "key.rightAlt": "labais Alt",
   "key.rightShift": "labais Shift",
   "key.leftControl": "kreisais Ctrl",
   "key.paste": "Ctrl+V",
-
   "wizard.step": "Solis {n} no {total}",
   "wizard.skip": "Pāriet uz iestatījumiem",
   "wizard.back": "Atpakaļ",
@@ -23,7 +21,6 @@
   "wizard.sayFirst": "Vispirms pasakiet dažus vārdus vai nospiediet „Izlaist”.",
   "wizard.busy": "Pagaidiet, līdz šis diktāts beigsies.",
   "wizard.done": "Gatavs",
-
   "welcome.gesture": "Turiet, runājiet, atlaidiet",
   "welcome.instead": "Jebkurā datora lietotnē runājiet, nevis rakstiet.",
   "demo.types": "Tekstā",
@@ -31,7 +28,6 @@
   "welcome.waiting": "Ja tekstu neizdodas ielīmēt",
   "welcome.waitingText": "Ja nav teksta lauka, kur tos ielīmēt, jūsu vārdi paliek ekrānā.",
   "welcome.privacy": "Jūsu balss un teksts paliek šajā datorā. OpenRamble izmanto internetu tikai tad, kad lūdzat lejupielādēt runas modeli.",
-
   "setup.microphone": "Mikrofons",
   "setup.key": "Taustiņš",
   "setup.model": "Runas modelis",
@@ -53,7 +49,6 @@
   "setup.modelWaits": "Runas modelis vēl tiek lejupielādēts.",
   "setup.doneTitle": "Viss ir iestatīts",
   "setup.doneText": "Tālāk: jūsu pirmais diktāts.",
-
   "voice.download": "Lejupielādēt",
   "voice.downloadNew": "Lejupielādēt v3",
   "voice.retry": "Mēģināt vēlreiz",
@@ -67,23 +62,19 @@
   "voice.previousReady": "Voice v3 ir gatavs. Varat diktēt, kamēr tiek lejupielādēts Voice v4.",
   "voice.missing": "OpenRamble Voice vēl nav instalēts.",
   "voice.damaged": "Instalētais runas modelis nav lietojams ({reason}). Atkārtota lejupielāde to izlabos.",
-
   "download.failed": "Runas modeli neizdevās lejupielādēt: {detail}. Pārbaudiet savienojumu un mēģiniet vēlreiz.",
   "download.redirected": "Lejupielāde tika novirzīta uz negaidītu serveri ({host}) un apturēta.",
   "download.unsaved": "Runas modeli neizdevās saglabāt: {detail}",
   "download.mismatch": "Lejupielādētais runas modelis neatbilda gaidītajam ({detail}). Nekas netika instalēts.",
   "download.running": "Lejupielāde jau notiek.",
-
   "computer.title": "Šis dators",
   "notice.clipboardOnly": "Šī darbvirsma neļauj lietotnēm rakstīt citos logos. Diktētais teksts nonāk starpliktuvē, un jums tas jāielīmē. Ja instalēsiet ydotool, OpenRamble ielīmēs to jūsu vietā.",
   "notice.noKey": "Šajā Wayland sesijā diktēšana ar tastatūru nav pieejama. Lai izmantotu diktēšanas taustiņu, piesakieties X11 sesijā.",
   "notice.toggleOnly": "Šī darbvirsma ziņo tikai par to, kad diktēšanas taustiņš tiek nospiests, nevis atlaists. Nospiediet vienreiz, lai sāktu diktēt, un vēlreiz, lai beigtu.",
   "notice.slowProcessor": "Šis procesors ir vecāks par tiem, kuriem atpazīšana ir pielāgota. Diktēšana joprojām darbosies, bet lēnāk.",
-
   "startup.title": "Palaišana",
   "startup.windows": "Palaist pēc pierakstīšanās",
   "startup.linux": "Palaist pēc pieteikšanās",
-
   "try.now": "Tagad pasakiet kaut ko",
   "try.how": "Turiet taustiņu {key}, runājiet, tad atlaidiet.",
   "try.clear": "Notīrīt",
@@ -95,14 +86,11 @@
   "try.everyApp": "Visās lietotnēs tas darbojas vienādi. Novietojiet kursoru tur, kur jābūt vārdiem.",
   "try.sentencePhrase": "Vai varam satikties trešdien trijos?",
   "try.sentenceNote": "Pieturzīmes un lielie burti parādās paši.",
-
   "dictating.title": "Diktēšana",
   "dictating.how": "Turiet taustiņu {key}, runājiet un atlaidiet. Vārdi parādās tur, kur rakstījāt.",
-
   "language.title": "Saskarnes valoda",
   "language.note": "Tā ir pašas lietotnes valoda. To, ko diktējat, lietotne pati atpazīst 25 valodās, lai ko jūs šeit izvēlētos.",
   "language.hebrew": "Windows un Linux versijā ivrita runa vēl netiek atpazīta. Diktējiet kādā no 25 valodām, kas uzskaitītas ceļvedī.",
-
   "terms.title": "Jūsu termini",
   "terms.note": "Vārdi, ko atpazīšana uzraksta citādi, nekā jums vajag. Iebūvētie izstrādātāju termini jau ir ieslēgti, bet šie ir jūsu.",
   "terms.heard": "Dzirdēts kā",
@@ -110,7 +98,6 @@
   "terms.heardExample": "centri",
   "terms.add": "Pievienot",
   "terms.remove": "Noņemt",
-
   "history.title": "Vēsture",
   "history.empty": "Šeit redzēsiet diktētos tekstus un to audioierakstus.",
   "history.deleteAll": "Dzēst visu",
@@ -119,20 +106,17 @@
   "history.copy": "Kopēt",
   "history.copied": "Nokopēts",
   "history.delete": "Dzēst",
-
   "guide.replay": "Atkārtot iepazīšanos",
   "guide.lead": "Kā darbojas katra funkcija Windows un Linux versijā.",
   "guide.topics": "Ceļveža tēmas",
   "guide.dictation": "Diktēšana",
   "guide.desktop": "Vēsture un šis dators",
   "guide.privacy": "Valodas un privātums",
-
   "guide.hold": "Turiet un runājiet jebkurā lietotnē",
   "guide.holdText": "Turiet diktēšanas taustiņu, runājiet kā parasti un atlaidiet. OpenRamble pieraksta teikto šajā datorā un ielīmē vārdus pie kursora.",
   "guide.waitingText": "Ja vārdus nav kur ielīmēt, tie paliek peldošajā panelī. Noklikšķiniet teksta laukā un nospiediet taustiņu {key}, lai tos ielīmētu, vai izvēlieties „{later}”, lai saglabātu tos vēsturē.",
   "guide.clipboard": "Starpliktuve paliek neskarta",
   "guide.clipboardText": "Tūlīt pēc ielīmēšanas OpenRamble atjauno to, kas bija starpliktuvē, tāpēc diktēšana neizdzēš to, ko nokopējāt iepriekš.",
-
   "guide.rules": "Kā darbojas Clean Verbatim",
   "guide.rulesText": "Clean Verbatim izdzēš liekvārdus, stostīšanos, atkārtotus sākumus un mutiskus labojumus, nepārfrāzējot jūsu teikto.",
   "guide.rulesLanguages": "Teksta tīrīšana un balss komandas darbojas, kad runājat angliski vai krieviski.",
@@ -147,21 +131,18 @@
   "guide.scratchText": "Izdzēš frāzi vai teikumu, ko pateicāt tieši pirms komandas. Angliski: {english}. Krieviski: {russian}.",
   "guide.newLine": "Jauna rinda",
   "guide.newLineText": "Pasakiet to diktāta pašās beigās, un teksts beigsies ar pāreju uz jaunu rindu. Angliski: {english}. Krieviski: {russian}.",
-
   "guide.developer": "Izstrādātāju termini jau iebūvēti",
   "guide.developerText": "Bieži lietoti programmēšanas termini, ietvari un rīki ir ieslēgti jau no sākuma, tāpēc tehniska diktēšana ir precīza uzreiz.",
   "guide.teach": "Iemāciet vārdus un saīsinājumus",
   "guide.teachText": "Iestatījumu sadaļā „{terms}” ierakstiet, ko dzird atpazīšana, un pēc tam vajadzīgo rakstību. Nākamais diktāts to jau ņems vērā.",
   "guide.dictionary": "Viena vārdnīca visur",
   "guide.dictionaryText": "Šī lietotne lasa to pašu OpenRamble vārdnīcas failu, kas eksportēts no Mac, iPhone vai OpenRamble spraudņa rīkiem Antigravity, Claude un Codex. Tas atrodas jūsu OpenRamble mapē ar nosaukumu {file}.",
-
   "guide.history": "Vēsture šajā datorā",
   "guide.historyText": "Pabeigtie diktāti parādās iestatījumu sadaļā „{history}”, un to audio glabājas kopā ar tiem. Jebkuru var nokopēt ar vienu klikšķi, un jebkurā laikā var izdzēst vienu vai visus.",
   "guide.tray": "Ikona pie pulksteņa un palaišana",
   "guide.trayText": "Ja aizverat logu, OpenRamble turpina darboties paziņojumu apgabalā. Lai tas būtu gatavs jau no sākuma, iestatījumos ieslēdziet „{switch}”.",
   "guide.limits": "Sistēmas ierobežojumi",
   "guide.limitsText": "Wayland darbvirsmā vai datorā ar vecāku procesoru OpenRamble iestatījumu sadaļā „{computer}” uzskaita precīzus ierobežojumus, lai jūs zinātu, kas darbojas un kāpēc.",
-
   "guide.languages": "25 Eiropas valodas",
   "guide.languagesText": "Runājiet angliski, krieviski, vāciski, franciski, spāniski, itāliski, poliski, ukrainiski un vēl 17 valodās, vienā diktātā vienā valodā, neko nemainot iestatījumos.",
   "guide.offline": "Atpazīšana bezsaistē",
@@ -170,7 +151,6 @@
   "guide.clipboardHistoryText": "OpenRamble atzīmē diktēto tekstu kā privātu. Daži Linux starpliktuves pārvaldnieki, arī Xfce Clipman, to tomēr var saglabāt.",
   "guide.network": "Piekļuve internetam",
   "guide.networkText": "OpenRamble izmanto internetu tikai tad, kad lūdzat lejupielādēt runas modeli, un pirms lietošanas pārbauda katru failu pēc tā SHA-256 kontrolsummas.",
-
   "tour.title": "Un tas vēl nav viss",
   "tour.lead": "Īss ieskats pārējās iespējās. Tas viss darbojas šajā datorā.",
   "tour.punctuation": "Pieturzīmes pašas no sevis",
@@ -187,7 +167,6 @@
   "sign.doneText": "Teksts ievietots.",
   "sign.needsYou": "Nepieciešama rīcība",
   "sign.needsYouText": "Paziņojumā norādīts, kā rīkoties tālāk.",
-
   "tray.quit": "Iziet no OpenRamble",
   "tray.listening": "OpenRamble: klausos",
   "tray.writing": "OpenRamble: pierakstu",
@@ -195,7 +174,6 @@
   "tray.noMicrophone": "OpenRamble: nav mikrofona",
   "tray.waiting": "OpenRamble: Neizdevās ielīmēt tekstu",
   "tray.ready": "OpenRamble: turiet taustiņu {key}, lai diktētu",
-
   "take.listening": "Klausos",
   "take.writing": "Pierakstu",
   "take.pasted": "Ielīmēts",
@@ -210,13 +188,11 @@
   "take.copy": "Kopēt",
   "take.later": "Vēlāk",
   "take.laterKeeps": "Saglabā vārdus vēsturē",
-
   "voiceLock.note": "Lokāli apgūst jūsu balsi pēc 12 sekundēm parastas diktēšanas un pauzēs ignorē citas balsis.",
   "voiceLock.active": "Aktīvs · glabāts tikai šajā datorā.",
   "voiceLock.learning": "Apgūst jūsu balsi: {learned} / 12 s",
   "voiceLock.modelMissing": "Lokālais runātāja modelis vēl nav instalēts. Diktēšana paliek atvērta, līdz tas būs gatavs.",
   "voiceLock.reset": "Atiestatīt balss profilu",
-
   "meetings.title": "Sapulces",
   "meetings.note": "Ieraksta mikrofonu un sistēmas skaņu lokāli šajā datorā. Nekas netiek augšupielādēts.",
   "meetings.start": "Ierakstīt sapulci",
@@ -231,5 +207,10 @@
   "meetings.recovered": "Atgūts",
   "meetings.noTranscript": "Šajā ierakstā runa netika konstatēta.",
   "meetings.copy": "Kopēt transkripciju",
-  "meetings.delete": "Dzēst sapulci"
+  "meetings.delete": "Dzēst sapulci",
+  "take.voiceLocked": "Tā nebija jūsu balss. Nekas netika ierakstīts.",
+  "take.typeAnyway": "Ierakstīt tik un tā",
+  "history.anotherVoice": "Cita balss",
+  "history.showText": "Rādīt tekstu",
+  "history.coverText": "Paslēpt tekstu"
 }

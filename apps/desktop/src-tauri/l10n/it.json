@@ -5,13 +5,11 @@
   "quote": "“{text}”",
   "cancel": "Annulla",
   "refused": "Impossibile applicare la modifica: {detail}",
-
   "key.rightControl": "Ctrl destro",
   "key.rightAlt": "Alt destro",
   "key.rightShift": "Maiusc destro",
   "key.leftControl": "Ctrl sinistro",
   "key.paste": "Ctrl+V",
-
   "wizard.step": "Passaggio {n} di {total}",
   "wizard.skip": "Vai alle impostazioni",
   "wizard.back": "Indietro",
@@ -23,7 +21,6 @@
   "wizard.sayFirst": "Prima di' qualche parola, oppure premi “Salta”.",
   "wizard.busy": "Aspetta che finisca questa dettatura.",
   "wizard.done": "Fine",
-
   "welcome.gesture": "Premi, parla, rilascia",
   "welcome.instead": "Parla invece di scrivere, in qualsiasi app sul tuo computer.",
   "demo.types": "Scrive",
@@ -31,7 +28,6 @@
   "welcome.waiting": "Se il testo non viene incollato",
   "welcome.waitingText": "Se non c'è un campo di testo dove inserirle, le tue parole restano sullo schermo.",
   "welcome.privacy": "La tua voce e il tuo testo restano su questo computer. OpenRamble usa internet solo quando gli chiedi di scaricare il modello vocale.",
-
   "setup.microphone": "Microfono",
   "setup.key": "Tasto",
   "setup.model": "Modello vocale",
@@ -53,7 +49,6 @@
   "setup.modelWaits": "Il download del modello vocale è ancora in corso.",
   "setup.doneTitle": "Tutto a posto",
   "setup.doneText": "E adesso la tua prima dettatura.",
-
   "voice.download": "Scarica",
   "voice.downloadNew": "Scarica v3",
   "voice.retry": "Riprova",
@@ -67,23 +62,19 @@
   "voice.previousReady": "Voice v3 è pronto. Puoi dettare mentre si scarica Voice v4.",
   "voice.missing": "OpenRamble Voice non è ancora installato.",
   "voice.damaged": "Il modello vocale installato non è utilizzabile ({reason}). Scaricalo di nuovo per risolvere il problema.",
-
   "download.failed": "Impossibile scaricare il modello vocale: {detail}. Controlla la connessione e riprova.",
   "download.redirected": "Il download è stato reindirizzato a un server inatteso ({host}) ed è stato interrotto.",
   "download.unsaved": "Impossibile salvare il modello vocale: {detail}",
   "download.mismatch": "Il modello vocale scaricato non corrisponde a quello previsto ({detail}). Non è stato installato nulla.",
   "download.running": "Un download è già in corso.",
-
   "computer.title": "Questo computer",
   "notice.clipboardOnly": "Questo desktop non consente alle app di scrivere in altre finestre. Il testo dettato va negli Appunti: incollalo tu dove serve. Installa ydotool e OpenRamble lo inserirà al posto tuo.",
   "notice.noKey": "In questa sessione Wayland la dettatura da tastiera non è disponibile. Accedi a una sessione X11 per usare il tasto di dettatura.",
   "notice.toggleOnly": "Questo desktop segnala solo quando premi il tasto di dettatura, non quando lo rilasci. Premilo una volta per iniziare a dettare e di nuovo per terminare.",
   "notice.slowProcessor": "Questo processore è meno recente di quelli per cui è ottimizzato il riconoscimento vocale. La dettatura funziona comunque, ma sarà più lenta.",
-
   "startup.title": "Avvio",
   "startup.windows": "Avvia all'accesso",
   "startup.linux": "Avvia all'accesso",
-
   "try.now": "Ora di' qualcosa",
   "try.how": "Tieni premuto {key}, parla, poi rilascia.",
   "try.clear": "Cancella",
@@ -95,14 +86,11 @@
   "try.everyApp": "Funziona allo stesso modo in tutte le app. Metti il cursore dove vuoi le parole.",
   "try.sentencePhrase": "Possiamo vederci mercoledì alle tre?",
   "try.sentenceNote": "Punteggiatura e maiuscole arrivano da sole.",
-
   "dictating.title": "Dettatura",
   "dictating.how": "Tieni premuto {key}, parla e rilascia. Le parole compaiono dove stavi scrivendo.",
-
   "language.title": "Lingua dell'interfaccia",
   "language.note": "È la lingua dei menu e dei testi dell'app. La dettatura riconosce da sola 25 lingue, qualunque lingua tu scelga qui.",
   "language.hebrew": "Su Windows e Linux il parlato in ebraico non viene ancora riconosciuto. Detta in una delle 25 lingue elencate nella guida.",
-
   "terms.title": "I tuoi termini",
   "terms.note": "Parole che OpenRamble scrive in modo diverso da come le intendi. I termini da sviluppatori sono già inclusi: qui aggiungi i tuoi.",
   "terms.heard": "Sentito come",
@@ -110,7 +98,6 @@
   "terms.heardExample": "senti",
   "terms.add": "Aggiungi",
   "terms.remove": "Rimuovi",
-
   "history.title": "Cronologia",
   "history.empty": "Qui troverai i tuoi dettati con le relative registrazioni audio.",
   "history.deleteAll": "Elimina tutto",
@@ -119,20 +106,17 @@
   "history.copy": "Copia",
   "history.copied": "Copiato",
   "history.delete": "Elimina",
-
   "guide.replay": "Ripeti l'introduzione",
   "guide.lead": "Come funziona tutto, su Windows e Linux.",
   "guide.topics": "Argomenti della guida",
   "guide.dictation": "Dettatura",
   "guide.desktop": "Cronologia e questo computer",
   "guide.privacy": "Lingue e privacy",
-
   "guide.hold": "Tieni premuto per parlare, in ogni app",
   "guide.holdText": "Tieni premuto il tasto di dettatura, parla normalmente e rilascia. OpenRamble trascrive su questo computer e incolla le parole al cursore.",
   "guide.waitingText": "Se non c'è un campo di testo che le accetti, le tue parole restano nel pannello fluttuante. Fai clic su un campo di testo e premi {key} per incollarle, oppure scegli “{later}” per tenerle nella cronologia.",
   "guide.clipboard": "Gli Appunti restano tuoi",
   "guide.clipboardText": "Subito dopo aver incollato, OpenRamble ripristina quello che c'era negli Appunti, così dettare una frase non cancella ciò che avevi copiato prima.",
-
   "guide.rules": "Come funziona Clean Verbatim",
   "guide.rulesText": "Clean Verbatim elimina intercalari, balbettii, ripartenze e correzioni a voce senza riformulare le tue frasi.",
   "guide.rulesLanguages": "La pulizia del testo e i comandi vocali funzionano quando parli in inglese o in russo.",
@@ -147,21 +131,18 @@
   "guide.scratchText": "Rimuove la frase o il pezzo di frase che hai detto subito prima del comando. In inglese: {english}. In russo: {russian}.",
   "guide.newLine": "A capo",
   "guide.newLineText": "Dillo come ultime parole di una dettatura e il testo finirà con un a capo. In inglese: {english}. In russo: {russian}.",
-
   "guide.developer": "Termini da sviluppatori inclusi",
   "guide.developerText": "I termini di programmazione, i framework e gli strumenti più comuni sono attivi fin dall'inizio, così la dettatura tecnica è precisa da subito.",
   "guide.teach": "Insegna nomi e sigle",
   "guide.teachText": "Nella sezione “{terms}” delle impostazioni, scrivi quello che OpenRamble sente e poi come vuoi che sia scritto. La dettatura successiva ne tiene già conto.",
   "guide.dictionary": "Un solo dizionario, ovunque",
   "guide.dictionaryText": "Questa app legge lo stesso file “Dizionario OpenRamble” esportato da Mac, da iPhone o dal plugin OpenRamble per Antigravity, Claude e Codex, salvato come {file} nella tua cartella OpenRamble.",
-
   "guide.history": "La cronologia, su questo computer",
   "guide.historyText": "Le dettature completate compaiono in “{history}” nelle impostazioni, insieme al loro audio. Puoi copiarne una con un clic ed eliminarne una o tutte quando vuoi.",
   "guide.tray": "Area di notifica e avvio",
   "guide.trayText": "Se chiudi la finestra, OpenRamble continua a funzionare nell'area di notifica, accanto all'orologio. Attiva “{switch}” nelle impostazioni per trovarlo pronto appena accedi.",
   "guide.limits": "Limiti del sistema",
   "guide.limitsText": "Su un desktop Wayland o con un processore meno recente, OpenRamble elenca i limiti esatti in “{computer}” nelle impostazioni, così sai cosa funziona e perché.",
-
   "guide.languages": "25 lingue europee",
   "guide.languagesText": "Parla in inglese, russo, tedesco, francese, spagnolo, italiano, polacco, ucraino e altre 17 lingue, una lingua per dettatura, senza cambiare impostazioni.",
   "guide.offline": "Riconoscimento senza internet",
@@ -170,7 +151,6 @@
   "guide.clipboardHistoryText": "OpenRamble segna il testo dettato come privato. Alcuni gestori degli appunti di Linux, tra cui Xfce Clipman, possono comunque salvarlo.",
   "guide.network": "Accesso a Internet",
   "guide.networkText": "OpenRamble usa internet solo quando gli chiedi di scaricare il modello vocale, e controlla il checksum SHA-256 di ogni file prima di usarlo.",
-
   "tour.title": "E non è tutto",
   "tour.lead": "Un rapido sguardo al resto. Tutto funziona su questo computer.",
   "tour.punctuation": "Punteggiatura automatica",
@@ -187,7 +167,6 @@
   "sign.doneText": "Il testo è stato inserito.",
   "sign.needsYou": "Intervento richiesto",
   "sign.needsYouText": "Il messaggio indica come procedere.",
-
   "tray.quit": "Esci da OpenRamble",
   "tray.listening": "OpenRamble: in ascolto",
   "tray.writing": "OpenRamble: sto scrivendo",
@@ -195,7 +174,6 @@
   "tray.noMicrophone": "OpenRamble: nessun microfono",
   "tray.waiting": "OpenRamble: Impossibile incollare il testo",
   "tray.ready": "OpenRamble: tieni premuto {key} per dettare",
-
   "take.listening": "In ascolto",
   "take.writing": "Sto scrivendo",
   "take.pasted": "Incollato",
@@ -210,13 +188,11 @@
   "take.copy": "Copia",
   "take.later": "Più tardi",
   "take.laterKeeps": "Tiene le parole nella cronologia",
-
   "voiceLock.note": "Impara la tua voce localmente dopo 12 secondi di dettatura normale e ignora altre voci durante le pause.",
   "voiceLock.active": "Attivo · salvato solo su questo computer.",
   "voiceLock.learning": "Apprendimento della voce: {learned} / 12 s",
   "voiceLock.modelMissing": "Il modello vocale locale non è ancora installato. La dettatura resta aperta finché non è pronto.",
   "voiceLock.reset": "Reimposta impronta vocale",
-
   "meetings.title": "Riunioni",
   "meetings.note": "Registra microfono e audio di sistema localmente su questo computer. Nulla viene caricato.",
   "meetings.start": "Registra riunione",
@@ -231,5 +207,10 @@
   "meetings.recovered": "Recuperata",
   "meetings.noTranscript": "Nessun parlato rilevato in questa registrazione.",
   "meetings.copy": "Copia trascrizione",
-  "meetings.delete": "Elimina riunione"
+  "meetings.delete": "Elimina riunione",
+  "take.voiceLocked": "Non era la tua voce. Non è stato scritto nulla.",
+  "take.typeAnyway": "Scrivi comunque",
+  "history.anotherVoice": "Altra voce",
+  "history.showText": "Mostra testo",
+  "history.coverText": "Copri testo"
 }

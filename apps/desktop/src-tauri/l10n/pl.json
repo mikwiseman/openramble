@@ -5,13 +5,11 @@
   "quote": "„{text}”",
   "cancel": "Anuluj",
   "refused": "Nie udało się tego zmienić: {detail}",
-
   "key.rightControl": "prawy Ctrl",
   "key.rightAlt": "prawy Alt",
   "key.rightShift": "prawy Shift",
   "key.leftControl": "lewy Ctrl",
   "key.paste": "Ctrl+V",
-
   "wizard.step": "Krok {n} z {total}",
   "wizard.skip": "Przejdź do Ustawień",
   "wizard.back": "Wróć",
@@ -23,7 +21,6 @@
   "wizard.sayFirst": "Najpierw powiedz kilka słów albo kliknij „Pomiń”.",
   "wizard.busy": "Poczekaj, aż to dyktowanie się zakończy.",
   "wizard.done": "Gotowe",
-
   "welcome.gesture": "Przytrzymaj, mów, puść",
   "welcome.instead": "Mów, zamiast pisać, w każdej aplikacji na komputerze.",
   "demo.types": "W tekście",
@@ -31,7 +28,6 @@
   "welcome.waiting": "Gdy nie uda się wkleić tekstu",
   "welcome.waitingText": "Gdy nie ma pola tekstowego, Twoje słowa zostają na ekranie.",
   "welcome.privacy": "Twój głos i Twój tekst zostają na tym komputerze. OpenRamble łączy się z internetem tylko wtedy, gdy poprosisz o pobranie modelu mowy.",
-
   "setup.microphone": "Mikrofon",
   "setup.key": "Klawisz",
   "setup.model": "Model mowy",
@@ -53,7 +49,6 @@
   "setup.modelWaits": "Model mowy jest jeszcze pobierany.",
   "setup.doneTitle": "Wszystko ustawione",
   "setup.doneText": "Dalej: Twoje pierwsze dyktowanie.",
-
   "voice.download": "Pobierz",
   "voice.downloadNew": "Pobierz v3",
   "voice.retry": "Spróbuj ponownie",
@@ -67,23 +62,19 @@
   "voice.previousReady": "Model Voice v3 jest gotowy. Możesz dyktować, gdy pobiera się Voice v4.",
   "voice.missing": "Model OpenRamble Voice nie jest jeszcze zainstalowany.",
   "voice.damaged": "Zainstalowany model mowy nie nadaje się do użytku ({reason}). Ponowne pobranie rozwiąże problem.",
-
   "download.failed": "Nie udało się pobrać modelu mowy: {detail}. Sprawdź połączenie i spróbuj ponownie.",
   "download.redirected": "Pobieranie zostało przekierowane na nieoczekiwany serwer ({host}) i zatrzymane.",
   "download.unsaved": "Nie udało się zapisać modelu mowy: {detail}",
   "download.mismatch": "Pobrany model mowy nie zgadza się z oczekiwanym ({detail}). Niczego nie zainstalowano.",
   "download.running": "Pobieranie już trwa.",
-
   "computer.title": "Ten komputer",
   "notice.clipboardOnly": "To środowisko pulpitu nie pozwala aplikacjom pisać w innych oknach. Podyktowany tekst trafia do schowka: wklej go samodzielnie. Gdy zainstalujesz ydotool, OpenRamble będzie wklejać tekst za Ciebie.",
   "notice.noKey": "W tej sesji Wayland dyktowanie z klawiatury jest niedostępne. Zaloguj się do sesji X11, aby używać klawisza dyktowania.",
   "notice.toggleOnly": "To środowisko pulpitu zgłasza tylko naciśnięcie klawisza dyktowania, a nie jego puszczenie. Naciśnij raz, aby zacząć dyktować, i jeszcze raz, aby skończyć.",
   "notice.slowProcessor": "Ten procesor jest starszy niż te, dla których dostrojono rozpoznawanie mowy. Dyktowanie działa, ale wolniej.",
-
   "startup.title": "Uruchamianie",
   "startup.windows": "Uruchamiaj po zalogowaniu",
   "startup.linux": "Uruchamiaj po zalogowaniu",
-
   "try.now": "Teraz coś powiedz",
   "try.how": "Przytrzymaj {key}, mów, a potem puść.",
   "try.clear": "Wyczyść",
@@ -95,14 +86,11 @@
   "try.everyApp": "W każdej aplikacji działa to tak samo. Ustaw kursor tam, gdzie mają się pojawić słowa.",
   "try.sentencePhrase": "Możemy się spotkać w środę o trzeciej?",
   "try.sentenceNote": "Interpunkcja i wielkie litery pojawiają się automatycznie.",
-
   "dictating.title": "Dyktowanie",
   "dictating.how": "Przytrzymaj {key}, mów i puść. Słowa pojawią się w miejscu kursora.",
-
   "language.title": "Język interfejsu",
   "language.note": "To język samej aplikacji. Dyktowanie rozpoznaje 25 języków automatycznie, niezależnie od tego, co tu wybierzesz.",
   "language.hebrew": "Mowa po hebrajsku nie jest jeszcze rozpoznawana w systemach Windows i Linux. Dyktuj w jednym z 25 języków wymienionych w przewodniku.",
-
   "terms.title": "Twoje terminy",
   "terms.note": "Słowa, które rozpoznawanie mowy zapisuje inaczej, niż chcesz. Wbudowane terminy programistyczne są już włączone, a te tutaj są Twoje.",
   "terms.heard": "Słyszane jako",
@@ -110,7 +98,6 @@
   "terms.heardExample": "centrum",
   "terms.add": "Dodaj",
   "terms.remove": "Usuń",
-
   "history.title": "Historia",
   "history.empty": "Tutaj pojawią się podyktowane teksty wraz z nagraniami.",
   "history.deleteAll": "Usuń wszystko",
@@ -119,20 +106,17 @@
   "history.copy": "Kopiuj",
   "history.copied": "Skopiowano",
   "history.delete": "Usuń",
-
   "guide.replay": "Pokaż powitanie jeszcze raz",
   "guide.lead": "Jak działa każda funkcja w systemach Windows i Linux.",
   "guide.topics": "Tematy przewodnika",
   "guide.dictation": "Dyktowanie",
   "guide.desktop": "Historia i ten komputer",
   "guide.privacy": "Języki i prywatność",
-
   "guide.hold": "Przytrzymaj i mów w każdej aplikacji",
   "guide.holdText": "Przytrzymaj klawisz dyktowania, mów naturalnie i puść. OpenRamble zamienia mowę w tekst na tym komputerze i wkleja słowa w miejscu kursora.",
   "guide.waitingText": "Jeśli żadne pole tekstowe nie przyjmie wklejenia, Twoje słowa zostają na pływającym panelu. Kliknij pole tekstowe i naciśnij {key}, aby je wkleić, albo wybierz „{later}”, aby zachować je w Historii.",
   "guide.clipboard": "Twój schowek zostaje bez zmian",
   "guide.clipboardText": "Zaraz po wklejeniu OpenRamble przywraca poprzednią zawartość schowka, więc dyktowanie nie wymazuje tego, co wcześniej skopiowano.",
-
   "guide.rules": "Jak działa Clean Verbatim",
   "guide.rulesText": "Clean Verbatim usuwa wypełniacze, zająknięcia, urwane zdania i poprawki w mowie, nie zmieniając Twoich słów.",
   "guide.rulesLanguages": "Porządkowanie tekstu i polecenia głosowe działają, gdy mówisz po angielsku lub po rosyjsku.",
@@ -147,21 +131,18 @@
   "guide.scratchText": "Usuwa frazę lub zdanie wypowiedziane tuż przed poleceniem. Po angielsku: {english}. Po rosyjsku: {russian}.",
   "guide.newLine": "Nowy wiersz",
   "guide.newLineText": "Powiedz to na samym końcu dyktowania, a tekst zakończy się znakiem nowego wiersza. Po angielsku: {english}. Po rosyjsku: {russian}.",
-
   "guide.developer": "Wbudowane terminy programistyczne",
   "guide.developerText": "Popularne terminy programistyczne, frameworki i narzędzia działają od samego początku, więc dyktowanie techniczne od razu jest dokładne.",
   "guide.teach": "Naucz OpenRamble nazw i skrótów",
   "guide.teachText": "W sekcji „{terms}” w Ustawieniach wpisz, co słyszy rozpoznawanie mowy, a potem pisownię, której chcesz. Następne dyktowanie już ją uwzględni.",
   "guide.dictionary": "Jeden słownik wszędzie",
   "guide.dictionaryText": "Ta aplikacja odczytuje ten sam plik „Słownik OpenRamble”, który eksportujesz z Maca, iPhone’a lub wtyczki OpenRamble dla Antigravity, Claude i Codex. Zapisz go jako {file} w swoim folderze OpenRamble.",
-
   "guide.history": "Historia na tym komputerze",
   "guide.historyText": "Zakończone dyktowania pojawiają się w sekcji „{history}” w Ustawieniach, a ich dźwięk jest przechowywany razem z nimi. Każde skopiujesz jednym kliknięciem, a jedno lub wszystkie możesz usunąć w dowolnej chwili.",
   "guide.tray": "Zasobnik systemowy i uruchamianie",
   "guide.trayText": "Po zamknięciu okna OpenRamble działa dalej w zasobniku systemowym. Włącz „{switch}” w Ustawieniach, aby aplikacja była gotowa od razu po zalogowaniu.",
   "guide.limits": "Ograniczenia systemu",
   "guide.limitsText": "W sesji Wayland lub na starszym procesorze OpenRamble wymienia dokładne ograniczenia w sekcji „{computer}” w Ustawieniach, więc wiesz, co działa i dlaczego.",
-
   "guide.languages": "25 języków europejskich",
   "guide.languagesText": "Mów po angielsku, rosyjsku, niemiecku, francusku, hiszpańsku, włosku, polsku, ukraińsku i w 17 innych językach: jeden język na dyktowanie, bez zmieniania ustawień.",
   "guide.offline": "Rozpoznawanie bez internetu",
@@ -170,7 +151,6 @@
   "guide.clipboardHistoryText": "OpenRamble oznacza podyktowany tekst jako prywatny. Niektóre menedżery schowka w systemie Linux, w tym Xfce Clipman, mogą go mimo to zapisać.",
   "guide.network": "Dostęp do internetu",
   "guide.networkText": "OpenRamble łączy się z internetem tylko wtedy, gdy poprosisz o pobranie modelu mowy, i przed użyciem sprawdza każdy plik sumą kontrolną SHA-256.",
-
   "tour.title": "To jeszcze nie wszystko",
   "tour.lead": "Krótki rzut oka na resztę. Wszystko to działa na tym komputerze.",
   "tour.punctuation": "Automatyczna interpunkcja",
@@ -187,7 +167,6 @@
   "sign.doneText": "Tekst został wstawiony.",
   "sign.needsYou": "Wymagane działanie",
   "sign.needsYouText": "W komunikacie znajdziesz dalsze instrukcje.",
-
   "tray.quit": "Zakończ OpenRamble",
   "tray.listening": "OpenRamble: słucham",
   "tray.writing": "OpenRamble: zapisuję",
@@ -195,7 +174,6 @@
   "tray.noMicrophone": "OpenRamble: brak mikrofonu",
   "tray.waiting": "OpenRamble: Nie udało się wkleić tekstu",
   "tray.ready": "OpenRamble: przytrzymaj {key}, aby dyktować",
-
   "take.listening": "Słucham",
   "take.writing": "Zapisuję",
   "take.pasted": "Wklejono",
@@ -210,13 +188,11 @@
   "take.copy": "Kopiuj",
   "take.later": "Później",
   "take.laterKeeps": "Zachowuje słowa w Historii",
-
   "voiceLock.note": "Lokalnie uczy się twojego głosu po 12 sekundach zwykłego dyktowania i ignoruje inne głosy podczas pauz.",
   "voiceLock.active": "Aktywne · zapisane tylko na tym komputerze.",
   "voiceLock.learning": "Uczenie się twojego głosu: {learned} / 12 s",
   "voiceLock.modelMissing": "Lokalny model mówcy nie jest jeszcze zainstalowany. Dyktowanie pozostaje otwarte, dopóki nie będzie gotowy.",
   "voiceLock.reset": "Zresetuj profil głosu",
-
   "meetings.title": "Spotkania",
   "meetings.note": "Nagrywa mikrofon i dźwięk systemu lokalnie na tym komputerze. Nic nie jest wysyłane.",
   "meetings.start": "Nagraj spotkanie",
@@ -231,5 +207,10 @@
   "meetings.recovered": "Odzyskano",
   "meetings.noTranscript": "Nie wykryto mowy w tym nagraniu.",
   "meetings.copy": "Kopiuj transkrypcję",
-  "meetings.delete": "Usuń spotkanie"
+  "meetings.delete": "Usuń spotkanie",
+  "take.voiceLocked": "To nie był twój głos. Nic nie zostało wpisane.",
+  "take.typeAnyway": "Wpisz mimo to",
+  "history.anotherVoice": "Inny głos",
+  "history.showText": "Pokaż tekst",
+  "history.coverText": "Zasłoń tekst"
 }

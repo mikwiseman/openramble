@@ -5,13 +5,11 @@
   "quote": "„{text}“",
   "cancel": "Prekliči",
   "refused": "Tega ni bilo mogoče spremeniti: {detail}",
-
   "key.rightControl": "desni Ctrl",
   "key.rightAlt": "desni Alt",
   "key.rightShift": "desni Shift",
   "key.leftControl": "levi Ctrl",
   "key.paste": "Ctrl+V",
-
   "wizard.step": "Korak {n} od {total}",
   "wizard.skip": "Preskoči na nastavitve",
   "wizard.back": "Nazaj",
@@ -23,7 +21,6 @@
   "wizard.sayFirst": "Najprej povejte nekaj besed ali kliknite „Preskoči“.",
   "wizard.busy": "Počakajte, da se ta narek konča.",
   "wizard.done": "Končano",
-
   "welcome.gesture": "Držite, govorite, spustite",
   "welcome.instead": "Govorite namesto tipkanja, v kateri koli aplikaciji na računalniku.",
   "demo.types": "Zapiše se",
@@ -31,7 +28,6 @@
   "welcome.waiting": "Če lepljenje besedila ne uspe",
   "welcome.waitingText": "Če ni besedilnega polja, vaše besede ostanejo na zaslonu.",
   "welcome.privacy": "Vaš glas in besedilo ostaneta na tem računalniku. OpenRamble uporablja internet samo, ko mu naročite, naj prenese govorni model.",
-
   "setup.microphone": "Mikrofon",
   "setup.key": "Tipka",
   "setup.model": "Govorni model",
@@ -53,7 +49,6 @@
   "setup.modelWaits": "Govorni model se še prenaša.",
   "setup.doneTitle": "Vse je nastavljeno",
   "setup.doneText": "Sledi vaš prvi narek.",
-
   "voice.download": "Prenesi",
   "voice.downloadNew": "Prenesi v3",
   "voice.retry": "Poskusi znova",
@@ -67,23 +62,19 @@
   "voice.previousReady": "Voice v3 je pripravljen. Med prenosom Voice v4 lahko že narekujete.",
   "voice.missing": "OpenRamble Voice še ni nameščen.",
   "voice.damaged": "Nameščenega govornega modela ni mogoče uporabiti ({reason}). Ponovni prenos bo to odpravil.",
-
   "download.failed": "Govornega modela ni bilo mogoče prenesti: {detail}. Preverite povezavo in poskusite znova.",
   "download.redirected": "Prenos je bil preusmerjen na nepričakovan strežnik ({host}), zato je bil ustavljen.",
   "download.unsaved": "Govornega modela ni bilo mogoče shraniti: {detail}",
   "download.mismatch": "Preneseni govorni model se ne ujema s pričakovanim ({detail}). Nameščeno ni bilo nič.",
   "download.running": "Prenos že poteka.",
-
   "computer.title": "Ta računalnik",
   "notice.clipboardOnly": "To namizje aplikacijam ne dovoli tipkanja v druga okna. Narekovano besedilo se zato kopira v odložišče, od koder ga prilepite sami. Če namestite ydotool, ga bo OpenRamble vstavil namesto vas.",
   "notice.noKey": "V tej seji Wayland narekovanje s tipkovnico ni na voljo. Če želite uporabljati tipko za narekovanje, se prijavite v sejo X11.",
   "notice.toggleOnly": "To namizje sporoči samo, kdaj je tipka za narekovanje pritisnjena, ne pa tudi, kdaj je spuščena. Pritisnite jo enkrat, da začnete narekovati, in še enkrat, da končate.",
   "notice.slowProcessor": "Ta procesor je starejši od tistih, za katere je prilagojeno prepoznavanje govora. Narekovanje deluje, a počasneje.",
-
   "startup.title": "Zagon",
   "startup.windows": "Zaženi ob vpisu",
   "startup.linux": "Zaženi ob prijavi",
-
   "try.now": "Zdaj nekaj povejte",
   "try.how": "Držite {key}, govorite, nato spustite.",
   "try.clear": "Počisti",
@@ -95,14 +86,11 @@
   "try.everyApp": "V vsaki aplikaciji deluje enako. Postavite kazalko tja, kamor želite besede.",
   "try.sentencePhrase": "Se lahko dobimo v sredo ob treh?",
   "try.sentenceNote": "Ločila in velike začetnice doda OpenRamble sam.",
-
   "dictating.title": "Narekovanje",
   "dictating.how": "Držite {key}, govorite in spustite. Besede se pojavijo tam, kjer ste tipkali.",
-
   "language.title": "Jezik vmesnika",
   "language.note": "To je jezik same aplikacije. Kar narekujete, se samodejno prepozna v 25 jezikih, ne glede na to, kaj izberete tukaj.",
   "language.hebrew": "Govora v hebrejščini v sistemih Windows in Linux še ni mogoče prepoznati. Narekujte v enem od 25 jezikov, naštetih v vodniku.",
-
   "terms.title": "Vaši izrazi",
   "terms.note": "Besede, ki jih prepoznavanje govora zapiše drugače, kot ste jih mislili. Vgrajeni razvijalski izrazi so že vklopljeni, tukaj pa dodate svoje.",
   "terms.heard": "Slišano kot",
@@ -110,7 +98,6 @@
   "terms.heardExample": "centri",
   "terms.add": "Dodaj",
   "terms.remove": "Odstrani",
-
   "history.title": "Zgodovina",
   "history.empty": "Tukaj bodo prikazana narekovana besedila in njihovi zvočni posnetki.",
   "history.deleteAll": "Izbriši vse",
@@ -119,20 +106,17 @@
   "history.copy": "Kopiraj",
   "history.copied": "Kopirano",
   "history.delete": "Izbriši",
-
   "guide.replay": "Znova prikaži uvod",
   "guide.lead": "Kako deluje vsaka funkcija v sistemih Windows in Linux.",
   "guide.topics": "Teme vodnika",
   "guide.dictation": "Narekovanje",
   "guide.desktop": "Zgodovina in ta računalnik",
   "guide.privacy": "Jeziki in zasebnost",
-
   "guide.hold": "Držite in govorite v kateri koli aplikaciji",
   "guide.holdText": "Držite tipko za narekovanje, govorite kot običajno in spustite. OpenRamble govor zapiše na tem računalniku in besede prilepi tja, kjer je kazalka.",
   "guide.waitingText": "Če besed ni mogoče prilepiti v nobeno besedilno polje, ostanejo na lebdeči plošči. Kliknite besedilno polje in pritisnite {key}, da jih prilepite, ali izberite „{later}“, da ostanejo v zgodovini.",
   "guide.clipboard": "Odložišče ostane vaše",
   "guide.clipboardText": "Takoj po lepljenju OpenRamble v odložišče vrne, kar je bilo v njem prej, zato narek ne izbriše tistega, kar ste kopirali pred tem.",
-
   "guide.rules": "Kako deluje Clean Verbatim",
   "guide.rulesText": "Clean Verbatim izbriše mašila, jecljanje, ponovne začetke in izgovorjene popravke, vaših besed pa ne preoblikuje.",
   "guide.rulesLanguages": "Čiščenje in glasovni ukazi delujejo, ko govorite angleško ali rusko.",
@@ -147,21 +131,18 @@
   "guide.scratchText": "Izbriše frazo ali stavek, ki ste ga izgovorili tik pred ukazom. Angleško: {english}. Rusko: {russian}.",
   "guide.newLine": "Nova vrstica",
   "guide.newLineText": "Recite to čisto na koncu nareka in besedilo se bo končalo s prelomom vrstice. Angleško: {english}. Rusko: {russian}.",
-
   "guide.developer": "Vgrajeni razvijalski izrazi",
   "guide.developerText": "Pogosti programerski izrazi, ogrodja in orodja so vklopljeni že od začetka, zato je tudi tehnični narek takoj natančen.",
   "guide.teach": "Naučite OpenRamble imen in kratic",
   "guide.teachText": "V nastavitvah v razdelku „{terms}“ vpišite, kaj prepoznavanje sliši, nato pa želeni zapis. Že naslednji narek ga upošteva.",
   "guide.dictionary": "En slovar povsod",
   "guide.dictionaryText": "Aplikacija za Windows in Linux bere isto datoteko „Slovar OpenRamble“, izvoženo iz Maca, iPhona ali vtičnika OpenRamble za Antigravity, Claude in Codex, shranjeno kot {file} v vaši mapi OpenRamble.",
-
   "guide.history": "Zgodovina na tem računalniku",
   "guide.historyText": "Končani nareki se prikažejo v nastavitvah v razdelku „{history}“, njihov zvok pa se hrani skupaj z njimi. Vsakega lahko kopirate z enim klikom, enega ali vse pa lahko kadar koli izbrišete.",
   "guide.tray": "Sistemska vrstica in zagon",
   "guide.trayText": "Ko zaprete okno, OpenRamble še naprej deluje v sistemski vrstici poleg ure. V nastavitvah vklopite „{switch}“ in OpenRamble bo na voljo že od začetka.",
   "guide.limits": "Omejitve sistema",
   "guide.limitsText": "Na namizju Wayland ali na starejšem procesorju OpenRamble v nastavitvah v razdelku „{computer}“ našteje natančne omejitve, da veste, kaj deluje in zakaj.",
-
   "guide.languages": "25 evropskih jezikov",
   "guide.languagesText": "Govorite angleško, rusko, nemško, francosko, špansko, italijansko, poljsko, ukrajinsko ali v še 17 drugih jezikih. En narek, en jezik, nastavitev pa vam ni treba spreminjati.",
   "guide.offline": "Prepoznavanje brez interneta",
@@ -170,7 +151,6 @@
   "guide.clipboardHistoryText": "OpenRamble narekovano besedilo označi kot zasebno. Nekateri upravitelji odložišča za Linux, tudi Xfce Clipman, ga lahko vseeno shranijo.",
   "guide.network": "Dostop do interneta",
   "guide.networkText": "OpenRamble uporablja internet samo, ko mu naročite, naj prenese govorni model, in pred uporabo vsako datoteko preveri po kontrolni vsoti SHA-256.",
-
   "tour.title": "In to še ni vse",
   "tour.lead": "Še hiter pregled ostalega. Vse to deluje na tem računalniku.",
   "tour.punctuation": "Ločila sama od sebe",
@@ -187,7 +167,6 @@
   "sign.doneText": "Besedilo je vstavljeno.",
   "sign.needsYou": "Potrebno je ukrepanje",
   "sign.needsYouText": "V sporočilu je opisano, kaj storiti.",
-
   "tray.quit": "Končaj OpenRamble",
   "tray.listening": "OpenRamble: poslušam",
   "tray.writing": "OpenRamble: zapisujem",
@@ -195,7 +174,6 @@
   "tray.noMicrophone": "OpenRamble: ni mikrofona",
   "tray.waiting": "OpenRamble: Besedila ni bilo mogoče prilepiti",
   "tray.ready": "OpenRamble: za narekovanje držite {key}",
-
   "take.listening": "Poslušam",
   "take.writing": "Zapisujem",
   "take.pasted": "Prilepljeno",
@@ -210,13 +188,11 @@
   "take.copy": "Kopiraj",
   "take.later": "Pozneje",
   "take.laterKeeps": "Obdrži besede v zgodovini",
-
   "voiceLock.note": "Lokalno se nauči vašega glasu po 12 sekundah običajnega narekovanja in med premori prezre druge glasove.",
   "voiceLock.active": "Aktivno · shranjeno samo v tem računalniku.",
   "voiceLock.learning": "Učenje vašega glasu: {learned} / 12 s",
   "voiceLock.modelMissing": "Lokalni model govorca še ni nameščen. Narekovanje ostane odprto, dokler ni pripravljen.",
   "voiceLock.reset": "Ponastavi glasovni profil",
-
   "meetings.title": "Sestanki",
   "meetings.note": "Snema mikrofon in sistemski zvok lokalno v tem računalniku. Nič se ne pošilja.",
   "meetings.start": "Snemaj sestanek",
@@ -231,5 +207,10 @@
   "meetings.recovered": "Obnovljeno",
   "meetings.noTranscript": "V tem posnetku ni bilo zaznanega govora.",
   "meetings.copy": "Kopiraj prepis",
-  "meetings.delete": "Izbriši sestanek"
+  "meetings.delete": "Izbriši sestanek",
+  "take.voiceLocked": "To ni bil vaš glas. Nič ni bilo vneseno.",
+  "take.typeAnyway": "Vseeno vnesi",
+  "history.anotherVoice": "Drug glas",
+  "history.showText": "Prikaži besedilo",
+  "history.coverText": "Prekrij besedilo"
 }
