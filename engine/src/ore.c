@@ -527,6 +527,14 @@ void ore_session_set_blank_bias(ore_session * s, float bias) {
     s->blank_bias = bias;
 }
 
+void ore_session_set_token_reward(ore_session * s, float reward) {
+    if (!s) return;
+    if (!isfinite(reward)) reward = 0.0f;
+    if (reward < -2.0f) reward = -2.0f;
+    if (reward > 2.0f) reward = 2.0f;
+    s->token_reward = reward;
+}
+
 void ore_session_set_abort(ore_session * s, int (*callback)(void * user), void * user) {
     if (!s) return;
     s->abort_fn   = callback;

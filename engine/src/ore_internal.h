@@ -196,6 +196,7 @@ struct ore_session {
     void * abort_user;
     int    beam_width;         // 1 = greedy (default), 2..8 = TDT beam search
     float  blank_bias;         // subtracted from blank logit during decoding (default 0.0f)
+    float  token_reward;       // per-token reward in beam ranking (nats/token, default 0.0f)
     ore_atomic_i32 gpu_enabled; // 1 = Metal allowed when available, 0 = CPU only
     ore_atomic_i32 in_flight;   // 1 while ore_run is executing on this session
     // timings of the last run, milliseconds

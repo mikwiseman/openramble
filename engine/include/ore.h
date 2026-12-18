@@ -81,6 +81,11 @@ void ore_session_set_beam_width(ore_session * session, int width);
 // values gently discourage blank deletions in noisy speech; clamped to [-4, 4].
 void ore_session_set_blank_bias(ore_session * session, float bias);
 
+// Sets an additive per-token reward for TDT beam search (nats per emitted
+// token; default 0.0f). Positive values favor longer hypotheses over blank
+// paths; clamped to [-2, 2]. Ignored in greedy mode (beam width == 1).
+void ore_session_set_token_reward(ore_session * session, float reward);
+
 // `callback` is asked between steps of a recognition; a nonzero answer stops
 // it and ore_run returns ORE_ERR_ABORTED. Pass NULL to remove it.
 void ore_session_set_abort(ore_session * session, int (*callback)(void * user), void * user);

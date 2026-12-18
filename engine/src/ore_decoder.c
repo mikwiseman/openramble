@@ -1060,24 +1060,23 @@ static int tok_seq_equal(const beam_tok_node * nodes, int a, int b) {
     return a == b;
 }
 
-// Standard transducer per-token reward (+0.35 nats/token): preserves total
-// log-prob units for prune_margin while offsetting TDT's bias toward shorter
-// blank-heavy deletions without letting a losing blank jump past frame 0.
-static float beam_norm_score(const beam_hyp * h) {
-    return h->score + 0.35f * (float) h->n_toks;
+// Beam ranking score in total log-prob units plus optional per-token reward
+// (default 0.0f: unbiased pure log-probability without bribing blank frames).
+static float beam_norm_score(const beam_hyp * h, float token_reward) {
+    return h->score + token_reward * (float) h->n_toks;
 }
 
-// Sort descending by length-normalized score, merge identical token sequences
+// Sort descending by beam ranking score, merge identical token sequences
 // via logaddexp, and prune to top `beam_width` within `prune_margin` of the leader.
 static void beam_prune(beam_list * bl, const beam_tok_node * nodes, beam_pred_pool * pp, int beam_width,
-                       float prune_margin) {
+                       float prune_margin, float token_reward) {
     if (bl->n <= 1) return;
-    // Insertion sort descending by length-normalized score (lists are small: <= ~40 items).
+    // Insertion sort descending by beam ranking score (lists are small: <= ~40 items).
     for (int i = 1; i < bl->n; ++i) {
         const beam_hyp key    = bl->a[i];
-        const float    key_ns = beam_norm_score(&key);
+        const float    key_ns = beam_norm_score(&key, token_reward);
         int            j      = i - 1;
-        while (j >= 0 && beam_norm_score(&bl->a[j]) < key_ns) {
+        while (j >= 0 && beam_norm_score(&bl->a[j], token_reward) < key_ns) {
             bl->a[j + 1] = bl->a[j];
             --j;
         }
@@ -1102,18 +1101,18 @@ static void beam_prune(beam_list * bl, const beam_tok_node * nodes, beam_pred_po
     // Re-sort after merging (a merged runner-up can overtake the leader).
     for (int i = 1; i < bl->n; ++i) {
         const beam_hyp key    = bl->a[i];
-        const float    key_ns = beam_norm_score(&key);
+        const float    key_ns = beam_norm_score(&key, token_reward);
         int            j      = i - 1;
-        while (j >= 0 && beam_norm_score(&bl->a[j]) < key_ns) {
+        while (j >= 0 && beam_norm_score(&bl->a[j], token_reward) < key_ns) {
             bl->a[j + 1] = bl->a[j];
             --j;
         }
         bl->a[j + 1] = key;
     }
-    const float leader_ns = beam_norm_score(&bl->a[0]);
+    const float leader_ns = beam_norm_score(&bl->a[0], token_reward);
     const float cutoff    = leader_ns - prune_margin;
     int         keep        = 0;
-    while (keep < bl->n && keep < beam_width && beam_norm_score(&bl->a[keep]) >= cutoff) ++keep;
+    while (keep < bl->n && keep < beam_width && beam_norm_score(&bl->a[keep], token_reward) >= cutoff) ++keep;
     if (keep < 1) keep = 1;
     for (int i = keep; i < bl->n; ++i) pred_pool_release(pp, bl->a[i].pred_slot);
     bl->n = keep;
@@ -1274,7 +1273,7 @@ static int ore_decode_beam(struct ore_session * s, const float * proj, int T, in
         const float * ep = proj + (size_t) step * JH;
 
         for (int round = 0; ok && active.n > 0 && round <= max_sym; ++round) {
-            beam_prune(&active, nodes, &pp, beam_width, beam_prune_m);
+            beam_prune(&active, nodes, &pp, beam_width, beam_prune_m, s->token_reward);
             nxt_sf.n = 0;
 
             // Batch out_w over unique pred_slots in active (1 L1-tiled pass).
@@ -1515,7 +1514,7 @@ static int ore_decode_beam(struct ore_session * s, const float * proj, int T, in
     if (ok) {
         // Any remaining hypotheses in future ring slots (none should remain for step < T,
         // except T itself if mapped) are already in `done`. Pick the best finished path.
-        beam_prune(&done, nodes, &pp, beam_width, 1e30f);
+        beam_prune(&done, nodes, &pp, beam_width, 1e30f, s->token_reward);
         if (done.n > 0) {
             const beam_hyp best = done.a[0];
             if (best.n_toks > 0) {
