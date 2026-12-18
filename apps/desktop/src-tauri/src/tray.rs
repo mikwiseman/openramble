@@ -1,9 +1,9 @@
 //! The tray picture.
 //!
-//! One picture per state, never animated: the mark at rest, and the family's
-//! sign while the app listens, writes, or needs the person. Done goes back to
-//! ready. Which picture shows is decided here, in plain types, and the tray
-//! only wears it.
+//! Six static pictures, never animated: ready, turning on, listening,
+//! recording a meeting, writing, and needs you. Done goes back to ready.
+//! Each state is readable without colour. Which picture shows is decided here,
+//! in plain types, and the tray only wears it.
 
 use crate::take::{Block, Ending, Mark};
 
@@ -11,7 +11,9 @@ use crate::take::{Block, Ending, Mark};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TrayState {
     Ready,
+    TurningOn,
     Listening,
+    Recording,
     Writing,
     NeedsYou,
 }
@@ -37,6 +39,16 @@ pub struct TrayMemory {
 impl TrayMemory {
     /// The tray's state while the block shows `block`.
     pub fn state(&mut self, block: &Block, model_ready: bool) -> TrayState {
+        self.state_with_meeting(block, model_ready, false)
+    }
+
+    /// The tray's state while the block shows `block` and optional meeting recording runs.
+    pub fn state_with_meeting(
+        &mut self,
+        block: &Block,
+        model_ready: bool,
+        recording_meeting: bool,
+    ) -> TrayState {
         match block {
             Block::Take {
                 mark: Mark::Recording,
@@ -61,12 +73,17 @@ impl TrayMemory {
                 mark: Mark::Recording,
                 ..
             } => TrayState::Listening,
+            _ if recording_meeting => TrayState::Recording,
             Block::Take {
                 mark: Mark::Working,
                 ..
             } => TrayState::Writing,
             Block::Waiting { .. } => TrayState::NeedsYou,
             _ if self.microphone_missing || self.last_failed || !model_ready => TrayState::NeedsYou,
+            Block::Take {
+                mark: Mark::Starting,
+                ..
+            } => TrayState::TurningOn,
             _ => TrayState::Ready,
         }
     }
@@ -119,14 +136,19 @@ pub fn bar(theme: Option<tauri::Theme>) -> Bar {
 
 /// The panel a Linux tray sits on.
 ///
-/// GNOME and Ubuntu keep a dark top bar in both styles. The default panels on
-/// KDE Plasma and Xfce follow the desktop style. `desktop` is
-/// `XDG_CURRENT_DESKTOP`, a colon-separated list such as `ubuntu:GNOME`.
+/// GNOME, Ubuntu and Cinnamon keep a dark panel in both styles. Desktops whose
+/// panels follow the light/dark desktop theme (KDE Plasma, Xfce, MATE, LXQt,
+/// Budgie, COSMIC, Sway, Hyprland) receive the light set on light themes.
+/// `desktop` is `XDG_CURRENT_DESKTOP`, a colon-separated list such as
+/// `ubuntu:GNOME`.
 pub fn linux_bar(desktop: Option<&str>, theme: Option<tauri::Theme>) -> Bar {
     let follows_theme = desktop.is_some_and(|names| {
-        names
-            .split(':')
-            .any(|name| name.eq_ignore_ascii_case("KDE") || name.eq_ignore_ascii_case("XFCE"))
+        names.split(':').any(|name| {
+            matches!(
+                name.to_ascii_uppercase().as_str(),
+                "KDE" | "XFCE" | "MATE" | "LXQT" | "BUDGIE" | "COSMIC" | "SWAY" | "HYPRLAND"
+            )
+        })
     });
     if follows_theme && theme == Some(tauri::Theme::Light) {
         Bar::Light
@@ -149,7 +171,9 @@ pub fn tooltip_for(
     last_failed: bool,
 ) -> &'static str {
     match state {
+        TrayState::TurningOn => "tray.turningOn",
         TrayState::Listening => "tray.listening",
+        TrayState::Recording => "tray.recording",
         TrayState::Writing => "tray.writing",
         TrayState::NeedsYou if !model_ready => "tray.noModel",
         TrayState::NeedsYou if microphone_missing => "tray.noMicrophone",
@@ -163,7 +187,7 @@ pub fn tooltip_for(
 pub fn picture(state: TrayState, size: u32, bar: Bar) -> tauri::image::Image<'static> {
     use tauri::include_image as png;
     use Bar::{Dark, Light};
-    use TrayState::{Listening, NeedsYou, Ready, Writing};
+    use TrayState::{Listening, NeedsYou, Ready, Recording, TurningOn, Writing};
     match (state, size, bar) {
         (Ready, 16, Light) => png!("icons/tray/ready-16-light.png"),
         (Ready, 20, Light) => png!("icons/tray/ready-20-light.png"),
@@ -173,6 +197,14 @@ pub fn picture(state: TrayState, size: u32, bar: Bar) -> tauri::image::Image<'st
         (Ready, 20, Dark) => png!("icons/tray/ready-20-dark.png"),
         (Ready, 24, Dark) => png!("icons/tray/ready-24-dark.png"),
         (Ready, _, Dark) => png!("icons/tray/ready-32-dark.png"),
+        (TurningOn, 16, Light) => png!("icons/tray/turning-on-16-light.png"),
+        (TurningOn, 20, Light) => png!("icons/tray/turning-on-20-light.png"),
+        (TurningOn, 24, Light) => png!("icons/tray/turning-on-24-light.png"),
+        (TurningOn, _, Light) => png!("icons/tray/turning-on-32-light.png"),
+        (TurningOn, 16, Dark) => png!("icons/tray/turning-on-16-dark.png"),
+        (TurningOn, 20, Dark) => png!("icons/tray/turning-on-20-dark.png"),
+        (TurningOn, 24, Dark) => png!("icons/tray/turning-on-24-dark.png"),
+        (TurningOn, _, Dark) => png!("icons/tray/turning-on-32-dark.png"),
         (Listening, 16, Light) => png!("icons/tray/listening-16-light.png"),
         (Listening, 20, Light) => png!("icons/tray/listening-20-light.png"),
         (Listening, 24, Light) => png!("icons/tray/listening-24-light.png"),
@@ -181,6 +213,14 @@ pub fn picture(state: TrayState, size: u32, bar: Bar) -> tauri::image::Image<'st
         (Listening, 20, Dark) => png!("icons/tray/listening-20-dark.png"),
         (Listening, 24, Dark) => png!("icons/tray/listening-24-dark.png"),
         (Listening, _, Dark) => png!("icons/tray/listening-32-dark.png"),
+        (Recording, 16, Light) => png!("icons/tray/recording-16-light.png"),
+        (Recording, 20, Light) => png!("icons/tray/recording-20-light.png"),
+        (Recording, 24, Light) => png!("icons/tray/recording-24-light.png"),
+        (Recording, _, Light) => png!("icons/tray/recording-32-light.png"),
+        (Recording, 16, Dark) => png!("icons/tray/recording-16-dark.png"),
+        (Recording, 20, Dark) => png!("icons/tray/recording-20-dark.png"),
+        (Recording, 24, Dark) => png!("icons/tray/recording-24-dark.png"),
+        (Recording, _, Dark) => png!("icons/tray/recording-32-dark.png"),
         (Writing, 16, Light) => png!("icons/tray/writing-16-light.png"),
         (Writing, 20, Light) => png!("icons/tray/writing-20-light.png"),
         (Writing, 24, Light) => png!("icons/tray/writing-24-light.png"),
@@ -232,12 +272,17 @@ impl Tray {
         let model_ready = app
             .try_state::<std::sync::Arc<crate::dictation::Dictation>>()
             .is_some_and(|dictation| dictation.model_is_ready());
+        let recording_meeting = app
+            .try_state::<std::sync::Arc<crate::meetings::MeetingService>>()
+            .is_some_and(|m| m.status().state == "recording");
         let (state, bar, tip) = {
             let mut memory = self
                 .memory
                 .lock()
                 .unwrap_or_else(|poisoned| poisoned.into_inner());
-            let state = memory.take.state(block, model_ready);
+            let state = memory
+                .take
+                .state_with_meeting(block, model_ready, recording_meeting);
             let bar = bar(memory.theme);
             if memory.picture == Some((state, bar)) {
                 return;
@@ -383,19 +428,24 @@ mod tests {
         TrayMemory::default().state(block, true)
     }
 
-    /// Red only while the microphone captures; blue only on a long wait.
+    /// Red only while the microphone captures; each state has a distinct shape.
     #[test]
     fn the_tray_follows_the_take() {
         assert_eq!(state(&Block::Hidden), TrayState::Ready);
+        assert_eq!(state(&take(Mark::Starting)), TrayState::TurningOn);
         assert_eq!(state(&take(Mark::Recording)), TrayState::Listening);
         assert_eq!(state(&take(Mark::Working)), TrayState::Writing);
+        assert_eq!(
+            TrayMemory::default().state_with_meeting(&Block::Hidden, true, true),
+            TrayState::Recording
+        );
     }
 
-    /// The red must never lie about the microphone, and after release there
-    /// is half a second with no colour.
+    /// The red must never lie about the microphone: turning on uses the neutral
+    /// ring mark, and after release there is half a second with no colour.
     #[test]
     fn no_colour_before_the_microphone_is_live_or_just_after_it_closes() {
-        assert_eq!(state(&take(Mark::Starting)), TrayState::Ready);
+        assert_eq!(state(&take(Mark::Starting)), TrayState::TurningOn);
         assert_eq!(state(&take(Mark::Closed)), TrayState::Ready);
     }
 
@@ -526,7 +576,9 @@ mod tests {
         // Every state has its words, with nothing left to fill in.
         for state in [
             TrayState::Ready,
+            TrayState::TurningOn,
             TrayState::Listening,
+            TrayState::Recording,
             TrayState::Writing,
             TrayState::NeedsYou,
         ] {

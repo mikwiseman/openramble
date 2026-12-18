@@ -28,15 +28,20 @@ def render(document, width):
 
 
 def menu_and_tray():
-    for state in ("ready", "listening", "writing", "needs"):
-        drawing = "recording" if state == "listening" else state
-        path = HERE / f"states/mark-{drawing}.svg"
-        if state == "needs":
-            path = HERE.parent / "icons/signs/alert.svg"
-        svg = path.read_text()
+    states = (
+        ("ready", "mark-ready.svg", False),
+        ("turning-on", "mark-turning-on.svg", False),
+        ("listening", "mark-listening.svg", True),
+        ("recording", "mark-recording.svg", True),
+        ("writing", "mark-writing.svg", False),
+        ("needs", "mark-needs-you.svg", False),
+    )
+    for state, filename, live_red in states:
+        svg = (HERE / "states" / filename).read_text()
 
         def artwork(look):
-            return svg.replace("currentColor", PALETTE["ink"][look]).replace(
+            colour = PALETTE["live"][look] if live_red else PALETTE["ink"][look]
+            return svg.replace("currentColor", colour).replace(
                 'fill="red"', f'fill="{PALETTE["live"][look]}"')
 
         for scale in (1, 2):
@@ -45,14 +50,18 @@ def menu_and_tray():
                 image.alpha_composite(render(source, 16 * scale), (scale, 0))
                 image.save(MAC / f"{name}.imageset/{name}{suffix}@{scale}x.png")
 
-            if state != "listening":
+            if not live_red:
                 menu("menubar-" + state, "", svg.replace("currentColor", "#000000"))
             else:
                 for look, suffix in (("light", ""), ("dark", "-dark")):
-                    menu("menubar-listening", suffix, artwork(look))
+                    menu("menubar-" + state, suffix, artwork(look))
         for look in ("light", "dark"):
             for px in (16, 20, 24, 32):
                 render(artwork(look), px).save(DESKTOP / f"tray/{state}-{px}-{look}.png")
+
+    (DESKTOP / "openramble-symbolic.svg").write_text(
+        (HERE / "states/mark-ready.svg").read_text()
+    )
 
 
 def vector(path, width, body):
@@ -71,15 +80,15 @@ def launcher_layers():
 
 def android():
     drawable = ANDROID / "drawable"
-    # Center the 72dp visible canvas. Both shapes fit inside the 66dp safe circle.
+    # Center the art cleanly inside Android's 66dp adaptive safe circle.
     for variant in ("foreground", "monochrome"):
         shapes = []
         for layer in launcher_layers():
             color = layer["fill"] if variant == "foreground" else "#000000"
             shapes.append(f'        <path android:pathData="{layer["d"]}" android:fillColor="{color}"/>')
         vector(drawable / f"ic_launcher_{variant}.xml", 108,
-               '<group android:translateX="18" android:translateY="18" '
-               'android:scaleX="0.0703125" android:scaleY="0.0703125">\n'
+               '<group android:translateX="23.31" android:translateY="25.33" '
+               'android:scaleX="0.056" android:scaleY="0.056">\n'
                + "\n".join(shapes) + '\n    </group>')
     (ANDROID / "values/ic_launcher_background.xml").write_text(
         '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n'
@@ -104,9 +113,12 @@ def export_icons():
     def scaled(px):
         return tile.resize((px, px), Image.Resampling.LANCZOS)
 
+    scaled(32).save(DESKTOP / "32x32.png")
+    scaled(128).save(DESKTOP / "128x128.png")
+    scaled(256).save(DESKTOP / "128x128@2x.png")
     scaled(512).save(DESKTOP / "icon.png")
     scaled(32).save(DESKTOP / "tray.png")
-    scaled(256).save(DESKTOP / "icon.ico", sizes=[(px, px) for px in (16, 20, 24, 32, 40, 48, 64, 128, 256)])
+    scaled(256).save(DESKTOP / "icon.ico", sizes=[(px, px) for px in (16, 24, 32, 48, 64, 256)])
     # Play masks a full square. The plugin supplies its own rounded contour.
     background = json.loads((DOCUMENT / "icon.json").read_text())["fill-specializations"][0]["value"]
     top, bottom = [srgb_hex(stop) for stop in background["linear-gradient"]]
@@ -127,11 +139,6 @@ def export_icons():
 
     (APPS.parent / "plugins/openramble/assets/logo.svg").write_text(logo(232))
     render(logo(0), 512).convert("RGB").save(APPS / "android/store/play-icon-512.png")
-    circle = render(logo(512), 1024)
-    for density, px in (("mdpi", 48), ("hdpi", 72), ("xhdpi", 96), ("xxhdpi", 144), ("xxxhdpi", 192)):
-        folder = ANDROID / f"mipmap-{density}"
-        scaled(px).save(folder / "ic_launcher.png")
-        circle.resize((px, px), Image.Resampling.LANCZOS).save(folder / "ic_launcher_round.png")
 
 
 def srgb_hex(stop):
