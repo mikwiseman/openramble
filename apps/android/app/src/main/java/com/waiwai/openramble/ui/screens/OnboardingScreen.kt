@@ -281,7 +281,7 @@ private fun TryItStep(
                 .padding(top = 8.dp, bottom = 8.dp),
         ) {
             IconBlock(
-                iconRes = R.drawable.bs_ic_back,
+                iconRes = R.drawable.bs_il_back,
                 contentDesc = stringResource(R.string.action_back),
                 enabled = !isRecording,
                 onClick = onBack,

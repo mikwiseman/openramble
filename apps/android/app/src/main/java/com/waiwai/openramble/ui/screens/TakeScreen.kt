@@ -173,7 +173,7 @@ fun TakeScreen(
                 .padding(horizontal = 12.dp, vertical = 8.dp),
         ) {
             IconBlock(
-                iconRes = R.drawable.bs_ic_back,
+                iconRes = R.drawable.bs_il_back,
                 contentDesc = stringResource(R.string.action_back),
                 onClick = {
                     if (editing && draftText != take.text) {
@@ -204,13 +204,13 @@ fun TakeScreen(
                     )
                 } else {
                     IconBlock(
-                        iconRes = R.drawable.bs_ic_edit,
+                        iconRes = R.drawable.bs_il_edit,
                         contentDesc = stringResource(R.string.action_edit),
                         onClick = { editing = true },
                     )
                     CopyBlock(onCopy = { dictation.copyTake(take) })
                     IconBlock(
-                        iconRes = R.drawable.bs_ic_share,
+                        iconRes = R.drawable.bs_il_share,
                         contentDesc = stringResource(R.string.action_share),
                         onClick = { shareText() },
                     )
@@ -337,7 +337,7 @@ fun TakeScreen(
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             IconBlock(
-                                iconRes = if (playback.isPlaying) R.drawable.bs_ic_pause else R.drawable.bs_ic_play,
+                                iconRes = if (playback.isPlaying) R.drawable.bs_il_pause else R.drawable.bs_il_play,
                                 contentDesc = stringResource(
                                     if (playback.isPlaying) R.string.action_pause else R.string.action_play,
                                 ),

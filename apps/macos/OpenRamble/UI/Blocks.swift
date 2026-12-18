@@ -255,16 +255,17 @@ struct SignView: View {
 struct ToolIcon: View {
     let symbol: String
     var size: CGFloat = 16
+    var solid: Bool = false
 
     var body: some View {
         Group {
-            if let name = Self.family[symbol] {
-                Image(size <= 16 ? "\(name)-16" : name, bundle: .app)
+            if let asset = Self.assetName(for: symbol, solid: solid) {
+                Image(size <= 16 ? "\(asset)-16" : asset, bundle: .app)
                     .renderingMode(.template)
                     .resizable()
                     .aspectRatio(contentMode: .fit)
                     .frame(width: size, height: size)
-                    .flipsForRightToLeftLayoutDirection(Self.directional.contains(name))
+                    .flipsForRightToLeftLayoutDirection(Self.directional.contains(asset))
             } else {
                 Image(systemName: symbol)
                     .font(.system(size: size * 0.8, weight: .semibold))
@@ -275,75 +276,97 @@ struct ToolIcon: View {
     }
 
     private static let directional: Set<String> = [
-        "ic-back", "ic-forward", "ic-arrow-left", "ic-arrow-right", "ic-return", "ic-undo",
+        "il-back", "il-forward", "il-arrow-right", "il-return", "il-undo",
+        "ic-back", "ic-forward", "ic-return", "ic-undo",
     ]
+
+    private static let solidAssets: Set<String> = [
+        "alert", "check", "clear", "close", "copy", "download", "eye", "eye-off",
+        "history", "meeting", "microphone", "pause", "play", "record", "screen",
+        "settings", "shield", "user", "verified", "voice", "voice-lock", "voice-lock-open",
+    ]
+
+    static func assetName(for symbol: String, solid: Bool = false) -> String? {
+        guard let line = family[symbol] else { return nil }
+        if solid, line.hasPrefix("il-") {
+            let stem = String(line.dropFirst(3))
+            if solidAssets.contains(stem) {
+                return "ic-\(stem)"
+            }
+        }
+        return line
+    }
 
     /// Whether the family draws this symbol.
     static func hasFamilyDrawing(_ symbol: String) -> Bool { family[symbol] != nil }
 
-    /// System symbol names, as the windows were written, to the family's tools.
+    /// System symbol names, as the windows were written, to the Reed Line cut
+    /// (`il-*`). Pass `solid: true` for chips, state signs, and solid contexts.
     static let family: [String: String] = [
-        "mic": "ic-microphone", "mic.fill": "ic-microphone", "mic.circle": "ic-microphone",
-        "waveform.badge.mic": "ic-microphone",
-        "keyboard": "ic-key", "command": "ic-key",
-        "folder": "ic-folder", "folder.fill": "ic-folder",
-        "doc.on.doc": "ic-copy",
-        "doc.on.clipboard": "ic-paste", "doc.on.clipboard.fill": "ic-paste", "clipboard": "ic-paste",
-        "trash": "ic-delete", "trash.fill": "ic-delete",
-        "square.and.arrow.up": "ic-share",
-        "square.and.arrow.down": "ic-download", "arrow.down.circle": "ic-download",
-        "arrow.down.circle.fill": "ic-download", "arrow.down.to.line": "ic-download",
-        "arrow.up.doc": "ic-export", "square.and.arrow.up.on.square": "ic-export",
-        "magnifyingglass": "ic-search",
-        "gearshape": "ic-settings", "gearshape.fill": "ic-settings", "gear": "ic-settings",
-        "books.vertical": "ic-history", "clock.arrow.circlepath": "ic-history", "clock": "ic-history",
-        "info.circle": "ic-info", "info.circle.fill": "ic-info",
-        "play": "ic-play", "play.fill": "ic-play", "play.circle": "ic-play",
-        "pause": "ic-pause", "pause.fill": "ic-pause", "pause.circle": "ic-pause",
-        "pencil": "ic-edit", "square.and.pencil": "ic-edit",
-        "ellipsis": "ic-more", "ellipsis.circle": "ic-more",
-        "doc": "ic-file", "doc.text": "ic-file", "doc.badge.plus": "ic-file",
-        "person.2": "ic-meeting", "person.2.fill": "ic-meeting", "person.2.wave.2": "ic-meeting",
-        "display": "ic-screen", "rectangle.inset.filled": "ic-screen",
-        "rectangle.dashed.badge.record": "ic-screen", "menubar.dock.rectangle": "ic-screen",
-        "video": "ic-camera", "video.fill": "ic-camera", "camera": "ic-camera", "camera.fill": "ic-camera",
-        "speaker.wave.2": "ic-sound", "speaker.wave.2.fill": "ic-sound", "waveform": "ic-voice",
-        "waveform.circle": "ic-voice", "waveform.path": "ic-voice",
-        "text.quote": "ic-words", "character.book.closed": "ic-words", "character.cursor.ibeam": "ic-words",
-        "text.cursor": "ic-words", "textformat": "ic-words",
-        "chevron.left": "ic-back", "arrow.uturn.backward": "ic-undo", "arrow.left": "ic-arrow-left",
-        "chevron.right": "ic-forward", "arrow.right": "ic-arrow-right",
-        "xmark": "ic-close", "xmark.circle": "ic-close",
-        "tray": "ic-keep", "tray.full": "ic-keep", "tray.and.arrow.down": "ic-keep",
-        "laptopcomputer": "ic-device", "desktopcomputer": "ic-device", "iphone": "ic-phone",
+        "mic": "il-microphone", "mic.fill": "il-microphone", "mic.circle": "il-microphone",
+        "waveform.badge.mic": "il-microphone",
+        "keyboard": "il-key", "command": "il-key",
+        "folder": "il-folder", "folder.fill": "il-folder",
+        "doc.on.doc": "il-copy",
+        "doc.on.clipboard": "il-paste", "doc.on.clipboard.fill": "il-paste", "clipboard": "il-paste",
+        "trash": "il-delete", "trash.fill": "il-delete",
+        "square.and.arrow.up": "il-share",
+        "square.and.arrow.down": "il-download", "arrow.down.circle": "il-download",
+        "arrow.down.circle.fill": "il-download", "arrow.down.to.line": "il-download",
+        "arrow.up.doc": "il-export", "square.and.arrow.up.on.square": "il-export",
+        "magnifyingglass": "il-search",
+        "gearshape": "il-settings", "gearshape.fill": "il-settings", "gear": "il-settings",
+        "books.vertical": "il-history", "clock.arrow.circlepath": "il-history", "clock": "il-history",
+        "info.circle": "il-info", "info.circle.fill": "il-info",
+        "play": "il-play", "play.fill": "il-play", "play.circle": "il-play",
+        "pause": "il-pause", "pause.fill": "il-pause", "pause.circle": "il-pause",
+        "pencil": "il-edit", "square.and.pencil": "il-edit",
+        "ellipsis": "il-more", "ellipsis.circle": "il-more",
+        "doc": "il-file", "doc.text": "il-file", "doc.badge.plus": "il-file",
+        "person.2": "il-meeting", "person.2.fill": "il-meeting", "person.2.wave.2": "il-meeting",
+        "display": "il-screen", "rectangle.inset.filled": "il-screen",
+        "rectangle.dashed.badge.record": "il-screen", "menubar.dock.rectangle": "il-screen",
+        "video": "il-camera", "video.fill": "il-camera", "camera": "il-camera", "camera.fill": "il-camera",
+        "speaker.wave.2": "il-sound", "speaker.wave.2.fill": "il-sound", "waveform": "il-voice",
+        "waveform.circle": "il-voice", "waveform.path": "il-voice",
+        "text.quote": "il-words", "character.book.closed": "il-words", "character.cursor.ibeam": "il-words",
+        "text.cursor": "il-words", "textformat": "il-words",
+        "chevron.left": "il-back", "arrow.uturn.backward": "il-undo",
+        "chevron.right": "il-forward", "arrow.right": "il-arrow-right",
+        "xmark": "il-close", "xmark.circle": "il-close",
+        "tray": "il-keep", "tray.full": "il-keep", "tray.and.arrow.down": "il-keep",
+        "laptopcomputer": "il-device", "desktopcomputer": "il-device",
         // A link leaves, so it is the arrow. The chevron opens a list in place.
-        "arrow.up.forward.app": "ic-forward", "arrow.up.forward": "ic-forward",
-        "arrow.up.right.square": "ic-share",
-        "chevron.down": "ic-open",
+        "arrow.up.forward.app": "il-forward", "arrow.up.forward": "il-forward",
+        "arrow.up.right.square": "il-share",
+        "chevron.down": "il-open",
         // Clean Verbatim keeps your own wording, so it is the quotation marks, as on Windows and Linux.
-        "text.append": "ic-snippets", "text.badge.plus": "ic-snippets", "list.bullet.rectangle": "ic-snippets",
-        "text.badge.checkmark": "ic-snippets",
-        "chevron.up.chevron.down": "ic-sort", "arrow.down": "ic-arrow-down",
-        "arrow.up.right": "ic-export", "arrow.clockwise": "ic-again",
-        "arrow.triangle.2.circlepath": "ic-sync", "gobackward.15": "ic-rewind", "goforward.15": "ic-advance",
-        "video.slash": "ic-camera-off", "headphones": "ic-headphones", "ear": "ic-ear",
-        "waveform.slash": "ic-mic-off", "waveform.and.person.filled": "ic-user",
-        "waveform.badge.exclamationmark": "ic-alert", "exclamationmark.triangle.fill": "ic-alert",
-        "person.crop.circle": "ic-user", "person.wave.2": "ic-user", "phone.badge.waveform": "ic-call",
-        "record.circle": "ic-record", "rectangle.inset.filled.badge.record": "ic-screen", "film": "ic-film",
-        "globe": "ic-globe", "safari": "ic-globe", "power": "ic-power", "circle": "ic-circle",
-        "space": "ic-space", "return": "ic-return", "terminal": "ic-terminal",
-        "chevron.left.forwardslash.chevron.right": "ic-code", "bolt.horizontal": "ic-bolt",
-        "app": "ic-app", "macwindow": "ic-app", "dock.rectangle": "ic-screen",
-        "plus.app": "ic-plus", "app.badge.checkmark": "ic-verified", "accessibility": "ic-access",
-        "hand.tap": "ic-touch", "lock.open": "ic-unlock", "lock.shield.fill": "ic-shield",
-        "sparkles": "ic-spark", "wand.and.stars": "ic-wand", "paperplane": "ic-send",
-        "text.bubble": "ic-chat", "character.bubble": "ic-chat", "character.textbox": "ic-text",
-        "text.alignleft": "ic-text", "text.viewfinder": "ic-captions", "pencil.and.outline": "ic-edit",
-        "doc.plaintext": "ic-file", "doc.zipper": "ic-archive", "doc.text.magnifyingglass": "ic-find",
-        "book.pages": "ic-words", "questionmark.circle": "ic-help", "checklist": "ic-checklist",
-        "checkmark": "ic-check", "checkmark.circle": "ic-verified", "checkmark.seal": "ic-verified",
-        "xmark.circle.fill": "ic-clear",
+        "text.append": "il-snippets", "text.badge.plus": "il-snippets", "list.bullet.rectangle": "il-snippets",
+        "text.badge.checkmark": "il-snippets",
+        "chevron.up.chevron.down": "il-sort", "arrow.down": "il-arrow-down",
+        "arrow.up.right": "il-export", "arrow.clockwise": "il-again",
+        "arrow.triangle.2.circlepath": "il-sync", "gobackward.15": "il-rewind", "goforward.15": "il-advance",
+        "video.slash": "il-camera-off", "headphones": "il-headphones", "ear": "il-ear",
+        "waveform.slash": "il-mic-off", "waveform.and.person.filled": "il-user",
+        "waveform.badge.exclamationmark": "il-alert", "exclamationmark.triangle.fill": "il-alert",
+        "person.crop.circle": "il-user", "person.wave.2": "il-voice-lock",
+        "voice-lock": "il-voice-lock", "voice-lock-open": "il-voice-lock-open",
+        "eye": "il-eye", "eye.slash": "il-eye-off",
+        "phone.badge.waveform": "il-call",
+        "record.circle": "il-record", "rectangle.inset.filled.badge.record": "il-screen", "film": "il-film",
+        "globe": "il-globe", "safari": "il-globe", "power": "il-power",
+        "space": "il-space", "return": "il-return", "terminal": "il-terminal",
+        "chevron.left.forwardslash.chevron.right": "il-code", "bolt.horizontal": "il-bolt",
+        "app": "il-app", "macwindow": "il-app", "dock.rectangle": "il-screen",
+        "plus.app": "il-plus", "app.badge.checkmark": "il-verified", "accessibility": "il-access",
+        "hand.tap": "il-touch", "lock.open": "il-unlock", "lock.shield.fill": "il-shield",
+        "sparkles": "il-spark", "wand.and.stars": "il-wand", "paperplane": "il-send",
+        "text.bubble": "il-chat", "character.bubble": "il-chat", "character.textbox": "il-text",
+        "text.alignleft": "il-text", "text.viewfinder": "il-captions", "pencil.and.outline": "il-edit",
+        "doc.plaintext": "il-file", "doc.zipper": "il-archive", "doc.text.magnifyingglass": "il-find",
+        "book.pages": "il-words", "questionmark.circle": "il-help", "checklist": "il-checklist",
+        "checkmark": "il-check", "checkmark.circle": "il-verified", "checkmark.seal": "il-verified",
+        "xmark.circle.fill": "il-clear",
     ]
 }
 

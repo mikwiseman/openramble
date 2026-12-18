@@ -139,7 +139,7 @@ struct RecordingsWindow: View {
                         ProgressView()
                             .controlSize(.small)
                     } else {
-                        MenuLabel(L10n.tr("Import audio or video…"), symbol: "square.and.arrow.down")
+                        MenuLabel(L10n.tr("Import audio or video…"), symbol: "folder")
                     }
                 }
                 .help(L10n.tr("Import audio or video to transcribe"))
@@ -180,7 +180,7 @@ struct RecordingsWindow: View {
                         if copiedToolbarItem {
                             Image("sg-done-16", bundle: .app)
                         } else {
-                            Image("ic-copy-16", bundle: .app).renderingMode(.template)
+                            Image("il-copy-16", bundle: .app).renderingMode(.template)
                         }
                     }
                 }
@@ -319,28 +319,32 @@ struct RecordingsWindow: View {
 
     private var sidebarVoiceLockChip: some View {
         let label: String
-        let dotColor: Color
+        let symbol: String
+        let tint: Color
         if state.voiceLockEnabled && state.diarizationModelState.isReady && state.isVoiceLockActiveForCurrentMicrophone {
             label = L10n.tr("Voice Lock")
-            dotColor = Bauspiel.Palette.ink
+            symbol = "voice-lock"
+            tint = Bauspiel.Palette.ink
         } else if state.voiceLockEnabled && state.diarizationModelState.isReady && state.voiceLockProfileForActiveDevice == nil && !state.voiceLockProfiles.isEmpty {
             label = L10n.tr("Voice Lock off on this microphone")
-            dotColor = Bauspiel.Palette.grey
+            symbol = "voice-lock-open"
+            tint = Bauspiel.Palette.grey
         } else if state.voiceLockEnabled && state.diarizationModelState.isReady {
             label = L10n.tr("Learning your voice")
-            dotColor = Bauspiel.Palette.live
+            symbol = "voice-lock"
+            tint = Bauspiel.Palette.ink
         } else {
             label = L10n.tr("Voice Lock off")
-            dotColor = Bauspiel.Palette.grey
+            symbol = "voice-lock-open"
+            tint = Bauspiel.Palette.grey
         }
         return Button {
             openWindow(id: "settings")
             WindowFronting.raiseOpenedWindow(id: "settings")
         } label: {
             HStack(spacing: 6) {
-                Circle()
-                    .fill(dotColor)
-                    .frame(width: 6, height: 6)
+                ToolIcon(symbol: symbol, size: 16, solid: true)
+                    .foregroundStyle(tint)
                 Text(label)
                     .bauspiel(Bauspiel.Typography.meta)
                     .foregroundStyle(Bauspiel.Palette.ink)
@@ -478,7 +482,7 @@ struct ImportDropOverlay: View {
         ZStack {
             Rectangle().fill(Bauspiel.Palette.page.opacity(0.88))
             VStack(spacing: 12) {
-                ToolIcon(symbol: "square.and.arrow.down", size: 20)
+                ToolIcon(symbol: "folder", size: 20)
                     .foregroundStyle(Bauspiel.Palette.ink)
                     .frame(width: 48, height: 48)
                     .background(Bauspiel.Palette.page, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.large, style: .continuous))
@@ -575,7 +579,7 @@ struct RecordingsPlaceholderView: View {
                 .foregroundStyle(Bauspiel.Palette.ink)
         }
         hintChip(text: L10n.tr("Drop audio or video")) {
-            ToolIcon(symbol: "square.and.arrow.down")
+            ToolIcon(symbol: "folder")
                 .foregroundStyle(Bauspiel.Palette.ink)
         }
     }

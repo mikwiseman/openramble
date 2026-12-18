@@ -76,6 +76,7 @@
   display: inline-block; flex: none; width: var(--size-icon); height: var(--size-icon);
   background: currentColor; -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat;
 }
+/* Reed Solid (16 px compact & selected navigation/chips) */
 .ic-copy { --icon: url(icons/ic-copy-16.svg); }
 .ic-delete { --icon: url(icons/ic-delete-16.svg); }
 .ic-info { --icon: url(icons/ic-info-16.svg); }
@@ -92,8 +93,34 @@
 .ic-meeting { --icon: url(icons/ic-meeting-16.svg); }
 .ic-snippets { --icon: url(icons/ic-snippets-16.svg); }
 .ic-search { --icon: url(icons/ic-search-16.svg); }
+.ic-voice-lock { --icon: url(icons/ic-voice-lock-16.svg); }
+.ic-voice-lock-open { --icon: url(icons/ic-voice-lock-open-16.svg); }
+/* Reed Line (toolbars, sidebars, settings, menus, unselected rail) */
+.il-copy { --icon: url(icons/il-copy.svg); }
+.il-delete { --icon: url(icons/il-delete.svg); }
+.il-info { --icon: url(icons/il-info.svg); }
+.il-back { --icon: url(icons/il-back.svg); }
+.il-forward { --icon: url(icons/il-forward.svg); }
+.il-download { --icon: url(icons/il-download.svg); }
+.il-key { --icon: url(icons/il-key.svg); }
+.il-words { --icon: url(icons/il-words.svg); }
+.il-history { --icon: url(icons/il-history.svg); }
+.il-paste { --icon: url(icons/il-paste.svg); }
+.il-settings { --icon: url(icons/il-settings.svg); }
+.il-device { --icon: url(icons/il-device.svg); }
+.il-microphone { --icon: url(icons/il-microphone.svg); }
+.il-meeting { --icon: url(icons/il-meeting.svg); }
+.il-snippets { --icon: url(icons/il-snippets.svg); }
+.il-search { --icon: url(icons/il-search.svg); }
+.il-eye { --icon: url(icons/il-eye.svg); }
+.il-eye-off { --icon: url(icons/il-eye-off.svg); }
+.il-folder { --icon: url(icons/il-folder.svg); }
+.il-globe { --icon: url(icons/il-globe.svg); }
+.il-record { --icon: url(icons/il-record.svg); }
+.il-voice-lock { --icon: url(icons/il-voice-lock.svg); }
+.il-voice-lock-open { --icon: url(icons/il-voice-lock-open.svg); }
 /* an arrow points the way the text runs */
-:root[dir="rtl"] :is(.ic-back, .ic-forward) { scale: -1 1; }
+:root[dir="rtl"] :is(.ic-back, .ic-forward, .il-back, .il-forward) { scale: -1 1; }
 
 /* ---------- the signs: shape first, colour second ---------- */
 .sg { display: inline-block; flex: none; width: 16px; height: 16px; vertical-align: middle;

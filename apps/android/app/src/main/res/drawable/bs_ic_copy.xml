@@ -1,6 +1,6 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp" android:height="24dp"
     android:viewportWidth="24" android:viewportHeight="24">
-    <path android:pathData="M8 2H17Q21 2 21 6V16H11Q8 16 8 13Z" android:fillType="evenOdd" android:fillColor="#000000"/>
-    <path android:pathData="M3 7H5.5V16Q5.5 18.5 8 18.5H16V21.5H7Q3 21.5 3 17.5Z" android:fillType="evenOdd" android:fillColor="#000000"/>
+    <path android:pathData="M10 2H19A2 2 0 0 1 21 4V14A2 2 0 0 1 19 16H10A2 2 0 0 1 8 14V4A2 2 0 0 1 10 2Z" android:fillType="evenOdd" android:fillColor="#000000"/>
+    <path android:pathData="M5 7A2 2 0 0 0 3 9V19.5A2 2 0 0 0 5 21.5H14A2 2 0 0 0 16 19.5V18.5H8A2.5 2.5 0 0 1 5.5 16V7Z" android:fillType="evenOdd" android:fillColor="#000000"/>
 </vector>

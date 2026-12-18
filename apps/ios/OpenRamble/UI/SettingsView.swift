@@ -25,7 +25,7 @@ struct SettingsView: View {
             List {
                 Section {
                     Toggle(isOn: $dictation.copiesEachTake) {
-                        row("Copy each dictation", tool: "ic-copy")
+                        row("Copy each dictation", tool: "il-copy")
                     }
                     .tint(Self.switchOn)
 
@@ -46,7 +46,7 @@ struct SettingsView: View {
 
                 Section {
                     Toggle(isOn: $dictation.voiceLockEnabled) {
-                        row("Voice Lock", tool: "ic-microphone")
+                        row("Voice Lock", tool: "ic-voice-lock")
                     }
                     .tint(Self.switchOn)
 
@@ -58,9 +58,9 @@ struct SettingsView: View {
                             showsVoiceLockTeaching = true
                         } label: {
                             if dictation.isVoiceLockActiveForCurrentMicrophone {
-                                row("Teach again", tool: "ic-voice")
+                                row("Teach again", tool: "il-voice")
                             } else {
-                                row("Teach", tool: "ic-voice")
+                                row("Teach", tool: "il-voice")
                             }
                         }
                     }
@@ -77,7 +77,7 @@ struct SettingsView: View {
 
                     if dictation.voiceLockProfile != nil {
                         Button { confirmsVoiceReset = true } label: {
-                            row("Delete voice profile", tool: "ic-delete")
+                            row("Delete voice profile", tool: "il-delete")
                         }
                         .confirmationDialog("Delete your voice profile?", isPresented: $confirmsVoiceReset, titleVisibility: .visible) {
                             Button("Delete", role: .destructive) {
@@ -106,7 +106,7 @@ struct SettingsView: View {
                             }
                             .monospacedDigit()
                         } label: {
-                            row("Dictionary", tool: "ic-words")
+                            row("Dictionary", tool: "il-words")
                         }
                     }
                 } footer: {
@@ -115,7 +115,7 @@ struct SettingsView: View {
 
                 Section {
                     Button { Self.openSettings() } label: {
-                        leaving(row("Ramble keyboard", tool: "ic-key"))
+                        leaving(row("Ramble keyboard", tool: "il-key"))
                     }
 
                     Toggle(isOn: $dictation.showRecentDictationsOnKeyboard) {
@@ -133,7 +133,7 @@ struct SettingsView: View {
 
                 Section {
                     Toggle(isOn: $dictation.spotlightIndexingEnabled) {
-                        row("Show dictations in Spotlight", tool: "ic-search")
+                        row("Show dictations in Spotlight", tool: "il-search")
                     }
                     .tint(Self.switchOn)
                 } footer: {
@@ -147,7 +147,7 @@ struct SettingsView: View {
                         leaving(LabeledContent {
                             Text(verbatim: Self.languageName)
                         } label: {
-                            row("App language", tool: "ic-settings")
+                            row("App language", tool: "il-globe")
                         })
                     }
                 }
@@ -157,11 +157,11 @@ struct SettingsView: View {
                         Text("\(Self.modelVersion(from: setup.modelName)) · \(DownloadPace.size(setup.byteCount))")
                             .monospacedDigit()
                     } label: {
-                        row("Speech model", tool: "ic-microphone")
+                        row("Speech model", tool: "il-voice")
                     }
                     .accessibilityElement(children: .combine)
                     Button { confirmsRemoval = true } label: {
-                        row("Delete speech model…", tool: "ic-delete")
+                        row("Delete speech model…", tool: "il-delete")
                     }
                     // On the row, so the question appears beside it.
                     .confirmationDialog("Delete the speech model?", isPresented: $confirmsRemoval, titleVisibility: .visible) {
@@ -182,7 +182,7 @@ struct SettingsView: View {
 
                 Section {
                     Button { showsGuide = true } label: {
-                        row("How Ramble works", tool: "ic-info")
+                        row("How Ramble works", tool: "il-info")
                     }
                 } header: {
                     header("Guide")
@@ -204,11 +204,11 @@ struct SettingsView: View {
                             Text(option.title).tag(option)
                         }
                     } label: {
-                        row("Keep dictations", tool: "ic-history")
+                        row("Keep dictations", tool: "il-history")
                     }
 
                     Button { confirmsDeleteAll = true } label: {
-                        row("Delete all dictations…", tool: "ic-delete")
+                        row("Delete all dictations…", tool: "il-delete")
                     }
                     .disabled(store.takes.isEmpty)
                     .confirmationDialog("Delete all dictations?", isPresented: $confirmsDeleteAll, titleVisibility: .visible) {
@@ -302,7 +302,7 @@ struct SettingsView: View {
                         Text(DownloadPace.size(diarization.byteCount))
                             .monospacedDigit()
                     } label: {
-                        row("Download", tool: "ic-download")
+                        row("Download", tool: "il-download")
                     }
                 }
                 .accessibilityLabel("Download, \(DownloadPace.size(diarization.byteCount))")

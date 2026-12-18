@@ -121,7 +121,7 @@ fun SettingsScreen(
                 .padding(horizontal = 12.dp, vertical = 8.dp),
         ) {
             IconBlock(
-                iconRes = R.drawable.bs_ic_back,
+                iconRes = R.drawable.bs_il_back,
                 contentDesc = stringResource(R.string.action_back),
                 onClick = onBack,
             )
@@ -155,7 +155,7 @@ fun SettingsScreen(
                     .padding(vertical = 12.dp),
             ) {
                 Icon(
-                    painter = painterResource(R.drawable.bs_ic_key),
+                    painter = painterResource(R.drawable.bs_il_key),
                     contentDescription = null,
                     tint = palette.ink,
                     modifier = Modifier.size(20.dp),

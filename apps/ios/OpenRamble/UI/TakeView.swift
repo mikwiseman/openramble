@@ -245,10 +245,10 @@ struct TakeView: View {
         if take.state == .written, !continuing, take.pendingContinuation == nil {
             ToolbarItem(placement: .topBarTrailing) {
                 if editing {
-                    Button { endEditing() } label: { Label("Done", image: "ic-check") }
+                    Button { endEditing() } label: { Label("Done", image: "il-check") }
                 } else {
                     Button { beginEditing() } label: {
-                        Label { Text("Edit") } icon: { Image("ic-edit") }
+                        Label { Text("Edit") } icon: { Image("il-edit") }
                     }
                 }
             }
@@ -261,7 +261,7 @@ struct TakeView: View {
                     Label {
                         Text(player.isPlaying ? "Pause" : "Play")
                     } icon: {
-                        Image(player.isPlaying ? "ic-pause" : "ic-play")
+                        Image(player.isPlaying ? "il-pause" : "il-play")
                     }
                 }
             }
@@ -298,7 +298,7 @@ struct TakeView: View {
                         if copied {
                             Sign.done.image(size: 20).renderingMode(.original)
                         } else {
-                            Tool.image("ic-copy")
+                            Tool.image("il-copy")
                         }
                     }
                 }
@@ -313,7 +313,7 @@ struct TakeView: View {
                 Button {
                     openShare(take)
                 } label: {
-                    Label { Text("Share") } icon: { Tool.image("ic-share") }
+                    Label { Text("Share") } icon: { Tool.image("il-share") }
                 }
             }
             Menu {
@@ -344,16 +344,16 @@ struct TakeView: View {
                 Section {
                     if let audio = store.audioURL(for: take), diarization.isReady, take.state == .written {
                         Button { Task { await runDiarization(audio: audio) } } label: {
-                            Label { Text("Identify speakers") } icon: { Image("ic-meeting") }
+                            Label { Text("Identify speakers") } icon: { Image("il-meeting") }
                         }
                         .disabled(workingIntelligence)
                     }
                     Button(role: .destructive) { confirmsDelete = true } label: {
-                        Label { Text("Delete") } icon: { Tool.image("ic-delete") }
+                        Label { Text("Delete") } icon: { Tool.image("il-delete") }
                     }
                 }
             } label: {
-                Label { Text("More") } icon: { Image("ic-more") }
+                Label { Text("More") } icon: { Image("il-more") }
             }
             // Asked where the question was asked: at the button, by the thumb.
             .confirmationDialog("Delete this dictation?", isPresented: $confirmsDelete, titleVisibility: .visible) {
@@ -1009,7 +1009,7 @@ private struct TakeSummarySheet: View {
                             if copied {
                                 Sign.done.image(size: 20).renderingMode(.original)
                             } else {
-                                Tool.image("ic-copy")
+                                Tool.image("il-copy")
                             }
                         }
                     }
@@ -1019,7 +1019,7 @@ private struct TakeSummarySheet: View {
                         Button {
                             ShareSheetPresenter.shareSmartText(summary.markdown)
                         } label: {
-                            Label { Text("Share") } icon: { Tool.image("ic-share") }
+                            Label { Text("Share") } icon: { Tool.image("il-share") }
                         }
                         Button { dismiss() } label: { Label("Done", image: "ic-check") }
                     }

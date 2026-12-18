@@ -290,10 +290,11 @@ private fun StagePane(
                             .background(palette.soft, CircleShape)
                             .padding(horizontal = 12.dp, vertical = 8.dp),
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(7.dp)
-                                .background(palette.live, CircleShape),
+                        Icon(
+                            painter = painterResource(R.drawable.bs_ic_voice_lock),
+                            contentDescription = null,
+                            tint = palette.live,
+                            modifier = Modifier.size(18.dp),
                         )
                         Text(
                             text = stringResource(R.string.stage_following_voice),
@@ -310,12 +311,10 @@ private fun StagePane(
                         stringResource(R.string.stage_voice_lock_learning)
                     else -> stringResource(R.string.stage_voice_lock_off)
                 }
-                val dotColor = when {
-                    voiceLockActive -> palette.ink
-                    hasOtherMicOnly -> palette.grey
-                    settingsState.voiceLockEnabled && dictation.voiceLockModelReady -> palette.live
-                    else -> palette.grey
-                }
+                val isEngaged = voiceLockActive ||
+                    (!hasOtherMicOnly && settingsState.voiceLockEnabled && dictation.voiceLockModelReady)
+                val chipIcon = if (isEngaged) R.drawable.bs_ic_voice_lock else R.drawable.bs_ic_voice_lock_open
+                val chipTint = if (isEngaged) palette.ink else palette.grey
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -335,10 +334,11 @@ private fun StagePane(
                         )
                         .padding(horizontal = 14.dp, vertical = 8.dp),
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(7.dp)
-                            .background(dotColor, CircleShape),
+                    Icon(
+                        painter = painterResource(chipIcon),
+                        contentDescription = null,
+                        tint = chipTint,
+                        modifier = Modifier.size(18.dp),
                     )
                     Text(
                         text = chipLabel,
@@ -348,7 +348,7 @@ private fun StagePane(
                 }
                 Spacer(Modifier.weight(1f))
                 CircleActionButton(
-                    iconRes = R.drawable.bs_ic_settings,
+                    iconRes = R.drawable.bs_il_settings,
                     contentDesc = stringResource(R.string.settings_title),
                     diameter = 44.dp,
                     onClick = onOpenSettings,
@@ -428,7 +428,7 @@ private fun StagePane(
                                     onClick = { dictation.copyTake(result) },
                                 )
                                 CircleActionButton(
-                                    iconRes = R.drawable.bs_ic_share,
+                                    iconRes = R.drawable.bs_il_share,
                                     contentDesc = stringResource(R.string.action_share),
                                     diameter = 44.dp,
                                     onClick = {
@@ -441,7 +441,7 @@ private fun StagePane(
                                 )
                                 if (dictation.store.take(result.id) != null) {
                                     CircleActionButton(
-                                        iconRes = R.drawable.bs_ic_more,
+                                        iconRes = R.drawable.bs_il_more,
                                         contentDesc = stringResource(R.string.action_more),
                                         diameter = 44.dp,
                                         onClick = { onOpenTake(result.id) },
@@ -558,7 +558,7 @@ private fun StagePane(
                         modifier = Modifier.weight(1f),
                     ) {
                         CircleActionButton(
-                            iconRes = R.drawable.bs_ic_delete,
+                            iconRes = R.drawable.bs_il_delete,
                             contentDesc = stringResource(R.string.action_discard),
                             diameter = 48.dp,
                             onClick = { dictation.discardRecording() },
@@ -654,18 +654,19 @@ private fun HistoryPane(
                 modifier = Modifier.weight(1f),
             )
             if (settingsState.coverHistoryText && takes.isNotEmpty()) {
-                SoftButton(
-                    text = stringResource(if (showCoveredText) R.string.history_cover_text else R.string.history_show_text),
+                IconBlock(
+                    iconRes = if (showCoveredText) R.drawable.bs_il_eye_off else R.drawable.bs_il_eye,
+                    contentDesc = stringResource(if (showCoveredText) R.string.history_cover_text else R.string.history_show_text),
                     onClick = onToggleCover,
                 )
             }
             IconBlock(
-                iconRes = R.drawable.bs_ic_search,
+                iconRes = R.drawable.bs_il_search,
                 contentDesc = stringResource(R.string.action_search),
                 onClick = onToggleSearch,
             )
             IconBlock(
-                iconRes = R.drawable.bs_ic_file,
+                iconRes = R.drawable.bs_il_folder,
                 contentDesc = stringResource(R.string.home_menu_open_file),
                 onClick = onOpenAudioFile,
             )
@@ -686,7 +687,7 @@ private fun HistoryPane(
                     modifier = Modifier.weight(1f),
                 )
                 IconBlock(
-                    iconRes = R.drawable.bs_ic_close,
+                    iconRes = R.drawable.bs_il_close,
                     contentDesc = stringResource(R.string.home_close_search),
                     onClick = onToggleSearch,
                 )
@@ -813,13 +814,13 @@ private fun HomeBottomBar(
     ) {
         BottomTabItem(
             selected = activeTab == HomeTab.DICTATE,
-            iconRes = R.drawable.bs_ic_microphone,
+            iconRes = if (activeTab == HomeTab.DICTATE) R.drawable.bs_ic_microphone else R.drawable.bs_il_microphone,
             label = stringResource(R.string.nav_dictate),
             onClick = { onSelectTab(HomeTab.DICTATE) },
         )
         BottomTabItem(
             selected = activeTab == HomeTab.HISTORY,
-            iconRes = R.drawable.bs_ic_history,
+            iconRes = if (activeTab == HomeTab.HISTORY) R.drawable.bs_ic_history else R.drawable.bs_il_history,
             label = stringResource(R.string.nav_history),
             onClick = { onSelectTab(HomeTab.HISTORY) },
         )
@@ -1066,7 +1067,7 @@ private fun TakeRow(
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.action_copy), style = Bauspiel.Typography.body.textStyle(), color = palette.ink) },
                     leadingIcon = {
-                        Icon(painterResource(R.drawable.bs_ic_copy), null, tint = palette.ink, modifier = Modifier.size(18.dp))
+                        Icon(painterResource(R.drawable.bs_il_copy), null, tint = palette.ink, modifier = Modifier.size(18.dp))
                     },
                     onClick = {
                         menuExpanded = false
@@ -1077,7 +1078,7 @@ private fun TakeRow(
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.action_delete), style = Bauspiel.Typography.body.textStyle(), color = palette.danger) },
                 leadingIcon = {
-                    Icon(painterResource(R.drawable.bs_ic_delete), null, tint = palette.danger, modifier = Modifier.size(18.dp))
+                    Icon(painterResource(R.drawable.bs_il_delete), null, tint = palette.danger, modifier = Modifier.size(18.dp))
                 },
                 onClick = {
                     menuExpanded = false

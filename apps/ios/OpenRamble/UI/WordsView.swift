@@ -88,18 +88,18 @@ struct WordsView: View {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     Button { choosesFile = true } label: {
-                        Label { Text("Add from a File") } icon: { Image("ic-download") }
+                        Label { Text("Add from a File") } icon: { Image("il-folder") }
                     }
                     if let file = try? book.exported(), !book.entries.isEmpty || !book.snippets.isEmpty {
                         ShareLink(
                             item: WordsFile(data: file),
                             preview: SharePreview("Ramble dictionary")
                         ) {
-                            Label { Text("Share as a File") } icon: { Tool.image("ic-share") }
+                            Label { Text("Share as a File") } icon: { Tool.image("il-share") }
                         }
                     }
                 } label: {
-                    Label { Text("More") } icon: { Image("ic-more") }
+                    Label { Text("More") } icon: { Image("il-more") }
                 }
             }
         }
