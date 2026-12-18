@@ -62,9 +62,9 @@
   "voice.progress": "{received} / {total}",
   "voice.stalled": "Várakozás a hálózatra",
   "voice.stalledProgress": "{progress}, várakozás a hálózatra",
-  "voice.ready": "Az OpenRamble Voice v4 készen áll.",
+  "voice.ready": "Az OpenRamble Voice v5 készen áll.",
   "voice.downloading": "Az OpenRamble Voice letöltése folyamatban.",
-  "voice.previousReady": "A Voice v3 készen áll. Diktálhat, amíg a Voice v4 letöltődik.",
+  "voice.previousReady": "A Voice v4 készen áll. Diktálhat, amíg a Voice v5 letöltődik.",
   "voice.missing": "Az OpenRamble Voice még nincs telepítve.",
   "voice.damaged": "A telepített beszédmodell nem használható ({reason}). Ha újra letölti, a hiba megszűnik.",
 

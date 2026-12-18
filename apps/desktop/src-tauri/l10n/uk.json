@@ -62,9 +62,9 @@
   "voice.progress": "{received} з {total}",
   "voice.stalled": "Очікування мережі",
   "voice.stalledProgress": "{progress}, очікування мережі",
-  "voice.ready": "OpenRamble Voice v4 готова до роботи.",
+  "voice.ready": "OpenRamble Voice v5 готова до роботи.",
   "voice.downloading": "OpenRamble Voice викачується.",
-  "voice.previousReady": "Voice v3 готова до роботи. Можна диктувати, поки викачується Voice v4.",
+  "voice.previousReady": "Voice v4 готова до роботи. Можна диктувати, поки викачується Voice v5.",
   "voice.missing": "OpenRamble Voice ще не встановлено.",
   "voice.damaged": "Встановлену модель мовлення не вдається використати ({reason}). Щоб це виправити, викачайте її знову.",
 

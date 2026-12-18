@@ -5,34 +5,56 @@ import XCTest
 ///
 /// These guard data rather than code: if the generator one day produces the
 /// wrong file set, or points at a different revision, the build should fail
-/// here rather than on someone's Mac after a 486 MB download.
+/// here rather than on someone's Mac after a large download.
 final class BundledManifestTests: XCTestCase {
     func testBundledManifestIsValid() throws {
         // Parsing at all means every decoder check passed: a full-length
         // revision, non-zero sizes, well-formed checksums, safe paths.
         let manifest = try ModelManifest.bundled()
 
-        XCTAssertEqual(manifest.modelID, "openramble-voice-v4-gguf")
-        XCTAssertEqual(manifest.repository, "mikwiseman/openramble-voice-v4-gguf")
-        XCTAssertEqual(manifest.revision, "06d480a594c22ec6234c2b89b4ba62a7862016c7")
-        XCTAssertEqual(manifest.runtimeVersion, "transcribe.cpp 0.4.1")
-        XCTAssertEqual(manifest.quantization, "Q4_K_M")
-        // OpenRamble Voice v4 is fine-tuned from Moondream's Parakeet Ultra
+        XCTAssertEqual(manifest.modelID, "openramble-voice-v5-gguf")
+        XCTAssertEqual(manifest.repository, "mikwiseman/openramble-voice-v5-gguf")
+        XCTAssertEqual(manifest.revision, "69945daa93523cc4b9fef3c1ef3be64fad6e7467")
+        XCTAssertEqual(manifest.runtimeVersion, "ore 1.0")
+        #if os(iOS)
+        XCTAssertEqual(manifest.quantization, "Q4_plus_heads")
+        #else
+        XCTAssertEqual(manifest.quantization, "Q8_0")
+        #endif
+        // OpenRamble Voice v5 is fine-tuned from Moondream's Parakeet Ultra
         // (based on NVIDIA's Parakeet TDT 0.6B v3), and attribution is a licence
         // condition rather than a courtesy.
         XCTAssertEqual(manifest.license, "CC-BY-4.0")
 
-        // Voice v4 ships directly from its pinned Hugging Face commit with no
+        // Voice v5 ships directly from its pinned Hugging Face commit with no
         // earlier packaging to alias.
         XCTAssertNil(try ModelManifest.bundledEquivalentCurrent())
 
         // The model it replaced stays readable, so a Mac that holds it keeps
         // dictating until the new one verifies.
         let previous = try XCTUnwrap(try ModelManifest.bundledPrevious())
-        XCTAssertEqual(previous.modelID, "openramble-voice-v3-gguf")
-        XCTAssertEqual(previous.revision, "9015ceba6c82d1963692cb0c86e3eed13a3c0592")
-        XCTAssertEqual(manifest.displayName, "OpenRamble Voice v4")
-        XCTAssertEqual(previous.displayName, "OpenRamble Voice v3")
+        XCTAssertEqual(previous.modelID, "openramble-voice-v4-gguf")
+        XCTAssertEqual(previous.revision, "06d480a594c22ec6234c2b89b4ba62a7862016c7")
+        XCTAssertEqual(manifest.displayName, "OpenRamble Voice v5")
+        XCTAssertEqual(previous.displayName, "OpenRamble Voice v4")
+    }
+
+    func testBundledIOSManifestIsValid() throws {
+        let url = try XCTUnwrap(
+            Bundle.module.url(forResource: "model-manifest-ios", withExtension: "json"),
+            "iOS Q4_plus_heads manifest must be bundled in LocalASR resources"
+        )
+        let manifest = try ModelManifest.decode(from: LocalFile.read(url))
+        XCTAssertEqual(manifest.modelID, "openramble-voice-v5-gguf")
+        XCTAssertEqual(manifest.repository, "mikwiseman/openramble-voice-v5-gguf")
+        XCTAssertEqual(manifest.revision, "69945daa93523cc4b9fef3c1ef3be64fad6e7467")
+        XCTAssertEqual(manifest.runtimeVersion, "ore 1.0")
+        XCTAssertEqual(manifest.quantization, "Q4_plus_heads")
+        XCTAssertEqual(manifest.license, "CC-BY-4.0")
+        XCTAssertEqual(manifest.files.map(\.path), ["openramble-voice-v5-Q4_plus_heads.gguf"])
+        let megabytes = Double(manifest.totalByteCount) / 1_000_000
+        XCTAssertGreaterThan(megabytes, 470, "suspiciously small for Q4_plus_heads: \(megabytes) MB")
+        XCTAssertLessThan(megabytes, 520, "suspiciously large for Q4_plus_heads: \(megabytes) MB")
     }
 
     /// One file, not a directory tree.
@@ -44,23 +66,30 @@ final class BundledManifestTests: XCTestCase {
     /// the old complexity.
     func testTheModelIsExactlyOneFile() throws {
         let manifest = try ModelManifest.bundled()
-        XCTAssertEqual(manifest.files.map(\.path), ["openramble-voice-v4-Q4_K_M.gguf"])
+        #if os(iOS)
+        XCTAssertEqual(manifest.files.map(\.path), ["openramble-voice-v5-Q4_plus_heads.gguf"])
+        #else
+        XCTAssertEqual(manifest.files.map(\.path), ["openramble-voice-v5-Q8_0.gguf"])
+        #endif
     }
 
     /// The published size, pinned.
     ///
-    /// The repository also offers F32, F16, Q6_K, Q5_K_M and Q4_K_M builds of
-    /// the same model. Selecting a different one is a decision with quality and
+    /// Desktop ships Q8_0 (~894 MB) and mobile ships Q4_plus_heads (~489 MB).
+    /// Selecting a different quantization is a decision with quality and
     /// memory consequences, and it should never happen by a manifest edit
     /// nobody noticed.
     func testDownloadSizeMatchesTheChosenQuantization() throws {
         let manifest = try ModelManifest.bundled()
         let megabytes = Double(manifest.totalByteCount) / 1_000_000
 
-        // Q4_K_M was chosen over Q8_0 (740 MB) by a preregistered comparison:
-        // research/model-upgrade-2026-10, H11.
-        XCTAssertGreaterThan(megabytes, 470, "suspiciously small for Q4_K_M: \(megabytes) MB")
-        XCTAssertLessThan(megabytes, 500, "suspiciously large for Q4_K_M: \(megabytes) MB")
+        #if os(iOS)
+        XCTAssertGreaterThan(megabytes, 470, "suspiciously small for Q4_plus_heads: \(megabytes) MB")
+        XCTAssertLessThan(megabytes, 520, "suspiciously large for Q4_plus_heads: \(megabytes) MB")
+        #else
+        XCTAssertGreaterThan(megabytes, 850, "suspiciously small for Q8_0: \(megabytes) MB")
+        XCTAssertLessThan(megabytes, 950, "suspiciously large for Q8_0: \(megabytes) MB")
+        #endif
     }
 
     func testEveryFileHasDistinctPathAndReachableURL() throws {

@@ -62,9 +62,9 @@
   "voice.progress": "{received} din {total}",
   "voice.stalled": "Se așteaptă rețeaua",
   "voice.stalledProgress": "{progress}, se așteaptă rețeaua",
-  "voice.ready": "OpenRamble Voice v4 este gata.",
+  "voice.ready": "OpenRamble Voice v5 este gata.",
   "voice.downloading": "Se descarcă OpenRamble Voice.",
-  "voice.previousReady": "Voice v3 este gata. Puteți dicta cât timp se descarcă Voice v4.",
+  "voice.previousReady": "Voice v4 este gata. Puteți dicta cât timp se descarcă Voice v5.",
   "voice.missing": "OpenRamble Voice nu este încă instalat.",
   "voice.damaged": "Modelul de vorbire instalat nu poate fi folosit ({reason}). Dacă îl descărcați din nou, problema se rezolvă.",
 

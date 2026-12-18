@@ -50,7 +50,7 @@ Every platform below produced the identical SHA-256 output checksum `b8fecc52e7b
 ```c
 #include "ore.h"
 
-ore_model *   model   = ore_model_open("openramble-voice-v4-Q4_K_M.gguf", NULL);
+ore_model *   model   = ore_model_open("openramble-voice-v5-Q8_0.gguf", NULL);
 ore_session * session = ore_session_open(model, 0);   // 0 picks default threads
 
 // Optional: wake Metal GPU asynchronously during mic handoff

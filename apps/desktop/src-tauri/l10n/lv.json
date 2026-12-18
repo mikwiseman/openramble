@@ -62,9 +62,9 @@
   "voice.progress": "{received} no {total}",
   "voice.stalled": "Gaida tīklu",
   "voice.stalledProgress": "{progress}, gaida tīklu",
-  "voice.ready": "OpenRamble Voice v4 ir gatavs.",
+  "voice.ready": "OpenRamble Voice v5 ir gatavs.",
   "voice.downloading": "Notiek OpenRamble Voice lejupielāde.",
-  "voice.previousReady": "Voice v3 ir gatavs. Varat diktēt, kamēr tiek lejupielādēts Voice v4.",
+  "voice.previousReady": "Voice v4 ir gatavs. Varat diktēt, kamēr tiek lejupielādēts Voice v5.",
   "voice.missing": "OpenRamble Voice vēl nav instalēts.",
   "voice.damaged": "Instalētais runas modelis nav lietojams ({reason}). Atkārtota lejupielāde to izlabos.",
 

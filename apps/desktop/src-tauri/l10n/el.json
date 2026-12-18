@@ -62,9 +62,9 @@
   "voice.progress": "{received} από {total}",
   "voice.stalled": "Αναμονή για το δίκτυο",
   "voice.stalledProgress": "{progress}, αναμονή για το δίκτυο",
-  "voice.ready": "Το OpenRamble Voice v4 είναι έτοιμο.",
+  "voice.ready": "Το OpenRamble Voice v5 είναι έτοιμο.",
   "voice.downloading": "Γίνεται λήψη του OpenRamble Voice.",
-  "voice.previousReady": "Το Voice v3 είναι έτοιμο. Μπορείτε να υπαγορεύετε όσο γίνεται λήψη του Voice v4.",
+  "voice.previousReady": "Το Voice v4 είναι έτοιμο. Μπορείτε να υπαγορεύετε όσο γίνεται λήψη του Voice v5.",
   "voice.missing": "Το OpenRamble Voice δεν έχει εγκατασταθεί ακόμη.",
   "voice.damaged": "Το εγκατεστημένο μοντέλο ομιλίας δεν μπορεί να χρησιμοποιηθεί ({reason}). Μια νέα λήψη θα το διορθώσει.",
 

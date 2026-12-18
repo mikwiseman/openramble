@@ -1,0 +1,19 @@
+{
+  "modelID": "openramble-voice-v5-gguf",
+  "repository": "mikwiseman/openramble-voice-v5-gguf",
+  "revision": "69945daa93523cc4b9fef3c1ef3be64fad6e7467",
+  "runtimeVersion": "ore 1.0",
+  "quantization": "Q4_plus_heads",
+  "license": "CC-BY-4.0",
+  "files": [
+    {
+      "path": "openramble-voice-v5-Q4_plus_heads.gguf",
+      "byteCount": 489487844,
+      "sha256": "c1e8dc0924f70dc02f5415dea425768e016f6bb84c35df73585b6d7382cba0c4"
+    }
+  ],
+  "mirror": {
+    "repository": "mikwiseman/openramble",
+    "releaseTag": "models-2e016d73"
+  }
+}

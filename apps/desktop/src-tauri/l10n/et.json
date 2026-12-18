@@ -62,9 +62,9 @@
   "voice.progress": "{received} / {total}",
   "voice.stalled": "Ootan võrguühendust",
   "voice.stalledProgress": "{progress}, ootan võrguühendust",
-  "voice.ready": "OpenRamble Voice v4 on valmis.",
+  "voice.ready": "OpenRamble Voice v5 on valmis.",
   "voice.downloading": "OpenRamble Voice'i laaditakse alla.",
-  "voice.previousReady": "Voice v3 on valmis. Saate dikteerida, kuni Voice v4 alla laaditakse.",
+  "voice.previousReady": "Voice v4 on valmis. Saate dikteerida, kuni Voice v5 alla laaditakse.",
   "voice.missing": "OpenRamble Voice pole veel paigaldatud.",
   "voice.damaged": "Paigaldatud kõnemudelit ei saa kasutada ({reason}). Uuesti allalaadimine parandab selle.",
 

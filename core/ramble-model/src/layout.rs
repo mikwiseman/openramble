@@ -141,7 +141,7 @@ mod tests {
         let layout = layout();
         assert_eq!(
             layout.installed_directory(),
-            Path::new("/models/openramble-voice-v4-gguf/06d480a594c22ec6234c2b89b4ba62a7862016c7")
+            Path::new("/models/openramble-voice-v5-gguf/69945daa93523cc4b9fef3c1ef3be64fad6e7467")
         );
         assert_eq!(
             layout.ready_marker(),
@@ -151,12 +151,12 @@ mod tests {
             layout.engine_directory(),
             layout
                 .installed_directory()
-                .join("openramble-voice-v4-gguf")
+                .join("openramble-voice-v5-gguf")
         );
         assert_eq!(
             layout.backup_directory(),
             Path::new(
-                "/models/openramble-voice-v4-gguf/.backup-06d480a594c22ec6234c2b89b4ba62a7862016c7"
+                "/models/openramble-voice-v5-gguf/.backup-69945daa93523cc4b9fef3c1ef3be64fad6e7467"
             )
         );
     }
@@ -199,7 +199,7 @@ mod tests {
     fn the_model_files_live_one_level_down_inside_the_engine_folder() {
         let layout = layout();
         let file = crate::manifest::ManifestFile {
-            path: "openramble-voice-v4-Q4_K_M.gguf".into(),
+            path: "openramble-voice-v5-Q8_0.gguf".into(),
             byte_count: 1,
             sha256: "a".repeat(64),
         };
@@ -208,8 +208,8 @@ mod tests {
                 .destination(&file, &layout.engine_directory())
                 .unwrap(),
             Path::new(
-                "/models/openramble-voice-v4-gguf/06d480a594c22ec6234c2b89b4ba62a7862016c7\
-/openramble-voice-v4-gguf/openramble-voice-v4-Q4_K_M.gguf"
+                "/models/openramble-voice-v5-gguf/69945daa93523cc4b9fef3c1ef3be64fad6e7467\
+/openramble-voice-v5-gguf/openramble-voice-v5-Q8_0.gguf"
             )
         );
     }

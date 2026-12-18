@@ -265,7 +265,7 @@
 "Opens the folder holding the kept audio" = "Отваря папката със запазения звук";
 "Opens the folder with downloaded models and any recordings kept after a failure" = "Отваря папката с изтеглените модели и записите, запазени след грешка";
 "Others" = "Събеседници";
-"OpenRamble Voice v4, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY 4.0." = "OpenRamble Voice v4, дообучен върху Parakeet Ultra © Moondream и Parakeet TDT 0.6B v3 © NVIDIA, лиценз CC BY 4.0.";
+"OpenRamble Voice v5, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY 4.0." = "OpenRamble Voice v5, дообучен върху Parakeet Ultra © Moondream и Parakeet TDT 0.6B v3 © NVIDIA, лиценз CC BY 4.0.";
 "Pause" = "Пауза";
 "Pause Recording" = "Пауза на записа";
 "Pause recording" = "Пауза на записа";
