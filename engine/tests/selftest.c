@@ -2530,6 +2530,275 @@ static void test_speaker_parity_and_longform_fixes(const char * scratch) {
     }
 }
 
+static void lm_wr16(uint8_t * p, uint16_t v) { memcpy(p, &v, 2); }
+static void lm_wr32(uint8_t * p, uint32_t v) { memcpy(p, &v, 4); }
+
+static void test_bpe_lm_and_alsd_fusion(const char * scratch_path) {
+    // 1. Build a valid minimal `.orlm` v1 binary in memory (vocab=6, ext=8, BOS=6, EOS=7):
+    //    Bigrams:  (0, 1) lp=-0.20, bow=-0.30, trigrams: (0,1,2) lp=-0.35
+    //              (1, 2) lp=-0.50, bow=-0.20, trigrams: none
+    //              (6, 0) lp=-0.15, bow=-0.10, trigrams: (6,0,1) lp=-0.25
+    //    Unigrams: w=0..7 with distinct lp and bow.
+    enum { V = 6, EV = 8, N1 = 8, N2 = 3, N3 = 2 };
+    const size_t total = 28u + N1 * 8u + N2 * 10u + N3 * 4u;
+    uint8_t *    buf   = (uint8_t *) calloc(1, total);
+    CHECK(buf != NULL, "orlm: alloc failed");
+    if (!buf) return;
+
+    memcpy(buf, "ORLM", 4);
+    lm_wr16(buf + 4, 1);   // version
+    lm_wr16(buf + 6, 3);   // order
+    lm_wr16(buf + 8, V);   // vocab_size
+    lm_wr16(buf + 10, EV); // ext_vocab_size
+    lm_wr32(buf + 12, N1);
+    lm_wr32(buf + 16, N2);
+    lm_wr32(buf + 20, N3);
+    lm_wr32(buf + 24, 0);
+
+    uint8_t * uni = buf + 28u;
+    uint8_t * bi  = uni + N1 * 8u;
+    uint8_t * tri = bi + N2 * 10u;
+
+    const float    uni_lp[N1]  = { -1.0f, -1.2f, -1.5f, -2.2f, -2.5f, -2.8f, -9.0f, -1.1f };
+    const float    uni_bow[N1] = { -0.1f, -0.2f, -0.3f, -0.4f, -0.4f, -0.4f, -0.2f, 0.0f };
+    const uint32_t bi_end[N1]  = { 1u, 2u, 2u, 2u, 2u, 2u, 3u, 3u };
+    for (int i = 0; i < N1; ++i) {
+        uint8_t * p = uni + (size_t) i * 8u;
+        lm_wr16(p + 0, ore_f32_to_f16(uni_lp[i]));
+        lm_wr16(p + 2, ore_f32_to_f16(uni_bow[i]));
+        lm_wr32(p + 4, bi_end[i]);
+    }
+    // Bigram 0: w1=0 -> w2=1, tri [0,1)
+    lm_wr16(bi + 0 * 10 + 0, 1);
+    lm_wr16(bi + 0 * 10 + 2, ore_f32_to_f16(-0.20f));
+    lm_wr16(bi + 0 * 10 + 4, ore_f32_to_f16(-0.30f));
+    lm_wr32(bi + 0 * 10 + 6, 1u);
+    // Bigram 1: w1=1 -> w2=2, tri [1,1)
+    lm_wr16(bi + 1 * 10 + 0, 2);
+    lm_wr16(bi + 1 * 10 + 2, ore_f32_to_f16(-0.50f));
+    lm_wr16(bi + 1 * 10 + 4, ore_f32_to_f16(-0.20f));
+    lm_wr32(bi + 1 * 10 + 6, 1u);
+    // Bigram 2: w1=6(BOS) -> w2=0, tri [1,2)
+    lm_wr16(bi + 2 * 10 + 0, 0);
+    lm_wr16(bi + 2 * 10 + 2, ore_f32_to_f16(-0.15f));
+    lm_wr16(bi + 2 * 10 + 4, ore_f32_to_f16(-0.10f));
+    lm_wr32(bi + 2 * 10 + 6, 2u);
+
+    // Trigram 0: (0, 1) -> 2, lp = -0.35
+    lm_wr16(tri + 0 * 4 + 0, 2);
+    lm_wr16(tri + 0 * 4 + 2, ore_f32_to_f16(-0.35f));
+    // Trigram 1: (6, 0) -> 1, lp = -0.25
+    lm_wr16(tri + 1 * 4 + 0, 1);
+    lm_wr16(tri + 1 * 4 + 2, ore_f32_to_f16(-0.25f));
+
+    // Validation checks: reject bad magic, truncated buffer, non-monotonic CSR.
+    {
+        const char * err = NULL;
+        buf[0]           = 'X';
+        CHECK(ore_bpe_lm_open_bytes(buf, total, &err) == NULL, "orlm: accepted bad magic");
+        buf[0] = 'O';
+        CHECK(ore_bpe_lm_open_bytes(buf, total - 4, &err) == NULL, "orlm: accepted truncated buffer");
+        lm_wr32(uni + 1 * 8 + 4, 0u);  // non-monotonic bi_end[1]=0 < bi_end[0]=1
+        CHECK(ore_bpe_lm_open_bytes(buf, total, &err) == NULL, "orlm: accepted non-monotonic CSR");
+        lm_wr32(uni + 1 * 8 + 4, 2u);
+    }
+
+    // Open via both in-memory bytes and mmap file, verify exact trigram/bigram/backoff math.
+    const char * err = NULL;
+    ore_bpe_lm * lm  = ore_bpe_lm_open_bytes(buf, total, &err);
+    CHECK(lm != NULL, "orlm: open_bytes failed: %s", err ? err : "?");
+    if (lm) {
+        CHECK(ore_bpe_lm_vocab_size(lm) == V && ore_bpe_lm_bos_id(lm) == 6 && ore_bpe_lm_eos_id(lm) == 7,
+              "orlm: metadata mismatch");
+        const float ln10 = 2.3025850929940459f;
+        // Exact trigram hit (0,1)->2: -0.35
+        CHECK(fabsf(ore_bpe_lm_log10_prob(lm, 0, 1, 2) - ore_f16_to_f32(ore_f32_to_f16(-0.35f))) < 1e-6f,
+              "orlm: trigram hit mismatch");
+        // Trigram backoff to bigram (6,0)->2: bi_bow(6,0) + uni_bow(0) + uni_lp(2) = -0.10 + (-0.10) + (-1.50) = -1.70
+        const float exp_dbl_bo = ore_f16_to_f32(ore_f32_to_f16(-0.10f)) + ore_f16_to_f32(ore_f32_to_f16(-0.10f)) +
+                                 ore_f16_to_f32(ore_f32_to_f16(-1.50f));
+        CHECK(fabsf(ore_bpe_lm_log10_prob(lm, 6, 0, 2) - exp_dbl_bo) < 1e-6f,
+              "orlm: double backoff mismatch: got %.6f exp %.6f", ore_bpe_lm_log10_prob(lm, 6, 0, 2), exp_dbl_bo);
+        // Trigram backoff to seen bigram (0,1)->3: bi_bow(0,1) + uni_bow(1) + uni_lp(3) = -0.30 + (-0.20) + (-2.20) = -2.70
+        const float exp_tri_bo = ore_f16_to_f32(ore_f32_to_f16(-0.30f)) + ore_f16_to_f32(ore_f32_to_f16(-0.20f)) +
+                                 ore_f16_to_f32(ore_f32_to_f16(-2.20f));
+        CHECK(fabsf(ore_bpe_lm_ln_prob(lm, 0, 1, 3) - exp_tri_bo * ln10) < 1e-5f,
+              "orlm: ln backoff mismatch");
+        // Direct bigram hit (-1, 1)->2: -0.50
+        CHECK(fabsf(ore_bpe_lm_log10_prob(lm, -1, 1, 2) - ore_f16_to_f32(ore_f32_to_f16(-0.50f))) < 1e-6f,
+              "orlm: bigram hit mismatch");
+        // Direct unigram (-1, -1)->4: -2.50
+        CHECK(fabsf(ore_bpe_lm_log10_prob(lm, -1, -1, 4) - ore_f16_to_f32(ore_f32_to_f16(-2.50f))) < 1e-6f,
+              "orlm: unigram hit mismatch");
+        // OOB floor
+        CHECK(fabsf(ore_bpe_lm_log10_prob(lm, 0, 1, 99) - (-12.0f)) < 1e-6f, "orlm: OOB floor mismatch");
+    }
+
+    // Also test mmap open via temp file next to scratch_path.
+    if (scratch_path && *scratch_path) {
+        char lm_path[4096];
+        snprintf(lm_path, sizeof lm_path, "%s.orlm", scratch_path);
+        FILE * f = fopen(lm_path, "wb");
+        if (f) {
+            fwrite(buf, 1, total, f);
+            fclose(f);
+            ore_bpe_lm * mlm = ore_bpe_lm_open(lm_path, &err);
+            CHECK(mlm != NULL, "orlm: mmap open failed: %s", err ? err : "?");
+            if (mlm && lm) {
+                CHECK(fabsf(ore_bpe_lm_ln_prob(mlm, 0, 1, 2) - ore_bpe_lm_ln_prob(lm, 0, 1, 2)) < 1e-7f,
+                      "orlm: mmap vs bytes mismatch");
+            }
+            ore_bpe_lm_close(mlm);
+            remove(lm_path);
+        }
+    }
+
+    // Optional real 5.37 MB starter_en_ru_el_3gram.orlm parity check (runs whenever artifact is present).
+    {
+        const char * real_path = getenv("ORE_TEST_ORLM");
+        if (!real_path || !*real_path) {
+            real_path = "/var/lib/wolf-dev/.openramble/antigravity/crowded-rooms-v5/v52_lab/artifacts/starter_en_ru_el_3gram.orlm";
+        }
+        ore_bpe_lm * rlm = ore_bpe_lm_open(real_path, NULL);
+        if (rlm) {
+            CHECK(ore_bpe_lm_vocab_size(rlm) == 8192 && ore_bpe_lm_bos_id(rlm) == 8192, "orlm_real: vocab mismatch");
+            // Exact Python CompactBPELM.ln_prob() golden references across EN (TRI), RU (TRI + BI), EL (UNI_BO):
+            CHECK(fabsf(ore_bpe_lm_ln_prob(rlm, 373, 337, 1605) - (-0.2871204f)) < 1e-4f, "orlm_real: EN trigram mismatch");
+            CHECK(fabsf(ore_bpe_lm_ln_prob(rlm, 8192, 6665, 3504) - (-2.5207011f)) < 1e-4f, "orlm_real: RU trigram mismatch");
+            CHECK(fabsf(ore_bpe_lm_ln_prob(rlm, 4589, 7941, 420) - (-4.4230321f)) < 1e-4f, "orlm_real: RU bigram mismatch");
+            CHECK(fabsf(ore_bpe_lm_ln_prob(rlm, 1612, 7899, 1823) - (-11.9882271f)) < 1e-4f, "orlm_real: EL backoff mismatch");
+            ore_bpe_lm_close(rlm);
+        }
+    }
+
+    // 2. ALSD++ Eq.(3) inside ore_decode_beam(beam=4):
+    //    Fix phonetic substitution (tok 3 -> tok 2) under competitive blank without blank deletion!
+    if (lm) {
+        enum { H = 4, L = 1, JH = 16, NT = 7, ND = 5 };
+        const char * pieces[NT] = {
+            "\xE2\x96\x81""in", "\xE2\x96\x81""the", "\xE2\x96\x81""cafe",
+            "\xE2\x96\x81""cave", "\xE2\x96\x81""cove", "\xE2\x96\x81""cope", "<blank>"
+        };
+        uint32_t plen[NT];
+        uint8_t  ptype[NT];
+        for (int i = 0; i < NT; ++i) {
+            plen[i]  = (uint32_t) strlen(pieces[i]);
+            ptype[i] = (i == NT - 1) ? 3 : 1;
+        }
+        struct ore_model m;
+        memset(&m, 0, sizeof m);
+        m.pred_hidden     = H;
+        m.pred_layers     = L;
+        m.joint_hidden    = JH;
+        m.n_token_cls     = NT;
+        m.blank_id        = NT - 1;
+        m.n_dur           = ND;
+        m.joint_n         = NT + ND;
+        m.max_symbols     = 10;
+        m.mel.sample_rate = 16000;
+        m.mel.hop_length  = 160;
+        m.vocab.n_tokens  = NT;
+        m.vocab.piece     = pieces;
+        m.vocab.piece_len = plen;
+        m.vocab.type      = ptype;
+        m.vocab.unk_id    = -1;
+        for (int i = 0; i < ND; ++i) m.durations[i] = i;
+
+        float * z_embed = (float *) calloc((size_t) NT * H, sizeof(float));
+        float * z_wx    = (float *) calloc((size_t) 4 * H * H, sizeof(float));
+        float * z_wh    = (float *) calloc((size_t) 4 * H * H, sizeof(float));
+        float * z_lb    = (float *) calloc((size_t) 4 * H, sizeof(float));
+        float * z_pw    = (float *) calloc((size_t) JH * H, sizeof(float));
+        float * z_pb    = (float *) calloc((size_t) JH, sizeof(float));
+        float * eye_ow  = (float *) calloc((size_t) JH * JH, sizeof(float));
+        float * z_ob    = (float *) calloc((size_t) JH, sizeof(float));
+        for (int i = 0; i < JH; ++i) eye_ow[i * JH + i] = 1.0f;
+
+        m.embed.f32      = z_embed;
+        m.lstm_wx[0].f32 = z_wx;
+        m.lstm_wh[0].f32 = z_wh;
+        m.lstm_b         = z_lb;
+        m.pred_w.f32     = z_pw;
+        m.pred_b         = z_pb;
+        m.out_w.f32      = eye_ow;
+        m.out_b          = z_ob;
+
+        struct ore_session s;
+        memset(&s, 0, sizeof s);
+        s.m          = &m;
+        s.k          = &ore_kernels_generic;
+        s.n_threads  = 1;
+        s.beam_width = 4;
+
+        float proj[3 * JH];
+        memset(proj, 0, sizeof proj);
+        // Frame 0: tok 0 ("▁in") clean win
+        proj[0 * JH + 0] = 10.0f; proj[0 * JH + 6] = 1.0f; proj[0 * JH + NT + 1] = 10.0f;
+        // Frame 1: tok 1 ("▁the") clean win
+        proj[1 * JH + 1] = 10.0f; proj[1 * JH + 6] = 1.0f; proj[1 * JH + NT + 1] = 10.0f;
+        // Frame 2: phonetic confusion under competitive blank!
+        // tok 3 ("▁cave") leads tok 2 ("▁cafe") by +0.18 nats, with blank close at 7.92.
+        // Without LM -> emits [0, 1, 3].
+        // With naive uncompensated SF (lam=0.25) -> blank (-1.211) beats tok 2 (-1.333) => BLANK DELETION!
+        // With ALSD++ Eq.(3) (lam=0.25) -> eff_blank (-1.514) < tok 2 (-1.421) => emits [0, 1, 2]!
+        proj[2 * JH + 3]      = 8.18f;
+        proj[2 * JH + 2]      = 8.00f;
+        proj[2 * JH + 6]      = 7.92f;
+        proj[2 * JH + NT + 1] = 10.0f;
+
+        s.dec.ext_enc_proj = proj;
+        CHECK(ore_decode(&s, NULL, 3, ORE_SCAN_NONE), "alsd: no-LM decode failed");
+        CHECK(s.dec.n_raw == 3 && s.dec.raw[2].id == 3,
+              "alsd: baseline without LM expected [0,1,3], got n=%d [%d,%d,%d]", s.dec.n_raw,
+              s.dec.n_raw > 0 ? s.dec.raw[0].id : -1,
+              s.dec.n_raw > 1 ? s.dec.raw[1].id : -1,
+              s.dec.n_raw > 2 ? s.dec.raw[2].id : -1);
+
+        ore_session_set_bpe_lm(&s, lm, 0.25f, 0.0f);
+        CHECK(ore_decode(&s, NULL, 3, ORE_SCAN_NONE), "alsd: LM decode failed");
+        CHECK(s.dec.n_raw == 3 && s.dec.raw[0].id == 0 && s.dec.raw[1].id == 1 && s.dec.raw[2].id == 2,
+              "alsd: ALSD++ Eq.(3) must fix substitution without blank deletion; expected [0,1,2], got n=%d [%d,%d,%d]",
+              s.dec.n_raw,
+              s.dec.n_raw > 0 ? s.dec.raw[0].id : -1,
+              s.dec.n_raw > 1 ? s.dec.raw[1].id : -1,
+              s.dec.n_raw > 2 ? s.dec.raw[2].id : -1);
+
+        // Near-blank frame must NOT hallucinate even with LM attached.
+        proj[2 * JH + 3] = 7.9f;
+        proj[2 * JH + 2] = 8.0f;
+        proj[2 * JH + 6] = 8.4f;
+        CHECK(ore_decode(&s, NULL, 3, ORE_SCAN_NONE), "alsd: near-blank LM decode failed");
+        CHECK(s.dec.n_raw == 2 && s.dec.raw[0].id == 0 && s.dec.raw[1].id == 1,
+              "alsd: ALSD++ hallucinated token on near-blank frame; expected [0,1], got n=%d", s.dec.n_raw);
+
+        // Candidate expansion check: with beam_width=2, put tok 2 at acoustic rank #3
+        // (behind tok 3=8.25 and tok 4=8.15); widening k_cand before LM rerank must rescue tok 2!
+        s.beam_width     = 2;
+        proj[2 * JH + 3] = 8.25f;
+        proj[2 * JH + 4] = 8.15f;
+        proj[2 * JH + 2] = 8.00f;
+        proj[2 * JH + 6] = 7.00f;
+        CHECK(ore_decode(&s, NULL, 3, ORE_SCAN_NONE), "alsd: beam=2 rank-3 rescue decode failed");
+        CHECK(s.dec.n_raw == 3 && s.dec.raw[2].id == 2,
+              "alsd: LM candidate rerank failed to promote acoustic rank-3 token; expected [0,1,2], got n=%d last=%d",
+              s.dec.n_raw, s.dec.n_raw > 0 ? s.dec.raw[s.dec.n_raw - 1].id : -1);
+
+        ore_session_set_bpe_lm(&s, NULL, 0.0f, 0.0f);
+        free(s.dec.pm_slot);
+        ore_qact_free(&s.dec.span_qact);
+        ore_buf * dbuf[] = { &s.dec.enc_proj, &s.dec.pred_proj, &s.dec.state,       &s.dec.logits,     &s.dec.probs,
+                             &s.dec.boosted,  &s.dec.gates,     &s.dec.recur,       &s.dec.act,        &s.dec.x,
+                             &s.dec.span_act, &s.dec.span_log,  &s.dec.span_pre_hc, &s.dec.span_pre_p0 };
+        for (size_t i = 0; i < sizeof(dbuf) / sizeof(dbuf[0]); ++i) ore_free(dbuf[i]->p);
+        free(s.dec.raw);
+        free(z_embed); free(z_wx); free(z_wh); free(z_lb);
+        free(z_pw); free(z_pb); free(eye_ow); free(z_ob);
+    }
+
+    ore_bpe_lm_close(lm);
+    free(buf);
+}
+
 int main(int argc, char ** argv) {
     const char * scratch = argc > 1 ? argv[1] : "ore-selftest.gguf";
     test_half();
@@ -2558,6 +2827,7 @@ int main(int argc, char ** argv) {
     test_speaker();
     test_ts_fastconformer(scratch);
     test_speaker_parity_and_longform_fixes(scratch);
+    test_bpe_lm_and_alsd_fusion(scratch);
     if (failures) {
         printf("%d failures\n", failures);
         return 1;

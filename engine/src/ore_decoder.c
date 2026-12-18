@@ -1253,10 +1253,15 @@ static int ore_decode_beam(struct ore_session * s, const float * proj, int T, in
         }
     }
 
-    const int   max_sym      = m->max_symbols > 0 ? m->max_symbols : 10;
-    const float beam_prune_m = 6.5f;
-    const float tok_prune_m  = 5.5f;
-    const float dur_prune_m  = 1.8f;
+    const int          max_sym      = m->max_symbols > 0 ? m->max_symbols : 10;
+    const float        beam_prune_m = 6.5f;
+    const float        tok_prune_m  = 5.5f;
+    const float        dur_prune_m  = 1.8f;
+    const ore_bpe_lm * lm           = s->bpe_lm;
+    const float        lm_lam       = (lm != NULL && s->lm_weight > 0.0f) ? s->lm_weight : 0.0f;
+    const float        lm_bonus     = s->lm_token_bonus;
+    const int          use_lm       = (lm_lam > 0.0f);
+    const int          lm_bos       = use_lm ? ore_bpe_lm_bos_id(lm) : -1;
 
     for (int step = 0; ok && step < T; ++step) {
         if ((step & 7) == 0 && s->abort_fn && s->abort_fn(s->abort_user)) {
@@ -1357,9 +1362,10 @@ static int ore_decode_beam(struct ore_session * s, const float * proj, int T, in
                 // logaddexp merges across silence that suppress short 1-word replies.
                 // When a non-blank token wins the frame, force dur = 1 and score it
                 // with dur=1's actual duration log-prob.
-                const float blank_lp    = hlog[blank] - lse_tok;
-                const int   blank_won   = (hlog[blank] >= best_nb_raw);
-                const int   force_step1 = (step1_before_first && h.n_toks == 0);
+                const float blank_lp     = hlog[blank] - lse_tok;
+                const float eff_blank_lp = use_lm ? (1.0f + lm_lam) * blank_lp : blank_lp;
+                const int   blank_won    = (hlog[blank] >= best_nb_raw);
+                const int   force_step1  = (step1_before_first && h.n_toks == 0);
                 {
                     const int   di      = d_idx[0];
                     const int   raw_dur = m->durations[di];
@@ -1368,7 +1374,7 @@ static int ore_decode_beam(struct ore_session * s, const float * proj, int T, in
                     const float dur_lp  = (clamped && !force_step1 && dur1_idx >= 0)
                                               ? (hlog[NT + dur1_idx] - lse_dur)
                                               : (d_val[0] - lse_dur);
-                    const float sc      = h.score + blank_lp + dur_lp;
+                    const float sc      = h.score + eff_blank_lp + dur_lp;
                     beam_hyp    nh      = h;
                     nh.score            = sc;
                     nh.same_frame       = 0;
@@ -1407,23 +1413,63 @@ static int ore_decode_beam(struct ore_session * s, const float * proj, int T, in
                 // log-probabilities stay <= 0 under length normalization.
                 const float lse_rank = apply_boost ? log_sum_exp(rank_logits, NT) : lse_tok;
 
-                int   top_id[8];
-                float top_sc[8];
-                int   n_top = 0;
+                const int k_cand = use_lm ? ORE_MIN(ORE_MAX(beam_width * 2, 8), 16) : beam_width;
+                int       cand_id[16];
+                float     cand_sc[16];
+                float     cand_lp[16];
+                int       n_cand = 0;
                 for (int k = 0; k < NT; ++k) {
                     if (k == blank) continue;
                     const float v = rank_logits[k];
                     if (hlog[k] < raw_floor && v < raw_floor) continue;
-                    if (n_top < beam_width || v > top_sc[n_top - 1]) {
-                        int pos = n_top < beam_width ? n_top++ : beam_width - 1;
-                        while (pos > 0 && top_sc[pos - 1] < v) {
-                            top_sc[pos] = top_sc[pos - 1];
-                            top_id[pos] = top_id[pos - 1];
+                    if (n_cand < k_cand || v > cand_sc[n_cand - 1]) {
+                        int pos = n_cand < k_cand ? n_cand++ : k_cand - 1;
+                        while (pos > 0 && cand_sc[pos - 1] < v) {
+                            cand_sc[pos] = cand_sc[pos - 1];
+                            cand_id[pos] = cand_id[pos - 1];
                             --pos;
                         }
-                        top_sc[pos] = v;
-                        top_id[pos] = k;
+                        cand_sc[pos] = v;
+                        cand_id[pos] = k;
                     }
+                }
+
+                // ALSD++ Eq.(3) blank-compensated shallow fusion when a BPE LM is attached:
+                //   ln p[k] + lambda * (ln(1 - p[blank]) + ln p_LM(k | h1, h2) + lm_bonus)
+                int n_top = n_cand;
+                if (use_lm && n_cand > 0) {
+                    int h1 = -1;
+                    int h2 = lm_bos;
+                    if (h.tail >= 0) {
+                        h2 = nodes[h.tail].id;
+                        h1 = nodes[h.tail].parent >= 0 ? nodes[nodes[h.tail].parent].id : lm_bos;
+                    }
+                    double p_blank = exp((double) blank_lp);
+                    if (p_blank < 1e-12) p_blank = 1e-12;
+                    if (p_blank > 1.0 - 1e-12) p_blank = 1.0 - 1e-12;
+                    const float ln_one_minus_pblank = (float) log(1.0 - p_blank);
+                    for (int ci = 0; ci < n_cand; ++ci) {
+                        const float lm_ln = ore_bpe_lm_ln_prob(lm, h1, h2, cand_id[ci]);
+                        cand_lp[ci]       = (cand_sc[ci] - lse_rank) + lm_lam * (ln_one_minus_pblank + lm_ln + lm_bonus);
+                    }
+                    for (int i = 1; i < n_cand; ++i) {
+                        const float klp = cand_lp[i];
+                        const float ksc = cand_sc[i];
+                        const int   kid = cand_id[i];
+                        int         j   = i - 1;
+                        while (j >= 0 && cand_lp[j] < klp) {
+                            cand_lp[j + 1] = cand_lp[j];
+                            cand_sc[j + 1] = cand_sc[j];
+                            cand_id[j + 1] = cand_id[j];
+                            --j;
+                        }
+                        cand_lp[j + 1] = klp;
+                        cand_sc[j + 1] = ksc;
+                        cand_id[j + 1] = kid;
+                    }
+                    if (n_top > beam_width) n_top = beam_width;
+                } else {
+                    for (int ci = 0; ci < n_cand; ++ci) cand_lp[ci] = cand_sc[ci] - lse_rank;
                 }
 
                 // Compute un-biased raw log-sum-exp for reported token confidence.
@@ -1431,11 +1477,11 @@ static int ore_decode_beam(struct ore_session * s, const float * proj, int T, in
                 hlog[blank]          = blank_orig;
 
                 for (int ti = 0; ok && ti < n_top; ++ti) {
-                    const int   tok      = top_id[ti];
-                    const float tok_lp   = top_sc[ti] - lse_rank;
+                    const int   tok      = cand_id[ti];
+                    const float tok_lp   = cand_lp[ti];
                     const float raw_conf = ore_expf(hlog[tok] - lse_conf);
                     const int   nbstate  = bo ? boost_next(bo, h.bstate, tok) : 0;
-                    const uint8_t did_ov = (uint8_t) (apply_boost && tok != raw_best_nb && top_sc[ti] > hlog[tok]);
+                    const uint8_t did_ov = (uint8_t) (apply_boost && tok != raw_best_nb && cand_sc[ti] > hlog[tok]);
                     const uint64_t nhash = (h.seq_hash ^ (uint64_t) (tok + 1)) * 1099511628211ULL;
 
                     // Only advance LSTM once for this (h, tok), and only if any duration stays < T.
