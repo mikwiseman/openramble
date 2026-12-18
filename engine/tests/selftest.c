@@ -972,9 +972,8 @@ static void test_boost_beam_and_span_score(void) {
               s.dec.n_raw > 0 ? s.dec.raw[0].id : -1);
     }
 
-    // 5. Beam search length normalization: three distinct tokens [0, 1, 2]
-    //    (each slightly below blank by 0.2 on frames 1..2) beat the 1-token
-    //    deletion [0, blank, blank] once scores are divided by (n_toks + 1).
+    // 5. Beam search default token_reward == 0.0f must NOT hallucinate tokens
+    //    that trail blank by -0.2 nats (no per-token bribe on bystander/noise frames).
     CHECK(ore_session_set_vocabulary(&s, NULL, 0) == ORE_OK, "beam: clear vocabulary failed");
     s.beam_width = 4;
     memset(proj, 0, sizeof proj);
@@ -982,9 +981,30 @@ static void test_boost_beam_and_span_score(void) {
     proj[1 * JH + 1] = 8.2f; proj[1 * JH + 6] = 8.4f; proj[1 * JH + NT + 1] = 10.0f;
     proj[2 * JH + 2] = 8.2f; proj[2 * JH + 6] = 8.4f; proj[2 * JH + NT + 1] = 10.0f;
     s.dec.ext_enc_proj = proj;
-    CHECK(ore_decode(&s, NULL, 3, ORE_SCAN_FRAGMENT), "beam: length-normalized decode failed");
+    CHECK(ore_decode(&s, NULL, 3, ORE_SCAN_NONE), "beam: default token_reward=0 decode failed");
+    CHECK(s.dec.n_raw == 1 && s.dec.raw[0].id == 0,
+          "beam: default token_reward=0 must not hallucinate -0.2-nat tokens over blank; expected [0], got n=%d [%d,%d,%d]",
+          s.dec.n_raw,
+          s.dec.n_raw > 0 ? s.dec.raw[0].id : -1,
+          s.dec.n_raw > 1 ? s.dec.raw[1].id : -1,
+          s.dec.n_raw > 2 ? s.dec.raw[2].id : -1);
+
+    // Pure near-blank clip (every frame trails blank by -0.2 nats): must emit 0 tokens at default reward 0.0.
+    proj[0 * JH + 0] = 8.2f; proj[0 * JH + 6] = 8.4f; proj[0 * JH + NT + 1] = 10.0f;
+    CHECK(ore_decode(&s, NULL, 3, ORE_SCAN_NONE), "beam: pure near-blank decode failed");
+    CHECK(s.dec.n_raw == 0,
+          "beam: default token_reward=0 hallucinated %d tokens on near-blank frames", s.dec.n_raw);
+
+    // Opt-in positive token_reward (+0.35 nats/tok) still overrides -0.2-nat trailing frames when requested.
+    proj[0 * JH + 0] = 9.0f; proj[0 * JH + 6] = 7.0f;
+    ore_session_set_token_reward(&s, 0.35f);
+    CHECK(ore_decode(&s, NULL, 3, ORE_SCAN_NONE), "beam: opt-in token_reward=0.35 decode failed");
     CHECK(s.dec.n_raw == 3 && s.dec.raw[0].id == 0 && s.dec.raw[1].id == 1 && s.dec.raw[2].id == 2,
-          "beam: length norm expected 3 tokens [0,1,2], got %d", s.dec.n_raw);
+          "beam: opt-in token_reward=0.35 expected [0,1,2], got %d", s.dec.n_raw);
+    ore_session_set_token_reward(&s, 99.0f);
+    CHECK(fabsf(s.token_reward - 2.0f) < 1e-6f, "beam: token_reward upper clamp failed");
+    ore_session_set_token_reward(&s, NAN);
+    CHECK(s.token_reward == 0.0f, "beam: token_reward NaN reset failed");
 
     ore_boost_free(s.dec.boost);
     free(s.dec.pm_slot);
@@ -1140,7 +1160,9 @@ static void test_beam_and_trie_fixes(void) {
         proj3[2 * JH + NT + 1] = 10.0f;
 
         s.dec.ext_enc_proj = proj3;
+        ore_session_set_token_reward(&s, 0.35f);
         CHECK(ore_decode(&s, NULL, 3, ORE_SCAN_NONE), "beam_bug2: decode failed");
+        ore_session_set_token_reward(&s, 0.0f);
         CHECK(s.dec.n_raw == 1 && s.dec.raw[0].id == 0,
               "beam_bug2: forced dur=1 blank stole argmax dur=4 score; expected [0], got n=%d [%d,%d]",
               s.dec.n_raw,
