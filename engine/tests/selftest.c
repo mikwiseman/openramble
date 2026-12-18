@@ -2763,21 +2763,37 @@ static void test_bpe_lm_and_alsd_fusion(const char * scratch_path) {
               s.dec.n_raw > 1 ? s.dec.raw[1].id : -1,
               s.dec.n_raw > 2 ? s.dec.raw[2].id : -1);
 
-        // Near-blank frame must NOT hallucinate even with LM attached.
-        proj[2 * JH + 3] = 7.9f;
-        proj[2 * JH + 2] = 8.0f;
-        proj[2 * JH + 6] = 8.4f;
+        // Blank-majority frame (p_blank ~ 0.60 > 0.40 total non-blank mass) must NOT
+        // hallucinate even with strong LM preference on tok 2 (mass preservation ceiling).
+        proj[2 * JH + 3] = 7.3f;
+        proj[2 * JH + 2] = 7.4f;
+        proj[2 * JH + 6] = 8.5f;
         CHECK(ore_decode(&s, NULL, 3, ORE_SCAN_NONE), "alsd: near-blank LM decode failed");
         CHECK(s.dec.n_raw == 2 && s.dec.raw[0].id == 0 && s.dec.raw[1].id == 1,
-              "alsd: ALSD++ hallucinated token on near-blank frame; expected [0,1], got n=%d", s.dec.n_raw);
+              "alsd: LM hallucinated token on blank-majority frame; expected [0,1], got n=%d", s.dec.n_raw);
+
+        // Mass-preservation check: a clear p(non_blank)=0.60 speech frame for a rare
+        // token (tok 4, ln p_LM ~ -6.9 nats, plus weak runner-up tok 5) must NOT drop
+        // to blank (p_blank=0.40) under lm_weight=0.25, lm_bonus=0.0!
+        memset(proj + 2 * JH, 0, sizeof(float) * JH);
+        proj[2 * JH + 4]      = 8.32f;  // p ~ 0.54
+        proj[2 * JH + 5]      = 6.12f;  // p ~ 0.06  (total non-blank mass ~ 0.60)
+        proj[2 * JH + 6]      = 8.00f;  // p_blank ~ 0.40
+        proj[2 * JH + NT + 1] = 10.0f;
+        CHECK(ore_decode(&s, NULL, 3, ORE_SCAN_NONE), "alsd: mass-preserving rare-token decode failed");
+        CHECK(s.dec.n_raw == 3 && s.dec.raw[0].id == 0 && s.dec.raw[1].id == 1 && s.dec.raw[2].id == 4,
+              "alsd: LM dropped p(non_blank)=0.60 rare speech frame to blank; expected [0,1,4], got n=%d last=%d",
+              s.dec.n_raw, s.dec.n_raw > 0 ? s.dec.raw[s.dec.n_raw - 1].id : -1);
 
         // Candidate expansion check: with beam_width=2, put tok 2 at acoustic rank #3
         // (behind tok 3=8.25 and tok 4=8.15); widening k_cand before LM rerank must rescue tok 2!
-        s.beam_width     = 2;
-        proj[2 * JH + 3] = 8.25f;
-        proj[2 * JH + 4] = 8.15f;
-        proj[2 * JH + 2] = 8.00f;
-        proj[2 * JH + 6] = 7.00f;
+        memset(proj + 2 * JH, 0, sizeof(float) * JH);
+        s.beam_width          = 2;
+        proj[2 * JH + 3]      = 8.25f;
+        proj[2 * JH + 4]      = 8.15f;
+        proj[2 * JH + 2]      = 8.00f;
+        proj[2 * JH + 6]      = 7.00f;
+        proj[2 * JH + NT + 1] = 10.0f;
         CHECK(ore_decode(&s, NULL, 3, ORE_SCAN_NONE), "alsd: beam=2 rank-3 rescue decode failed");
         CHECK(s.dec.n_raw == 3 && s.dec.raw[2].id == 2,
               "alsd: LM candidate rerank failed to promote acoustic rank-3 token; expected [0,1,2], got n=%d last=%d",

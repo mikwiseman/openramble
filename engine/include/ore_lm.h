@@ -50,11 +50,11 @@ float ore_bpe_lm_log10_prob(const ore_bpe_lm * lm, int h1, int h2, int w);
 float ore_bpe_lm_ln_prob(const ore_bpe_lm * lm, int h1, int h2, int w);
 
 // Attaches (or detaches when `lm == NULL` or `weight <= 0`) a BPE LM to a
-// session for ALSD++ Eq.(3) blank-compensated shallow fusion during beam
-// decoding (`beam_width >= 2`). `lm` must outlive all `ore_run()` calls until
-// detached or the session is closed.
+// session for mass-preserving non-blank LM re-ranking during beam decoding
+// (`beam_width >= 2`). `lm` must outlive all `ore_run()` calls until detached
+// or the session is closed.
 // - `weight`: LM scale lambda clamped to [0, 2] (0 disables LM with 0 overhead).
-// - `token_bonus`: optional per-token bonus in nats clamped to [-4, 4].
+// - `token_bonus`: optional additive nudge in nats clamped to [-4, 4].
 void ore_session_set_bpe_lm(ore_session * session, const ore_bpe_lm * lm, float weight, float token_bonus);
 
 #ifdef __cplusplus
