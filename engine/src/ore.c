@@ -535,6 +535,18 @@ void ore_session_set_token_reward(ore_session * s, float reward) {
     s->token_reward = reward;
 }
 
+void ore_session_set_bpe_lm(ore_session * s, const ore_bpe_lm * lm, float weight, float token_bonus) {
+    if (!s) return;
+    if (!isfinite(weight) || weight < 0.0f) weight = 0.0f;
+    if (weight > 2.0f) weight = 2.0f;
+    if (!isfinite(token_bonus)) token_bonus = 0.0f;
+    if (token_bonus < -4.0f) token_bonus = -4.0f;
+    if (token_bonus > 4.0f) token_bonus = 4.0f;
+    s->bpe_lm         = (lm != NULL && weight > 0.0f) ? lm : NULL;
+    s->lm_weight      = (s->bpe_lm != NULL) ? weight : 0.0f;
+    s->lm_token_bonus = token_bonus;
+}
+
 void ore_session_set_abort(ore_session * s, int (*callback)(void * user), void * user) {
     if (!s) return;
     s->abort_fn   = callback;

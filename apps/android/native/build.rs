@@ -1,6 +1,6 @@
 use std::path::Path;
 
-const SOURCES: [&str; 14] = [
+const SOURCES: [&str; 15] = [
     "ore.c",
     "ore_cpu.c",
     "ore_decoder.c",
@@ -10,6 +10,7 @@ const SOURCES: [&str; 14] = [
     "ore_kernels_generic.c",
     "ore_kernels_neon.c",
     "ore_kernels_sse.c",
+    "ore_lm.c",
     "ore_longform.c",
     "ore_mel.c",
     "ore_model.c",
