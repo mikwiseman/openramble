@@ -87,4 +87,8 @@ for dest in "${destinations[@]}"; do
     exit 1
   fi
   grep -E "Executed [0-9]+ tests, with" "$log" | tail -1
+  # Free CoreSimulator memory before booting a second simulator on hosted runners.
+  if [[ ${#destinations[@]} -gt 1 ]]; then
+    xcrun simctl shutdown "$dest" 2>/dev/null || true
+  fi
 done
