@@ -199,8 +199,8 @@ struct ore_session {
     float  blank_bias;         // subtracted from blank logit during decoding (default 0.0f)
     float  token_reward;       // per-token reward in beam ranking (nats/token, default 0.0f)
     const struct ore_bpe_lm * bpe_lm;         // optional borrowed BPE LM (NULL = disabled)
-    float                     lm_weight;      // ALSD++ Eq.(3) lambda in [0, 2] (0 = disabled)
-    float                     lm_token_bonus; // optional per-token bonus in [-4, 4]
+    float                     lm_weight;      // mass-preserving LM scale lambda in [0, 2] (0 = disabled)
+    float                     lm_token_bonus; // optional additive nudge in [-4, 4]
     ore_atomic_i32 gpu_enabled; // 1 = Metal allowed when available, 0 = CPU only
     ore_atomic_i32 in_flight;   // 1 while ore_run is executing on this session
     // timings of the last run, milliseconds
