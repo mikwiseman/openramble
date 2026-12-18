@@ -179,6 +179,7 @@ pub fn run() {
             commands::set_cover_history,
             commands::set_keep_dictations,
             commands::set_show_words_while_talking,
+            commands::set_notify_when_voice_left_out,
             commands::copy_last_dictation,
             commands::dictation_history,
             commands::copy_history_text,
@@ -191,6 +192,8 @@ pub fn run() {
             commands::voice_lock_status,
             commands::set_voice_lock_enabled,
             commands::reset_voice_lock,
+            commands::start_voice_lock_teaching,
+            commands::stop_voice_lock_teaching,
             commands::meeting_status,
             commands::start_meeting,
             commands::stop_meeting,
@@ -209,7 +212,7 @@ pub fn run() {
         .setup(move |app| {
             let (status_line, copy_last_line, meeting_line, open_line, leave) = {
                 let words = app.state::<l10n::Words>();
-                let vl = for_setup.voice_lock().status();
+                let vl = commands::current_voice_lock_status(&for_setup);
                 let status_key = if vl.enabled && vl.model_ready && vl.profile_ready {
                     "tray.statusVoiceLock"
                 } else {
@@ -273,7 +276,7 @@ pub fn run() {
                         let _ = for_block.emit_to(
                             "main",
                             "voice-lock-changed",
-                            d.voice_lock().status(),
+                            commands::current_voice_lock_status(&d),
                         );
                     }
                 }

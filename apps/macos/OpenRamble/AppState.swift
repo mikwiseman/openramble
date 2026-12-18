@@ -679,6 +679,36 @@ public final class AppState: ObservableObject {
     @Published public private(set) var voiceLockProfiles: [String: VoiceLockProfile] = [:]
     /// Most recently updated Voice Lock profile (kept for callers observing profile presence).
     @Published public private(set) var voiceLockProfile: VoiceLockProfile?
+    /// Active Voice Lock teaching UI state (used in Settings and First Run).
+    @Published public private(set) var voiceLockTeachingState: VoiceLockTeachingState = .idle
+
+    /// Active Voice Lock teaching feedback shown beneath the read-aloud line.
+    public enum VoiceLockTeachingFeedback: Sendable, Equatable {
+        case tooQuiet
+        case tooNoisy
+        case anotherVoice
+        case silence
+        case microphoneMissing
+    }
+
+    /// Active Voice Lock teaching session state.
+    public enum VoiceLockTeachingState: Sendable, Equatable {
+        case idle
+        case listening(
+            enrolledSeconds: Double,
+            requiredSeconds: Double,
+            level: Float,
+            promptIndex: Int,
+            feedback: VoiceLockTeachingFeedback?
+        )
+        case microphoneDenied
+        case completed
+    }
+
+    /// Friendly display name of the active microphone for Voice Lock UI.
+    public var activeMicrophoneDisplayName: String {
+        AudioInputDevices.recordingName(of: preferredInputDeviceID) ?? L10n.tr("System default")
+    }
 
     /// The microphone UID Voice Lock currently evaluates against.
     public var activeVoiceLockDeviceUID: String? {
@@ -1101,6 +1131,14 @@ public final class AppState: ObservableObject {
         }
     }
 
+    /// Show a short note after a dictation when Voice Lock leaves out another voice.
+    @Published public var notifyWhenVoiceLeftOut: Bool {
+        didSet {
+            guard oldValue != notifyWhenVoiceLeftOut else { return }
+            defaults.set(notifyWhenVoiceLeftOut, forKey: Keys.notifyWhenVoiceLeftOut)
+        }
+    }
+
     /// Tracks the quiet. Reset per take, never shared between them.
     private var silence = SilencePolicy()
 
@@ -1356,6 +1394,7 @@ public final class AppState: ObservableObject {
         static let detectCalls = "detectCalls"
         static let spotlightIndexingEnabled = "spotlightIndexingEnabled"
         static let voiceLockEnabled = "voiceLockEnabled"
+        static let notifyWhenVoiceLeftOut = "notifyWhenVoiceLeftOut"
         static let appModeOverrides = "appModeOverrides"
         static let replacements = "replacements"
         static let snippets = "voiceSnippets"
@@ -1457,6 +1496,8 @@ public final class AppState: ObservableObject {
     private var voiceLockStore: VoiceLockProfileStore?
     private let voiceLockGate = VoiceLockGate()
     private var voiceLockEnrollmentTask: Task<Void, Never>?
+    private var voiceLockTeachingTask: Task<Void, Never>?
+    private var voiceLockTeachingSource: MicrophoneAudioSource?
     private var voiceLockResetGeneration: UInt64 = 0
     private var voiceLockTakeGeneration: UInt64?
     private let speakerDiarizer = CoreMLSpeakerDiarizer()
@@ -1731,6 +1772,8 @@ public final class AppState: ObservableObject {
             ?? SettingsDefaults.spotlightIndexingEnabled
         voiceLockEnabled = environment.defaults.object(forKey: Keys.voiceLockEnabled) as? Bool
             ?? SettingsDefaults.voiceLockEnabled
+        notifyWhenVoiceLeftOut = environment.defaults.object(forKey: Keys.notifyWhenVoiceLeftOut) as? Bool
+            ?? SettingsDefaults.notifyWhenVoiceLeftOut
         if let rawOverrides = environment.defaults.dictionary(forKey: Keys.appModeOverrides) as? [String: String] {
             var parsed: [String: PromptMode] = [:]
             for (bundleID, modeRaw) in rawOverrides {
@@ -5886,46 +5929,18 @@ public final class AppState: ObservableObject {
 
             if !upgrading { isEngineReady = false }
             let needsSpeaker = !speakerLatest.isReady && diarizationStore != nil
-
-            if !mainLatest.isReady || engineRejectedModels {
-                let states = await store.states()
-                let monitor = Task { @MainActor in
-                    for await state in states {
-                        if state.isReady && needsSpeaker {
-                            // Hold progress cleanly at the boundary into speaker ID rather than flashing Ready.
-                            let boundary = ModelState.downloading(
-                                receivedBytes: self.mainModelBytes,
-                                totalBytes: self.mainModelBytes + self.diarizationModelBytes
-                            )
-                            if upgrading { self.upgradeState = boundary } else { self.modelState = boundary }
-                        } else {
-                            self.publishCombinedInstallProgress(
-                                main: state,
-                                speaker: speakerLatest,
-                                upgrading: upgrading
-                            )
-                        }
-                    }
-                }
-                if mainLatest.isReady || mainLatest.requiresRepair {
-                    await store.repair()
-                } else {
-                    await store.install()
-                }
-                monitor.cancel()
-            }
-
-            let finalMain = await store.currentState()
             var latestSpeaker = speakerLatest
 
-            if finalMain.isReady, !installCancelRequested, needsSpeaker, let diarizationStore {
+            // Download the small 14 MB speaker model FIRST so Voice Lock teaching
+            // can start immediately while the large speech model downloads.
+            if needsSpeaker, !installCancelRequested, let diarizationStore {
                 isDiarizationStoreBusy = true
                 let speakerStates = await diarizationStore.states()
                 let monitor = Task { @MainActor in
                     for await state in speakerStates {
                         self.diarizationModelState = state
                         self.publishCombinedInstallProgress(
-                            main: finalMain,
+                            main: mainLatest,
                             speaker: state,
                             upgrading: upgrading
                         )
@@ -5940,7 +5955,42 @@ public final class AppState: ObservableObject {
                 isDiarizationStoreBusy = false
                 latestSpeaker = await diarizationStore.currentState()
                 diarizationModelState = latestSpeaker
+                if latestSpeaker.isReady {
+                    await speakerDiarizer.unload()
+                    warmVoiceLockModelIfNeeded()
+                }
             }
+
+            if (!mainLatest.isReady || engineRejectedModels), !installCancelRequested {
+                let speakerOffset: Int64 = needsSpeaker ? self.diarizationModelBytes : 0
+                let states = await store.states()
+                let monitor = Task { @MainActor in
+                    for await state in states {
+                        if speakerOffset > 0, case let .downloading(received, reportedTotal) = state {
+                            let mainSize = reportedTotal > 0 ? reportedTotal : self.mainModelBytes
+                            let combined = ModelState.downloading(
+                                receivedBytes: speakerOffset + max(0, received),
+                                totalBytes: speakerOffset + max(max(0, received), mainSize)
+                            )
+                            if upgrading { self.upgradeState = combined } else { self.modelState = combined }
+                        } else {
+                            self.publishCombinedInstallProgress(
+                                main: state,
+                                speaker: latestSpeaker,
+                                upgrading: upgrading
+                            )
+                        }
+                    }
+                }
+                if mainLatest.isReady || mainLatest.requiresRepair {
+                    await store.repair()
+                } else {
+                    await store.install()
+                }
+                monitor.cancel()
+            }
+
+            let finalMain = await store.currentState()
 
             isInstalling = false
             if finalMain.isReady, let primaryEngineDirectory {
@@ -6276,10 +6326,176 @@ public final class AppState: ObservableObject {
 
     /// Removes all locally learned Voice Lock profiles in one click.
     public func resetVoiceLockProfile() {
+        stopVoiceLockTeaching()
         invalidateVoiceLockEnrollment()
         try? voiceLockStore?.clear()
         voiceLockProfiles = [:]
         voiceLockProfile = nil
+    }
+
+    public func stopVoiceLockTeaching() {
+        voiceLockTeachingTask?.cancel()
+        voiceLockTeachingTask = nil
+        voiceLockTeachingSource?.stop()
+        voiceLockTeachingSource = nil
+        if case .completed = voiceLockTeachingState {
+            // Leave completed state visible briefly until the view dismisses.
+        } else {
+            voiceLockTeachingState = .idle
+        }
+    }
+
+    public func resetVoiceLockTeachingUI() {
+        voiceLockTeachingTask?.cancel()
+        voiceLockTeachingTask = nil
+        voiceLockTeachingSource?.stop()
+        voiceLockTeachingSource = nil
+        voiceLockTeachingState = .idle
+    }
+
+    /// Actively teaches Voice Lock on the active microphone without requiring
+    /// the speech model. Captures 16 kHz mono audio, evaluates ~3.5 s chunks,
+    /// reports acoustic rejection reasons, and turns Voice Lock on at 12 s.
+    public func startVoiceLockTeaching(fresh: Bool = false) {
+        stopVoiceLockTeaching()
+        voiceLockTeachingTask = Task { @MainActor [weak self] in
+            guard let self else { return }
+            let auth = AVCaptureDevice.authorizationStatus(for: .audio)
+            let granted: Bool
+            switch auth {
+            case .authorized:
+                granted = true
+            case .notDetermined:
+                granted = await AVCaptureDevice.requestAccess(for: .audio)
+            default:
+                granted = false
+            }
+            guard !Task.isCancelled else { return }
+            guard granted else {
+                self.voiceLockTeachingState = .microphoneDenied
+                return
+            }
+
+            let deviceUID = self.activeInputDeviceUID(self.preferredInputDeviceID)
+            let key = VoiceLockProfileStore.deviceKey(for: deviceUID)
+            if fresh {
+                try? self.voiceLockStore?.clear(deviceUID: deviceUID)
+                self.voiceLockProfiles.removeValue(forKey: key)
+                self.voiceLockProfile = self.voiceLockStore?.load()
+            }
+
+            let required = self.voiceLockGate.requiredEnrolledSeconds
+            var enrolled = self.voiceLockProfiles[key]?.enrolledSeconds ?? 0
+            var promptIndex = 0
+            var feedback: VoiceLockTeachingFeedback?
+
+            let ring = VoiceLockTeachingRing()
+            let source = MicrophoneAudioSource(preferredInputDeviceID: self.preferredInputDeviceID)
+            do {
+                try source.start(
+                    onBlock: { block in ring.append(block.samples) },
+                    onFailure: { _ in }
+                )
+            } catch {
+                self.voiceLockTeachingState = .listening(
+                    enrolledSeconds: enrolled,
+                    requiredSeconds: required,
+                    level: 0,
+                    promptIndex: promptIndex,
+                    feedback: .microphoneMissing
+                )
+                return
+            }
+            self.voiceLockTeachingSource = source
+            defer {
+                source.stop()
+                if self.voiceLockTeachingSource === source {
+                    self.voiceLockTeachingSource = nil
+                }
+            }
+
+            var lastVoicedAt = Date()
+            let chunkSampleCount = Int(3.5 * 16_000)
+
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(60))
+                guard !Task.isCancelled else { break }
+
+                let level = ring.level()
+                if level > 0.08 {
+                    lastVoicedAt = Date()
+                    if feedback == .silence { feedback = nil }
+                } else if Date().timeIntervalSince(lastVoicedAt) >= 6.0 {
+                    feedback = .silence
+                    ring.clear()
+                }
+
+                self.voiceLockTeachingState = .listening(
+                    enrolledSeconds: min(required, enrolled),
+                    requiredSeconds: required,
+                    level: level,
+                    promptIndex: promptIndex,
+                    feedback: feedback
+                )
+
+                guard let chunk = ring.takeIfAtLeast(chunkSampleCount),
+                      self.diarizationModelState.isReady,
+                      let modelDir = self.diarizationModelDirectory else {
+                    continue
+                }
+
+                let gate = self.voiceLockGate
+                let diarizer = self.speakerDiarizer
+                let stats = await Task.detached(priority: .userInitiated) {
+                    VoiceLockGate.analyzeAudio(samples: chunk)
+                }.value
+                guard !Task.isCancelled else { break }
+
+                if let rejection = gate.diagnoseEnrollmentCandidate(stats: stats) {
+                    switch rejection {
+                    case .tooShort: break
+                    case .tooQuiet: feedback = .tooQuiet
+                    case .tooNoisy: feedback = .tooNoisy
+                    case .anotherVoice: feedback = .anotherVoice
+                    }
+                    continue
+                }
+
+                guard let embedding = await diarizer.voiceEmbedding(samples: chunk, modelDirectory: modelDir) else {
+                    continue
+                }
+                guard !Task.isCancelled else { break }
+
+                let existing = self.voiceLockProfiles[key]
+                switch gate.enrollChecked(
+                    profile: existing,
+                    embedding: embedding,
+                    stats: stats,
+                    activeDeviceUID: deviceUID
+                ) {
+                case let .success(updated):
+                    if (try? self.voiceLockStore?.save(updated)) != nil {
+                        self.voiceLockProfiles[key] = updated
+                        self.voiceLockProfile = updated
+                    }
+                    enrolled = updated.enrolledSeconds
+                    feedback = nil
+                    promptIndex = (promptIndex + 1) % 4
+                    if updated.isReady(requiredSeconds: required) {
+                        self.voiceLockEnabled = true
+                        self.voiceLockTeachingState = .completed
+                        return
+                    }
+                case let .failure(reason):
+                    switch reason {
+                    case .tooShort: break
+                    case .tooQuiet: feedback = .tooQuiet
+                    case .tooNoisy: feedback = .tooNoisy
+                    case .anotherVoice: feedback = .anotherVoice
+                    }
+                }
+            }
+        }
     }
 
     private func beginVoiceLockCapture() {
@@ -7268,5 +7484,41 @@ public final class AppState: ObservableObject {
         }
 
         notify(DictationNotice(kind: .warning, message: problem.message))
+    }
+}
+
+/// Thread-safe PCM accumulator for active Voice Lock teaching capture.
+private final class VoiceLockTeachingRing: @unchecked Sendable {
+    private let lock = NSLock()
+    private var pending: [Float] = []
+    private var currentLevel: Float = 0
+
+    func append(_ samples: [Float]) {
+        guard !samples.isEmpty else { return }
+        var sumSq: Float = 0
+        for s in samples { sumSq += s * s }
+        let rms = sqrt(sumSq / Float(samples.count))
+        let scaled = min(1, max(0, rms * 5.2))
+        lock.withLock {
+            pending.append(contentsOf: samples)
+            currentLevel = scaled
+        }
+    }
+
+    func level() -> Float {
+        lock.withLock { currentLevel }
+    }
+
+    func takeIfAtLeast(_ count: Int) -> [Float]? {
+        lock.withLock {
+            guard pending.count >= count else { return nil }
+            let out = pending
+            pending.removeAll(keepingCapacity: true)
+            return out
+        }
+    }
+
+    func clear() {
+        lock.withLock { pending.removeAll(keepingCapacity: true) }
     }
 }

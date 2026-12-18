@@ -343,4 +343,35 @@
     <string name="keep_7d">7 päeva</string>
     <string name="keep_24h">24 tundi</string>
     <string name="keep_never">Mitte kunagi</string>
+
+    <!-- Step 4: Voice Lock teaching -->
+    <string name="teach_title">Õpeta Ramble’ile oma hääl.</string>
+    <string name="teach_body">Loe rida valjusti ette. See võtab umbes 15 sekundit, ühe korra, vaikses kohas.</string>
+    <string name="teach_start">Alusta</string>
+    <string name="teach_read_aloud">Loe see valjusti</string>
+    <string name="teach_skip">Hiljem</string>
+    <string name="teach_done">Voice Lock on sees.</string>
+    <string name="teach_line_1">Kohvimasinad, avatud kontorid ja rongid sobivad mulle hästi.</string>
+    <string name="teach_line_2">Mina räägin, Ramble kirjutab ja ruumi müra jääb välja.</string>
+    <string name="teach_line_3">See on minu hääl tavalisel päeval, tavalises tempos.</string>
+    <string name="teach_line_4">Kui keegi teine räägib, jäta tema sõnad kõrvale.</string>
+    <string name="teach_too_quiet">Natuke valjemini või mikrofonile lähemal.</string>
+    <string name="teach_too_noisy">Siin on lärmakas. Proovi uuesti või tee seda vaiksemas kohas.</string>
+    <string name="teach_another_voice">Ramble kuulis veel kedagi. Loe rida üksi.</string>
+    <string name="teach_silence">Ramble ei kuule sind. Kontrolli mikrofoni.</string>
+    <string name="teach_mic_denied">Mikrofon on Ramble’i jaoks välja lülitatud.</string>
+    <string name="teach_mic_missing">Ramble ei leia mikrofoni.</string>
+    <string name="settings_voice_lock_teach">Õpeta</string>
+    <string name="settings_voice_lock_teach_again">Õpeta uuesti</string>
+    <string name="settings_voice_lock_new_mic">Pole veel õpitud. Voice Lock on sellel mikrofonil väljas, kuni sellele oma hääle õpetad.</string>
+    <string name="settings_voice_lock_notify">Anna märku, kui teine hääl jäeti välja</string>
+    <string name="settings_voice_lock_notify_note">Lühike märkus pärast dikteerimist.</string>
+    <string name="settings_voice_lock_getting_ready">Voice Locki ettevalmistamine…</string>
+    <string name="stage_voice_lock_new_mic">Voice Lock on sellel mikrofonil väljas</string>
+    <string name="teach_counter">%1$d / 12 s</string>
+    <string name="settings_voice_lock_active_mic">Sees. Järgib sinu häält mikrofoniga %1$s.</string>
+    <string name="teach_phone_mic">Telefoni mikrofon</string>
+    <string name="teach_privacy">Sinu hääleprofiil on umbes 1 KB. See jääb sellesse telefoni ja saad selle Seadetes kustutada.</string>
+    <string name="settings_voice_lock_keyboard_note">Voice Lock töötab rakenduses. Klaviatuur kirjutab üles iga hääle, mida kuuleb.</string>
+    <string name="action_download">Laadi alla</string>
 </resources>

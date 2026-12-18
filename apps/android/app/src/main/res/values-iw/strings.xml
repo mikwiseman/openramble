@@ -347,4 +347,35 @@
     <string name="keep_7d">7 ימים</string>
     <string name="keep_24h">24 שעות</string>
     <string name="keep_never">אף פעם</string>
+
+    <!-- Step 4: Voice Lock teaching -->
+    <string name="teach_title">למד את Ramble את הקול שלך.</string>
+    <string name="teach_body">קרא את השורה בקול. זה לוקח כ-15 שניות, פעם אחת, במקום שקט.</string>
+    <string name="teach_start">התחל</string>
+    <string name="teach_read_aloud">קרא בקול</string>
+    <string name="teach_skip">מאוחר יותר</string>
+    <string name="teach_done">Voice Lock פעיל.</string>
+    <string name="teach_line_1">מכונות קפה, משרדים פתוחים ורכבות לא מפריעים לי בכלל.</string>
+    <string name="teach_line_2">אני מדבר, Ramble מקליד, והרעש בחדר נשאר בחוץ.</string>
+    <string name="teach_line_3">זה הקול שלי ביום רגיל, בקצב רגיל.</string>
+    <string name="teach_line_4">כשמישהו אחר מדבר, השאר את המילים שלו בצד.</string>
+    <string name="teach_too_quiet">קצת יותר חזק, או קרוב יותר למיקרופון.</string>
+    <string name="teach_too_noisy">רועש כאן. נסה שוב או עבור למקום שקט יותר.</string>
+    <string name="teach_another_voice">Ramble שמע גם מישהו אחר. קרא את השורה לבד.</string>
+    <string name="teach_silence">Ramble לא שומע אותך. בדוק את המיקרופון.</string>
+    <string name="teach_mic_denied">המיקרופון כבוי עבור Ramble.</string>
+    <string name="teach_mic_missing">Ramble לא מוצא מיקרופון.</string>
+    <string name="settings_voice_lock_teach">לימוד</string>
+    <string name="settings_voice_lock_teach_again">למד שוב</string>
+    <string name="settings_voice_lock_new_mic">עדיין לא נלמד. Voice Lock כבוי במיקרופון הזה עד שתלמד אותו.</string>
+    <string name="settings_voice_lock_notify">עדכן אותי כשקול אחר הושמט</string>
+    <string name="settings_voice_lock_notify_note">הערה קצרה אחרי ההכתבה.</string>
+    <string name="settings_voice_lock_getting_ready">מכין את Voice Lock…</string>
+    <string name="stage_voice_lock_new_mic">Voice Lock כבוי במיקרופון הזה</string>
+    <string name="teach_counter">%1$d מתוך 12 שנ׳</string>
+    <string name="settings_voice_lock_active_mic">פעיל. עוקב אחרי הקול שלך ב-%1$s.</string>
+    <string name="teach_phone_mic">מיקרופון הטלפון</string>
+    <string name="teach_privacy">פרופיל הקול שלך הוא בערך 1 KB. הוא נשמר רק בטלפון הזה ואפשר למחוק אותו בהגדרות.</string>
+    <string name="settings_voice_lock_keyboard_note">Voice Lock פועל באפליקציה. המקלדת כותבת כל קול שהיא שומעת.</string>
+    <string name="action_download">הורד</string>
 </resources>

@@ -128,6 +128,7 @@ private struct StageView: View {
     @AppStorage("iosHistoryMigrationNoteDismissed") private var migrationNoteDismissed = false
     @State private var revealsSuppressed = false
     @State private var copiedLastChip = false
+    @State private var showsVoiceLockTeaching = false
     let openSettings: () -> Void
     let openTake: (Take.ID) -> Void
     let onShare: (Take) -> Void
@@ -145,7 +146,11 @@ private struct StageView: View {
     }
 
     private var voiceLockIsActive: Bool {
-        dictation.voiceLockEnabled && diarization.isReady && dictation.voiceLockProfile != nil
+        dictation.isVoiceLockActiveForCurrentMicrophone
+    }
+
+    private var voiceLockHasOtherMicOnly: Bool {
+        dictation.voiceLockProfileForActiveDevice == nil && !dictation.voiceLockProfiles.isEmpty
     }
 
     var body: some View {
@@ -170,6 +175,13 @@ private struct StageView: View {
         .animation(reduceMotion ? nil : Bauspiel.Motion.move, value: dictation.isRecording)
         .onChange(of: dictation.stageResult?.id) { _, _ in
             revealsSuppressed = false
+        }
+        .sheet(isPresented: $showsVoiceLockTeaching) {
+            VoiceLockTeachingView(
+                fresh: false,
+                onSkip: { showsVoiceLockTeaching = false },
+                onCompleted: { showsVoiceLockTeaching = false }
+            )
         }
     }
 
@@ -202,10 +214,16 @@ private struct StageView: View {
                     .background(Bauspiel.Palette.soft, in: Capsule())
                 }
             } else {
-                Button(action: openSettings) {
+                Button {
+                    if diarization.isReady && !voiceLockIsActive {
+                        showsVoiceLockTeaching = true
+                    } else {
+                        openSettings()
+                    }
+                } label: {
                     HStack(spacing: 8) {
                         Circle()
-                            .fill(voiceLockIsActive ? Bauspiel.Palette.ink : (dictation.voiceLockEnabled ? Bauspiel.Palette.live : Bauspiel.Palette.grey))
+                            .fill(voiceLockIsActive ? Bauspiel.Palette.ink : (dictation.voiceLockEnabled && !voiceLockHasOtherMicOnly ? Bauspiel.Palette.live : Bauspiel.Palette.grey))
                             .frame(width: 7, height: 7)
                         Text(voiceLockChipTitle)
                             .typeset(Bauspiel.Typography.labelCompact)
@@ -226,6 +244,7 @@ private struct StageView: View {
 
     private var voiceLockChipTitle: LocalizedStringKey {
         if voiceLockIsActive { return "Voice Lock" }
+        if voiceLockHasOtherMicOnly { return "Voice Lock off on this microphone" }
         if dictation.voiceLockEnabled && diarization.isReady { return "Learning your voice" }
         return "Voice Lock off"
     }
@@ -327,7 +346,7 @@ private struct StageView: View {
                 .typeset(Bauspiel.Typography.meta)
                 .foregroundStyle(Bauspiel.Palette.grey)
 
-                if take.voiceLockPartialFiltered == true {
+                if dictation.notifyWhenVoiceLeftOut, take.voiceLockPartialFiltered == true {
                     Text("Voice Lock left out another voice.")
                         .typeset(Bauspiel.Typography.note)
                         .foregroundStyle(Bauspiel.Palette.grey)

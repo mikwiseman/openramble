@@ -347,4 +347,35 @@
     <string name="keep_7d">7 dana</string>
     <string name="keep_24h">24 sata</string>
     <string name="keep_never">Nikad</string>
+
+    <!-- Step 4: Voice Lock teaching -->
+    <string name="teach_title">Nauči Ramble svoj glas.</string>
+    <string name="teach_body">Pročitaj redak naglas. Traje oko 15 sekundi, jednom, na tihom mjestu.</string>
+    <string name="teach_start">Počni</string>
+    <string name="teach_read_aloud">Pročitaj naglas</string>
+    <string name="teach_skip">Kasnije</string>
+    <string name="teach_done">Voice Lock je uključen.</string>
+    <string name="teach_line_1">Aparati za kavu, otvoreni uredi i vlakovi meni sasvim odgovaraju.</string>
+    <string name="teach_line_2">Ja govorim, Ramble piše, a buka sobe ostaje po strani.</string>
+    <string name="teach_line_3">Ovo je moj glas u običan dan, u običnom tempu.</string>
+    <string name="teach_line_4">Kad govori netko drugi, ostavi njegove riječi tamo gdje jesu.</string>
+    <string name="teach_too_quiet">Malo glasnije ili bliže mikrofonu.</string>
+    <string name="teach_too_noisy">Ovdje je glasno. Pokušaj ponovno ili otiđi na tiše mjesto.</string>
+    <string name="teach_another_voice">Ramble je čuo još nekoga. Pročitaj redak sam.</string>
+    <string name="teach_silence">Ramble te ne čuje. Provjeri mikrofon.</string>
+    <string name="teach_mic_denied">Mikrofon je isključen za Ramble.</string>
+    <string name="teach_mic_missing">Ramble ne može pronaći mikrofon.</string>
+    <string name="settings_voice_lock_teach">Nauči</string>
+    <string name="settings_voice_lock_teach_again">Nauči ponovno</string>
+    <string name="settings_voice_lock_new_mic">Još nije naučeno. Voice Lock je isključen na ovom mikrofonu dok ga ne naučiš.</string>
+    <string name="settings_voice_lock_notify">Javi mi kad je drugi glas izostavljen</string>
+    <string name="settings_voice_lock_notify_note">Kratka bilješka nakon diktiranja.</string>
+    <string name="settings_voice_lock_getting_ready">Priprema Voice Locka…</string>
+    <string name="stage_voice_lock_new_mic">Voice Lock je isključen na ovom mikrofonu</string>
+    <string name="teach_counter">%1$d od 12 s</string>
+    <string name="settings_voice_lock_active_mic">Uključeno. Prati vaš glas na %1$s.</string>
+    <string name="teach_phone_mic">Mikrofon telefona</string>
+    <string name="teach_privacy">Tvoj glasovni profil ima oko 1 KB. Ostaje na ovom telefonu i možeš ga izbrisati u Postavkama.</string>
+    <string name="settings_voice_lock_keyboard_note">Voice Lock radi u aplikaciji. Tipkovnica zapisuje svaki glas koji čuje.</string>
+    <string name="action_download">Preuzmi</string>
 </resources>

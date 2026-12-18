@@ -48,7 +48,17 @@ enum ModelPairState {
                 return .ready(directory: directory)
             }
         case .notInstalled, .repairRequired, .failed:
-            return main
+            switch speaker {
+            case .downloading(let received, let reportedTotal):
+                let speakerSize = reportedTotal > 0 ? reportedTotal : normalizedSpeakerBytes
+                let total = normalizedMainBytes + max(max(0, received), speakerSize)
+                return .downloading(receivedBytes: max(0, received), totalBytes: total)
+            case .verifying:
+                let total = normalizedMainBytes + normalizedSpeakerBytes
+                return .downloading(receivedBytes: normalizedSpeakerBytes, totalBytes: max(1, total))
+            case .ready, .notInstalled, .repairRequired, .failed, .deleting:
+                return main
+            }
         case .deleting:
             return .deleting
         }

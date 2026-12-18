@@ -8,6 +8,7 @@
 //! The page says it in the language in use, and says it again in the next one.
 
 use crate::adapters::block_window;
+use crate::adapters::capture::{Capture, CaptureError};
 use crate::adapters::download;
 use crate::adapters::hotkey::{Hotkey, HotkeyStore};
 use crate::adapters::microphone;
@@ -18,10 +19,12 @@ use crate::meetings::{MeetingRow, MeetingService, MeetingStatus, MeetingTranscri
 use crate::runner::Runner;
 use crate::take::Block;
 use crate::voice_lock::VoiceLockStatus;
+use ramble_core::voice_lock::VoiceLockEnrollmentRejection;
 use ramble_model::ModelState;
 use serde::Serialize;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 use tauri::{Emitter, State};
 
 /// How the model looks to the settings window.
@@ -156,6 +159,17 @@ pub fn set_show_words_while_talking(
     dictation
         .preferences()
         .update(|p| p.show_words_while_talking = enabled)
+        .map_err(|error| action_error("error.settings", &error))
+}
+
+#[tauri::command]
+pub fn set_notify_when_voice_left_out(
+    dictation: State<'_, Arc<Dictation>>,
+    enabled: bool,
+) -> Result<crate::preferences::Preferences, Line> {
+    dictation
+        .preferences()
+        .update(|p| p.notify_when_voice_left_out = enabled)
         .map_err(|error| action_error("error.settings", &error))
 }
 
@@ -298,10 +312,18 @@ pub fn set_start_at_login(app: tauri::AppHandle, enabled: bool) -> Result<(), Li
     result.map_err(|error| action_error("error.startAtLogin", &error))
 }
 
-/// Current state of local Pause-Only Voice Lock.
+pub fn current_voice_lock_status(dictation: &Dictation) -> VoiceLockStatus {
+    let uid = microphone::default_device_uid();
+    let name = microphone::default_name();
+    dictation
+        .voice_lock()
+        .status_for_device(uid.as_deref(), name)
+}
+
+/// Current state of local Pause-Only Voice Lock for the active microphone.
 #[tauri::command]
 pub fn voice_lock_status(dictation: State<'_, Arc<Dictation>>) -> VoiceLockStatus {
-    dictation.voice_lock().status()
+    current_voice_lock_status(&dictation)
 }
 
 /// Turn local Pause-Only Voice Lock on or off (opt-in, off by default).
@@ -311,26 +333,184 @@ pub fn set_voice_lock_enabled(
     dictation: State<'_, Arc<Dictation>>,
     enabled: bool,
 ) -> Result<VoiceLockStatus, Line> {
-    let status = dictation
+    dictation
         .voice_lock()
         .set_enabled(enabled)
         .map_err(|error| action_error("error.voiceLock", &error))?;
+    let status = current_voice_lock_status(&dictation);
     crate::tray::speak(&app);
     Ok(status)
 }
 
-/// Delete the locally learned Voice Lock voiceprint in one click.
+/// Delete the locally learned Voice Lock voiceprint.
 #[tauri::command]
 pub fn reset_voice_lock(
     app: tauri::AppHandle,
     dictation: State<'_, Arc<Dictation>>,
 ) -> Result<VoiceLockStatus, Line> {
-    let status = dictation
+    dictation
         .voice_lock()
         .reset()
         .map_err(|error| action_error("error.voiceLock", &error))?;
+    let status = current_voice_lock_status(&dictation);
     crate::tray::speak(&app);
     Ok(status)
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct TeachingEvent {
+    level: f32,
+    enrolled_seconds: f64,
+    required_seconds: f64,
+    accepted: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    rejection: Option<&'static str>,
+    done: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    status: Option<VoiceLockStatus>,
+}
+
+static TEACHING_RUNNING: AtomicBool = AtomicBool::new(false);
+static TEACHING_STOP: AtomicBool = AtomicBool::new(false);
+
+/// Start live Voice Lock teaching outside a dictation (needs only the 7 MB
+/// speaker model, never the large speech model). Streams levels and enrolls
+/// ~3.5 s voiced chunks until 12 s are learned or stopped.
+#[tauri::command]
+pub fn start_voice_lock_teaching(
+    app: tauri::AppHandle,
+    dictation: State<'_, Arc<Dictation>>,
+    fresh: Option<bool>,
+) -> Result<VoiceLockStatus, Line> {
+    if TEACHING_RUNNING.swap(true, Ordering::SeqCst) {
+        return Ok(current_voice_lock_status(&dictation));
+    }
+    TEACHING_STOP.store(false, Ordering::SeqCst);
+
+    let dictation = Arc::clone(&dictation);
+    let fresh = fresh.unwrap_or(false);
+    let (tx, rx) = std::sync::mpsc::sync_channel::<Result<VoiceLockStatus, Line>>(1);
+
+    std::thread::Builder::new()
+        .name("openramble-voicelock-teach".into())
+        .spawn(move || {
+            struct Guard;
+            impl Drop for Guard {
+                fn drop(&mut self) {
+                    TEACHING_RUNNING.store(false, Ordering::SeqCst);
+                }
+            }
+            let _guard = Guard;
+
+            let capture = match Capture::start() {
+                Ok(cap) => cap,
+                Err(CaptureError::PermissionDenied) => {
+                    let _ = tx.send(Err(Line::new("teach.micDenied")));
+                    return;
+                }
+                Err(CaptureError::NoDevice) => {
+                    let _ = tx.send(Err(Line::new("teach.micMissing")));
+                    return;
+                }
+                Err(error) => {
+                    let _ = tx.send(Err(action_error("error.voiceLock", &error)));
+                    return;
+                }
+            };
+
+            let sample_rate = capture.sample_rate();
+            let device_uid = capture.device_uid().map(str::to_string);
+            let mic_name = microphone::default_name();
+            if fresh {
+                let _ = dictation.voice_lock().reset_device(device_uid.as_deref());
+            }
+            let initial_status = dictation
+                .voice_lock()
+                .status_for_device(device_uid.as_deref(), mic_name.clone());
+            let mut enrolled_seconds = initial_status.enrolled_seconds;
+            let required_seconds = initial_status.required_seconds;
+            let _ = tx.send(Ok(initial_status));
+
+            let chunk_samples = (sample_rate as usize) * 3 + (sample_rate as usize) / 2;
+            let mut pending: Vec<f32> = Vec::with_capacity(chunk_samples);
+            let mut last_voiced_at = Instant::now();
+            let mut silence_warned = false;
+
+            while !TEACHING_STOP.load(Ordering::SeqCst) {
+                std::thread::sleep(Duration::from_millis(60));
+                let level = capture.level();
+                if level > 0.08 {
+                    last_voiced_at = Instant::now();
+                    silence_warned = false;
+                }
+                let drained = capture.drain_samples();
+                if !drained.is_empty() {
+                    pending.extend_from_slice(&drained);
+                }
+
+                let mut event = TeachingEvent {
+                    level,
+                    enrolled_seconds,
+                    required_seconds,
+                    accepted: false,
+                    rejection: None,
+                    done: false,
+                    status: None,
+                };
+
+                if last_voiced_at.elapsed() >= Duration::from_secs(6) && !silence_warned {
+                    silence_warned = true;
+                    event.rejection = Some("silence");
+                    pending.clear();
+                } else if pending.len() >= chunk_samples {
+                    let raw = std::mem::take(&mut pending);
+                    if let Ok(samples_16k) = ramble_audio::resample(&raw, sample_rate) {
+                        match dictation.voice_lock().enroll_teaching_chunk(
+                            &samples_16k,
+                            device_uid.as_deref(),
+                            mic_name.clone(),
+                        ) {
+                            Ok(outcome) => {
+                                enrolled_seconds = outcome.enrolled_seconds;
+                                event.enrolled_seconds = outcome.enrolled_seconds;
+                                event.accepted = true;
+                                event.done = outcome.done;
+                                event.status = Some(outcome.status.clone());
+                                let _ = app.emit("voice-lock-changed", outcome.status);
+                                if outcome.done {
+                                    crate::tray::speak(&app);
+                                    let _ = app.emit("voice-lock-teaching", event);
+                                    break;
+                                }
+                            }
+                            Err(VoiceLockEnrollmentRejection::TooShort) => {}
+                            Err(VoiceLockEnrollmentRejection::TooQuiet) => {
+                                event.rejection = Some("tooQuiet");
+                            }
+                            Err(VoiceLockEnrollmentRejection::TooNoisy) => {
+                                event.rejection = Some("tooNoisy");
+                            }
+                            Err(VoiceLockEnrollmentRejection::AnotherVoice) => {
+                                event.rejection = Some("anotherVoice");
+                            }
+                        }
+                    }
+                }
+
+                let _ = app.emit("voice-lock-teaching", event);
+            }
+        })
+        .map_err(|error| action_error("error.voiceLock", &error))?;
+
+    rx.recv()
+        .unwrap_or_else(|_| Err(Line::new("teach.micMissing")))
+}
+
+/// Stop any active Voice Lock teaching capture.
+#[tauri::command]
+pub fn stop_voice_lock_teaching() {
+    TEACHING_STOP.store(true, Ordering::SeqCst);
 }
 
 /// Current live state of the local dual-track meeting recorder.
@@ -530,7 +710,7 @@ pub fn install_model(
                     },
                     &|| CANCEL.load(Ordering::SeqCst),
                 )?;
-                let _ = app.emit("voice-lock-changed", dictation.voice_lock().status());
+                let _ = app.emit("voice-lock-changed", current_voice_lock_status(&dictation));
             }
             let emit = app.clone();
             download::install(
@@ -558,7 +738,7 @@ pub fn install_model(
         // Success and failure both reported: a download that stops saying
         // anything is the state people mistake for a hang.
         let _ = app.emit("model-finished", message);
-        let _ = app.emit("voice-lock-changed", dictation.voice_lock().status());
+        let _ = app.emit("voice-lock-changed", current_voice_lock_status(&dictation));
         crate::tray::refresh(&app);
     });
     Ok(())
@@ -572,7 +752,7 @@ pub fn install_speaker_model(
     dictation: State<'_, Arc<Dictation>>,
 ) -> Result<(), Line> {
     if dictation.speaker_model_is_ready() {
-        let _ = app.emit("voice-lock-changed", dictation.voice_lock().status());
+        let _ = app.emit("voice-lock-changed", current_voice_lock_status(&dictation));
         return Ok(());
     }
     if DOWNLOADING.swap(true, Ordering::SeqCst) {
@@ -596,7 +776,7 @@ pub fn install_speaker_model(
         };
         DOWNLOADING.store(false, Ordering::SeqCst);
         let _ = app.emit("model-finished", message);
-        let _ = app.emit("voice-lock-changed", dictation.voice_lock().status());
+        let _ = app.emit("voice-lock-changed", current_voice_lock_status(&dictation));
     });
     Ok(())
 }

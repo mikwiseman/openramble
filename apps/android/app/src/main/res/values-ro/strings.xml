@@ -347,4 +347,35 @@
     <string name="keep_7d">7 zile</string>
     <string name="keep_24h">24 de ore</string>
     <string name="keep_never">Niciodată</string>
+
+    <!-- Step 4: Voice Lock teaching -->
+    <string name="teach_title">Învață-l pe Ramble vocea ta.</string>
+    <string name="teach_body">Citește rândul cu voce tare. Durează aproximativ 15 secunde, o singură dată, într-un loc liniștit.</string>
+    <string name="teach_start">Începe</string>
+    <string name="teach_read_aloud">Citește cu voce tare</string>
+    <string name="teach_skip">Mai târziu</string>
+    <string name="teach_done">Voice Lock este pornit.</string>
+    <string name="teach_line_1">Aparatele de cafea, birourile deschise și trenurile nu mă deranjează deloc.</string>
+    <string name="teach_line_2">Eu vorbesc, Ramble scrie, iar zgomotul din cameră rămâne afară.</string>
+    <string name="teach_line_3">Aceasta este vocea mea într-o zi obișnuită, într-un ritm obișnuit.</string>
+    <string name="teach_line_4">Când vorbește altcineva, lasă cuvintele lui acolo unde sunt.</string>
+    <string name="teach_too_quiet">Puțin mai tare sau mai aproape de microfon.</string>
+    <string name="teach_too_noisy">Este zgomot aici. Încearcă din nou sau mergi într-un loc mai liniștit.</string>
+    <string name="teach_another_voice">Ramble a auzit și pe altcineva. Citește rândul singur.</string>
+    <string name="teach_silence">Ramble nu te aude. Verifică microfonul.</string>
+    <string name="teach_mic_denied">Microfonul este oprit pentru Ramble.</string>
+    <string name="teach_mic_missing">Ramble nu găsește niciun microfon.</string>
+    <string name="settings_voice_lock_teach">Învață</string>
+    <string name="settings_voice_lock_teach_again">Învață din nou</string>
+    <string name="settings_voice_lock_new_mic">Neînvățat încă. Voice Lock este oprit pe acest microfon până când îl înveți.</string>
+    <string name="settings_voice_lock_notify">Anunță-mă când o voce este lăsată afară</string>
+    <string name="settings_voice_lock_notify_note">O notă scurtă după dictare.</string>
+    <string name="settings_voice_lock_getting_ready">Se pregătește Voice Lock…</string>
+    <string name="stage_voice_lock_new_mic">Voice Lock oprit pe acest microfon</string>
+    <string name="teach_counter">%1$d din 12 s</string>
+    <string name="settings_voice_lock_active_mic">Pornit. Urmărește vocea ta pe %1$s.</string>
+    <string name="teach_phone_mic">Microfonul telefonului</string>
+    <string name="teach_privacy">Profilul tău vocal are aproximativ 1 KB. Rămâne pe acest telefon și îl poți șterge din Setări.</string>
+    <string name="settings_voice_lock_keyboard_note">Voice Lock funcționează în aplicație. Tastatura scrie fiecare voce pe care o aude.</string>
+    <string name="action_download">Descarcă</string>
 </resources>

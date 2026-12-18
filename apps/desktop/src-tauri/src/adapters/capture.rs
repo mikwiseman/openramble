@@ -100,6 +100,12 @@ impl TakeBuffer {
         &self.samples
     }
 
+    /// Take and clear accumulated samples while keeping capture running.
+    pub fn drain_samples(&mut self) -> Vec<f32> {
+        self.segmented_offset = 0;
+        std::mem::take(&mut self.samples)
+    }
+
     /// Did the recording hit the ceiling? The person is told when it did.
     pub fn was_truncated(&self) -> bool {
         self.truncated
@@ -347,6 +353,14 @@ impl Capture {
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
             .level(window)
+    }
+
+    /// Drain buffered samples without stopping the stream (used by Voice Lock teaching).
+    pub fn drain_samples(&self) -> Vec<f32> {
+        self.buffer
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .drain_samples()
     }
 
     /// Stop and hand back what was recorded, at the engine's rate.

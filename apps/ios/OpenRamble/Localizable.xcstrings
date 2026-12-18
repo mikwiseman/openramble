@@ -1,6 +1,166 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ microphone": {
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Микрофон на %@"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mikrofon %@"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@-mikrofon"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@-Mikrofon"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Μικρόφωνο %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ microphone"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Micrófono del %@"
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ mikrofon"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@-mikrofoni"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Micro de l’%@"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מיקרופון של %@"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mikrofon uređaja %@"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ mikrofon"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Microfono di %@"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ mikrofonas"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ mikrofons"
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mikrofonu ta’ %@"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@-microfoon"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mikrofon %@"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Microfone do %@"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Microfonul %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Микрофон %@"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mikrofón %@"
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mikrofon %@"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@-mikrofon"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мікрофон %@"
+          }
+        }
+      }
+    },
     "%@ of %@ MB": {
       "localizations": {
         "bg": {
@@ -2805,6 +2965,166 @@
         }
       }
     },
+    "%lld of 12 s": {
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld от 12 сек"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld z 12 s"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld af 12 s"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld von 12 s"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld από 12 δ."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld of 12 s"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld de 12 s"
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld / 12 s"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld / 12 s"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld sur 12 s"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld מתוך 12 שנ׳"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld od 12 s"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld / 12 mp"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld di 12 s"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld iš 12 s"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld no 12 s"
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld minn 12 s"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld van 12 s"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld z 12 s"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld de 12 s"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld din 12 s"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld из 12 с"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld z 12 s"
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld od 12 s"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld av 12 s"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld із 12 с"
+          }
+        }
+      }
+    },
     "%lld speakers": {
       "localizations": {
         "bg": {
@@ -4693,6 +5013,166 @@
         }
       }
     },
+    "A little louder, or closer to the microphone.": {
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Малко по-силно или по-близо до микрофона."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trochu hlasitěji nebo blíž k mikrofonu."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lidt højere, eller tættere på mikrofonen."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etwas lauter oder näher ans Mikrofon."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Λίγο πιο δυνατά ή πιο κοντά στο μικρόφωνο."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A little louder, or closer to the microphone."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un poco más alto o más cerca del micrófono."
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Natuke valjemini või mikrofonile lähemal."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hieman kovempaa tai lähempänä mikrofonia."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un peu plus fort, ou plus près du micro."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קצת יותר חזק, או קרוב יותר למיקרופון."
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Malo glasnije ili bliže mikrofonu."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kicsit hangosabban, vagy közelebb a mikrofonhoz."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un po’ più forte, o più vicino al microfono."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Šiek tiek garsiau arba arčiau mikrofono."
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nedaudz skaļāk vai tuvāk mikrofonam."
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ftit aktar għoli, jew eqreb lejn il-mikrofonu."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iets harder, of dichter bij de microfoon."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trochę głośniej albo bliżej mikrofonu."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um pouco mais alto, ou mais perto do microfone."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puțin mai tare sau mai aproape de microfon."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чуть громче или ближе к микрофону."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trochu hlasnejšie alebo bližšie k mikrofónu."
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Malo glasneje ali bližje mikrofonu."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lite högre, eller närmare mikrofonen."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Трохи голосніше або ближче до мікрофона."
+          }
+        }
+      }
+    },
     "A quick look at the rest. All of it runs on this %@.": {
       "localizations": {
         "bg": {
@@ -4843,6 +5323,166 @@
           "stringUnit": {
             "state": "translated",
             "value": "Коротко про решту. Усе це працює на цьому %@."
+          }
+        }
+      }
+    },
+    "A short note after the dictation.": {
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Кратка бележка след диктовката."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Krátká poznámka po diktování."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En kort besked efter dikteringen."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein kurzer Hinweis nach dem Diktat."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Μια σύντομη σημείωση μετά την υπαγόρευση."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A short note after the dictation."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una breve nota después del dictado."
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lühike märkus pärast dikteerimist."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lyhyt ilmoitus sanelun jälkeen."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une courte note après la dictée."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הערה קצרה אחרי ההכתבה."
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kratka bilješka nakon diktiranja."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Egy rövid megjegyzés a diktálás után."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una breve nota dopo la dettatura."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trumpa pastaba po diktavimo."
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Īsa piezīme pēc diktēšanas."
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nota qasira wara d-dettatura."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Een korte melding na het dicteren."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Krótka uwaga po dyktowaniu."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uma nota curta depois do ditado."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O notă scurtă după dictare."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Короткая пометка после диктовки."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Krátka poznámka po diktovaní."
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kratka opomba po nareku."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En kort notis efter dikteringen."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Коротка примітка після диктування."
           }
         }
       }
@@ -9783,6 +10423,166 @@
           "stringUnit": {
             "state": "translated",
             "value": "Закрити пошук"
+          }
+        }
+      }
+    },
+    "Coffee machines, open offices and trains are all fine by me.": {
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Кафемашините, отворените офиси и влаковете изобщо не ми пречат."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kávovary, otevřené kanceláře ani vlaky mi vůbec nevadí."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaffemaskiner, åbne kontorer og tog er helt fint for mig."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaffeemaschinen, Großraumbüros und Züge machen mir nichts aus."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Οι καφετιέρες, τα ανοιχτά γραφεία και τα τρένα δεν με ενοχλούν καθόλου."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coffee machines, open offices and trains are all fine by me."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las cafeteras, las oficinas abiertas y los trenes no me molestan nada."
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kohvimasinad, avatud kontorid ja rongid sobivad mulle hästi."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kahvikoneet, avokonttorit ja junat eivät haittaa minua lainkaan."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les machines à café, les bureaux ouverts et les trains me conviennent très bien."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מכונות קפה, משרדים פתוחים ורכבות לא מפריעים לי בכלל."
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aparati za kavu, otvoreni uredi i vlakovi meni sasvim odgovaraju."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A kávégépek, a nyitott irodák és a vonatok egyáltalán nem zavarnak."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Macchine del caffè, uffici aperti e treni per me vanno benissimo."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kavos aparatai, atviri biurai ir traukiniai man visai netrukdo."
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kafijas automāti, atvērti biroji un vilcieni man nemaz netraucē."
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Magni tal-kafè, uffiċċji miftuħa u ferroviji ma jdejqunix."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koffieapparaten, open kantoren en treinen vind ik allemaal prima."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ekspresy do kawy, otwarte biura i pociągi w ogóle mi nie przeszkadzają."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máquinas de café, escritórios abertos e comboios não me incomodam nada."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aparatele de cafea, birourile deschise și trenurile nu mă deranjează deloc."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Кофемашины, опенспейсы и поезда мне совсем не мешают."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kávovary, otvorené kancelárie ani vlaky mi vôbec neprekážajú."
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kavni aparati, odprte pisarne in vlaki me sploh ne motijo."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaffemaskiner, öppna kontor och tåg går hur bra som helst för mig."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Кавомашини, відкриті офіси й потяги мені зовсім не заважають."
           }
         }
       }
@@ -20970,7 +21770,7 @@
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Προετοιμασία του Voice Lock…"
+            "value": "Προετοιμασία Voice Lock…"
           }
         },
         "es": {
@@ -21006,7 +21806,7 @@
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Priprema za Voice Lock…"
+            "value": "Priprema Voice Locka…"
           }
         },
         "hu": {
@@ -21024,7 +21824,7 @@
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ruošiamas „Voice Lock“…"
+            "value": "Ruošiamas Voice Lock…"
           }
         },
         "lv": {
@@ -21042,7 +21842,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock wordt voorbereid…"
+            "value": "Voice Lock voorbereiden…"
           }
         },
         "pl": {
@@ -21091,6 +21891,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Підготовка Voice Lock…"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Getting Voice Lock ready…"
           }
         }
       }
@@ -22333,6 +23139,166 @@
         }
       }
     },
+    "I talk, Ramble types, and the room stays out of it.": {
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Аз говоря, Ramble пише, а шумът в стаята остава навън."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Já mluvím, Ramble píše a okolní hluk zůstává venku."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeg taler, Ramble skriver, og rummet bliver udenfor."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ich spreche, Ramble tippt, und der Raum bleibt draußen."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Εγώ μιλάω, το Ramble γράφει και ο θόρυβος μένει απ’ έξω."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I talk, Ramble types, and the room stays out of it."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yo hablo, Ramble escribe y el ruido se queda fuera."
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mina räägin, Ramble kirjutab ja ruumi müra jääb välja."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minä puhun, Ramble kirjoittaa ja huoneen melu jää ulkopuolelle."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je parle, Ramble écrit, et le bruit autour reste dehors."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אני מדבר, Ramble מקליד, והרעש בחדר נשאר בחוץ."
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ja govorim, Ramble piše, a buka sobe ostaje po strani."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Én beszélek, a Ramble ír, a szoba zaja pedig kimarad."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Io parlo, Ramble scrive e la stanza resta fuori."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aš kalbu, Ramble rašo, o kambario triukšmas lieka nuošalyje."
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es runāju, Ramble raksta, un telpas troksnis paliek ārpusē."
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jien nitkellem, Ramble jikteb, u l-ħoss tal-kamra jibqa’ barra."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ik praat, Ramble typt en de kamer blijft erbuiten."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ja mówię, Ramble pisze, a hałas w pokoju zostaje z boku."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eu falo, o Ramble escreve e o ruído da sala fica de fora."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eu vorbesc, Ramble scrie, iar zgomotul din cameră rămâne afară."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Я говорю, Ramble печатает, а шум вокруг остаётся за кадром."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ja hovorím, Ramble píše a okolitý ruch zostáva vonku."
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jaz govorim, Ramble piše, hrup prostora pa ostane zunaj."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jag pratar, Ramble skriver och rummet stannar utanför."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Я говорю, Ramble друкує, а шум довкола залишається осторонь."
+          }
+        }
+      }
+    },
     "Identify speakers": {
       "localizations": {
         "bg": {
@@ -23099,6 +24065,166 @@
           "stringUnit": {
             "state": "translated",
             "value": "Точний текст або посилання"
+          }
+        }
+      }
+    },
+    "It is loud here. Try once more, or do this somewhere quieter.": {
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тук е шумно. Опитайте още веднъж или отидете на по-тихо място."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je tu hlučno. Zkuste to ještě jednou nebo na tišším místě."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Her er larm. Prøv igen, eller gør det et mere roligt sted."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es ist hier zu laut. Versuch es noch einmal oder an einem ruhigeren Ort."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Έχει θόρυβο εδώ. Δοκίμασε ξανά ή πήγαινε κάπου πιο ήσυχα."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It is loud here. Try once more, or do this somewhere quieter."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hay mucho ruido aquí. Inténtalo de nuevo o hazlo en un lugar más tranquilo."
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siin on lärmakas. Proovi uuesti või tee seda vaiksemas kohas."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Täällä on meluisaa. Yritä uudelleen tai siirry hiljaisempaan paikkaan."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il y a trop de bruit ici. Réessayez ou allez dans un endroit plus calme."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רועש כאן. נסה שוב או עבור למקום שקט יותר."
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ovdje je glasno. Pokušaj ponovno ili otiđi na tiše mjesto."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Túl hangos itt. Próbáld újra, vagy menj csendesebb helyre."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qui c’è rumore. Riprova o spostati in un posto più silenzioso."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Čia triukšminga. Pabandyk dar kartą arba nueik į tylesnę vietą."
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Šeit ir skaļi. Mēģini vēlreiz vai dari to klusākā vietā."
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hawn storbju hawn. Erġa’ pprova jew mur f’post aktar kwiet."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Het is hier rumoerig. Probeer het nog eens of op een rustigere plek."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jest tu głośno. Spróbuj jeszcze raz albo w cichszym miejscu."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Está barulhento aqui. Tenta outra vez ou faz isto num sítio mais calmo."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este zgomot aici. Încearcă din nou sau mergi într-un loc mai liniștit."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Здесь шумно. Попробуйте ещё раз или перейдите в место потише."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je tu hlučno. Skúste to ešte raz alebo na tichšom mieste."
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tukaj je glasno. Poskusi še enkrat ali pojdi v tišji prostor."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det är högljutt här. Försök igen eller gör det på en lugnare plats."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тут гучно. Спробуйте ще раз або перейдіть у тихіше місце."
           }
         }
       }
@@ -27291,36 +28417,196 @@
         }
       }
     },
-    "Not now": {
+    "Not learned yet. Voice Lock is off on this microphone until you teach it.": {
       "localizations": {
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Не сега"
+            "value": "Още не е научен. Voice Lock е изключен за този микрофон, докато не го научите."
           }
         },
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Teď ne"
+            "value": "Ještě nenaučeno. Voice Lock je na tomto mikrofonu vypnutý, dokud ho nenaučíte."
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ikke nu"
+            "value": "Ikke lært endnu. Voice Lock er slået fra på denne mikrofon, indtil du lærer den din stemme."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nicht jetzt"
+            "value": "Noch nicht gelernt. Voice Lock ist für dieses Mikrofon aus, bis du es ihm beibringst."
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Όχι τώρα"
+            "value": "Δεν έχει μάθει ακόμη. Το Voice Lock είναι ανενεργό σε αυτό το μικρόφωνο μέχρι να το διδάξεις."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not learned yet. Voice Lock is off on this microphone until you teach it."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún sin aprender. Voice Lock está desactivado en este micrófono hasta que lo enseñes."
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pole veel õpitud. Voice Lock on sellel mikrofonil väljas, kuni sellele oma hääle õpetad."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ei vielä opittu. Voice Lock on pois päältä tällä mikrofonilla, kunnes opetat sen."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas encore appris. Voice Lock est désactivé sur ce micro tant que vous ne lui avez pas appris votre voix."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עדיין לא נלמד. Voice Lock כבוי במיקרופון הזה עד שתלמד אותו."
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Još nije naučeno. Voice Lock je isključen na ovom mikrofonu dok ga ne naučiš."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Még nincs megtanítva. A Voice Lock ki van kapcsolva ezen a mikrofonon, amíg meg nem tanítod."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non ancora imparato. Voice Lock è spento su questo microfono finché non glielo insegni."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dar neišmokta. Voice Lock šiam mikrofonui išjungtas, kol jo neišmokysi."
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vēl nav iemācīts. Voice Lock šim mikrofonam ir izslēgts, līdz to iemācīsi."
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Għadu mhux mgħallem. Voice Lock huwa mitfi fuq dan il-mikrofonu sakemm tgħallmu."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nog niet geleerd. Voice Lock staat uit op deze microfoon totdat je het leert."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeszcze nie nauczono. Voice Lock jest wyłączony na tym mikrofonie, dopóki go nie nauczysz."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ainda não aprendido. O Voice Lock está desligado neste microfone até o ensinares."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neînvățat încă. Voice Lock este oprit pe acest microfon până când îl înveți."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ещё не обучен. Voice Lock выключен для этого микрофона, пока вы его не обучите."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ešte nenaučené. Voice Lock je na tomto mikrofóne vypnutý, kým ho nenaučíte."
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Še ni naučeno. Voice Lock je na tem mikrofonu izklopljen, dokler ga ne naučiš."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inte inlärd än. Voice Lock är av på den här mikrofonen tills du lär in den."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ще не навчено. Voice Lock вимкнено для цього мікрофона, доки ви його не навчите."
+          }
+        }
+      }
+    },
+    "Not now": {
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "По-късно"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Později"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Senere"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Später"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Αργότερα"
           }
         },
         "en": {
@@ -27332,19 +28618,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ahora no"
+            "value": "Más tarde"
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mitte praegu"
+            "value": "Hiljem"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ei nyt"
+            "value": "Myöhemmin"
           }
         },
         "fr": {
@@ -27356,97 +28642,97 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "לא עכשיו"
+            "value": "מאוחר יותר"
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ne sada"
+            "value": "Kasnije"
           }
         },
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Most nem"
+            "value": "Később"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Non ora"
+            "value": "Più tardi"
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ne dabar"
+            "value": "Vėliau"
           }
         },
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ne tagad"
+            "value": "Vēlāk"
           }
         },
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mhux issa"
+            "value": "Aktar tard"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Niet nu"
+            "value": "Later"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nie teraz"
+            "value": "Później"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Agora não"
+            "value": "Mais Tarde"
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nu acum"
+            "value": "Mai târziu"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Не сейчас"
+            "value": "Позже"
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Teraz nie"
+            "value": "Neskôr"
           }
         },
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ne zdaj"
+            "value": "Pozneje"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inte nu"
+            "value": "Senare"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Не зараз"
+            "value": "Пізніше"
           }
         }
       }
@@ -27755,6 +29041,166 @@
           "stringUnit": {
             "state": "translated",
             "value": "В iOS 26 з Apple Intelligence відкрийте диктування й виберіть «Переписати», щоб упорядкувати текст, перетворити його на список, написати чернетку короткого листа, перекласти чи підсумувати в рішення й завдання."
+          }
+        }
+      }
+    },
+    "On. Following your voice on %@.": {
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вкл. Следва вашия глас на %@."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zapnuto. Sleduje váš hlas na %@."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Til. Følger din stemme på %@."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein. Folgt deiner Stimme auf %@."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ενεργό. Ακολουθεί τη φωνή σας στο %@."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On. Following your voice on %@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activado. Siguiendo tu voz en %@."
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sees. Järgib sinu häält mikrofoniga %@."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Päällä. Seuraa ääntäsi mikrofonilla %@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activé. Suit votre voix sur %@."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פעיל. עוקב אחרי הקול שלך ב-%@."
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uključeno. Prati vaš glas na %@."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Be. Követi a hangod ezen: %@."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attivo. Segue la tua voce su %@."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Įjungta. Seka tavo balsą per %@."
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ieslēgts. Seko tavai balsij uz %@."
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mixgħul. Isegwi l-vuċi tiegħek fuq %@."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aan. Volgt jouw stem op %@."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wł. Podąża za twoim głosem na %@."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ativo. A seguir a tua voz em %@."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pornit. Urmărește vocea ta pe %@."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вкл. Следует за вашим голосом на %@."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zapnuté. Sleduje váš hlas na %@."
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vklopljeno. Sledi vašemu glasu na %@."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "På. Följer din röst på %@."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Увімк. Слідує за вашим голосом на %@."
           }
         }
       }
@@ -31609,6 +33055,326 @@
         }
       }
     },
+    "Ramble cannot find a microphone.": {
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble не намира микрофон."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble nemůže najít mikrofon."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble kan ikke finde en mikrofon."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble findet kein Mikrofon."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Το Ramble δεν βρίσκει μικρόφωνο."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble cannot find a microphone."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble no encuentra ningún micrófono."
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble ei leia mikrofoni."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble ei löydä mikrofonia."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble ne trouve aucun micro."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble לא מוצא מיקרופון."
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble ne može pronaći mikrofon."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A Ramble nem talál mikrofont."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble non trova alcun microfono."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble neranda mikrofono."
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble nevar atrast mikrofonu."
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble ma jistax isib mikrofonu."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble kan geen microfoon vinden."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble nie może znaleźć mikrofonu."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Ramble não encontra nenhum microfone."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble nu găsește niciun microfon."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble не находит микрофон."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble nevie nájsť mikrofón."
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble ne najde mikrofona."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble hittar ingen mikrofon."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble не знаходить мікрофон."
+          }
+        }
+      }
+    },
+    "Ramble cannot hear you. Check the microphone.": {
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble не ви чува. Проверете микрофона."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble vás neslyší. Zkontrolujte mikrofon."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble kan ikke høre dig. Tjek mikrofonen."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble kann dich nicht hören. Prüfe das Mikrofon."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Το Ramble δεν σε ακούει. Έλεγξε το μικρόφωνο."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble cannot hear you. Check the microphone."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble no te oye. Comprueba el micrófono."
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble ei kuule sind. Kontrolli mikrofoni."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble ei kuule sinua. Tarkista mikrofoni."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble ne vous entend pas. Vérifiez le micro."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble לא שומע אותך. בדוק את המיקרופון."
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble te ne čuje. Provjeri mikrofon."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A Ramble nem hall téged. Ellenőrizd a mikrofont."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble non ti sente. Controlla il microfono."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble tavęs negirdi. Patikrink mikrofoną."
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble tevi nedzird. Pārbaudi mikrofonu."
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble ma jistax jismagħek. Iċċekkja l-mikrofonu."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble kan je niet horen. Controleer de microfoon."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble Cię nie słyszy. Sprawdź mikrofon."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Ramble não te consegue ouvir. Verifica o microfone."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble nu te aude. Verifică microfonul."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble вас не слышит. Проверьте микрофон."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble vás nepočuje. Skontrolujte mikrofón."
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble te ne sliši. Preveri mikrofon."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble hör dig inte. Kontrollera mikrofonen."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble вас не чує. Перевірте мікрофон."
+          }
+        }
+      }
+    },
     "Ramble dictation": {
       "localizations": {
         "bg": {
@@ -31913,6 +33679,166 @@
           "stringUnit": {
             "state": "translated",
             "value": "Словник Ramble"
+          }
+        }
+      }
+    },
+    "Ramble heard someone else too. Read the line on your own.": {
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble чу и някой друг. Прочетете реда сами."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble slyšel i někoho dalšího. Přečtěte řádek sami."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble hørte også en anden. Læs linjen alene."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble hat noch jemanden gehört. Lies die Zeile allein vor."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Το Ramble άκουσε κι άλλον. Διάβασε τη γραμμή μόνος σου."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble heard someone else too. Read the line on your own."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble escuchó a alguien más. Lee la frase tú solo."
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble kuulis veel kedagi. Loe rida üksi."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble kuuli myös jonkun muun. Lue rivi yksin."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble a entendu quelqu’un d’autre. Lisez la ligne seul."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble שמע גם מישהו אחר. קרא את השורה לבד."
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble je čuo još nekoga. Pročitaj redak sam."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A Ramble mást is hallott. Olvasd fel egyedül a sort."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble ha sentito anche qualcun altro. Leggi la riga da solo."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble išgirdo ir kažką kitą. Perskaityk eilutę vienas."
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble dzirdēja arī kādu citu. Nolasi rindu viens pats."
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble sema’ lil xi ħadd ieħor ukoll. Aqra l-linja waħdek."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble hoorde ook iemand anders. Lees de regel alleen."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble usłyszał też kogoś innego. Przeczytaj zdanie sam."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Ramble também ouviu outra pessoa. Lê a linha sozinho."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble a auzit și pe altcineva. Citește rândul singur."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble услышал кого-то ещё. Прочитайте строку в одиночку."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble počul aj niekoho iného. Prečítajte riadok sami."
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble je slišal še nekoga. Preberi vrstico sam."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble hörde någon annan också. Läs raden på egen hand."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble почув ще когось. Прочитайте рядок наодинці."
           }
         }
       }
@@ -32683,6 +34609,326 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ramble записує те, що ви кажете, і відсікає всіх інших. Ваш голос ніколи не залишає цей %@."
+          }
+        }
+      }
+    },
+    "Read the line aloud. It takes about 15 seconds, once, somewhere quiet.": {
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прочетете реда на глас. Отнема около 15 секунди, веднъж, на тихо място."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přečtěte větu nahlas. Zabere to asi 15 sekund, jednou, na tichém místě."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Læs linjen højt. Det tager cirka 15 sekunder, én gang, et roligt sted."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lies die Zeile laut vor. Das dauert einmalig etwa 15 Sekunden an einem ruhigen Ort."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Διάβασε τη γραμμή δυνατά. Χρειάζονται περίπου 15 δευτερόλεπτα, μία φορά, σε ήσυχο μέρος."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read the line aloud. It takes about 15 seconds, once, somewhere quiet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lee la frase en voz alta. Lleva unos 15 segundos, una sola vez, en un lugar tranquilo."
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loe rida valjusti ette. See võtab umbes 15 sekundit, ühe korra, vaikses kohas."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lue rivi ääneen. Se vie noin 15 sekuntia, kerran, hiljaisessa paikassa."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lisez la ligne à voix haute. Cela prend environ 15 secondes, une fois, dans un endroit calme."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קרא את השורה בקול. זה לוקח כ-15 שניות, פעם אחת, במקום שקט."
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pročitaj redak naglas. Traje oko 15 sekundi, jednom, na tihom mjestu."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Olvasd fel hangosan a sort. Körülbelül 15 másodperc, egyszer, csendes helyen."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leggi la riga ad alta voce. Ci vogliono circa 15 secondi, una volta sola, in un posto tranquillo."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Perskaityk eilutę garsiai. Tai trunka apie 15 sekundžių, vieną kartą, ramioje vietoje."
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nolasi rindu skaļi. Tas aizņem apmēram 15 sekundes, vienu reizi, klusā vietā."
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aqra l-linja b’leħen għoli. Jieħu madwar 15-il sekonda, darba waħda, f’post kwiet."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lees de regel hardop. Dit duurt ongeveer 15 seconden, één keer, op een rustige plek."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przeczytaj zdanie na głos. Zajmie to około 15 sekund, raz, w cichym miejscu."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lê a linha em voz alta. Demora cerca de 15 segundos, uma vez, num sítio calmo."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Citește rândul cu voce tare. Durează aproximativ 15 secunde, o singură dată, într-un loc liniștit."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прочитайте строку вслух. Это займёт около 15 секунд, один раз, в тихом месте."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prečítajte riadok nahlas. Zaberie to asi 15 sekúnd, raz, na tichom mieste."
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preberi vrstico na glas. Traja približno 15 sekund, enkrat, v mirnem prostoru."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läs raden högt. Det tar ungefär 15 sekunder, en gång, på en lugn plats."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прочитайте рядок уголос. Це займе близько 15 секунд, один раз, у тихому місці."
+          }
+        }
+      }
+    },
+    "Read this aloud": {
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прочетете това на глас"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přečtěte nahlas"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Læs dette højt"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laut vorlesen"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Διάβασε δυνατά"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read this aloud"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lee esto en voz alta"
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loe see valjusti"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lue tämä ääneen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lisez à voix haute"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "קרא בקול"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pročitaj naglas"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Olvasd fel hangosan"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leggi ad alta voce"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Perskaityk garsiai"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nolasi skaļi"
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aqra dan b’leħen għoli"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lees dit hardop"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przeczytaj na głos"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lê isto em voz alta"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Citește cu voce tare"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прочитайте вслух"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prečítajte nahlas"
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preberi na glas"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läs det här högt"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прочитайте вголос"
           }
         }
       }
@@ -41187,6 +43433,166 @@
         }
       }
     },
+    "Start": {
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Начало"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spustit"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starten"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Έναρξη"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empezar"
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alusta"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aloita"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Commencer"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "התחל"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Počni"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Indítás"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inizia"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pradėti"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sākt"
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ibda"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rozpocznij"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Começar"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Începe"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Начать"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Začať"
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Začni"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starta"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Почати"
+          }
+        }
+      }
+    },
     "Start a dictation with the Action button, from Control Center or the Lock Screen, or ask Siri.": {
       "localizations": {
         "bg": {
@@ -45058,6 +47464,486 @@
         }
       }
     },
+    "Teach": {
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Научи"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Naučit"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lær"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beibringen"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Εκμάθηση"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teach"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enseñar"
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Õpeta"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opeta"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apprendre"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לימוד"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nauči"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tanítás"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Insegna"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mokyti"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mācīt"
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Għallem"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leren"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Naucz"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ensinar"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Învață"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обучить"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Naučiť"
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nauči"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lär in"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Навчити"
+          }
+        }
+      }
+    },
+    "Teach Ramble your voice.": {
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Научете Ramble на гласа си."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Naučte Ramble svůj hlas."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lær Ramble din stemme."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bring Ramble deine Stimme bei."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Μάθε στο Ramble τη φωνή σου."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teach Ramble your voice."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enseña tu voz a Ramble."
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Õpeta Ramble’ile oma hääl."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opeta Ramble tunnistamaan äänesi."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apprenez votre voix à Ramble."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "למד את Ramble את הקול שלך."
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nauči Ramble svoj glas."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tanítsd meg a hangodat a Ramble-nek."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Insegna la tua voce a Ramble."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Išmokyk Ramble savo balso."
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iemāci Ramble savu balsi."
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Għallem lil Ramble leħnek."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leer Ramble jouw stem."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Naucz Ramble swojego głosu."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ensina a tua voz ao Ramble."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Învață-l pe Ramble vocea ta."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Научите Ramble вашему голосу."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Naučte Ramble svoj hlas."
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nauči Ramble svojega glasu."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lär Ramble din röst."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Навчіть Ramble вашого голосу."
+          }
+        }
+      }
+    },
+    "Teach again": {
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Научи отново"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Naučit znovu"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lær igen"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neu beibringen"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Εκμάθηση ξανά"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teach again"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enseñar de nuevo"
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Õpeta uuesti"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opeta uudelleen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réapprendre"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "למד שוב"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nauči ponovno"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Újratanítás"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Insegna di nuovo"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mokyti dar kartą"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mācīt vēlreiz"
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erġa’ għallem"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opnieuw leren"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Naucz ponownie"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ensinar de novo"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Învață din nou"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обучить заново"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Naučiť znova"
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nauči znova"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lär in igen"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Навчити знову"
+          }
+        }
+      }
+    },
     "Teach it your words": {
       "localizations": {
         "bg": {
@@ -45208,6 +48094,166 @@
           "stringUnit": {
             "state": "translated",
             "value": "Навчіть своїх слів"
+          }
+        }
+      }
+    },
+    "Tell me when a voice is left out": {
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Казвай ми, когато е пропуснат друг глас"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oznámit, když je jiný hlas vynechán"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sig til når en stemme udelades"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bescheid geben, wenn eine Stimme weggelassen wurde"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ειδοποίηση όταν παραλείπεται άλλη φωνή"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tell me when a voice is left out"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avisarme cuando se omita otra voz"
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anna märku, kui teine hääl jäeti välja"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kerro kun toinen ääni jätetään pois"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Me prévenir lorsqu’une voix est ignorée"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עדכן אותי כשקול אחר הושמט"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Javi mi kad je drugi glas izostavljen"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Szólj, ha egy hang ki lett hagyva"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avvisami quando una voce viene esclusa"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pranešti, kai kitas balsas praleidžiamas"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paziņot, kad cita balss tiek izlaista"
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Għidli meta leħen jitħalla barra"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vertel het me als een stem wordt weggelaten"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Informuj mnie, gdy inny głos zostanie pominięty"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avisar-me quando uma voz ficar de fora"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anunță-mă când o voce este lăsată afară"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сообщать, когда чужой голос пропущен"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oznámiť, keď je iný hlas vynechaný"
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Povej mi, ko je izpuščen drug glas"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Säg till när en röst lämnas utanför"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Повідомляти, коли інший голос пропущено"
           }
         }
       }
@@ -48173,7 +51219,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das Mikrofon ist für Ramble ausgeschaltet."
+            "value": "Das Mikrofon ist für Ramble deaktiviert."
           }
         },
         "el": {
@@ -48185,19 +51231,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble no tiene acceso al micrófono."
+            "value": "El micrófono está desactivado para Ramble."
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mikrofon on Ramble'i jaoks välja lülitatud."
+            "value": "Mikrofon on Ramble’i jaoks välja lülitatud."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mikrofoni on Ramblelta pois päältä."
+            "value": "Mikrofoni on estetty Ramblelta."
           }
         },
         "fr": {
@@ -48209,7 +51255,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "ל-Ramble אין גישה למיקרופון."
+            "value": "המיקרופון כבוי עבור Ramble."
           }
         },
         "hr": {
@@ -48221,7 +51267,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Az Ramble számára ki van kapcsolva a mikrofon."
+            "value": "A mikrofon ki van kapcsolva a Ramble számára."
           }
         },
         "it": {
@@ -48233,19 +51279,19 @@
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Programai Ramble mikrofonas išjungtas."
+            "value": "Mikrofonas išjungtas Ramble programai."
           }
         },
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mikrofons lietotnei Ramble ir izslēgts."
+            "value": "Mikrofons Ramble lietotnei ir izslēgts."
           }
         },
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il-mikrofonu mitfi għal Ramble."
+            "value": "Il-mikrofonu huwa mitfi għal Ramble."
           }
         },
         "nl": {
@@ -48257,25 +51303,25 @@
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble nie ma dostępu do mikrofonu."
+            "value": "Mikrofon jest wyłączony dla Ramble."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "O microfone está desativado para o Ramble."
+            "value": "O microfone está desligado para o Ramble."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Microfonul este dezactivat pentru Ramble."
+            "value": "Microfonul este oprit pentru Ramble."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Микрофон для Ramble выключен."
+            "value": "Доступ к микрофону для Ramble выключен."
           }
         },
         "sk": {
@@ -48287,7 +51333,7 @@
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mikrofon je za Ramble izklopljen."
+            "value": "Mikrofon je izklopljen za Ramble."
           }
         },
         "sv": {
@@ -48299,7 +51345,13 @@
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Мікрофон для Ramble вимкнено."
+            "value": "Мікрофон вимкнено для Ramble."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The microphone is off for Ramble."
           }
         }
       }
@@ -51556,6 +54608,166 @@
         }
       }
     },
+    "This is my voice on an ordinary day, at an ordinary pace.": {
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Това е гласът ми в обикновен ден, с обикновено темпо."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tohle je můj hlas v běžný den a běžným tempem."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det her er min stemme på en helt almindelig dag, i et almindeligt tempo."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das ist meine Stimme an einem gewöhnlichen Tag, im normalen Tempo."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Αυτή είναι η φωνή μου σε μια συνηθισμένη μέρα, σε κανονικό ρυθμό."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is my voice on an ordinary day, at an ordinary pace."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta es mi voz en un día normal, a un ritmo normal."
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See on minu hääl tavalisel päeval, tavalises tempos."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tämä on ääneni tavallisena päivänä, tavallisella nopeudella."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voici ma voix un jour ordinaire, à un rythme ordinaire."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "זה הקול שלי ביום רגיל, בקצב רגיל."
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ovo je moj glas u običan dan, u običnom tempu."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ez a hangom egy átlagos napon, átlagos tempóban."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questa è la mia voce in un giorno normale, a un ritmo normale."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tai mano balsas paprastą dieną, įprastu tempu."
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tā ir mana balss parastā dienā, parastā tempā."
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dan huwa leħni f’ġurnata ordinarja, b’pass ordinarju."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dit is mijn stem op een gewone dag, in een gewoon tempo."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To mój głos w zwykły dzień, w zwykłym tempie."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta é a minha voz num dia normal, num ritmo normal."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aceasta este vocea mea într-o zi obișnuită, într-un ritm obișnuit."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это мой обычный голос в обычный день, в обычном темпе."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toto je môj hlas v bežný deň, bežným tempom."
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To je moj glas na običajen dan, v običajnem tempu."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det här är min röst en vanlig dag, i vanligt tempo."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Це мій голос у звичайний день, у звичайному темпі."
+          }
+        }
+      }
+    },
     "Today": {
       "localizations": {
         "bg": {
@@ -54180,6 +57392,166 @@
         }
       }
     },
+    "Voice Lock is on.": {
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock е включен."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock je zapnutý."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock er slået til."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock ist an."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Το Voice Lock είναι ενεργό."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock is on."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock está activado."
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock on sees."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock on päällä."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock est activé."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock פעיל."
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock je uključen."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A Voice Lock be van kapcsolva."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock è attivo."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock įjungtas."
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock ir ieslēgts."
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock huwa mixgħul."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock staat aan."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock jest włączony."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Voice Lock está ligado."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock este pornit."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock включён."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock je zapnutý."
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock je vklopljen."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock är på."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock увімкнено."
+          }
+        }
+      }
+    },
     "Voice Lock left out another voice.": {
       "localizations": {
         "bg": {
@@ -54496,6 +57868,166 @@
           "stringUnit": {
             "state": "translated",
             "value": "Voice Lock вимкнено"
+          }
+        }
+      }
+    },
+    "Voice Lock off on this microphone": {
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock е изключен за този микрофон"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock je pro tento mikrofon vypnutý"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock er slået fra på denne mikrofon"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock ist für dieses Mikrofon aus"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Το Voice Lock είναι ανενεργό σε αυτό το μικρόφωνο"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock off on this microphone"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock desactivado en este micrófono"
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock on sellel mikrofonil väljas"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock ei ole päällä tällä mikrofonilla"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock désactivé sur ce micro"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock כבוי במיקרופון הזה"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock je isključen na ovom mikrofonu"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A Voice Lock ki van kapcsolva ezen a mikrofonon"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock non attivo su questo microfono"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock išjungtas šiame mikrofone"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock ir izslēgts šim mikrofonam"
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock mitfi fuq dan il-mikrofonu"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock uit op deze microfoon"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock wyłączony dla tego mikrofonu"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock desativado neste microfone"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock oprit pe acest microfon"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock выключен для этого микрофона"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock je pre tento mikrofón vypnutý"
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock je izklopljen na tem mikrofonu"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock av på den här mikrofonen"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock вимкнено для цього мікрофона"
           }
         }
       }
@@ -55882,6 +59414,166 @@
           "stringUnit": {
             "state": "translated",
             "value": "Коли кажу, наприклад, мій календар"
+          }
+        }
+      }
+    },
+    "When someone else speaks, leave their words where they are.": {
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Когато говори някой друг, остави думите му настрана."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Když mluví někdo jiný, nech jeho slova být."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Når en anden taler, så lad deres ord ligge."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wenn jemand anderes spricht, lass diese Worte einfach weg."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Όταν μιλάει κάποιος άλλος, άφησε τα λόγια του εκεί που είναι."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When someone else speaks, leave their words where they are."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuando hable otra persona, deja sus palabras donde están."
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kui keegi teine räägib, jäta tema sõnad kõrvale."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kun joku muu puhuu, jätä hänen sanansa pois."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quand quelqu’un d’autre parle, laisse ses mots de côté."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כשמישהו אחר מדבר, השאר את המילים שלו בצד."
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kad govori netko drugi, ostavi njegove riječi tamo gdje jesu."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ha más beszél, hagyd ki a szavait."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quando parla qualcun altro, lascia le sue parole dove sono."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kai kalba kas nors kitas, palik jo žodžius ten, kur jie yra."
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kad runā kāds cits, atstāj viņa vārdus tur, kur tie ir."
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meta jitkellem xi ħadd ieħor, ħalli kliemu barra."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als iemand anders praat, laat die woorden dan liggen."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gdy mówi ktoś inny, zostaw jego słowa tam, gdzie są."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quando outra pessoa falar, deixa as palavras dela onde estão."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Când vorbește altcineva, lasă cuvintele lui acolo unde sunt."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Когда говорит кто-то другой, оставь его слова там, где они есть."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keď hovorí niekto iný, nechaj jeho slová bokom."
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ko govori nekdo drug, pusti njegove besede pri miru."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När någon annan pratar, låt deras ord vara."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Коли говорить хтось інший, залиш його слова там, де вони є."
           }
         }
       }
@@ -59584,6 +63276,166 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ваш голос ніколи не залишає цей %@."
+          }
+        }
+      }
+    },
+    "Your voice profile is about 1 KB. It stays on this %@, and you can delete it in Settings.": {
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Гласовият ви профил е около 1 KB. Остава на този %@ и можете да го изтриете в Настройки."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Váš hlasový profil má asi 1 KB. Zůstává na tomto %@ a můžete ho smazat v Nastavení."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Din stemmeprofil fylder omkring 1 KB. Den bliver på denne %@, og du kan slette den i Indstillinger."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Stimmprofil ist etwa 1 KB groß. Es bleibt auf diesem %@ und kann in den Einstellungen gelöscht werden."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Το φωνητικό σου προφίλ είναι περίπου 1 KB. Μένει σε αυτό το %@ και μπορείς να το διαγράψεις στις Ρυθμίσεις."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your voice profile is about 1 KB. It stays on this %@, and you can delete it in Settings."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu perfil de voz ocupa unos 1 KB. Se queda en este %@ y puedes borrarlo en Ajustes."
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sinu hääleprofiil on umbes 1 KB. See jääb sellesse %@ ja saad selle Seadetes kustutada."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ääniprofiilisi on noin 1 kt. Se pysyy tässä %@, ja voit poistaa sen Asetuksista."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre profil vocal fait environ 1 Ko. Il reste sur ce %@ et vous pouvez le supprimer dans les Réglages."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פרופיל הקול שלך הוא בערך 1 KB. הוא נשמר רק ב-%@ הזה ואפשר למחוק אותו בהגדרות."
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tvoj glasovni profil ima oko 1 KB. Ostaje na ovom %@ i možeš ga izbrisati u Postavkama."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A hangprofilod körülbelül 1 KB. Ezen a %@ marad, és a Beállításokban törölheted."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il tuo profilo vocale pesa circa 1 KB. Resta su questo %@ e puoi eliminarlo nelle Impostazioni."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tavo balso profilis užima apie 1 KB. Jis lieka šiame %@ ir jį gali ištrinti Nustatymuose."
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tavs balss profils ir apmēram 1 KB. Tas paliek šajā %@, un to vari dzēst Iestatījumos."
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il-profil tal-vuċi tiegħek huwa madwar 1 KB. Jibqa’ fuq dan il-%@ u tista’ tħassru fis-Settings."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je stemprofiel is ongeveer 1 KB. Het blijft op deze %@ staan en je kunt het verwijderen in Instellingen."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twój profil głosu zajmuje około 1 KB. Zostaje na tym %@ i możesz go usunąć w Ustawieniach."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O teu perfil de voz tem cerca de 1 KB. Fica neste %@ e podes apagá-lo nas Definições."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profilul tău vocal are aproximativ 1 KB. Rămâne pe acest %@ și îl poți șterge din Setări."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ваш голосовой профиль занимает около 1 КБ. Он хранится только на этом %@, и его можно удалить в Настройках."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Váš hlasový profil má asi 1 KB. Zostáva na tomto %@ a môžete ho zmazať v Nastaveniach."
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tvoj glasovni profil je velik približno 1 KB. Ostane na tem %@ in ga lahko izbrišeš v Nastavitvah."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Din röstprofil är ungefär 1 KB. Den stannar på den här %@ och du kan radera den i Inställningar."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ваш голосовий профіль займає близько 1 КБ. Він залишається на цьому %@, і його можна видалити в Налаштуваннях."
           }
         }
       }

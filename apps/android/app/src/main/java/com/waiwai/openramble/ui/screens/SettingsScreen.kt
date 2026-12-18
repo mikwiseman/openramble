@@ -76,6 +76,7 @@ fun SettingsScreen(
     onOpenWords: () -> Unit,
     onOpenLanguage: () -> Unit,
     onOpenGuide: () -> Unit,
+    onOpenVoiceLockTeaching: (Boolean) -> Unit,
     onReplayWalkthrough: () -> Unit,
     onOpenLicenses: () -> Unit,
     onBack: () -> Unit,
@@ -88,6 +89,8 @@ fun SettingsScreen(
     val takes by dictation.store.takes.collectAsState()
     val ui by dictation.ui.collectAsState()
     val voiceLockProfile by dictation.voiceLockProfile.collectAsState()
+    val voiceLockProfiles by dictation.voiceLockProfiles.collectAsState()
+    val speakerDownloading by modelSetup.speakerDownloading.collectAsState()
 
     var confirmClearTakes by rememberSaveable { mutableStateOf(false) }
     var confirmRemoveModel by rememberSaveable { mutableStateOf(false) }
@@ -236,15 +239,22 @@ fun SettingsScreen(
                 checked = state.includeStarterDictionary,
                 onCheckedChange = { settings.setIncludeStarterDictionary(it) },
             )
+            val activeMicProfile = dictation.voiceLock.profileForDevice(dictation.activeInputDeviceUid)
+            val activeMicReady = activeMicProfile?.isReady == true
+            val hasOtherMicOnly = activeMicProfile == null && voiceLockProfiles.isNotEmpty()
+            val micDisplayName = dictation.activeInputDeviceName ?: stringResource(R.string.teach_phone_mic)
+            val keyboardVoiceNote = stringResource(R.string.settings_voice_lock_keyboard_note)
             val voiceLockNote = when {
-                !state.voiceLockEnabled -> stringResource(R.string.settings_voice_lock_note)
+                speakerDownloading -> stringResource(R.string.settings_voice_lock_getting_ready)
                 !dictation.voiceLockModelReady -> stringResource(R.string.settings_voice_lock_model_missing)
-                voiceLockProfile?.isReady == true -> stringResource(R.string.settings_voice_lock_active)
+                hasOtherMicOnly -> "${stringResource(R.string.settings_voice_lock_new_mic)} $keyboardVoiceNote"
+                !state.voiceLockEnabled -> "${stringResource(R.string.settings_voice_lock_note)} $keyboardVoiceNote"
+                activeMicReady -> "${stringResource(R.string.settings_voice_lock_active_mic, micDisplayName)} $keyboardVoiceNote"
                 else -> {
-                    val learned = (voiceLockProfile?.enrolledSeconds ?: 0.0)
+                    val learned = (activeMicProfile?.enrolledSeconds ?: 0.0)
                         .coerceIn(0.0, 12.0)
                         .toInt()
-                    stringResource(R.string.settings_voice_lock_learning, learned)
+                    "${stringResource(R.string.settings_voice_lock_learning, learned)} $keyboardVoiceNote"
                 }
             }
             ToggleRow(
@@ -253,13 +263,36 @@ fun SettingsScreen(
                 checked = state.voiceLockEnabled,
                 onCheckedChange = { settings.setVoiceLockEnabled(it) },
             )
-            if (voiceLockProfile != null) {
-                QuietButton(
-                    text = stringResource(R.string.settings_voice_lock_reset),
-                    onClick = { confirmResetVoiceLock = true },
-                    modifier = Modifier.padding(bottom = 8.dp),
-                )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.padding(bottom = 8.dp),
+            ) {
+                if (dictation.voiceLockModelReady) {
+                    SoftButton(
+                        text = stringResource(
+                            if (activeMicReady) R.string.settings_voice_lock_teach_again else R.string.settings_voice_lock_teach,
+                        ),
+                        onClick = { onOpenVoiceLockTeaching(activeMicReady) },
+                    )
+                } else if (!speakerDownloading) {
+                    SoftButton(
+                        text = stringResource(R.string.action_download),
+                        onClick = { modelSetup.downloadSpeakerModel() },
+                    )
+                }
+                if (voiceLockProfile != null) {
+                    QuietButton(
+                        text = stringResource(R.string.settings_voice_lock_reset),
+                        onClick = { confirmResetVoiceLock = true },
+                    )
+                }
             }
+            ToggleRow(
+                title = stringResource(R.string.settings_voice_lock_notify),
+                note = stringResource(R.string.settings_voice_lock_notify_note),
+                checked = state.notifyWhenVoiceLeftOut,
+                onCheckedChange = { settings.setNotifyWhenVoiceLeftOut(it) },
+            )
             HorizontalDivider(thickness = 1.dp, color = palette.divider)
             SectionHeader(R.string.settings_section_privacy)
             ToggleRow(

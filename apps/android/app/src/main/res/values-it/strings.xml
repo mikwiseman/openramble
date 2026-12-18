@@ -343,4 +343,35 @@
     <string name="keep_7d">7 giorni</string>
     <string name="keep_24h">24 ore</string>
     <string name="keep_never">Mai</string>
+
+    <!-- Step 4: Voice Lock teaching -->
+    <string name="teach_title">Insegna la tua voce a Ramble.</string>
+    <string name="teach_body">Leggi la riga ad alta voce. Ci vogliono circa 15 secondi, una volta sola, in un posto tranquillo.</string>
+    <string name="teach_start">Inizia</string>
+    <string name="teach_read_aloud">Leggi ad alta voce</string>
+    <string name="teach_skip">Più tardi</string>
+    <string name="teach_done">Voice Lock è attivo.</string>
+    <string name="teach_line_1">Macchine del caffè, uffici aperti e treni per me vanno benissimo.</string>
+    <string name="teach_line_2">Io parlo, Ramble scrive e la stanza resta fuori.</string>
+    <string name="teach_line_3">Questa è la mia voce in un giorno normale, a un ritmo normale.</string>
+    <string name="teach_line_4">Quando parla qualcun altro, lascia le sue parole dove sono.</string>
+    <string name="teach_too_quiet">Un po’ più forte, o più vicino al microfono.</string>
+    <string name="teach_too_noisy">Qui c’è rumore. Riprova o spostati in un posto più silenzioso.</string>
+    <string name="teach_another_voice">Ramble ha sentito anche qualcun altro. Leggi la riga da solo.</string>
+    <string name="teach_silence">Ramble non ti sente. Controlla il microfono.</string>
+    <string name="teach_mic_denied">Il microfono è disattivato per Ramble.</string>
+    <string name="teach_mic_missing">Ramble non trova alcun microfono.</string>
+    <string name="settings_voice_lock_teach">Insegna</string>
+    <string name="settings_voice_lock_teach_again">Insegna di nuovo</string>
+    <string name="settings_voice_lock_new_mic">Non ancora imparato. Voice Lock è spento su questo microfono finché non glielo insegni.</string>
+    <string name="settings_voice_lock_notify">Avvisami quando una voce viene esclusa</string>
+    <string name="settings_voice_lock_notify_note">Una breve nota dopo la dettatura.</string>
+    <string name="settings_voice_lock_getting_ready">Preparazione di Voice Lock…</string>
+    <string name="stage_voice_lock_new_mic">Voice Lock non attivo su questo microfono</string>
+    <string name="teach_counter">%1$d di 12 s</string>
+    <string name="settings_voice_lock_active_mic">Attivo. Segue la tua voce su %1$s.</string>
+    <string name="teach_phone_mic">Microfono del telefono</string>
+    <string name="teach_privacy">Il tuo profilo vocale pesa circa 1 KB. Resta su questo telefono e puoi eliminarlo nelle Impostazioni.</string>
+    <string name="settings_voice_lock_keyboard_note">Voice Lock funziona nell’app. La tastiera scrive ogni voce che sente.</string>
+    <string name="action_download">Scarica</string>
 </resources>

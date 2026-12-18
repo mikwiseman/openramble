@@ -1,6 +1,7 @@
 package com.waiwai.openramble.system
 
 import android.annotation.SuppressLint
+import android.media.AudioDeviceInfo
 import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
@@ -186,6 +187,10 @@ class AudioRecorder {
     var activeInputDeviceUid: String? = null
         private set
 
+    @Volatile
+    var activeInputDeviceName: String? = null
+        private set
+
     private val ringLock = Any()
     private val previewRing = FloatArray(WavFile.SAMPLE_RATE * 25) // last 25 seconds for live preview
     private var ringWritePos = 0
@@ -234,12 +239,14 @@ class AudioRecorder {
         totalSamplesWritten = 0L
         currentLevel = 0f
         activeInputDeviceUid = null
+        activeInputDeviceName = null
         outputFile = destination
         audioRecord = record
         recording.set(true)
 
         record.startRecording()
         activeInputDeviceUid = formatRoutedDevice(record)
+        activeInputDeviceName = formatRoutedDeviceName(record)
         worker = thread(name = "openramble-audio-capture", isDaemon = true) {
             captureLoop(record, destination, onFrame)
         }
@@ -249,6 +256,14 @@ class AudioRecorder {
         val device = runCatching { record.routedDevice }.getOrNull() ?: return null
         val address = runCatching { device.address }.getOrNull().orEmpty()
         return "${device.type}:${device.id}:$address"
+    }
+
+    private fun formatRoutedDeviceName(record: AudioRecord): String? {
+        val device = runCatching { record.routedDevice }.getOrNull() ?: return null
+        if (device.type == AudioDeviceInfo.TYPE_BUILTIN_MIC) return null
+        return runCatching { device.productName?.toString()?.trim() }
+            .getOrNull()
+            ?.takeIf { it.isNotEmpty() }
     }
 
     @SuppressLint("MissingPermission")
@@ -288,6 +303,7 @@ class AudioRecorder {
                     if (read <= 0) continue
                     if (activeInputDeviceUid == null) {
                         activeInputDeviceUid = formatRoutedDevice(record)
+                        activeInputDeviceName = formatRoutedDeviceName(record)
                     }
 
                     byteBuf.clear()

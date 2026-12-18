@@ -5,6 +5,8 @@ import com.waiwai.openramble.model.VoiceEmbedder
 import com.waiwai.openramble.model.VoiceLockAudioStats
 import com.waiwai.openramble.model.VoiceLockController
 import com.waiwai.openramble.model.VoiceLockDecision
+import com.waiwai.openramble.model.VoiceLockEnrollResult
+import com.waiwai.openramble.model.VoiceLockEnrollmentRejection
 import com.waiwai.openramble.model.VoiceLockGate
 import com.waiwai.openramble.model.VoiceLockKeepReason
 import com.waiwai.openramble.model.VoiceLockMath
@@ -562,5 +564,47 @@ class VoiceLockTest {
         assertTrue(com.waiwai.openramble.IncomingIntentPolicy.shouldConsumeAndClear(android.content.Intent.ACTION_VIEW))
         assertTrue(com.waiwai.openramble.IncomingIntentPolicy.shouldConsumeAndClear(android.content.Intent.ACTION_SEND))
         assertFalse(com.waiwai.openramble.IncomingIntentPolicy.shouldConsumeAndClear(android.content.Intent.ACTION_MAIN))
+    }
+
+    @Test
+    fun activeTeachingDiagnosesRejectionsAndEnrollsTwelveSeconds() {
+        val tempDir = Files.createTempDirectory("voicelock-teach-test").toFile()
+        try {
+            val embedder = PitchEmbedder()
+            val controller = VoiceLockController(
+                store = VoiceLockProfileStore(File(tempDir, "voice-lock-profile.json")),
+                embedder = embedder,
+            )
+            val quiet = voicedSpeechSignal(durationSeconds = 3.0, amplitude = 0.0005f, fundamentalHz = 150.0)
+            val noisy = whisperLikeNoiseSignal(durationSeconds = 3.0, amplitude = 0.08f)
+            val owner = voicedSpeechSignal(durationSeconds = 4.2, amplitude = 0.20f, fundamentalHz = 150.0)
+            val stranger = voicedSpeechSignal(durationSeconds = 4.2, amplitude = 0.20f, fundamentalHz = 290.0)
+
+            assertEquals(
+                VoiceLockEnrollResult.Rejected(VoiceLockEnrollmentRejection.TOO_QUIET),
+                controller.enrollTeachingChunk(quiet, "mic-A"),
+            )
+            assertEquals(
+                VoiceLockEnrollResult.Rejected(VoiceLockEnrollmentRejection.TOO_NOISY),
+                controller.enrollTeachingChunk(noisy, "mic-A"),
+            )
+
+            val first = controller.enrollTeachingChunk(owner, "mic-A")
+            assertTrue(first is VoiceLockEnrollResult.Accepted)
+            assertFalse((first as VoiceLockEnrollResult.Accepted).profile.isReady)
+
+            assertEquals(
+                VoiceLockEnrollResult.Rejected(VoiceLockEnrollmentRejection.ANOTHER_VOICE),
+                controller.enrollTeachingChunk(stranger, "mic-A"),
+            )
+
+            controller.enrollTeachingChunk(owner, "mic-A")
+            val third = controller.enrollTeachingChunk(owner, "mic-A")
+            assertTrue(third is VoiceLockEnrollResult.Accepted && third.profile.isReady)
+            assertTrue(controller.isProfileReady("mic-A"))
+            assertFalse(controller.isProfileReady("mic-B"))
+        } finally {
+            tempDir.deleteRecursively()
+        }
     }
 }

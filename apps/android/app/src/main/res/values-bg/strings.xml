@@ -343,4 +343,35 @@
     <string name="keep_7d">7 дни</string>
     <string name="keep_24h">24 часа</string>
     <string name="keep_never">Никога</string>
+
+    <!-- Step 4: Voice Lock teaching -->
+    <string name="teach_title">Научете Ramble на гласа си.</string>
+    <string name="teach_body">Прочетете реда на глас. Отнема около 15 секунди, веднъж, на тихо място.</string>
+    <string name="teach_start">Начало</string>
+    <string name="teach_read_aloud">Прочетете това на глас</string>
+    <string name="teach_skip">По-късно</string>
+    <string name="teach_done">Voice Lock е включен.</string>
+    <string name="teach_line_1">Кафемашините, отворените офиси и влаковете изобщо не ми пречат.</string>
+    <string name="teach_line_2">Аз говоря, Ramble пише, а шумът в стаята остава навън.</string>
+    <string name="teach_line_3">Това е гласът ми в обикновен ден, с обикновено темпо.</string>
+    <string name="teach_line_4">Когато говори някой друг, остави думите му настрана.</string>
+    <string name="teach_too_quiet">Малко по-силно или по-близо до микрофона.</string>
+    <string name="teach_too_noisy">Тук е шумно. Опитайте още веднъж или отидете на по-тихо място.</string>
+    <string name="teach_another_voice">Ramble чу и някой друг. Прочетете реда сами.</string>
+    <string name="teach_silence">Ramble не ви чува. Проверете микрофона.</string>
+    <string name="teach_mic_denied">Микрофонът е изключен за Ramble.</string>
+    <string name="teach_mic_missing">Ramble не намира микрофон.</string>
+    <string name="settings_voice_lock_teach">Научи</string>
+    <string name="settings_voice_lock_teach_again">Научи отново</string>
+    <string name="settings_voice_lock_new_mic">Още не е научен. Voice Lock е изключен за този микрофон, докато не го научите.</string>
+    <string name="settings_voice_lock_notify">Казвай ми, когато е пропуснат друг глас</string>
+    <string name="settings_voice_lock_notify_note">Кратка бележка след диктовката.</string>
+    <string name="settings_voice_lock_getting_ready">Подготовка на Voice Lock…</string>
+    <string name="stage_voice_lock_new_mic">Voice Lock е изключен за този микрофон</string>
+    <string name="teach_counter">%1$d от 12 сек</string>
+    <string name="settings_voice_lock_active_mic">Вкл. Следва вашия глас на %1$s.</string>
+    <string name="teach_phone_mic">Микрофон на телефона</string>
+    <string name="teach_privacy">Гласовият ви профил е около 1 KB. Остава на този телефон и можете да го изтриете в Настройки.</string>
+    <string name="settings_voice_lock_keyboard_note">Voice Lock работи в приложението. Клавиатурата записва всеки глас, който чуе.</string>
+    <string name="action_download">Изтегляне</string>
 </resources>

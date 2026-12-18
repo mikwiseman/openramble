@@ -53,7 +53,7 @@ Weights: [`mikwiseman/openramble-voice-v4-gguf`](https://huggingface.co/mikwisem
 
 ## Voice Lock
 
-Ramble includes offline **Voice Lock** (`ore_speaker.c`, running WeSpeaker ResNet34 under CC BY 4.0) that learns your voice locally in about 15 seconds and leaves out nearby speakers who talk during your pauses. Your voice profile is about 1 KB and is saved only on your device. It is never uploaded. When turned off or before enrollment, recognition is byte-identical pass-through (`648/648` takes).
+Ramble includes offline **Voice Lock** (`ore_speaker.c`, running WeSpeaker ResNet34 under CC BY 4.0) that learns your voice locally in about 15 seconds and leaves out nearby speakers who talk during your pauses. Ramble stores one small (~1 KB) voice profile per microphone locally on your device (`voice-lock-profile.json` in app-private local storage). Profiles are excluded from iCloud Backup, Android Auto Backup, and cloud sync, are never uploaded, and can be deleted at any time in Settings → Voice Lock → **Delete voice profile**. When turned off or before enrollment on the active microphone, recognition is byte-identical pass-through (`648/648` takes).
 
 On a sealed 72-speaker held-out benchmark (36 speaker pairs, 648 takes, 128.4 minutes of audio, zero threshold tuning on the test split) running shipped Voice v4 `Q4_K_M` on 4 x86_64 AVX2 threads:
 
