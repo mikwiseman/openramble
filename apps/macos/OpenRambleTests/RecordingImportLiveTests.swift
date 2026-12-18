@@ -84,6 +84,12 @@ final class RecordingImportLiveTests: XCTestCase {
             let utterances = store.transcript(for: recording.id)?.utterances ?? []
             print("import-live paragraphs \(utterances.count), first at \(utterances.first?.start ?? -1), last ends \(utterances.last?.end ?? -1)")
         }
+        // onFinished reports a saved transcript. The worker unloads the
+        // model asynchronously once it finds the queue empty.
+        let deadline = ContinuousClock.now + .seconds(5)
+        while await engine.isPrepared, ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(10))
+        }
         let loaded = await engine.isPrepared
         XCTAssertFalse(loaded, "the model's memory is given back when the last file is done")
     }
