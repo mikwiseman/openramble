@@ -15,6 +15,8 @@
 use ramble_core::hotkey::{Action, GestureMachine, ModifierEvent};
 use rdev::Key;
 use std::collections::HashSet;
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 use std::time::Duration;
 
 /// The keys offered as a dictation hotkey.
@@ -75,6 +77,58 @@ impl Hotkey {
             Hotkey::LeftControl => "ControlLeft",
         }
     }
+}
+
+/// Persisted dictation hotkey stored in `settings.json` under `dictationKey`.
+pub struct HotkeyStore {
+    file: PathBuf,
+    current: Mutex<Hotkey>,
+}
+
+impl HotkeyStore {
+    pub fn open(directory: &Path) -> Self {
+        let file = directory.join("settings.json");
+        let saved = read_settings(&file)
+            .get("dictationKey")
+            .and_then(|value| serde_json::from_value::<Hotkey>(value.clone()).ok())
+            .unwrap_or_default();
+        HotkeyStore {
+            file,
+            current: Mutex::new(saved),
+        }
+    }
+
+    pub fn current(&self) -> Hotkey {
+        *self
+            .current
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    pub fn choose(&self, key: Hotkey) -> std::io::Result<()> {
+        let mut settings = read_settings(&self.file);
+        let value = serde_json::to_value(key).map_err(std::io::Error::other)?;
+        settings.insert("dictationKey".into(), value);
+        if let Some(parent) = self.file.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        std::fs::write(
+            &self.file,
+            serde_json::to_vec(&settings).map_err(std::io::Error::other)?,
+        )?;
+        *self
+            .current
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = key;
+        Ok(())
+    }
+}
+
+fn read_settings(file: &Path) -> serde_json::Map<String, serde_json::Value> {
+    std::fs::read(file)
+        .ok()
+        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+        .unwrap_or_default()
 }
 
 /// Every key that counts as a chord partner.
@@ -345,5 +399,30 @@ mod tests {
         // Left-hand modifiers carry a person's existing habits; the right ones
         // collide with nothing.
         assert_eq!(Hotkey::default(), Hotkey::RightControl);
+    }
+
+    #[test]
+    fn hotkey_store_persists_choice_and_preserves_other_settings() {
+        let dir = std::env::temp_dir().join(format!(
+            "openramble-hotkey-{}-{:?}",
+            std::process::id(),
+            std::thread::current().id()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("settings.json"), r#"{"language":"ru"}"#).unwrap();
+
+        let store = HotkeyStore::open(&dir);
+        assert_eq!(store.current(), Hotkey::RightControl);
+        store.choose(Hotkey::RightAlt).unwrap();
+        assert_eq!(store.current(), Hotkey::RightAlt);
+
+        let reloaded = HotkeyStore::open(&dir);
+        assert_eq!(reloaded.current(), Hotkey::RightAlt);
+        let raw: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(dir.join("settings.json")).unwrap()).unwrap();
+        assert_eq!(raw["language"], "ru");
+        assert_eq!(raw["dictationKey"], "rightAlt");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

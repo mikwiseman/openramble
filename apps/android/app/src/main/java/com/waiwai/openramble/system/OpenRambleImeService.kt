@@ -73,7 +73,8 @@ class OpenRambleImeService : InputMethodService() {
     private var discardButton: TextView? = null
     private var undoButton: View? = null
     private var chipsRow: LinearLayout? = null
-    private var stripToggle: TextView? = null
+    private var snippetsKey: TextView? = null
+    private var recentKey: TextView? = null
 
     /** The keyboard's words: a context in the language chosen in the app. */
     private var strings: Context = this
@@ -138,23 +139,36 @@ class OpenRambleImeService : InputMethodService() {
         }
         outer.addView(root)
 
-        // Top strip: Recent takes / Voice snippets chips
+        // Top strip: explicit mode keys (Snippets / Recent) + chips
         val stripRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        val toggle = makeSoftKey(this, label(R.string.ime_snippets), labelFont, 13f).apply {
+        val snippetsBtn = makeSoftKey(this, label(R.string.ime_snippets), labelFont, 13f).apply {
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36f)).apply {
                 marginEnd = dp(6f)
             }
             setPadding(dp(10f), 0, dp(10f), 0)
             setOnClickListener {
-                stripModeSnippets = !stripModeSnippets
+                stripModeSnippets = true
                 rebuildChips(textFont)
             }
         }
-        stripToggle = toggle
-        stripRow.addView(toggle)
+        snippetsKey = snippetsBtn
+        stripRow.addView(snippetsBtn)
+
+        val recentBtn = makeSoftKey(this, label(R.string.ime_recent), labelFont, 13f).apply {
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36f)).apply {
+                marginEnd = dp(6f)
+            }
+            setPadding(dp(10f), 0, dp(10f), 0)
+            setOnClickListener {
+                stripModeSnippets = false
+                rebuildChips(textFont)
+            }
+        }
+        recentKey = recentBtn
+        stripRow.addView(recentBtn)
 
         val scroll = HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
@@ -391,9 +405,8 @@ class OpenRambleImeService : InputMethodService() {
         val hasMic = ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) ==
             PackageManager.PERMISSION_GRANTED
         if (!hasMic || !c.modelSetup.isReady) {
-            val intent = Intent(this, MainActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-            startActivity(intent)
+            val route = if (!c.modelSetup.isReady) MainActivity.ROUTE_MODEL else MainActivity.ROUTE_MIC
+            startActivity(MainActivity.routeIntent(this, route))
             return
         }
 
@@ -492,14 +505,22 @@ class OpenRambleImeService : InputMethodService() {
         }
     }
 
+    private fun styleModeKey(key: TextView?, active: Boolean) {
+        key ?: return
+        key.setTextColor((if (active) palette.onInk else palette.ink).toArgb())
+        (key.background as? GradientDrawable)?.setColor((if (active) palette.ink else palette.soft).toArgb())
+    }
+
     private fun rebuildChips(textFont: android.graphics.Typeface?) {
         val row = chipsRow ?: return
         val c = container() ?: return
         row.removeAllViews()
         val allowRecent = c.settings.state.value.showRecentDictationsOnKeyboard
         val showSnippets = stripModeSnippets || !allowRecent
-        stripToggle?.visibility = if (allowRecent) View.VISIBLE else View.GONE
-        stripToggle?.text = label(if (showSnippets) R.string.ime_recent else R.string.ime_snippets)
+        snippetsKey?.visibility = if (allowRecent) View.VISIBLE else View.GONE
+        recentKey?.visibility = if (allowRecent) View.VISIBLE else View.GONE
+        styleModeKey(snippetsKey, active = showSnippets)
+        styleModeKey(recentKey, active = !showSnippets)
 
         val items: List<Pair<String, String>> = if (showSnippets) {
             c.wordBook.snippets.value.map { it.trigger to it.expansion }

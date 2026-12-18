@@ -295,6 +295,7 @@ private struct LiveRow: View {
                 Text(LivePage.words(settled: settled, tentative: tentative))
                     .typeset(Bauspiel.Typography.wordsSmall)
                     .inItsOwnDirection(settled + tentative)
+                    .privacySensitive()
                     .padding(.top, existingPreview.isEmpty ? 4 : 12)
             }
         }
@@ -346,6 +347,7 @@ struct SearchResults: View {
                                     .lineLimit(5)
                                     .textRenderer(FoundWordBlocks(ink: Bauspiel.Palette.ink))
                                     .inItsOwnDirection(hit.snippet)
+                                    .privacySensitive()
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.top, 8)
@@ -595,6 +597,7 @@ struct TakeRow: View {
                     .lineLimit(8)
                     .multilineTextAlignment(.leading)
                     .inItsOwnDirection(take.text)
+                    .privacySensitive()
             }
         case .writing:
             // What the page showed when the take stopped, or arriving words

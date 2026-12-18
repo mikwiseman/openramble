@@ -113,6 +113,14 @@ final class ModelSetup {
         return manager.fileExists(atPath: old.path) ? own : shared
     }
 
+    /// Total bytes to download when installing from scratch: includes the small
+    /// speaker model when it is not yet installed so the button never understates
+    /// the download.
+    var totalDownloadByteCount: Int64 {
+        let speaker = (companion?.isReady == true) ? 0 : (companion?.byteCount ?? 0)
+        return byteCount + speaker
+    }
+
     var isReady: Bool {
         if case .ready = phase { return true }
         return false

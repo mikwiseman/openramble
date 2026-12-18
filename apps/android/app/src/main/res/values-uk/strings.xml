@@ -203,7 +203,7 @@
     <string name="first_run_keyboard_pick_body">Натисніть «%1$s», виберіть OpenRamble Voice і спробуйте тут.</string>
     <string name="first_run_keyboard_field">Диктуйте сюди з клавіатури</string>
     <string name="first_run_keyboard_ready_title">Клавіатура готова</string>
-    <string name="first_run_keyboard_ready_body">Щоб повернутися до звичайної клавіатури, натисніть на ній «%1$s».</string>
+    <string name="first_run_keyboard_ready_body">Щоб повернутися до звичайної клавіатури, натисніть клавішу з глобусом.</string>
     <string name="first_run_tour_title">І це ще не все</string>
     <string name="first_run_tour_body">Коротко про решту. Усе це працює на цьому телефоні.</string>
     <string name="first_run_tour_clean_title">Say it messy</string>
@@ -286,7 +286,6 @@
     <string name="ime_tap_download">Натисніть, щоб викачати модель</string>
     <string name="ime_tap_allow_mic">Натисніть, щоб дозволити мікрофон</string>
     <string name="ime_listening">Слухаю · %1$s</string>
-    <string name="ime_abc">абв</string>
     <string name="ime_next_keyboard">Наступна клавіатура</string>
     <string name="ime_undo">Відмінити</string>
     <string name="ime_space">Пробіл</string>
@@ -310,4 +309,9 @@
     <string name="settings_voice_lock_learning">Вивчення голосу: %1$d / 12 с</string>
     <string name="settings_voice_lock_model_missing">Локальну модель голосу ще не встановлено. Диктування залишається відкритим, доки вона не готова.</string>
     <string name="settings_voice_lock_reset">Скинути голосовий профіль</string>
+    <string name="settings_voice_lock_reset_title">Забути ваш голос?</string>
+    <string name="settings_voice_lock_reset_body">Видалить збережений голосовий профіль на цьому телефоні. Voice Lock не фільтруватиме інші голоси, доки ви не навчите його знову.</string>
+    <string name="settings_block_screenshots">Блокувати знімки екрана</string>
+    <string name="settings_block_screenshots_note">Приховує OpenRamble на знімках і записах екрана.</string>
+    <string name="notice_discarded">Запис видалено.</string>
 </resources>

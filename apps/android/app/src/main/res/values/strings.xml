@@ -357,8 +357,7 @@
     <string name="first_run_keyboard_field">Dictate here with the keyboard</string>
     <!-- Title. -->
     <string name="first_run_keyboard_ready_title">The keyboard is ready</string>
-    <!-- %1$s is the key on OpenRamble's keyboard that switches to the next keyboard (the string ime_abc). -->
-    <string name="first_run_keyboard_ready_body">To go back to your usual keyboard, tap “%1$s” on it.</string>
+    <string name="first_run_keyboard_ready_body">To go back to your usual keyboard, tap the globe key.</string>
 
     <!-- Title of the tour of everything else. -->
     <string name="first_run_tour_title">And there’s more</string>
@@ -490,7 +489,6 @@
     <!-- %1$s is the time spoken so far, like 0:05. -->
     <string name="ime_listening">Listening · %1$s</string>
     <!-- Key that switches to the next keyboard. Write the first letters of your alphabet, lowercase. -->
-    <string name="ime_abc">abc</string>
     <!-- Read by TalkBack: the key above. -->
     <string name="ime_next_keyboard">Next keyboard</string>
     <!-- Key: takes back the text the keyboard just inserted. One short word. -->
@@ -527,4 +525,9 @@
     <string name="settings_voice_lock_learning">Learning your voice: %1$d / 12 s</string>
     <string name="settings_voice_lock_model_missing">Local speaker model not installed yet. Dictation stays open until it is ready.</string>
     <string name="settings_voice_lock_reset">Reset voiceprint</string>
+    <string name="settings_voice_lock_reset_title">Forget your voice?</string>
+    <string name="settings_voice_lock_reset_body">Deletes your saved voice profile on this phone. Voice Lock will not filter other voices until you teach it again.</string>
+    <string name="settings_block_screenshots">Block screenshots</string>
+    <string name="settings_block_screenshots_note">Hides OpenRamble from screenshots and screen recordings.</string>
+    <string name="notice_discarded">Recording discarded.</string>
 </resources>

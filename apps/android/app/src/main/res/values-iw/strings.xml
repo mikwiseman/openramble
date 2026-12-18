@@ -201,7 +201,7 @@
     <string name="first_run_keyboard_pick_body">מקישים על ״%1$s״, בוחרים ב-OpenRamble Voice ומנסים אותה כאן.</string>
     <string name="first_run_keyboard_field">מכתיבים כאן בעזרת המקלדת</string>
     <string name="first_run_keyboard_ready_title">המקלדת מוכנה</string>
-    <string name="first_run_keyboard_ready_body">כדי לחזור למקלדת הרגילה, מקישים בה על ״%1$s״.</string>
+    <string name="first_run_keyboard_ready_body">כדי לחזור למקלדת הרגילה, מקישים על מקש הגלובוס.</string>
     <string name="first_run_tour_title">ויש עוד</string>
     <string name="first_run_tour_body">מבט קצר על כל השאר. הכול פועל בטלפון הזה.</string>
     <string name="first_run_tour_clean_title">Say it messy</string>
@@ -282,7 +282,6 @@
     <string name="ime_tap_download">מקישים כדי להוריד את מודל הדיבור</string>
     <string name="ime_tap_allow_mic">מקישים כדי לאשר גישה למיקרופון</string>
     <string name="ime_listening">מקשיב · %1$s</string>
-    <string name="ime_abc">אבג</string>
     <string name="ime_next_keyboard">המקלדת הבאה</string>
     <string name="ime_undo">ביטול</string>
     <string name="ime_space">רווח</string>
@@ -306,4 +305,9 @@
     <string name="settings_voice_lock_learning">לומד את הקול שלך: %1$d / 12 שניות</string>
     <string name="settings_voice_lock_model_missing">מודל הדובר המקומי עדיין לא מותקן. ההכתבה נשארת פתוחה עד שיהיה מוכן.</string>
     <string name="settings_voice_lock_reset">איפוס טביעת הקול</string>
+    <string name="settings_voice_lock_reset_title">לשכוח את הקול שלך?</string>
+    <string name="settings_voice_lock_reset_body">מוחק את פרופיל הקול השמור בטלפון הזה. Voice Lock לא יסנן קולות אחרים עד שתלמד אותו מחדש.</string>
+    <string name="settings_block_screenshots">חסימת צילומי מסך</string>
+    <string name="settings_block_screenshots_note">מסתיר את OpenRamble מצילומי מסך ומהקלטות מסך.</string>
+    <string name="notice_discarded">ההקלטה נמחקה.</string>
 </resources>

@@ -196,7 +196,9 @@ enum IOSOnboardingPolicy {
         switch step {
         case .tryIt: return !conditions.trialDone
         case .keyboard: return !conditions.keyboardReady
-        case .setup: return conditions.isReplay && IOSOnboardingSetupTask.current(conditions) != nil
+        case .setup:
+            return (conditions.isReplay && IOSOnboardingSetupTask.current(conditions) != nil)
+                || conditions.microphone == .denied
         case .welcome, .tour, .ready: return false
         }
     }
@@ -297,7 +299,7 @@ enum IOSOnboardingTourTopic: String, CaseIterable, Identifiable, Sendable {
         case .anywhere:
             return String(localized: "Start a take with the Action button, from Control Center or the Lock Screen, or ask Siri.")
         case .voiceMessages:
-            return String(localized: "Share a voice message or a video from Telegram, WhatsApp or Files to OpenRamble. It writes down who said what.")
+            return String(localized: "Share a voice message or a video from Telegram, WhatsApp or Files to OpenRamble to transcribe it offline. You can identify speakers from any take.")
         case .playback:
             return String(localized: "Every take keeps its sound. Tap any word to hear that moment.")
         case .search:

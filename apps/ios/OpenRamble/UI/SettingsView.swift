@@ -247,14 +247,15 @@ struct SettingsView: View {
         if !diarization.isReady {
             return String(localized: "Download the optional speaker model to activate Voice Lock. Dictation stays open until it is ready.")
         }
+        let keyboardNote = String(localized: "Works in this app; the keyboard writes every voice.")
         if let profile = dictation.voiceLockProfile, profile.isReady {
-            return String(localized: "Active. Your voiceprint stays on this iPhone and is excluded from iCloud Backup.")
+            return String(localized: "Active. Your voiceprint stays on this iPhone and is excluded from iCloud Backup.") + " " + keyboardNote
         }
         let learned = Int(min(
             VoiceLockGate.defaultRequiredEnrolledSeconds,
             dictation.voiceLockProfile?.enrolledSeconds ?? 0
         ).rounded(.down))
-        return String(localized: "Learning your voice: \(learned) / 12 s. Dictate normally; activates automatically at 12 s.")
+        return String(localized: "Learning your voice: \(learned) / 12 s. Dictate normally; activates automatically at 12 s.") + " " + keyboardNote
     }
 
     private func row(_ title: LocalizedStringKey, tool: String) -> some View {

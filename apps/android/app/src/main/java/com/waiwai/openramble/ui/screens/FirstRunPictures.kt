@@ -468,11 +468,11 @@ private fun KeyboardScene() {
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Key(Modifier.width(52.dp)) {
-                    Text(
-                        text = labelResource(R.string.ime_abc),
-                        style = Bauspiel.Typography.smallLabel.textStyle(),
-                        color = palette.ink,
-                        maxLines = 1,
+                    Icon(
+                        painterResource(R.drawable.bs_ic_globe_16),
+                        contentDescription = null,
+                        tint = palette.ink,
+                        modifier = Modifier.size(14.dp),
                     )
                 }
                 Key(Modifier.weight(1f)) {}

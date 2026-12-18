@@ -293,6 +293,7 @@ final class IOSOnboardingTests: XCTestCase {
         done.keyboardReady = true
         XCTAssertFalse(IOSOnboardingPolicy.offersSkip(step: .tryIt, conditions: done))
         XCTAssertFalse(IOSOnboardingPolicy.offersSkip(step: .keyboard, conditions: done))
+        XCTAssertTrue(IOSOnboardingPolicy.offersSkip(step: .setup, conditions: Conditions(microphone: .denied, model: .ready)))
     }
 
     /// The first button starts the download and says what it costs.

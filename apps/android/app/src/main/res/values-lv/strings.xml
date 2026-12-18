@@ -201,7 +201,7 @@
     <string name="first_run_keyboard_pick_body">Pieskarieties „%1$s”, izvēlieties OpenRamble Voice un izmēģiniet to šeit.</string>
     <string name="first_run_keyboard_field">Diktējiet šeit ar tastatūru</string>
     <string name="first_run_keyboard_ready_title">Tastatūra ir gatava</string>
-    <string name="first_run_keyboard_ready_body">Lai atgrieztos pie ierastās tastatūras, pieskarieties tajā „%1$s”.</string>
+    <string name="first_run_keyboard_ready_body">Lai atgrieztos pie parastās tastatūras, pieskarieties globusa taustiņam.</string>
     <string name="first_run_tour_title">Un tas vēl nav viss</string>
     <string name="first_run_tour_body">Īss ieskats pārējās iespējās. Tas viss darbojas šajā tālrunī.</string>
     <string name="first_run_tour_clean_title">Say it messy</string>
@@ -282,7 +282,6 @@
     <string name="ime_tap_download">Pieskarieties, lai lejupielādētu modeli</string>
     <string name="ime_tap_allow_mic">Pieskarieties, lai atļautu mikrofonu</string>
     <string name="ime_listening">Klausos · %1$s</string>
-    <string name="ime_abc">abc</string>
     <string name="ime_next_keyboard">Nākamā tastatūra</string>
     <string name="ime_undo">Atsaukt</string>
     <string name="ime_space">Atstarpe</string>
@@ -306,4 +305,9 @@
     <string name="settings_voice_lock_learning">Apgūst jūsu balsi: %1$d / 12 s</string>
     <string name="settings_voice_lock_model_missing">Lokālais runātāja modelis vēl nav instalēts. Diktēšana paliek atvērta, līdz tas būs gatavs.</string>
     <string name="settings_voice_lock_reset">Atiestatīt balss profilu</string>
+    <string name="settings_voice_lock_reset_title">Aizmirst jūsu balsi?</string>
+    <string name="settings_voice_lock_reset_body">Izdzēš šajā tālrunī saglabāto balss profilu. Voice Lock nefiltrēs citas balsis, līdz to atkal apmācīsiet.</string>
+    <string name="settings_block_screenshots">Bloķēt ekrānuzņēmumus</string>
+    <string name="settings_block_screenshots_note">Slēpj OpenRamble ekrānuzņēmumos un ekrāna ierakstos.</string>
+    <string name="notice_discarded">Ieraksts atmests.</string>
 </resources>

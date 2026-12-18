@@ -199,7 +199,7 @@
     <string name="first_run_keyboard_pick_body">Appuyez sur « %1$s », choisissez OpenRamble Voice et essayez-le ici.</string>
     <string name="first_run_keyboard_field">Dictez ici avec le clavier</string>
     <string name="first_run_keyboard_ready_title">Le clavier est prêt</string>
-    <string name="first_run_keyboard_ready_body">Votre clavier habituel revient avec la touche « %1$s ».</string>
+    <string name="first_run_keyboard_ready_body">Pour revenir à votre clavier habituel, touchez la touche globe.</string>
     <string name="first_run_tour_title">Et ce n’est pas tout</string>
     <string name="first_run_tour_body">Un aperçu rapide du reste. Tout fonctionne sur ce téléphone.</string>
     <string name="first_run_tour_clean_title">Say it messy</string>
@@ -278,7 +278,6 @@
     <string name="ime_tap_download">Appuyez pour télécharger le modèle</string>
     <string name="ime_tap_allow_mic">Appuyez pour autoriser le micro</string>
     <string name="ime_listening">À l’écoute · %1$s</string>
-    <string name="ime_abc">abc</string>
     <string name="ime_next_keyboard">Clavier suivant</string>
     <string name="ime_undo">Annuler</string>
     <string name="ime_space">Espace</string>
@@ -302,4 +301,9 @@
     <string name="settings_voice_lock_learning">Apprentissage de votre voix : %1$d / 12 s</string>
     <string name="settings_voice_lock_model_missing">Le modèle local de locuteur n’est pas encore installé. La dictée reste ouverte jusqu’à ce qu’il soit prêt.</string>
     <string name="settings_voice_lock_reset">Réinitialiser l’empreinte vocale</string>
+    <string name="settings_voice_lock_reset_title">Oublier votre voix ?</string>
+    <string name="settings_voice_lock_reset_body">Supprime votre profil vocal enregistré sur ce téléphone. Voice Lock ne filtrera plus les autres voix tant que vous ne lui réapprendrez pas la vôtre.</string>
+    <string name="settings_block_screenshots">Bloquer les captures d’écran</string>
+    <string name="settings_block_screenshots_note">Masque OpenRamble dans les captures et enregistrements d’écran.</string>
+    <string name="notice_discarded">Enregistrement supprimé.</string>
 </resources>

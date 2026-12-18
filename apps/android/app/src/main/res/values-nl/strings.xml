@@ -199,7 +199,7 @@
     <string name="first_run_keyboard_pick_body">Tik op “%1$s”, kies OpenRamble Voice en probeer het hier uit.</string>
     <string name="first_run_keyboard_field">Probeer hier te dicteren</string>
     <string name="first_run_keyboard_ready_title">Het toetsenbord staat klaar</string>
-    <string name="first_run_keyboard_ready_body">Tik op “%1$s” om terug te gaan naar je gewone toetsenbord.</string>
+    <string name="first_run_keyboard_ready_body">Tik op de wereldboltoets om terug te gaan naar je gewone toetsenbord.</string>
     <string name="first_run_tour_title">En er is nog meer</string>
     <string name="first_run_tour_body">Een korte blik op de rest. Het gebeurt allemaal op deze telefoon.</string>
     <string name="first_run_tour_clean_title">Say it messy</string>
@@ -278,7 +278,6 @@
     <string name="ime_tap_download">Tik om het spraakmodel te downloaden</string>
     <string name="ime_tap_allow_mic">Tik om de microfoon toe te staan</string>
     <string name="ime_listening">Luistert · %1$s</string>
-    <string name="ime_abc">abc</string>
     <string name="ime_next_keyboard">Volgend toetsenbord</string>
     <string name="ime_undo">Herstel</string>
     <string name="ime_space">Spatie</string>
@@ -302,4 +301,9 @@
     <string name="settings_voice_lock_learning">Je stem leren: %1$d / 12 s</string>
     <string name="settings_voice_lock_model_missing">Het lokale sprekermodel is nog niet geïnstalleerd. Dicteren blijft open totdat het klaar is.</string>
     <string name="settings_voice_lock_reset">Stemprofiel wissen</string>
+    <string name="settings_voice_lock_reset_title">Je stem vergeten?</string>
+    <string name="settings_voice_lock_reset_body">Verwijdert je opgeslagen stemprofiel op deze telefoon. Voice Lock filtert geen andere stemmen totdat je het opnieuw leert.</string>
+    <string name="settings_block_screenshots">Schermafbeeldingen blokkeren</string>
+    <string name="settings_block_screenshots_note">Verbergt OpenRamble in schermafbeeldingen en schermopnames.</string>
+    <string name="notice_discarded">Opname verwijderd.</string>
 </resources>

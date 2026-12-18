@@ -27,6 +27,7 @@ final class Dictation {
     enum Notice: Hashable {
         case copied
         case microphoneDenied
+        case discardUndo
         case message(String)
     }
 
@@ -404,6 +405,7 @@ final class Dictation {
             return
         }
         var take = draft
+        finalizePendingDiscard()
         take.audioFileName = url.lastPathComponent
         store.insert(take)
         current = take
@@ -559,13 +561,24 @@ final class Dictation {
         }
     }
 
-    /// Stops recording and throws the take away. When continuing an existing
-    /// take, only the new recording is discarded; the earlier take stays intact.
+    private struct PendingDiscard {
+        let take: Take
+        let heldAudioURL: URL
+        let originalAudioName: String
+        let deviceUID: String?
+    }
+
+    private var pendingDiscard: PendingDiscard?
+    private var discardHoldTask: Task<Void, Never>?
+    /// How long a discarded recording is held behind Undo before deleting.
+    var discardHoldDuration: Duration = .seconds(5)
+
+    /// Stops recording and throws the take away, holding non-continuation audio
+    /// behind Undo for five seconds before permanent deletion.
     func discard() {
         guard isRecording, let take = current else { return }
         let isContinuation = continuingID == take.id
         stopMetering()
-        recorder.discard()
         live?.cancel()
         live = nil
         listening = nil
@@ -574,11 +587,75 @@ final class Dictation {
         phase = .idle
         liveActivity?.cancel()
         if isContinuation {
+            recorder.discard()
             clearPendingContinuation(for: take.id, removeFile: true)
-        } else {
-            store.delete(take.id)
+            takeDeviceUIDs.removeValue(forKey: take.id)
+            return
         }
-        takeDeviceUIDs.removeValue(forKey: take.id)
+        finalizePendingDiscard()
+        let duration = recorder.stop()
+        let deviceUID = takeDeviceUIDs.removeValue(forKey: take.id)
+        let originalURL = store.audioURL(for: take)
+        let audioName = take.audioFileName
+        var heldURL: URL?
+        if let originalURL, FileManager.default.fileExists(atPath: originalURL.path),
+           let audioName, duration >= Self.shortestTake {
+            let tempURL = FileManager.default.temporaryDirectory
+                .appending(path: "ramble-discard-\(UUID().uuidString).wav")
+            if (try? FileManager.default.moveItem(at: originalURL, to: tempURL)) != nil {
+                heldURL = tempURL
+            }
+        }
+        store.delete(take.id)
+        if let heldURL, let audioName {
+            var heldTake = take
+            heldTake.duration = duration
+            heldTake.state = .writing
+            pendingDiscard = PendingDiscard(
+                take: heldTake,
+                heldAudioURL: heldURL,
+                originalAudioName: audioName,
+                deviceUID: deviceUID
+            )
+            show(.discardUndo, for: 5.0)
+            let wait = discardHoldDuration
+            discardHoldTask = Task { [weak self] in
+                try? await Task.sleep(for: wait)
+                guard !Task.isCancelled else { return }
+                self?.finalizePendingDiscard()
+            }
+        }
+    }
+
+    /// Restores a recently discarded recording during the Undo window and writes it.
+    func undoDiscard() {
+        guard let held = pendingDiscard else { return }
+        pendingDiscard = nil
+        discardHoldTask?.cancel()
+        discardHoldTask = nil
+        dismissNotice()
+        let dest = store.audioFolder.appending(path: held.originalAudioName)
+        guard FileManager.default.fileExists(atPath: held.heldAudioURL.path),
+              (try? FileManager.default.moveItem(at: held.heldAudioURL, to: dest)) != nil else {
+            try? FileManager.default.removeItem(at: held.heldAudioURL)
+            return
+        }
+        var restored = held.take
+        restored.audioFileName = held.originalAudioName
+        store.insert(restored)
+        if let uid = held.deviceUID {
+            takeDeviceUIDs[restored.id] = uid
+        }
+        Task { await write(restored.id, since: .now) }
+    }
+
+    func finalizePendingDiscard() {
+        discardHoldTask?.cancel()
+        discardHoldTask = nil
+        if let held = pendingDiscard {
+            try? FileManager.default.removeItem(at: held.heldAudioURL)
+            pendingDiscard = nil
+        }
     }
 
     /// Deletes a take, cancelling any in-flight transcription for it first.

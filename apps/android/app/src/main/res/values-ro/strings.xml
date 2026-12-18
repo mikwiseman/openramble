@@ -201,7 +201,7 @@
     <string name="first_run_keyboard_pick_body">Atingeți „%1$s”, alegeți OpenRamble Voice, apoi încercați-o aici.</string>
     <string name="first_run_keyboard_field">Dictați aici cu tastatura</string>
     <string name="first_run_keyboard_ready_title">Tastatura este gata</string>
-    <string name="first_run_keyboard_ready_body">Ca să reveniți la tastatura obișnuită, atingeți „%1$s” pe ea.</string>
+    <string name="first_run_keyboard_ready_body">Pentru a reveni la tastatura obișnuită, atinge tasta glob.</string>
     <string name="first_run_tour_title">Și asta nu e tot</string>
     <string name="first_run_tour_body">Restul, pe scurt. Totul funcționează pe acest telefon.</string>
     <string name="first_run_tour_clean_title">Say it messy</string>
@@ -282,7 +282,6 @@
     <string name="ime_tap_download">Atingeți ca să descărcați modelul</string>
     <string name="ime_tap_allow_mic">Atingeți pentru acces la microfon</string>
     <string name="ime_listening">Ascult · %1$s</string>
-    <string name="ime_abc">abc</string>
     <string name="ime_next_keyboard">Tastatura următoare</string>
     <string name="ime_undo">Anulați</string>
     <string name="ime_space">Spațiu</string>
@@ -306,4 +305,9 @@
     <string name="settings_voice_lock_learning">Îți învață vocea: %1$d / 12 s</string>
     <string name="settings_voice_lock_model_missing">Modelul local de vorbitor nu este încă instalat. Dictarea rămâne deschisă până când este gata.</string>
     <string name="settings_voice_lock_reset">Resetează amprenta vocală</string>
+    <string name="settings_voice_lock_reset_title">Uiți vocea ta?</string>
+    <string name="settings_voice_lock_reset_body">Șterge profilul vocal salvat pe acest telefon. Voice Lock nu va filtra alte voci până nu îl înveți din nou.</string>
+    <string name="settings_block_screenshots">Blochează capturile de ecran</string>
+    <string name="settings_block_screenshots_note">Ascunde OpenRamble din capturi și înregistrări de ecran.</string>
+    <string name="notice_discarded">Înregistrare eliminată.</string>
 </resources>

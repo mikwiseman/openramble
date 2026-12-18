@@ -88,7 +88,11 @@ final class MenuBarStatusTests: XCTestCase {
     func testScenario004() {
         XCTAssertEqual(
             MenuBarStatus.accessibilityLabel(state: .listening, isDictationReady: true),
-            "OpenRamble: recording"
+            "OpenRamble: listening"
+        )
+        XCTAssertEqual(
+            MenuBarStatus.accessibilityLabel(state: .transcribing, isDictationReady: true),
+            "OpenRamble: writing"
         )
         XCTAssertEqual(
             MenuBarStatus.accessibilityLabel(state: .idle, isDictationReady: false),

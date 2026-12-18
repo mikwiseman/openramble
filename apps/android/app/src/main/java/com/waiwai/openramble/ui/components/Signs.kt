@@ -217,13 +217,25 @@ fun NoticeCapsule(
                     color = palette.onInk,
                 )
             }
-            Notice.Kept -> {
-                SignView(BauspielSign.DONE, size = 16.dp, tint = palette.onInk)
+            Notice.DiscardUndo -> {
                 Text(
-                    text = labelResource(R.string.state_kept),
+                    text = labelResource(R.string.notice_discarded),
+                    modifier = Modifier.weight(1f, fill = false),
                     style = Bauspiel.Typography.labelCompact.textStyle(),
                     color = palette.onInk,
                 )
+                if (onAction != null && actionLabel != null) {
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        text = labelCase(actionLabel),
+                        style = Bauspiel.Typography.labelCompact.textStyle(),
+                        color = palette.ink,
+                        modifier = Modifier
+                            .background(palette.page, CircleShape)
+                            .clickable(onClick = onAction)
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                    )
+                }
             }
             Notice.MicrophoneDenied -> {
                 SignView(BauspielSign.NEEDS_YOU, size = 16.dp, tint = palette.onInk)

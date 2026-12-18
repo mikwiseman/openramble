@@ -199,7 +199,7 @@
     <string name="first_run_keyboard_pick_body">Napauta ”%1$s”, valitse OpenRamble Voice ja kokeile sitä täällä.</string>
     <string name="first_run_keyboard_field">Sanele tähän näppäimistöllä</string>
     <string name="first_run_keyboard_ready_title">Näppäimistö on valmis</string>
-    <string name="first_run_keyboard_ready_body">Palaat tavalliseen näppäimistöösi napauttamalla siinä ”%1$s”.</string>
+    <string name="first_run_keyboard_ready_body">Palaat tavalliseen näppäimistöösi napauttamalla maapallopainiketta.</string>
     <string name="first_run_tour_title">Muutakin löytyy</string>
     <string name="first_run_tour_body">Lyhyt katsaus muihin ominaisuuksiin. Kaikki toimii tällä puhelimella.</string>
     <string name="first_run_tour_clean_title">Say it messy</string>
@@ -278,7 +278,6 @@
     <string name="ime_tap_download">Lataa puhemalli napauttamalla</string>
     <string name="ime_tap_allow_mic">Salli mikrofoni napauttamalla</string>
     <string name="ime_listening">Kuunnellaan · %1$s</string>
-    <string name="ime_abc">abc</string>
     <string name="ime_next_keyboard">Seuraava näppäimistö</string>
     <string name="ime_undo">Kumoa</string>
     <string name="ime_space">Välilyönti</string>
@@ -302,4 +301,9 @@
     <string name="settings_voice_lock_learning">Opitaan ääntäsi: %1$d / 12 s</string>
     <string name="settings_voice_lock_model_missing">Paikallista puhujamallia ei ole vielä asennettu. Sanelu pysyy avoinna, kunnes se on valmis.</string>
     <string name="settings_voice_lock_reset">Nollaa ääniprofiili</string>
+    <string name="settings_voice_lock_reset_title">Unohdetaanko äänesi?</string>
+    <string name="settings_voice_lock_reset_body">Poistaa tähän puhelimeen tallennetun ääniprofiilin. Voice Lock ei suodata muita ääniä ennen kuin opetat sen uudelleen.</string>
+    <string name="settings_block_screenshots">Estä kuvakaappaukset</string>
+    <string name="settings_block_screenshots_note">Piilottaa OpenRamblen kuvakaappauksista ja näytön tallennuksista.</string>
+    <string name="notice_discarded">Tallenne hylättiin.</string>
 </resources>

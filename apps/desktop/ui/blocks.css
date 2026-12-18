@@ -46,9 +46,12 @@
 .btn.quiet:active { background: var(--soft-2); }
 .btn.danger { background: var(--danger-tint); color: var(--danger); }
 .btn.danger:hover { box-shadow: inset 0 0 0 1px var(--danger); }
-/* cannot: the block goes and the word stays, in grey. nothing to push, nothing moves */
+/* disabled primary keeps its pill shape so buttons stay visible; quiet stays flat */
 .btn:disabled, .btn:disabled:hover, .btn:disabled:active {
-  background: transparent; color: var(--grey); text-decoration-color: transparent; cursor: default; scale: none;
+  background: var(--soft); color: var(--caption); text-decoration-color: transparent; cursor: default; scale: none;
+}
+.btn.quiet:disabled, .btn.quiet:disabled:hover, .btn.quiet:disabled:active {
+  background: transparent; color: var(--grey);
 }
 
 /* Tool buttons */

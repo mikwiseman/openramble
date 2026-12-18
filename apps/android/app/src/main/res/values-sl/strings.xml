@@ -203,7 +203,7 @@
     <string name="first_run_keyboard_pick_body">Tapnite „%1$s“, izberite OpenRamble Voice in jo preizkusite tukaj.</string>
     <string name="first_run_keyboard_field">Narekujte sem s tipkovnico</string>
     <string name="first_run_keyboard_ready_title">Tipkovnica je pripravljena</string>
-    <string name="first_run_keyboard_ready_body">Na običajno tipkovnico se vrnete s tipko „%1$s“.</string>
+    <string name="first_run_keyboard_ready_body">Za vrnitev na običajno tipkovnico tapnite tipko globusa.</string>
     <string name="first_run_tour_title">In to še ni vse</string>
     <string name="first_run_tour_body">Še hiter pregled ostalega. Vse to deluje na tem telefonu.</string>
     <string name="first_run_tour_clean_title">Say it messy</string>
@@ -286,7 +286,6 @@
     <string name="ime_tap_download">Tapnite za prenos govornega modela</string>
     <string name="ime_tap_allow_mic">Tapnite in dovolite mikrofon</string>
     <string name="ime_listening">Poslušam · %1$s</string>
-    <string name="ime_abc">abc</string>
     <string name="ime_next_keyboard">Naslednja tipkovnica</string>
     <string name="ime_undo">Razveljavi</string>
     <string name="ime_space">Preslednica</string>
@@ -310,4 +309,9 @@
     <string name="settings_voice_lock_learning">Učenje vašega glasu: %1$d / 12 s</string>
     <string name="settings_voice_lock_model_missing">Lokalni model govorca še ni nameščen. Narekovanje ostane odprto, dokler ni pripravljen.</string>
     <string name="settings_voice_lock_reset">Ponastavi glasovni profil</string>
+    <string name="settings_voice_lock_reset_title">Pozabiti vaš glas?</string>
+    <string name="settings_voice_lock_reset_body">Izbriše shranjeni glasovni profil v tem telefonu. Voice Lock ne bo filtriral drugih glasov, dokler ga znova ne naučite.</string>
+    <string name="settings_block_screenshots">Blokiraj posnetke zaslona</string>
+    <string name="settings_block_screenshots_note">Skrije OpenRamble na posnetkih in snemanjih zaslona.</string>
+    <string name="notice_discarded">Posnetek zavržen.</string>
 </resources>

@@ -35,12 +35,14 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- Deep links: openramble://dictate and openramble://dictionary?... -->
+            <!-- Deep link: dictionary sync only (openramble://dictionary?...). Dictation is started only via explicit internal intents from the tile/widget. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="openramble" />
+                <data
+                    android:scheme="openramble"
+                    android:host="dictionary" />
             </intent-filter>
 
             <!-- Share audio/video files (e.g. voice messages from Telegram or WhatsApp) -->

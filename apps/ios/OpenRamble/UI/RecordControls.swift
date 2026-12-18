@@ -78,7 +78,7 @@ struct ListeningControls: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
-            GlassCircle(tool: "ic-close", diameter: Bauspiel.Size.target, label: "Discard", action: dictation.discard)
+            GlassCircle(tool: "ic-delete", diameter: Bauspiel.Size.target, label: "Discard", action: dictation.discard)
                 .accessibilityHint(discardHint)
                 .padding(.top, (Bauspiel.Size.record - Bauspiel.Size.target) / 2)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -255,6 +255,20 @@ struct NoticeView: View {
                 .padding(.top, 4)
             }
             .fixedSize(horizontal: false, vertical: true)
+        case .discardUndo:
+            HStack(spacing: 12) {
+                Text("Recording discarded.")
+                    .typeset(Bauspiel.Typography.labelCompact)
+                    .foregroundStyle(Bauspiel.Palette.ink)
+                Button("Undo") {
+                    dictation.undoDiscard()
+                }
+                .buttonStyle(.quiet)
+            }
+            .padding(.leading, 16)
+            .padding(.trailing, 8)
+            .frame(minHeight: Bauspiel.Size.capsuleHeight)
+            .background(Bauspiel.Palette.soft, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
         case let .message(text):
             Text(text)
                 .typeset(Bauspiel.Typography.note)

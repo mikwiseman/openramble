@@ -199,7 +199,7 @@
     <string name="first_run_keyboard_pick_body">Toque em “%1$s”, escolha OpenRamble Voice e teste aqui.</string>
     <string name="first_run_keyboard_field">Dite aqui com o teclado</string>
     <string name="first_run_keyboard_ready_title">O teclado está pronto</string>
-    <string name="first_run_keyboard_ready_body">Para voltar ao seu teclado de sempre, toque em “%1$s” neste teclado.</string>
+    <string name="first_run_keyboard_ready_body">Para voltar ao seu teclado habitual, toque na tecla do globo.</string>
     <string name="first_run_tour_title">E tem mais</string>
     <string name="first_run_tour_body">Uma olhada rápida no resto. Tudo isso funciona neste celular.</string>
     <string name="first_run_tour_clean_title">Say it messy</string>
@@ -278,7 +278,6 @@
     <string name="ime_tap_download">Toque para baixar o modelo de fala</string>
     <string name="ime_tap_allow_mic">Toque para permitir o microfone</string>
     <string name="ime_listening">Ouvindo · %1$s</string>
-    <string name="ime_abc">abc</string>
     <string name="ime_next_keyboard">Próximo teclado</string>
     <string name="ime_undo">Desfazer</string>
     <string name="ime_space">Espaço</string>
@@ -302,4 +301,9 @@
     <string name="settings_voice_lock_learning">Aprendendo sua voz: %1$d / 12 s</string>
     <string name="settings_voice_lock_model_missing">O modelo local de locutor ainda não está instalado. O ditado permanece aberto até ficar pronto.</string>
     <string name="settings_voice_lock_reset">Redefinir perfil de voz</string>
+    <string name="settings_voice_lock_reset_title">Esquecer sua voz?</string>
+    <string name="settings_voice_lock_reset_body">Exclui seu perfil de voz salvo neste telefone. O Voice Lock não filtrará outras vozes até você ensiná-lo novamente.</string>
+    <string name="settings_block_screenshots">Bloquear capturas de tela</string>
+    <string name="settings_block_screenshots_note">Oculta o OpenRamble em capturas e gravações de tela.</string>
+    <string name="notice_discarded">Gravação descartada.</string>
 </resources>

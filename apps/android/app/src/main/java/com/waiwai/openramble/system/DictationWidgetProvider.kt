@@ -6,7 +6,6 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.widget.RemoteViews
 import com.waiwai.openramble.MainActivity
 import com.waiwai.openramble.R
@@ -35,9 +34,7 @@ class DictationWidgetProvider : AppWidgetProvider() {
         }
 
         private fun draw(context: Context, manager: AppWidgetManager, ids: IntArray) {
-            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("openramble://dictate"))
-                .setClass(context, MainActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            val intent = MainActivity.startDictationIntent(context)
             val pending = PendingIntent.getActivity(
                 context,
                 501,

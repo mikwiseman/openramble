@@ -36,8 +36,8 @@ import kotlin.math.abs
 
 sealed interface Notice {
     data object Copied : Notice
-    data object Kept : Notice
     data object MicrophoneDenied : Notice
+    data object DiscardUndo : Notice
     data class Message(val text: String) : Notice
     data class Error(val text: String) : Notice
 }
@@ -95,6 +95,16 @@ class DictationController(
     private var liveStream: LiveSegmentStream? = null
     private var noticeJob: Job? = null
     private var keptBadgeJob: Job? = null
+    private var discardJob: Job? = null
+    private var pendingDiscard: PendingDiscard? = null
+
+    private data class PendingDiscard(
+        val id: String,
+        val file: File,
+        val durationSec: Double,
+        val deviceUid: String?,
+        val liveDraft: String,
+    )
 
     private data class StreamedResult(
         val texts: List<String>,
@@ -256,6 +266,7 @@ class DictationController(
             showNotice(Notice.Message(text(R.string.notice_model_getting_ready)), 2400L)
             return false
         }
+        finalizePendingDiscard()
 
         val id = UUID.randomUUID().toString()
         val wavFile = store.newAudioFile(id)
@@ -372,8 +383,11 @@ class DictationController(
         liveStream?.cancel()
         liveStream = null
         engine.abortCurrent()
+        val id = activeTakeId ?: UUID.randomUUID().toString()
         val wasIme = recordingForIme
-        recorder.discard()
+        val lastDraft = _ui.value.liveDraft
+        val deviceUid = recorder.activeInputDeviceUid
+        val (wavFile, duration) = recorder.stop()
         activeTakeId = null
         activeAudioFile = null
         recordingForIme = false
@@ -386,6 +400,60 @@ class DictationController(
             liveDraft = "",
             skylineHeights = List(Skyline.COLUMNS) { 1 },
         )
+        finalizePendingDiscard()
+        if (!wasIme && wavFile != null && wavFile.exists() && duration >= 0.25) {
+            pendingDiscard = PendingDiscard(
+                id = id,
+                file = wavFile,
+                durationSec = duration,
+                deviceUid = deviceUid,
+                liveDraft = lastDraft,
+            )
+            showNotice(Notice.DiscardUndo, 5_000L)
+            discardJob = scope.launch {
+                delay(5_000L)
+                finalizePendingDiscard()
+            }
+        } else {
+            wavFile?.delete()
+        }
+    }
+
+    fun undoDiscard() {
+        val held = pendingDiscard ?: return
+        pendingDiscard = null
+        discardJob?.cancel()
+        discardJob = null
+        clearNotice()
+        if (!held.file.exists()) return
+
+        val take = Take(
+            id = held.id,
+            createdAtMs = System.currentTimeMillis(),
+            durationSec = held.durationSec,
+            audioFileName = held.file.name,
+            state = TakeState.WRITING,
+        )
+        store.add(take)
+        if (held.liveDraft.isNotBlank()) {
+            setDraft(held.id, held.liveDraft)
+        }
+        scope.launch {
+            transcribeTake(
+                held.id,
+                autoCopy = settings.state.value.autoCopy,
+                streamed = null,
+                fromMicrophone = true,
+                deviceUid = held.deviceUid,
+            )
+        }
+    }
+
+    private fun finalizePendingDiscard() {
+        discardJob?.cancel()
+        discardJob = null
+        pendingDiscard?.file?.delete()
+        pendingDiscard = null
     }
 
     fun importAudioUri(uri: Uri) {

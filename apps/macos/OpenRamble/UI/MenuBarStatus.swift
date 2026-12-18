@@ -125,8 +125,8 @@ enum MenuBarStatus {
             return L10n.tr("OpenRamble: recording, but the other side isn't being captured")
         }
         switch state {
-        case .listening: return L10n.tr("OpenRamble: recording")
-        case .transcribing: return L10n.tr("OpenRamble: transcribing speech")
+        case .listening: return L10n.tr("OpenRamble: listening")
+        case .transcribing: return L10n.tr("OpenRamble: writing")
         case .inserting: return L10n.tr("OpenRamble: inserting text")
         case .preparing: return L10n.tr("OpenRamble: turning on the microphone")
         case .idle:

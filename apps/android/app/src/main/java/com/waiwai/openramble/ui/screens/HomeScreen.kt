@@ -29,6 +29,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -83,9 +84,9 @@ fun HomeScreen(
     val ui by dictation.ui.collectAsState()
     val takes by dictation.store.takes.collectAsState()
 
-    var searching by remember { mutableStateOf(false) }
-    var query by remember { mutableStateOf("") }
-    var showMoreMenu by remember { mutableStateOf(false) }
+    var searching by rememberSaveable { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var showMoreMenu by rememberSaveable { mutableStateOf(false) }
 
     val filtered = remember(takes, query, searching) {
         if (searching && query.isNotBlank()) TakeGrouping.filter(takes, query) else takes
@@ -157,24 +158,6 @@ fun HomeScreen(
                             )
                         }
                     }
-                    ui.isRecording -> {
-                        // Start clean: while recording, never display earlier dictations.
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(horizontal = 24.dp),
-                        ) {
-                            if (ui.liveDraft.isNotBlank()) {
-                                Text(
-                                    text = ui.liveDraft,
-                                    style = Bauspiel.Typography.words.contentStyle(),
-                                    color = palette.ink,
-                                    modifier = Modifier.fillMaxWidth(),
-                                )
-                            }
-                        }
-                    }
                     else -> {
                         LazyColumn(
                             contentPadding = PaddingValues(
@@ -213,23 +196,6 @@ fun HomeScreen(
                         }
                     }
                 }
-
-                // Floating notice capsule above bottom controls
-                ui.notice?.let { notice ->
-                    Box(
-                        contentAlignment = Alignment.BottomCenter,
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .padding(bottom = 12.dp, start = 16.dp, end = 16.dp),
-                    ) {
-                        NoticeCapsule(
-                            notice = notice,
-                            onDismiss = { dictation.clearNotice() },
-                            onAction = onOpenMicPermission,
-                            actionLabel = stringResource(R.string.action_allow),
-                        )
-                    }
-                }
             }
 
             // Bottom thumb bar
@@ -245,7 +211,7 @@ fun HomeScreen(
                         modifier = Modifier.weight(1f),
                     ) {
                         CircleActionButton(
-                            iconRes = R.drawable.bs_ic_close,
+                            iconRes = R.drawable.bs_ic_delete,
                             contentDesc = stringResource(R.string.action_discard),
                             diameter = 48.dp,
                             onClick = { dictation.discardRecording() },

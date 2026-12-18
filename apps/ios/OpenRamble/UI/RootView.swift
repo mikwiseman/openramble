@@ -104,12 +104,12 @@ struct SetupView: View {
                 // At the largest sizes the size takes its own line, rather
                 // than leaving the dot at the end of the first.
                 ViewThatFits(in: .horizontal) {
-                    Text("Download · \(DownloadPace.size(setup.byteCount))")
-                    Text("Download\n\(DownloadPace.size(setup.byteCount))")
+                    Text("Download · \(DownloadPace.size(setup.totalDownloadByteCount))")
+                    Text("Download\n\(DownloadPace.size(setup.totalDownloadByteCount))")
                 }
             }
             .buttonStyle(.ink)
-            .accessibilityLabel("Download, \(DownloadPace.size(setup.byteCount))")
+            .accessibilityLabel("Download, \(DownloadPace.size(setup.totalDownloadByteCount))")
         case let .downloading(received, total):
             downloading(received: received, total: total)
         case .verifying:

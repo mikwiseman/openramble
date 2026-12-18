@@ -205,7 +205,7 @@
     <string name="first_run_keyboard_pick_body">Agħfas “%1$s”, agħżel OpenRamble Voice, imbagħad ippruvaha hawn.</string>
     <string name="first_run_keyboard_field">Iddetta hawn bit-tastiera</string>
     <string name="first_run_keyboard_ready_title">It-tastiera lesta</string>
-    <string name="first_run_keyboard_ready_body">Biex terġa\' lura għat-tastiera tas-soltu, agħfas “%1$s” fuqha.</string>
+    <string name="first_run_keyboard_ready_body">Biex terġa’ lura għat-tastiera tas-soltu, agħfas it-tasta tal-globu.</string>
     <string name="first_run_tour_title">U hemm aktar</string>
     <string name="first_run_tour_body">Ħarsa ta\' malajr lejn il-bqija. Kollox jaħdem fuq dan it-telefon.</string>
     <string name="first_run_tour_clean_title">Say it messy</string>
@@ -290,7 +290,6 @@
     <string name="ime_tap_download">Agħfas biex tniżżel il-mudell</string>
     <string name="ime_tap_allow_mic">Agħfas biex tippermetti l-mikrofonu</string>
     <string name="ime_listening">Qed nisma\' · %1$s</string>
-    <string name="ime_abc">abċ</string>
     <string name="ime_next_keyboard">It-tastiera li jmiss</string>
     <string name="ime_undo">Irtira</string>
     <string name="ime_space">Spazju</string>
@@ -314,4 +313,9 @@
     <string name="settings_voice_lock_learning">Qed jitgħallem leħnek: %1$d / 12 s</string>
     <string name="settings_voice_lock_model_missing">Il-mudell lokali tal-kelliem għadu mhux installat. Id-dittatura tibqa’ miftuħa sakemm ikun lest.</string>
     <string name="settings_voice_lock_reset">Irrisettja l-profil tal-vuċi</string>
+    <string name="settings_voice_lock_reset_title">Tinsa leħnek?</string>
+    <string name="settings_voice_lock_reset_body">Tħassar il-profil tal-leħen salvat fuq dan it-telefon. Voice Lock mhux se jiffiltra ilħna oħra sakemm terġa’ tgħallmu.</string>
+    <string name="settings_block_screenshots">Imblokka l-iscreenshots</string>
+    <string name="settings_block_screenshots_note">Taħbi OpenRamble minn screenshots u reġistrazzjonijiet tal-iskrin.</string>
+    <string name="notice_discarded">Ir-reġistrazzjoni twarrbet.</string>
 </resources>

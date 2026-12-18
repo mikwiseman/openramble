@@ -128,6 +128,10 @@ import java.util.Locale
 fun OnboardingScreen(
     container: AppContainer,
     isReplay: Boolean,
+    initialStep: FirstRunStep? = null,
+    requestedStep: FirstRunStep? = null,
+    onConsumeRequestedStep: () -> Unit = {},
+    onStepChanged: (FirstRunStep) -> Unit = {},
     onRequestRecordToggle: () -> Unit,
     onOpenAppSettings: () -> Unit,
     onFinish: () -> Unit,
@@ -144,7 +148,16 @@ fun OnboardingScreen(
     var keyboard by remember { mutableStateOf(readKeyboard(context)) }
 
     var step by rememberSaveable {
-        mutableStateOf(if (isReplay) FirstRunStep.WELCOME else FirstRunStep.first(micGranted))
+        mutableStateOf(if (isReplay) FirstRunStep.WELCOME else FirstRunStep.first(micGranted, initialStep))
+    }
+    LaunchedEffect(step, isReplay) {
+        if (!isReplay) onStepChanged(step)
+    }
+    LaunchedEffect(requestedStep) {
+        if (requestedStep != null) {
+            step = requestedStep
+            onConsumeRequestedStep()
+        }
     }
     var micRefused by rememberSaveable { mutableStateOf(false) }
     var notificationsAnswered by rememberSaveable { mutableStateOf(false) }
@@ -283,17 +296,6 @@ fun OnboardingScreen(
                 }
             }
 
-            ui.notice?.takeIf { step == FirstRunStep.TRY_IT }?.let { notice ->
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
-                    NoticeCapsule(
-                        notice = notice,
-                        onDismiss = { container.dictation.clearNotice() },
-                        onAction = onOpenAppSettings,
-                        actionLabel = stringResource(R.string.action_allow),
-                    )
-                }
-            }
-
             Footer(
                 step = step,
                 conditions = conditions,
@@ -334,8 +336,6 @@ fun OnboardingScreen(
                         FirstRunStep.KEYBOARD -> when (KeyboardAction.current(keyboard)) {
                             KeyboardAction.OPEN_SETTINGS ->
                                 runCatching { context.startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)) }
-                            KeyboardAction.CHOOSE ->
-                                context.getSystemService(InputMethodManager::class.java)?.showInputMethodPicker()
                             KeyboardAction.NEXT -> step = FirstRunStep.TOUR
                         }
                         FirstRunStep.TOUR -> step = FirstRunStep.READY
@@ -712,7 +712,7 @@ private fun ColumnScope.TryItStep(
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
             if (isRecording) {
                 CircleActionButton(
-                    iconRes = R.drawable.bs_ic_close,
+                    iconRes = R.drawable.bs_ic_delete,
                     contentDesc = stringResource(R.string.action_discard),
                     diameter = 48.dp,
                     onClick = onDiscard,
@@ -758,23 +758,14 @@ private fun KeyboardStep(keyboard: KeyboardState, animate: Boolean) {
             }
         }
         KeyboardState.ENABLED, KeyboardState.CHOSEN -> {
-            val chosen = keyboard == KeyboardState.CHOSEN
-            if (chosen) {
-                SignView(BauspielSign.DONE, size = 28.dp)
-                Spacer(Modifier.height(16.dp))
-            }
-            Title(if (chosen) R.string.first_run_keyboard_ready_title else R.string.first_run_keyboard_pick_title)
+            SignView(BauspielSign.DONE, size = 28.dp)
+            Spacer(Modifier.height(16.dp))
+            Title(R.string.first_run_keyboard_ready_title)
             Spacer(Modifier.height(12.dp))
-            Body(
-                if (chosen) {
-                    stringResource(R.string.first_run_keyboard_ready_body, isolated(labelResource(R.string.ime_abc)))
-                } else {
-                    stringResource(R.string.first_run_keyboard_pick_body, isolated(stringResource(R.string.settings_switch_keyboard)))
-                },
-            )
+            Body(stringResource(R.string.first_run_keyboard_ready_body))
             if (!typing) {
                 Spacer(Modifier.height(24.dp))
-                if (chosen) KeyboardPicture() else KeyboardPickerPicture()
+                KeyboardPicture()
             }
             Spacer(Modifier.height(24.dp))
             FieldBlock(

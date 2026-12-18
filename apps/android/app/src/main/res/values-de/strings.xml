@@ -199,7 +199,7 @@
     <string name="first_run_keyboard_pick_body">Tippe auf „%1$s“, wähle OpenRamble Voice und probiere es hier aus.</string>
     <string name="first_run_keyboard_field">Hier per Tastatur diktieren</string>
     <string name="first_run_keyboard_ready_title">Die Tastatur ist bereit</string>
-    <string name="first_run_keyboard_ready_body">Tippe auf „%1$s“, um zu deiner gewohnten Tastatur zurückzukehren.</string>
+    <string name="first_run_keyboard_ready_body">Tippe auf die Globus-Taste, um zu deiner gewohnten Tastatur zurückzukehren.</string>
     <string name="first_run_tour_title">Und es gibt noch mehr</string>
     <string name="first_run_tour_body">Ein kurzer Blick auf den Rest. Alles läuft auf diesem Smartphone.</string>
     <string name="first_run_tour_clean_title">Say it messy</string>
@@ -278,7 +278,6 @@
     <string name="ime_tap_download">Tippe, um das Modell herunterzuladen</string>
     <string name="ime_tap_allow_mic">Tippe, um das Mikrofon zuzulassen</string>
     <string name="ime_listening">Hört zu · %1$s</string>
-    <string name="ime_abc">abc</string>
     <string name="ime_next_keyboard">Nächste Tastatur</string>
     <string name="ime_undo">Rückgängig</string>
     <string name="ime_space">Leertaste</string>
@@ -302,4 +301,9 @@
     <string name="settings_voice_lock_learning">Lernt deine Stimme: %1$d / 12 s</string>
     <string name="settings_voice_lock_model_missing">Lokales Sprechermodell noch nicht installiert. Das Diktieren bleibt offen, bis es bereit ist.</string>
     <string name="settings_voice_lock_reset">Stimmprofil zurücksetzen</string>
+    <string name="settings_voice_lock_reset_title">Deine Stimme vergessen?</string>
+    <string name="settings_voice_lock_reset_body">Löscht dein gespeichertes Stimmprofil auf diesem Telefon. Voice Lock filtert andere Stimmen erst wieder, wenn du es neu einlernst.</string>
+    <string name="settings_block_screenshots">Screenshots blockieren</string>
+    <string name="settings_block_screenshots_note">Blendet OpenRamble in Screenshots und Bildschirmaufnahmen aus.</string>
+    <string name="notice_discarded">Aufnahme verworfen.</string>
 </resources>

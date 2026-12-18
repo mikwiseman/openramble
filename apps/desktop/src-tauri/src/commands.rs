@@ -9,7 +9,7 @@
 
 use crate::adapters::block_window;
 use crate::adapters::download;
-use crate::adapters::hotkey::Hotkey;
+use crate::adapters::hotkey::{Hotkey, HotkeyStore};
 use crate::adapters::microphone;
 use crate::dictation::Dictation;
 use crate::l10n::{Line, Page, Words};
@@ -115,7 +115,7 @@ pub fn microphone() -> microphone::Microphone {
 /// Open Windows Settings at its microphone switches.
 #[tauri::command]
 pub fn open_microphone_settings() -> Result<(), Line> {
-    microphone::open_settings().map_err(|error| refused(&error))
+    microphone::open_settings().map_err(|error| action_error("error.microphoneSettings", &error))
 }
 
 /// A finished dictation, as the window shows it.
@@ -237,7 +237,7 @@ pub fn set_start_at_login(app: tauri::AppHandle, enabled: bool) -> Result<(), Li
     } else {
         manager.disable()
     };
-    result.map_err(|error| refused(&error))
+    result.map_err(|error| action_error("error.startAtLogin", &error))
 }
 
 /// Current state of local Pause-Only Voice Lock.
@@ -255,7 +255,7 @@ pub fn set_voice_lock_enabled(
     dictation
         .voice_lock()
         .set_enabled(enabled)
-        .map_err(|error| refused(&error))
+        .map_err(|error| action_error("error.voiceLock", &error))
 }
 
 /// Delete the locally learned Voice Lock voiceprint in one click.
@@ -264,7 +264,7 @@ pub fn reset_voice_lock(dictation: State<'_, Arc<Dictation>>) -> Result<VoiceLoc
     dictation
         .voice_lock()
         .reset()
-        .map_err(|error| refused(&error))
+        .map_err(|error| action_error("error.voiceLock", &error))
 }
 
 /// Current live state of the local dual-track meeting recorder.
@@ -282,7 +282,7 @@ pub fn start_meeting(
 ) -> Result<MeetingStatus, Line> {
     let status = meetings
         .start(capture_system.unwrap_or(true))
-        .map_err(|error| refused(&error))?;
+        .map_err(|error| action_error("error.meeting", &error))?;
     let _ = app.emit("meetings-changed", ());
     Ok(status)
 }
@@ -302,7 +302,7 @@ pub fn stop_meeting(
                 let _ = emit_app.emit("meetings-changed", ());
             })),
         )
-        .map_err(|error| refused(&error))?;
+        .map_err(|error| action_error("error.meeting", &error))?;
     let _ = app.emit("meetings-changed", ());
     Ok(row)
 }
@@ -321,7 +321,7 @@ pub fn get_meeting_transcript(
 ) -> Result<MeetingTranscriptView, Line> {
     meetings
         .get_transcript(&id)
-        .map_err(|error| refused(&error))
+        .map_err(|error| action_error("error.meeting", &error))
 }
 
 /// Permanently delete a local meeting recording directory.
@@ -331,15 +331,17 @@ pub fn delete_meeting(
     meetings: State<'_, Arc<MeetingService>>,
     id: String,
 ) -> Result<(), Line> {
-    meetings.delete(&id).map_err(|error| refused(&error))?;
+    meetings
+        .delete(&id)
+        .map_err(|error| action_error("error.meeting", &error))?;
     let _ = app.emit("meetings-changed", ());
     Ok(())
 }
 
-/// The system would not make a change. Its own words for why go in as they
-/// came; the sentence around them is ours.
-fn refused(error: &dyn std::fmt::Display) -> Line {
-    Line::new("refused").with("detail", error.to_string())
+/// Per-action failure line: names what could not be done, then includes the
+/// underlying system detail.
+fn action_error(id: &'static str, error: &dyn std::fmt::Display) -> Line {
+    Line::new(id).with("detail", error.to_string())
 }
 
 /// The dictation key, as a page needs it.
@@ -351,20 +353,48 @@ pub struct DictationKey {
     pub code: &'static str,
 }
 
-#[tauri::command]
-pub fn dictation_hotkey() -> Option<DictationKey> {
+pub fn hotkey_available() -> bool {
     #[cfg(target_os = "linux")]
     {
         use crate::adapters::linux_session::{detect, HotkeyCapability};
         if detect().hotkey == HotkeyCapability::Unavailable {
-            return None;
+            return false;
         }
     }
-    let key = Hotkey::default();
+    true
+}
+
+#[tauri::command]
+pub fn dictation_hotkey(hotkey: State<'_, Arc<HotkeyStore>>) -> Option<DictationKey> {
+    if !hotkey_available() {
+        return None;
+    }
+    let key = hotkey.current();
     Some(DictationKey {
         id: key,
         code: key.page_code(),
     })
+}
+
+/// Change and persist the global dictation hotkey.
+#[tauri::command]
+pub fn set_dictation_hotkey(
+    app: tauri::AppHandle,
+    hotkey: State<'_, Arc<HotkeyStore>>,
+    runner: State<'_, Arc<Runner>>,
+    key: Hotkey,
+) -> Result<DictationKey, Line> {
+    hotkey
+        .choose(key)
+        .map_err(|error| action_error("error.hotkey", &error))?;
+    runner.set_hotkey(key);
+    let info = DictationKey {
+        id: key,
+        code: key.page_code(),
+    };
+    let _ = app.emit("hotkey-changed", &info);
+    crate::tray::speak(&app);
+    Ok(info)
 }
 
 /// The words for a page, in the language in use.
@@ -381,7 +411,9 @@ pub fn set_language(
     words: State<'_, Words>,
     code: String,
 ) -> Result<(), Line> {
-    words.choose(&code).map_err(|error| refused(&error))?;
+    words
+        .choose(&code)
+        .map_err(|error| action_error("error.language", &error))?;
     let _ = app.emit("language", words.page());
     crate::tray::speak(&app);
     Ok(())
@@ -609,7 +641,12 @@ mod tests {
             failure(DownloadError::UnapprovedRedirect("example.org".into())).unwrap(),
             failure(DownloadError::Write("disk full".into())).unwrap(),
             failure(DownloadError::Corrupt("checksum".into())).unwrap(),
-            refused(&"access denied"),
+            action_error("error.microphoneSettings", &"access denied"),
+            action_error("error.startAtLogin", &"access denied"),
+            action_error("error.voiceLock", &"access denied"),
+            action_error("error.meeting", &"access denied"),
+            action_error("error.language", &"unknown language"),
+            action_error("error.hotkey", &"disk full"),
             Line::new("notice.slowProcessor"),
         ];
         for line in lines {
@@ -645,8 +682,8 @@ mod tests {
             serde_json::json!({ "id": "voice.missing" })
         );
         assert_eq!(
-            serde_json::to_value(refused(&"access denied")).unwrap(),
-            serde_json::json!({ "id": "refused", "with": { "detail": "access denied" } })
+            serde_json::to_value(action_error("error.startAtLogin", &"access denied")).unwrap(),
+            serde_json::json!({ "id": "error.startAtLogin", "with": { "detail": "access denied" } })
         );
         assert_eq!(
             serde_json::to_value(DictationKey {

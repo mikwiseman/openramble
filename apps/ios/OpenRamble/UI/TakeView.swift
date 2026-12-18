@@ -30,6 +30,7 @@ struct TakeView: View {
     @State private var shareItem: TakeShareItem?
     @State private var workingIntelligence = false
     @State private var previousBeforeRewrite: String?
+    @State private var lastTransformWasSpeakers = false
     @State private var activeSummary: MeetingSummary?
     @State private var intelligenceError: String?
     @FocusState private var editorFocused: Bool
@@ -50,6 +51,7 @@ struct TakeView: View {
         let continuing = dictation.isRecordingContinuation(of: take.id)
         let writingContinuation = dictation.isWritingContinuation(of: take.id)
         return content(take, continuing: continuing, writingContinuation: writingContinuation)
+            .privacySensitive()
             .background(Bauspiel.Palette.page)
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(Bauspiel.Palette.page, for: .navigationBar)
@@ -166,18 +168,22 @@ struct TakeView: View {
             }
         } else if let original = previousBeforeRewrite {
             bannerRow {
-                Text("Rewritten on this iPhone.")
+                Text(lastTransformWasSpeakers ? "Speakers identified." : "Rewritten on this iPhone.")
                     .typeset(Bauspiel.Typography.note)
                     .foregroundStyle(Bauspiel.Palette.ink)
                 Spacer(minLength: 8)
                 Button("Original") {
                     text = original
                     previousBeforeRewrite = nil
+                    lastTransformWasSpeakers = false
                     save()
                     align()
                 }
                 .buttonStyle(.quiet)
-                closeButton { previousBeforeRewrite = nil }
+                closeButton {
+                    previousBeforeRewrite = nil
+                    lastTransformWasSpeakers = false
+                }
             }
         } else if let err = intelligenceError {
             bannerRow {
@@ -530,6 +536,7 @@ struct TakeView: View {
         do {
             let revised = try await OnDeviceIntelligence().rewrite(text: source, instruction: preset.instruction)
             previousBeforeRewrite = source
+            lastTransformWasSpeakers = false
             text = revised
             save()
             align()
@@ -581,6 +588,7 @@ struct TakeView: View {
                 }
                 if !lines.isEmpty {
                     previousBeforeRewrite = text
+                    lastTransformWasSpeakers = true
                     text = lines.joined(separator: "\n\n")
                     current.text = text
                 }

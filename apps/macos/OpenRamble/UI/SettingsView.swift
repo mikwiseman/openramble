@@ -587,7 +587,7 @@ private struct GeneralSettings: View {
     private var voiceLockRows: some View {
         let explanation = L10n.mac("Voice Lock learns your voice on this Mac to filter out other voices.")
         BlockRow(
-            title: "Voice Lock",
+            title: L10n.tr("Voice Lock"),
             detail: voiceLockStatusDetail ?? explanation,
             symbol: "person.wave.2",
             isChanged: state.voiceLockEnabled != SettingsDefaults.voiceLockEnabled,
@@ -596,7 +596,7 @@ private struct GeneralSettings: View {
             Toggle("", isOn: $state.voiceLockEnabled)
                 .labelsHidden()
                 .toggleStyle(BlockSwitchStyle())
-                .accessibilityLabel("Voice Lock")
+                .accessibilityLabel(L10n.tr("Voice Lock"))
                 .accessibilityHint(explanation)
                 .disabled(!state.isDiarizationModelAvailable && !state.voiceLockEnabled)
         }

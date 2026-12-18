@@ -203,7 +203,7 @@
     <string name="first_run_keyboard_pick_body">Palieskite „%1$s“, pasirinkite OpenRamble Voice ir išbandykite čia.</string>
     <string name="first_run_keyboard_field">Diktuokite čia klaviatūra</string>
     <string name="first_run_keyboard_ready_title">Klaviatūra paruošta</string>
-    <string name="first_run_keyboard_ready_body">Kad grįžtumėte prie įprastos klaviatūros, palieskite joje „%1$s“.</string>
+    <string name="first_run_keyboard_ready_body">Norėdami grįžti prie įprastos klaviatūros, bakstelėkite gaublio klavišą.</string>
     <string name="first_run_tour_title">Ir tai dar ne viskas</string>
     <string name="first_run_tour_body">Trumpai apie visa kita. Viskas veikia šiame telefone.</string>
     <string name="first_run_tour_clean_title">Say it messy</string>
@@ -286,7 +286,6 @@
     <string name="ime_tap_download">Palieskite ir atsisiųskite kalbos modelį</string>
     <string name="ime_tap_allow_mic">Palieskite ir leiskite naudoti mikrofoną</string>
     <string name="ime_listening">Klausausi · %1$s</string>
-    <string name="ime_abc">abc</string>
     <string name="ime_next_keyboard">Kita klaviatūra</string>
     <string name="ime_undo">Anuliuoti</string>
     <string name="ime_space">Tarpas</string>
@@ -310,4 +309,9 @@
     <string name="settings_voice_lock_learning">Mokosi jūsų balso: %1$d / 12 s</string>
     <string name="settings_voice_lock_model_missing">Vietinis kalbėtojo modelis dar neįdiegtas. Diktavimas lieka atviras, kol jis bus paruoštas.</string>
     <string name="settings_voice_lock_reset">Atkurti balso profilį</string>
+    <string name="settings_voice_lock_reset_title">Pamiršti jūsų balsą?</string>
+    <string name="settings_voice_lock_reset_body">Ištrina šiame telefone išsaugotą balso profilį. Voice Lock nefiltruos kitų balsų, kol jo neišmokysite iš naujo.</string>
+    <string name="settings_block_screenshots">Blokuoti ekrano kopijas</string>
+    <string name="settings_block_screenshots_note">Slepia OpenRamble ekrano kopijose ir ekrano įrašuose.</string>
+    <string name="notice_discarded">Įrašas atmestas.</string>
 </resources>
