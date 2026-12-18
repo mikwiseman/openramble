@@ -6,6 +6,8 @@ The benchmark addresses two limits of earlier 100-clip evaluations. First, train
 
 No audio files, raw utterance transcripts, model weights, ESC-50 clips, or private data are stored in Git.
 
+Read the [Voice v5.1 results](results/voice-v5.1.md) or [try the two-voice demo](DEMO_TWO_VOICES.md).
+
 ## Scope and verified archive hashes
 
 The full benchmark build contains three strictly disjoint parts:

@@ -1,5 +1,7 @@
 # ORE Evaluation Board (2026-12)
 
+[View the engine benchmark chart](../../docs/images/ore-engine-benchmarks.png)
+
 End-to-end benchmark and accuracy ledger for OpenRamble's C/Metal speech recognition engine (`engine/`).
 Headline metrics per platform: **(1) real-take / key-up latency (p50, p95, p99)**, **(2) WER vs reference with paired bootstrap 95% CI + lost words**, **(3) peak physical footprint & RSS**. Everything else is a Pass/Fail gate.
 
