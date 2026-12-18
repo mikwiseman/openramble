@@ -4,7 +4,47 @@ OpenRamble distributes or downloads the following third-party components.
 
 ## Speech-recognition models
 
+### OpenRamble Voice v5, GGUF conversion
+
+Fine-tuned by WaiWai, LLC from Moondream's Parakeet Ultra, a post-trained
+version of NVIDIA's Parakeet TDT 0.6B v3, with in-encoder target-speaker
+conditioning (`TS-FastConformer`).
+Weights are published under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+We distribute model weights only and do not distribute or republish any
+training audio, including Golos audio.
+
+- Published GGUF weights: https://huggingface.co/mikwiseman/openramble-voice-v5-gguf
+- Base model: https://huggingface.co/moondream/parakeet-ultra (CC BY 4.0)
+- Upstream model: https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3 (CC BY 4.0)
+- Speaker encoder: WeSpeaker ResNet34-LM (CC BY 4.0)
+- Russian punctuation and casing teacher: GigaAM-v4 (MIT, used for Golos and SOVA transcripts)
+- Pinned revision: `69945daa93523cc4b9fef3c1ef3be64fad6e7467`
+
+Training data sources and licenses:
+
+- Speech corpora: YODAS, YODAS2, and YODAS-Granary (CC BY 3.0 / 4.0), Mozilla
+  Common Voice 22 (CC0 1.0), LibriHeavy (CC BY 4.0), VoxPopuli (CC0 1.0),
+  `thelarryproject/scotus` (US Public Domain), SOVA RuDevices (CC BY 4.0), and
+  Sber Golos (Public license with attribution and conditions reserved,
+  https://github.com/salute-developers/golos/blob/master/license/en_us.pdf;
+  weights only, zero Golos audio redistributed).
+- Noise and room corpora: OpenSLR 28 (Apache 2.0), BUT ReverbDB (CC BY 4.0),
+  RealMAN (CC BY 4.0), CHiME-3 background noise (CC BY 4.0), SONYC-UST (CC BY 4.0), FSD50K
+  (CC0 and CC BY subset only), and MUSAN (CC BY 4.0 speech, noise, and
+  license-filtered music).
+
+On macOS, Windows, and Linux OpenRamble uses the `Q8_0` quantization, one file
+of `894238180` bytes (`openramble-voice-v5-Q8_0.gguf`). On iOS and Android
+OpenRamble uses `Q4_plus_heads`, one file of `489487844` bytes
+(`openramble-voice-v5-Q4_plus_heads.gguf`). Each file is verified against its
+SHA-256 checksum. The app downloads from Hugging Face first and keeps a
+byte-identical mirror in this repository's GitHub Releases (`models-2e016d73`)
+as a fallback.
+
 ### OpenRamble Voice v4, GGUF conversion
+
+Earlier versions of OpenRamble downloaded this model. An existing install keeps
+using it until OpenRamble Voice v5 is downloaded and verified, and then removes it.
 
 Fine-tuned by WaiWai, LLC fresh from Moondream's Parakeet Ultra, a post-trained
 version of NVIDIA's Parakeet TDT 0.6B v3.

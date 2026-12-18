@@ -265,7 +265,7 @@
 "Opens the folder holding the kept audio" = "Otvorí priečinok s uloženým zvukom";
 "Opens the folder with downloaded models and any recordings kept after a failure" = "Otvorí priečinok so stiahnutými modelmi a nahrávkami uchovanými po zlyhaní";
 "Others" = "Ostatní";
-"OpenRamble Voice v4, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY 4.0." = "OpenRamble Voice v4, doladený z modelov Parakeet Ultra © Moondream a Parakeet TDT 0.6B v3 © NVIDIA, licencia CC BY 4.0.";
+"OpenRamble Voice v5, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY 4.0." = "OpenRamble Voice v5, doladený z modelov Parakeet Ultra © Moondream a Parakeet TDT 0.6B v3 © NVIDIA, licencia CC BY 4.0.";
 "Pause" = "Pozastaviť";
 "Pause Recording" = "Pozastaviť nahrávanie";
 "Pause recording" = "Pozastaviť nahrávanie";

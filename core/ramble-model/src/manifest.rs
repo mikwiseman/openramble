@@ -218,13 +218,13 @@ mod tests {
     #[test]
     fn the_shipping_manifest_parses() {
         let manifest = Manifest::parse(SHIPPING).expect("shipping manifest must parse");
-        assert_eq!(manifest.model_id, "openramble-voice-v4-gguf");
+        assert_eq!(manifest.model_id, "openramble-voice-v5-gguf");
         assert_eq!(
             manifest.revision,
-            "06d480a594c22ec6234c2b89b4ba62a7862016c7"
+            "69945daa93523cc4b9fef3c1ef3be64fad6e7467"
         );
         assert_eq!(manifest.files.len(), 1);
-        assert_eq!(manifest.total_byte_count(), 486_280_128);
+        assert_eq!(manifest.total_byte_count(), 894238180);
         assert_eq!(manifest.license, "CC-BY-4.0");
         assert!(manifest.mirror.is_some());
     }
@@ -245,9 +245,9 @@ mod tests {
         assert!(sources[0].url(file).contains("huggingface.co/mikwiseman/"));
         assert!(sources[0]
             .url(file)
-            .contains("06d480a594c22ec6234c2b89b4ba62a7862016c7"));
+            .contains("69945daa93523cc4b9fef3c1ef3be64fad6e7467"));
         assert!(sources[1].url(file).starts_with(
-            "https://github.com/mikwiseman/openramble/releases/download/models-3240900a/"
+            "https://github.com/mikwiseman/openramble/releases/download/models-2e016d73/"
         ));
         assert_eq!(sources[0].host(), "huggingface.co");
         assert_eq!(sources[1].host(), "github.com");
@@ -296,7 +296,7 @@ mod tests {
     #[test]
     fn an_escaping_path_is_refused_at_parse_time_not_only_on_disk() {
         let json = SHIPPING.replace(
-            "openramble-voice-v4-Q4_K_M.gguf",
+            "openramble-voice-v5-Q8_0.gguf",
             "../../../../etc/authorized_keys",
         );
         assert!(matches!(

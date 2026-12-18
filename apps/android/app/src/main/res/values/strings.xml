@@ -178,7 +178,7 @@
     <string name="settings_starter_note">For Russian speech: keeps words like pull request and deploy in English.</string>
     <!-- Section heading. -->
     <string name="settings_section_model">Speech model</string>
-    <!-- %1$s is the speech model's name (OpenRamble Voice v4), %2$d its size in megabytes. -->
+    <!-- %1$s is the speech model's name (OpenRamble Voice v5), %2$d its size in megabytes. -->
     <string name="model_name_and_size">%1$s · %2$d MB</string>
     <!-- %1$s is a short technical name in Latin letters, or the next string. -->
     <string name="settings_model_offline">Works without the internet.</string>
@@ -222,7 +222,7 @@
     <string name="guide_noisy_title">Noisy rooms</string>
     <string name="guide_noisy_body">Voice Lock learns your voice in about 15 seconds. After that it writes what you say and leaves out people talking near you. When a voice is left out, a short note says so.</string>
     <string name="guide_on_phone_title">Everything happens on this phone</string>
-    <!-- %1$s is the speech model's name (OpenRamble Voice v4), %2$d its size in megabytes. -->
+    <!-- %1$s is the speech model's name (OpenRamble Voice v5), %2$d its size in megabytes. -->
     <string name="guide_on_phone_body">Ramble turns speech into text on this phone. After the one-time download it works in airplane mode.</string>
     <!-- Card title. -->
     <string name="guide_keyboard_title">Voice keyboard in any app</string>
