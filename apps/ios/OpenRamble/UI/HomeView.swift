@@ -439,6 +439,8 @@ private struct StageView: View {
                     .inItsOwnDirection(settled + tentative)
                     .privacySensitive()
             }
+            .defaultScrollAnchor(.bottom)
+            .defaultScrollAnchor(.bottom, for: .sizeChanges)
             .frame(maxHeight: 260)
         } else {
             Text("Listening")
@@ -462,16 +464,18 @@ private struct StageView: View {
                 }
                 .frame(maxWidth: .infinity)
             } else {
-                ScrollView {
-                    Text(take.text)
-                        .typeset(Bauspiel.Typography.words)
-                        .foregroundStyle(Bauspiel.Palette.ink)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .textSelection(.enabled)
-                        .inItsOwnDirection(take.text)
-                        .privacySensitive()
+                let words = Text(take.text)
+                    .typeset(Bauspiel.Typography.words)
+                    .foregroundStyle(Bauspiel.Palette.ink)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .textSelection(.enabled)
+                    .inItsOwnDirection(take.text)
+                    .privacySensitive()
+                ViewThatFits(in: .vertical) {
+                    words.fixedSize(horizontal: false, vertical: true)
+                    ScrollView { words }
+                        .scrollIndicatorsFlash(onAppear: true)
                 }
-                .frame(maxHeight: 240)
 
                 let secs = Int(max(1, take.duration.rounded()))
                 Group {
