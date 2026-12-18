@@ -1418,3 +1418,13 @@
 "Your voice profile is about 1 KB and is saved only on this Mac. It is never uploaded." = "Tvoj glasovni profil je velik približno 1 KB in je shranjen samo na tem Macu. Nikoli se ne naloži.";
 "Delete your voice profile?" = "Izbrisati tvoj glasovni profil?";
 "Voice Lock turns off until you teach Ramble again." = "Voice Lock se izklopi, dokler Ramble znova ne naučiš.";
+"Try it." = "Preizkusite.";
+"One %@ MB download. No account." = "En prenos (%@ MB). Brez računa.";
+"Hold %@ and talk. Let go, and your words are typed." = "Držite %@ in govorite. Spustite in besede se zapišejo.";
+"Change key" = "Spremeni tipko";
+"Ramble can type for you" = "Ramble lahko piše za vas";
+"Accessibility is on. Ramble puts text at your cursor and reads nothing else." = "Dostopnost je vklopljena. Ramble vstavlja besedilo pri kazalcu in ne bere ničesar drugega.";
+"Not in the list?" = "Ni na seznamu?";
+"See everything Ramble can do" = "Oglejte si vse, kar Ramble zmore";
+"you" = "vi";
+"around you" = "okoli vas";

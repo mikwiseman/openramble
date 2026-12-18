@@ -1418,3 +1418,13 @@
 "Your voice profile is about 1 KB and is saved only on this Mac. It is never uploaded." = "A hangprofilod körülbelül 1 KB, és csak ezen a Macen van elmentve. Soha nem töltődik fel.";
 "Delete your voice profile?" = "Törlöd a hangprofilodat?";
 "Voice Lock turns off until you teach Ramble again." = "A Voice Lock kikapcsol, amíg újra meg nem tanítod a Ramble-nek a hangodat.";
+"Try it." = "Próbáld ki.";
+"One %@ MB download. No account." = "Egyetlen %@ MB-os letöltés. Fiók nélkül.";
+"Hold %@ and talk. Let go, and your words are typed." = "Tartsd lenyomva a(z) %@ billentyűt és beszélj. Engedd el, és a szavaid megjelennek.";
+"Change key" = "Billentyű módosítása";
+"Ramble can type for you" = "A Ramble tud helyetted írni";
+"Accessibility is on. Ramble puts text at your cursor and reads nothing else." = "A kisegítő lehetőségek be vannak kapcsolva. A Ramble a kurzorhoz ír, és semmi mást nem olvas.";
+"Not in the list?" = "Nincs a listán?";
+"See everything Ramble can do" = "Nézd meg, mire képes a Ramble";
+"you" = "te";
+"around you" = "körülötted";

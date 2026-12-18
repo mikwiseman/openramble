@@ -651,11 +651,8 @@ mod tests {
                 pairs += 1;
             }
         }
-        assert_eq!(pairs, 7);
+        assert_eq!(pairs, 5);
 
-        // The two practice sentences that take something back.
-        assert_eq!(typed(&english["said.cleanup.en"]), "Let's meet Wednesday.");
-        assert_eq!(typed(&english["said.cleanup.ru"]), "Встретимся в среду.");
         // A plain sentence arrives as it was said, in every language. French
         // sets a space before its question mark, and the app writes none.
         for language in &LANGUAGES {

@@ -378,4 +378,14 @@
     <string name="teach_privacy">פרופיל הקול שלך הוא בערך 1 KB. הוא נשמר רק בטלפון הזה ואפשר למחוק אותו בהגדרות.</string>
     <string name="settings_voice_lock_keyboard_note">Voice Lock פועל באפליקציה. המקלדת כותבת כל קול שהיא שומעת.</string>
     <string name="action_download">הורד</string>
+    <string name="first_run_wave_you">אתם</string>
+    <string name="first_run_wave_around">סביבכם</string>
+    <string name="first_run_almost_ready">כמעט מוכן</string>
+    <string name="first_run_see_all">לראות כל מה ש-Ramble יודע לעשות</string>
+    <string name="first_run_downloading_pct">מוריד את מודל הדיבור · %1$d%%</string>
+    <string name="first_run_checking_download">בודק את ההורדה</string>
+    <string name="first_run_model_ready">מודל הדיבור מוכן</string>
+    <string name="keyboard_card_title">השתמשו ב-Ramble בכל אפליקציה</string>
+    <string name="keyboard_card_body">הוסיפו את מקלדת Ramble כדי להכתיב בכל מקום שבו אתם מקלידים.</string>
+    <string name="keyboard_card_action">הגדרה</string>
 </resources>

@@ -374,4 +374,14 @@
     <string name="teach_privacy">Гласовият ви профил е около 1 KB. Остава на този телефон и можете да го изтриете в Настройки.</string>
     <string name="settings_voice_lock_keyboard_note">Voice Lock работи в приложението. Клавиатурата записва всеки глас, който чуе.</string>
     <string name="action_download">Изтегляне</string>
+    <string name="first_run_wave_you">вие</string>
+    <string name="first_run_wave_around">около вас</string>
+    <string name="first_run_almost_ready">Почти готово</string>
+    <string name="first_run_see_all">Вижте всичко, което Ramble може</string>
+    <string name="first_run_downloading_pct">Изтегляне на речевия модел · %1$d%%</string>
+    <string name="first_run_checking_download">Проверка на изтеглянето</string>
+    <string name="first_run_model_ready">Речевият модел е готов</string>
+    <string name="keyboard_card_title">Използвайте Ramble във всяко приложение</string>
+    <string name="keyboard_card_body">Добавете клавиатурата Ramble, за да диктувате навсякъде, където пишете.</string>
+    <string name="keyboard_card_action">Настрой</string>
 </resources>

@@ -49,7 +49,7 @@ test("a value goes into its named place, as it was written", () => {
 
 test("a label preserves translated words and inserted values", () => {
   const say = words(page("en", {}));
-  assert.equal(say.label("wizard.downloadSize", { size: "639 MB" }), "Download · 639 MB");
+  assert.equal(say.say("wizard.downloadNote", { size: "494 MB" }), "One 494 MB download. No account.");
   assert.match(say.label("take.copied", { shortcut: "Ctrl+V" }), /Ctrl\+V/);
   assert.equal(say.label("take.listening"), "Listening");
 });

@@ -388,4 +388,14 @@
     <string name="teach_privacy">Ваш голосовой профиль занимает около 1 КБ. Он хранится только на этом телефоне, и его можно удалить в Настройках.</string>
     <string name="settings_voice_lock_keyboard_note">Voice Lock работает в приложении. Клавиатура записывает все голоса, которые слышит.</string>
     <string name="action_download">Скачать</string>
+    <string name="first_run_wave_you">вы</string>
+    <string name="first_run_wave_around">вокруг вас</string>
+    <string name="first_run_almost_ready">Почти готово</string>
+    <string name="first_run_see_all">Посмотреть всё, что умеет Ramble</string>
+    <string name="first_run_downloading_pct">Загрузка речевой модели · %1$d%%</string>
+    <string name="first_run_checking_download">Проверка загрузки</string>
+    <string name="first_run_model_ready">Речевая модель готова</string>
+    <string name="keyboard_card_title">Используйте Ramble в любом приложении</string>
+    <string name="keyboard_card_body">Добавьте клавиатуру Ramble, чтобы диктовать везде, где можно печатать.</string>
+    <string name="keyboard_card_action">Настроить</string>
 </resources>

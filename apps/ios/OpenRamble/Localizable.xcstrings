@@ -7050,7 +7050,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Füge die Ramble-Tastatur hinzu, um überall zu diktieren, wo du schreibst."
+            "value": "Fügen Sie die Ramble-Tastatur hinzu, um überall zu diktieren."
           }
         },
         "el": {
@@ -7062,13 +7062,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Añade el teclado Ramble para dictar dondequiera que escribas."
+            "value": "Añade el teclado de Ramble para dictar donde quieras escribir."
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lisa Ramble klaviatuur, et dikteerida kõikjal, kus kirjutad."
+            "value": "Lisa Ramble’i klaviatuur, et dikteerida kõikjal, kus kirjutad."
           }
         },
         "fi": {
@@ -7092,13 +7092,13 @@
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dodajte tipkovnicu Ramble kako biste diktirali gdje god tipkate."
+            "value": "Dodajte Ramble tipkovnicu kako biste diktirali gdje god pišete."
           }
         },
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Add hozzá a Ramble billentyűzetet, hogy bárhol diktálhass, ahol írsz."
+            "value": "Add hozzá a Ramble billentyűzetet, hogy bárhol diktálhass."
           }
         },
         "it": {
@@ -7122,7 +7122,7 @@
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Żid it-tastiera Ramble biex tiddetta kull fejn tikteb."
+            "value": "Żid it-tastiera ta’ Ramble biex tiddetta kull fejn tikteb."
           }
         },
         "nl": {
@@ -7140,7 +7140,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Adicione o teclado Ramble para ditar onde quer que escreva."
+            "value": "Adicione o teclado Ramble para ditar onde quer que você escreva."
           }
         },
         "ro": {
@@ -7164,7 +7164,7 @@
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dodajte tipkovnico Ramble za narekovanje povsod, kjer tipkate."
+            "value": "Dodajte tipkovnico Ramble za narekovanje povsod, kjer pišete."
           }
         },
         "sv": {
@@ -7176,7 +7176,13 @@
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Додайте клавіатуру Ramble, щоб диктувати всюди, де ви друкуєте."
+            "value": "Додайте клавіатуру Ramble, щоб диктувати скрізь, де ви пишете."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add the Ramble keyboard to dictate wherever you type."
           }
         }
       }
@@ -7808,7 +7814,7 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Skoro hotovo"
+            "value": "Téměř hotovo"
           }
         },
         "da": {
@@ -7820,7 +7826,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fast bereit"
+            "value": "Fast fertig"
           }
         },
         "el": {
@@ -7862,7 +7868,7 @@
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Skoro spremno"
+            "value": "Skoro gotovo"
           }
         },
         "hu": {
@@ -7947,6 +7953,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Майже готово"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Almost ready"
           }
         }
       }
@@ -42834,7 +42846,7 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Talemodellen er klar"
+            "value": "Talemodel klar"
           }
         },
         "de": {
@@ -42864,7 +42876,7 @@
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Puhemalli on valmis"
+            "value": "Puhemalli valmis"
           }
         },
         "fr": {
@@ -42888,7 +42900,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A beszédmodell készen áll"
+            "value": "A beszédmodell kész"
           }
         },
         "it": {
@@ -42906,25 +42918,25 @@
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Runas modelis ir gatavs"
+            "value": "Runas modelis gatavs"
           }
         },
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il-mudell tat-taħdit lest"
+            "value": "Il-mudell tad-diskors lest"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Spraakmodel gereed"
+            "value": "Spraakmodel klaar"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Model mowy jest gotowy"
+            "value": "Model mowy gotowy"
           }
         },
         "pt": {
@@ -42966,7 +42978,13 @@
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Мовленнєва модель готова"
+            "value": "Мовна модель готова"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speech model ready"
           }
         }
       }
@@ -56965,7 +56983,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Usa Ramble en todas las apps"
+            "value": "Usa Ramble en cualquier app"
           }
         },
         "et": {
@@ -56977,7 +56995,7 @@
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Käytä Ramblea joka sovelluksessa"
+            "value": "Käytä Ramblea kaikissa sovelluksissa"
           }
         },
         "fr": {
@@ -57043,7 +57061,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Use o Ramble em todas as apps"
+            "value": "Use o Ramble em qualquer app"
           }
         },
         "ro": {
@@ -57073,13 +57091,19 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Använd Ramble i alla appar"
+            "value": "Använd Ramble i varje app"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Використовуйте Ramble у кожному застосунку"
+            "value": "Використовуйте Ramble у кожному додатку"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use Ramble in every app"
           }
         }
       }
@@ -66670,6 +66694,2086 @@
           "stringUnit": {
             "state": "translated",
             "value": "“Um”, repeated words and “scratch that” disappear by themselves. Nothing else is reworded."
+          }
+        }
+      }
+    },
+    "%@ of %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ of %@"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ от %@"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ z %@"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ af %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ von %@"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ από %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ de %@"
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ / %@"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ / %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ sur %@"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ מתוך %@"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ od %@"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ / %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ di %@"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ iš %@"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ no %@"
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ minn %@"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ van %@"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ z %@"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ de %@"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ din %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ из %@"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ z %@"
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ od %@"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ av %@"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ із %@"
+          }
+        }
+      }
+    },
+    "you": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "you"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "вие"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "vy"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "dig"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sie"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "εσείς"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tú"
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sina"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sinä"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "vous"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אתם"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "vi"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "te"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tu"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "jūs"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "jūs"
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "int"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "jij"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ty"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "você"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tu"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "вы"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "vy"
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "vi"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "du"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ви"
+          }
+        }
+      }
+    },
+    "around you": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "around you"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "около вас"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "kolem vás"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "omkring dig"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "um Sie herum"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "γύρω σας"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a tu alrededor"
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sinu ümber"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ympärilläsi"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "autour de vous"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סביבכם"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "oko vas"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "körülötted"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "intorno a te"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "aplink jus"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ap jums"
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "madwarek"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "om je heen"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "wokół ciebie"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ao redor"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "în jurul tău"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "вокруг вас"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "okolo vás"
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "okoli vas"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "runt omkring"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "навколо вас"
+          }
+        }
+      }
+    },
+    "Downloading the speech model · %lld%%": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloading the speech model · %lld%%"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изтегляне на речевия модел · %lld%%"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stahování řečového modelu · %lld%%"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloader talemodellen · %lld%%"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprachmodell wird geladen · %lld%%"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Λήψη μοντέλου ομιλίας · %lld%%"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descargando el modelo de voz · %lld%%"
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kõnemudeli allalaadimine · %lld%%"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ladataan puhemallia · %lld%%"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Téléchargement du modèle vocal · %lld%%"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מוריד את מודל הדיבור · %lld%%"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preuzimanje govornog modela · %lld%%"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beszédmodell letöltése · %lld%%"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download modello vocale · %lld%%"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atsisiunčiamas kalbos modelis · %lld%%"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lejupielādē runas modeli · %lld%%"
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qed jitniżżel il-mudell tad-diskors · %lld%%"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spraakmodel downloaden · %lld%%"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pobieranie modelu mowy · %lld%%"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baixando o modelo de fala · %lld%%"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se descarcă modelul vocal · %lld%%"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Загрузка речевой модели · %lld%%"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sťahovanie rečového modelu · %lld%%"
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prenašanje govornega modela · %lld%%"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laddar ned talmodellen · %lld%%"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Завантаження мовної моделі · %lld%%"
+          }
+        }
+      }
+    },
+    "Checking the download": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking the download"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверка на изтеглянето"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kontrola stahování"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kontrollerer download"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download wird geprüft"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Έλεγχος λήψης"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comprobando la descarga"
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allalaadimise kontrollimine"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tarkistetaan latausta"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vérification du téléchargement"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בודק את ההורדה"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Provjera preuzimanja"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letöltés ellenőrzése"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verifica del download"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tikrinamas atsisiuntimas"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pārbauda lejupielādi"
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qed jiġi ċċekkjat it-tniżżil"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download controleren"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprawdzanie pobierania"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verificando o download"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se verifică descărcarea"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверка загрузки"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kontrola sťahovania"
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preverjanje prenosa"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kontrollerar nedladdningen"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перевірка завантаження"
+          }
+        }
+      }
+    },
+    "See everything Ramble can do": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See everything Ramble can do"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вижте всичко, което Ramble може"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zobrazit vše, co Ramble umí"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se alt hvad Ramble kan"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alles ansehen, was Ramble kann"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Δείτε όλα όσα μπορεί να κάνει το Ramble"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver todo lo que Ramble puede hacer"
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vaata kõike, mida Ramble suudab"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Katso kaikki, mitä Ramble osaa"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voir tout ce que Ramble sait faire"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לראות כל מה ש-Ramble יודע לעשות"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pogledajte sve što Ramble može"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nézd meg, mire képes a Ramble"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scopri tutto ciò che Ramble sa fare"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Peržiūrėkite viską, ką gali Ramble"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skatīt visu, ko prot Ramble"
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ara dak kollu li jista’ jagħmel Ramble"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bekijk alles wat Ramble kan"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zobacz wszystko, co potrafi Ramble"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver tudo o que o Ramble pode fazer"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vezi tot ce poate face Ramble"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Посмотреть всё, что умеет Ramble"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zobraziť všetko, čo Ramble dokáže"
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oglejte si vse, kar Ramble zmore"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se allt som Ramble kan göra"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Побачити все, що вміє Ramble"
+          }
+        }
+      }
+    },
+    "Set up": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set up"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Настрой"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nastavit"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opsæt"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einrichten"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ρύθμιση"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Configurar"
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seadista"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ota käyttöön"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Configurer"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הגדרה"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Postavi"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beállítás"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Configura"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nustatyti"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iestatīt"
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Issettja"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instellen"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skonfiguruj"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Configurar"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Configurează"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Настроить"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nastaviť"
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nastavi"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ställ in"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Налаштувати"
+          }
+        }
+      }
+    },
+    "Noisy rooms": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noisy rooms"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Шумни помещения"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hlučné místnosti"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Støjende rum"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laute Räume"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Θορυβώδεις χώροι"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salas ruidosas"
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mürarikkad ruumid"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meluisat tilat"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lieux bruyants"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חדרים רועשים"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bučne prostorije"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zajos terek"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stanze rumorose"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Triukšmingos patalpos"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trokšņainas telpas"
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kmamar storbjużi"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drukke ruimtes"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Głośne miejsca"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ambientes barulhentos"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Încăperi zgomotoase"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Шумные места"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hlučné miestnosti"
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hrupni prostori"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bullriga rum"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Шумні місця"
+          }
+        }
+      }
+    },
+    "Ramble learns your voice in about 15 seconds. After that it writes what you say and leaves out people talking near you.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble learns your voice in about 15 seconds. After that it writes what you say and leaves out people talking near you."
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble научава гласа ви за около 15 секунди. След това записва какво казвате и оставя извън текста хората около вас."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble se váš hlas naučí asi za 15 sekund. Poté píše, co říkáte vy, a lidi mluvící kolem vás vynechá."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble lærer din stemme på omkring 15 sekunder. Derefter skriver den, hvad du siger, og udelader folk, der taler omkring dig."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble lernt Ihre Stimme in etwa 15 Sekunden. Danach schreibt es, was Sie sagen, und blendet andere Stimmen in Ihrer Nähe aus."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Το Ramble μαθαίνει τη φωνή σας σε περίπου 15 δευτερόλεπτα. Έπειτα γράφει όσα λέτε και παραλείπει όσους μιλούν κοντά σας."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble aprende tu voz en unos 15 segundos. Después escribe lo que dices y deja fuera a quienes hablan cerca de ti."
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble õpib sinu hääle umbes 15 sekundiga. Pärast seda kirjutab ta sinu sõnad ja jätab lähedal rääkijad välja."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble oppii äänesi noin 15 sekunnissa. Sen jälkeen se kirjoittaa sanomasi ja jättää lähellä puhuvat pois."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble apprend votre voix en environ 15 secondes. Ensuite, il écrit ce que vous dites et écarte les voix autour de vous."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble לומד את הקול שלכם בכ-15 שניות. לאחר מכן הוא כותב מה שאתם אומרים ומשאיר בחוץ אנשים שמדברים לידכם."
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble uči vaš glas za oko 15 sekundi. Nakon toga piše što govorite i izostavlja ljude koji pričaju blizu vas."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A Ramble körülbelül 15 másodperc alatt megtanulja a hangodat. Ezután leírja, amit mondasz, és kihagyja a közeledben beszélőket."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble impara la tua voce in circa 15 secondi. Dopo scrive ciò che dici ed esclude chi parla vicino a te."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble išmoksta jūsų balsą per maždaug 15 sekundžių. Po to jis rašo jūsų žodžius ir praleidžia šalia kalbančius žmones."
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble apgūst jūsu balsi aptuveni 15 sekundēs. Pēc tam tas pieraksta jūsu teikto un izlaiž blakus runājošos."
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble jitgħallem leħnek f’madwar 15-il sekonda. Wara jikteb dak li tgħid int u jħalli barra lil min jitkellem qribek."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble leert je stem in ongeveer 15 seconden. Daarna typt het wat jij zegt en laat het mensen om je heen weg."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble uczy się twojego głosu w około 15 sekund. Potem zapisuje to, co mówisz, i pomija osoby rozmawiające obok."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Ramble aprende sua voz em cerca de 15 segundos. Depois escreve o que você diz e deixa de fora quem fala perto de você."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble îți învață vocea în aproximativ 15 secunde. După aceea scrie ce spui și îi lasă pe dinafară pe cei care vorbesc lângă tine."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble запоминает ваш голос примерно за 15 секунд. После этого он записывает ваши слова и не пропускает голоса рядом."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble sa váš hlas naučí asi za 15 sekúnd. Potom píše, čo hovoríte, a ľudí okolo vás vynechá."
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble se vašega glasu nauči v približno 15 sekundah. Nato zapisuje vaše besede in izpusti ljudi, ki govorijo v bližini."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble lär sig din röst på omkring 15 sekunder. Sedan skriver den vad du säger och utelämnar personer som pratar nära dig."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble вивчає ваш голос приблизно за 15 секунд. Після цього він записує сказане вами й не додає голоси поруч."
+          }
+        }
+      }
+    },
+    "One profile per microphone": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One profile per microphone"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "По един профил за микрофон"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeden profil na mikrofon"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Én profil pr. mikrofon"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Profil pro Mikrofon"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ένα προφίλ ανά μικρόφωνο"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un perfil por micrófono"
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Üks profiil mikrofoni kohta"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yksi profiili mikrofonia kohden"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un profil par micro"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פרופיל אחד לכל מיקרופון"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jedan profil po mikrofonu"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Egy profil mikrofononként"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un profilo per microfono"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Po profilį kiekvienam mikrofonui"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Viens profils katram mikrofonam"
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profil wieħed għal kull mikrofonu"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eén profiel per microfoon"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeden profil na mikrofon"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um perfil por microfone"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un profil per microfon"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Свой профиль для каждого микрофона"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeden profil na mikrofón"
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En profil na mikrofon"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En profil per mikrofon"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Окремий профіль для кожного мікрофона"
+          }
+        }
+      }
+    },
+    "Teach each microphone you use. Ramble tells you when it has not heard you on one yet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teach each microphone you use. Ramble tells you when it has not heard you on one yet."
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обучете всеки микрофон, който използвате. Ramble ви уведомява, когато още не ви е чувал на някой от тях."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Naučte každý mikrofon, který používáte. Ramble vám řekne, když vás na některém ještě neslyšel."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lær hver mikrofon, du bruger. Ramble giver besked, når den endnu ikke har hørt dig på en af dem."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lernen Sie jedes Mikrofon an, das Sie nutzen. Ramble sagt Ihnen, wenn es Sie an einem noch nicht gehört hat."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Εκπαιδεύστε κάθε μικρόφωνο που χρησιμοποιείτε. Το Ramble σας ενημερώνει όταν δεν σας έχει ακούσει ακόμα σε κάποιο."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enseña cada micrófono que uses. Ramble te avisa cuando todavía no te ha oído en uno."
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Õpeta igat mikrofoni, mida kasutad. Ramble annab teada, kui ta pole sind veel mõnel kuulnud."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opeta jokainen käyttämäsi mikrofoni. Ramble kertoo, kun se ei ole vielä kuullut sinua jollakin niistä."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apprenez chaque micro que vous utilisez. Ramble vous prévient quand il ne vous a pas encore entendu sur l’un d’eux."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "למדו כל מיקרופון שבו אתם משתמשים. Ramble יעדכן אתכם כשעדיין לא שמע אתכם באחד מהם."
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podučite svaki mikrofon koji koristite. Ramble vam javlja kad vas na nekom još nije čuo."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Taníts be minden használt mikrofont. A Ramble szól, ha egyiken még nem hallott téged."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Addestra ogni microfono che usi. Ramble ti avvisa quando non ti ha ancora sentito su uno di essi."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Išmokykite kiekvieną naudojamą mikrofoną. Ramble praneša, kai per kurį nors jūsų dar negirdėjo."
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apmāciet katru mikrofonu, ko izmantojat. Ramble paziņo, ja ar kādu no tiem jūs vēl nav dzirdējis."
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Għallem kull mikrofonu li tuża. Ramble jgħidlek meta għadu ma semgħekx fuq wieħed minnhom."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leer elke microfoon die je gebruikt aan. Ramble laat het weten als het je op een microfoon nog niet heeft gehoord."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Naucz każdy mikrofon, którego używasz. Ramble poinformuje cię, jeśli jeszcze cię na którymś nie słyszał."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ensine cada microfone que você usa. O Ramble avisa quando ainda não ouviu você em um deles."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Învață fiecare microfon pe care îl folosești. Ramble te anunță când nu te-a auzit încă pe unul dintre ele."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обучите каждый микрофон, которым пользуетесь. Ramble подскажет, если ещё не слышал вас через него."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Naučte každý mikrofón, ktorý používate. Ramble vám povie, keď vás na niektorom ešte nepočul."
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Naučite vsak mikrofon, ki ga uporabljate. Ramble vam pove, kadar vas na katerem še ni slišal."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lär upp varje mikrofon du använder. Ramble säger till när den inte har hört dig på en av dem ännu."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Навчіть кожен мікрофон, яким користуєтеся. Ramble підкаже, коли ще не чув вас на якомусь із них."
+          }
+        }
+      }
+    },
+    "You are told": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You are told"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Винаги сте уведомени"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vždy víte"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du får besked"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sie erfahren es"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ενημερώνεστε"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siempre te avisa"
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sind teavitatakse"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saat ilmoituksen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous êtes prévenu"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תמיד יודעים"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uvijek ste obaviješteni"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mindig kapsz jelzést"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ti avvisa sempre"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jums pranešama"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jums paziņo"
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiġi mgħarraf"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je krijgt bericht"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zawsze wiesz"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Você é avisado"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ești anunțat"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Всё прозрачно"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vždy to viete"
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vedno ste obveščeni"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du får veta"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вас сповіщено"
+          }
+        }
+      }
+    },
+    "When a voice is left out, a short note says so. If Ramble gets it wrong, “Show it anyway” brings the words back.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When a voice is left out, a short note says so. If Ramble gets it wrong, “Show it anyway” brings the words back."
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Когато друг глас бъде пропуснат, кратка бележка ви казва това. Ако Ramble сгреши, «Покажи все пак» връща думите."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Když je vynechán jiný hlas, zobrazí se krátká zpráva. Pokud se Ramble splete, „Přesto zobrazit“ vrátí slova zpět."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Når en anden stemme udelades, vises en kort besked. Hvis Ramble tager fejl, bringer «Vis alligevel» ordene tilbage."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wenn eine Stimme ausgelassen wird, weist ein kurzer Hinweis darauf hin. Irren wir uns, holt „Trotzdem anzeigen“ die Wörter zurück."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Όταν παραλείπεται μια φωνή, εμφανίζεται μια σύντομη σημείωση. Αν το Ramble κάνει λάθος, το «Εμφάνιση ούτως ή άλλως» επαναφέρει τις λέξεις."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuando se omite una voz, aparece una breve nota. Si Ramble se equivoca, «Mostrar igualmente» recupera las palabras."
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kui mõni hääl jäetakse välja, näitab seda lühike teade. Kui Ramble eksib, toob «Näita ikkagi» sõnad tagasi."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kun toinen ääni jätetään pois, siitä kerrotaan lyhyesti. Jos Ramble erehtyy, ”Näytä silti” tuo sanat takaisin."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lorsqu’une voix est écartée, une courte note vous le dit. Si Ramble se trompe, « Afficher quand même » récupère les mots."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כאשר קול אחר הושמט, מופיעה הערה קצרה. אם Ramble טעה, «הצג בכל זאת» מחזיר את המילים."
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kad je drugi glas izostavljen, kratka poruka to javlja. Ako Ramble pogriješi, «Ipak prikaži» vraća riječi."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ha egy hang kimarad, rövid üzenet jelzi. Ha a Ramble téved, a «Mutasd mégis» visszahozza a szavakat."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quando una voce viene esclusa, compare una breve nota. Se Ramble sbaglia, «Mostra comunque» riporta le parole."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kai praleidžiamas kitas balsas, pasirodo trumpa žinutė. Jei Ramble suklysta, «Vis tiek rodyti» grąžina žodžius."
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kad cita balss tiek izlaista, par to brīdina īsa piezīme. Ja Ramble kļūdās, «Rādīt tik un tā» atgriež vārdus."
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meta leħen ieħor jitħalla barra, tidher nota qasira. Jekk Ramble jiżbalja, «Uri xorta waħda» iġib lura l-kliem."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als een andere stem wordt weggelaten, verschijnt een korte melding. Vergist Ramble zich, dan haalt «Toch tonen» de woorden terug."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gdy inny głos zostanie pominięty, pojawi się krótka uwaga. Jeśli Ramble się pomyli, «Pokaż mimo to» przywróci słowa."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quando outra voz é deixada de fora, surge uma nota curta. Se o Ramble errar, «Mostrar mesmo assim» traz as palavras de volta."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Când o altă voce este omisă, apare o notă scurtă. Dacă Ramble greșește, «Afișează oricum» aduce cuvintele înapoi."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Если чужой голос отфильтрован, появится короткая заметка. Если Ramble ошибся, кнопка «Всё равно показать» вернёт слова."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keď je iný hlas vynechaný, zobrazí sa krátka správa. Ak sa Ramble pomýli, „Zobraziť aj tak“ vráti slová späť."
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ko je izpuščen drug glas, vas na to opozori kratko obvestilo. Če se Ramble zmoti, «Vseeno prikaži» vrne besede."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "När en röst utelämnas visas en kort notis. Om Ramble tar fel tar ”Visa ändå” tillbaka orden."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Коли чужий голос відфільтровано, з’являється коротка примітка. Якщо Ramble помилився, «Усе одно показати» поверне слова."
           }
         }
       }

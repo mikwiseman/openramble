@@ -386,4 +386,14 @@
     <string name="teach_privacy">Il-profil tal-vuċi tiegħek huwa madwar 1 KB. Jibqa’ fuq dan it-telefown u tista’ tħassru fis-Settings.</string>
     <string name="settings_voice_lock_keyboard_note">Voice Lock jaħdem fl-app. It-tastiera tikteb kull leħen li tisma’.</string>
     <string name="action_download">Niżżel</string>
+    <string name="first_run_wave_you">int</string>
+    <string name="first_run_wave_around">madwarek</string>
+    <string name="first_run_almost_ready">Kważi lest</string>
+    <string name="first_run_see_all">Ara dak kollu li jista’ jagħmel Ramble</string>
+    <string name="first_run_downloading_pct">Qed jitniżżel il-mudell tad-diskors · %1$d%%</string>
+    <string name="first_run_checking_download">Qed jiġi ċċekkjat it-tniżżil</string>
+    <string name="first_run_model_ready">Il-mudell tad-diskors lest</string>
+    <string name="keyboard_card_title">Uża Ramble f’kull app</string>
+    <string name="keyboard_card_body">Żid it-tastiera ta’ Ramble biex tiddetta kull fejn tikteb.</string>
+    <string name="keyboard_card_action">Issettja</string>
 </resources>

@@ -374,4 +374,14 @@
     <string name="teach_privacy">Dein Stimmprofil ist etwa 1 KB groß. Es bleibt auf diesem Telefon und kann in den Einstellungen gelöscht werden.</string>
     <string name="settings_voice_lock_keyboard_note">Voice Lock funktioniert in der App. Die Tastatur schreibt jede Stimme, die sie hört.</string>
     <string name="action_download">Laden</string>
+    <string name="first_run_wave_you">Sie</string>
+    <string name="first_run_wave_around">um Sie herum</string>
+    <string name="first_run_almost_ready">Fast fertig</string>
+    <string name="first_run_see_all">Alles ansehen, was Ramble kann</string>
+    <string name="first_run_downloading_pct">Sprachmodell wird geladen · %1$d%%</string>
+    <string name="first_run_checking_download">Download wird geprüft</string>
+    <string name="first_run_model_ready">Sprachmodell bereit</string>
+    <string name="keyboard_card_title">Ramble in jeder App nutzen</string>
+    <string name="keyboard_card_body">Fügen Sie die Ramble-Tastatur hinzu, um überall zu diktieren.</string>
+    <string name="keyboard_card_action">Einrichten</string>
 </resources>

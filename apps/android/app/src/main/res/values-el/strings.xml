@@ -374,4 +374,14 @@
     <string name="teach_privacy">Το φωνητικό σου προφίλ είναι περίπου 1 KB. Μένει σε αυτό το τηλέφωνο και μπορείς να το διαγράψεις στις Ρυθμίσεις.</string>
     <string name="settings_voice_lock_keyboard_note">Το Voice Lock λειτουργεί στην εφαρμογή. Το πληκτρολόγιο γράφει κάθε φωνή που ακούει.</string>
     <string name="action_download">Λήψη</string>
+    <string name="first_run_wave_you">εσείς</string>
+    <string name="first_run_wave_around">γύρω σας</string>
+    <string name="first_run_almost_ready">Σχεδόν έτοιμο</string>
+    <string name="first_run_see_all">Δείτε όλα όσα μπορεί να κάνει το Ramble</string>
+    <string name="first_run_downloading_pct">Λήψη μοντέλου ομιλίας · %1$d%%</string>
+    <string name="first_run_checking_download">Έλεγχος λήψης</string>
+    <string name="first_run_model_ready">Το μοντέλο ομιλίας είναι έτοιμο</string>
+    <string name="keyboard_card_title">Χρησιμοποιήστε το Ramble σε κάθε εφαρμογή</string>
+    <string name="keyboard_card_body">Προσθέστε το πληκτρολόγιο Ramble για να υπαγορεύετε όπου κι αν γράφετε.</string>
+    <string name="keyboard_card_action">Ρύθμιση</string>
 </resources>

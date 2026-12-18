@@ -354,6 +354,8 @@ function standIn(languages, tables, manifestTotalBytes) {
     else localStorage.setItem("openramble.onboardingDone", "1");
     if (asked.has("started")) localStorage.setItem("openramble.onboardingStarted", "1");
     else localStorage.removeItem("openramble.onboardingStarted");
+    if (asked.get("step")) localStorage.setItem("openramble.onboardingStep", asked.get("step"));
+    else localStorage.removeItem("openramble.onboardingStep");
   } catch {}
 
   window.__preview = { emit, fits: null };

@@ -126,6 +126,10 @@ private struct StageView: View {
     @Environment(DiarizationSetup.self) private var diarization
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("iosHistoryMigrationNoteDismissed") private var migrationNoteDismissed = false
+    @AppStorage("iosKeyboardCardDismissed") private var keyboardCardDismissed = false
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var keyboardReady = KeyboardBridge.hasKeyboardArrived()
+    @State private var showsKeyboardSetup = false
     @State private var revealsSuppressed = false
     @State private var copiedLastChip = false
     @State private var showsVoiceLockTeaching = false
@@ -176,12 +180,33 @@ private struct StageView: View {
         .onChange(of: dictation.stageResult?.id) { _, _ in
             revealsSuppressed = false
         }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active {
+                keyboardReady = KeyboardBridge.hasKeyboardArrived()
+            }
+        }
         .sheet(isPresented: $showsVoiceLockTeaching) {
             VoiceLockTeachingView(
                 fresh: false,
                 onSkip: { showsVoiceLockTeaching = false },
                 onCompleted: { showsVoiceLockTeaching = false }
             )
+        }
+        .sheet(isPresented: $showsKeyboardSetup) {
+            NavigationStack {
+                ScrollView {
+                    IOSKeyboardSetupCard()
+                        .padding(20)
+                }
+                .background(Bauspiel.Palette.page)
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done") { showsKeyboardSetup = false }
+                    }
+                }
+            }
+            .tint(Bauspiel.Palette.ink)
+            .presentationDetents([.medium, .large])
         }
     }
 
@@ -266,6 +291,43 @@ private struct StageView: View {
                 .foregroundStyle(Bauspiel.Palette.secondary)
                 .multilineTextAlignment(.center)
                 .accessibilityAddTraits(.isHeader)
+
+            if !store.takes.isEmpty, !keyboardReady, !keyboardCardDismissed {
+                HStack(alignment: .top, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Use Ramble in every app")
+                            .typeset(Bauspiel.Typography.label)
+                            .foregroundStyle(Bauspiel.Palette.ink)
+                        Text("Add the Ramble keyboard to dictate wherever you type.")
+                            .typeset(Bauspiel.Typography.note)
+                            .foregroundStyle(Bauspiel.Palette.grey)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 8)
+                    VStack(alignment: .trailing, spacing: 8) {
+                        Button {
+                            keyboardCardDismissed = true
+                        } label: {
+                            Image("ic-close-16")
+                                .foregroundStyle(Bauspiel.Palette.grey)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Dismiss")
+
+                        Button("Set up") {
+                            showsKeyboardSetup = true
+                        }
+                        .buttonStyle(.soft)
+                    }
+                }
+                .padding(14)
+                .frame(maxWidth: 420, alignment: .leading)
+                .background(Bauspiel.Palette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .strokeBorder(Bauspiel.Palette.divider, lineWidth: 1)
+                )
+            }
 
             if !store.takes.isEmpty, !migrationNoteDismissed {
                 HStack(spacing: 8) {

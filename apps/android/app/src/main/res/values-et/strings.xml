@@ -374,4 +374,14 @@
     <string name="teach_privacy">Sinu hääleprofiil on umbes 1 KB. See jääb sellesse telefoni ja saad selle Seadetes kustutada.</string>
     <string name="settings_voice_lock_keyboard_note">Voice Lock töötab rakenduses. Klaviatuur kirjutab üles iga hääle, mida kuuleb.</string>
     <string name="action_download">Laadi alla</string>
+    <string name="first_run_wave_you">sina</string>
+    <string name="first_run_wave_around">sinu ümber</string>
+    <string name="first_run_almost_ready">Peaaegu valmis</string>
+    <string name="first_run_see_all">Vaata kõike, mida Ramble suudab</string>
+    <string name="first_run_downloading_pct">Kõnemudeli allalaadimine · %1$d%%</string>
+    <string name="first_run_checking_download">Allalaadimise kontrollimine</string>
+    <string name="first_run_model_ready">Kõnemudel on valmis</string>
+    <string name="keyboard_card_title">Kasuta Ramble’it igas rakenduses</string>
+    <string name="keyboard_card_body">Lisa Ramble’i klaviatuur, et dikteerida kõikjal, kus kirjutad.</string>
+    <string name="keyboard_card_action">Seadista</string>
 </resources>

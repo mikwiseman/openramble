@@ -1418,3 +1418,13 @@
 "Your voice profile is about 1 KB and is saved only on this Mac. It is never uploaded." = "Twój profil głosu zajmuje około 1 KB i jest zapisany tylko na tym Macu. Nigdy nie jest wysyłany.";
 "Delete your voice profile?" = "Usunąć Twój profil głosu?";
 "Voice Lock turns off until you teach Ramble again." = "Voice Lock wyłączy się, dopóki nie nauczysz Ramble ponownie.";
+"Try it." = "Wypróbuj.";
+"One %@ MB download. No account." = "Jedno pobranie (%@ MB). Bez konta.";
+"Hold %@ and talk. Let go, and your words are typed." = "Przytrzymaj %@ i mów. Puść, a słowa zostaną wpisane.";
+"Change key" = "Zmień klawisz";
+"Ramble can type for you" = "Ramble może pisać za ciebie";
+"Accessibility is on. Ramble puts text at your cursor and reads nothing else." = "Dostępność jest włączona. Ramble wstawia tekst w miejscu kursora i nic więcej nie czyta.";
+"Not in the list?" = "Nie ma na liście?";
+"See everything Ramble can do" = "Zobacz wszystko, co potrafi Ramble";
+"you" = "ty";
+"around you" = "wokół ciebie";

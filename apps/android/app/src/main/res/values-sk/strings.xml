@@ -382,4 +382,14 @@
     <string name="teach_privacy">Váš hlasový profil má asi 1 KB. Zostáva v tomto telefóne a môžete ho zmazať v Nastaveniach.</string>
     <string name="settings_voice_lock_keyboard_note">Voice Lock funguje v aplikácii. Klávesnica zapisuje každý hlas, ktorý počuje.</string>
     <string name="action_download">Stiahnuť</string>
+    <string name="first_run_wave_you">vy</string>
+    <string name="first_run_wave_around">okolo vás</string>
+    <string name="first_run_almost_ready">Takmer hotovo</string>
+    <string name="first_run_see_all">Zobraziť všetko, čo Ramble dokáže</string>
+    <string name="first_run_downloading_pct">Sťahovanie rečového modelu · %1$d%%</string>
+    <string name="first_run_checking_download">Kontrola sťahovania</string>
+    <string name="first_run_model_ready">Rečový model je pripravený</string>
+    <string name="keyboard_card_title">Používajte Ramble v každej aplikácii</string>
+    <string name="keyboard_card_body">Pridajte klávesnicu Ramble a diktujte všade, kde píšete.</string>
+    <string name="keyboard_card_action">Nastaviť</string>
 </resources>

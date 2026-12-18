@@ -1418,3 +1418,13 @@
 "Your voice profile is about 1 KB and is saved only on this Mac. It is never uploaded." = "Din röstprofil är ungefär 1 KB och sparas bara på den här Mac-datorn. Den laddas aldrig upp.";
 "Delete your voice profile?" = "Radera din röstprofil?";
 "Voice Lock turns off until you teach Ramble again." = "Voice Lock stängs av tills du lär in din röst igen.";
+"Try it." = "Prova.";
+"One %@ MB download. No account." = "En nedladdning på %@ MB. Inget konto.";
+"Hold %@ and talk. Let go, and your words are typed." = "Håll ned %@ och prata. Släpp så skrivs dina ord.";
+"Change key" = "Byt tangent";
+"Ramble can type for you" = "Ramble kan skriva åt dig";
+"Accessibility is on. Ramble puts text at your cursor and reads nothing else." = "Hjälpmedel är på. Ramble skriver vid markören och läser inget annat.";
+"Not in the list?" = "Inte i listan?";
+"See everything Ramble can do" = "Se allt som Ramble kan göra";
+"you" = "du";
+"around you" = "runt omkring";
