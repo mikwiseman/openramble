@@ -5557,7 +5557,7 @@
     "spans" : [
 
     ],
-    "text" : "Коллеги, завтра созвон в десять."
+    "text" : "Коллеги, завтра созвон в 10."
   },
   {
     "afterDictionary" : "Hey team, um, quick update.",
@@ -6439,7 +6439,7 @@
     "spans" : [
 
     ],
-    "text" : "Не длиннее пятнадцати секунд."
+    "text" : "Не длиннее 15 секунд."
   },
   {
     "afterDictionary" : "Сделай отдельный, э, отдельный endpoint.",
@@ -8125,7 +8125,7 @@
     "spans" : [
 
     ],
-    "text" : "Напиши на иван точка петров собака яндекс точка ру."
+    "text" : "Напиши на ivan.petrov@yandex.ru."
   },
   {
     "afterDictionary" : "First point. New paragraph. Second point.",
@@ -17625,5 +17625,1979 @@
       }
     ],
     "text" : "Check `queen` in /tmp/codecs/file.txt."
+  },
+  {
+    "afterDictionary" : "передай Шахназарову привет",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : true,
+        "spoken" : "шахназаров",
+        "written" : "Шахназаров"
+      }
+    ],
+    "input" : "передай шахназарову привет",
+    "name" : "declension: a taught russian surname keeps the dative",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Передай Шахназарову привет"
+  },
+  {
+    "afterDictionary" : "письмо от Шахназарова пришло вчера",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : true,
+        "spoken" : "шахназаров",
+        "written" : "Шахназаров"
+      }
+    ],
+    "input" : "письмо от шахназарова пришло вчера",
+    "name" : "declension: a taught russian surname keeps the genitive",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Письмо от Шахназарова пришло вчера"
+  },
+  {
+    "afterDictionary" : "Шахназаров уже пришел",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : true,
+        "spoken" : "шахназаров",
+        "written" : "Шахназаров"
+      }
+    ],
+    "input" : "шахназаров уже пришел",
+    "name" : "declension: a taught russian surname in the nominative",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Шахназаров уже пришёл"
+  },
+  {
+    "afterDictionary" : "посмотри в Яндексе и напиши Яндексу",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : true,
+        "spoken" : "яндекс",
+        "written" : "Яндекс"
+      }
+    ],
+    "input" : "посмотри в яндексе и напиши яндексу",
+    "name" : "declension: a russian brand keeps the prepositional",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Посмотри в Яндексе и напиши Яндексу"
+  },
+  {
+    "afterDictionary" : "напиши Андрею и встреться с Андреем",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : true,
+        "spoken" : "андрей",
+        "written" : "Андрей"
+      }
+    ],
+    "input" : "напиши андрею и встреться с андреем",
+    "name" : "declension: short i on both sides keeps the case",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Напиши Андрею и встреться с Андреем"
+  },
+  {
+    "afterDictionary" : "после release напиши шахназарову",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : true,
+        "spoken" : "релиз",
+        "written" : "release"
+      }
+    ],
+    "input" : "после релиза напиши шахназарову",
+    "name" : "declension: a latin spelling still loses the ending",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "После release напиши шахназарову"
+  },
+  {
+    "afterDictionary" : "позвони Саша",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : true,
+        "spoken" : "александр",
+        "written" : "Саша"
+      }
+    ],
+    "input" : "позвони александру",
+    "name" : "declension: a written form ending in a vowel is replaced whole",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Позвони Саша"
+  },
+  {
+    "afterDictionary" : "после Выкат все проверим",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : true,
+        "spoken" : "деплой",
+        "written" : "Выкат"
+      }
+    ],
+    "input" : "после деплоя все проверим",
+    "name" : "declension: short i on one side only is replaced whole",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "После Выкат все проверим"
+  },
+  {
+    "afterDictionary" : "передай шахназарову привет",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "шахназаров",
+        "written" : "Шахназаров"
+      }
+    ],
+    "input" : "передай шахназарову привет",
+    "name" : "declension: a literal entry takes no ending at all",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Передай шахназарову привет"
+  },
+  {
+    "afterDictionary" : "передай Шахназарову привет",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : true,
+        "spoken" : "шахназаров",
+        "written" : "Шахназаров"
+      }
+    ],
+    "input" : "передай шахназараву привет",
+    "name" : "declension: a misspelled surname keeps its case",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Передай Шахназарову привет"
+  },
+  {
+    "afterDictionary" : "напиши Андрею",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : true,
+        "spoken" : "андрей",
+        "written" : "Андрей"
+      }
+    ],
+    "input" : "напиши ондрею",
+    "name" : "declension: a misspelled name with short i keeps its case",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Напиши Андрею"
+  },
+  {
+    "afterDictionary" : "после deploy все проверим",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : true,
+        "spoken" : "деплой",
+        "written" : "deploy"
+      }
+    ],
+    "input" : "после диплоя все проверим",
+    "name" : "declension: a misspelled latin term still loses the ending",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "После deploy все проверим"
+  },
+  {
+    "afterDictionary" : "позвони Семёну завтра",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : true,
+        "spoken" : "семён",
+        "written" : "Семён"
+      }
+    ],
+    "input" : "позвони семену завтра",
+    "name" : "yo: an entry with yo matches what the model writes",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Позвони Семёну завтра"
+  },
+  {
+    "afterDictionary" : "Семён на связи",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : true,
+        "spoken" : "семён",
+        "written" : "Семён"
+      }
+    ],
+    "input" : "семен на связи",
+    "name" : "yo: an entry with yo in the nominative",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Семён на связи"
+  },
+  {
+    "afterDictionary" : "улица Королёва рядом",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : true,
+        "spoken" : "королев",
+        "written" : "Королёв"
+      }
+    ],
+    "input" : "улица королёва рядом",
+    "name" : "yo: an entry without yo matches text that has it",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Улица Королёва рядом"
+  },
+  {
+    "afterDictionary" : "после merge запусти тесты",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : true,
+        "spoken" : "мёрдж",
+        "written" : "merge"
+      }
+    ],
+    "input" : "после мерджа запусти тесты",
+    "name" : "yo: the starter spelling with yo reaches the model's spelling",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "После merge запусти тесты"
+  },
+  {
+    "afterDictionary" : "сделай merge и не трогай мерджа",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : false,
+        "inflects" : false,
+        "spoken" : "мёрдж",
+        "written" : "merge"
+      }
+    ],
+    "input" : "сделай мердж и не трогай мерджа",
+    "name" : "yo: a literal entry with yo",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Сделай merge и не трогай мерджа"
+  },
+  {
+    "afterDictionary" : "в отчёте две тысячи пятьсот сорок три строки",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "в отчёте две тысячи пятьсот сорок три строки",
+    "name" : "ru numbers: a count in the genitive",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "В отчёте 2543 строки"
+  },
+  {
+    "afterDictionary" : "население города один миллион двести тысяч человек",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "население города один миллион двести тысяч человек",
+    "name" : "ru numbers: a million said whole",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Население города 1 200 000 человек"
+  },
+  {
+    "afterDictionary" : "нам нужно сорок пять стульев и двенадцать столов",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "нам нужно сорок пять стульев и двенадцать столов",
+    "name" : "ru numbers: two counts in one sentence",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Нам нужно 45 стульев и 12 столов"
+  },
+  {
+    "afterDictionary" : "переведи мне пятнадцать тысяч рублей до пятницы",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "переведи мне пятнадцать тысяч рублей до пятницы",
+    "name" : "ru numbers: a round number keeps its scale word",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Переведи мне 15 тысяч рублей до пятницы"
+  },
+  {
+    "afterDictionary" : "цена девятьсот девяносто девять рублей девяносто копеек",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "цена девятьсот девяносто девять рублей девяносто копеек",
+    "name" : "ru numbers: money with kopecks",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Цена 999 рублей 90 копеек"
+  },
+  {
+    "afterDictionary" : "работаем с десяти до восемнадцати",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "работаем с десяти до восемнадцати",
+    "name" : "ru numbers: a range with prepositions",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Работаем с 10 до 18"
+  },
+  {
+    "afterDictionary" : "от пяти до пятнадцати человек",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "от пяти до пятнадцати человек",
+    "name" : "ru numbers: a small number tied to a big one",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "От 5 до 15 человек"
+  },
+  {
+    "afterDictionary" : "скидка двадцать процентов",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "скидка двадцать процентов",
+    "name" : "ru numbers: a percent",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Скидка 20%"
+  },
+  {
+    "afterDictionary" : "скидка пять процентов",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "скидка пять процентов",
+    "name" : "ru numbers: a small percent",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Скидка 5%"
+  },
+  {
+    "afterDictionary" : "это стоило 20 процентов бюджета",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "это стоило 20 процентов бюджета",
+    "name" : "ru numbers: a written number before a percent word",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Это стоило 20% бюджета"
+  },
+  {
+    "afterDictionary" : "купи пять килограммов картошки",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "купи пять килограммов картошки",
+    "name" : "ru numbers: a small number with a unit",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Купи 5 килограммов картошки"
+  },
+  {
+    "afterDictionary" : "число пи равно три целых четырнадцать сотых",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "число пи равно три целых четырнадцать сотых",
+    "name" : "ru numbers: a decimal with whole and hundredths",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Число пи равно 3,14"
+  },
+  {
+    "afterDictionary" : "инфляция составила восемь и три десятых процента",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "инфляция составила восемь и три десятых процента",
+    "name" : "ru numbers: a decimal said with and",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Инфляция составила 8,3%"
+  },
+  {
+    "afterDictionary" : "мы привлекли два с половиной миллиона долларов",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "мы привлекли два с половиной миллиона долларов",
+    "name" : "ru numbers: and a half before a scale word",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Мы привлекли 2,5 миллиона долларов"
+  },
+  {
+    "afterDictionary" : "конверсия выросла на полтора процента",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "конверсия выросла на полтора процента",
+    "name" : "ru numbers: one and a half percent",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Конверсия выросла на 1,5%"
+  },
+  {
+    "afterDictionary" : "температура тридцать шесть и шесть",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "температура тридцать шесть и шесть",
+    "name" : "ru numbers: a temperature said the short way",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Температура 36,6"
+  },
+  {
+    "afterDictionary" : "обнови до версии три точка одиннадцать",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "обнови до версии три точка одиннадцать",
+    "name" : "ru numbers: a version",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Обнови до версии 3.11"
+  },
+  {
+    "afterDictionary" : "встреча в четырнадцать тридцать",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "встреча в четырнадцать тридцать",
+    "name" : "ru numbers: a time after a preposition",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Встреча в 14:30"
+  },
+  {
+    "afterDictionary" : "перенесём на шестнадцать ноль ноль",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "перенесём на шестнадцать ноль ноль",
+    "name" : "ru numbers: a time on the hour",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Перенесём на 16:00"
+  },
+  {
+    "afterDictionary" : "созвон завтра в девять утра",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "созвон завтра в девять утра",
+    "name" : "ru numbers: an hour of the morning",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Созвон завтра в 9 утра"
+  },
+  {
+    "afterDictionary" : "дедлайн двадцать пятого декабря",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "дедлайн двадцать пятого декабря",
+    "name" : "ru numbers: a date",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Дедлайн 25 декабря"
+  },
+  {
+    "afterDictionary" : "отправь счёт до пятого числа",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "отправь счёт до пятого числа",
+    "name" : "ru numbers: a day of the month",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Отправь счёт до 5 числа"
+  },
+  {
+    "afterDictionary" : "родился в тысяча девятьсот девяносто первом году",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "родился в тысяча девятьсот девяносто первом году",
+    "name" : "ru numbers: a year",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Родился в 1991 году"
+  },
+  {
+    "afterDictionary" : "отпуск с пятнадцатого по тридцатое июля",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "отпуск с пятнадцатого по тридцатое июля",
+    "name" : "ru numbers: a range of dates",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Отпуск с 15 по 30 июля"
+  },
+  {
+    "afterDictionary" : "подожди десять пятнадцать минут",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "подожди десять пятнадцать минут",
+    "name" : "ru numbers: a range of minutes",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Подожди 10–15 минут"
+  },
+  {
+    "afterDictionary" : "мой номер восемь девятьсот шестнадцать сто двадцать три сорок пять шестьдесят семь",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "мой номер восемь девятьсот шестнадцать сто двадцать три сорок пять шестьдесят семь",
+    "name" : "ru numbers: a phone number",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Мой номер 8 916 123 45 67"
+  },
+  {
+    "afterDictionary" : "код подтверждения четыре семь два девять",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "код подтверждения четыре семь два девять",
+    "name" : "ru numbers: a code said digit by digit",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Код подтверждения 4729"
+  },
+  {
+    "afterDictionary" : "индекс сто двадцать три четыреста пятьдесят шесть",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "индекс сто двадцать три четыреста пятьдесят шесть",
+    "name" : "ru numbers: a postal code in two halves",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Индекс 123 456"
+  },
+  {
+    "afterDictionary" : "погибли два полицейских",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "погибли два полицейских",
+    "name" : "ru numbers: a small count stays a word",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Погибли два полицейских"
+  },
+  {
+    "afterDictionary" : "тысячи людей вышли на улицы",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "тысячи людей вышли на улицы",
+    "name" : "ru numbers: a lone scale word stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Тысячи людей вышли на улицы"
+  },
+  {
+    "afterDictionary" : "сто раз тебе говорил я на все сто уверен",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "сто раз тебе говорил я на все сто уверен",
+    "name" : "ru numbers: idioms with сто stay",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Сто раз тебе говорил я на все сто уверен"
+  },
+  {
+    "afterDictionary" : "белобокая сорока прилетела",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "белобокая сорока прилетела",
+    "name" : "ru numbers: the bird stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Белобокая сорока прилетела"
+  },
+  {
+    "afterDictionary" : "мы живём в двадцать первом веке",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "мы живём в двадцать первом веке",
+    "name" : "ru numbers: a century in Roman numerals",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Мы живём в XXI веке"
+  },
+  {
+    "afterDictionary" : "приду через два три дня",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "приду через два три дня",
+    "name" : "ru numbers: two days of something stay",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Приду через два три дня"
+  },
+  {
+    "afterDictionary" : "нужны страницы двенадцать и три, а также пятнадцать",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "нужны страницы двенадцать и три, а также пятнадцать",
+    "name" : "ru numbers: a list stays a list",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Нужны страницы 12 и 3, а также 15"
+  },
+  {
+    "afterDictionary" : "двісті тисяч гривень",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "двісті тисяч гривень",
+    "name" : "ru numbers: ukrainian stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Двісті тисяч гривень"
+  },
+  {
+    "afterDictionary" : "напиши `сто двадцать` в коде",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "напиши `сто двадцать` в коде",
+    "name" : "ru numbers: backticks stay",
+    "phoneticMatching" : true,
+    "spans" : [
+      {
+        "end" : 21,
+        "kind" : "backticks",
+        "start" : 7,
+        "text" : "`сто двадцать`"
+      }
+    ],
+    "text" : "Напиши `сто двадцать` в коде"
+  },
+  {
+    "afterDictionary" : "закажи двадцать пять футболок у Petrov",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : false,
+        "inflects" : true,
+        "spoken" : "петров",
+        "written" : "Petrov"
+      }
+    ],
+    "input" : "закажи двадцать пять футболок у петрову",
+    "name" : "ru numbers: a number after a dictionary word",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Закажи 25 футболок у Petrov"
+  },
+  {
+    "afterDictionary" : "офис на сорок втором этаже",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "офис на сорок втором этаже",
+    "name" : "ru numbers: an ordinal floor",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Офис на 42-м этаже"
+  },
+  {
+    "afterDictionary" : "обнови до девятнадцатой версии",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "обнови до девятнадцатой версии",
+    "name" : "ru numbers: an ordinal version",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Обнови до 19-й версии"
+  },
+  {
+    "afterDictionary" : "встретимся двадцать пятого",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "встретимся двадцать пятого",
+    "name" : "ru numbers: a day without a month",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Встретимся 25-го"
+  },
+  {
+    "afterDictionary" : "это было в девяностых годах",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "это было в девяностых годах",
+    "name" : "ru numbers: a decade",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Это было в 90-х годах"
+  },
+  {
+    "afterDictionary" : "в двадцатых числах",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "в двадцатых числах",
+    "name" : "ru numbers: a decade of days is not a date",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "В 20-х числах"
+  },
+  {
+    "afterDictionary" : "одиннадцатый, двенадцатый и тринадцатый века",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "одиннадцатый, двенадцатый и тринадцатый века",
+    "name" : "ru numbers: centuries in a list",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "XI, XII и XIII века"
+  },
+  {
+    "afterDictionary" : "это уже десятый звонок",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "это уже десятый звонок",
+    "name" : "ru numbers: a small ordinal stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Это уже десятый звонок"
+  },
+  {
+    "afterDictionary" : "говорю тебе в сотый раз",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "говорю тебе в сотый раз",
+    "name" : "ru numbers: a round ordinal said as one word stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Говорю тебе в сотый раз"
+  },
+  {
+    "afterDictionary" : "при Людовике четырнадцатом было иначе",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "при Людовике четырнадцатом было иначе",
+    "name" : "ru numbers: an ordinal after a name stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "При Людовике четырнадцатом было иначе"
+  },
+  {
+    "afterDictionary" : "на улице минус десять градусов",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "на улице минус десять градусов",
+    "name" : "ru numbers: a minus sign",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "На улице -10 градусов"
+  },
+  {
+    "afterDictionary" : "от минус пяти до плюс десяти градусов",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "от минус пяти до плюс десяти градусов",
+    "name" : "ru numbers: a range of temperatures with signs",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "От -5 до +10 градусов"
+  },
+  {
+    "afterDictionary" : "пятнадцать минус тринадцать будет два",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "пятнадцать минус тринадцать будет два",
+    "name" : "ru numbers: arithmetic keeps its words",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "15 минус 13 будет два"
+  },
+  {
+    "afterDictionary" : "сто тысяч плюс двадцать процентов",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "сто тысяч плюс двадцать процентов",
+    "name" : "ru numbers: a plus after a round number stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "100 тысяч плюс 20%"
+  },
+  {
+    "afterDictionary" : "он пришел с зеленым чемоданом",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "он пришел с зеленым чемоданом",
+    "name" : "yo restore: common words",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Он пришёл с зелёным чемоданом"
+  },
+  {
+    "afterDictionary" : "ее отчет готов",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "ее отчет готов",
+    "name" : "yo restore: her report",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Её отчёт готов"
+  },
+  {
+    "afterDictionary" : "нас ждет теплый прием и мы живем в орле",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "нас ждет теплый прием и мы живем в орле",
+    "name" : "yo restore: verbs",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Нас ждёт тёплый приём и мы живём в орле"
+  },
+  {
+    "afterDictionary" : "артем придет завтра",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "артем придет завтра",
+    "name" : "yo restore: a name",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Артём придёт завтра"
+  },
+  {
+    "afterDictionary" : "ЕЩЕ РАЗ",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "ЕЩЕ РАЗ",
+    "name" : "yo restore: all capitals",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "ЕЩЁ РАЗ"
+  },
+  {
+    "afterDictionary" : "темно-зеленый (поделенное",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "темно-зеленый (поделенное",
+    "name" : "yo restore: after a hyphen and a bracket",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Темно-зелёный (поделённое"
+  },
+  {
+    "afterDictionary" : "все еще идет дождь",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "все еще идет дождь",
+    "name" : "yo restore: все stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Все ещё идёт дождь"
+  },
+  {
+    "afterDictionary" : "всё ещё идёт дождь",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "всё ещё идёт дождь",
+    "name" : "yo restore: a word that already has yo",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Всё ещё идёт дождь"
+  },
+  {
+    "afterDictionary" : "напиши `еще` в коде",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "напиши `еще` в коде",
+    "name" : "yo restore: backticks stay",
+    "phoneticMatching" : true,
+    "spans" : [
+      {
+        "end" : 12,
+        "kind" : "backticks",
+        "start" : 7,
+        "text" : "`еще`"
+      }
+    ],
+    "text" : "Напиши `еще` в коде"
+  },
+  {
+    "afterDictionary" : "позвони Семенову еще раз",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : false,
+        "inflects" : true,
+        "spoken" : "семенов",
+        "written" : "Семенов"
+      }
+    ],
+    "input" : "позвони семенову еще раз",
+    "name" : "yo restore: a taught surname keeps its spelling",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Позвони Семенову ещё раз"
+  },
+  {
+    "afterDictionary" : "еще двадцать пять тысяч рублей придет завтра",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "еще двадцать пять тысяч рублей придет завтра",
+    "name" : "yo restore: next to a number",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Ещё 25 тысяч рублей придёт завтра"
+  },
+  {
+    "afterDictionary" : "привет запятая как дела вопросительный знак",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "привет запятая как дела вопросительный знак",
+    "name" : "ru punctuation: comma and question mark",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Привет, как дела?"
+  },
+  {
+    "afterDictionary" : "Привет, запятая, как дела? Вопросительный знак.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Привет, запятая, как дела? Вопросительный знак.",
+    "name" : "ru punctuation: the recognizer's marks give way",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Привет, как дела?"
+  },
+  {
+    "afterDictionary" : "Привет, запятая. Как дело вопросительный знак?",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Привет, запятая. Как дело вопросительный знак?",
+    "name" : "ru punctuation: a capital after the recognizer's full stop",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Привет, как дело?"
+  },
+  {
+    "afterDictionary" : "купить двоеточие молоко запятая хлеб запятая сыр",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "купить двоеточие молоко запятая хлеб запятая сыр",
+    "name" : "ru punctuation: colon and commas",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Купить: молоко, хлеб, сыр"
+  },
+  {
+    "afterDictionary" : "это важно восклицательный знак",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "это важно восклицательный знак",
+    "name" : "ru punctuation: exclamation mark",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Это важно!"
+  },
+  {
+    "afterDictionary" : "смотри открыть скобку приложение закрыть скобку",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "смотри открыть скобку приложение закрыть скобку",
+    "name" : "ru punctuation: brackets",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Смотри (приложение)"
+  },
+  {
+    "afterDictionary" : "Он сказал: открыть кавычки \"привет\", закрыть кавычки.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Он сказал: открыть кавычки \"привет\", закрыть кавычки.",
+    "name" : "ru punctuation: quotes replace the recognizer's",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Он сказал: «привет»"
+  },
+  {
+    "afterDictionary" : "москва тире столица россии",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "москва тире столица россии",
+    "name" : "ru punctuation: dash",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Москва — столица россии"
+  },
+  {
+    "afterDictionary" : "первое точка с запятой второе подожди многоточие ладно",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "первое точка с запятой второе подожди многоточие ладно",
+    "name" : "ru punctuation: semicolon and ellipsis",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Первое; второе подожди… ладно"
+  },
+  {
+    "afterDictionary" : "первый пункт точка новая строка второй пункт",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "первый пункт точка новая строка второй пункт",
+    "mode" : "prose",
+    "name" : "ru punctuation: a full stop before a new line in prose",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Первый пункт.\nВторой пункт"
+  },
+  {
+    "afterDictionary" : "первый пункт точка новая строка второй пункт",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "первый пункт точка новая строка второй пункт",
+    "name" : "ru punctuation: a new line stays words in verbatim",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Первый пункт. Новая строка второй пункт"
+  },
+  {
+    "afterDictionary" : "итоги точка новый абзац дальше",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "итоги точка новый абзац дальше",
+    "mode" : "prose",
+    "name" : "ru punctuation: a new paragraph in prose",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Итоги.\n\nДальше"
+  },
+  {
+    "afterDictionary" : "один запятая два запятая три",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "один запятая два запятая три",
+    "name" : "ru punctuation: a list of numbers",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Один, два, три"
+  },
+  {
+    "afterDictionary" : "рост три запятая пять процента",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "рост три запятая пять процента",
+    "name" : "ru punctuation: a decimal said with a comma",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Рост 3,5%"
+  },
+  {
+    "afterDictionary" : "здесь нужна запятая перед что",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "здесь нужна запятая перед что",
+    "name" : "ru punctuation: a comma talked about stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Здесь нужна запятая перед что"
+  },
+  {
+    "afterDictionary" : "с моей точки зрения это точка опоры",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "с моей точки зрения это точка опоры",
+    "name" : "ru punctuation: point of view stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "С моей точки зрения это точка опоры"
+  },
+  {
+    "afterDictionary" : "это конечная точка",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "это конечная точка",
+    "name" : "ru punctuation: the end point stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Это конечная точка"
+  },
+  {
+    "afterDictionary" : "ну и точка",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "ну и точка",
+    "name" : "ru punctuation: and that's final stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Ну и точка"
+  },
+  {
+    "afterDictionary" : "он сказал открыть кавычки привет закрыть кавышки",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "он сказал открыть кавычки привет закрыть кавышки",
+    "name" : "ru punctuation: an unpaired quote stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Он сказал открыть кавычки привет закрыть кавышки"
+  },
+  {
+    "afterDictionary" : "привет запятая мир",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "appCategory" : "terminal"
+    },
+    "dictionary" : [
+
+    ],
+    "input" : "привет запятая мир",
+    "mode" : "prose",
+    "name" : "ru punctuation: a terminal keeps the words",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Привет запятая мир"
+  },
+  {
+    "afterDictionary" : "привет запятая мир",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "appCategory" : "codeEditor"
+    },
+    "dictionary" : [
+
+    ],
+    "input" : "привет запятая мир",
+    "name" : "ru punctuation: a code editor keeps the words",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Привет запятая мир"
+  },
+  {
+    "afterDictionary" : "напиши `запятая` в коде",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "напиши `запятая` в коде",
+    "name" : "ru punctuation: backticks stay",
+    "phoneticMatching" : true,
+    "spans" : [
+      {
+        "end" : 16,
+        "kind" : "backticks",
+        "start" : 7,
+        "text" : "`запятая`"
+      }
+    ],
+    "text" : "Напиши `запятая` в коде"
+  },
+  {
+    "afterDictionary" : "Можемо зустрітися в середу о третій?",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Можемо зустрітися в середу о третій?",
+    "name" : "uk: a Ukrainian sentence keeps its spelling",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Можемо зустрітися в середу о третій?"
+  },
+  {
+    "afterDictionary" : "Купив сто двадцять три яблука і пішов.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Купив сто двадцять три яблука і пішов.",
+    "name" : "uk: Ukrainian numbers stay words",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Купив сто двадцять три яблука і пішов."
+  },
+  {
+    "afterDictionary" : "Това е черен котел, идем утре.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Това е черен котел, идем утре.",
+    "name" : "bg: a Bulgarian sentence keeps е",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Това е черен котел, идем утре."
+  },
+  {
+    "afterDictionary" : "Отиваме към морето със сто и двадесет лева точка",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Отиваме към морето със сто и двадесет лева точка",
+    "name" : "bg: Bulgarian with ъ keeps its words",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Отиваме към морето със сто и двадесет лева точка"
+  },
+  {
+    "afterDictionary" : "Объявление в подъезде еще висит.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Объявление в подъезде еще висит.",
+    "name" : "ru: a hard sign before е is still Russian",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Объявление в подъезде ещё висит."
+  },
+  {
+    "afterDictionary" : "напиши на почту анна собака джимейл точка ком",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "напиши на почту анна собака джимейл точка ком",
+    "name" : "ru address: e-mail said in parts",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Напиши на почту anna@gmail.com"
+  },
+  {
+    "afterDictionary" : "мой адрес иван точка Петров собака яндекс точка ру",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "мой адрес иван точка Петров собака яндекс точка ру",
+    "name" : "ru address: e-mail with a capital the recognizer gave",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Мой адрес ivan.petrov@yandex.ru"
+  },
+  {
+    "afterDictionary" : "мой адрес иван.петров собака яндекс.ру",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "мой адрес иван.петров собака яндекс.ру",
+    "name" : "ru address: e-mail already dotted",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Мой адрес ivan.petrov@yandex.ru"
+  },
+  {
+    "afterDictionary" : "резюме на эйчар собака компания .ру",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "резюме на эйчар собака компания .ру",
+    "name" : "ru address: e-mail with a split top-level domain",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Резюме на hr@kompaniya.ru"
+  },
+  {
+    "afterDictionary" : "почта мик нижнее подчёркивание вайзман собака гмейл точка ком",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "почта мик нижнее подчёркивание вайзман собака гмейл точка ком",
+    "name" : "ru address: e-mail with an underscore",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Почта mik_vayzman@gmail.com"
+  },
+  {
+    "afterDictionary" : "пиши на саппорт собакаэпл.ком",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "пиши на саппорт собакаэпл.ком",
+    "name" : "ru address: e-mail with собака joined to the domain",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Пиши на support@apple.com"
+  },
+  {
+    "afterDictionary" : "пиши на инфо собака мейл точка нет",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "пиши на инфо собака мейл точка нет",
+    "name" : "ru address: e-mail in .net",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Пиши на info@mail.net"
+  },
+  {
+    "afterDictionary" : "сайт называется Озон точка ру",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "сайт называется Озон точка ру",
+    "name" : "ru address: link said with точка",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Сайт называется ozon.ru"
+  },
+  {
+    "afterDictionary" : "купи на озон точка ру и на вайлдберриз точка ру",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "купи на озон точка ру и на вайлдберриз точка ру",
+    "name" : "ru address: two links",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Купи на ozon.ru и на wildberries.ru"
+  },
+  {
+    "afterDictionary" : "документация на докс точка питон точка орг",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "документация на докс точка питон точка орг",
+    "name" : "ru address: link with three labels",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Документация на docs.python.org"
+  },
+  {
+    "afterDictionary" : "открой гитхаб точка ком слэш опенрамбл",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "открой гитхаб точка ком слэш опенрамбл",
+    "name" : "ru address: link with a path",
+    "phoneticMatching" : true,
+    "spans" : [
+      {
+        "end" : 28,
+        "kind" : "path",
+        "start" : 7,
+        "text" : "github.com/openramble"
+      }
+    ],
+    "text" : "Открой github.com/openramble"
+  },
+  {
+    "afterDictionary" : "открой https двоеточие слэш слэш гугл точка ком",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "открой https двоеточие слэш слэш гугл точка ком",
+    "name" : "ru address: link with a scheme",
+    "phoneticMatching" : true,
+    "spans" : [
+      {
+        "end" : 25,
+        "kind" : "path",
+        "start" : 7,
+        "text" : "https://google.com"
+      }
+    ],
+    "text" : "Открой https://google.com"
+  },
+  {
+    "afterDictionary" : "сервер запущен на локалхост двоеточие 3000 слэш апи",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "сервер запущен на локалхост двоеточие 3000 слэш апи",
+    "name" : "ru address: localhost with a port and path",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Сервер запущен на localhost:3000/api"
+  },
+  {
+    "afterDictionary" : "адрес 192.168.1.20 двоеточие 8080",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "адрес 192.168.1.20 двоеточие 8080",
+    "name" : "ru address: an IP address with a port",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Адрес 192.168.1.20:8080"
+  },
+  {
+    "afterDictionary" : "зайди на президент точка рф",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "зайди на президент точка рф",
+    "name" : "ru address: a .рф domain keeps its letters",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Зайди на президент.рф"
+  },
+  {
+    "afterDictionary" : "мой ник в телеграме собака мик",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "мой ник в телеграме собака мик",
+    "name" : "ru address: a handle",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Мой ник в телеграме @mik"
+  },
+  {
+    "afterDictionary" : "ник собака мик подчёркивание вайзман",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "ник собака мик подчёркивание вайзман",
+    "name" : "ru address: a handle with an underscore",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Ник @mik_vayzman"
+  },
+  {
+    "afterDictionary" : "это точка ру",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "это точка ру",
+    "name" : "ru address: a function word is no name",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Это точка ру"
+  },
+  {
+    "afterDictionary" : "моя собака лает",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "моя собака лает",
+    "name" : "ru address: a dog stays a dog",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Моя собака лает"
+  },
+  {
+    "afterDictionary" : "начальная точка из списка",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "начальная точка из списка",
+    "name" : "ru address: точка из stays words",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Начальная точка из списка"
+  },
+  {
+    "afterDictionary" : "я сказал точка нет",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "я сказал точка нет",
+    "name" : "ru address: точка нет outside mail stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Я сказал точка нет"
+  },
+  {
+    "afterDictionary" : "собака мик пришла домой",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "собака мик пришла домой",
+    "name" : "ru address: a handle needs the end of a sentence",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Собака мик пришла домой"
+  },
+  {
+    "afterDictionary" : "сервер на локалхост",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "сервер на локалхост",
+    "name" : "ru address: localhost alone stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Сервер на локалхост"
+  },
+  {
+    "afterDictionary" : "открой гитхаб точка ком слэш опенрамбл",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "appCategory" : "terminal"
+    },
+    "dictionary" : [
+
+    ],
+    "input" : "открой гитхаб точка ком слэш опенрамбл",
+    "name" : "ru address: a terminal still writes a link",
+    "phoneticMatching" : true,
+    "spans" : [
+      {
+        "end" : 28,
+        "kind" : "path",
+        "start" : 7,
+        "text" : "github.com/openramble"
+      }
+    ],
+    "text" : "Открой github.com/openramble"
+  },
+  {
+    "afterDictionary" : "сервер на локахост двоеточие 3000",
+    "allowPressReturnCommand" : false,
+    "context" : {
+      "appCategory" : "codeEditor"
+    },
+    "dictionary" : [
+
+    ],
+    "input" : "сервер на локахост двоеточие 3000",
+    "name" : "ru address: a code editor writes the port",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Сервер на localhost:3000"
   }
 ]

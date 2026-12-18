@@ -161,9 +161,53 @@ fn is_inflectable(needle: &str) -> bool {
     })
 }
 
-/// Case-insensitive character comparison.
+/// Case-insensitive character comparison, with "\u{0435}" and "\u{0451}" as one letter.
+///
+/// The model never writes "\u{0451}"; people write it in names ("\u{0421}\u{0435}\u{043C}\u{0451}\u{043D}"). An entry
+/// that could not match what the model writes would be an entry that does
+/// nothing, so the two stand for each other on both sides — the same thing the
+/// Swift pattern does with a `[\u{0435}\u{0451}]` class.
 fn eq_ignoring_case(a: char, b: char) -> bool {
+    let (a, b) = (fold_yo(a), fold_yo(b));
     a == b || a.to_lowercase().eq(b.to_lowercase())
+}
+
+fn fold_yo(character: char) -> char {
+    match character {
+        '\u{0451}' => '\u{0435}',
+        '\u{0401}' => '\u{0415}',
+        other => other,
+    }
+}
+
+/// Consonants a Russian noun can end in before its case ending.
+const CYRILLIC_CONSONANTS: &[char] = &[
+    '\u{0431}', '\u{0432}', '\u{0433}', '\u{0434}', '\u{0436}', '\u{0437}', '\u{043A}', '\u{043B}',
+    '\u{043C}', '\u{043D}', '\u{043F}', '\u{0440}', '\u{0441}', '\u{0442}', '\u{0444}', '\u{0445}',
+    '\u{0446}', '\u{0447}', '\u{0448}', '\u{0449}',
+];
+
+/// What a case ending is attached to when the written form is itself Russian.
+///
+/// A person teaches the dictionary a colleague's surname and then says it in the
+/// dative: the surname must come out in the dative too, not be put back in the
+/// nominative. So when the written form ends the way the spoken one does — in a
+/// consonant, or in the short i that the ending replaces — the ending that was
+/// said is kept. `None` means the written form does not decline this way (a
+/// Latin term, a vowel, a soft sign), and the match is replaced whole, as before.
+pub(crate) fn declining_stem(written: &str, replacing_short_i: bool) -> Option<String> {
+    let last = written.chars().next_back()?;
+    let mut lowered = last.to_lowercase();
+    let (Some(lowered), None) = (lowered.next(), lowered.next()) else {
+        return None;
+    };
+    if replacing_short_i {
+        return (lowered == '\u{0439}')
+            .then(|| written[..written.len() - last.len_utf8()].to_string());
+    }
+    CYRILLIC_CONSONANTS
+        .contains(&lowered)
+        .then(|| written.to_string())
 }
 
 /// Is this character one that a word boundary must not sit inside?
@@ -224,9 +268,19 @@ fn replace_whole_words(needle: &str, replacement: &str, inflected: bool, text: &
     // followed by it ("\u{0434}\u{0435}\u{043F}\u{043B}\u{043E}\u{0439}" → "\u{0434}\u{0435}\u{043F}\u{043B}\u{043E}\u{044F}"), so it is trimmed off the stem and
     // added back to the list of tails — otherwise the word would stop matching
     // itself.
+    let has_short_i =
+        use_inflection && words.last().and_then(|last| last.last()) == Some(&'\u{0439}');
+    // A Cyrillic spelling declines like the word it replaces, so the case ending
+    // that was said stays on it. A Latin spelling does not: there the ending
+    // goes, as it always has.
+    let declining = if use_inflection {
+        declining_stem(replacement, has_short_i)
+    } else {
+        None
+    };
+
     let (head, stem, tails): (Vec<Vec<char>>, Vec<char>, Vec<Vec<char>>) = if use_inflection {
         let last = words.last().expect("checked non-empty");
-        let has_short_i = last.last() == Some(&'\u{0439}');
         let stem = if has_short_i {
             last[..last.len() - 1].to_vec()
         } else {
@@ -246,18 +300,26 @@ fn replace_whole_words(needle: &str, replacement: &str, inflected: bool, text: &
     let mut index = 0;
 
     while index < characters.len() {
-        let matched_end = if !boundary_before(&characters, index) {
+        // Where the match ends, and where its case ending begins.
+        let matched = if !boundary_before(&characters, index) {
             None
         } else if use_inflection {
             match_inflected(&characters, index, &head, &stem, &tails)
         } else {
             match_literal(&characters, index, &literal)
                 .filter(|&end| boundary_after(&characters, end))
+                .map(|end| (end, end))
         };
 
-        match matched_end {
-            Some(end) if end > index => {
-                result.push_str(replacement);
+        match matched {
+            Some((ending, end)) if end > index => {
+                match &declining {
+                    Some(declining) => {
+                        result.push_str(declining);
+                        result.extend(&characters[ending..end]);
+                    }
+                    None => result.push_str(replacement),
+                }
                 index = end;
             }
             _ => {
@@ -270,13 +332,14 @@ fn replace_whole_words(needle: &str, replacement: &str, inflected: bool, text: &
     result
 }
 
+/// Where the case ending starts and where the whole match ends.
 fn match_inflected(
     text: &[char],
     start: usize,
     head: &[Vec<char>],
     stem: &[char],
     tails: &[Vec<char>],
-) -> Option<usize> {
+) -> Option<(usize, usize)> {
     let mut cursor = start;
     for word in head {
         cursor = match_literal(text, cursor, word)?;
@@ -290,11 +353,11 @@ fn match_inflected(
     for tail in tails {
         if let Some(end) = match_literal(text, cursor, tail) {
             if boundary_after(text, end) {
-                return Some(end);
+                return Some((cursor, end));
             }
         }
     }
-    boundary_after(text, cursor).then_some(cursor)
+    boundary_after(text, cursor).then_some((cursor, cursor))
 }
 
 #[cfg(test)]
@@ -487,5 +550,73 @@ mod tests {
         assert!(!parsed.no_acoustic_boost, "a missing flag means boosting");
         assert!(parsed.allows_phonetic_matching);
         assert_eq!(parsed.id, "E621E1F8-C36C-495A-93FC-0C247A3E6E5F");
+    }
+
+    #[test]
+    fn a_taught_russian_word_keeps_the_case_it_was_said_in() {
+        // The add-a-word path stores the same word on both sides. Said in the
+        // dative it must come out in the dative, not go back to the nominative.
+        let dictionary = vec![entry(
+            "\u{0448}\u{0430}\u{0445}\u{043D}\u{0430}\u{0437}\u{0430}\u{0440}\u{043E}\u{0432}",
+            "\u{0428}\u{0430}\u{0445}\u{043D}\u{0430}\u{0437}\u{0430}\u{0440}\u{043E}\u{0432}",
+        )];
+        assert_eq!(
+            apply_exact(&dictionary, "\u{043F}\u{0435}\u{0440}\u{0435}\u{0434}\u{0430}\u{0439} \u{0448}\u{0430}\u{0445}\u{043D}\u{0430}\u{0437}\u{0430}\u{0440}\u{043E}\u{0432}\u{0443} \u{043F}\u{0440}\u{0438}\u{0432}\u{0435}\u{0442}"),
+            "\u{043F}\u{0435}\u{0440}\u{0435}\u{0434}\u{0430}\u{0439} \u{0428}\u{0430}\u{0445}\u{043D}\u{0430}\u{0437}\u{0430}\u{0440}\u{043E}\u{0432}\u{0443} \u{043F}\u{0440}\u{0438}\u{0432}\u{0435}\u{0442}"
+        );
+        assert_eq!(
+            apply_exact(&dictionary, "\u{0448}\u{0430}\u{0445}\u{043D}\u{0430}\u{0437}\u{0430}\u{0440}\u{043E}\u{0432} \u{0443}\u{0436}\u{0435} \u{043F}\u{0440}\u{0438}\u{0448}\u{0435}\u{043B}"),
+            "\u{0428}\u{0430}\u{0445}\u{043D}\u{0430}\u{0437}\u{0430}\u{0440}\u{043E}\u{0432} \u{0443}\u{0436}\u{0435} \u{043F}\u{0440}\u{0438}\u{0448}\u{0435}\u{043B}"
+        );
+        assert_eq!(
+            apply_exact(&dictionary, "\u{043F}\u{0438}\u{0441}\u{044C}\u{043C}\u{043E} \u{043E}\u{0442} \u{0448}\u{0430}\u{0445}\u{043D}\u{0430}\u{0437}\u{0430}\u{0440}\u{043E}\u{0432}\u{0430}"),
+            "\u{043F}\u{0438}\u{0441}\u{044C}\u{043C}\u{043E} \u{043E}\u{0442} \u{0428}\u{0430}\u{0445}\u{043D}\u{0430}\u{0437}\u{0430}\u{0440}\u{043E}\u{0432}\u{0430}"
+        );
+    }
+
+    #[test]
+    fn a_russian_word_ending_in_short_i_keeps_its_case_too() {
+        let dictionary = vec![entry(
+            "\u{0430}\u{043D}\u{0434}\u{0440}\u{0435}\u{0439}",
+            "\u{0410}\u{043D}\u{0434}\u{0440}\u{0435}\u{0439}",
+        )];
+        assert_eq!(apply_exact(&dictionary, "\u{043D}\u{0430}\u{043F}\u{0438}\u{0448}\u{0438} \u{0430}\u{043D}\u{0434}\u{0440}\u{0435}\u{044E}"), "\u{043D}\u{0430}\u{043F}\u{0438}\u{0448}\u{0438} \u{0410}\u{043D}\u{0434}\u{0440}\u{0435}\u{044E}");
+        assert_eq!(apply_exact(&dictionary, "\u{0432}\u{0441}\u{0442}\u{0440}\u{0435}\u{0447}\u{0430} \u{0441} \u{0430}\u{043D}\u{0434}\u{0440}\u{0435}\u{0435}\u{043C}"), "\u{0432}\u{0441}\u{0442}\u{0440}\u{0435}\u{0447}\u{0430} \u{0441} \u{0410}\u{043D}\u{0434}\u{0440}\u{0435}\u{0435}\u{043C}");
+        assert_eq!(apply_exact(&dictionary, "\u{0430}\u{043D}\u{0434}\u{0440}\u{0435}\u{0439} \u{043D}\u{0430} \u{0441}\u{0432}\u{044F}\u{0437}\u{0438}"), "\u{0410}\u{043D}\u{0434}\u{0440}\u{0435}\u{0439} \u{043D}\u{0430} \u{0441}\u{0432}\u{044F}\u{0437}\u{0438}");
+    }
+
+    #[test]
+    fn a_written_form_that_does_not_decline_is_still_replaced_whole() {
+        // Latin: the ending goes, as it always has.
+        assert_eq!(
+            apply_exact(&[entry("\u{0440}\u{0435}\u{043B}\u{0438}\u{0437}", "release")], "\u{043F}\u{043E}\u{0441}\u{043B}\u{0435} \u{0440}\u{0435}\u{043B}\u{0438}\u{0437}\u{0430}"),
+            "\u{043F}\u{043E}\u{0441}\u{043B}\u{0435} release"
+        );
+        // A vowel on the written side: nothing safe to hang the ending on.
+        assert_eq!(
+            apply_exact(&[entry("\u{0430}\u{043B}\u{0435}\u{043A}\u{0441}\u{0430}\u{043D}\u{0434}\u{0440}", "\u{0421}\u{0430}\u{0448}\u{0430}")], "\u{043F}\u{043E}\u{0437}\u{0432}\u{043E}\u{043D}\u{0438} \u{0430}\u{043B}\u{0435}\u{043A}\u{0441}\u{0430}\u{043D}\u{0434}\u{0440}\u{0443}"),
+            "\u{043F}\u{043E}\u{0437}\u{0432}\u{043E}\u{043D}\u{0438} \u{0421}\u{0430}\u{0448}\u{0430}"
+        );
+        // Short i on one side only.
+        assert_eq!(
+            apply_exact(&[entry("\u{0434}\u{0435}\u{043F}\u{043B}\u{043E}\u{0439}", "\u{0412}\u{044B}\u{043A}\u{0430}\u{0442}")], "\u{043F}\u{043E}\u{0441}\u{043B}\u{0435} \u{0434}\u{0435}\u{043F}\u{043B}\u{043E}\u{044F}"),
+            "\u{043F}\u{043E}\u{0441}\u{043B}\u{0435} \u{0412}\u{044B}\u{043A}\u{0430}\u{0442}"
+        );
+    }
+
+    #[test]
+    fn yo_and_ye_are_one_letter_when_matching() {
+        // The model never writes the letter yo; the entry may have it.
+        let dictionary = vec![entry(
+            "\u{0441}\u{0435}\u{043C}\u{0451}\u{043D}",
+            "\u{0421}\u{0435}\u{043C}\u{0451}\u{043D}",
+        )];
+        assert_eq!(apply_exact(&dictionary, "\u{043F}\u{043E}\u{0437}\u{0432}\u{043E}\u{043D}\u{0438} \u{0441}\u{0435}\u{043C}\u{0435}\u{043D}\u{0443}"), "\u{043F}\u{043E}\u{0437}\u{0432}\u{043E}\u{043D}\u{0438} \u{0421}\u{0435}\u{043C}\u{0451}\u{043D}\u{0443}");
+        assert_eq!(apply_exact(&dictionary, "\u{0441}\u{0435}\u{043C}\u{0435}\u{043D} \u{043D}\u{0430} \u{0441}\u{0432}\u{044F}\u{0437}\u{0438}"), "\u{0421}\u{0435}\u{043C}\u{0451}\u{043D} \u{043D}\u{0430} \u{0441}\u{0432}\u{044F}\u{0437}\u{0438}");
+        // And the other way round: an entry without it, text with it.
+        assert_eq!(
+            apply_exact(&[rigid("\u{0432}\u{0441}\u{0435} \u{0440}\u{0430}\u{0432}\u{043D}\u{043E}", "\u{0432}\u{0441}\u{0451} \u{0440}\u{0430}\u{0432}\u{043D}\u{043E}")], "\u{043C}\u{043D}\u{0435} \u{0432}\u{0441}\u{0451} \u{0440}\u{0430}\u{0432}\u{043D}\u{043E}"),
+            "\u{043C}\u{043D}\u{0435} \u{0432}\u{0441}\u{0451} \u{0440}\u{0430}\u{0432}\u{043D}\u{043E}"
+        );
     }
 }

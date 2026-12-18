@@ -21,12 +21,16 @@
 //! A rule rewrites only the words of the form it matches, and never touches
 //! text in backticks, a path or a command-line flag. File names need no rule:
 //! the recognizer writes "billing.ts" itself.
+//!
+//! A Russian number said in words is written in digits by `ru_numbers`, which
+//! runs last here.
 
 use crate::span::{self, SpanKind};
+use crate::{ru_address, ru_numbers};
 
 /// Top-level domains common enough to be dictated. Ones that are also file
 /// extensions ("md", "py", "sh", "rs", "zip", "mov") are left out.
-const TOP_LEVEL_DOMAINS: &[&str] = &[
+pub(crate) const TOP_LEVEL_DOMAINS: &[&str] = &[
     "com", "org", "net", "edu", "gov", "mil", "int", "io", "co", "ai", "app", "dev", "me", "info",
     "biz", "xyz", "tech", "online", "site", "store", "cloud", "email", "school", "team", "studio",
     "design", "us", "uk", "ca", "de", "fr", "es", "it", "nl", "be", "ch", "at", "se", "no", "fi",
@@ -67,15 +71,18 @@ fn joiner(word: &str) -> Option<&'static str> {
     }
 }
 
-/// Write every spoken e-mail address and link in `text` as it is written.
-pub fn write(text: &str) -> String {
+/// Write every e-mail address, link and handle said in Russian
+/// (`ru_address`), every spoken e-mail address and link in `text` as it is
+/// written, then every Russian number said in words in digits (`ru_numbers`).
+pub fn write(said: &str) -> String {
+    let text = &ru_address::write(said);
     let mut pieces = Pieces::new(text);
     let addressed = pieces.write_addresses();
     let linked = pieces.write_links();
     if addressed || linked {
-        pieces.rendered()
+        ru_numbers::write(&pieces.rendered())
     } else {
-        text.to_string()
+        ru_numbers::write(text)
     }
 }
 
@@ -94,7 +101,7 @@ fn is_domain(text: &str) -> bool {
 }
 
 /// An IPv4 address: "192.168.1.20".
-fn is_address(text: &str) -> bool {
+pub(crate) fn is_address(text: &str) -> bool {
     let parts: Vec<&str> = text.split('.').collect();
     parts.len() == 4
         && parts.iter().all(|part| {
@@ -127,36 +134,36 @@ fn is_segment(text: &str) -> bool {
 
 /// One word with the whitespace in front of it. `locked` marks a word inside
 /// backticks, a path or a flag, which no rule touches.
-struct Piece {
-    separator: String,
-    text: String,
-    locked: bool,
+pub(crate) struct Piece {
+    pub(crate) separator: String,
+    pub(crate) text: String,
+    pub(crate) locked: bool,
 }
 
 impl Piece {
     /// The word without its closing punctuation.
-    fn core(&self) -> &str {
+    pub(crate) fn core(&self) -> &str {
         self.text
             .trim_end_matches(|c: char| TRAILING_PUNCTUATION.contains(&c))
     }
 
     /// The closing punctuation alone.
-    fn tail(&self) -> &str {
+    pub(crate) fn tail(&self) -> &str {
         &self.text[self.core().len()..]
     }
 
-    fn word(&self) -> String {
+    pub(crate) fn word(&self) -> String {
         self.core().to_lowercase()
     }
 }
 
-struct Pieces {
-    items: Vec<Piece>,
+pub(crate) struct Pieces {
+    pub(crate) items: Vec<Piece>,
     trailing: String,
 }
 
 impl Pieces {
-    fn new(text: &str) -> Self {
+    pub(crate) fn new(text: &str) -> Self {
         let characters: Vec<char> = text.chars().collect();
         let locked: Vec<(usize, usize)> = span::detect(text)
             .into_iter()
@@ -190,7 +197,7 @@ impl Pieces {
         }
     }
 
-    fn rendered(&self) -> String {
+    pub(crate) fn rendered(&self) -> String {
         let mut result: String = self
             .items
             .iter()

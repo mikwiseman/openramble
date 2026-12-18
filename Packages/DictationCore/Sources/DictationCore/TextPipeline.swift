@@ -121,9 +121,11 @@ extension TextProcessing {
 /// | 4.5 | dictionary: name spelling | a name the recognizer spelled its own way ("anti-gravity", "test flight") - only outside of spans |
 /// | 4.6 | context-gated term pack | built-in AI & developer pack + English phonetic near-misses gated on surrounding evidence |
 /// | 5 | Clean Verbatim | deletes hesitations, hedges, stutters, spoken corrections - never rewords; spans are atomic |
-/// | 6 | written forms | a spoken e-mail address or link as written: "at" → "@", "slash" → "/"; spans untouched |
+/// | 5.5 | spoken punctuation | Russian marks said aloud: "запятая" → ",", "новая строка" → line break in prose; not in terminals or code editors |
+/// | 6 | written forms | a spoken e-mail address or link as written: "at" → "@", "slash" → "/"; a Russian number in digits: "сорок пять" → "45"; spans untouched |
 /// | 7 | typography-fold | 12 characters, no spans |
 /// | 8 | polisher | spaces, punctuation, first letter - outside of spans |
+/// | 8.2 | ё | "еще" → "ещё" where a Russian word is never written with е; taught words and spans untouched |
 /// | 9 | materialize `.newLine` | strictly last: polisher trims `\n` |
 ///
 /// Snippets, when they come, stand at stage 6 too, after cleanup and before
@@ -251,9 +253,14 @@ public struct TextPipeline: Sendable, TextProcessing {
             mode: mode
         )
 
-        // Stage 6: a spoken e-mail address or link in its written form. It
-        // rewrites only the words of the form it matches.
-        let written = WrittenForms.write(cleaned)
+        // Stage 5.5: Russian punctuation said aloud, as marks: "запятая" ",".
+        // After cleanup, so a hesitation cannot sit between a word and its mark.
+        let punctuated = SpokenPunctuation.apply(cleaned, mode: mode, appCategory: context.appCategory)
+
+        // Stage 6: a spoken e-mail address or link in its written form, and
+        // a Russian number said in words in digits. It rewrites only the
+        // words of the form it matches.
+        let written = WrittenForms.write(punctuated)
 
         // Stage 6.5: explicit spoken bullets in prose mode only.
         let listed = SpokenLists.format(
@@ -269,12 +276,16 @@ public struct TextPipeline: Sendable, TextProcessing {
         )
         // Stage 8: polisher (recalculates spans itself).
         let polished = TranscriptPolisher.polish(folded)
+        // Stage 8.2: ё where a Russian word is never written without it. It
+        // reads the finished words: invisible characters are gone and a name
+        // has its capital. Words the person taught stay as they taught them.
+        let yo = YoRestoration.restore(polished, taught: YoRestoration.taughtWords(from: replacements))
         // Stage 8.5: voice snippets expand verbatim outside spans so URLs,
         // e-mail addresses, templates, and exact casing survive untouched.
         let expanded = VoiceSnippets.apply(
             snippets,
-            to: polished,
-            protecting: ProtectedSpanDetector.detect(in: polished)
+            to: yo,
+            protecting: ProtectedSpanDetector.detect(in: yo)
         )
         return (afterDictionary, expanded)
     }

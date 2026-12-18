@@ -197,15 +197,21 @@ public enum CorrectionLearning {
     ///
     /// One Latin letter is not enough for the term: “world” → “a” formally replaces
     /// writing, but as a replacement throughout the text it is too expensive.
+    ///
+    /// The brand register is not a Latin privilege. A Russian abbreviation or
+    /// brand has it too ("\u{0420}\u{0416}\u{0414}", "\u{0412}\u{041A}\u{043E}\u{043D}\u{0442}\u{0430}\u{043A}\u{0442}\u{0435}"), and counting only Latin letters
+    /// meant such a correction taught the dictionary nothing. A capital at the
+    /// start of a word is still no signal in either alphabet.
     private static func looksLikeTerm(spoken: String, written: String) -> Bool {
+        let hasBrandRegister = words(from: written).contains { word in
+            word.dropFirst().contains { $0.isUppercase }
+        }
+        if hasBrandRegister, written.filter({ $0.isLetter }).count >= 2 { return true }
+
         guard written.filter({ $0.isLetter && $0.isASCII }).count >= 2 else { return false }
 
         let spokenHasLatin = spoken.contains { $0.isLetter && $0.isASCII }
         let writtenHasLatin = written.contains { $0.isLetter && $0.isASCII }
-        if !spokenHasLatin, writtenHasLatin { return true }
-
-        return words(from: written).contains { word in
-            word.dropFirst().contains { $0.isUppercase && $0.isASCII }
-        }
+        return !spokenHasLatin && writtenHasLatin
     }
 }

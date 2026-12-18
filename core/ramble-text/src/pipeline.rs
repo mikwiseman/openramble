@@ -15,9 +15,11 @@
 //! | 4.5 | dictionary: name spelling | a name the recognizer spelled its own way ("anti-gravity", "test flight") — outside spans only |
 //! | 4.6 | context-gated term pack | built-in AI & developer pack + English phonetic near-misses gated on surrounding evidence |
 //! | 5 | Clean Verbatim | deletes hesitations, hedges, stutters, spoken corrections — never rewords; spans are atomic |
-//! | 6 | written forms | a spoken e-mail address or link as written: "at" → "@", "slash" → "/"; spans untouched |
+//! | 5.5 | spoken punctuation | Russian marks said aloud: "запятая" → ",", "новая строка" → line break in prose; not in terminals or code editors |
+//! | 6 | written forms | a spoken e-mail address or link as written: "at" → "@", "slash" → "/"; a Russian number in digits: "сорок пять" → "45"; spans untouched |
 //! | 7 | typography fold | twelve characters, outside spans |
 //! | 8 | polisher | spaces, punctuation, first letter — outside spans |
+//! | 8.2 | ё | "еще" → "ещё" where a Russian word is never written with е; taught words and spans untouched |
 //! | 9 | materialize the newline | strictly last: the polisher trims `\n` |
 //!
 //! Snippets, when they come, stand at stage 6 too, after cleanup and before
@@ -40,10 +42,12 @@ use crate::lists;
 use crate::name_spelling;
 use crate::phonetic;
 use crate::polish;
+use crate::punctuation;
 use crate::snippets::{self, VoiceSnippet};
 use crate::span::{self, ProtectedSpan};
 use crate::typography;
 use crate::written;
+use crate::yo;
 
 /// A command spoken at the end of a dictation.
 ///
@@ -350,9 +354,14 @@ impl TextPipeline {
             self.mode,
         );
 
-        // Stage 6: a spoken e-mail address or link in its written form. It
-        // rewrites only the words of the form it matches.
-        let written = written::write(&cleaned);
+        // Stage 5.5: Russian punctuation said aloud, as marks: "запятая" ",".
+        // After cleanup, so a hesitation cannot sit between a word and its mark.
+        let punctuated = punctuation::apply(&cleaned, self.mode, self.context.app_category);
+
+        // Stage 6: a spoken e-mail address or link in its written form, and
+        // a Russian number said in words in digits. It rewrites only the
+        // words of the form it matches.
+        let written = written::write(&punctuated);
 
         // Stage 6.5: explicit spoken bullets in prose mode only.
         let listed = lists::format(&written, self.mode, &span::detect(&written));
@@ -361,8 +370,17 @@ impl TextPipeline {
         let folded = typography::fold(&listed, &span::detect(&listed));
         // Stage 8: the polisher, which recomputes spans itself.
         let polished = polish::polish(&folded);
+        // Stage 8.2: ё where a Russian word is never written without it. It
+        // reads the finished words: invisible characters are gone and a name
+        // has its capital. Words the person taught stay as they taught them.
+        let taught = yo::taught_words(
+            self.replacements
+                .iter()
+                .map(|replacement| replacement.written.as_str()),
+        );
+        let restored = yo::restore(&polished, &taught);
         // Stage 8.5: voice snippets expand verbatim outside spans.
-        let expanded = snippets::apply(&self.snippets, &polished, &span::detect(&polished));
+        let expanded = snippets::apply(&self.snippets, &restored, &span::detect(&restored));
         (after_dictionary, expanded)
     }
 

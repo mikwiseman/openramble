@@ -241,4 +241,29 @@ final class CorrectionLearningTests: XCTestCase {
         )
         XCTAssertTrue(correction(words: CorrectionLearning.maximumWordsPerCorrection + 1).isEmpty)
     }
+
+    func testScenario019() {
+        // The brand register is not a Latin privilege. A Russian abbreviation or
+        // brand has a capital that is not at the start of the word too, and
+        // while only Latin letters counted, correcting one taught nothing.
+        for (spoken, written) in [("\u{0440}\u{0436}\u{0434}", "\u{0420}\u{0416}\u{0414}"), ("\u{0432}\u{043A}\u{043E}\u{043D}\u{0442}\u{0430}\u{043A}\u{0442}\u{0435}", "\u{0412}\u{041A}\u{043E}\u{043D}\u{0442}\u{0430}\u{043A}\u{0442}\u{0435}"), ("\u{0442}-\u{0431}\u{0430}\u{043D}\u{043A}", "\u{0422}-\u{0411}\u{0430}\u{043D}\u{043A}")] {
+            let proposals = CorrectionLearning.propose(
+                original: "\u{043D}\u{0430}\u{043F}\u{0438}\u{0448}\u{0438} \u{0432} \(spoken) \u{0437}\u{0430}\u{0432}\u{0442}\u{0440}\u{0430}",
+                edited: "\u{043D}\u{0430}\u{043F}\u{0438}\u{0448}\u{0438} \u{0432} \(written) \u{0437}\u{0430}\u{0432}\u{0442}\u{0440}\u{0430}"
+            )
+            XCTAssertEqual(proposals.map(\.spoken), [spoken], "\(spoken) \(written)")
+            XCTAssertEqual(proposals.map(\.written), [written], "\(spoken) \(written)")
+        }
+    }
+
+    func testScenario020() {
+        // A capital at the start of a Russian word is still not a signal: it
+        // cannot be told from the start of a sentence, in either alphabet.
+        let proposals = CorrectionLearning.propose(
+            original: "\u{043C}\u{044B} \u{0431}\u{044B}\u{043B}\u{0438} \u{0432} \u{043C}\u{043E}\u{0441}\u{043A}\u{0432}\u{0435} \u{0432}\u{0447}\u{0435}\u{0440}\u{0430}",
+            edited: "\u{043C}\u{044B} \u{0431}\u{044B}\u{043B}\u{0438} \u{0432} \u{041C}\u{043E}\u{0441}\u{043A}\u{0432}\u{0435} \u{0432}\u{0447}\u{0435}\u{0440}\u{0430}"
+        )
+
+        XCTAssertTrue(proposals.isEmpty)
+    }
 }
