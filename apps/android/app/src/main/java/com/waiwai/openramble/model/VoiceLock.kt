@@ -60,6 +60,23 @@ data class VoiceLockAudioStats(
     val voicedSeconds: Double,
 )
 
+/**
+ * Pure cross-platform policy deciding whether Voice Lock runs natively inside
+ * a `TS-FastConformer` encoder or via post-hoc Viterbi word filtering.
+ */
+data class VoiceLockFilterMode(
+    val useNativeConditioning: Boolean,
+    val usePostFilter: Boolean,
+) {
+    companion object {
+        fun resolve(hasSpeakerConditioning: Boolean, voiceLockEnabled: Boolean): VoiceLockFilterMode =
+            VoiceLockFilterMode(
+                useNativeConditioning = voiceLockEnabled && hasSpeakerConditioning,
+                usePostFilter = voiceLockEnabled && !hasSpeakerConditioning,
+            )
+    }
+}
+
 /** Why Voice Lock kept a take. */
 enum class VoiceLockKeepReason {
     PROFILE_NOT_READY,

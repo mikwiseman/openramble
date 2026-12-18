@@ -808,6 +808,20 @@ static recovery_level recovery_speech(ore_session * s, const float * samples, in
     return RECOVERY_ISOLATED;
 }
 
+int ore_isolated_tokens_ok(const struct ore_model * m, const ore_raw_token * raw, int n_raw) {
+    if (!raw || n_raw <= 0) return 0;
+    int    n_ns    = 0;
+    double log_sum = 0.0;
+    for (int i = 0; i < n_raw; ++i) {
+        if (m && ore_piece_is_special(m, raw[i].id)) continue;
+        const double p = raw[i].p;
+        if (!(p > 0.0) || !(p <= 1.0001)) return 0;
+        log_sum += log(p > 1.0 ? 1.0 : p);
+        ++n_ns;
+    }
+    return n_ns > 0 && exp(log_sum / (double) n_ns) >= 0.8;
+}
+
 // Decode once without rescans or onset bias. Keep the fragment only if
 // its tokens have high confidence. This is a conservative check on an
 // isolated fragment, not a probability that it is speech.
@@ -827,16 +841,7 @@ static ore_status recover_isolated(ore_session * s, const float * samples, ore_s
     // These frames are relative to the crop, not to the full input.
     s->dec.last_proj = NULL;
     s->dec.last_T    = 0;
-    int    n_ns       = 0;
-    double confidence = 1.0;
-    for (int i = 0; i < s->dec.n_raw; ++i) {
-        const ore_raw_token * t = &s->dec.raw[i];
-        if (!ore_piece_is_special(s->m, t->id)) {
-            confidence *= t->p;
-            ++n_ns;
-        }
-    }
-    if (n_ns == 0 || !(confidence >= 0.8)) return ORE_OK;
+    if (!ore_isolated_tokens_ok(s->m, s->dec.raw, s->dec.n_raw)) return ORE_OK;
     const double ms = 1000.0 / s->m->mel.sample_rate;
     if (!result_append(s, offset_ms + span.start * ms, clamp_end_ms(offset_ms + span.end * ms, end_ms))) {
         return ORE_ERR_MEMORY;

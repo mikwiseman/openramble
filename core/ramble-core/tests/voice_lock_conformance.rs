@@ -1,6 +1,6 @@
 use ramble_core::voice_lock::{
-    TimedWord, VoiceLockAudioStats, VoiceLockGate, VoiceLockKeepReason, VoiceLockProfile,
-    VoiceLockWordFilterResult, WordFilterConfig, EMBEDDING_DIMENSION,
+    TimedWord, VoiceLockAudioStats, VoiceLockFilterMode, VoiceLockGate, VoiceLockKeepReason,
+    VoiceLockProfile, VoiceLockWordFilterResult, WordFilterConfig, EMBEDDING_DIMENSION,
 };
 use serde::Deserialize;
 use std::path::PathBuf;
@@ -123,4 +123,38 @@ fn voice_lock_viterbi_matches_shared_conformance_fixtures() {
         count >= 19,
         "expected at least 19 voice-lock conformance cases, ran {count}"
     );
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct PolicyFixture {
+    name: String,
+    has_speaker_cond: bool,
+    voice_lock_enabled: bool,
+    use_native_cond: bool,
+    use_post_filter: bool,
+}
+
+#[test]
+fn voice_lock_policy_matches_shared_conformance_fixtures() {
+    let fixture_path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../conformance/fixtures/voice-lock-policy.jsonl");
+    let raw = std::fs::read_to_string(&fixture_path)
+        .expect("voice-lock-policy.jsonl conformance fixture must exist");
+    let mut count = 0usize;
+    for line in raw.lines().filter(|l| !l.trim().is_empty()) {
+        let case: PolicyFixture = serde_json::from_str(line).expect("valid policy fixture json");
+        let got = VoiceLockFilterMode::resolve(case.has_speaker_cond, case.voice_lock_enabled);
+        assert_eq!(
+            got,
+            VoiceLockFilterMode {
+                use_native_cond: case.use_native_cond,
+                use_post_filter: case.use_post_filter,
+            },
+            "policy case `{}` failed",
+            case.name
+        );
+        count += 1;
+    }
+    assert_eq!(count, 4, "expected 4 policy matrix cases, ran {count}");
 }

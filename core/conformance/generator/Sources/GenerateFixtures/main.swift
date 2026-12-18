@@ -297,3 +297,35 @@ if FileManager.default.fileExists(atPath: voiceLockCorpusURL.path) {
     try Data((lines.joined(separator: "\n") + "\n").utf8).write(to: voiceLockFixtureURL)
     FileHandle.standardError.write(Data("wrote \(lines.count) voice-lock fixtures\n".utf8))
 }
+
+struct VoiceLockPolicyCase: Codable {
+    let name: String
+    let hasSpeakerCond: Bool
+    let voiceLockEnabled: Bool
+}
+
+let policyCorpusURL = URL(fileURLWithPath: arguments[1])
+    .deletingLastPathComponent()
+    .appendingPathComponent("corpus-voice-lock-policy.json")
+let policyFixtureURL = URL(fileURLWithPath: arguments[2])
+    .deletingLastPathComponent()
+    .deletingLastPathComponent()
+    .appendingPathComponent("voice-lock-policy.jsonl")
+
+if FileManager.default.fileExists(atPath: policyCorpusURL.path) {
+    let policyData = try Data(contentsOf: policyCorpusURL)
+    let policyCases = try JSONDecoder().decode([VoiceLockPolicyCase].self, from: policyData)
+    let policyLines: [String] = policyCases.map { tc in
+        let mode = VoiceLockFilterMode(
+            hasSpeakerConditioning: tc.hasSpeakerCond,
+            voiceLockEnabled: tc.voiceLockEnabled
+        )
+        return "{\"name\":\(jsonString(tc.name))," +
+            "\"hasSpeakerCond\":\(tc.hasSpeakerCond ? "true" : "false")," +
+            "\"voiceLockEnabled\":\(tc.voiceLockEnabled ? "true" : "false")," +
+            "\"useNativeCond\":\(mode.useNativeConditioning ? "true" : "false")," +
+            "\"usePostFilter\":\(mode.usePostFilter ? "true" : "false")}"
+    }
+    try Data((policyLines.joined(separator: "\n") + "\n").utf8).write(to: policyFixtureURL)
+    FileHandle.standardError.write(Data("wrote \(policyLines.count) voice-lock policy fixtures\n".utf8))
+}

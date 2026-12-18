@@ -11,7 +11,7 @@ use crate::stream::{finish_streamed, StreamedTake};
 use crate::take::{Ending, KeyJob, Waiting};
 use crate::voice_lock::VoiceLockService;
 use ramble_core::session::{Effect, Event, SessionMachine};
-use ramble_core::voice_lock::{TimedWord, VoiceLockWordFilterResult};
+use ramble_core::voice_lock::{TimedWord, VoiceLockFilterMode, VoiceLockWordFilterResult};
 use ramble_engine::{Engine, Recognized, SpeakerConditioning};
 use ramble_history::HistoryStore;
 use ramble_model::{Manifest, ModelState, ModelStore};
@@ -1064,7 +1064,9 @@ impl Dictation {
             let _ = loaded.set_vocabulary(&vocab);
         }
         let loaded = &slot.as_ref().expect("just loaded").1;
-        let prepared_cond = if loaded.has_speaker_cond() {
+        let filter_mode =
+            VoiceLockFilterMode::resolve(loaded.has_speaker_cond(), voice_lock.is_some());
+        let prepared_cond = if filter_mode.use_native_cond {
             voice_lock
                 .and_then(|(vl, device_uid)| vl.prepare_speaker_conditioning(samples, device_uid))
         } else {

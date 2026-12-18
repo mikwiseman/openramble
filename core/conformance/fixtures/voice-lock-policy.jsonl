@@ -1,0 +1,4 @@
+{"name":"legacy_off","hasSpeakerCond":false,"voiceLockEnabled":false,"useNativeCond":false,"usePostFilter":false}
+{"name":"legacy_on","hasSpeakerCond":false,"voiceLockEnabled":true,"useNativeCond":false,"usePostFilter":true}
+{"name":"ts_off","hasSpeakerCond":true,"voiceLockEnabled":false,"useNativeCond":false,"usePostFilter":false}
+{"name":"ts_on","hasSpeakerCond":true,"voiceLockEnabled":true,"useNativeCond":true,"usePostFilter":false}

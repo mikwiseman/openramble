@@ -111,7 +111,8 @@ public actor OreSpeakerEngine {
     }
 
     /// Extracts one isolated variable-length L2-normalized 256-dim speaker
-    /// embedding (`cmvn_frames = 0`: utterance CMVN, zero cross-clip bleed).
+    /// embedding (`cmvn_frames = 0`: `ORE_SPEAKER_DEFAULT_CMVN = 200`, 2.0 s
+    /// sliding-window CMVN, zero cross-clip bleed).
     public func voiceEmbedding(samples: [Float], modelDirectory: URL) -> [Float]? {
         guard samples.count >= Self.minimumSamples,
               samples.count <= Int(ORE_SPEAKER_MAX_SAMPLES),
