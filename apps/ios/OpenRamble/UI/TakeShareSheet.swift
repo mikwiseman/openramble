@@ -92,7 +92,6 @@ struct TakeShareSheet: View {
                 .padding(.top, 8)
                 .padding(.bottom, 24)
             }
-            .background(Bauspiel.Palette.page)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .principal) {
@@ -102,7 +101,7 @@ struct TakeShareSheet: View {
                         .accessibilityAddTraits(.isHeader)
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done", systemImage: "checkmark") { dismiss() }
+                    Button { dismiss() } label: { Label("Done", image: "il-check") }
                 }
             }
         }
@@ -161,10 +160,10 @@ struct TakeShareSheet: View {
 
     private func icon(for format: TakeShare.Format) -> String {
         switch format {
-        case .text: "ic-share"
-        case .textFile: "ic-file"
-        case .audio: "ic-sound"
-        case .textFileAndAudio: "ic-export"
+        case .text: "il-share"
+        case .textFile: "il-file"
+        case .audio: "il-voice"
+        case .textFileAndAudio: "il-export"
         }
     }
 

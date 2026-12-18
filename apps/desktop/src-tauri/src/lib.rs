@@ -9,6 +9,7 @@ pub mod commands;
 pub mod dictation;
 pub mod l10n;
 pub mod meetings;
+pub mod preferences;
 pub mod runner;
 pub mod session;
 pub mod stream;
@@ -17,7 +18,7 @@ pub mod tray;
 pub mod voice_lock;
 
 use adapters::block_window;
-use adapters::hotkey::{Hotkey, HotkeyTracker};
+use adapters::hotkey::{HotkeyStore, HotkeyTracker};
 use dictation::Dictation;
 use ramble_core::hotkey::Action;
 use runner::Runner;
@@ -33,11 +34,17 @@ use tauri::{Emitter, Manager};
 ///
 /// The platform listener owns a thread. Everything it decides comes from
 /// [`HotkeyTracker`]; this closure only turns an action into a call.
-fn spawn_hotkey_listener(runner: Arc<Runner>, hotkey: Hotkey) {
+fn spawn_hotkey_listener(runner: Arc<Runner>, hotkey_store: Arc<HotkeyStore>) {
     std::thread::spawn(move || {
         let origin = Instant::now();
-        let mut tracker = HotkeyTracker::new(hotkey);
+        let mut bound = hotkey_store.current();
+        let mut tracker = HotkeyTracker::new(bound);
         let key_event = move |key, pressed, at: Instant| {
+            let wanted = hotkey_store.current();
+            if wanted != bound {
+                bound = wanted;
+                let _ = tracker.rebind(wanted);
+            }
             let elapsed = at.saturating_duration_since(origin);
             let action = if pressed {
                 tracker.key_down(key, elapsed)
@@ -101,9 +108,11 @@ pub fn run() {
     ));
     // The language the app speaks: the person's choice, or the system's.
     let words = l10n::Words::open(&root);
+    let hotkey_store = Arc::new(HotkeyStore::open(&root));
 
     let for_setup = Arc::clone(&dictation);
     let for_exit = Arc::clone(&dictation);
+    let hotkey_for_setup = Arc::clone(&hotkey_store);
     let meetings_for_setup = Arc::clone(&meetings);
     let meetings_for_exit = Arc::clone(&meetings);
     let settings_requested = Arc::new(AtomicBool::new(false));
@@ -154,15 +163,26 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .manage(Arc::clone(&dictation))
         .manage(Arc::clone(&meetings))
+        .manage(Arc::clone(&hotkey_store))
         .manage(words)
         .invoke_handler(tauri::generate_handler![
             commands::l10n,
             commands::set_language,
             commands::model_report,
             commands::dictation_hotkey,
+            commands::set_dictation_hotkey,
             commands::session_notices,
             commands::microphone,
+            commands::microphone_name,
             commands::open_microphone_settings,
+            commands::preferences,
+            commands::set_cover_history,
+            commands::set_keep_dictations,
+            commands::set_show_words_while_talking,
+            commands::set_notify_when_voice_left_out,
+            commands::platform_surface,
+            commands::set_solid_surfaces,
+            commands::copy_last_dictation,
             commands::dictation_history,
             commands::copy_history_text,
             commands::delete_history_entry,
@@ -174,36 +194,68 @@ pub fn run() {
             commands::voice_lock_status,
             commands::set_voice_lock_enabled,
             commands::reset_voice_lock,
+            commands::start_voice_lock_teaching,
+            commands::stop_voice_lock_teaching,
             commands::meeting_status,
             commands::start_meeting,
             commands::stop_meeting,
             commands::list_meetings,
             commands::get_meeting_transcript,
             commands::delete_meeting,
+            commands::meetings_folder,
+            commands::open_meetings_folder,
+            commands::app_version,
             commands::install_model,
+            commands::install_speaker_model,
             commands::cancel_install,
             commands::take_block,
             commands::take_block_fits,
             commands::take_block_act,
             commands::take_block_later,
+            commands::take_block_type_anyway,
         ])
         .setup(move |app| {
-            let (open, leave) = {
+            let (status_line, copy_last_line, meeting_line, open_line, leave) = {
                 let words = app.state::<l10n::Words>();
-                (words.line("settings", &[]), words.line("tray.quit", &[]))
+                let vl = commands::current_voice_lock_status(&for_setup);
+                let status_key = if vl.enabled && vl.model_ready && vl.profile_ready {
+                    "tray.statusVoiceLock"
+                } else {
+                    "tray.statusReady"
+                };
+                (
+                    words.line(status_key, &[]),
+                    words.line("tray.copyLast", &[]),
+                    words.line("meetings.start", &[]),
+                    words.line("tray.open", &[]),
+                    words.line("tray.quit", &[]),
+                )
             };
-            let settings = MenuItem::with_id(app, "settings", open, true, None::<&str>)?;
+            let status = MenuItem::with_id(app, "status", status_line, false, None::<&str>)?;
+            let copy_last =
+                MenuItem::with_id(app, "copy_last", copy_last_line, true, None::<&str>)?;
+            let record_meeting =
+                MenuItem::with_id(app, "record_meeting", meeting_line, true, None::<&str>)?;
+            let open = MenuItem::with_id(app, "open", open_line, true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", leave, true, None::<&str>)?;
-            let menu = Menu::with_items(app, &[&settings, &quit])?;
-            // Kept, so a change of language can rename them.
-            app.manage(tray::TrayMenu { settings, quit });
+            let menu =
+                Menu::with_items(app, &[&status, &copy_last, &record_meeting, &open, &quit])?;
+            // Kept, so a change of language or state can rename them.
+            app.manage(tray::TrayMenu {
+                status,
+                copy_last,
+                record_meeting,
+                open,
+                quit,
+            });
 
             // The desktop's light or dark style, read once here and then
             // followed through `ThemeChanged`.
             let main = app.get_webview_window("main");
             let theme = main.as_ref().and_then(|window| window.theme().ok());
             if let Some(window) = &main {
-                paint_ground(window, theme);
+                let solid = for_setup.preferences().get().solid_surfaces;
+                apply_surface(window, theme, solid);
             }
 
             // The take block, and the key that drives it. The window is made
@@ -215,17 +267,31 @@ pub fn run() {
             }
             app.manage(tray::Tray::new(theme));
             let for_block = app.handle().clone();
+            let was_active = Arc::new(AtomicBool::new(false));
             let block = TakeBlock::new(move |block| {
                 block_window::draw(&for_block, block);
                 for_block.state::<tray::Tray>().show(&for_block, block);
+                let phase = take::Phase::of(block);
                 // The first run's try-out shows the take live: its state, never its words.
-                let _ = for_block.emit_to("main", "take-phase", take::Phase::of(block));
+                let _ = for_block.emit_to("main", "take-phase", phase);
+                let is_active = matches!(phase, take::Phase::Listening | take::Phase::Writing);
+                let prev_active = was_active.swap(is_active, Ordering::Relaxed);
+                if prev_active && !is_active {
+                    let _ = for_block.emit_to("main", "history-changed", ());
+                    if let Some(d) = for_block.try_state::<Arc<Dictation>>() {
+                        let _ = for_block.emit_to(
+                            "main",
+                            "voice-lock-changed",
+                            commands::current_voice_lock_status(&d),
+                        );
+                    }
+                }
             });
-            let runner = Runner::new(Arc::clone(&for_setup), block, Hotkey::default());
+            let runner = Runner::new(Arc::clone(&for_setup), block, hotkey_for_setup.current());
             app.manage(Arc::clone(&runner));
-            let watch_hotkey = commands::dictation_hotkey().is_some();
+            let watch_hotkey = commands::hotkey_available();
             if watch_hotkey {
-                spawn_hotkey_listener(runner, Hotkey::default());
+                spawn_hotkey_listener(runner, Arc::clone(&hotkey_for_setup));
             }
 
             let handle = app.handle().clone();
@@ -245,6 +311,7 @@ pub fn run() {
             }
 
             let dictation = Arc::clone(&for_setup);
+            let meetings_for_tray = Arc::clone(&meetings_for_setup);
             let meetings_for_quit = Arc::clone(&meetings_for_setup);
             // One picture per state, never a template: the signs keep their
             // colour. Drawn first at rest, then whatever is true now.
@@ -261,7 +328,27 @@ pub fn run() {
                 // more than one way.
                 .show_menu_on_left_click(true)
                 .on_menu_event(move |app, event| match event.id().as_ref() {
-                    "settings" => present_settings(app),
+                    "copy_last" => {
+                        if let Some(text) = dictation.last_dictation_text() {
+                            let _ = crate::adapters::inject::copy(&text);
+                        }
+                    }
+                    "record_meeting" => {
+                        if meetings_for_tray.status().state == "recording" {
+                            let emit_app = app.clone();
+                            let _ = meetings_for_tray.stop(
+                                meetings::format::MeetingEndReason::StoppedByUser,
+                                Some(Box::new(move |_id| {
+                                    let _ = emit_app.emit("meetings-changed", ());
+                                })),
+                            );
+                        } else {
+                            let _ = meetings_for_tray.start(true);
+                        }
+                        let _ = app.emit("meetings-changed", ());
+                        tray::speak(app);
+                    }
+                    "open" => present_settings(app),
                     "quit" => {
                         meetings_for_quit.shutdown();
                         // Explicitly, before Tauri tears the process down: ggml
@@ -290,20 +377,26 @@ pub fn run() {
             // take dictation away with it.
             tauri::WindowEvent::CloseRequested { api, .. } => {
                 api.prevent_close();
+                let _ = window.app_handle().emit_to("main", "window-hidden", ());
                 let _ = window.hide();
             }
-            #[cfg(target_os = "linux")]
-            tauri::WindowEvent::Focused(true) if window.label() == "main" => {
-                // X11 window decorations count against the desktop work area.
-                // The frame is available once the window has been shown.
-                if let (Ok(Some(monitor)), Ok(size), Ok(false)) = (
-                    window.current_monitor(),
-                    window.outer_size(),
-                    window.is_maximized(),
-                ) {
-                    let area = monitor.work_area();
-                    if size.width > area.size.width || size.height > area.size.height {
-                        let _ = window.maximize();
+            tauri::WindowEvent::Focused(focused) if window.label() == "main" => {
+                let _ = window
+                    .app_handle()
+                    .emit_to("main", "window-focus", *focused);
+                #[cfg(target_os = "linux")]
+                if *focused {
+                    // X11 window decorations count against the desktop work area.
+                    // The frame is available once the window has been shown.
+                    if let (Ok(Some(monitor)), Ok(size), Ok(false)) = (
+                        window.current_monitor(),
+                        window.outer_size(),
+                        window.is_maximized(),
+                    ) {
+                        let area = monitor.work_area();
+                        if size.width > area.size.width || size.height > area.size.height {
+                            let _ = window.maximize();
+                        }
                     }
                 }
             }
@@ -312,7 +405,11 @@ pub fn run() {
             tauri::WindowEvent::ThemeChanged(theme) if window.label() == "main" => {
                 let app = window.app_handle();
                 if let Some(main) = app.get_webview_window("main") {
-                    paint_ground(&main, Some(*theme));
+                    let solid = app
+                        .try_state::<Arc<Dictation>>()
+                        .map(|d| d.preferences().get().solid_surfaces)
+                        .unwrap_or(false);
+                    apply_surface(&main, Some(*theme), solid);
                 }
                 app.state::<tray::Tray>().follow_theme(app, *theme);
             }
@@ -328,13 +425,69 @@ pub fn run() {
         });
 }
 
+/// True on Windows 11 (OS build 22000 and newer), false elsewhere.
+pub fn is_windows_11() -> bool {
+    #[cfg(target_os = "windows")]
+    {
+        use winreg::enums::HKEY_LOCAL_MACHINE;
+        use winreg::RegKey;
+        let hklm = RegKey::predef(HKEY_LOCAL_MACHINE);
+        let build = hklm
+            .open_subkey(r"SOFTWARE\Microsoft\Windows NT\CurrentVersion")
+            .ok()
+            .and_then(|key| key.get_value::<String, _>("CurrentBuildNumber").ok())
+            .and_then(|s| s.parse::<u32>().ok())
+            .unwrap_or(0);
+        build >= 22_000
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        false
+    }
+}
+
+/// Whether Windows "Transparency effects" is turned on in Personalization settings.
+pub fn windows_transparency_enabled() -> bool {
+    #[cfg(target_os = "windows")]
+    {
+        use winreg::enums::HKEY_CURRENT_USER;
+        use winreg::RegKey;
+        let hkcu = RegKey::predef(HKEY_CURRENT_USER);
+        hkcu.open_subkey(r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize")
+            .ok()
+            .and_then(|key| key.get_value::<u32, _>("EnableTransparency").ok())
+            .map(|v| v != 0)
+            .unwrap_or(true)
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        false
+    }
+}
+
+/// Apply the platform material to the main window:
+/// - Windows 11 (with transparency on and "Solid surfaces" off): Mica base with transparent webview.
+/// - Windows 10, Linux, macOS, or solid mode: opaque `page` ground, never compositor blur on Linux.
+pub fn apply_surface(
+    window: &tauri::WebviewWindow,
+    theme: Option<tauri::Theme>,
+    solid_surfaces: bool,
+) {
+    #[cfg(target_os = "windows")]
+    {
+        use tauri::window::{Effect, EffectsBuilder};
+        if is_windows_11() && windows_transparency_enabled() && !solid_surfaces {
+            let _ = window.set_background_color(Some(tauri::window::Color(0, 0, 0, 0)));
+            let _ = window.set_effects(EffectsBuilder::new().effects(vec![Effect::Mica]).build());
+            return;
+        }
+        let _ = window.set_effects(None);
+    }
+    let _ = solid_surfaces;
+    paint_ground(window, theme);
+}
+
 /// Paint the window in the page's own colour.
-///
-/// The page is solid, so the window is too: no Mica, no Acrylic, nothing
-/// sampled from behind it that the page would then cover. The colour is set
-/// on the window and its web view so that the first frame, and the edge a
-/// resize uncovers before the page catches up, are the page and not white.
-/// `page` in design/tokens.json, light and dark.
 fn paint_ground(window: &tauri::WebviewWindow, theme: Option<tauri::Theme>) {
     let ground = match theme {
         Some(tauri::Theme::Dark) => tauri::window::Color(0x13, 0x11, 0x10, 0xFF),
@@ -358,6 +511,7 @@ fn present_settings(app: &tauri::AppHandle) {
         eprintln!("The settings window is missing and cannot be shown.");
         return;
     };
+    let _ = app.emit_to("main", "window-shown", ());
     if let Err(error) = window
         .unminimize()
         .and_then(|()| window.show())

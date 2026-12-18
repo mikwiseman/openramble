@@ -1,0 +1,351 @@
+package com.waiwai.openramble.ui.screens
+
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import com.waiwai.openramble.R
+import com.waiwai.openramble.model.DictationController
+import com.waiwai.openramble.model.VoiceLockTeachingFeedback
+import com.waiwai.openramble.model.VoiceLockTeachingPhase
+import com.waiwai.openramble.ui.components.IconBlock
+import com.waiwai.openramble.ui.components.InkButton
+import com.waiwai.openramble.ui.components.QuietButton
+import com.waiwai.openramble.ui.components.SoftButton
+import com.waiwai.openramble.ui.theme.Bauspiel
+import com.waiwai.openramble.ui.theme.BauspielPaletteCurrent
+import com.waiwai.openramble.ui.theme.textStyle
+import kotlinx.coroutines.delay
+
+/**
+ * Active Voice Lock teaching screen (`HANDOFF.md` §7.4), shared between
+ * Settings ("Teach" / "Teach again"), Stage chip, and Screen 2 of First Run.
+ */
+@Composable
+fun VoiceLockTeachingScreen(
+    dictation: DictationController,
+    fresh: Boolean,
+    stepLabel: String? = null,
+    downloadBanner: (@Composable () -> Unit)? = null,
+    onOpenMicSettings: () -> Unit,
+    onBack: () -> Unit,
+    onSkip: () -> Unit,
+    onCompleted: () -> Unit,
+) {
+    val palette = BauspielPaletteCurrent
+    val context = LocalContext.current
+    val teaching by dictation.teachingState.collectAsState()
+
+    val micLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) {
+            dictation.startVoiceLockTeaching(fresh = fresh)
+        } else {
+            dictation.markVoiceLockTeachingMicDenied()
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            dictation.resetVoiceLockTeachingUI()
+        }
+    }
+
+    LaunchedEffect(teaching.phase) {
+        if (teaching.phase == VoiceLockTeachingPhase.COMPLETED) {
+            delay(1200L)
+            dictation.resetVoiceLockTeachingUI()
+            onCompleted()
+        }
+    }
+
+    val readAloudLines = listOf(
+        R.string.teach_line_1,
+        R.string.teach_line_2,
+        R.string.teach_line_3,
+        R.string.teach_line_4,
+    )
+
+    val isListening = teaching.phase == VoiceLockTeachingPhase.LISTENING
+    val isCompleted = teaching.phase == VoiceLockTeachingPhase.COMPLETED
+    val isMicDenied = teaching.phase == VoiceLockTeachingPhase.MICROPHONE_DENIED
+
+    val rawProgress = if (isCompleted) {
+        1f
+    } else if (teaching.requiredSeconds > 0.0) {
+        (teaching.enrolledSeconds / teaching.requiredSeconds).toFloat().coerceIn(0f, 1f)
+    } else {
+        0f
+    }
+    val animatedProgress by animateFloatAsState(
+        targetValue = rawProgress,
+        animationSpec = tween(durationMillis = 200),
+        label = "voice_lock_ring",
+    )
+
+    val feedbackRes = when {
+        isMicDenied -> R.string.teach_mic_denied
+        teaching.feedback == VoiceLockTeachingFeedback.TOO_QUIET -> R.string.teach_too_quiet
+        teaching.feedback == VoiceLockTeachingFeedback.TOO_NOISY -> R.string.teach_too_noisy
+        teaching.feedback == VoiceLockTeachingFeedback.ANOTHER_VOICE -> R.string.teach_another_voice
+        teaching.feedback == VoiceLockTeachingFeedback.SILENCE -> R.string.teach_silence
+        teaching.feedback == VoiceLockTeachingFeedback.MICROPHONE_MISSING -> R.string.teach_mic_missing
+        else -> null
+    }
+
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .fillMaxSize()
+            .background(palette.page)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .padding(horizontal = 20.dp),
+    ) {
+        // Top bar: Back | optional Step counter | Not now
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp, bottom = 8.dp),
+        ) {
+            IconBlock(
+                iconRes = R.drawable.bs_il_back,
+                contentDesc = stringResource(R.string.action_back),
+                onClick = {
+                    dictation.resetVoiceLockTeachingUI()
+                    onBack()
+                },
+            )
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.weight(1f),
+            ) {
+                if (stepLabel != null) {
+                    Text(
+                        text = stepLabel,
+                        style = Bauspiel.Typography.meta.textStyle(),
+                        color = palette.grey,
+                    )
+                }
+            }
+            QuietButton(
+                text = stringResource(R.string.teach_skip),
+                onClick = {
+                    dictation.resetVoiceLockTeachingUI()
+                    onSkip()
+                },
+            )
+        }
+
+        Spacer(Modifier.height(12.dp))
+
+        Text(
+            text = stringResource(R.string.teach_title),
+            style = Bauspiel.Typography.title.textStyle(),
+            color = palette.ink,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = stringResource(R.string.teach_body),
+            style = Bauspiel.Typography.body.textStyle(),
+            color = palette.grey,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 8.dp),
+        )
+
+        Spacer(Modifier.weight(1f))
+
+        // Progress ring + Start / counter / Voice Lock is on.
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.size(144.dp),
+        ) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val stroke = Stroke(width = 7.dp.toPx(), cap = StrokeCap.Round)
+                drawArc(
+                    color = palette.soft2,
+                    startAngle = -90f,
+                    sweepAngle = 360f,
+                    useCenter = false,
+                    style = stroke,
+                )
+                drawArc(
+                    color = if (isCompleted) palette.ink else palette.live,
+                    startAngle = -90f,
+                    sweepAngle = 360f * animatedProgress,
+                    useCenter = false,
+                    style = stroke,
+                )
+            }
+
+            when {
+                isCompleted -> {
+                    Text(
+                        text = stringResource(R.string.teach_done),
+                        style = Bauspiel.Typography.label.textStyle(),
+                        color = palette.ink,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 12.dp),
+                    )
+                }
+                isListening -> {
+                    val secs = teaching.enrolledSeconds.toInt().coerceIn(0, 12)
+                    Text(
+                        text = stringResource(R.string.teach_counter, secs),
+                        style = Bauspiel.Typography.label.textStyle(),
+                        color = palette.ink,
+                    )
+                }
+                else -> {
+                    InkButton(
+                        text = stringResource(R.string.teach_start),
+                        enabled = dictation.voiceLockModelReady,
+                        onClick = {
+                            val hasMic = ContextCompat.checkSelfPermission(
+                                context,
+                                Manifest.permission.RECORD_AUDIO,
+                            ) == PackageManager.PERMISSION_GRANTED
+                            if (hasMic) {
+                                dictation.startVoiceLockTeaching(fresh = fresh)
+                            } else {
+                                micLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                            }
+                        },
+                    )
+                }
+            }
+        }
+
+        Spacer(Modifier.height(14.dp))
+
+        // Live 7-bar audio level meter
+        val weights = listOf(0.45f, 0.72f, 0.92f, 1.0f, 0.92f, 0.72f, 0.45f)
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.height(26.dp),
+        ) {
+            weights.forEach { w ->
+                val targetHeight = if (isListening) (6f + teaching.level * 20f * w).dp else 6.dp
+                val h by animateDpAsState(
+                    targetValue = targetHeight,
+                    animationSpec = tween(durationMillis = 75),
+                    label = "teach_bar",
+                )
+                Box(
+                    modifier = Modifier
+                        .width(4.dp)
+                        .height(h)
+                        .clip(CircleShape)
+                        .background(if (isListening) palette.live else palette.soft3),
+                )
+            }
+        }
+
+        Spacer(Modifier.height(16.dp))
+
+        if (!isCompleted) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(palette.card)
+                    .border(1.dp, palette.divider, RoundedCornerShape(16.dp))
+                    .padding(horizontal = 20.dp, vertical = 16.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.teach_read_aloud),
+                    style = Bauspiel.Typography.meta.textStyle(),
+                    color = palette.grey,
+                )
+                Text(
+                    text = stringResource(readAloudLines[teaching.promptIndex % readAloudLines.size]),
+                    style = Bauspiel.Typography.words.textStyle(),
+                    color = palette.ink,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
+
+        if (feedbackRes != null) {
+            Spacer(Modifier.height(12.dp))
+            Text(
+                text = stringResource(feedbackRes),
+                style = Bauspiel.Typography.note.textStyle(),
+                color = palette.ink,
+                textAlign = TextAlign.Center,
+            )
+            if (isMicDenied) {
+                Spacer(Modifier.height(8.dp))
+                SoftButton(
+                    text = stringResource(R.string.action_allow),
+                    onClick = onOpenMicSettings,
+                )
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+
+        Text(
+            text = teaching.microphoneName ?: stringResource(R.string.teach_phone_mic),
+            style = Bauspiel.Typography.meta.textStyle(),
+            color = palette.grey,
+        )
+
+        Spacer(Modifier.weight(1f))
+
+        Text(
+            text = stringResource(R.string.teach_privacy),
+            style = Bauspiel.Typography.meta.textStyle(),
+            color = palette.grey,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(bottom = if (downloadBanner != null) 8.dp else 20.dp),
+        )
+        if (downloadBanner != null) {
+            downloadBanner()
+            Spacer(Modifier.height(14.dp))
+        }
+    }
+}

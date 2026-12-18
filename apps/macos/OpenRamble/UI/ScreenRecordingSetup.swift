@@ -3,7 +3,9 @@ import SwiftUI
 
 /// The concise, tactile preflight sheet for screen recording.
 struct ScreenRecordingSetup: View {
+    static let windowID = "screen-recording-setup"
     @ObservedObject var state: AppState
+    @Environment(\.dismissWindow) private var dismissWindow
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -40,6 +42,14 @@ struct ScreenRecordingSetup: View {
             state.refreshScreenRecordingPermissions()
             await state.refreshScreenDisplays()
         }
+        .onChange(of: state.isScreenRecordingSetupPresented) { _, presented in
+            if !presented { dismissWindow(id: Self.windowID) }
+        }
+        .onDisappear {
+            if state.isScreenRecordingSetupPresented {
+                state.dismissScreenRecordingSetup()
+            }
+        }
     }
 
     private var header: some View {
@@ -74,21 +84,18 @@ struct ScreenRecordingSetup: View {
                             state.screenRecordingOptions.displayID = display.id
                         } label: {
                             if display.id == state.screenRecordingOptions.displayID {
-                                Label(display.name, systemImage: "checkmark")
+                                MenuLabel(display.name, symbol: "checkmark")
                             } else {
                                 Text(display.name)
                             }
                         }
                     }
                 } label: {
-                    Label(L10n.tr("Change"), systemImage: "chevron.up.chevron.down")
+                    MenuLabel(L10n.tr("Change"), symbol: "chevron.up.chevron.down")
                         .font(.detail.weight(.medium))
                 }
-                .menuStyle(.borderlessButton)
-                .menuIndicator(.hidden)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 5)
-                .background(Bauspiel.Palette.page, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
+                .menuStyle(.borderedButton)
+                .controlSize(.regular)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -160,21 +167,27 @@ struct ScreenRecordingSetup: View {
 
             Spacer()
 
-            Button(L10n.tr("Record")) {
+            Button {
                 state.startScreenRecording()
+            } label: {
+                HStack(spacing: 8) {
+                    ToolIcon(symbol: "record.circle", size: 16)
+                    Text(L10n.tr("Start recording"))
+                }
             }
-            .buttonStyle(RecordButtonStyle())
+            .prominentActionButtonStyle()
+            .controlSize(.large)
             .disabled(!canStart)
             .opacity(canStart ? 1 : 0.45)
             .keyboardShortcut(.defaultAction)
-            .help(L10n.tr("Record"))
-            .accessibilityLabel(L10n.tr("Record"))
+            .help(L10n.tr("Start recording"))
+            .accessibilityLabel(L10n.tr("Start recording"))
         }
     }
 
     private func permissionMessage(for issue: ScreenRecordingSetupIssue) -> String {
         if issue == .screenPermission && state.screenRecordingRestartRequired {
-            return L10n.tr("If access is enabled in Settings and Retry still fails, quit and reopen OpenRamble once.")
+            return L10n.tr("If access is enabled in Settings and Retry still fails, quit and reopen Ramble once.")
         }
         return issue.message
     }

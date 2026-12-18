@@ -1,10 +1,11 @@
 // The first run's rules, kept out of the page so every one is tested
 // (tests/onboarding.test.mjs) rather than discovered on a live screen.
 //
-// Five screens, one idea each: what the app does, what this computer must
-// allow, the first real dictation, everything else it can do, and where it
-// lives afterwards. The same steps and the same gates as the Mac's
-// OnboardingStep.swift; what differs is only what Windows and Linux can ask.
+// Three screens, one idea each:
+//   1. welcome — what Ramble is, and "Get started" starts both downloads.
+//   2. voice   — teach Ramble your voice (skippable with "Not now") while the
+//                speech model downloads quietly at the bottom.
+//   3. try     — a real dictation into a real field, key selector, and "Done".
 //
 // Nothing here holds a sentence. Every answer is an id in the language
 // tables, so the page says it in the language in use.
@@ -16,169 +17,101 @@
 //   keyBlocked      this session cannot notice the dictation key (Wayland)
 //   model           the model report, and whether a download is running:
 //                   { ready, previousReady, problem, downloading, downloadBytes }
-//   phase           where a take is: "idle", "listening", "writing",
+//   phase           where a dictation is: "idle", "listening", "writing",
 //                   "noMicrophone", "microphonePermission", "waiting"
-//   trialSucceeded  a real take left words in the try-out, or it was skipped
+//   trialSucceeded  a real dictation left words in the try-out
 //   isReplay        opened again from Settings, to look
 
-export const STEPS = ["welcome", "setup", "try", "tour", "ready"];
-
-/** What setup needs, in the order each depends on the one before. */
-export const TASKS = ["microphone", "key", "model"];
+export const STEPS = ["welcome", "voice", "try"];
 
 const index = (step) => STEPS.indexOf(step);
 
-/** A take is running: the person is holding the key, or the words are being written. */
+/** A dictation is running: the person is holding the key, or the words are being written. */
 const busy = (c) => c.phase === "listening" || c.phase === "writing";
 
 /** Voice v4 still dictates while v5 downloads, so nothing waits for v5. */
-const usable = (model) => Boolean(model.ready || model.previousReady);
+export const modelUsable = (model) => Boolean(model.ready || model.previousReady);
 
 /**
- * Where the window opens. A run that got past the welcome resumes at setup:
- * after signing in to another session, after a quit mid-download.
+ * Where the first run opens. Resumes on the exact saved screen after a
+ * relaunch (for example after quitting mid-download or signing into X11).
  */
-export function openingStep({ started }) {
-  return started ? "setup" : "welcome";
+export function openingStep({ savedStep, started } = {}) {
+  if (STEPS.includes(savedStep)) return savedStep;
+  return started ? "voice" : "welcome";
 }
 
-function taskDone(task, c) {
-  switch (task) {
-    case "microphone":
-      return c.microphone === "ready";
-    case "key":
-      return !c.keyBlocked;
-    default:
-      return usable(c.model);
-  }
-}
-
-/** The first thing setup still needs, or null when it has everything. */
-export function currentTask(c) {
-  return TASKS.find((task) => !taskDone(task, c)) ?? null;
-}
-
-export function isTaskDone(task, c) {
-  return taskDone(task, c);
-}
-
-/**
- * What setup's one button does now. It is the task in hand, and dead only
- * while the answer is on its way, while a download runs, or while the fix is
- * outside the app ("wait").
- */
-export function setupAction(c) {
-  switch (currentTask(c)) {
-    case "microphone":
-      if (c.microphone === "off") return "openMicrophoneSettings";
-      if (c.microphone === "missing") return "checkMicrophone";
-      return "wait";
-    case "key":
-      // Only signing in to another session fixes it.
-      return "wait";
-    case "model":
-      if (c.model.downloading) return "wait";
-      return c.model.problem ? "retry" : "download";
-    default:
-      return "next";
-  }
-}
-
-/** Explain an unavailable dictation key before offering a large download. */
+/** Whether pressing "Get started" on screen 1 starts the combined download. */
 export function downloadsOnStart(c) {
   return !c.keyBlocked && !c.model.ready && !c.model.downloading && c.model.downloadBytes > 0;
 }
 
-/** The one main button: its words, and the size it costs where it costs one. */
+/** Whether screen 1 must surface an inline microphone fix before proceeding. */
+export function welcomeMicrophoneIssue(c) {
+  if (c.microphone === "off") return "off";
+  if (c.microphone === "missing") return "missing";
+  return null;
+}
+
+/**
+ * The primary action for each screen:
+ * - welcome: "Get started" (or fix microphone when off/missing)
+ * - voice:   "Start" (the ring's action; footer holds Back and "Not now")
+ * - try:     "Done"
+ */
 export function primary(step, c) {
   switch (step) {
     case "welcome":
-      if (c.keyBlocked) return { id: "wizard.continue" };
-      return downloadsOnStart(c) ? { id: "wizard.downloadSize", size: c.model.downloadBytes } : { id: "wizard.getStarted" };
-    case "setup":
-      switch (setupAction(c)) {
-        case "openMicrophoneSettings":
-          return { id: "setup.openSettings" };
-        case "checkMicrophone":
-        case "retry":
-          return { id: "voice.retry" };
-        case "download":
-          return { id: "wizard.downloadSize", size: c.model.downloadBytes };
-        default:
-          return { id: "wizard.continue" };
-      }
-    case "ready":
-      return { id: "wizard.done" };
+      if (c.microphone === "off") return { id: "setup.openSettings" };
+      if (c.microphone === "missing") return { id: "voice.retry" };
+      return { id: "wizard.getStarted" };
+    case "voice":
+      return { id: "teach.start" };
+    case "try":
     default:
-      return { id: "wizard.continue" };
+      return { id: "wizard.done" };
   }
 }
 
-/**
- * Why the button is dead, or null when pressing it does something. A dead
- * button that does not say why leaves a person guessing, and a screen reader
- * user stuck.
- */
+/** Why the primary button is disabled, or null when pressing it does something. */
 export function buttonReason(step, c) {
   if (busy(c)) return "wizard.busy";
-  switch (step) {
-    case "setup":
-      if (setupAction(c) !== "wait") return null;
-      switch (currentTask(c)) {
-        case "key":
-          return "setup.keyWaits";
-        case "model":
-          return "setup.modelWaits";
-        default:
-          return null;
-      }
-    case "try":
-      return c.isReplay || c.trialSucceeded ? null : "wizard.sayFirst";
-    default:
-      return null;
-  }
-}
-
-/** The line under the button: why it is dead, or what pressing it costs. */
-export function footnote(step, c) {
-  return buttonReason(step, c) ?? (step === "welcome" && downloadsOnStart(c) ? "wizard.downloadNote" : null);
-}
-
-/** May the person move past this step? */
-export function canLeave(step, c) {
-  if (busy(c)) return false;
-  if (c.isReplay) return true;
-  if (step === "setup") return currentTask(c) === null;
-  if (step === "try") return c.trialSucceeded;
-  return true;
+  return null;
 }
 
 /**
- * Can a progress block take the person straight to `to`? Back always, while
- * no take runs; forward only over steps that are open now. A replay is for
- * looking, so every step is open.
+ * The line under the Welcome primary button: "One {size} download. No account."
+ * Shown only on Welcome when a download will start and no mic problem blocks it.
+ */
+export function footnote(step, c) {
+  if (step === "welcome" && !welcomeMicrophoneIssue(c) && downloadsOnStart(c)) {
+    return { id: "wizard.downloadNote", size: c.model.downloadBytes };
+  }
+  return null;
+}
+
+/**
+ * The quiet download status line shown at the bottom of screens 2 and 3
+ * (and on screen 1 if a download already failed or is running).
+ */
+export function downloadLine(c) {
+  if (c.model.downloading) return { kind: "downloading", id: "voice.downloading" };
+  if (c.model.problem) return { kind: "problem", id: "voice.retry" };
+  if (modelUsable(c.model)) return { kind: "ready", id: "voice.ready" };
+  return null;
+}
+
+/**
+ * Can the person move from `from` to `to`? Always blocked while a live
+ * dictation is running. Back is always allowed; forward is always allowed
+ * because Voice Lock is skippable and Try it never traps the person.
  */
 export function canJump(from, to, c) {
   if (busy(c) || from === to) return false;
-  if (index(to) < index(from)) return true;
-  return STEPS.slice(index(from), index(to)).every((step) => canLeave(step, c));
+  return STEPS.includes(from) && STEPS.includes(to);
 }
 
-/** Skip is for the try-out alone, until words land, and never on a replay. */
-export function showsSkip(step, c) {
-  return step === "try" && !c.isReplay && !c.trialSucceeded;
-}
-
-/**
- * Setup moves on by itself the moment its last task lands, so a person
- * coming back from Settings is not left looking for a button. Only when it
- * completes under their eyes, and never on a replay.
- */
-export function leavesSetupByItself({ step, wasComplete, isComplete, isReplay }) {
-  return step === "setup" && !wasComplete && isComplete && !isReplay;
-}
-
-/** Words in the try-out count when a real take put them there, not the keyboard. */
+/** Words in the try-out count when a real dictation put them there, not the keyboard. */
 export function trialSucceeded({ heardTake, text }) {
   return heardTake && text.trim().length > 0;
 }
@@ -201,65 +134,13 @@ export function trialShows({ phase, succeeded }) {
   }
 }
 
-/**
- * What this computer does differently, said where it shows: on the try-out.
- * A key that cannot be noticed at all is setup's to explain.
- */
+/** Notices shown on Screen 3 (excluding notice.noKey, which gets its own Wayland card). */
 export function tryNotices(notices) {
   return notices.filter((notice) => notice !== "notice.noKey");
 }
 
-/**
- * What the first run shows being said and being typed.
- *
- * It may not promise more than the text pipeline does: hesitations and
- * spoken corrections go for English and Russian speech only, so those two
- * show a messy sentence landing clean. Every other language shows what holds
- * for all of them: punctuation and capitals arrive by themselves. The
- * interface language stands in for the language the person will speak.
- * Hebrew is not recognized here, so its plain example stays in English (the
- * tables keep it so) and nothing promises Hebrew speech.
- */
-export function demo(language) {
-  if (language === "en" || language === "ru") {
-    return {
-      cleansUp: true,
-      spoken: language === "en" ? "said.demo.en" : "said.demo.ru",
-      typed: language === "en" ? "typed.demo.en" : "typed.demo.ru",
-      note: language === "en" ? "demo.cleanupNote.en" : "demo.cleanupNote.ru",
-      suggestion: language === "en" ? "said.cleanup.en" : "said.cleanup.ru",
-    };
-  }
-  return {
-    cleansUp: false,
-    spoken: "demo.spoken",
-    typed: "try.sentencePhrase",
-    note: "try.sentenceNote",
-    suggestion: "try.sentencePhrase",
-  };
-}
-
-/**
- * Everything else the app does on Windows and Linux, one picture, title and
- * sentence each, from what every person will use to what a few will. Only
- * what this app really does: no hands-free, no recordings, no editing by
- * voice, which are the Mac's. `values` names the labels a sentence quotes.
- */
-export function tour(language) {
-  const { cleansUp } = demo(language);
-  const own = language === "ru" ? "ru" : "en";
-  return [
-    {
-      id: "cleanup",
-      icon: "snippets",
-      title: cleansUp ? (own === "en" ? "tour.messy.en" : "tour.messy.ru") : "tour.punctuation",
-      text: cleansUp ? (own === "en" ? "tour.messyText.en" : "tour.messyText.ru") : "tour.punctuationText",
-    },
-    { id: "waiting", icon: "paste", title: "welcome.waiting", text: "welcome.waitingText" },
-    { id: "clipboard", icon: "copy", title: "guide.clipboard", text: "guide.clipboardText" },
-    { id: "words", icon: "words", title: "guide.teach", text: "guide.teachText", values: { terms: "terms.title" } },
-    { id: "developer", icon: "key", title: "guide.developer", text: "guide.developerText" },
-    { id: "languages", icon: "device", title: "guide.languages", text: "guide.languagesText" },
-    { id: "history", icon: "history", title: "guide.history", text: "guide.historyText", values: { history: "history.title" } },
-  ];
+/** Step index (1-based) for screen readers and counters ("2 of 3"). */
+export function stepNumber(step) {
+  const at = index(step);
+  return at >= 0 ? at + 1 : 1;
 }

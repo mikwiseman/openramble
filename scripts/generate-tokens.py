@@ -19,8 +19,8 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TOKENS = ROOT / "design" / "tokens.json"
-MAC_SWIFT = ROOT / "apps/macos/OpenRamble/UI/GlassTokens.swift"
-IOS_SWIFT = ROOT / "apps/ios/OpenRamble/UI/GlassTokens.swift"
+MAC_SWIFT = ROOT / "apps/macos/OpenRamble/UI/Tokens.swift"
+IOS_SWIFT = ROOT / "apps/ios/OpenRamble/UI/Tokens.swift"
 CSS = ROOT / "apps/desktop/ui/tokens.css"
 ANDROID_KT = ROOT / "apps/android/app/src/main/java/com/waiwai/openramble/ui/theme/BauspielTokens.kt"
 
@@ -54,8 +54,30 @@ def kebab(name: str) -> str:
     return re.sub(r"(?<=[a-z])(?=[A-Z0-9])", "-", name).lower()
 
 
+def parse_colour(colour: str) -> tuple[int, int, int, float]:
+    s = colour.strip()
+    if s.startswith("#"):
+        h = s.lstrip("#")
+        return int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16), 1.0
+    m = re.fullmatch(r"rgba?\(\s*([0-9]+)\s*,\s*([0-9]+)\s*,\s*([0-9]+)\s*(?:,\s*([0-9.]+)\s*)?\)", s)
+    if not m:
+        raise ValueError(f"Unsupported colour format: {colour}")
+    r, g, b = int(m.group(1)), int(m.group(2)), int(m.group(3))
+    a = float(m.group(4)) if m.group(4) is not None else 1.0
+    return r, g, b, a
+
+
 def hex_literal(colour: str) -> str:
-    return "0x" + colour.lstrip("#").upper()
+    r, g, b, _ = parse_colour(colour)
+    return f"0x{r:02X}{g:02X}{b:02X}"
+
+
+def swift_colour_arg(colour: str) -> str:
+    r, g, b, a = parse_colour(colour)
+    hx = f"0x{r:02X}{g:02X}{b:02X}"
+    if abs(a - 1.0) < 1e-6:
+        return f"rgb({hx})"
+    return f"rgba({hx}, {number(a)})"
 
 
 def doc(text: str, indent: str) -> str:
@@ -92,11 +114,12 @@ enum Bauspiel {{
     w(doc(comment(tokens["grid"]), "    "))
     w(f"    static let grid: CGFloat = {number(tokens['grid']['value'])}\n\n")
 
-    # colour
+    # colour (Apple uses the system's Liquid Glass material and skips desktop/Android-only glass stops)
+    apple_colours = [(n, c) for n, c in entries(tokens["colour"]) if c.get("apple", True)]
     w("""    /// Adaptive Paper colours for light, dark and increased contrast.
     enum Palette {
 """)
-    for name, c in entries(tokens["colour"]):
+    for name, c in apple_colours:
         w(doc(comment(c), "        "))
         w(f"        static let {name} = Color({'nsColor' if mac else 'uiColor'}: {native}.{name})\n")
     w("    }\n\n")
@@ -104,27 +127,27 @@ enum Bauspiel {{
     w(f"""    /// The same colours as `{colour_type}`, for drawing outside SwiftUI.
     enum {native} {{
 """)
-    for name, c in entries(tokens["colour"]):
-        args = [hex_literal(c["light"]), f"dark: {hex_literal(c['dark'])}"]
+    for name, c in apple_colours:
+        args = [swift_colour_arg(c["light"]), f"dark: {swift_colour_arg(c['dark'])}"]
         if "lightContrast" in c:
-            args.append(f"lightContrast: {hex_literal(c['lightContrast'])}")
+            args.append(f"lightContrast: {swift_colour_arg(c['lightContrast'])}")
         if "darkContrast" in c:
-            args.append(f"darkContrast: {hex_literal(c['darkContrast'])}")
+            args.append(f"darkContrast: {swift_colour_arg(c['darkContrast'])}")
         w(f"        static var {name}: {colour_type} {{ swatch({', '.join(args)}) }}\n")
     if mac:
         w("""
         private static func swatch(
-            _ light: UInt32, dark: UInt32, lightContrast: UInt32? = nil, darkContrast: UInt32? = nil
+            _ light: NSColor, dark: NSColor, lightContrast: NSColor? = nil, darkContrast: NSColor? = nil
         ) -> NSColor {
             NSColor(name: nil) { appearance in
                 let names: [NSAppearance.Name] = [
                     .aqua, .darkAqua, .accessibilityHighContrastAqua, .accessibilityHighContrastDarkAqua,
                 ]
                 switch appearance.bestMatch(from: names) {
-                case .darkAqua?: return rgb(dark)
-                case .accessibilityHighContrastAqua?: return rgb(lightContrast ?? light)
-                case .accessibilityHighContrastDarkAqua?: return rgb(darkContrast ?? dark)
-                default: return rgb(light)
+                case .darkAqua?: return dark
+                case .accessibilityHighContrastAqua?: return lightContrast ?? light
+                case .accessibilityHighContrastDarkAqua?: return darkContrast ?? dark
+                default: return light
                 }
             }
         }
@@ -132,29 +155,44 @@ enum Bauspiel {{
     else:
         w("""
         private static func swatch(
-            _ light: UInt32, dark: UInt32, lightContrast: UInt32? = nil, darkContrast: UInt32? = nil
+            _ light: UIColor, dark: UIColor, lightContrast: UIColor? = nil, darkContrast: UIColor? = nil
         ) -> UIColor {
             UIColor { traits in
                 let contrast = traits.accessibilityContrast == .high
                 if traits.userInterfaceStyle == .dark {
-                    return rgb(contrast ? darkContrast ?? dark : dark)
+                    return contrast ? darkContrast ?? dark : dark
                 }
-                return rgb(contrast ? lightContrast ?? light : light)
+                return contrast ? lightContrast ?? light : light
             }
         }
 """)
     w(f"""
-        private static func rgb(_ hex: UInt32) -> {colour_type} {{
+        static func rgb(_ hex: UInt32) -> {colour_type} {{
+            rgba(hex, 1)
+        }}
+
+        static func rgba(_ hex: UInt32, _ alpha: CGFloat) -> {colour_type} {{
             {colour_type}(
                 {"srgbRed" if mac else "red"}: CGFloat((hex >> 16) & 0xFF) / 255,
                 green: CGFloat((hex >> 8) & 0xFF) / 255,
                 blue: CGFloat(hex & 0xFF) / 255,
-                alpha: 1
+                alpha: alpha
             )
+        }}
+
+        static func adaptive(_ light: {colour_type}, dark: {colour_type}) -> {colour_type} {{
+            swatch(light, dark: dark)
         }}
     }}
 
+    /// App icon and resting record control colours.
+    enum Brand {{
 """)
+    for name, c in entries(tokens["brand"]):
+        l_arg = f"{native}.{swift_colour_arg(c['light'])}"
+        d_arg = f"{native}.{swift_colour_arg(c['dark'])}"
+        w(f"        static let {name} = Color({'nsColor' if mac else 'uiColor'}: {native}.adaptive({l_arg}, dark: {d_arg}))\n")
+    w("    }\n\n")
 
     # radius
     w(f"    /// {tokens['radius']['$comment']}\n    enum Radius {{\n")
@@ -334,6 +372,8 @@ def css(tokens: dict) -> str:
 """)
     for name, c in colours:
         w(f"  --{kebab(name)}: {c['light']};\n")
+    for name, c in entries(tokens["brand"]):
+        w(f"  --brand-{kebab(name)}: {c['light']};\n")
     w("  /* Increase Contrast swaps these in */\n")
     for name, c in colours:
         if "lightContrast" in c:
@@ -387,6 +427,8 @@ def css(tokens: dict) -> str:
     w("\n@media (prefers-color-scheme: dark) {\n  :root {\n")
     for name, c in colours:
         w(f"    --{kebab(name)}: {c['dark']};\n")
+    for name, c in entries(tokens["brand"]):
+        w(f"    --brand-{kebab(name)}: {c['dark']};\n")
     for name, c in colours:
         if "darkContrast" in c:
             w(f"    --{kebab(name)}-hc: {c['darkContrast']};\n")
@@ -405,8 +447,10 @@ def css(tokens: dict) -> str:
 
 # ------------------------------------------------------------------ Kotlin (Android)
 
-def kotlin_color(hex_str: str) -> str:
-    return "Color(0xFF" + hex_str.lstrip("#").upper() + ")"
+def kotlin_color(colour_str: str) -> str:
+    r, g, b, a = parse_colour(colour_str)
+    alpha = max(0, min(255, round(a * 255)))
+    return f"Color(0x{alpha:02X}{r:02X}{g:02X}{b:02X})"
 
 
 def kotlin(tokens: dict) -> str:
@@ -454,7 +498,14 @@ data class BauspielPalette(
             w(f"        {name} = {kotlin_color(hex_val)},\n")
         w("    )\n\n")
 
-    w("    object Radius {\n")
+    w("    object Brand {\n")
+    for name, c in entries(tokens["brand"]):
+        if c["light"] == c["dark"]:
+            w(f"        val {name}: Color = {kotlin_color(c['light'])}\n")
+        else:
+            w(f"        val {name}Light: Color = {kotlin_color(c['light'])}\n")
+            w(f"        val {name}Dark: Color = {kotlin_color(c['dark'])}\n")
+    w("    }\n\n    object Radius {\n")
     for name, r in entries(tokens["radius"]):
         w(f"        val {name}: Dp = {number(r['value'])}.dp\n")
     w("    }\n\n")

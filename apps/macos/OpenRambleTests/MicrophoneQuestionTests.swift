@@ -69,7 +69,7 @@ final class MicrophoneQuestionTests: XCTestCase {
     /// Whatever this Mac says, the picture names the app and both answers.
     func testThisMacsQuestionIsUsable() {
         let question = MicrophoneQuestion.current()
-        XCTAssertTrue(question.question.contains("OpenRamble"), question.question)
+        XCTAssertTrue(question.question.contains("Ramble"), question.question)
         XCTAssertFalse(question.allow.isEmpty)
         XCTAssertFalse(question.deny.isEmpty)
         XCTAssertNotEqual(question.allow, question.deny)

@@ -12,13 +12,29 @@ struct OpenRambleWidgets: WidgetBundle {
     }
 }
 
-/// One press from Control Center, the Lock Screen or the Action button: record
-/// a take without opening the app. The waveform stays legible in a single tint.
+/// Control Center toggle bound to whether a dictation is currently running.
+struct DictateControlProvider: ControlValueProvider {
+    var previewValue: Bool { false }
+
+    func currentValue() async throws -> Bool {
+        Activity<DictationActivityAttributes>.activities.contains {
+            $0.content.state.stage == .listening
+        }
+    }
+}
+
 struct DictateControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
-        StaticControlConfiguration(kind: "is.waiwai.dictation.dictate") {
-            ControlWidgetButton(action: DictateIntent()) {
-                Label("Dictate", systemImage: "waveform")
+        StaticControlConfiguration(
+            kind: "is.waiwai.dictation.dictate",
+            provider: DictateControlProvider()
+        ) { isListening in
+            ControlWidgetToggle(
+                "Dictate",
+                isOn: isListening,
+                action: ToggleDictationIntent()
+            ) { running in
+                Label(running ? "Listening" : "Dictate", systemImage: "mic.fill")
             }
         }
         .displayName("Dictate")
@@ -36,6 +52,7 @@ struct DictationLiveActivity: Widget {
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
                     StageSign(stage: context.state.stage, size: 20)
+                        .environment(\.colorScheme, .dark)
                         .frame(height: Bauspiel.Size.target)
                         .padding(.leading, 8)
                 }
@@ -61,6 +78,7 @@ struct DictationLiveActivity: Widget {
                 }
             } compactLeading: {
                 CompactSign(stage: context.state.stage)
+                    .environment(\.colorScheme, .dark)
             } compactTrailing: {
                 if context.state.stage == .listening {
                     Elapsed(state: context.state)
@@ -72,6 +90,7 @@ struct DictationLiveActivity: Widget {
                 }
             } minimal: {
                 CompactSign(stage: context.state.stage)
+                    .environment(\.colorScheme, .dark)
             }
         }
     }
@@ -81,8 +100,8 @@ struct DictationLiveActivity: Widget {
         switch state.stage {
         case .listening: String(localized: "Listening")
         case .writing: String(localized: "Writing")
-        case .written: String(localized: "Kept")
-        case .failed: String(localized: "Couldn’t transcribe")
+        case .written: String(localized: "Done")
+        case .failed: String(localized: "Couldn’t write this dictation")
         }
     }
 
@@ -97,7 +116,7 @@ struct DictationLiveActivity: Widget {
             if state.copied { parts.append(String(localized: "Copied")) }
             return parts.isEmpty ? nil : parts.joined(separator: " · ")
         case .failed:
-            return String(localized: "Try again in OpenRamble.")
+            return String(localized: "Open Ramble to try again.")
         }
     }
 }

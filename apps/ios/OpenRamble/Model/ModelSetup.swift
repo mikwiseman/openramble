@@ -113,6 +113,14 @@ final class ModelSetup {
         return manager.fileExists(atPath: old.path) ? own : shared
     }
 
+    /// Total bytes to download when installing from scratch: includes the small
+    /// speaker model when it is not yet installed so the button never understates
+    /// the download.
+    var totalDownloadByteCount: Int64 {
+        let speaker = (companion?.isReady == true) ? 0 : (companion?.byteCount ?? 0)
+        return byteCount + speaker
+    }
+
     var isReady: Bool {
         if case .ready = phase { return true }
         return false
@@ -144,12 +152,17 @@ final class ModelSetup {
         guard let store, install == nil else { return }
         cancelRequested = false
         install = Task { [weak self] in
-            await store.install()
             guard let self else { return }
-            let state = await store.currentState()
-            if state.isReady, !self.cancelRequested, let companion = self.companion, !companion.isReady {
+            // Download the small 14 MB speaker model FIRST so Voice Lock
+            // teaching can begin while the larger speech model downloads.
+            if !self.cancelRequested, let companion = self.companion, !companion.isReady {
                 await companion.downloadAndAwait()
             }
+            guard !self.cancelRequested else {
+                self.install = nil
+                return
+            }
+            await store.install()
             self.install = nil
         }
     }
@@ -215,7 +228,7 @@ final class ModelSetup {
         case .notEnoughDiskSpace(let required, let available):
             let format = ByteCountFormatStyle(style: .file)
             let needed = required.formatted(format), free = available.formatted(format)
-            return String(localized: "There isn’t enough free space. The model needs \(needed), and this iPhone has \(free) free.")
+            return String(localized: "There isn’t enough free space. The speech model needs \(needed), and this \(DeviceName.current) has \(free) free.")
         case .download:
             return String(localized: "The download stopped. Try again when you’re online.")
         case .verification:

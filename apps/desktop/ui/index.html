@@ -3,28 +3,41 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>OpenRamble</title>
+    <title>Ramble</title>
     <!-- Generated from design/tokens.json; see scripts/generate-tokens.py. -->
     <link rel="stylesheet" href="tokens.css" />
     <link rel="stylesheet" href="blocks.css" />
+    <link rel="stylesheet" href="glass.css" />
     <script>
-      // Linux takes its own sizes from tokens.css. Set before the first paint.
+      // Platform surface classes set before first paint.
+      // Linux and Windows 10 always stay solid; Windows 11 enables Mica + page glass.
       (() => {
         const agent = navigator.userAgent;
+        const params = new URLSearchParams(location.search);
+        const forced = params.get("platform");
         const root = document.documentElement.classList;
-        root.toggle("is-linux", agent.includes("Linux") && !agent.includes("Android"));
-        root.toggle("is-macos", agent.includes("Macintosh"));
+        const isLinux = forced ? forced === "linux" : (agent.includes("Linux") && !agent.includes("Android"));
+        const isMac = forced ? forced === "macos" : agent.includes("Macintosh");
+        const isWin10 = forced === "win10";
+        const isWin11 = forced === "win11";
+        root.toggle("is-linux", isLinux);
+        root.toggle("is-macos", isMac);
+        root.toggle("is-win10", isWin10);
+        root.toggle("is-win11", isWin11);
+        if (params.get("solid") === "1") root.add("solid");
+        if (params.get("dark") === "1") root.add("dark");
       })();
     </script>
     <style>
-      .sg-definitions { position: absolute; }
       /* Paper uses the same controls on setup, settings and the guide. */
       :root { color-scheme: light dark; --top-inset: calc(5 * var(--grid)); }
       :root.is-macos { --top-inset: calc(10 * var(--grid)); }
       * { box-sizing: border-box; }
       [hidden] { display: none !important; }
 
-      html { background: var(--page); overscroll-behavior: none; }
+      html { background: var(--tone); overscroll-behavior: none; }
+      :root.is-win11:not(.solid) html,
+      :root.is-win11:not(.solid) body { background: transparent; }
       body {
         margin: 0;
         min-height: 100vh;
@@ -32,6 +45,9 @@
         color: var(--ink);
         font: var(--t-body);
         -webkit-font-smoothing: antialiased;
+        padding: 0;
+      }
+      body.is-onboarding {
         padding: var(--top-inset) calc(8 * var(--grid)) 0;
       }
       p, h1, h2, h3, ul { margin: 0; }
@@ -44,17 +60,478 @@
       :root:not(.is-linux)::-webkit-scrollbar-thumb:hover { background: var(--edge); }
 
       .drag { position: fixed; inset: 0 0 auto 0; height: calc(8 * var(--grid)); -webkit-app-region: drag; z-index: 10; }
+      :root:not(.is-macos) .drag { display: none; }
 
+      .shell {
+        display: grid;
+        grid-template-columns: 72px minmax(0, 1fr);
+        height: 100vh;
+        overflow: hidden;
+      }
+      body.is-onboarding .shell {
+        display: block;
+        height: auto;
+        overflow: visible;
+      }
+
+      /* ---------- app rail: Dictate, History at top; Settings at foot ---------- */
+      .app-rail {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 4px;
+        padding: calc(var(--top-inset) - 4px) 6px calc(4 * var(--grid));
+        background: var(--tone);
+        border-inline-end: 1px solid var(--divider);
+        -webkit-user-select: none;
+        user-select: none;
+      }
+      :root.is-win11:not(.solid) .app-rail {
+        background: transparent;
+        border-inline-end-color: transparent;
+      }
+      .rail-brand {
+        display: grid;
+        place-items: center;
+        height: 36px;
+        margin-bottom: calc(2 * var(--grid));
+      }
+      .rail-btn {
+        appearance: none;
+        border: 0;
+        margin: 0;
+        padding: 8px 4px;
+        background: transparent;
+        color: var(--grey);
+        border-radius: var(--r);
+        cursor: pointer;
+        position: relative;
+        display: grid;
+        justify-items: center;
+        gap: 4px;
+        font: var(--t-meta);
+        color: var(--grey);
+        transition: background-color var(--quick), color var(--quick);
+      }
+      .rail-btn .ic { width: 24px; height: 24px; }
+      .rail-btn[aria-selected="true"] .il-microphone { --icon: url(icons/ic-microphone.svg); }
+      .rail-btn[aria-selected="true"] .il-history { --icon: url(icons/ic-history.svg); }
+      .rail-btn[aria-selected="true"] .il-settings { --icon: url(icons/ic-settings.svg); }
+      .rail-btn:hover { background: var(--soft-2); color: var(--ink); }
+      .rail-btn[aria-selected="true"] {
+        background: var(--page);
+        color: var(--ink);
+        box-shadow: inset 0 0 0 1px var(--divider);
+      }
+      .rail-btn[aria-selected="true"]::before {
+        content: "";
+        position: absolute;
+        inset-inline-start: 0;
+        top: 12px;
+        bottom: 12px;
+        width: 3px;
+        border-radius: 999px;
+        background: var(--ink);
+      }
+      .rail-btn:focus-visible {
+        outline: var(--line-focus-ring) solid var(--ink);
+        outline-offset: var(--line-focus-gap);
+      }
+      .rail-spacer { flex: 1; }
+
+      .content-scroll {
+        overflow-y: auto;
+        padding: var(--top-inset) calc(8 * var(--grid)) 0;
+        display: grid;
+        align-content: start;
+        background: var(--page);
+        position: relative;
+      }
+      :root.is-win11:not(.solid) .content-scroll {
+        border-start-start-radius: 8px;
+        border-end-start-radius: 8px;
+      }
+      :root.is-win11:not(.solid) body.is-stage .content-scroll {
+        background:
+          radial-gradient(ellipse 56% 42% at 50% 100%, var(--aura) 0%, transparent 72%),
+          var(--page);
+      }
+      body.is-onboarding .content-scroll {
+        overflow: visible;
+        padding: 0;
+      }
       .page { width: 100%; max-width: 640px; margin: 0 auto; display: grid; gap: calc(6 * var(--grid)); grid-template-rows: auto 1fr; }
 
-      /* ---------- top: the mark, and where you are ---------- */
+      /* ---------- top: shown during onboarding ---------- */
       .top { display: flex; align-items: center; gap: calc(6 * var(--grid)); min-height: calc(9 * var(--grid)); }
       .top .grow { flex: 1; }
-      .mark { display: block; width: 28px; height: 28px; }
+      .mark { --icon: url(icons/brand.svg); display: block; width: 28px; height: 28px; }
+
+      /* ---------- the Stage ---------- */
+      .stage {
+        min-height: calc(100vh - var(--top-inset) - 16px);
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        gap: calc(5 * var(--grid));
+        padding-bottom: calc(6 * var(--grid));
+      }
+      .stage-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: calc(3 * var(--grid));
+        flex-wrap: wrap;
+      }
+      .vl-chip {
+        appearance: none;
+        border: 0;
+        margin: 0;
+        height: 32px;
+        padding: 0 12px;
+        border-radius: 999px;
+        color: var(--ink);
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        font: var(--t-label-s);
+        cursor: pointer;
+        transition: background-color var(--quick);
+      }
+      .vl-chip:focus-visible { outline: var(--line-focus-ring) solid var(--ink); outline-offset: var(--line-focus-gap); }
+      .vl-sign {
+        width: 16px;
+        height: 16px;
+        color: var(--grey);
+        flex: none;
+        --icon: url(icons/ic-voice-lock-open-16.svg);
+      }
+      .vl-chip[data-state="on"] .vl-sign,
+      .vl-chip[data-state="learning"] .vl-sign {
+        color: var(--ink);
+        --icon: url(icons/ic-voice-lock-16.svg);
+      }
+      .vl-chip[data-state="new-mic"] .vl-sign {
+        color: var(--grey);
+        --icon: url(icons/ic-voice-lock-open-16.svg);
+      }
+      .eye-btn[aria-pressed="true"] .il-eye { --icon: url(icons/il-eye-off.svg); }
+      .teach {
+        display: grid;
+        gap: calc(3 * var(--grid));
+        justify-items: center;
+        text-align: center;
+        padding-block: calc(2 * var(--grid)) calc(3 * var(--grid));
+      }
+      .teach .hero { justify-items: center; max-width: 48ch; }
+      .teach-ring-wrap {
+        position: relative;
+        width: 124px;
+        height: 124px;
+        display: grid;
+        place-items: center;
+      }
+      .teach-ring {
+        width: 124px;
+        height: 124px;
+        transform: rotate(-90deg);
+      }
+      .teach-ring .track {
+        fill: none;
+        stroke: var(--soft-2);
+        stroke-width: 6;
+      }
+      .teach-ring .arc {
+        fill: none;
+        stroke: var(--live);
+        stroke-width: 6;
+        stroke-linecap: round;
+        stroke-dasharray: 339.29;
+        stroke-dashoffset: 339.29;
+        transition: stroke-dashoffset var(--quick), stroke var(--quick);
+      }
+      .teach-ring-wrap.is-done .teach-ring .arc { stroke: var(--ink); }
+      .teach-ring-center {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        padding: 10px;
+      }
+      .teach-counter { font: var(--t-label); color: var(--ink); font-variant-numeric: tabular-nums; }
+      .teach-bars {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        height: 24px;
+      }
+      .teach-bars i {
+        display: block;
+        width: 4px;
+        height: 6px;
+        border-radius: 999px;
+        background: var(--soft-3);
+        transition: height 75ms ease, background-color var(--quick);
+      }
+      .teach-bars.is-live i { background: var(--live); }
+      .teach-card {
+        width: 100%;
+        max-width: 520px;
+        padding: calc(3.5 * var(--grid)) calc(5 * var(--grid));
+        border-radius: 16px;
+        background: var(--card);
+        box-shadow: inset 0 0 0 1px var(--divider);
+        display: grid;
+        gap: calc(1.5 * var(--grid));
+      }
+      .teach-prompt { font: var(--t-words); color: var(--ink); }
+      .teach-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: calc(3 * var(--grid)); }
+      .teach-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: calc(3 * var(--grid)); }
+      .stage-mic { font: var(--t-meta); color: var(--caption); }
+      .stage-center {
+        display: grid;
+        justify-items: center;
+        align-content: center;
+        text-align: center;
+        gap: calc(3.5 * var(--grid));
+        padding-block: calc(4 * var(--grid));
+      }
+      .stage-center .lead { max-width: 44ch; }
+      #stage-headline .key.hero-key {
+        min-width: 0;
+        height: 44px;
+        padding: 0 16px 2px;
+        border-radius: 10px;
+        margin-inline: 6px;
+        vertical-align: 0.06em;
+      }
+      .stage-status {
+        display: inline-flex;
+        align-items: center;
+        gap: calc(3 * var(--grid));
+        flex-wrap: wrap;
+        justify-content: center;
+        padding: 10px 14px;
+        border-radius: var(--r-l);
+        background: var(--soft);
+        box-shadow: inset 0 0 0 1px var(--divider);
+        max-width: 520px;
+        text-align: start;
+      }
+      .stage-foot {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 44px;
+      }
+      .last-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: calc(3 * var(--grid));
+        height: 40px;
+        padding-inline: 16px 6px;
+        border-radius: 999px;
+        font: var(--t-note);
+        color: var(--ink);
+      }
+      .last-chip .btn {
+        min-height: 28px;
+        height: 28px;
+        padding-inline: 14px;
+        font: var(--t-label-s);
+        border-radius: 999px;
+        box-shadow: none;
+      }
+      .last-chip .btn:hover { background: var(--soft-2); }
+
+      /* ---------- history view ---------- */
+      .history-bar {
+        position: sticky;
+        top: 0;
+        z-index: 3;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        padding-block: 4px 12px;
+      }
+      .history-bar .search-wrap {
+        border-radius: 999px;
+        height: 36px;
+      }
+      .history-bar .search-field {
+        background: transparent;
+        box-shadow: none;
+        border-radius: 999px;
+        min-height: 36px;
+      }
+      .history-bar .eye-btn {
+        height: 36px;
+        min-height: 36px;
+        border-radius: 999px;
+      }
+      .history-bar .btn.prom {
+        border-radius: 999px;
+        min-height: 36px;
+        height: 36px;
+      }
+      #wizard-back {
+        border-radius: 999px;
+        min-height: 36px;
+        padding-inline: 16px;
+      }
+      #welcome-start, #wizard-done {
+        border-radius: 999px;
+        min-height: 40px;
+        padding-inline: 22px;
+      }
+      .history-bar h1 { margin-inline-end: auto; }
+      .search-wrap {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+      }
+      .search-wrap .ic {
+        position: absolute;
+        inset-inline-start: 11px;
+        color: var(--grey);
+        pointer-events: none;
+      }
+      .search-field {
+        width: 170px;
+        height: 36px;
+        border-radius: 999px;
+        padding-inline: 32px 12px;
+        background: transparent;
+        box-shadow: none;
+      }
+      .search-field:focus {
+        background: transparent;
+        box-shadow: none;
+      }
+      .btn.glass { color: var(--ink); }
+      .eye-btn {
+        height: 36px;
+        min-height: 36px;
+        padding-inline: 12px;
+        gap: 6px;
+        border-radius: 999px;
+        color: var(--ink);
+      }
+      .eye-btn[aria-pressed="true"] {
+        background: var(--ink);
+        color: var(--on-ink);
+        box-shadow: none;
+      }
+      .eye-icon { width: 16px; height: 16px; flex: none; }
+      .history-empty-box {
+        display: grid;
+        gap: 6px;
+        padding: calc(8 * var(--grid)) 0;
+        justify-items: center;
+        text-align: center;
+      }
       /* ---------- type in place ---------- */
       .lead { font: var(--t-words-s); color: var(--secondary); max-width: 46ch; }
       .say { font: var(--t-words-s); max-width: 50ch; }
       h1 .key, .say .key { vertical-align: 0.1em; margin-inline: 2px; }
+
+      /* ---------- settings: 6 named pages on a left sub-rail ---------- */
+      .settings-view {
+        display: grid;
+        gap: calc(4.5 * var(--grid));
+        align-content: start;
+        padding-bottom: calc(5 * var(--grid));
+      }
+      .settings-shell {
+        display: grid;
+        grid-template-columns: 148px minmax(0, 1fr);
+        gap: calc(6 * var(--grid));
+        align-items: start;
+      }
+      .settings-nav {
+        display: grid;
+        gap: 2px;
+        -webkit-user-select: none;
+        user-select: none;
+      }
+      .settings-tab {
+        appearance: none;
+        border: 0;
+        margin: 0;
+        padding: 9px 12px;
+        border-radius: 10px;
+        background: transparent;
+        color: var(--grey);
+        font: var(--t-label);
+        text-align: start;
+        cursor: pointer;
+        transition: background-color var(--quick), color var(--quick);
+      }
+      .settings-tab:hover { background: var(--soft); color: var(--ink); }
+      .settings-tab[aria-selected="true"] {
+        background: var(--soft);
+        color: var(--ink);
+        cursor: default;
+      }
+      .settings-tab:focus-visible {
+        outline: var(--line-focus-ring) solid var(--ink);
+        outline-offset: var(--line-focus-gap);
+      }
+      .settings-pane { display: grid; gap: calc(3 * var(--grid)); min-width: 0; align-content: start; }
+      .settings-panel { display: grid; gap: calc(3 * var(--grid)); min-width: 0; align-content: start; }
+      .settings-card {
+        background: var(--card);
+        border-radius: 12px;
+        box-shadow: inset 0 0 0 1px var(--divider);
+        display: grid;
+        overflow: hidden;
+      }
+      .settings-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: calc(4 * var(--grid));
+        padding: 14px 18px;
+        min-height: 58px;
+      }
+      .settings-row + .settings-row { border-top: 1px solid var(--divider); }
+      .settings-row.is-switch { cursor: pointer; }
+      .settings-row-lead { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
+      .settings-row-text { display: grid; gap: 2px; min-width: 0; }
+      .settings-row-end { display: inline-flex; align-items: center; gap: 8px; flex: none; }
+      .settings-card-body { display: grid; gap: calc(3 * var(--grid)); padding: 14px 18px; }
+      .settings-danger-btn {
+        appearance: none; border: 0; margin: 0; padding: 13px 18px; background: transparent;
+        color: var(--danger); font: var(--t-label); text-align: start; cursor: pointer;
+        display: flex; align-items: center; gap: 10px; width: 100%;
+        transition: background-color var(--quick);
+      }
+      .settings-danger-btn:hover { background: var(--danger-tint); }
+      .settings-danger-btn:focus-visible { outline: var(--line-focus-ring) solid var(--ink); outline-offset: -2px; }
+      .confirm-bar {
+        display: flex; align-items: center; gap: calc(2.5 * var(--grid)); flex-wrap: wrap;
+        padding: 12px 18px;
+      }
+      .confirm-bar .confirm-end { margin-inline-start: auto; }
+      .about-head { display: flex; align-items: center; gap: 12px; }
+      .about-mark { width: 32px; height: 32px; }
+      .folder-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: calc(3 * var(--grid));
+      }
+      .folder-path {
+        font: 0.8125rem ui-monospace, "Cascadia Mono", "DejaVu Sans Mono", monospace;
+        color: var(--grey);
+        overflow-wrap: anywhere;
+      }
+      .vl-card-icon { width: 22px; height: 22px; color: var(--ink); flex: none; }
+      .terms-card { padding: 4px 16px 8px; }
+      .terms-head-row { display: flex; align-items: center; justify-content: space-between; gap: calc(3 * var(--grid)); }
+      .terms tbody tr .ibtn { opacity: 0; pointer-events: none; transition: opacity var(--quick); }
+      .terms tbody tr:is(:hover, :focus-within) .ibtn { opacity: 1; pointer-events: auto; }
 
       /* ---------- groups: a head, then what it is about ---------- */
       .groups { display: grid; gap: calc(6 * var(--grid)); padding-bottom: calc(10 * var(--grid)); align-content: start; }
@@ -92,33 +569,43 @@
       .add-term > .ic { color: var(--grey); }
 
       /* ---------- history: plain text at rest, a soft block under the pointer ---------- */
-      .history { list-style: none; padding: 0; display: grid; gap: 2px; margin-inline: calc(0px - var(--size-row-padding-horizontal)); }
+      .history { list-style: none; padding: 0; display: grid; gap: 2px; margin-inline: 0; }
       .history li {
         display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px calc(3 * var(--grid)); align-items: start;
-        padding: calc(4 * var(--grid)) var(--size-row-padding-horizontal); border-radius: var(--r);
+        padding: calc(3.5 * var(--grid)) var(--size-row-padding-horizontal); border-radius: var(--r);
       }
       .history li:is(:hover, :focus-within) { background: var(--soft); }
+      .history li:focus-visible { outline: var(--line-focus-ring) solid var(--ink); outline-offset: var(--line-focus-gap); }
       /* on the soft row its tools turn page, as an icon block on any soft block does */
       .history li:is(:hover, :focus-within) .ibtn:not(:hover, :active) { background: var(--page); }
-      .history .said { grid-column: 1; font: var(--t-words-s); overflow-wrap: anywhere; white-space: pre-wrap; -webkit-user-select: text; user-select: text; }
-      .history .acts { grid-column: 2; grid-row: 1 / span 2; display: flex; gap: calc(2 * var(--grid)); margin-top: -4px; }
+      .history .said { grid-column: 1; font: var(--t-words-s); overflow-wrap: anywhere; white-space: pre-wrap; -webkit-user-select: text; user-select: text; cursor: pointer; }
+      .history .acts {
+        grid-column: 2; grid-row: 1 / span 2; display: flex; gap: calc(2 * var(--grid)); margin-top: -4px;
+        opacity: 0; pointer-events: none; transition: opacity var(--quick);
+      }
+      .history li:is(:hover, :focus-within) .acts { opacity: 1; pointer-events: auto; }
 
       /* ---------- meetings: dual-track local recordings ---------- */
       .meeting-live { display: inline-flex; flex-wrap: wrap; align-items: center; gap: calc(3 * var(--grid)); }
-      .meetings { list-style: none; padding: 0; display: grid; gap: 2px; margin-inline: calc(0px - var(--size-row-padding-horizontal)); }
+      .meetings { list-style: none; padding: 0; display: grid; gap: 2px; margin-inline: 0; }
       .meetings > li {
         display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: calc(2 * var(--grid)) calc(3 * var(--grid)); align-items: start;
-        padding: calc(4 * var(--grid)) var(--size-row-padding-horizontal); border-radius: var(--r);
+        padding: calc(3.5 * var(--grid)) var(--size-row-padding-horizontal); border-radius: var(--r);
       }
-      .meetings > li:hover, .meetings > li.is-open { background: var(--soft); }
-      .meetings > li:is(:hover, .is-open) .ibtn:not(:hover, :active) { background: var(--page); }
+      .meetings > li:is(:hover, :focus-within, .is-open) { background: var(--soft); }
+      .meetings > li:focus-visible { outline: var(--line-focus-ring) solid var(--ink); outline-offset: var(--line-focus-gap); }
+      .meetings > li:is(:hover, :focus-within, .is-open) .ibtn:not(:hover, :active) { background: var(--page); }
       .meeting-head {
         appearance: none; border: 0; margin: 0; padding: 0; background: transparent; color: inherit; cursor: pointer;
         text-align: start; display: grid; gap: 2px; min-width: 0;
       }
       .meeting-meta { display: flex; align-items: center; gap: calc(2 * var(--grid)); flex-wrap: wrap; }
       .meeting-preview { font: var(--t-note); color: var(--grey); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .meetings .acts { grid-column: 2; display: flex; gap: calc(2 * var(--grid)); margin-top: -4px; }
+      .meetings .acts {
+        grid-column: 2; display: flex; gap: calc(2 * var(--grid)); margin-top: -4px;
+        opacity: 0; pointer-events: none; transition: opacity var(--quick);
+      }
+      .meetings > li:is(:hover, :focus-within, .is-open) .acts { opacity: 1; pointer-events: auto; }
       .meeting-transcript {
         grid-column: 1 / -1; display: grid; gap: calc(2 * var(--grid));
         padding-top: calc(2 * var(--grid)); border-top: 1px solid var(--divider);
@@ -129,163 +616,174 @@
       .utterance-speaker.is-you { color: var(--ink); }
       .utterance-text { font: var(--t-words-s); overflow-wrap: anywhere; white-space: pre-wrap; -webkit-user-select: text; user-select: text; }
 
-      /* ---------- the first run: five screens, one idea each ---------- */
-      .wizard { display: grid; grid-template-rows: 1fr auto; gap: calc(4 * var(--grid)); }
-      .wizard-step { display: grid; gap: calc(7 * var(--grid)); align-content: start; }
-      .hero { display: grid; gap: calc(3 * var(--grid)); justify-items: start; }
-      /* a promise, under the thing it is about: an icon and one plain sentence */
+      /* ---------- the first run: three screens, one idea each ---------- */
+      .wizard { display: grid; grid-template-rows: 1fr auto; gap: calc(3 * var(--grid)); min-height: calc(100vh - 110px); }
+      .wizard-step { display: grid; gap: calc(5 * var(--grid)); align-content: start; }
+      .hero { display: grid; gap: calc(2.5 * var(--grid)); justify-items: start; }
       .promise { display: flex; gap: calc(2 * var(--grid)); align-items: flex-start; max-width: 62ch; }
       .promise .ic { margin-top: 1px; color: var(--grey); }
-
-      /* pictures are drawn from the page's own blocks, never shot from a screen */
-      .pic { background: var(--card); border-radius: var(--r-l); box-shadow: inset 0 0 0 1px var(--divider); }
-      .ic.big { width: 40px; height: 40px; }
-      .ic.big.ic-microphone { --icon: url(icons/ic-microphone.svg); }
-      .ic.big.ic-snippets { --icon: url(icons/ic-snippets.svg); }
-      .ic.big.ic-paste { --icon: url(icons/ic-paste.svg); }
-      .ic.big.ic-copy { --icon: url(icons/ic-copy.svg); }
-      .ic.big.ic-words { --icon: url(icons/ic-words.svg); }
-      .ic.big.ic-key { --icon: url(icons/ic-key.svg); }
-      .ic.big.ic-device { --icon: url(icons/ic-device.svg); }
-      .ic.big.ic-history { --icon: url(icons/ic-history.svg); }
       .sg.mid { width: 20px; height: 20px; }
       .sg.big { width: 44px; height: 44px; }
 
-      /* The complete example is visible even before the first word is emphasized. */
-      .demo { margin: 0; width: 100%; max-width: 560px; display: grid; padding: 0 calc(5 * var(--grid)); background: var(--card); border-radius: var(--r-l); box-shadow: inset 0 0 0 1px var(--divider); }
-      .demo-line { display: grid; gap: calc(1.5 * var(--grid)); padding-block: calc(4 * var(--grid)); }
-      .demo-line + .demo-line { border-top: 1px solid var(--divider); }
-      .demo-label { display: flex; align-items: center; justify-content: space-between; min-height: 22px; color: var(--grey); }
-      .demo-said { font: var(--t-words-s); color: var(--grey); }
-      .demo-typed { font: var(--t-words); color: var(--ink); }
-      @media (prefers-reduced-motion: no-preference) {
-        .demo-said span { animation: demo-word 240ms step-end calc(700ms + var(--word) * 240ms); }
-        @keyframes demo-word { from { color: var(--ink); } }
-      }
-      .demo-after { display: grid; gap: calc(5 * var(--grid)); }
-      @media (max-height: 600px) {
-        #step-welcome { gap: calc(3 * var(--grid)); }
-        .demo-line { padding-block: calc(3 * var(--grid)); }
-        .demo-after { gap: calc(3 * var(--grid)); }
-      }
+      .wizard-lang { display: inline-flex; align-items: center; gap: 6px; }
+      .wizard-lang .pick select { min-height: 32px; height: 32px; padding-block: 0; font: var(--t-label-s); border-radius: 999px; }
 
-      /* setup: what is done, what is now, what comes later; then the one thing asked */
-      .tracker { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: calc(2 * var(--grid)) calc(6 * var(--grid)); }
-      .tracker li { display: flex; align-items: center; gap: calc(2 * var(--grid)); color: var(--grey); }
-      .tracker .dot { width: 10px; height: 10px; margin: 3px; border-radius: var(--r-s); background: var(--soft-3); flex: none; }
-      .tracker .sg { display: none; }
-      .tracker li:is([data-state="now"], [data-state="done"]) { color: var(--ink); }
-      .tracker li[data-state="now"] .dot { background: var(--ink); }
-      .tracker li[data-state="done"] .dot { display: none; }
-      .tracker li[data-state="done"] .sg { display: inline-block; }
-      .task { display: grid; gap: calc(5 * var(--grid)); align-content: start; }
-      #step-setup { gap: calc(6 * var(--grid)); }
-      .wizard-step .lead { max-width: 60ch; }
-      .task-done { gap: calc(3 * var(--grid)); padding-top: calc(4 * var(--grid)); justify-items: start; }
+      /* Screen 1: Welcome — waveform band, centered hero, single ink pill */
+      .welcome-screen {
+        justify-items: center;
+        align-content: center;
+        text-align: center;
+        gap: calc(4 * var(--grid));
+        padding-block: calc(2 * var(--grid)) calc(3 * var(--grid));
+      }
+      .welcome-screen .hero { justify-items: center; max-width: 52ch; }
+      .welcome-screen .lead { max-width: 48ch; }
+      .welcome-wave-wrap {
+        position: relative;
+        display: grid;
+        gap: calc(2.5 * var(--grid));
+        justify-items: center;
+        padding: calc(3 * var(--grid)) calc(4 * var(--grid)) calc(1 * var(--grid));
+        background: radial-gradient(ellipse 200px 90px at 50% 42%, color-mix(in srgb, var(--live) 11%, transparent), transparent 72%);
+      }
+      .welcome-wave {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        height: 76px;
+      }
+      .welcome-wave i {
+        display: block;
+        width: 3px;
+        border-radius: 999px;
+        background: var(--soft-3);
+      }
+      .welcome-wave i.is-you { background: var(--live); }
+      .welcome-wave i[data-h="1"] { height: 10px; }
+      .welcome-wave i[data-h="2"] { height: 14px; }
+      .welcome-wave i[data-h="3"] { height: 18px; }
+      .welcome-wave i[data-h="4"] { height: 24px; }
+      .welcome-wave i[data-h="5"] { height: 28px; }
+      .welcome-wave i[data-h="6"] { height: 36px; }
+      .welcome-wave i[data-h="7"] { height: 46px; }
+      .welcome-wave i[data-h="8"] { height: 58px; }
+      .welcome-wave i[data-h="9"] { height: 68px; }
+      .welcome-wave-labels {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        gap: calc(6 * var(--grid));
+        width: 100%;
+        min-width: 300px;
+        font: var(--t-meta);
+        color: var(--grey);
+      }
+      .welcome-wave-labels .is-you { color: var(--live); font-weight: 500; }
+      .welcome-cta { display: grid; gap: calc(2 * var(--grid)); justify-items: center; padding-top: calc(1 * var(--grid)); }
+      .welcome-cta .btn { min-width: 152px; min-height: 44px; padding-inline: calc(7 * var(--grid)); border-radius: 999px; }
 
-      /* Windows' microphone switch, turning on */
-      .pic-switch { display: flex; align-items: center; gap: calc(5 * var(--grid)); padding: calc(5 * var(--grid)) calc(6 * var(--grid)); width: 100%; max-width: 420px; }
-      .pic-lines { flex: 1; display: grid; gap: calc(2 * var(--grid)); }
-      .pic-lines i { height: 8px; border-radius: var(--r-s); background: var(--soft-3); }
-      .pic-lines i + i { width: 60%; }
-      .pic-tog { position: relative; width: var(--size-switch-width); height: var(--size-switch-height); border-radius: 999px; background: var(--soft-3); flex: none; animation: tog-face 3.2s var(--ease-colour) infinite; }
-      .pic-tog::after {
-        content: ""; position: absolute; top: var(--size-switch-inset); inset-inline-start: var(--size-switch-inset);
-        width: calc(var(--size-switch-height) - 2 * var(--size-switch-inset)); height: calc(var(--size-switch-height) - 2 * var(--size-switch-inset));
-        border-radius: 50%; background: var(--grey); animation: tog-knob 3.2s var(--out) infinite;
+      /* Screen 2: Your voice — two-column desktop layout matching mockup */
+      .teach-split {
+        display: grid;
+        grid-template-columns: minmax(0, 1.35fr) minmax(170px, 0.75fr);
+        gap: calc(6 * var(--grid));
+        align-items: center;
+        width: 100%;
       }
-      @keyframes tog-face { 0%, 30% { background: var(--soft-3); } 40%, 100% { background: var(--ink); } }
-      @keyframes tog-knob {
-        0%, 30% { translate: 0 0; background: var(--grey); }
-        40%, 100% { translate: calc(var(--toward) * (var(--size-switch-width) - var(--size-switch-height))) 0; background: var(--on-ink); }
-      }
-      /* no microphone: the microphone, and the sign that something needs you */
-      .pic-mic { position: relative; width: 112px; height: 112px; display: grid; place-items: center; }
-      .pic-mic .sg { position: absolute; inset-block-end: 14px; inset-inline-end: 14px; }
-      /* the sign-in screen, and the gear that chooses the session */
-      .key-fix { display: grid; grid-template-columns: 1fr 140px; gap: calc(6 * var(--grid)); align-items: start; }
-      .fix-steps { margin: 0; padding-inline-start: calc(5 * var(--grid)); display: grid; gap: 6px; font: var(--t-words-s); line-height: 1.375; }
-      .fix-steps li::marker { font: var(--t-label); }
-      .pic-signin { position: relative; height: 132px; display: grid; justify-items: center; align-content: center; gap: calc(3 * var(--grid)); }
-      .pic-signin .face { width: 32px; height: 32px; border-radius: 50%; background: var(--soft-3); }
-      .pic-signin .bar { width: 80px; height: 12px; border-radius: var(--r-s); background: var(--page); box-shadow: inset 0 -1px 0 var(--grey); }
-      .pic-signin .gear { position: absolute; inset-block-end: 10px; inset-inline-end: 10px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--r); background: var(--page); box-shadow: inset 0 0 0 2px var(--ink); }
+      .teach-col { display: grid; gap: calc(3.5 * var(--grid)); align-content: start; justify-items: start; text-align: start; }
+      .teach-col .hero { justify-items: start; text-align: start; }
+      .teach-ring-col { display: grid; gap: calc(2.5 * var(--grid)); justify-items: center; align-content: center; }
+      .teach .teach-split { max-width: 680px; }
+      .teach-privacy { margin-top: calc(1 * var(--grid)); text-align: start; justify-self: start; }
 
-      /* try it: the key, and a page to write on */
-      .stand { display: flex; align-items: center; gap: calc(5 * var(--grid)); flex-wrap: wrap; }
-      .key.hero-key {
-        --rim: 4px; height: 52px; min-width: 156px; padding: 0 calc(6 * var(--grid)) 2px; border-radius: var(--r-l);
-        font: var(--t-head); letter-spacing: var(--t-head-tracking);
-        box-shadow: inset 0 0 0 1.5px var(--key-edge), 0 var(--rim) 0 var(--key-edge);
+      .history-head { display: flex; align-items: center; justify-content: space-between; gap: calc(3 * var(--grid)); }
+      .cover-bars { display: grid; gap: 6px; padding-block: 4px; cursor: pointer; }
+      .cover-bars i { display: block; height: 10px; border-radius: 5px; background: var(--soft-3); }
+      .voice-lock-tag { display: inline-block; margin-inline-start: 8px; padding: 1px 7px; border-radius: 999px; background: var(--soft); font: var(--t-meta); color: var(--grey); }
+
+      /* Screen 3: Try it — key line, Change key, real trial card, footer links */
+      .try-sub {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: calc(2 * var(--grid));
       }
-      .key.hero-key.is-pressed { box-shadow: inset 0 0 0 1.5px var(--key-edge), 0 0 0 var(--key-edge); }
-      .hint { display: grid; gap: var(--grid); max-width: 44ch; min-height: 40px; align-content: center; }
+      .try-sub .lead { margin: 0; }
+      .try-key-link {
+        appearance: none; border: 0; margin: 0; padding: 2px 4px; background: transparent;
+        color: var(--ink); font: var(--t-body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+      }
+      .try-key-link:focus-visible { outline: var(--line-focus-ring) solid var(--ink); outline-offset: var(--line-focus-gap); border-radius: var(--r-s); }
+      .try-key-picker { display: inline-flex; align-items: center; gap: calc(2 * var(--grid)); }
+      .try-card {
+        display: grid;
+        gap: calc(2 * var(--grid));
+        border-radius: 16px;
+        background: var(--card);
+        box-shadow: inset 0 0 0 1px var(--edge);
+        padding: calc(3.5 * var(--grid)) calc(4.5 * var(--grid));
+        min-height: 176px;
+        align-content: space-between;
+      }
+      .try-downloading { display: grid; gap: calc(2.5 * var(--grid)); align-content: center; min-height: 132px; justify-items: start; }
+      .try-success { display: flex; align-items: center; gap: calc(2 * var(--grid)); color: var(--grey); font: var(--t-note); padding-top: calc(1 * var(--grid)); }
+      .try-meta-row { display: flex; align-items: center; justify-content: space-between; gap: calc(3 * var(--grid)); flex-wrap: wrap; }
+      .try-wayland {
+        display: grid; gap: calc(2 * var(--grid));
+        padding: calc(3 * var(--grid)) calc(4 * var(--grid));
+        border-radius: var(--r-l);
+        background: var(--soft);
+      }
+      .try-wayland-head { display: flex; align-items: center; justify-content: space-between; gap: calc(3 * var(--grid)); flex-wrap: wrap; }
+      .fix-steps { margin: 0; padding-inline-start: calc(5 * var(--grid)); display: grid; gap: 4px; font: var(--t-note); color: var(--ink); }
+
       .manuscript { position: relative; display: grid; }
-      .manuscript-top { position: absolute; top: calc(2 * var(--grid)); inset-inline: calc(4 * var(--grid)); display: flex; justify-content: space-between; align-items: center; gap: calc(3 * var(--grid)); min-height: var(--size-control); pointer-events: none; }
-      .manuscript-top .btn { pointer-events: auto; margin-inline-end: calc(0px - var(--size-quiet-padding)); }
+      .manuscript-top { display: flex; justify-content: space-between; align-items: center; gap: calc(3 * var(--grid)); min-height: 24px; }
       .pad-state { display: inline-flex; align-items: center; gap: calc(2 * var(--grid)); color: var(--ink); }
       .pad-state:not(.is-rest) .t-cap { color: var(--ink); }
       .pad-state .sky { color: var(--live); }
       .pad-state > :first-child:empty { display: none; }
       .manuscript textarea {
-        appearance: none; border: 0; outline: 0; resize: none; margin: 0;
-        min-height: 148px; padding: calc(11 * var(--grid)) calc(4 * var(--grid)) calc(4 * var(--grid));
-        border-radius: calc(4 * var(--grid)); background: var(--card); color: var(--ink);
-        box-shadow: inset 0 0 0 1px var(--edge);
-        font: var(--t-words); caret-color: var(--ink); transition: box-shadow var(--quick);
+        appearance: none; border: 0; outline: 0; resize: none; margin: 0; width: 100%;
+        min-height: 92px; padding: calc(2 * var(--grid)) 0;
+        background: transparent; color: var(--ink);
+        font: var(--t-words); caret-color: var(--live);
       }
       .manuscript textarea::placeholder { color: var(--grey); opacity: 1; }
-      .manuscript textarea:focus { outline: var(--line-focus-ring) solid var(--ink); outline-offset: var(--line-focus-gap); }
-      .try-after { display: grid; gap: calc(3 * var(--grid)); }
+      .try-card:focus-within { box-shadow: inset 0 0 0 1.5px var(--ink); }
 
-      /* the tour: one ability at a time, a picture, a title, a sentence */
-      .tour { display: grid; gap: calc(6 * var(--grid)); }
-      .tour-card { display: grid; grid-template-columns: 112px 1fr; gap: calc(7 * var(--grid)); align-items: center; min-height: 112px; }
-      .tour-card.is-turning { animation: turn var(--move) var(--out); }
-      @keyframes turn { from { opacity: 0; translate: calc(var(--toward) * 6px) 0; } }
-      .tour-pic { width: 112px; height: 112px; display: grid; place-items: center; }
-      .tour-words { display: grid; gap: calc(2 * var(--grid)); align-content: center; }
-      .tour-words p { font: var(--t-words-s); max-width: 46ch; }
-      .tour-rail { display: flex; flex-wrap: wrap; gap: var(--grid); }
-      .tour-rail .ibtn[aria-selected="true"] { background: var(--ink); color: var(--on-ink); }
-      .tour-rail .ibtn[aria-selected="true"]:hover { background: var(--ink-2); }
-
-      /* ready: where it lives now, and the four signs */
-      .tray-line { display: flex; align-items: center; gap: calc(6 * var(--grid)); }
-      .tray-line p { font: var(--t-words-s); max-width: 44ch; }
-      .pic-tray { display: flex; align-items: center; gap: calc(2 * var(--grid)); width: 184px; height: 44px; padding-inline: calc(3 * var(--grid)); flex: none; }
-      .pic-tray i { width: 14px; height: 14px; border-radius: var(--r-s); background: var(--soft-3); flex: none; }
-      .pic-tray .grow { flex: 1; }
-      .pic-tray .mark { width: 20px; height: 20px; }
-      .pic-tray b { width: 28px; height: 6px; border-radius: var(--r-s); background: var(--grey); flex: none; }
       .signs { display: grid; gap: calc(3 * var(--grid)); }
-      .legend { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: calc(5 * var(--grid)); }
-      .legend li { display: grid; gap: calc(2 * var(--grid)); align-content: start; justify-items: start; }
+      .legend { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: calc(4 * var(--grid)); }
+      .legend li { display: grid; gap: calc(1.5 * var(--grid)); align-content: start; justify-items: start; }
       .legend .face { height: 24px; display: flex; align-items: center; }
 
-      /* the way on: always in reach at the foot of the window */
+      /* the way on: quiet download line, 3-dot indicator, Back and primary */
       .wizard-footer {
         position: sticky; bottom: 0; z-index: 2;
         display: grid; gap: calc(2 * var(--grid));
-        margin-inline: calc(-8 * var(--grid)); padding: calc(4 * var(--grid)) calc(8 * var(--grid)) calc(4 * var(--grid));
-        background: var(--page); border-top: 1px solid var(--divider);
+        margin-inline: calc(-8 * var(--grid)); padding: calc(2.5 * var(--grid)) calc(8 * var(--grid)) calc(3.5 * var(--grid));
+        background: var(--page);
       }
-      .foot-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: calc(3 * var(--grid)); }
+      .wizard-dl {
+        display: flex; align-items: center; justify-content: center; gap: calc(2.5 * var(--grid)); flex-wrap: wrap;
+        font: var(--t-meta); color: var(--grey); min-height: 20px;
+      }
+      .wizard-dl.is-problem { color: var(--ink); background: var(--soft); padding: 8px 14px; border-radius: var(--r-l); }
+      .foot-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: calc(3 * var(--grid)); min-height: 40px; }
       .foot-end { display: flex; justify-content: flex-end; align-items: center; gap: calc(2 * var(--grid)); }
       .foot-end > .btn { flex: none; }
-      /* a dead button says why, under itself; the line keeps its room */
-      .wizard-footer .reason { text-align: end; min-height: 1.3077em; }
-      .steps { display: flex; }
+      .steps { display: flex; align-items: center; gap: 6px; }
       .steps button {
         appearance: none; border: 0; margin: 0; padding: 0; background: transparent; cursor: pointer;
-        width: 26px; height: var(--size-control); display: grid; place-items: center; border-radius: var(--r);
+        height: 24px; min-width: 14px; display: grid; place-items: center; border-radius: 999px;
       }
-      .steps button::before { content: ""; width: 20px; height: 4px; border-radius: var(--r-s); background: var(--soft-3); transition: background-color var(--quick); }
-      .steps button.on::before { background: var(--ink); }
-      .steps button:not(:disabled):hover::before { background: var(--edge); }
+      .steps button::before { content: ""; width: 6px; height: 6px; border-radius: 999px; background: var(--soft-3); transition: width var(--quick), background-color var(--quick); }
+      .steps button.on::before { width: 20px; background: var(--ink); }
+      .steps button:not(:disabled):hover::before { background: var(--grey); }
       .steps button.on:not(:disabled):hover::before { background: var(--ink-2); }
       .steps button:disabled { cursor: default; }
-      .steps button:focus-visible { outline: var(--line-focus-ring) solid var(--ink); outline-offset: calc(0px - var(--line-focus-ring)); }
+      .steps button:focus-visible { outline: var(--line-focus-ring) solid var(--ink); outline-offset: 2px; }
 
       /* ---------- the guide ---------- */
       .guide { display: grid; grid-template-columns: 200px 1fr; gap: calc(8 * var(--grid)); align-items: start; }
@@ -319,9 +817,14 @@
       .example.is-raw .quote { color: var(--grey); }
 
       @media (max-width: 620px) {
-        body { padding-inline: calc(5 * var(--grid)); }
+        body.is-onboarding { padding-inline: calc(5 * var(--grid)); }
+        .content-scroll { padding-inline: calc(5 * var(--grid)); }
         .wizard-footer { margin-inline: calc(-5 * var(--grid)); padding-inline: calc(5 * var(--grid)); }
+        .search-field { width: 130px; }
         .guide { grid-template-columns: 1fr; }
+        .settings-shell { grid-template-columns: 1fr; }
+        .settings-nav { grid-auto-flow: column; overflow-x: auto; }
+        .teach-split { grid-template-columns: 1fr; }
         .foot-row { grid-template-columns: auto 1fr; }
         .steps { grid-column: 1 / -1; grid-row: 1; justify-self: center; }
         .foot-end { flex-wrap: wrap; }
@@ -329,246 +832,239 @@
         .add-term { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
         .add-term .btn { grid-column: 1 / -1; justify-self: end; }
         .rail { position: static; }
-        .key-fix { grid-template-columns: 1fr; }
-        .pic-signin { display: none; }
-        .legend { grid-template-columns: 1fr 1fr; }
-        .tray-line { flex-wrap: wrap; }
+        .legend { grid-template-columns: 1fr; }
       }
 
       @media (prefers-contrast: more) {
-        .group > h2, .wizard-footer, .terms td, .example, .demo-line + .demo-line { border-color: var(--edge); }
+        .group > h2, .wizard-footer, .terms td, .example { border-color: var(--edge); }
         .row[aria-selected="true"] { box-shadow: inset 0 0 0 var(--line-contrast-edge) var(--edge), inset var(--bar) 0 0 var(--ink); }
-        .pic, .demo { box-shadow: inset 0 0 0 var(--line-contrast-edge) var(--edge); }
+        .try-card, .teach-card { box-shadow: inset 0 0 0 var(--line-contrast-edge) var(--edge); }
       }
-      /* Reduce Motion: every picture shows where its loop ends, and holds still */
       @media (prefers-reduced-motion: reduce) {
         .row, .steps button::before, .manuscript textarea { transition-duration: 1ms !important; }
         .row:active { translate: none; }
-        .tour-card.is-turning, .pic-tog, .pic-tog::after { animation: none !important; }
-        .pic-tog { background: var(--ink); }
-        .pic-tog::after { translate: calc(var(--toward) * (var(--size-switch-width) - var(--size-switch-height))) 0; background: var(--on-ink); }
       }
       @media (forced-colors: active) {
-        .mark, .steps, .sky, .pic, .demo { forced-color-adjust: none; }
+        .mark, .steps, .sky { forced-color-adjust: none; }
         .mark { color: CanvasText; }
         .steps button::before { background: Canvas; border: 1px solid CanvasText; }
         .steps button.on::before { background: CanvasText; }
         .sky i { background: CanvasText; }
-        .pic, .demo { border: 1px solid CanvasText; }
         .row[aria-selected="true"] { border-inline-start: 3px solid Highlight; }
-        .manuscript textarea { border: 1px solid CanvasText; }
+        .try-card { border: 1px solid CanvasText; }
       }
     </style>
   </head>
   <body>
-    <svg class="sg-definitions" width="0" height="0" aria-hidden="true" focusable="false">
-      <symbol id="brand" viewBox="0 0 8 8" fill="currentColor">
-        <rect y="3" width="2" height="5" rx="1" opacity=".46" />
-        <rect x="3" width="2" height="8" rx="1" />
-        <rect x="6" y="2" width="2" height="6" rx="1" opacity=".46" />
-      </symbol>
-    </svg>
-
     <div class="drag"></div>
-    <main class="page">
-      <header class="top">
-        <svg class="mark" role="img" aria-label="OpenRamble"><use href="#brand" /></svg>
-        <span class="grow"></span>
-        <button type="button" class="btn quiet" id="wizard-skip" data-label="wizard.skip" hidden></button>
-        <nav class="seg" id="main-nav" data-say-aria-label="views" hidden>
-          <button type="button" id="nav-settings" aria-pressed="true" data-label="settings"></button>
-          <button type="button" id="nav-guide" aria-pressed="false" data-label="guide"></button>
-        </nav>
-      </header>
+    <div class="shell">
+      <nav class="app-rail" id="app-rail" role="tablist" aria-orientation="vertical" data-say-aria-label="views" hidden>
+        <div class="rail-brand"><span class="ic mark" role="img" aria-label="Ramble"></span></div>
+        <button type="button" class="rail-btn" id="nav-stage" role="tab" aria-selected="true">
+          <span class="ic il-microphone" aria-hidden="true"></span>
+          <span data-label="nav.dictate"></span>
+        </button>
+        <button type="button" class="rail-btn" id="nav-history" role="tab" aria-selected="false">
+          <span class="ic il-history" aria-hidden="true"></span>
+          <span data-label="history.title"></span>
+        </button>
+        <span class="rail-spacer"></span>
+        <button type="button" class="rail-btn" id="nav-settings" role="tab" aria-selected="false">
+          <span class="ic il-settings" aria-hidden="true"></span>
+          <span data-label="settings"></span>
+        </button>
+      </nav>
 
-      <!-- First run: welcome, setup, try it, the tour, ready. One idea a screen. -->
+      <div class="content-scroll" id="content-scroll">
+        <main class="page">
+          <header class="top" id="onboarding-top" hidden>
+            <span class="ic mark" role="img" aria-label="Ramble"></span>
+            <span class="grow"></span>
+            <span class="wizard-lang" id="wizard-lang-wrap">
+              <span class="pick"><select id="wizard-language" data-say-aria-label="language.title"></select></span>
+            </span>
+          </header>
+
+          <!-- The Stage: clean opening surface, never shows dictated words -->
+          <div id="view-stage" class="stage" hidden>
+            <div class="stage-top">
+              <button type="button" class="vl-chip glass" id="stage-voice-lock" data-state="off">
+                <span class="ic vl-sign" aria-hidden="true"></span>
+                <span id="stage-voice-lock-label"></span>
+              </button>
+              <span class="stage-mic" id="stage-mic" hidden></span>
+            </div>
+            <div class="stage-center">
+              <h1 class="t-display" id="stage-headline"></h1>
+              <p class="lead" data-say="stage.subline"></p>
+              <div class="stage-status" id="stage-status" hidden>
+                <i class="sg need" aria-hidden="true"></i>
+                <span class="t-note" id="stage-status-text"></span>
+                <button type="button" class="btn soft" id="stage-status-action"></button>
+              </div>
+            </div>
+            <div class="stage-foot">
+              <div class="last-chip glass" id="stage-last-chip" hidden>
+                <span id="stage-last-label"></span>
+                <button type="button" class="btn soft on-glass" id="stage-last-copy" data-label="history.copy"></button>
+              </div>
+            </div>
+          </div>
+
+          <!-- History: covered by default, search, eye toggle, Record meeting -->
+          <div id="view-history" class="groups" hidden>
+            <div class="scroll-edge-top" aria-hidden="true"></div>
+            <div class="history-bar">
+              <h1 class="t-title" data-label="history.title"></h1>
+              <span class="search-wrap glass">
+                <span class="ic il-search" aria-hidden="true"></span>
+                <input type="search" class="field search-field" id="history-search" data-say-placeholder="history.search" data-say-aria-label="history.search" />
+              </span>
+              <button type="button" class="btn eye-btn glass" id="toggle-history-cover" aria-pressed="false">
+                <span class="ic il-eye" aria-hidden="true"></span>
+                <span id="toggle-history-cover-label"></span>
+              </button>
+              <button type="button" class="btn prom" id="meeting-start"><span class="ic il-record" aria-hidden="true"></span><span data-label="meetings.start"></span></button>
+              <div class="meeting-live" id="meeting-live" hidden>
+                <span class="sky is-live" aria-hidden="true"><i></i><i></i><i></i></span>
+                <b class="t-label" data-label="meetings.recording"></b>
+                <span class="t-meta" id="meeting-timer">00:00</span>
+                <button type="button" class="btn soft" id="meeting-stop" data-label="meetings.stop"></button>
+              </div>
+              <div class="meeting-live" id="meeting-working" hidden>
+                <span class="dots3" aria-hidden="true"></span>
+                <b class="t-label" data-label="meetings.transcribing"></b>
+              </div>
+            </div>
+            <p class="t-note" id="history-note"></p>
+            <p class="state" id="meeting-problem" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
+            <section class="group" id="history-meetings-group" hidden>
+              <h2 class="t-head" data-label="meetings.title"></h2>
+              <ul id="meetings-list" class="meetings"></ul>
+            </section>
+            <div class="history-empty-box" id="history-empty" hidden>
+              <b class="t-head" data-label="history.emptyTitle"></b>
+              <p class="t-note" id="history-empty-detail"></p>
+            </div>
+            <ul id="history" class="history"></ul>
+          </div>
+
+      <!-- First run: three screens (Welcome, Your voice, Try it) -->
       <div id="view-onboarding" class="wizard" hidden>
         <div>
-          <!-- 1. welcome: the gesture, and a dictation that plays by itself -->
-          <div id="step-welcome" class="wizard-step">
+          <!-- 1. Welcome -->
+          <div id="step-welcome" class="wizard-step welcome-screen">
+            <div class="welcome-wave-wrap" aria-hidden="true">
+              <div class="welcome-wave">
+                <i data-h="3"></i><i data-h="4"></i><i data-h="2"></i><i data-h="5"></i><i data-h="3"></i>
+                <i data-h="1"></i><i data-h="4"></i><i data-h="2"></i><i data-h="5"></i><i data-h="3"></i>
+                <i class="is-you" data-h="6"></i><i class="is-you" data-h="8"></i><i class="is-you" data-h="7"></i>
+                <i class="is-you" data-h="5"></i><i class="is-you" data-h="9"></i><i class="is-you" data-h="8"></i>
+                <i class="is-you" data-h="4"></i><i class="is-you" data-h="9"></i><i class="is-you" data-h="7"></i>
+                <i data-h="3"></i><i data-h="5"></i><i data-h="2"></i><i data-h="4"></i><i data-h="2"></i>
+                <i data-h="5"></i><i data-h="3"></i><i data-h="4"></i><i data-h="2"></i><i data-h="3"></i>
+              </div>
+              <div class="welcome-wave-labels">
+                <span data-label="welcome.aroundYou"></span>
+                <span class="is-you" data-label="welcome.you"></span>
+                <span data-label="welcome.aroundYou"></span>
+              </div>
+            </div>
             <div class="hero">
               <h1 class="t-display" id="welcome-title"></h1>
               <p class="lead" id="welcome-intro"></p>
             </div>
-            <div class="demo-after">
-              <figure class="demo" id="demo" role="img">
-                <div class="demo-line" aria-hidden="true">
-                  <span class="demo-label t-cap" data-label="guide.said"></span>
-                  <p class="demo-said" id="demo-said" dir="auto"></p>
-                </div>
-                <div class="demo-line" aria-hidden="true">
-                  <span class="demo-label t-cap"><span data-label="demo.types"></span><i class="sg mid done"></i></span>
-                  <p class="demo-typed" id="demo-typed" dir="auto"></p>
-                </div>
-              </figure>
-              <p class="t-note" id="demo-note"></p>
-            </div>
-            <p class="promise t-note"><span class="ic ic-device" aria-hidden="true"></span><span data-say="welcome.privacy"></span></p>
-          </div>
-
-          <!-- 2. setup: one thing at a time, in the order each needs the one before -->
-          <div id="step-setup" class="wizard-step" hidden>
-            <ol class="tracker" id="tracker">
-              <li data-task="microphone"><span class="dot" aria-hidden="true"></span><i class="sg done" aria-hidden="true"></i><b class="t-label" data-label="setup.microphone"></b></li>
-              <li data-task="key"><span class="dot" aria-hidden="true"></span><i class="sg done" aria-hidden="true"></i><b class="t-label" data-label="setup.key"></b></li>
-              <li data-task="model"><span class="dot" aria-hidden="true"></span><i class="sg done" aria-hidden="true"></i><b class="t-label" data-label="setup.model"></b></li>
-            </ol>
-
-            <!-- Windows keeps desktop apps off the microphone -->
-            <div class="task" id="task-mic-off" hidden>
-              <div class="hero">
-                <h1 class="t-title" data-label="setup.micOffTitle"></h1>
-                <p class="lead" data-say="setup.micOffText"></p>
-              </div>
-              <div class="pic pic-switch" aria-hidden="true">
-                <span class="ic big ic-microphone"></span>
-                <span class="pic-lines"><i></i><i></i></span>
-                <span class="pic-tog"></span>
-              </div>
-              <p class="promise t-note"><span class="ic ic-microphone" aria-hidden="true"></span><span data-say="setup.privacy"></span></p>
-            </div>
-
-            <!-- no microphone to open -->
-            <div class="task" id="task-mic-missing" hidden>
-              <div class="hero">
-                <h1 class="t-title" data-label="setup.micMissingTitle"></h1>
-                <p class="lead" data-say="setup.micMissingText"></p>
-              </div>
-              <div class="pic pic-mic" aria-hidden="true">
-                <span class="ic big ic-microphone"></span>
-                <i class="sg mid need"></i>
-              </div>
-              <p class="promise t-note"><span class="ic ic-microphone" aria-hidden="true"></span><span data-say="setup.privacy"></span></p>
-            </div>
-
-            <!-- a session that cannot notice a held key -->
-            <div class="task" id="task-key" hidden>
-              <div class="hero">
-                <h1 class="t-title" data-label="setup.keyTitle"></h1>
-                <p class="lead" data-say="setup.keyText"></p>
-              </div>
-              <div class="key-fix">
-                <ol class="fix-steps">
-                  <li data-say="setup.keyStep1"></li>
-                  <li data-say="setup.keyStep2"></li>
-                  <li data-say="setup.keyStep3"></li>
-                  <li data-say="setup.keyStep4"></li>
-                </ol>
-                <div class="pic pic-signin" aria-hidden="true">
-                  <span class="face"></span>
-                  <span class="bar"></span>
-                  <span class="gear"><span class="ic ic-settings"></span></span>
-                </div>
-              </div>
-              <p class="promise t-note"><span class="ic ic-key" aria-hidden="true"></span><span data-say="setup.keyPrivacy"></span></p>
-            </div>
-
-            <!-- the speech model, last -->
-            <div class="task" id="task-model" hidden>
-              <div class="hero">
-                <h1 class="t-title" data-label="setup.model"></h1>
-                <p class="lead" id="model-lead"></p>
-              </div>
-              <p class="state" id="setup-model-problem" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
-            </div>
-
-            <!-- all of it in place -->
-            <div class="task task-done" id="task-done" hidden>
-              <i class="sg big done" id="setup-done-sign" aria-hidden="true"></i>
-              <h1 class="t-title" data-label="setup.doneTitle"></h1>
-              <p class="lead" data-say="setup.doneText"></p>
-            </div>
-
-            <!-- A download remains cancellable during the microphone and key steps. -->
-            <div class="line progress-row" id="setup-progress-row" hidden>
-              <span id="setup-download" class="t-note" data-say="voice.downloading" hidden></span>
-              <span class="prog" id="setup-progress" role="progressbar" data-say-aria-label="voice.progressLabel" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
-              <span id="setup-progress-text" class="t-meta"></span>
-              <b class="t-label" data-stalled data-label="voice.stalled" hidden></b>
-              <button type="button" class="btn quiet" id="setup-cancel" data-label="cancel"></button>
+            <div class="welcome-cta">
+              <button type="button" class="btn prom" id="welcome-start"></button>
+              <p class="t-note" id="welcome-note" hidden></p>
             </div>
           </div>
 
-          <!-- 3. try it: the first real dictation -->
+          <!-- 2. Your voice: embeds the shared Voice Lock teaching body -->
+          <div id="step-voice" class="wizard-step" hidden>
+            <div id="onboarding-voice-host"></div>
+          </div>
+
+          <!-- 3. Try it: real dictation, key selector, inline download progress if waiting -->
           <div id="step-try" class="wizard-step" hidden>
             <div class="hero">
               <h1 class="t-title" data-label="try.now"></h1>
-              <p class="lead" id="try-how"></p>
+              <div class="try-sub">
+                <p class="lead" id="try-how"></p>
+                <button type="button" class="try-key-link" id="try-change-key" data-label="try.changeKey"></button>
+                <span class="try-key-picker" id="try-key-picker" hidden>
+                  <span class="pick"><select id="try-key-select" data-say-aria-label="dictating.key"></select></span>
+                </span>
+              </div>
             </div>
-            <div class="stand">
-              <kbd id="try-keycap" class="key hero-key" data-key></kbd>
-              <div class="hint"><b class="t-label" data-label="try.yourKey"></b><span class="t-note" id="try-hint" aria-live="polite"></span></div>
+
+            <div class="try-wayland" id="try-wayland" hidden>
+              <div class="try-wayland-head">
+                <span class="t-note" data-say="notice.noKey"></span>
+                <button type="button" class="try-key-link" id="try-wayland-toggle" data-label="try.notWorking"></button>
+              </div>
+              <ol class="fix-steps" id="try-wayland-steps" hidden>
+                <li data-say="setup.keyStep1"></li>
+                <li data-say="setup.keyStep2"></li>
+                <li data-say="setup.keyStep3"></li>
+                <li data-say="setup.keyStep4"></li>
+              </ol>
             </div>
-            <div class="try-after">
-              <div class="manuscript">
+
+            <div class="try-card" id="try-card">
+              <div class="try-downloading" id="try-downloading" hidden>
+                <b class="t-head" data-label="try.almostReady"></b>
+                <p class="t-note" id="try-download-detail"></p>
+                <div class="line progress-row">
+                  <span class="prog" id="setup-progress" role="progressbar" data-say-aria-label="voice.progressLabel" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+                  <span id="setup-progress-text" class="t-meta"></span>
+                  <b class="t-label" data-stalled data-label="voice.stalled" hidden></b>
+                  <button type="button" class="btn quiet" id="setup-cancel" data-label="cancel"></button>
+                </div>
+              </div>
+
+              <div class="manuscript" id="try-manuscript">
                 <div class="manuscript-top">
                   <span class="pad-state" id="pad-state" aria-live="polite"><span id="pad-sign"></span><b class="t-cap" id="pad-label"></b></span>
                   <button type="button" class="btn quiet" id="try-clear" data-label="try.clear" hidden></button>
                 </div>
                 <textarea id="try-input" data-say-aria-label="try.field"></textarea>
-              </div>
-              <p id="try-note" class="t-note"></p>
-              <ul id="try-limits" class="limits" hidden></ul>
-            </div>
-          </div>
-
-          <!-- 4. the tour: everything else, once -->
-          <div id="step-tour" class="wizard-step" hidden>
-            <div class="hero">
-              <h1 class="t-title" data-label="tour.title"></h1>
-              <p class="lead" data-say="tour.lead"></p>
-            </div>
-            <div class="tour" id="tour">
-              <div class="tour-card" id="tour-card" role="tabpanel" aria-live="polite">
-                <div class="pic tour-pic" aria-hidden="true"><span class="ic big" id="tour-icon"></span></div>
-                <div class="tour-words">
-                  <h2 class="t-head" id="tour-title"></h2>
-                  <p id="tour-text"></p>
+                <div class="try-success" id="try-success" hidden>
+                  <i class="sg mid done" aria-hidden="true"></i>
+                  <span data-say="ready.title"></span>
                 </div>
               </div>
-              <div class="tour-rail" id="tour-rail" role="tablist" data-say-aria-label="guide.topics"></div>
             </div>
-            <div><button type="button" class="btn quiet" id="tour-guide" data-label="tour.guide"></button></div>
-          </div>
 
-          <!-- 5. ready: where it lives now, and what its signs mean -->
-          <div id="step-ready" class="wizard-step" hidden>
-            <div class="hero">
-              <h1 class="t-title" data-label="ready.title"></h1>
-              <p class="lead" id="ready-how"></p>
+            <div class="try-meta-row">
+              <span class="stage-mic" id="try-mic" hidden></span>
+              <button type="button" class="try-key-link" id="try-see-all" data-label="try.seeAll"></button>
             </div>
-            <div class="tray-line">
-              <div class="pic pic-tray" aria-hidden="true"><i></i><i></i><i></i><span class="grow"></span><svg class="mark"><use href="#brand" /></svg><b></b></div>
-              <p data-say="ready.tray"></p>
-            </div>
-            <section class="signs">
-              <h2 class="t-cap" data-label="ready.signs"></h2>
-              <ul class="legend">
-                <li><span class="face" aria-hidden="true"><span class="sky"><i></i><i></i><i></i></span></span><b class="t-label" data-label="take.listening"></b><span class="t-note" data-say="sign.listeningText"></span></li>
-                <li><span class="face" aria-hidden="true"><span class="dots3"><i></i><i></i><i></i></span></span><b class="t-label" data-label="take.writing"></b><span class="t-note" data-say="sign.writingText"></span></li>
-                <li><span class="face" aria-hidden="true"><i class="sg mid done"></i></span><b class="t-label" data-label="sign.done"></b><span class="t-note" data-say="sign.doneText"></span></li>
-                <li><span class="face" aria-hidden="true"><i class="sg mid need"></i></span><b class="t-label" data-label="sign.needsYou"></b><span class="t-note" data-say="sign.needsYouText"></span></li>
-              </ul>
-            </section>
-            <p class="t-note" data-say="ready.replay"></p>
+            <ul id="try-limits" class="limits" hidden></ul>
           </div>
         </div>
 
         <div class="wizard-footer">
+          <div class="wizard-dl" id="wizard-dl" hidden>
+            <span id="wizard-dl-text"></span>
+            <button type="button" class="btn soft" id="wizard-dl-retry" data-label="voice.retry" hidden></button>
+          </div>
           <div class="foot-row">
-            <div><button type="button" class="btn quiet" id="wizard-back" data-label="wizard.back" hidden></button></div>
+            <div><button type="button" class="btn glass" id="wizard-back" data-label="wizard.back" hidden></button></div>
             <div class="steps" id="wizard-steps"></div>
             <div class="foot-end">
-              <button type="button" class="btn quiet" id="wizard-skip-step" data-label="wizard.skipStep" hidden></button>
-              <button type="button" class="btn" id="wizard-next"></button>
+              <button type="button" class="btn quiet" id="wizard-voice-skip" data-label="teach.skip" hidden></button>
+              <button type="button" class="btn prom" id="wizard-done" data-label="wizard.done" hidden></button>
             </div>
           </div>
-          <p id="wizard-reason" class="t-note reason" aria-live="polite"></p>
         </div>
       </div>
 
       <!-- The guide, on its own -->
       <div id="view-guide" class="groups" hidden>
+        <div class="line">
+          <button type="button" class="btn quiet" id="guide-back"><span class="ic il-back" aria-hidden="true"></span><span data-label="wizard.back"></span></button>
+        </div>
         <div class="hero">
           <h1 class="t-title" data-label="guide"></h1>
           <p class="lead" data-say="guide.lead"></p>
@@ -576,123 +1072,308 @@
         <div id="standalone-guide-host"></div>
       </div>
 
-      <!-- Settings -->
-      <div id="view-settings" class="groups" hidden>
-        <section class="group">
-          <h2 class="t-head" id="dictating-heading"></h2>
-          <p class="say" id="dictating-instructions"></p>
-          <label class="switch-row">
-            <b class="t-label" data-sign-in></b>
-            <input type="checkbox" class="tog" id="start-at-login" />
-          </label>
-          <p class="state" data-login-problem hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
-          <label class="switch-row">
-            <span>
-              <b class="t-label" data-label="voiceLock.toggle"></b>
-              <span class="t-note" id="voice-lock-detail"></span>
-            </span>
-            <input type="checkbox" class="tog" id="voice-lock" />
-          </label>
-          <p class="state" id="voice-lock-problem" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
-          <div class="line" id="voice-lock-reset-row" hidden>
-            <button type="button" class="btn quiet" id="voice-lock-reset" data-label="voiceLock.reset"></button>
-          </div>
-          <div class="line"><button type="button" class="btn soft" id="replay-setup" data-label="guide.replay"></button></div>
-        </section>
-
-        <section class="group" id="limits-section" hidden>
-          <h2 class="t-head" data-label="computer.title"></h2>
-          <ul id="limits" class="limits"></ul>
-        </section>
-
-        <section class="group">
-          <h2 class="t-head" data-label="voice.title"></h2>
-          <p class="state" id="model-state">
-            <i class="sg done" id="model-done" aria-hidden="true" hidden></i>
-            <i class="sg need" id="model-need" aria-hidden="true" hidden></i>
-            <span id="model-detail"></span>
-          </p>
-          <div class="line" id="model-actions" hidden>
-            <button type="button" class="btn" id="install"></button>
-            <span id="size" class="t-meta"></span>
-          </div>
-          <div class="line progress-row" id="progress-row" hidden>
-            <span class="prog" id="progress" role="progressbar" data-say-aria-label="voice.progressLabel" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
-            <span id="progress-text" class="t-meta"></span>
-            <b class="t-label" data-stalled data-label="voice.stalled" hidden></b>
-            <button type="button" class="btn quiet" id="cancel" data-label="cancel"></button>
-          </div>
-        </section>
-
-        <!-- Each language under its own name, so it can be found in any of them. -->
-        <section class="group">
-          <h2 class="t-head" data-label="language.title"></h2>
-          <div class="line">
-            <span class="pick"><select id="language" data-say-aria-label="language.title"></select></span>
-          </div>
-          <p class="state" id="language-problem" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
-          <p class="t-note" data-say="language.note"></p>
-          <ul class="limits" id="language-hebrew" hidden>
-            <li><span class="ic ic-info" aria-hidden="true"></span><span data-say="language.hebrew"></span></li>
-          </ul>
-        </section>
-
-        <section class="group">
-          <h2 class="t-head" data-label="terms.title"></h2>
-          <p class="t-note" data-say="terms.note"></p>
-          <table class="terms">
-            <thead><tr><th class="t-cap" data-label="terms.heard"></th><th class="t-cap" data-label="terms.written"></th><th></th></tr></thead>
-            <tbody id="terms"></tbody>
-          </table>
-          <div class="add-term">
-            <input class="field" id="term-spoken" data-say-placeholder="terms.heardExample" data-say-aria-label="terms.heard" />
-            <span class="ic ic-forward" aria-hidden="true"></span>
-            <input class="field" id="term-written" data-say-placeholder="terms.writtenExample" data-say-aria-label="terms.written" />
-            <button type="button" id="add-term" class="btn soft" data-label="terms.add" disabled></button>
-          </div>
-        </section>
-
-        <section class="group" id="meetings-section">
-          <h2 class="t-head" data-label="meetings.title"></h2>
-          <p class="t-note" data-say="meetings.note"></p>
-          <div class="line">
-            <button type="button" class="btn" id="meeting-start"><span class="ic ic-meeting" aria-hidden="true"></span><span data-label="meetings.start"></span></button>
-            <div class="meeting-live" id="meeting-live" hidden>
-              <span class="sky is-live" aria-hidden="true"><i></i><i></i><i></i></span>
-              <b class="t-label" data-label="meetings.recording"></b>
-              <span class="t-meta" id="meeting-timer">00:00</span>
-              <button type="button" class="btn soft" id="meeting-stop" data-label="meetings.stop"></button>
-            </div>
-            <div class="meeting-live" id="meeting-working" hidden>
-              <span class="dots3" aria-hidden="true"><i></i><i></i><i></i></span>
-              <b class="t-label" data-label="meetings.transcribing"></b>
-            </div>
-          </div>
-          <p class="state" id="meeting-problem" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
-          <p id="meetings-empty" class="t-note" data-say="meetings.empty"></p>
-          <ul id="meetings-list" class="meetings"></ul>
-        </section>
-
-        <section class="group">
-          <h2 class="t-head" data-label="history.title"></h2>
-          <p id="history-empty" class="t-note" data-say="history.empty"></p>
-          <ul id="history" class="history"></ul>
-          <div class="line" id="history-actions" hidden>
-            <button type="button" class="btn quiet" id="clear-history" data-label="history.deleteAll"></button>
-            <span class="t-meta" id="history-kept" data-say="history.local"></span>
-          </div>
-          <div class="line" id="history-confirm" hidden>
-            <button type="button" class="btn danger" id="clear-history-yes" data-label="history.deleteAll"></button>
-            <button type="button" class="btn quiet" id="clear-history-no" data-label="cancel"></button>
-            <span class="t-note" data-say="history.deleteAllWarning"></span>
-          </div>
-        </section>
+      <!-- Active Voice Lock Teaching (standalone view; shares #teach-body with First run Screen 2) -->
+      <div id="view-teach" class="teach" hidden>
+        <div id="standalone-teach-host"></div>
       </div>
 
-      <!-- The guide's one copy, moved between the welcome and its own view -->
+      <div id="teach-body" class="teach" hidden>
+        <div class="teach-split">
+          <div class="teach-col">
+            <div class="hero">
+              <h1 class="t-title" data-label="teach.title"></h1>
+              <p class="lead" data-say="teach.body"></p>
+            </div>
+            <div class="teach-card" id="teach-card">
+              <span class="t-cap" data-label="teach.readAloud"></span>
+              <p class="teach-prompt" id="teach-prompt" dir="auto"></p>
+            </div>
+            <p class="state" id="teach-feedback" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
+            <div class="teach-meta">
+              <span class="stage-mic" id="teach-mic" hidden></span>
+            </div>
+          </div>
+          <div class="teach-ring-col">
+            <div class="teach-ring-wrap" id="teach-ring-wrap">
+              <svg class="teach-ring" viewBox="0 0 124 124" aria-hidden="true">
+                <circle class="track" cx="62" cy="62" r="54"></circle>
+                <circle class="arc" id="teach-arc" cx="62" cy="62" r="54"></circle>
+              </svg>
+              <div class="teach-ring-center">
+                <button type="button" class="btn ink" id="teach-start" data-label="teach.start"></button>
+                <span class="teach-counter" id="teach-counter" hidden aria-live="polite"></span>
+                <span class="t-label" id="teach-done-label" data-label="teach.done" hidden aria-live="polite"></span>
+              </div>
+            </div>
+            <div class="teach-bars" id="teach-bars" aria-hidden="true">
+              <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+            </div>
+          </div>
+        </div>
+        <p class="promise t-note teach-privacy"><span class="ic ic-device" aria-hidden="true"></span><span data-say="teach.privacy"></span></p>
+        <div class="teach-actions" id="teach-standalone-actions">
+          <button type="button" class="btn soft" id="teach-open-mic-settings" data-label="setup.openSettings" hidden></button>
+          <button type="button" class="btn quiet" id="teach-skip" data-label="teach.skip"></button>
+        </div>
+      </div>
+
+      <!-- Settings: 6 named pages, each fitting 800x590 without scrolling -->
+      <div id="view-settings" class="settings-view" hidden>
+        <h1 class="t-title" data-label="settings"></h1>
+        <div class="settings-shell">
+          <div class="settings-nav" id="settings-nav" role="tablist" aria-orientation="vertical" data-say-aria-label="settings">
+            <button type="button" class="settings-tab" role="tab" aria-selected="true" data-settings-tab="dictation" data-label="dictating.title"></button>
+            <button type="button" class="settings-tab" role="tab" aria-selected="false" data-settings-tab="voiceLock" data-label="voiceLock.toggle"></button>
+            <button type="button" class="settings-tab" role="tab" aria-selected="false" data-settings-tab="dictionary" data-label="terms.title"></button>
+            <button type="button" class="settings-tab" role="tab" aria-selected="false" data-settings-tab="meetings" data-label="meetings.title"></button>
+            <button type="button" class="settings-tab" role="tab" aria-selected="false" data-settings-tab="privacy" data-label="privacy.title"></button>
+            <button type="button" class="settings-tab" role="tab" aria-selected="false" data-settings-tab="about" data-label="about.title"></button>
+          </div>
+
+          <div class="settings-pane">
+            <!-- 1. Dictation -->
+            <section class="settings-panel" data-settings-panel="dictation">
+              <div class="settings-card" id="hotkey-row">
+                <div class="settings-row">
+                  <div class="settings-row-text">
+                    <b class="t-label" data-label="dictating.key"></b>
+                    <span class="t-note" data-say="dictating.keyNote"></span>
+                  </div>
+                  <div class="settings-row-end">
+                    <kbd class="key" data-key id="settings-key-cap"></kbd>
+                    <button type="button" class="btn content" id="settings-key-change" data-label="dictating.change"></button>
+                    <span class="pick content" id="settings-key-picker" hidden>
+                      <select id="dictation-key" data-say-aria-label="dictating.key"></select>
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <p class="state" id="hotkey-problem" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
+
+              <div class="settings-card">
+                <div class="settings-row">
+                  <div class="settings-row-text">
+                    <b class="t-label" data-label="language.title"></b>
+                    <span class="t-note" data-say="language.note"></span>
+                  </div>
+                  <div class="settings-row-end">
+                    <span class="pick content"><select id="language" data-say-aria-label="language.title"></select></span>
+                  </div>
+                </div>
+              </div>
+              <p class="state" id="language-problem" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
+              <ul class="limits" id="language-hebrew" hidden>
+                <li><span class="ic ic-info" aria-hidden="true"></span><span data-say="language.hebrew"></span></li>
+              </ul>
+
+              <div class="settings-card">
+                <label class="settings-row is-switch">
+                  <span class="settings-row-text">
+                    <b class="t-label" data-label="dictating.showWords"></b>
+                    <span class="t-note" data-say="dictating.showWordsNote"></span>
+                  </span>
+                  <input type="checkbox" class="tog" id="show-words-while-talking" />
+                </label>
+                <label class="settings-row is-switch">
+                  <span class="settings-row-text">
+                    <b class="t-label" data-sign-in></b>
+                    <span class="t-note" data-say="startup.note"></span>
+                  </span>
+                  <input type="checkbox" class="tog" id="start-at-login" />
+                </label>
+              </div>
+              <p class="state" data-login-problem hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
+            </section>
+
+            <!-- 2. Voice Lock -->
+            <section class="settings-panel" data-settings-panel="voiceLock" hidden>
+              <div class="settings-card" id="voice-lock-section">
+                <label class="settings-row is-switch">
+                  <span class="settings-row-lead">
+                    <span class="ic ic-voice-lock vl-card-icon" aria-hidden="true"></span>
+                    <span class="settings-row-text">
+                      <b class="t-label" data-label="voiceLock.toggle"></b>
+                      <span class="t-note" data-say="voiceLock.note"></span>
+                    </span>
+                  </span>
+                  <input type="checkbox" class="tog" id="voice-lock" />
+                </label>
+              </div>
+
+              <div class="settings-card">
+                <div class="settings-row">
+                  <div class="settings-row-text">
+                    <span class="t-note" id="voice-lock-detail"></span>
+                  </div>
+                  <div class="settings-row-end" id="voice-lock-actions-row">
+                    <button type="button" class="btn content" id="voice-lock-teach" data-label="voiceLock.teach"></button>
+                    <button type="button" class="btn content" id="voice-lock-download" data-label="voice.download" hidden></button>
+                  </div>
+                </div>
+                <label class="settings-row is-switch">
+                  <span class="settings-row-text">
+                    <b class="t-label" data-label="voiceLock.notify"></b>
+                    <span class="t-note" data-say="voiceLock.notifyNote"></span>
+                  </span>
+                  <input type="checkbox" class="tog" id="notify-voice-left-out" />
+                </label>
+              </div>
+              <p class="state" id="voice-lock-problem" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
+
+              <div class="settings-card" id="voice-lock-reset-card" hidden>
+                <button type="button" class="settings-danger-btn" id="voice-lock-reset">
+                  <span class="ic il-delete" aria-hidden="true"></span>
+                  <span data-label="voiceLock.reset"></span>
+                </button>
+                <div class="confirm-bar" id="voice-lock-reset-confirm" hidden>
+                  <button type="button" class="btn content" id="voice-lock-reset-no" data-label="cancel"></button>
+                  <span class="t-note" data-say="voiceLock.resetWarning"></span>
+                  <button type="button" class="btn danger confirm-end" id="voice-lock-reset-yes" data-label="voiceLock.reset"></button>
+                </div>
+              </div>
+
+              <p class="t-meta" data-say="teach.privacy"></p>
+            </section>
+
+            <!-- 3. Dictionary -->
+            <section class="settings-panel" data-settings-panel="dictionary" hidden>
+              <div class="terms-head-row">
+                <p class="t-note" data-say="terms.note"></p>
+                <button type="button" class="btn content" id="open-add-term" data-label="terms.addWord"></button>
+              </div>
+              <div class="settings-card settings-card-body" id="add-term-box" hidden>
+                <div class="add-term">
+                  <input class="field" id="term-spoken" data-say-placeholder="terms.heardExample" data-say-aria-label="terms.heard" />
+                  <span class="ic ic-forward" aria-hidden="true"></span>
+                  <input class="field" id="term-written" data-say-placeholder="terms.writtenExample" data-say-aria-label="terms.written" />
+                  <button type="button" id="add-term" class="btn content" data-label="terms.add" disabled></button>
+                </div>
+              </div>
+              <div class="settings-card terms-card" id="terms-card">
+                <table class="terms">
+                  <thead><tr><th class="t-cap" data-label="terms.heard"></th><th class="t-cap" data-label="terms.written"></th><th></th></tr></thead>
+                  <tbody id="terms"></tbody>
+                </table>
+              </div>
+            </section>
+
+            <!-- 4. Meetings -->
+            <section class="settings-panel" data-settings-panel="meetings" hidden>
+              <div class="settings-card" id="meetings-section">
+                <div class="settings-card-body">
+                  <p class="t-note" data-say="meetings.note"></p>
+                  <div class="folder-row">
+                    <span class="folder-path" id="meetings-folder-path"></span>
+                    <button type="button" class="btn content" id="open-meetings-folder">
+                      <span class="ic il-folder" aria-hidden="true"></span>
+                      <span data-label="meetings.openFolder"></span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <p id="meetings-empty" class="t-note" data-say="meetings.empty" hidden></p>
+            </section>
+
+            <!-- 5. Privacy -->
+            <section class="settings-panel" data-settings-panel="privacy" hidden>
+              <div class="settings-card" id="privacy-section">
+                <label class="settings-row is-switch">
+                  <span class="settings-row-text">
+                    <b class="t-label" data-label="privacy.coverHistory"></b>
+                    <span class="t-note" data-say="privacy.coverHistoryNote"></span>
+                  </span>
+                  <input type="checkbox" class="tog" id="cover-history" checked />
+                </label>
+                <div class="settings-row">
+                  <label class="t-label" for="keep-dictations" data-label="privacy.keepDictations"></label>
+                  <span class="pick content"><select id="keep-dictations" data-say-aria-label="privacy.keepDictations"></select></span>
+                </div>
+                <label class="settings-row is-switch" id="solid-surfaces-row" hidden>
+                  <span class="settings-row-text">
+                    <b class="t-label" data-label="privacy.solidSurfaces"></b>
+                    <span class="t-note" data-say="privacy.solidSurfacesNote"></span>
+                  </span>
+                  <input type="checkbox" class="tog" id="solid-surfaces" />
+                </label>
+              </div>
+              <p class="state" id="preferences-problem" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
+
+              <div class="settings-card" id="history-actions">
+                <button type="button" class="settings-danger-btn" id="clear-history">
+                  <span class="ic il-delete" aria-hidden="true"></span>
+                  <span data-label="history.deleteAll"></span>
+                </button>
+              </div>
+              <div class="settings-card" id="history-confirm" hidden>
+                <div class="confirm-bar">
+                  <button type="button" class="btn content" id="clear-history-no" data-label="cancel"></button>
+                  <span class="t-note" data-say="history.deleteAllWarning"></span>
+                  <button type="button" class="btn danger confirm-end" id="clear-history-yes" data-label="history.deleteAll"></button>
+                </div>
+              </div>
+              <p class="t-meta" id="history-kept" data-say="history.local"></p>
+            </section>
+
+            <!-- 6. About -->
+            <section class="settings-panel" data-settings-panel="about" hidden>
+              <div class="settings-card">
+                <div class="settings-row">
+                  <div class="about-head">
+                    <span class="ic mark about-mark" aria-hidden="true"></span>
+                    <div class="settings-row-text">
+                      <b class="t-head">Ramble <span class="t-meta" id="about-version"></span></b>
+                      <span class="t-note" data-say="about.tagline"></span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="settings-card">
+                <div class="settings-card-body">
+                  <b class="t-label" data-label="voice.title"></b>
+                  <p class="state" id="model-state">
+                    <i class="sg done" id="model-done" aria-hidden="true" hidden></i>
+                    <i class="sg need" id="model-need" aria-hidden="true" hidden></i>
+                    <span id="model-detail"></span>
+                  </p>
+                  <div class="line" id="model-actions" hidden>
+                    <button type="button" class="btn content" id="install"></button>
+                    <span id="size" class="t-meta"></span>
+                  </div>
+                  <div class="line progress-row" id="progress-row" hidden>
+                    <span class="prog" id="progress" role="progressbar" data-say-aria-label="voice.progressLabel" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+                    <span id="progress-text" class="t-meta"></span>
+                    <b class="t-label" data-stalled data-label="voice.stalled" hidden></b>
+                    <button type="button" class="btn quiet" id="cancel" data-label="cancel"></button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="settings-card">
+                <div class="settings-row">
+                  <span class="t-label" data-label="guide.open"></span>
+                  <button type="button" class="btn content" id="open-guide" data-label="guide"></button>
+                </div>
+                <div class="settings-row">
+                  <span class="t-label" data-label="guide.replay"></span>
+                  <button type="button" class="btn content" id="replay-setup" data-label="wizard.getStarted"></button>
+                </div>
+              </div>
+
+              <div class="settings-card settings-card-body" id="limits-section" hidden>
+                <b class="t-label" data-label="computer.title"></b>
+                <ul id="limits" class="limits"></ul>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+
+      <!-- The guide's one copy: Noisy rooms first (A11), plus Four signs -->
       <div id="shared-guide" class="guide" hidden>
         <div class="rail" role="tablist" data-say-aria-label="guide.topics">
-          <button type="button" class="row guide-tab" role="tab" aria-selected="true" data-topic="dictation" data-label="guide.dictation"></button>
+          <button type="button" class="row guide-tab" role="tab" aria-selected="true" data-topic="noisy" data-label="guide.noisyRooms"></button>
+          <button type="button" class="row guide-tab" role="tab" aria-selected="false" data-topic="dictation" data-label="guide.dictation"></button>
           <button type="button" class="row guide-tab" role="tab" aria-selected="false" data-topic="cleanup" data-label="cleanVerbatim"></button>
           <button type="button" class="row guide-tab" role="tab" aria-selected="false" data-topic="terms" data-label="terms.title"></button>
           <button type="button" class="row guide-tab" role="tab" aria-selected="false" data-topic="desktop" data-label="guide.desktop"></button>
@@ -700,7 +1381,22 @@
         </div>
 
         <div class="pane">
-          <div data-panel="dictation">
+          <div data-panel="noisy">
+            <div class="item">
+              <h3 data-label="guide.noisyVoiceLock"></h3>
+              <p data-say="guide.noisyVoiceLockText"></p>
+            </div>
+            <div class="item">
+              <h3 data-label="guide.noisyPerMic"></h3>
+              <p data-say="guide.noisyPerMicText"></p>
+            </div>
+            <div class="item">
+              <h3 data-label="guide.noisyNotified"></h3>
+              <p data-say="guide.noisyNotifiedText"></p>
+            </div>
+          </div>
+
+          <div data-panel="dictation" hidden>
             <div class="item">
               <h3><span data-label="guide.hold"></span> <kbd class="key" data-key></kbd></h3>
               <p data-say="guide.holdText"></p>
@@ -713,6 +1409,15 @@
               <h3 data-label="guide.clipboard"></h3>
               <p data-say="guide.clipboardText"></p>
             </div>
+            <section class="signs">
+              <h3 class="t-head" data-label="guide.signs"></h3>
+              <ul class="legend">
+                <li><span class="face" aria-hidden="true"><span class="sky"><i></i><i></i><i></i></span></span><b class="t-label" data-label="take.listening"></b><span class="t-note" data-say="sign.listeningText"></span></li>
+                <li><span class="face" aria-hidden="true"><span class="dots3"></span></span><b class="t-label" data-label="take.writing"></b><span class="t-note" data-say="sign.writingText"></span></li>
+                <li><span class="face" aria-hidden="true"><i class="sg mid done"></i></span><b class="t-label" data-label="sign.done"></b><span class="t-note" data-say="sign.doneText"></span></li>
+                <li><span class="face" aria-hidden="true"><i class="sg mid need"></i></span><b class="t-label" data-label="sign.needsYou"></b><span class="t-note" data-say="sign.needsYouText"></span></li>
+              </ul>
+            </section>
           </div>
 
           <div data-panel="cleanup" hidden>
@@ -789,10 +1494,37 @@
         </div>
       </div>
     </main>
+    </div>
+    </div>
 
     <script type="module">
       import { words } from "./l10n.mjs";
       import * as first from "./onboarding.mjs";
+      import { watchGlass, lens } from "./lens.js";
+
+      const refreshGlassLenses = watchGlass(document);
+      let platformSurface = { os: "linux", win11: false, transparencyEnabled: false, solidSurfaces: false };
+      let windowFocused = true;
+      function syncSurfaceClasses() {
+        const params = new URLSearchParams(location.search);
+        const forcedSolid = params.get("solid") === "1";
+        const root = document.documentElement.classList;
+        const isWin = platformSurface.os === "windows";
+        root.toggle("is-linux", platformSurface.os === "linux");
+        root.toggle("is-macos", platformSurface.os === "macos");
+        root.toggle("is-win11", isWin && Boolean(platformSurface.win11));
+        root.toggle("is-win10", isWin && !platformSurface.win11);
+        const solid =
+          forcedSolid ||
+          !isWin ||
+          !platformSurface.win11 ||
+          !platformSurface.transparencyEnabled ||
+          Boolean(preferences.solidSurfaces) ||
+          !windowFocused;
+        root.toggle("solid", solid);
+        show(el("solid-surfaces-row"), isWin && Boolean(platformSurface.win11));
+        document.querySelectorAll(".glass").forEach(lens);
+      }
 
       const invoke = window.__TAURI__.core.invoke;
       const listen = window.__TAURI__.event.listen;
@@ -803,9 +1535,10 @@
       const still = matchMedia("(prefers-reduced-motion: reduce)");
       show(el("linux-clipboard-privacy"), linux);
 
-      // The first run is finished, or got past its welcome.
+      // The first run is finished, or resumes on its exact saved screen.
       const ONBOARDING_KEY = "openramble.onboardingDone";
       const STARTED_KEY = "openramble.onboardingStarted";
+      const STEP_KEY = "openramble.onboardingStep";
       const remember = (key, on) => {
         try {
           if (on) localStorage.setItem(key, "1");
@@ -817,6 +1550,19 @@
           return localStorage.getItem(key) === "1";
         } catch {
           return false;
+        }
+      };
+      const saveStep = (name) => {
+        try {
+          if (name) localStorage.setItem(STEP_KEY, name);
+          else localStorage.removeItem(STEP_KEY);
+        } catch {}
+      };
+      const loadStep = () => {
+        try {
+          return localStorage.getItem(STEP_KEY);
+        } catch {
+          return null;
         }
       };
 
@@ -839,16 +1585,29 @@
         modelReady: false,
         profileReady: false,
         hasProfile: false,
+        hasOtherMicProfile: false,
         enrolledSeconds: 0,
         requiredSeconds: 12,
+        microphoneName: null,
       };
       let voiceLockProblem = null;
+      let speakerDownloading = false;
+      let teachReturnMode = "settings";
+      let teachState = { phase: "idle", enrolled: 0, required: 12, promptIndex: 0, feedback: null, micDenied: false, fresh: false };
+      let teachDoneTimer = null;
       let meetingStatus = { state: "idle", activeId: null, elapsedSeconds: 0, systemAudioActive: false, transcribingCount: 0 };
       let meetingStartedAtMs = 0;
       let meetingProblem = null;
       let openMeetingId = null;
       let openMeetingTranscript = null;
       let showCleaned = true;
+      let preferences = { coverHistory: true, keepDictations: "forever", showWordsWhileTalking: false, notifyWhenVoiceLeftOut: true, solidSurfaces: false };
+      let preferencesProblem = null;
+      let micName = null;
+      let historyRows = [];
+      let historyQuery = "";
+      let currentMode = "stage";
+      let stageStatusActionFn = null;
 
       // The first run. What it decides is in ui/onboarding.mjs; the page
       // keeps the conditions and draws the answers.
@@ -858,15 +1617,12 @@
       let phase = "idle";
       let heardTake = false;
       let wordsLanded = false;
-      let trialSkipped = false;
-      let keyDown = false;
-      let setupWasComplete = false;
       const conditions = () => ({
         microphone,
         keyBlocked: notices.includes("notice.noKey"),
         model: { ...modelReport, downloading },
         phase,
-        trialSucceeded: wordsLanded || trialSkipped,
+        trialSucceeded: wordsLanded,
         isReplay,
       });
 
@@ -943,22 +1699,61 @@
         el(intoId).appendChild(guide);
       }
 
+      function resetHistoryCover() {
+        historyShowAll = false;
+        revealedHistoryIds.clear();
+        openMeetingId = null;
+        openMeetingTranscript = null;
+        el("history-search").value = "";
+        historyQuery = "";
+      }
+
+      function mountTeach(intoId, inOnboarding) {
+        const body = el("teach-body");
+        body.hidden = false;
+        el(intoId).appendChild(body);
+        el("teach-standalone-actions").hidden = Boolean(inOnboarding);
+      }
+
       function showMode(mode) {
-        el("view-onboarding").hidden = mode !== "onboarding";
+        if (currentMode === "history" && mode !== "history") {
+          resetHistoryCover();
+        }
+        if ((currentMode === "teach" || (currentMode === "onboarding" && step === "voice")) && mode !== "teach") {
+          stopVoiceLockTeaching();
+        }
+        currentMode = mode;
+        const isOnboarding = mode === "onboarding";
+        document.body.classList.toggle("is-onboarding", isOnboarding);
+        el("app-rail").hidden = isOnboarding;
+        el("onboarding-top").hidden = !isOnboarding;
+        el("view-onboarding").hidden = !isOnboarding;
+        el("view-stage").hidden = mode !== "stage";
+        el("view-history").hidden = mode !== "history";
         el("view-settings").hidden = mode !== "settings";
         el("view-guide").hidden = mode !== "guide";
-        el("main-nav").hidden = mode === "onboarding";
-        el("wizard-skip").hidden = mode !== "onboarding";
-        el("nav-settings").setAttribute("aria-pressed", String(mode === "settings"));
-        el("nav-guide").setAttribute("aria-pressed", String(mode === "guide"));
-        if (mode === "settings") {
+        el("view-teach").hidden = mode !== "teach";
+        el("nav-stage").setAttribute("aria-selected", String(mode === "stage"));
+        el("nav-history").setAttribute("aria-selected", String(mode === "history"));
+        el("nav-settings").setAttribute("aria-selected", String(mode === "settings" || mode === "guide" || mode === "teach"));
+        document.body.classList.toggle("is-stage", mode === "stage");
+        if (mode === "stage") {
+          refreshStage();
+        } else if (mode === "history") {
           refreshHistory();
-          refreshVoiceLock();
           refreshMeetings();
+        } else if (mode === "settings") {
+          refreshVoiceLock();
+          paintPreferences();
+        } else if (mode === "guide") {
+          mountGuide("standalone-guide-host");
+        } else if (mode === "teach") {
+          mountTeach("standalone-teach-host", false);
+          paintTeach();
         }
-        else if (mode === "guide") mountGuide("standalone-guide-host");
-        if (mode !== "onboarding") stopTour();
+        el("content-scroll").scrollTop = 0;
         scrollTo(0, 0);
+        requestAnimationFrame(refreshGlassLenses);
       }
 
       // ---------- the first run ----------
@@ -969,13 +1764,14 @@
         if (kind === "listening" || kind === "rest") {
           const sky = document.createElement("span");
           sky.className = kind === "rest" ? "sky is-rest" : "sky";
-          for (let i = 0; i < 3; i++) sky.appendChild(document.createElement("i"));
+          if (kind === "listening") {
+            for (let i = 0; i < 3; i++) sky.appendChild(document.createElement("i"));
+          }
           return sky;
         }
         if (kind === "writing") {
           const dots = document.createElement("span");
           dots.className = "dots3";
-          for (let i = 0; i < 3; i++) dots.appendChild(document.createElement("i"));
           return dots;
         }
         const sign = document.createElement("i");
@@ -1005,61 +1801,74 @@
         const c = conditions();
         const at = first.STEPS.indexOf(step);
         for (const name of first.STEPS) show(el(`step-${name}`), name === step);
+        show(el("wizard-lang-wrap"), step === "welcome");
         [...el("wizard-steps").children].forEach((block, index) => {
           const name = first.STEPS[index];
-          block.classList.toggle("on", index <= at);
+          block.classList.toggle("on", index === at);
           block.disabled = !first.canJump(step, name, c);
           block.setAttribute("aria-label", say.say("wizard.step", { n: index + 1, total: first.STEPS.length }));
           if (name === step) block.setAttribute("aria-current", "step");
           else block.removeAttribute("aria-current");
         });
+
+        const busyNow = Boolean(first.buttonReason(step, c));
         el("wizard-back").hidden = at === 0;
         el("wizard-back").disabled = at > 0 && !first.canJump(step, first.STEPS[at - 1], c);
+        el("wizard-voice-skip").hidden = step !== "voice";
+        el("wizard-voice-skip").disabled = busyNow;
+        el("wizard-done").hidden = step !== "try";
+        el("wizard-done").disabled = busyNow;
 
-        const reason = first.buttonReason(step, c);
-        el("wizard-skip-step").hidden = !first.showsSkip(step, c);
-        el("wizard-skip-step").disabled = reason === "wizard.busy";
-        const { id, size } = first.primary(step, c);
-        el("wizard-next").textContent = say.label(id, size ? { size: say.size(size) } : {});
-        el("wizard-next").disabled = Boolean(reason);
-        const note = first.footnote(step, c);
-        el("wizard-reason").textContent = note ? say.say(note) : "";
+        // Screen 1: Welcome
+        const micIssue = first.welcomeMicrophoneIssue(c);
+        if (micIssue === "off") {
+          el("welcome-title").textContent = say.label("setup.micOffTitle");
+          el("welcome-intro").textContent = say.say("setup.micOffText");
+        } else if (micIssue === "missing") {
+          el("welcome-title").textContent = say.label("setup.micMissingTitle");
+          el("welcome-intro").textContent = say.say("setup.micMissingText");
+        } else {
+          el("welcome-title").textContent = say.label("welcome.gesture");
+          el("welcome-intro").textContent = say.say("welcome.instead");
+        }
+        const welcomePrimary = first.primary("welcome", c);
+        el("welcome-start").textContent = say.label(welcomePrimary.id);
+        el("welcome-start").disabled = busyNow;
+        const foot = first.footnote("welcome", c);
+        if (foot) {
+          el("welcome-note").textContent = say.say(foot.id, foot.size ? { size: say.size(foot.size) } : {});
+          show(el("welcome-note"), true);
+        } else {
+          show(el("welcome-note"), false);
+        }
 
-        if (step === "setup") renderSetup(c);
+        // Quiet bottom download status line across screens (shows error + retry on any screen)
+        const dl = first.downloadLine(c);
+        const dlRow = el("wizard-dl");
+        const dlText = el("wizard-dl-text");
+        const dlRetry = el("wizard-dl-retry");
+        const showDl = dl && (step !== "welcome" || dl.kind === "problem" || dl.kind === "downloading");
+        show(dlRow, Boolean(showDl));
+        if (showDl) {
+          dlRow.classList.toggle("is-problem", dl.kind === "problem");
+          if (dl.kind === "downloading") {
+            const pct = figure();
+            dlText.textContent = pct ? `${say.say("voice.downloading")} · ${pct}` : say.say("voice.downloading");
+            show(dlRetry, false);
+          } else if (dl.kind === "problem") {
+            dlText.textContent = line(modelReport.detail) || say.say("voice.missing");
+            show(dlRetry, true);
+          } else {
+            dlText.textContent = say.say("voice.ready");
+            show(dlRetry, false);
+          }
+        }
+
+        if (step === "voice") paintTeach();
         if (step === "try") renderTry();
-        if (step === "tour") renderTour();
       }
 
-      // Setup: the tracker, then the one task in hand.
-      function renderSetup(c) {
-        const task = first.currentTask(c);
-        for (const item of el("tracker").children) {
-          const name = item.dataset.task;
-          item.dataset.state = first.isTaskDone(name, c) ? "done" : name === task ? "now" : "later";
-        }
-        // While the microphone is being asked, nothing is asked of the person.
-        const panel = task === "microphone" ? ({ off: "mic-off", missing: "mic-missing" }[c.microphone] ?? null) : (task ?? "done");
-        for (const name of ["mic-off", "mic-missing", "key", "model", "done"]) show(el(`task-${name}`), name === panel);
-
-        el("model-lead").textContent = say.say(downloading ? "voice.downloading" : "setup.modelNeeded");
-        show(el("setup-progress-row"), downloading);
-        const problem = Boolean(modelReport.problem) && !downloading;
-        el("setup-model-problem").querySelector("span").textContent = problem ? line(modelReport.detail) : "";
-        show(el("setup-model-problem"), problem);
-        show(el("setup-download"), downloading && (task === "microphone" || task === "key"));
-
-        const complete = task === null;
-        if (first.leavesSetupByItself({ step, wasComplete: setupWasComplete, isComplete: complete, isReplay })) {
-          setTimeout(() => {
-            if (onboarding() && step === "setup" && first.currentTask(conditions()) === null) goTo("try");
-          }, 1100);
-        }
-        setupWasComplete = complete;
-      }
-
-      // Can the app hear? Asked when setup needs it, and again when the
-      // person comes back from turning it on. A check that cannot run does
-      // not stand in the way: a take says so if the microphone is missing.
+      // Can the app hear? Checked silently on Welcome and on window focus.
       let asking = null;
       function checkMicrophone() {
         asking ??= invoke("microphone")
@@ -1070,43 +1879,62 @@
           .finally(() => {
             asking = null;
             renderWizard();
+            paintStage();
           });
         return asking;
       }
       window.addEventListener("focus", () => {
-        if (onboarding() && step === "setup" && microphone !== "ready") checkMicrophone();
+        if (onboarding() && microphone !== "ready") checkMicrophone();
+        if (!onboarding()) {
+          refreshHistory();
+          refreshVoiceLock();
+          refreshMeetings();
+          invoke("microphone_name")
+            .then((name) => {
+              micName = name || null;
+              paintStage();
+            })
+            .catch(() => {});
+        }
       });
 
-      // Try it: the key goes down with the real one, the pad shows the take
-      // live, and words count only when a take put them there.
+      // Screen 3: Try it — inline download progress if waiting, real trial pad once ready.
       function renderTry() {
+        const c = conditions();
+        const readyToDictate = first.modelUsable(c.model);
+        show(el("try-wayland"), Boolean(c.keyBlocked));
+        show(el("try-change-key"), Boolean(hotkey) && !c.keyBlocked);
+        if (!hotkey || c.keyBlocked) el("try-key-picker").hidden = true;
+
+        const waitingOnDownload = !readyToDictate && !c.keyBlocked && downloading;
+        show(el("try-downloading"), waitingOnDownload);
+        show(el("try-manuscript"), !waitingOnDownload);
+        if (waitingOnDownload) {
+          el("try-download-detail").textContent = say.say("voice.downloading");
+        }
+
         const shows = first.trialShows({ phase, succeeded: wordsLanded });
         placeSign(el("pad-sign"), shows.sign);
         el("pad-label").textContent = shows.sign === "need" ? say.say(shows.label) : say.label(shows.label);
         el("pad-state").classList.toggle("is-rest", !shows.sign);
-        const pressed = keyDown || phase === "listening";
-        el("try-keycap").classList.toggle("is-pressed", pressed);
-        el("try-hint").textContent = pressed ? say.say("try.letGo") : wordsLanded ? say.say("try.everyApp") : "";
-        const shown = first.demo(say.language);
-        el("try-input").placeholder = say.say("quote", { text: say.say(shown.suggestion) });
+        el("try-input").placeholder = say.say("quote", { text: say.say("try.sentencePhrase") });
         direct(el("try-input"));
-        el("try-note").textContent = say.say(shown.note);
+        show(el("try-success"), wordsLanded);
+
+        const activeMic = voiceLockStatus.microphoneName || micName;
+        if (activeMic) {
+          el("try-mic").textContent = say.say("stage.microphone", { mic: activeMic });
+          show(el("try-mic"), true);
+        } else {
+          show(el("try-mic"), false);
+        }
+
         const limits = first.tryNotices(notices);
         fillLimits(el("try-limits"), limits);
         show(el("try-limits"), limits.length > 0);
       }
 
-      const matchesDictationKey = (event) => Boolean(hotkey) && event.code === hotkey.code;
-      function pressKey(down) {
-        if (keyDown === down) return;
-        keyDown = down;
-        if (onboarding() && step === "try") renderWizard();
-      }
-      window.addEventListener("keydown", (event) => matchesDictationKey(event) && pressKey(true));
-      window.addEventListener("keyup", (event) => matchesDictationKey(event) && pressKey(false));
-      window.addEventListener("blur", () => pressKey(false));
-
-      // Where a take is, from the app's side: never its words.
+      // Where a dictation is, from the app's side: never its words.
       listen("take-phase", ({ payload }) => {
         phase = payload;
         if (onboarding() && step === "try" && payload === "listening") heardTake = true;
@@ -1128,154 +1956,356 @@
         el("try-clear").hidden = true;
         el("try-input").focus();
       });
-
-      // The tour walks by itself, once through, every five seconds, until
-      // the person touches it. Not on a replay, and not when motion is
-      // reduced: then it waits to be stepped.
-      let tourAt = 0;
-      let tourTouched = false;
-      let tourTimer = null;
-      const topics = () => first.tour(say.language);
-      function renderTour() {
-        const list = topics();
-        const rail = el("tour-rail");
-        if (rail.children.length !== list.length) {
-          rail.replaceChildren(
-            ...list.map((topic, index) => {
-              const tab = toolButton(topic.icon, "");
-              tab.setAttribute("role", "tab");
-              tab.addEventListener("click", () => turnTour(index));
-              return tab;
-            }),
-          );
+      el("try-change-key").addEventListener("click", () => {
+        const picker = el("try-key-picker");
+        picker.hidden = !picker.hidden;
+        if (!picker.hidden) el("try-key-select").focus();
+      });
+      el("try-key-select").addEventListener("change", async (event) => {
+        const chosen = event.target.value;
+        try {
+          const updated = await invoke("set_dictation_hotkey", { key: chosen });
+          hotkeyProblem = null;
+          applyHotkey(updated);
+          el("try-key-picker").hidden = true;
+        } catch (error) {
+          hotkeyProblem = error;
+          paintHotkey();
         }
-        [...rail.children].forEach((tab, index) => {
-          tab.title = say.say(list[index].title);
-          tab.setAttribute("aria-label", tab.title);
-          tab.setAttribute("aria-selected", String(index === tourAt));
-        });
-        const topic = list[tourAt];
-        el("tour-icon").className = `ic big ic-${topic.icon}`;
-        el("tour-title").textContent = say.label(topic.title);
-        const values = Object.fromEntries(Object.entries(topic.values ?? {}).map(([name, id]) => [name, say.label(id)]));
-        say.into(el("tour-text"), topic.text, values);
-      }
-      function turnTour(index) {
-        if (index === tourAt) return;
-        tourAt = index;
-        const card = el("tour-card");
-        card.classList.remove("is-turning");
-        void card.offsetWidth;
-        card.classList.add("is-turning");
-        renderTour();
-      }
-      function startTour() {
-        stopTour();
-        if (isReplay || tourTouched || still.matches) return;
-        tourTimer = setInterval(() => {
-          if (tourAt >= topics().length - 1) return stopTour();
-          turnTour(tourAt + 1);
-        }, 5000);
-      }
-      function stopTour() {
-        clearInterval(tourTimer);
-        tourTimer = null;
-      }
-      const touchTour = () => {
-        tourTouched = true;
-        stopTour();
-      };
-      el("tour").addEventListener("pointerdown", touchTour);
-      el("tour").addEventListener("keydown", touchTour);
-      el("tour-guide").addEventListener("click", () => finishOnboarding("guide"));
-
-      // Only ink changes, once per word. Assistive technology reads the pair once.
-      function renderDemo() {
-        const shown = first.demo(say.language);
-        const spoken = say.say(shown.spoken);
-        const typed = say.say(shown.typed);
-        const line = el("demo-said");
-        line.replaceChildren();
-        spoken.split(" ").forEach((word, index) => {
-          const part = document.createElement("span");
-          part.style.setProperty("--word", String(index));
-          part.textContent = word;
-          if (index) line.append(" ");
-          line.append(part);
-        });
-        el("demo-typed").textContent = typed;
-        el("demo-note").textContent = say.say(shown.note);
-        el("demo").setAttribute("aria-label", `${say.say("guide.said")}. ${spoken}\n${say.say("demo.types")}. ${typed}`);
-      }
+      });
+      el("try-wayland-toggle").addEventListener("click", () => {
+        el("try-wayland-steps").hidden = !el("try-wayland-steps").hidden;
+      });
+      el("try-see-all").addEventListener("click", () => finishOnboarding("guide"));
 
       function goTo(name) {
-        step = name;
-        if (name === "setup") {
-          setupWasComplete = first.currentTask(conditions()) === null;
-          if (microphone !== "ready") checkMicrophone();
+        if (step === "voice" && name !== "voice") {
+          stopVoiceLockTeaching();
         }
-        if (name === "tour") startTour();
-        else stopTour();
+        step = first.STEPS.includes(name) ? name : "welcome";
+        if (!isReplay) saveStep(step);
+        if (step === "voice") {
+          teachState = {
+            phase: "idle",
+            enrolled: Math.min(12, voiceLockStatus.enrolledSeconds || 0),
+            required: voiceLockStatus.requiredSeconds || 12,
+            promptIndex: 0,
+            feedback: null,
+            micDenied: false,
+            fresh: false,
+          };
+          mountTeach("onboarding-voice-host", true);
+        }
         renderWizard();
+        el("content-scroll").scrollTop = 0;
         scrollTo(0, 0);
-        if (name === "try") setTimeout(() => el("try-input").focus(), 40);
+        if (step === "try" && first.modelUsable(conditions().model)) {
+          setTimeout(() => el("try-input").focus(), 40);
+        }
       }
 
-      function finishOnboarding(then = "settings") {
+      function finishOnboarding(then = "stage") {
+        stopVoiceLockTeaching();
         remember(ONBOARDING_KEY, true);
         remember(STARTED_KEY, false);
+        saveStep(null);
         isReplay = false;
         showMode(then);
       }
 
-      // The one button: what it does is the step's, and setup's is the task in hand.
-      el("wizard-next").addEventListener("click", () => {
+      el("welcome-start").addEventListener("click", () => {
         const c = conditions();
-        if (first.buttonReason(step, c)) return;
-        if (step === "welcome") {
-          if (first.downloadsOnStart(c)) startDownload();
-          if (!isReplay) remember(STARTED_KEY, true);
-          return goTo("setup");
-        }
-        if (step === "setup") {
-          switch (first.setupAction(c)) {
-            case "openMicrophoneSettings":
-              return void invoke("open_microphone_settings").catch(() => {});
-            case "checkMicrophone":
-              return void checkMicrophone();
-            case "download":
-            case "retry":
-              return void startDownload();
-            case "next":
-              return goTo("try");
-            default:
-              return;
-          }
-        }
-        if (step === "ready") return finishOnboarding();
-        goTo(first.STEPS[first.STEPS.indexOf(step) + 1]);
+        if (first.buttonReason("welcome", c)) return;
+        const issue = first.welcomeMicrophoneIssue(c);
+        if (issue === "off") return void invoke("open_microphone_settings").catch(() => {});
+        if (issue === "missing") return void checkMicrophone();
+        if (first.downloadsOnStart(c)) startDownload();
+        if (!isReplay) remember(STARTED_KEY, true);
+        goTo("voice");
       });
 
       el("wizard-back").addEventListener("click", () => {
         const back = first.STEPS[first.STEPS.indexOf(step) - 1];
         if (back && first.canJump(step, back, conditions())) goTo(back);
       });
-      el("wizard-skip-step").addEventListener("click", () => {
-        trialSkipped = true;
-        goTo("tour");
+      el("wizard-voice-skip").addEventListener("click", () => {
+        stopVoiceLockTeaching();
+        goTo("try");
       });
-      el("wizard-skip").addEventListener("click", () => finishOnboarding());
+      el("wizard-done").addEventListener("click", () => {
+        if (!first.buttonReason("try", conditions())) finishOnboarding("stage");
+      });
+      el("wizard-dl-retry").addEventListener("click", () => startDownload());
 
+      // Settings sub-rail (6 named pages) + keyboard arrow navigation
+      let currentSettingsTab = "dictation";
+      function showSettingsTab(name) {
+        const tabs = [...document.querySelectorAll("[data-settings-tab]")];
+        const valid = tabs.some((t) => t.dataset.settingsTab === name);
+        currentSettingsTab = valid ? name : "dictation";
+        for (const tab of tabs) {
+          tab.setAttribute("aria-selected", String(tab.dataset.settingsTab === currentSettingsTab));
+        }
+        document.querySelectorAll("[data-settings-panel]").forEach((panel) => {
+          panel.hidden = panel.dataset.settingsPanel !== currentSettingsTab;
+        });
+        el("content-scroll").scrollTop = 0;
+      }
+      document.querySelectorAll("[data-settings-tab]").forEach((tab) => {
+        tab.addEventListener("click", () => showSettingsTab(tab.dataset.settingsTab));
+      });
+      el("settings-nav").addEventListener("keydown", (event) => {
+        const tabs = [...document.querySelectorAll("[data-settings-tab]")];
+        const idx = tabs.indexOf(document.activeElement);
+        if (idx === -1) return;
+        if (event.key === "ArrowDown" || event.key === "ArrowRight") {
+          event.preventDefault();
+          const next = tabs[(idx + 1) % tabs.length];
+          next.focus();
+          showSettingsTab(next.dataset.settingsTab);
+        } else if (event.key === "ArrowUp" || event.key === "ArrowLeft") {
+          event.preventDefault();
+          const prev = tabs[(idx - 1 + tabs.length) % tabs.length];
+          prev.focus();
+          showSettingsTab(prev.dataset.settingsTab);
+        }
+      });
+
+      el("nav-stage").addEventListener("click", () => showMode("stage"));
+      el("nav-history").addEventListener("click", () => showMode("history"));
       el("nav-settings").addEventListener("click", () => showMode("settings"));
-      el("nav-guide").addEventListener("click", () => showMode("guide"));
+      el("open-guide").addEventListener("click", () => showMode("guide"));
+      el("guide-back").addEventListener("click", () => showMode("settings"));
+      el("stage-voice-lock").addEventListener("click", () => {
+        if (voiceLockStatus.modelReady && !voiceLockStatus.profileReady) {
+          openVoiceLockTeaching("stage", false);
+          return;
+        }
+        showMode("settings");
+        showSettingsTab("voiceLock");
+      });
+      el("app-rail").addEventListener("keydown", (event) => {
+        const tabs = [el("nav-stage"), el("nav-history"), el("nav-settings")];
+        const idx = tabs.indexOf(document.activeElement);
+        if (idx === -1) return;
+        if (event.key === "ArrowDown" || event.key === "ArrowRight") {
+          event.preventDefault();
+          const next = tabs[(idx + 1) % tabs.length];
+          next.focus();
+          next.click();
+        } else if (event.key === "ArrowUp" || event.key === "ArrowLeft") {
+          event.preventDefault();
+          const prev = tabs[(idx - 1 + tabs.length) % tabs.length];
+          prev.focus();
+          prev.click();
+        }
+      });
       // A replay is for looking: it starts at the welcome, every step is
       // open, and nothing moves on by itself.
       el("replay-setup").addEventListener("click", () => {
         isReplay = true;
-        tourAt = 0;
-        tourTouched = false;
         showMode("onboarding");
         goTo("welcome");
+      });
+
+      // ---------- the Stage ----------
+      function relativeAge(unixSeconds) {
+        const diffSec = Math.max(0, Math.round(Date.now() / 1000 - unixSeconds));
+        try {
+          const rtf = new Intl.RelativeTimeFormat(say.locale, { numeric: "auto", style: "short" });
+          if (diffSec < 60) return rtf.format(-Math.max(1, diffSec), "second");
+          const mins = Math.round(diffSec / 60);
+          if (mins < 60) return rtf.format(-mins, "minute");
+          return rtf.format(-Math.round(mins / 60), "hour");
+        } catch {
+          const mins = Math.max(1, Math.round(diffSec / 60));
+          return `${mins} min`;
+        }
+      }
+
+      function paintStage() {
+        if (!say) return;
+        const vlChip = el("stage-voice-lock");
+        const vlLabel = el("stage-voice-lock-label");
+        if (voiceLockStatus.enabled && voiceLockStatus.modelReady && voiceLockStatus.profileReady) {
+          vlChip.dataset.state = "on";
+          vlLabel.textContent = say.label("stage.voiceLockOn");
+        } else if (voiceLockStatus.hasOtherMicProfile && !voiceLockStatus.profileReady) {
+          vlChip.dataset.state = "new-mic";
+          vlLabel.textContent = say.label("stage.voiceLockNewMic");
+        } else if (voiceLockStatus.enabled && voiceLockStatus.modelReady) {
+          vlChip.dataset.state = "learning";
+          vlLabel.textContent = say.label("stage.voiceLockLearning");
+        } else {
+          vlChip.dataset.state = "off";
+          vlLabel.textContent = say.label("stage.voiceLockOff");
+        }
+
+        const micNode = el("stage-mic");
+        if (micName) {
+          micNode.textContent = say.say("stage.microphone", { mic: micName });
+          micNode.hidden = false;
+        } else {
+          micNode.hidden = true;
+        }
+
+        const cap = keyCap();
+        cap.classList.add("hero-key");
+        say.into(el("stage-headline"), "stage.headline", { key: cap });
+
+        const statusRow = el("stage-status");
+        const statusText = el("stage-status-text");
+        const statusBtn = el("stage-status-action");
+        stageStatusActionFn = null;
+        if (modelReport.problem && !downloading) {
+          statusText.textContent = line(modelReport.detail);
+          statusBtn.textContent = say.label("voice.retry");
+          stageStatusActionFn = () => startDownload();
+          statusRow.hidden = false;
+        } else if (downloading) {
+          statusText.textContent = say.say("voice.downloading");
+          statusBtn.textContent = say.label("cancel");
+          stageStatusActionFn = () => invoke("cancel_install");
+          statusRow.hidden = false;
+        } else if (!modelReport.ready && !modelReport.previousReady) {
+          statusText.textContent = say.say("voice.missing");
+          statusBtn.textContent = say.label("voice.download");
+          stageStatusActionFn = () => startDownload();
+          statusRow.hidden = false;
+        } else if (notices.includes("notice.noKey")) {
+          statusText.textContent = say.say("notice.noKey");
+          statusBtn.textContent = say.label("settings");
+          stageStatusActionFn = () => showMode("settings");
+          statusRow.hidden = false;
+        } else if (microphone === "off") {
+          statusText.textContent = say.say("setup.micOffTitle");
+          statusBtn.textContent = say.label("setup.openSettings");
+          stageStatusActionFn = () => invoke("open_microphone_settings").catch(() => {});
+          statusRow.hidden = false;
+        } else if (microphone === "missing") {
+          statusText.textContent = say.say("setup.micMissingTitle");
+          statusBtn.textContent = say.label("voice.retry");
+          stageStatusActionFn = () => checkMicrophone();
+          statusRow.hidden = false;
+        } else {
+          statusRow.hidden = true;
+        }
+
+        const latest = historyRows.find((row) => !row.voiceLockSuppressed && row.text && row.text.trim().length > 0);
+        const nowSec = Date.now() / 1000;
+        const recent = latest && nowSec - latest.at < 86_400;
+        show(el("stage-last-chip"), Boolean(recent));
+        if (recent) {
+          el("stage-last-label").textContent = say.say("stage.lastDictation", { time: relativeAge(latest.at) });
+        }
+      }
+
+      async function refreshStage() {
+        await Promise.all([
+          refreshHistory(),
+          refreshVoiceLock(),
+          invoke("microphone_name")
+            .then((name) => (micName = name || null))
+            .catch(() => {}),
+        ]);
+        paintStage();
+      }
+
+      el("stage-status-action").addEventListener("click", () => {
+        if (stageStatusActionFn) stageStatusActionFn();
+      });
+      el("stage-last-copy").addEventListener("click", async () => {
+        const btn = el("stage-last-copy");
+        try {
+          const copied = await invoke("copy_last_dictation");
+          if (!copied) return;
+        } catch {
+          return;
+        }
+        btn.textContent = say.label("history.copied");
+        setTimeout(() => {
+          btn.textContent = say.label("history.copy");
+        }, copiedHold());
+      });
+
+      // ---------- privacy & dictation preferences ----------
+      const KEEP_CHOICES = ["forever", "30d", "7d", "24h", "never"];
+      function paintPreferences() {
+        if (!say) return;
+        el("cover-history").checked = Boolean(preferences.coverHistory);
+        el("show-words-while-talking").checked = Boolean(preferences.showWordsWhileTalking);
+        el("notify-voice-left-out").checked = preferences.notifyWhenVoiceLeftOut !== false;
+        el("solid-surfaces").checked = Boolean(preferences.solidSurfaces);
+        syncSurfaceClasses();
+        const keep = el("keep-dictations");
+        keep.replaceChildren(
+          ...KEEP_CHOICES.map((id) => {
+            const opt = document.createElement("option");
+            opt.value = id;
+            opt.textContent = say.label(`privacy.keep.${id}`);
+            return opt;
+          }),
+        );
+        keep.value = KEEP_CHOICES.includes(preferences.keepDictations) ? preferences.keepDictations : "forever";
+        el("preferences-problem").querySelector("span").textContent = line(preferencesProblem);
+        show(el("preferences-problem"), Boolean(preferencesProblem));
+      }
+      el("solid-surfaces").addEventListener("change", async (event) => {
+        try {
+          preferences = await invoke("set_solid_surfaces", { enabled: event.target.checked });
+          preferencesProblem = null;
+        } catch (error) {
+          preferencesProblem = error;
+        }
+        paintPreferences();
+      });
+      listen("window-focus", ({ payload }) => {
+        windowFocused = Boolean(payload);
+        syncSurfaceClasses();
+      });
+      el("cover-history").addEventListener("change", async (event) => {
+        const enabled = event.target.checked;
+        try {
+          preferences = await invoke("set_cover_history", { enabled });
+          preferencesProblem = null;
+          if (enabled) resetHistoryCover();
+        } catch (error) {
+          preferencesProblem = error;
+        }
+        paintPreferences();
+        refreshHistory();
+        refreshMeetings();
+      });
+      el("keep-dictations").addEventListener("change", async (event) => {
+        const retention = event.target.value;
+        try {
+          preferences = await invoke("set_keep_dictations", { retention });
+          preferencesProblem = null;
+        } catch (error) {
+          preferencesProblem = error;
+        }
+        paintPreferences();
+        refreshHistory();
+      });
+      el("show-words-while-talking").addEventListener("change", async (event) => {
+        const enabled = event.target.checked;
+        try {
+          preferences = await invoke("set_show_words_while_talking", { enabled });
+          preferencesProblem = null;
+        } catch (error) {
+          preferencesProblem = error;
+        }
+        paintPreferences();
+      });
+      el("notify-voice-left-out").addEventListener("change", async (event) => {
+        const enabled = event.target.checked;
+        try {
+          preferences = await invoke("set_notify_when_voice_left_out", { enabled });
+          preferencesProblem = null;
+        } catch (error) {
+          preferencesProblem = error;
+        }
+        paintPreferences();
       });
 
       // ---------- the voice model, in settings and in the first run ----------
@@ -1293,6 +2323,7 @@
         el("install").textContent = say.label(action);
         el("progress-row").hidden = !downloading;
         renderWizard();
+        paintStage();
       }
 
       async function refresh() {
@@ -1359,6 +2390,7 @@
         downloaded = payload;
         paintProgress(payload.total ? payload.received / payload.total : 0);
         paintStalled();
+        if (onboarding()) renderWizard();
       });
 
       listen("model-finished", async ({ payload }) => {
@@ -1373,7 +2405,7 @@
         // If a download was cancelled from the keyboard, return to its next action.
         if (document.activeElement === document.body || document.activeElement === lastFocus) {
           if (lastFocus === el("cancel")) el("install").focus();
-          if (lastFocus === el("setup-cancel")) el("wizard-next").focus();
+          if (lastFocus === el("setup-cancel")) el("wizard-done").focus();
         }
       });
 
@@ -1400,26 +2432,232 @@
       }
       el("start-at-login").addEventListener("change", handleStartAtLogin);
 
-      // ---------- voice lock ----------
+      const HOTKEY_CHOICES = ["rightControl", "rightAlt", "rightShift", "leftControl"];
+      let hotkeyProblem = null;
+      function paintHotkey() {
+        if (!say) return;
+        for (const selectId of ["dictation-key", "try-key-select"]) {
+          const select = el(selectId);
+          select.replaceChildren(
+            ...HOTKEY_CHOICES.map((id) => {
+              const option = document.createElement("option");
+              option.value = id;
+              option.textContent = say.say(`key.${id}`);
+              return option;
+            }),
+          );
+          if (hotkey) select.value = hotkey.id;
+        }
+        show(el("hotkey-row"), Boolean(hotkey));
+        el("hotkey-problem").querySelector("span").textContent = line(hotkeyProblem);
+        show(el("hotkey-problem"), Boolean(hotkeyProblem));
+      }
+      function applyHotkey(next) {
+        hotkey = next;
+        if (!say) return;
+        document.querySelectorAll("[data-key]").forEach((node) => (node.textContent = keyName()));
+        say.into(el("try-how"), "try.how", { key: keyCap() });
+        say.into(el("guide-waiting"), "guide.waitingText", { key: keyCap(), later: say.label("take.later") });
+        say.into(el("history-empty-detail"), "history.empty", { key: keyCap() });
+        paintHotkey();
+        paintStage();
+      }
+      el("settings-key-change").addEventListener("click", () => {
+        const picker = el("settings-key-picker");
+        picker.hidden = !picker.hidden;
+        if (!picker.hidden) el("dictation-key").focus();
+      });
+      el("dictation-key").addEventListener("change", async (event) => {
+        const chosen = event.target.value;
+        try {
+          const updated = await invoke("set_dictation_hotkey", { key: chosen });
+          hotkeyProblem = null;
+          applyHotkey(updated);
+          el("settings-key-picker").hidden = true;
+        } catch (error) {
+          hotkeyProblem = error;
+          paintHotkey();
+        }
+      });
+      listen("hotkey-changed", ({ payload }) => applyHotkey(payload));
+
+      // ---------- voice lock & teaching ----------
+      const TEACH_LINES = ["teach.line1", "teach.line2", "teach.line3", "teach.line4"];
+      const RING_CIRCUMFERENCE = 2 * Math.PI * 54;
+      let voiceLockConfirmOpen = false;
+
+      function paintTeach() {
+        if (!say) return;
+        const wrap = el("teach-ring-wrap");
+        const isDone = teachState.phase === "done";
+        const isListening = teachState.phase === "listening";
+        wrap.classList.toggle("is-done", isDone);
+        const ratio = Math.max(0, Math.min(1, teachState.required > 0 ? teachState.enrolled / teachState.required : 0));
+        el("teach-arc").style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - (isDone ? 1 : ratio)));
+        show(el("teach-start"), teachState.phase === "idle");
+        show(el("teach-counter"), isListening);
+        show(el("teach-done-label"), isDone);
+        if (isListening) {
+          el("teach-counter").textContent = say.say("teach.counter", { n: String(Math.min(12, Math.floor(teachState.enrolled))) });
+        }
+        el("teach-bars").classList.toggle("is-live", isListening);
+        if (!isListening) {
+          for (const bar of el("teach-bars").children) bar.style.height = "6px";
+        }
+        const lineKey = TEACH_LINES[teachState.promptIndex % TEACH_LINES.length];
+        el("teach-prompt").textContent = say.say(lineKey);
+        show(el("teach-card"), !isDone);
+        const fb = el("teach-feedback");
+        if (teachState.feedback) {
+          fb.querySelector("span").textContent = typeof teachState.feedback === "string" ? say.say(teachState.feedback) : line(teachState.feedback);
+          show(fb, true);
+        } else {
+          show(fb, false);
+        }
+        show(el("teach-open-mic-settings"), Boolean(teachState.micDenied));
+        const activeMic = voiceLockStatus.microphoneName || micName;
+        if (activeMic) {
+          el("teach-mic").textContent = say.say("stage.microphone", { mic: activeMic });
+          show(el("teach-mic"), true);
+        } else {
+          show(el("teach-mic"), false);
+        }
+      }
+
+      function paintTeachLevel(level) {
+        const bars = [...el("teach-bars").children];
+        const weights = [0.45, 0.72, 0.92, 1.0, 0.92, 0.72, 0.45];
+        const clamped = Math.max(0, Math.min(1, level || 0));
+        bars.forEach((bar, idx) => {
+          const px = Math.round(6 + clamped * 22 * weights[idx]);
+          bar.style.height = `${px}px`;
+        });
+      }
+
+      function openVoiceLockTeaching(returnTo, fresh) {
+        teachReturnMode = returnTo || "settings";
+        clearTimeout(teachDoneTimer);
+        teachState = {
+          phase: "idle",
+          enrolled: fresh ? 0 : Math.min(12, voiceLockStatus.enrolledSeconds || 0),
+          required: voiceLockStatus.requiredSeconds || 12,
+          promptIndex: 0,
+          feedback: null,
+          micDenied: false,
+          fresh: Boolean(fresh),
+        };
+        showMode("teach");
+      }
+
+      function stopVoiceLockTeaching() {
+        clearTimeout(teachDoneTimer);
+        if (teachState.phase === "listening") {
+          teachState.phase = "idle";
+          invoke("stop_voice_lock_teaching").catch(() => {});
+        }
+      }
+
+      el("teach-start").addEventListener("click", async () => {
+        teachState.feedback = null;
+        teachState.micDenied = false;
+        try {
+          const status = await invoke("start_voice_lock_teaching", { fresh: teachState.fresh });
+          if (status) {
+            voiceLockStatus = status;
+            teachState.enrolled = status.enrolledSeconds || 0;
+            teachState.required = status.requiredSeconds || 12;
+          }
+          teachState.phase = "listening";
+          paintTeach();
+        } catch (error) {
+          teachState.phase = "idle";
+          teachState.feedback = error;
+          teachState.micDenied = error?.id === "teach.micDenied";
+          paintTeach();
+        }
+      });
+
+      el("teach-skip").addEventListener("click", () => {
+        stopVoiceLockTeaching();
+        showMode(teachReturnMode);
+      });
+
+      el("teach-open-mic-settings").addEventListener("click", () => {
+        invoke("open_microphone_settings").catch(() => {});
+      });
+
+      listen("voice-lock-teaching", ({ payload }) => {
+        const teachingInWizard = currentMode === "onboarding" && step === "voice";
+        if (!payload || (currentMode !== "teach" && !teachingInWizard)) return;
+        paintTeachLevel(payload.level);
+        if (typeof payload.enrolledSeconds === "number") {
+          teachState.enrolled = payload.enrolledSeconds;
+        }
+        if (payload.accepted) {
+          teachState.feedback = null;
+          teachState.promptIndex = (teachState.promptIndex + 1) % TEACH_LINES.length;
+        } else if (payload.rejection) {
+          const map = {
+            tooQuiet: "teach.tooQuiet",
+            tooNoisy: "teach.tooNoisy",
+            anotherVoice: "teach.anotherVoice",
+            silence: "teach.silence",
+          };
+          teachState.feedback = map[payload.rejection] || null;
+        }
+        if (payload.status) {
+          voiceLockStatus = payload.status;
+          paintVoiceLock();
+        }
+        if (payload.done) {
+          teachState.phase = "done";
+          teachState.enrolled = teachState.required;
+          teachState.feedback = null;
+          paintTeach();
+          clearTimeout(teachDoneTimer);
+          teachDoneTimer = setTimeout(() => {
+            if (currentMode === "teach") showMode(teachReturnMode);
+            else if (currentMode === "onboarding" && step === "voice") goTo("try");
+          }, 900);
+          return;
+        }
+        paintTeach();
+      });
+
       function paintVoiceLock() {
         if (!say) return;
         el("voice-lock").checked = Boolean(voiceLockStatus.enabled);
+        const activeMic = voiceLockStatus.microphoneName || micName;
         let detail;
-        if (!voiceLockStatus.enabled) {
-          detail = say.say("voiceLock.note");
+        if (speakerDownloading) {
+          detail = say.say("voiceLock.gettingReady");
         } else if (!voiceLockStatus.modelReady) {
-          detail = say.say("voiceLock.modelMissing");
-        } else if (voiceLockStatus.profileReady) {
-          detail = say.say("voiceLock.active");
-        } else {
+          detail = say.say("voiceLock.modelMissing", { size: say.size(7_243_904) });
+        } else if (voiceLockStatus.hasOtherMicProfile && !voiceLockStatus.profileReady) {
+          detail = say.say("voiceLock.newMic");
+        } else if (voiceLockStatus.enabled && voiceLockStatus.profileReady) {
+          detail = activeMic ? say.say("voiceLock.activeMic", { mic: activeMic }) : say.say("voiceLock.active");
+        } else if (voiceLockStatus.enabled) {
           const required = voiceLockStatus.requiredSeconds || 12;
           const learned = Math.floor(Math.min(required, voiceLockStatus.enrolledSeconds || 0));
           detail = say.say("voiceLock.learning", { learned: String(learned) });
+        } else {
+          detail = say.say("voiceLock.note");
         }
         el("voice-lock-detail").textContent = detail;
-        show(el("voice-lock-reset-row"), Boolean(voiceLockStatus.hasProfile));
+        const canTeach = Boolean(voiceLockStatus.modelReady && !speakerDownloading);
+        const teachBtn = el("voice-lock-teach");
+        teachBtn.textContent = say.label(voiceLockStatus.profileReady ? "voiceLock.teachAgain" : "voiceLock.teach");
+        show(teachBtn, canTeach);
+        show(el("voice-lock-download"), Boolean(!voiceLockStatus.modelReady && !speakerDownloading));
+        const hasProfile = Boolean(voiceLockStatus.hasProfile);
+        if (!hasProfile) voiceLockConfirmOpen = false;
+        show(el("voice-lock-reset-card"), hasProfile);
+        show(el("voice-lock-reset"), hasProfile && !voiceLockConfirmOpen);
+        show(el("voice-lock-reset-confirm"), hasProfile && voiceLockConfirmOpen);
         el("voice-lock-problem").querySelector("span").textContent = line(voiceLockProblem);
         show(el("voice-lock-problem"), Boolean(voiceLockProblem));
+        paintStage();
       }
       async function refreshVoiceLock() {
         try {
@@ -1438,14 +2676,70 @@
         }
         paintVoiceLock();
       });
-      el("voice-lock-reset").addEventListener("click", async () => {
+      el("voice-lock-teach").addEventListener("click", () => {
+        openVoiceLockTeaching("settings", Boolean(voiceLockStatus.profileReady));
+      });
+      el("voice-lock-download").addEventListener("click", async () => {
+        speakerDownloading = true;
+        paintVoiceLock();
+        try {
+          await invoke("install_speaker_model");
+          voiceLockProblem = null;
+        } catch (error) {
+          speakerDownloading = false;
+          voiceLockProblem = error;
+          paintVoiceLock();
+        }
+      });
+      el("voice-lock-reset").addEventListener("click", () => {
+        voiceLockConfirmOpen = true;
+        paintVoiceLock();
+        el("voice-lock-reset-no").focus();
+      });
+      el("voice-lock-reset-no").addEventListener("click", () => {
+        voiceLockConfirmOpen = false;
+        paintVoiceLock();
+        el("voice-lock-reset").focus();
+      });
+      el("voice-lock-reset-yes").addEventListener("click", async () => {
         try {
           voiceLockStatus = await invoke("reset_voice_lock");
           voiceLockProblem = null;
+          voiceLockConfirmOpen = false;
         } catch (error) {
           voiceLockProblem = error;
         }
         paintVoiceLock();
+      });
+      listen("history-changed", () => {
+        if (say) refreshHistory();
+      });
+      listen("voice-lock-changed", ({ payload }) => {
+        speakerDownloading = false;
+        if (payload) {
+          voiceLockStatus = payload;
+          paintVoiceLock();
+        } else if (say) {
+          refreshVoiceLock();
+        }
+      });
+      listen("window-hidden", () => {
+        resetHistoryCover();
+        stopVoiceLockTeaching();
+        if (say) {
+          refreshHistory();
+          refreshMeetings();
+        }
+      });
+      listen("window-shown", () => {
+        resetHistoryCover();
+        el("content-scroll").scrollTop = 0;
+        scrollTo(0, 0);
+        if (say) {
+          refreshHistory();
+          refreshMeetings();
+          refreshVoiceLock();
+        }
       });
 
       // ---------- the language ----------
@@ -1454,23 +2748,25 @@
       // tray through the "language" event, this window included. If it could
       // not be kept, the list goes back and says why, under itself.
       function paintLanguages() {
-        const list = el("language");
-        list.replaceChildren(
-          ...say.languages.map(({ code, name }) => {
-            const option = document.createElement("option");
-            option.value = code;
-            option.lang = code;
-            option.textContent = name;
-            return option;
-          }),
-        );
-        list.value = say.language;
+        for (const selectId of ["language", "wizard-language"]) {
+          const list = el(selectId);
+          list.replaceChildren(
+            ...say.languages.map(({ code, name }) => {
+              const option = document.createElement("option");
+              option.value = code;
+              option.lang = code;
+              option.textContent = name;
+              return option;
+            }),
+          );
+          list.value = say.language;
+        }
         // Hebrew is read here but not yet heard on Windows and Linux.
         show(el("language-hebrew"), say.language === "he");
         el("language-problem").querySelector("span").textContent = line(languageProblem);
         show(el("language-problem"), Boolean(languageProblem));
       }
-      el("language").addEventListener("change", async (event) => {
+      async function handleLanguageChange(event) {
         try {
           await invoke("set_language", { code: event.target.value });
           languageProblem = null;
@@ -1478,7 +2774,9 @@
           languageProblem = error;
         }
         paintLanguages();
-      });
+      }
+      el("language").addEventListener("change", handleLanguageChange);
+      el("wizard-language").addEventListener("change", handleLanguageChange);
 
       // ---------- your terms ----------
       function toolButton(icon, label) {
@@ -1498,6 +2796,7 @@
         const rows = await invoke("dictionary");
         const body = el("terms");
         body.replaceChildren();
+        show(el("terms-card"), rows.length > 0);
         for (const [index, row] of rows.entries()) {
           const tr = document.createElement("tr");
           // A person's own words read in their own direction (<bdi>), and
@@ -1526,6 +2825,11 @@
 
       // add can be pushed once both sides are written
       const termReady = () => el("term-spoken").value.trim() && el("term-written").value.trim();
+      el("open-add-term").addEventListener("click", () => {
+        const box = el("add-term-box");
+        box.hidden = !box.hidden;
+        if (!box.hidden) el("term-spoken").focus();
+      });
       el("add-term").addEventListener("click", async () => {
         const spoken = el("term-spoken").value.trim();
         const written = el("term-written").value.trim();
@@ -1537,7 +2841,11 @@
         el("term-written").value = "";
         for (const id of ["term-spoken", "term-written"]) direct(el(id));
         el("add-term").disabled = true;
+        el("add-term-box").hidden = true;
         refreshTerms();
+      });
+      el("open-meetings-folder").addEventListener("click", () => {
+        invoke("open_meetings_folder").catch(() => {});
       });
       for (const id of ["term-spoken", "term-written"]) {
         el(id).addEventListener("input", () => {
@@ -1624,10 +2932,16 @@
           }
         }
         show(el("meetings-empty"), rows.length === 0);
+        const query = historyQuery.trim().toLowerCase();
+        const visibleMeetings = query
+          ? rows.filter((r) => (r.title || "").toLowerCase().includes(query) || (r.preview || "").toLowerCase().includes(query))
+          : rows;
+        show(el("history-meetings-group"), visibleMeetings.length > 0);
         const list = el("meetings-list");
         list.replaceChildren();
-        for (const row of rows) {
+        for (const row of visibleMeetings) {
           const item = document.createElement("li");
+          item.tabIndex = 0;
           const isOpen = openMeetingId === row.id;
           item.classList.toggle("is-open", isOpen);
 
@@ -1658,16 +2972,31 @@
 
           const meta = document.createElement("span");
           meta.className = "meeting-meta t-meta";
+          const people = document.createElement("span");
+          people.className = "ic il-meeting";
+          people.setAttribute("aria-hidden", "true");
           const note = meetingStateNote(row);
-          meta.textContent = note ? `${formatDuration(row.duration)} · ${note}` : formatDuration(row.duration);
+          const metaText = document.createElement("span");
+          metaText.textContent = note ? `${formatDuration(row.duration)} · ${note}` : formatDuration(row.duration);
+          meta.append(people, metaText);
           head.append(title, meta);
 
           if (!isOpen && row.preview) {
-            const preview = document.createElement("span");
-            preview.className = "meeting-preview";
-            preview.dir = "auto";
-            preview.textContent = row.preview;
-            head.appendChild(preview);
+            if (!preferences.coverHistory || historyShowAll) {
+              const preview = document.createElement("span");
+              preview.className = "meeting-preview";
+              preview.dir = "auto";
+              preview.textContent = row.preview;
+              head.appendChild(preview);
+            } else {
+              const bars = document.createElement("span");
+              bars.className = "cover-bars";
+              bars.setAttribute("aria-hidden", "true");
+              const b1 = document.createElement("i");
+              b1.style.width = "64%";
+              bars.appendChild(b1);
+              head.appendChild(bars);
+            }
           }
 
           const copy = toolButton("copy", say.say("meetings.copy"));
@@ -1783,31 +3112,118 @@
       });
 
       listen("meetings-changed", () => {
-        if (say && !el("view-settings").hidden) refreshMeetings();
+        if (say && !el("view-history").hidden) refreshMeetings();
         else if (say) refreshMeetingStatus();
       });
 
       // ---------- history ----------
       const copiedHold = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--copied-hold")) || 1000;
+      let historyShowAll = false;
+      const revealedHistoryIds = new Set();
+
+      function syncHistoryCoverButton(hasRows) {
+        const btn = el("toggle-history-cover");
+        btn.hidden = !hasRows || !preferences.coverHistory;
+        btn.setAttribute("aria-pressed", String(historyShowAll));
+        el("toggle-history-cover-label").textContent = say.label(historyShowAll ? "history.coverText" : "history.showText");
+        el("history-note").textContent = say.say(preferences.coverHistory ? "history.coverNote" : "history.local");
+      }
+
+      el("toggle-history-cover").addEventListener("click", () => {
+        historyShowAll = !historyShowAll;
+        if (!historyShowAll) {
+          revealedHistoryIds.clear();
+          openMeetingId = null;
+          openMeetingTranscript = null;
+        }
+        refreshHistory();
+        refreshMeetings();
+      });
+
+      el("history-search").addEventListener("input", (event) => {
+        historyQuery = event.target.value;
+        renderHistoryList();
+        refreshMeetings();
+      });
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden && (historyShowAll || revealedHistoryIds.size > 0 || openMeetingId)) {
+          resetHistoryCover();
+          refreshHistory();
+          refreshMeetings();
+        }
+      });
 
       async function refreshHistory() {
-        const rows = await invoke("dictation_history");
+        historyRows = await invoke("dictation_history");
+        renderHistoryList();
+        paintStage();
+      }
+
+      function renderHistoryList() {
+        if (!say) return;
+        const query = historyQuery.trim().toLowerCase();
+        const rows = query ? historyRows.filter((row) => (row.text || "").toLowerCase().includes(query)) : historyRows;
         el("history-empty").hidden = rows.length > 0;
-        el("history-actions").hidden = rows.length === 0;
+        el("history-actions").hidden = historyRows.length === 0;
         el("history-confirm").hidden = true;
+        syncHistoryCoverButton(historyRows.length > 0);
         el("history").replaceChildren();
         for (const row of rows) {
           const item = document.createElement("li");
+          item.tabIndex = 0;
+          const suppressed = Boolean(row.voiceLockSuppressed);
+          const revealed = (!suppressed && (!preferences.coverHistory || historyShowAll)) || revealedHistoryIds.has(row.id);
 
           const when = document.createElement("span");
           when.className = "t-meta";
           when.textContent = say.when(row.at);
+          if (suppressed) {
+            const tag = document.createElement("span");
+            tag.className = "voice-lock-tag";
+            tag.textContent = say.label("history.anotherVoice");
+            when.appendChild(tag);
+          }
 
-          // textContent, never innerHTML: these are dictated words.
-          const said = document.createElement("p");
-          said.className = "said";
-          said.dir = "auto";
-          said.textContent = row.text;
+          let body;
+          if (revealed) {
+            // textContent, never innerHTML: these are dictated words.
+            const said = document.createElement("p");
+            said.className = "said";
+            said.dir = "auto";
+            said.textContent = row.text;
+            said.addEventListener("click", () => {
+              if (!preferences.coverHistory && !suppressed) return;
+              revealedHistoryIds.delete(row.id);
+              renderHistoryList();
+            });
+            body = said;
+          } else {
+            const bars = document.createElement("div");
+            bars.className = "cover-bars";
+            bars.setAttribute("role", "button");
+            bars.setAttribute("tabindex", "0");
+            bars.setAttribute("aria-label", say.label("history.showText"));
+            const firstWidth = Math.min(92, Math.max(36, Math.round(row.text.length * 1.1)));
+            const secondWidth = Math.min(76, Math.max(22, Math.round(firstWidth * 0.62)));
+            const b1 = document.createElement("i");
+            b1.style.width = `${firstWidth}%`;
+            const b2 = document.createElement("i");
+            b2.style.width = `${secondWidth}%`;
+            bars.append(b1, b2);
+            const reveal = () => {
+              revealedHistoryIds.add(row.id);
+              renderHistoryList();
+            };
+            bars.addEventListener("click", reveal);
+            bars.addEventListener("keydown", (event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                reveal();
+              }
+            });
+            body = bars;
+          }
 
           const copy = toolButton("copy", say.say("history.copy"));
           const done = document.createElement("i");
@@ -1828,17 +3244,25 @@
             }, copiedHold());
           });
 
-          const remove = toolButton("delete", say.say("history.delete"));
-          remove.addEventListener("click", async () => {
+          const removeEntry = async () => {
+            revealedHistoryIds.delete(row.id);
             await invoke("delete_history_entry", { id: row.id });
             refreshHistory();
             refreshTerms();
+          };
+          const remove = toolButton("delete", say.say("history.delete"));
+          remove.addEventListener("click", removeEntry);
+          item.addEventListener("keydown", (event) => {
+            if ((event.key === "Delete" || event.key === "Backspace") && event.target === item) {
+              event.preventDefault();
+              removeEntry();
+            }
           });
 
           const actions = document.createElement("span");
           actions.className = "acts";
           actions.append(copy, remove);
-          item.append(when, actions, said);
+          item.append(when, actions, body);
           el("history").appendChild(item);
         }
       }
@@ -1893,15 +3317,9 @@
 
         document.querySelectorAll("[data-key]").forEach((node) => (node.textContent = keyName()));
         document.querySelectorAll("[data-sign-in]").forEach((node) => (node.textContent = startLabel()));
-        const keyBlocked = notices.includes("notice.noKey");
-        el("welcome-title").textContent = say.label(keyBlocked ? "setup.keyTitle" : "welcome.gesture");
-        el("welcome-intro").textContent = say.say(keyBlocked ? "notice.noKey" : "welcome.instead");
-        el("dictating-heading").textContent = say.label(hotkey ? "dictating.title" : "startup.title");
 
         // Sentences with something drawn or named inside them.
         say.into(el("try-how"), "try.how", { key: keyCap() });
-        say.into(el("ready-how"), "ready.how", { key: keyCap() });
-        say.into(el("dictating-instructions"), "dictating.how", { key: keyCap() });
         say.into(el("guide-waiting"), "guide.waitingText", { key: keyCap(), later: say.label("take.later") });
         const commands = (name) => ({ english: say.say(`commands.${name}.en`), russian: say.say(`commands.${name}.ru`) });
         say.into(el("guide-scratch"), "guide.scratchText", commands("scratch"));
@@ -1914,21 +3332,22 @@
         say.into(el("guide-history"), "guide.historyText", { history: say.label("history.title") });
         say.into(el("guide-tray"), "guide.trayText", { switch: startLabel() });
         say.into(el("guide-limits"), "guide.limitsText", { computer: say.label("computer.title") });
+        say.into(el("history-empty-detail"), "history.empty", { key: keyCap() });
 
         paintNotices();
+        paintHotkey();
         paintLanguages();
         paintLoginProblem();
         paintVoiceLock();
+        paintPreferences();
         paintMeetingControls();
         paintStalled();
+        paintStage();
         renderExamples();
         syncModelUI();
-        renderDemo();
         refreshTerms();
-        if (!el("view-settings").hidden) {
-          refreshHistory();
-          refreshMeetings();
-        }
+        renderHistoryList();
+        if (!el("view-history").hidden) refreshMeetings();
       }
 
       listen("language", ({ payload }) => paint(payload));
@@ -1941,14 +3360,28 @@
         invoke("session_notices"),
         invoke("model_report"),
         invoke("voice_lock_status"),
-      ]).then(([page, key, autostart, limits, report, vlStatus]) => {
+        invoke("microphone_name").catch(() => null),
+        invoke("preferences").catch(() => preferences),
+        invoke("dictation_history").catch(() => []),
+        invoke("microphone").catch(() => "ready"),
+        invoke("platform_surface").catch(() => platformSurface),
+        invoke("meetings_folder").catch(() => ""),
+        invoke("app_version").catch(() => ""),
+      ]).then(([page, key, autostart, limits, report, vlStatus, mic, prefs, hist, micState, surface, mFolder, version]) => {
         hotkey = key;
         notices = limits ?? [];
         modelReport = report;
         voiceLockStatus = vlStatus ?? voiceLockStatus;
+        micName = mic || null;
+        if (prefs) preferences = prefs;
+        if (surface) platformSurface = surface;
+        historyRows = hist ?? [];
+        microphone = micState ?? "ready";
+        if (mFolder) el("meetings-folder-path").textContent = mFolder;
+        if (version) el("about-version").textContent = version;
+        syncSurfaceClasses();
         paint(page);
 
-        show(el("dictating-instructions"), Boolean(hotkey));
         el("start-at-login").checked = Boolean(autostart);
 
         // The first run plays once, on any computer that can dictate or be
@@ -1959,9 +3392,16 @@
         const modelMissing = doneBefore && Boolean(hotkey) && !modelReport.ready && !modelReport.previousReady;
         if (firstRun || modelMissing) {
           showMode("onboarding");
-          goTo(first.openingStep({ started: recalls(STARTED_KEY) || modelMissing }));
+          const savedStep = new URLSearchParams(location.search).get("step") || loadStep();
+          goTo(first.openingStep({ savedStep, started: recalls(STARTED_KEY) || modelMissing }));
         } else {
-          showMode("settings");
+          const params = new URLSearchParams(location.search);
+          const requestedView = params.get("view");
+          const validViews = ["stage", "history", "settings", "guide"];
+          showMode(validViews.includes(requestedView) ? requestedView : "stage");
+          if (requestedView === "settings" && params.get("pane")) {
+            showSettingsTab(params.get("pane"));
+          }
         }
       });
     </script>

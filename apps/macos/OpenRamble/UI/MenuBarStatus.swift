@@ -8,24 +8,29 @@ enum MenuBarActivity: Equatable {
     case recording
 }
 
-/// The one picture in the menu bar. The mark at rest; the family's sign
-/// while something happens. One colour, the menu bar's own, and never
-/// animated: macOS already draws its own microphone indicator in colour.
-/// Done has no picture: done goes back to ready.
+/// Six static status marks, each readable without colour.
+/// Listening and recording use live red; the other four follow the menu bar tint.
 enum MenuBarPicture: Equatable, CaseIterable {
     case ready
+    case turningOn
     case listening
+    case recording
     case writing
     case needsYou
 
-    /// A template asset, so the menu bar tints it for light, dark and an open menu.
     var assetName: String {
         switch self {
         case .ready: return "menubar-ready"
+        case .turningOn: return "menubar-turning-on"
         case .listening: return "menubar-listening"
+        case .recording: return "menubar-recording"
         case .writing: return "menubar-writing"
         case .needsYou: return "menubar-needs"
         }
+    }
+
+    var usesOriginalColors: Bool {
+        self == .listening || self == .recording
     }
 }
 
@@ -78,10 +83,13 @@ enum MenuBarStatus {
         recordingIsDegraded: Bool = false
     ) -> MenuBarPicture {
         if recordingIsDegraded { return .needsYou }
-        if activity(state: state, isRecordingMeeting: isRecordingMeeting) == .recording { return .listening }
+        if state == .listening { return .listening }
+        if isRecordingMeeting { return .recording }
         switch state {
+        case .preparing: return .turningOn
         case .transcribing, .inserting: return .writing
-        case .idle, .preparing, .listening: return needsAttention ? .needsYou : .ready
+        case .idle: return needsAttention ? .needsYou : .ready
+        case .listening: return .listening
         }
     }
 
@@ -123,28 +131,28 @@ enum MenuBarStatus {
         microphoneMissing: Bool = false
     ) -> String {
         if isRecordingMeeting, microphoneMissing {
-            return L10n.tr("OpenRamble: recording, but your microphone isn't being captured")
+            return L10n.tr("Ramble: recording, but your microphone isn’t being captured")
         }
         if isRecordingMeeting, recordingIsDegraded {
-            return L10n.tr("OpenRamble: recording, but the other side isn't being captured")
+            return L10n.tr("Ramble: recording, but the other side isn’t being captured")
         }
         switch state {
-        case .listening: return L10n.tr("OpenRamble: recording")
-        case .transcribing: return L10n.tr("OpenRamble: transcribing speech")
-        case .inserting: return L10n.tr("OpenRamble: inserting text")
-        case .preparing: return L10n.tr("OpenRamble: turning on the microphone")
+        case .listening: return L10n.tr("Ramble: listening")
+        case .transcribing: return L10n.tr("Ramble: writing")
+        case .inserting: return L10n.tr("Ramble: inserting text")
+        case .preparing: return L10n.tr("Ramble: turning on the microphone")
         case .idle:
             if isRecordingMeeting {
-                return L10n.tr("OpenRamble: recording")
+                return L10n.tr("Ramble: recording")
             }
             // The dot on the icon must also sound for VoiceOver: a picture
             // without words does not exist for the blind.
             if wordsAreWaiting {
-                return L10n.tr("OpenRamble: words waiting")
+                return L10n.tr("Ramble: words waiting")
             }
             return isDictationReady
-                ? L10n.tr("OpenRamble: ready to dictate")
-                : L10n.tr("OpenRamble: setup needed")
+                ? L10n.tr("Ramble: ready to dictate")
+                : L10n.tr("Ramble: setup needed")
         }
     }
 
@@ -158,20 +166,23 @@ enum MenuBarStatus {
         isDictationReady: Bool,
         isHandsFreeActive: Bool,
         hotkeyTitle: String,
-        waitingReason: String? = nil
+        waitingReason: String? = nil,
+        voiceLockActive: Bool = false
     ) -> String {
         switch state {
         case .idle:
             // The block where the person works says this already. The menu
             // repeats it for whoever came here first.
             if let waitingReason {
-                return L10n.tr("Words waiting.") + " " + waitingReason
+                return L10n.tr("Your last dictation was not pasted.") + " " + waitingReason
             }
             // The idle line teaches the one gesture the app has. "Ready"
             // alone told a new person nothing about what to do next.
-            return isDictationReady
-                ? L10n.mac("Ready. Hold %@ and speak.", String(describing: hotkeyTitle))
-                : L10n.tr("Setup needed")
+            guard isDictationReady else { return L10n.tr("Setup needed") }
+            if voiceLockActive {
+                return L10n.mac("Ready · Voice Lock on · Hold %@", String(describing: hotkeyTitle))
+            }
+            return L10n.mac("Ready. Hold %@ and speak.", String(describing: hotkeyTitle))
         case .preparing: return L10n.tr("Turning on the microphone")
         case .listening:
             // In hands-free mode the key is released and recording continues.

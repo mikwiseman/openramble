@@ -674,9 +674,61 @@ public final class AppState: ObservableObject {
     @Published public private(set) var diarizingRecordingID: UUID?
     /// Locally saved speaker Voiceprints (256-dim centroids, never synced).
     @Published public private(set) var voiceprints: [Voiceprint] = []
-    /// Locally auto-learned Voice Lock voiceprint for the Mac's owner (~1 KB,
+    /// Locally auto-learned Voice Lock profiles keyed by microphone UID (~1 KB each,
     /// excluded from cloud backups, removable in one click).
+    @Published public private(set) var voiceLockProfiles: [String: VoiceLockProfile] = [:]
+    /// Most recently updated Voice Lock profile (kept for callers observing profile presence).
     @Published public private(set) var voiceLockProfile: VoiceLockProfile?
+    /// Active Voice Lock teaching UI state (used in Settings and First Run).
+    @Published public private(set) var voiceLockTeachingState: VoiceLockTeachingState = .idle
+
+    /// Active Voice Lock teaching feedback shown beneath the read-aloud line.
+    public enum VoiceLockTeachingFeedback: Sendable, Equatable {
+        case tooQuiet
+        case tooNoisy
+        case anotherVoice
+        case silence
+        case microphoneMissing
+    }
+
+    /// Active Voice Lock teaching session state.
+    public enum VoiceLockTeachingState: Sendable, Equatable {
+        case idle
+        case listening(
+            enrolledSeconds: Double,
+            requiredSeconds: Double,
+            level: Float,
+            promptIndex: Int,
+            feedback: VoiceLockTeachingFeedback?
+        )
+        case microphoneDenied
+        case completed
+    }
+
+    /// Friendly display name of the active microphone for Voice Lock UI.
+    public var activeMicrophoneDisplayName: String {
+        AudioInputDevices.recordingName(of: preferredInputDeviceID) ?? L10n.tr("System default")
+    }
+
+    /// The microphone UID Voice Lock currently evaluates against.
+    public var activeVoiceLockDeviceUID: String? {
+        activeInputDeviceUID(preferredInputDeviceID)
+    }
+
+    /// The Voice Lock profile for the active microphone, if one has been learned.
+    public var voiceLockProfileForActiveDevice: VoiceLockProfile? {
+        voiceLockProfiles[VoiceLockProfileStore.deviceKey(for: activeVoiceLockDeviceUID)]
+    }
+
+    /// True only when Voice Lock has a finished profile for the active microphone.
+    public var isVoiceLockActiveForCurrentMicrophone: Bool {
+        guard voiceLockEnabled,
+              diarizationModelState.isReady,
+              let profile = voiceLockProfileForActiveDevice else {
+            return false
+        }
+        return profile.isReady(requiredSeconds: voiceLockGate.requiredEnrolledSeconds)
+    }
     /// How much the installation button will download: the full volume or additional volume after the update.
     /// Published from the bundled manifest as soon as it is read, before any
     /// view can draw the button.
@@ -964,6 +1016,23 @@ public final class AppState: ObservableObject {
         }
     }
 
+    /// Cover dictated text in History until the person chooses to read it.
+    @Published public var coverHistoryText: Bool {
+        didSet {
+            guard oldValue != coverHistoryText else { return }
+            defaults.set(coverHistoryText, forKey: Keys.coverHistoryText)
+        }
+    }
+
+    /// How long finished dictations remain in History.
+    @Published public var historyRetention: HistoryRetention {
+        didSet {
+            guard oldValue != historyRetention else { return }
+            defaults.set(historyRetention.rawValue, forKey: Keys.historyRetention)
+            applyHistoryRetention()
+        }
+    }
+
     /// What's wrong with the dictionary. Until `nil`, the dictionary is write-locked.
     @Published public private(set) var dictionaryProblem: ReplacementsStore.Problem?
 
@@ -1059,6 +1128,14 @@ public final class AppState: ObservableObject {
             } else {
                 invalidateVoiceLockEnrollment()
             }
+        }
+    }
+
+    /// Show a short note after a dictation when Voice Lock leaves out another voice.
+    @Published public var notifyWhenVoiceLeftOut: Bool {
+        didSet {
+            guard oldValue != notifyWhenVoiceLeftOut else { return }
+            defaults.set(notifyWhenVoiceLeftOut, forKey: Keys.notifyWhenVoiceLeftOut)
         }
     }
 
@@ -1312,9 +1389,12 @@ public final class AppState: ObservableObject {
         static let stopsOnSilence = "stopsOnSilence"
         static let overlayPlacement = "overlayPlacement"
         static let showsLivePreview = "showsLivePreview"
+        static let coverHistoryText = "coverHistoryText"
+        static let historyRetention = "historyRetention"
         static let detectCalls = "detectCalls"
         static let spotlightIndexingEnabled = "spotlightIndexingEnabled"
         static let voiceLockEnabled = "voiceLockEnabled"
+        static let notifyWhenVoiceLeftOut = "notifyWhenVoiceLeftOut"
         static let appModeOverrides = "appModeOverrides"
         static let replacements = "replacements"
         static let snippets = "voiceSnippets"
@@ -1416,6 +1496,8 @@ public final class AppState: ObservableObject {
     private var voiceLockStore: VoiceLockProfileStore?
     private let voiceLockGate = VoiceLockGate()
     private var voiceLockEnrollmentTask: Task<Void, Never>?
+    private var voiceLockTeachingTask: Task<Void, Never>?
+    private var voiceLockTeachingSource: MicrophoneAudioSource?
     private var voiceLockResetGeneration: UInt64 = 0
     private var voiceLockTakeGeneration: UInt64?
     private let speakerDiarizer = CoreMLSpeakerDiarizer()
@@ -1679,12 +1761,19 @@ public final class AppState: ObservableObject {
         ) ?? SettingsDefaults.overlayPlacement
         showsLivePreview = environment.defaults.object(forKey: Keys.showsLivePreview) as? Bool
             ?? SettingsDefaults.showsLivePreview
+        coverHistoryText = environment.defaults.object(forKey: Keys.coverHistoryText) as? Bool
+            ?? SettingsDefaults.coverHistoryText
+        historyRetention = HistoryRetention(
+            rawValue: environment.defaults.string(forKey: Keys.historyRetention) ?? ""
+        ) ?? SettingsDefaults.historyRetention
         detectCalls = environment.defaults.object(forKey: Keys.detectCalls) as? Bool
             ?? SettingsDefaults.detectCalls
         spotlightIndexingEnabled = environment.defaults.object(forKey: Keys.spotlightIndexingEnabled) as? Bool
             ?? SettingsDefaults.spotlightIndexingEnabled
         voiceLockEnabled = environment.defaults.object(forKey: Keys.voiceLockEnabled) as? Bool
             ?? SettingsDefaults.voiceLockEnabled
+        notifyWhenVoiceLeftOut = environment.defaults.object(forKey: Keys.notifyWhenVoiceLeftOut) as? Bool
+            ?? SettingsDefaults.notifyWhenVoiceLeftOut
         if let rawOverrides = environment.defaults.dictionary(forKey: Keys.appModeOverrides) as? [String: String] {
             var parsed: [String: PromptMode] = [:]
             for (bundleID, modeRaw) in rawOverrides {
@@ -1876,6 +1965,7 @@ public final class AppState: ObservableObject {
                 fileURL: try paths.support().appending(path: "voice-lock-profile.json", directoryHint: .notDirectory)
             )
             voiceLockStore = vlStore
+            voiceLockProfiles = vlStore.loadAll()
             voiceLockProfile = vlStore.load()
 
             publishRemainingDownload(main: modelState, speaker: diarizationModelState)
@@ -1886,6 +1976,7 @@ public final class AppState: ObservableObject {
             )
             self.historyStore = historyStore
             history = historyStore.load()
+            applyHistoryRetention()
 
             let meetingStore = MeetingStore(root: try paths.recordings(), trasher: trashItem)
             self.meetingStore = meetingStore
@@ -2331,7 +2422,7 @@ public final class AppState: ObservableObject {
             notices.append(
                 DictationNotice(
                     kind: .warning,
-                    message: L10n.tr("Couldn't delete audio staged by the retired agent transcription feature. Restart OpenRamble to retry cleanup.")
+                    message: L10n.tr("Couldn’t delete audio staged by the retired agent transcription feature. Restart Ramble to retry cleanup.")
                 )
             )
         }
@@ -2430,8 +2521,8 @@ public final class AppState: ObservableObject {
                 kind: .warning,
                 message: L10n.tr(
                     result.newlyImportedCount == 1
-                        ? "OpenRamble recovered %@ unfinished recording after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days."
-                        : "OpenRamble recovered %@ unfinished recordings after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days.",
+                        ? "Ramble recovered %@ unfinished recording after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days."
+                        : "Ramble recovered %@ unfinished recordings after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days.",
                     String(describing: result.newlyImportedCount)
                 )
             )
@@ -2480,6 +2571,22 @@ public final class AppState: ObservableObject {
     /// Failures here are reported rather than swallowed. A history that
     /// silently stops recording looks exactly like a history of someone who
     /// stopped dictating.
+    private func applyHistoryRetention() {
+        guard let historyStore else { return }
+        if historyRetention == .never {
+            try? historyStore.deleteAll()
+            history = []
+            if spotlightIndexingEnabled {
+                SpotlightIndexer.removeAll()
+                reindexAllInSpotlight()
+            }
+            return
+        }
+        if let maxAge = historyRetention.maxAgeSeconds {
+            history = (try? historyStore.prune(olderThan: maxAge)) ?? history
+        }
+    }
+
     private func archive(
         text: String,
         audio: URL,
@@ -2487,6 +2594,7 @@ public final class AppState: ObservableObject {
         appName: String? = nil,
         language: String? = nil
     ) -> Bool {
+        guard historyRetention != .never else { return false }
         guard let historyStore else { return false }
         do {
             history = try historyStore.record(
@@ -2497,6 +2605,9 @@ public final class AppState: ObservableObject {
                 language: language,
                 appName: appName
             )
+            if let maxAge = historyRetention.maxAgeSeconds {
+                history = (try? historyStore.prune(olderThan: maxAge)) ?? history
+            }
             // This take's insertion set Copy Last a moment ago, so the entry
             // just recorded keeps its words. One an earlier failed write left
             // untied ties here too, which only lets a delete take it sooner.
@@ -2731,7 +2842,7 @@ public final class AppState: ObservableObject {
     var menuTakes: [String] {
         var takes: [String] = []
         func add(_ text: String?) {
-            guard let text, takes.count < MenuSections.takeLimit else { return }
+            guard let text, takes.count < MenuSections.retainedTakeLimit else { return }
             let words = text.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !words.isEmpty,
                   !takes.contains(where: { $0.trimmingCharacters(in: .whitespacesAndNewlines) == words })
@@ -2777,7 +2888,7 @@ public final class AppState: ObservableObject {
         else { return }
         earlierTakes.removeAll { $0.historyEntryID == take.historyEntryID }
         earlierTakes.insert(take, at: 0)
-        earlierTakes = Array(earlierTakes.prefix(MenuSections.takeLimit - 1))
+        earlierTakes = Array(earlierTakes.prefix(MenuSections.retainedTakeLimit - 1))
     }
 
     /// Paste the last take into the app in front: the paste-last chord, the
@@ -3385,6 +3496,7 @@ public final class AppState: ObservableObject {
     }
 
     nonisolated static let onboardingCompletedKey = "onboardingCompleted"
+    nonisolated static let onboardingSavedStepKey = "onboardingSavedStep"
 
     /// Does the app currently want a ready engine?
     ///
@@ -3538,7 +3650,7 @@ public final class AppState: ObservableObject {
         notify(
             DictationNotice(
                 kind: .info,
-                message: L10n.tr("Dictation cancelled. Its local recording is queued for deletion.")
+                message: L10n.tr("Dictation cancelled.")
             )
         )
     }
@@ -3833,7 +3945,7 @@ public final class AppState: ObservableObject {
         if screenRecordingOptions.microphoneEnabled && screenMicrophonePermission != .granted {
             screenSetupIssue = .microphonePermission
             let message = screenMicrophonePermission == .notDetermined
-                ? L10n.tr("OpenRamble needs microphone access for your voice.")
+                ? L10n.tr("Ramble needs microphone access for your voice.")
                 : ScreenRecordingSetupIssue.microphonePermission.message
             notify(DictationNotice(kind: .warning, message: message))
             requestMicrophone()
@@ -4025,7 +4137,7 @@ public final class AppState: ObservableObject {
                 notify(
                     DictationNotice(
                         kind: .failure,
-                        message: L10n.tr("Couldn't relaunch OpenRamble: %@", String(describing: error.localizedDescription)),
+                        message: L10n.tr("Couldn’t relaunch Ramble: %@", String(describing: error.localizedDescription)),
                         reason: .relaunch
                     )
                 )
@@ -4098,7 +4210,7 @@ public final class AppState: ObservableObject {
             do {
                 try await accessibilityManager.relaunchApplication()
             } catch {
-                notify(DictationNotice(kind: .failure, message: L10n.tr("Couldn't relaunch OpenRamble: %@", String(describing: error.localizedDescription)), reason: .relaunch))
+                notify(DictationNotice(kind: .failure, message: L10n.tr("Couldn’t relaunch Ramble: %@", String(describing: error.localizedDescription)), reason: .relaunch))
             }
         }
     }
@@ -4530,7 +4642,7 @@ public final class AppState: ObservableObject {
             let message: String
             switch failure {
             case .unreadable:
-                message = L10n.tr("Couldn't read “%@”. OpenRamble reads audio and video such as M4A, MP3, WAV, MP4 and MOV.", name)
+                message = L10n.tr("Couldn’t read “%@”. Ramble reads audio and video such as M4A, MP3, WAV, MP4 and MOV.", name)
             case .empty:
                 message = L10n.tr("“%@” has no sound in it.", name)
             case .cannotStore:
@@ -4789,12 +4901,12 @@ public final class AppState: ObservableObject {
             let chord = lastTakeShortcut?.displayString ?? KeyCombination.controlCommandV.displayString
             notify(DictationNotice(
                 kind: .info,
-                message: L10n.tr("Take received from iPhone and copied. Press %@ to paste.", chord)
+                message: L10n.tr("Dictation received from iPhone and copied. Press %@ to paste.", chord)
             ))
         } catch {
             notify(DictationNotice(
                 kind: .info,
-                message: L10n.tr("Take received from iPhone.")
+                message: L10n.tr("Dictation received from iPhone.")
             ))
         }
     }
@@ -5714,7 +5826,7 @@ public final class AppState: ObservableObject {
     }
 
     func openSetupSettings() {
-        requestedSettingsPane = .setup
+        requestedSettingsPane = (!microphoneGranted || !accessibilityGranted) ? .privacy : .about
     }
 
     public func startOnboardingReplay() {
@@ -5722,7 +5834,9 @@ public final class AppState: ObservableObject {
     }
 
     func openOnboardingSetup() {
+        let saved = defaults.object(forKey: Self.onboardingSavedStepKey) as? Int
         onboardingLaunchRequest = .setup(
+            savedRawValue: saved,
             microphoneGranted: microphoneGranted,
             accessibilityGranted: accessibilityGranted
         )
@@ -5818,46 +5932,18 @@ public final class AppState: ObservableObject {
 
             if !upgrading { isEngineReady = false }
             let needsSpeaker = !speakerLatest.isReady && diarizationStore != nil
-
-            if !mainLatest.isReady || engineRejectedModels {
-                let states = await store.states()
-                let monitor = Task { @MainActor in
-                    for await state in states {
-                        if state.isReady && needsSpeaker {
-                            // Hold progress cleanly at the boundary into speaker ID rather than flashing Ready.
-                            let boundary = ModelState.downloading(
-                                receivedBytes: self.mainModelBytes,
-                                totalBytes: self.mainModelBytes + self.diarizationModelBytes
-                            )
-                            if upgrading { self.upgradeState = boundary } else { self.modelState = boundary }
-                        } else {
-                            self.publishCombinedInstallProgress(
-                                main: state,
-                                speaker: speakerLatest,
-                                upgrading: upgrading
-                            )
-                        }
-                    }
-                }
-                if mainLatest.isReady || mainLatest.requiresRepair {
-                    await store.repair()
-                } else {
-                    await store.install()
-                }
-                monitor.cancel()
-            }
-
-            let finalMain = await store.currentState()
             var latestSpeaker = speakerLatest
 
-            if finalMain.isReady, !installCancelRequested, needsSpeaker, let diarizationStore {
+            // Download the small 14 MB speaker model FIRST so Voice Lock teaching
+            // can start immediately while the large speech model downloads.
+            if needsSpeaker, !installCancelRequested, let diarizationStore {
                 isDiarizationStoreBusy = true
                 let speakerStates = await diarizationStore.states()
                 let monitor = Task { @MainActor in
                     for await state in speakerStates {
                         self.diarizationModelState = state
                         self.publishCombinedInstallProgress(
-                            main: finalMain,
+                            main: mainLatest,
                             speaker: state,
                             upgrading: upgrading
                         )
@@ -5872,7 +5958,42 @@ public final class AppState: ObservableObject {
                 isDiarizationStoreBusy = false
                 latestSpeaker = await diarizationStore.currentState()
                 diarizationModelState = latestSpeaker
+                if latestSpeaker.isReady {
+                    await speakerDiarizer.unload()
+                    warmVoiceLockModelIfNeeded()
+                }
             }
+
+            if (!mainLatest.isReady || engineRejectedModels), !installCancelRequested {
+                let speakerOffset: Int64 = needsSpeaker ? self.diarizationModelBytes : 0
+                let states = await store.states()
+                let monitor = Task { @MainActor in
+                    for await state in states {
+                        if speakerOffset > 0, case let .downloading(received, reportedTotal) = state {
+                            let mainSize = reportedTotal > 0 ? reportedTotal : self.mainModelBytes
+                            let combined = ModelState.downloading(
+                                receivedBytes: speakerOffset + max(0, received),
+                                totalBytes: speakerOffset + max(max(0, received), mainSize)
+                            )
+                            if upgrading { self.upgradeState = combined } else { self.modelState = combined }
+                        } else {
+                            self.publishCombinedInstallProgress(
+                                main: state,
+                                speaker: latestSpeaker,
+                                upgrading: upgrading
+                            )
+                        }
+                    }
+                }
+                if mainLatest.isReady || mainLatest.requiresRepair {
+                    await store.repair()
+                } else {
+                    await store.install()
+                }
+                monitor.cancel()
+            }
+
+            let finalMain = await store.currentState()
 
             isInstalling = false
             if finalMain.isReady, let primaryEngineDirectory {
@@ -6103,7 +6224,7 @@ public final class AppState: ObservableObject {
         guard diarizationModelState.isReady, let modelDir = diarizationModelDirectory else {
             notify(DictationNotice(
                 kind: .info,
-                message: L10n.tr("Finish downloading OpenRamble Voice in Settings → Setup first (14 MB speaker bundle).")
+                message: L10n.tr("Finish downloading the speech model in Settings → Setup first (14 MB speaker model).")
             ))
             return
         }
@@ -6206,11 +6327,179 @@ public final class AppState: ObservableObject {
         voiceprints = updated
     }
 
-    /// Removes the locally learned Voice Lock voiceprint in one click.
+    /// Removes all locally learned Voice Lock profiles in one click.
     public func resetVoiceLockProfile() {
+        stopVoiceLockTeaching()
         invalidateVoiceLockEnrollment()
         try? voiceLockStore?.clear()
+        voiceLockProfiles = [:]
         voiceLockProfile = nil
+    }
+
+    public func stopVoiceLockTeaching() {
+        voiceLockTeachingTask?.cancel()
+        voiceLockTeachingTask = nil
+        voiceLockTeachingSource?.stop()
+        voiceLockTeachingSource = nil
+        if case .completed = voiceLockTeachingState {
+            // Leave completed state visible briefly until the view dismisses.
+        } else {
+            voiceLockTeachingState = .idle
+        }
+    }
+
+    public func resetVoiceLockTeachingUI() {
+        voiceLockTeachingTask?.cancel()
+        voiceLockTeachingTask = nil
+        voiceLockTeachingSource?.stop()
+        voiceLockTeachingSource = nil
+        voiceLockTeachingState = .idle
+    }
+
+    /// Actively teaches Voice Lock on the active microphone without requiring
+    /// the speech model. Captures 16 kHz mono audio, evaluates ~3.5 s chunks,
+    /// reports acoustic rejection reasons, and turns Voice Lock on at 12 s.
+    public func startVoiceLockTeaching(fresh: Bool = false) {
+        stopVoiceLockTeaching()
+        voiceLockTeachingTask = Task { @MainActor [weak self] in
+            guard let self else { return }
+            let auth = AVCaptureDevice.authorizationStatus(for: .audio)
+            let granted: Bool
+            switch auth {
+            case .authorized:
+                granted = true
+            case .notDetermined:
+                granted = await AVCaptureDevice.requestAccess(for: .audio)
+                self.refreshPermissions()
+            default:
+                granted = false
+            }
+            guard !Task.isCancelled else { return }
+            guard granted else {
+                self.voiceLockTeachingState = .microphoneDenied
+                return
+            }
+
+            let deviceUID = self.activeInputDeviceUID(self.preferredInputDeviceID)
+            let key = VoiceLockProfileStore.deviceKey(for: deviceUID)
+            if fresh {
+                try? self.voiceLockStore?.clear(deviceUID: deviceUID)
+                self.voiceLockProfiles.removeValue(forKey: key)
+                self.voiceLockProfile = self.voiceLockStore?.load()
+            }
+
+            let required = self.voiceLockGate.requiredEnrolledSeconds
+            var enrolled = self.voiceLockProfiles[key]?.enrolledSeconds ?? 0
+            var promptIndex = 0
+            var feedback: VoiceLockTeachingFeedback?
+
+            let ring = VoiceLockTeachingRing()
+            let source = MicrophoneAudioSource(preferredInputDeviceID: self.preferredInputDeviceID)
+            do {
+                try source.start(
+                    onBlock: { block in ring.append(block.samples) },
+                    onFailure: { _ in }
+                )
+            } catch {
+                self.voiceLockTeachingState = .listening(
+                    enrolledSeconds: enrolled,
+                    requiredSeconds: required,
+                    level: 0,
+                    promptIndex: promptIndex,
+                    feedback: .microphoneMissing
+                )
+                return
+            }
+            self.voiceLockTeachingSource = source
+            defer {
+                source.stop()
+                if self.voiceLockTeachingSource === source {
+                    self.voiceLockTeachingSource = nil
+                }
+            }
+
+            var lastVoicedAt = Date()
+            let chunkSampleCount = Int(3.5 * 16_000)
+
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(60))
+                guard !Task.isCancelled else { break }
+
+                let level = ring.level()
+                if level > 0.08 {
+                    lastVoicedAt = Date()
+                    if feedback == .silence { feedback = nil }
+                } else if Date().timeIntervalSince(lastVoicedAt) >= 6.0 {
+                    feedback = .silence
+                    ring.clear()
+                }
+
+                self.voiceLockTeachingState = .listening(
+                    enrolledSeconds: min(required, enrolled),
+                    requiredSeconds: required,
+                    level: level,
+                    promptIndex: promptIndex,
+                    feedback: feedback
+                )
+
+                guard let chunk = ring.takeIfAtLeast(chunkSampleCount),
+                      self.diarizationModelState.isReady,
+                      let modelDir = self.diarizationModelDirectory else {
+                    continue
+                }
+
+                let gate = self.voiceLockGate
+                let diarizer = self.speakerDiarizer
+                let stats = await Task.detached(priority: .userInitiated) {
+                    VoiceLockGate.analyzeAudio(samples: chunk)
+                }.value
+                guard !Task.isCancelled else { break }
+
+                if let rejection = gate.diagnoseEnrollmentCandidate(stats: stats) {
+                    switch rejection {
+                    case .tooShort: break
+                    case .tooQuiet: feedback = .tooQuiet
+                    case .tooNoisy: feedback = .tooNoisy
+                    case .anotherVoice: feedback = .anotherVoice
+                    }
+                    continue
+                }
+
+                guard let embedding = await diarizer.voiceEmbedding(samples: chunk, modelDirectory: modelDir) else {
+                    continue
+                }
+                guard !Task.isCancelled else { break }
+
+                let existing = self.voiceLockProfiles[key]
+                switch gate.enrollChecked(
+                    profile: existing,
+                    embedding: embedding,
+                    stats: stats,
+                    activeDeviceUID: deviceUID
+                ) {
+                case let .success(updated):
+                    if (try? self.voiceLockStore?.save(updated)) != nil {
+                        self.voiceLockProfiles[key] = updated
+                        self.voiceLockProfile = updated
+                    }
+                    enrolled = updated.enrolledSeconds
+                    feedback = nil
+                    promptIndex = (promptIndex + 1) % 4
+                    if updated.isReady(requiredSeconds: required) {
+                        self.voiceLockEnabled = true
+                        self.voiceLockTeachingState = .completed
+                        return
+                    }
+                case let .failure(reason):
+                    switch reason {
+                    case .tooShort: break
+                    case .tooQuiet: feedback = .tooQuiet
+                    case .tooNoisy: feedback = .tooNoisy
+                    case .anotherVoice: feedback = .anotherVoice
+                    }
+                }
+            }
+        }
     }
 
     private func beginVoiceLockCapture() {
@@ -6239,13 +6528,16 @@ public final class AppState: ObservableObject {
         guard !samples.isEmpty,
               voiceLockEnabled,
               diarizationModelState.isReady,
-              let modelDir = diarizationModelDirectory,
-              let profile = voiceLockProfile,
-              profile.isReady(requiredSeconds: voiceLockGate.requiredEnrolledSeconds) else {
+              let modelDir = diarizationModelDirectory else {
             return nil
         }
         let deviceUID = activeInputDeviceUID(preferredInputDeviceID)
-        guard profile.enrolledDeviceUID == deviceUID else { return nil }
+        let key = VoiceLockProfileStore.deviceKey(for: deviceUID)
+        guard let profile = voiceLockProfiles[key],
+              profile.isReady(requiredSeconds: voiceLockGate.requiredEnrolledSeconds),
+              profile.enrolledDeviceUID == deviceUID else {
+            return nil
+        }
         let embedding = profile.embedding
         let diarizer = speakerDiarizer
         guard let fddt = await diarizer.voiceFDDT(
@@ -6274,7 +6566,9 @@ public final class AppState: ObservableObject {
         }
 
         let deviceUID = activeInputDeviceUID(preferredInputDeviceID)
-        let currentProfile = voiceLockProfile
+        let key = VoiceLockProfileStore.deviceKey(for: deviceUID)
+        let currentProfile = voiceLockProfiles[key]
+        let hadOtherDeviceProfile = currentProfile == nil && !voiceLockProfiles.isEmpty
         let gate = voiceLockGate
         let diarizer = speakerDiarizer
 
@@ -6282,13 +6576,18 @@ public final class AppState: ObservableObject {
             VoiceLockGate.analyzeAudio(samples: audio)
         }.value
 
-        if let failOpenReason = gate.precheckFailOpen(
-            stats: stats,
-            activeDeviceUID: deviceUID,
-            profile: currentProfile
-        ) {
+        let failOpenReason: VoiceLockKeepReason? = if hadOtherDeviceProfile {
+            .microphoneChanged
+        } else {
+            gate.precheckFailOpen(
+                stats: stats,
+                activeDeviceUID: deviceUID,
+                profile: currentProfile
+            )
+        }
+        if let failOpenReason {
             // Silently learn clean solo takes in background until 12 s (or
-            // re-adapt cleanly after a microphone switch) with zero added paste latency.
+            // learn a separate profile on a new microphone) with zero added paste latency.
             if voiceLockEnabled, let generation, generation == voiceLockResetGeneration,
                (failOpenReason == .profileNotReady || failOpenReason == .microphoneChanged),
                gate.isCleanEnrollmentCandidate(stats: stats) {
@@ -6373,13 +6672,16 @@ public final class AppState: ObservableObject {
                       self.voiceLockEnabled,
                       self.voiceLockResetGeneration == generation,
                       let store = self.voiceLockStore else { return }
+                let key = VoiceLockProfileStore.deviceKey(for: deviceUID)
+                let existing = self.voiceLockProfiles[key]
                 guard let updated = gate.enroll(
-                    profile: self.voiceLockProfile,
+                    profile: existing,
                     embedding: embedding,
                     stats: stats,
                     activeDeviceUID: deviceUID
                 ) else { return }
                 if (try? store.save(updated)) != nil {
+                    self.voiceLockProfiles[key] = updated
                     self.voiceLockProfile = updated
                 }
             }
@@ -7186,5 +7488,41 @@ public final class AppState: ObservableObject {
         }
 
         notify(DictationNotice(kind: .warning, message: problem.message))
+    }
+}
+
+/// Thread-safe PCM accumulator for active Voice Lock teaching capture.
+private final class VoiceLockTeachingRing: @unchecked Sendable {
+    private let lock = NSLock()
+    private var pending: [Float] = []
+    private var currentLevel: Float = 0
+
+    func append(_ samples: [Float]) {
+        guard !samples.isEmpty else { return }
+        var sumSq: Float = 0
+        for s in samples { sumSq += s * s }
+        let rms = sqrt(sumSq / Float(samples.count))
+        let scaled = min(1, max(0, rms * 5.2))
+        lock.withLock {
+            pending.append(contentsOf: samples)
+            currentLevel = scaled
+        }
+    }
+
+    func level() -> Float {
+        lock.withLock { currentLevel }
+    }
+
+    func takeIfAtLeast(_ count: Int) -> [Float]? {
+        lock.withLock {
+            guard pending.count >= count else { return nil }
+            let out = pending
+            pending.removeAll(keepingCapacity: true)
+            return out
+        }
+    }
+
+    func clear() {
+        lock.withLock { pending.removeAll(keepingCapacity: true) }
     }
 }

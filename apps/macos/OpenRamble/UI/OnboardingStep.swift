@@ -7,33 +7,36 @@ import LocalASR
 /// Kept as small pure types outside the view so every gate, replay path, and
 /// step jump is verified by tests rather than discovered on a live screen.
 ///
-/// Five screens, one idea each: what the app does, the two permissions it
-/// cannot work without, the first real dictation, everything else it can do,
-/// and where it lives afterwards.
+/// Three screens, one idea each:
+/// 1. Welcome: what Ramble is, and "Get started" starts both downloads.
+/// 2. Your voice: teaches Voice Lock (skippable) while the speech model downloads.
+/// 3. Try it: Accessibility, key picker, real first dictation, and "Done".
 enum OnboardingStep: Int, CaseIterable, Identifiable, Sendable {
     case welcome
-    case setup
+    case yourVoice
     case tryIt
-    case tour
-    case ready
 
     var id: Self { self }
 
-    /// Where the window opens on launch. A relaunch mid-setup (a repair, a
-    /// crash, a quit) resumes at setup instead of replaying the welcome step.
-    /// A grant is the evidence, because it survives the relaunch and only
-    /// setup produces one.
-    static func first(microphoneGranted: Bool, accessibilityGranted: Bool) -> OnboardingStep {
-        microphoneGranted || accessibilityGranted ? .setup : .welcome
+    /// Where the window opens on launch. Resumes on the exact saved screen
+    /// across a relaunch (including macOS Accessibility relaunches).
+    static func first(
+        savedRawValue: Int? = nil,
+        microphoneGranted: Bool = false,
+        accessibilityGranted: Bool = false
+    ) -> OnboardingStep {
+        if let savedRawValue, let restored = OnboardingStep(rawValue: savedRawValue) {
+            return restored
+        }
+        if accessibilityGranted { return .tryIt }
+        if microphoneGranted { return .yourVoice }
+        return .welcome
     }
 
     var next: OnboardingStep? { OnboardingStep(rawValue: rawValue + 1) }
     var previous: OnboardingStep? { OnboardingStep(rawValue: rawValue - 1) }
 
     /// Is there somewhere to return?
-    ///
-    /// At the first step there is no Back button: it would lead nowhere, and a
-    /// disabled button looks broken.
     var hasPrevious: Bool { previous != nil }
 
     var isLast: Bool { next == nil }
@@ -43,54 +46,45 @@ enum OnboardingStep: Int, CaseIterable, Identifiable, Sendable {
         switch self {
         case .welcome:
             return L10n.tr("Welcome", language: language)
-        case .setup:
-            return L10n.tr("Permissions", language: language)
+        case .yourVoice:
+            return L10n.tr("Your voice", language: language)
         case .tryIt:
-            return L10n.tr("Try dictating", language: language)
-        case .tour:
-            return L10n.tr("What else it does", language: language)
-        case .ready:
-            return L10n.tr("Ready", language: language)
+            return L10n.tr("Try it.", language: language)
         }
     }
 
-    /// Signature of the transition button.
+    /// Signature of the primary action for each screen.
     var nextButtonTitle: String {
         switch self {
-        case .welcome: return L10n.tr("Get Started")
-        case .setup, .tryIt, .tour: return L10n.tr("Continue")
-        case .ready: return L10n.tr("Done")
+        case .welcome: return L10n.tr("Get started")
+        case .yourVoice: return L10n.tr("Not now")
+        case .tryIt: return L10n.tr("Done")
         }
     }
 
-    /// Welcome's button starts the model download when there is none: it then
-    /// runs during the two permission steps instead of waiting for the person
-    /// to find a button on the next screen.
+    /// Welcome's button starts both downloads (speaker model first, then speech
+    /// model) when the speech model is not yet installed.
     func downloadsOnContinue(modelState: ModelState) -> Bool {
         guard self == .welcome, case .notInstalled = modelState else { return false }
         return true
     }
 
-    /// The button says what it costs before it is pressed.
+    /// The button says what it does; the size sits in the line under it.
     func continueTitle(modelState: ModelState, downloadMegabytes: Int) -> String {
-        guard downloadsOnContinue(modelState: modelState) else { return nextButtonTitle }
-        return L10n.tr("Get Started · %@ MB", String(describing: downloadMegabytes))
+        nextButtonTitle
     }
 
-    /// What those megabytes are, in the line under the button: a size alone
-    /// tells nobody what they are agreeing to.
-    func continueNote(modelState: ModelState) -> String? {
+    /// The line under Welcome's "Get started" button naming the combined download size.
+    func continueNote(modelState: ModelState, downloadMegabytes: Int = 500) -> String? {
         guard downloadsOnContinue(modelState: modelState) else { return nil }
-        return L10n.tr("Downloads the speech model once, so OpenRamble understands you without the internet.")
+        return L10n.tr("One %@ MB download. No account.", String(describing: max(1, downloadMegabytes)))
     }
 
     var progressText: String {
         L10n.tr("%@ of %@", String(describing: rawValue + 1), String(describing: Self.allCases.count))
     }
 
-    /// The same thing in words.
-    ///
-    /// "1 of 5" without the word "step" VoiceOver reads like a couple of numbers out of nowhere.
+    /// The same thing in words for VoiceOver.
     var progressAccessibilityLabel: String {
         L10n.tr("Step %@ of %@", String(describing: rawValue + 1), String(describing: Self.allCases.count))
     }
@@ -202,10 +196,10 @@ enum TypingPermissionFlow: Equatable, Sendable {
     func steps(language: AppLanguage? = nil) -> [String] {
         var steps = [
             L10n.tr("Press the button below. System Settings opens.", language: language),
-            L10n.tr("Turn on OpenRamble in the list. Your Mac may ask for your password.", language: language),
+            L10n.tr("Turn on Ramble in the list. Your Mac may ask for your password.", language: language),
         ]
         if self == .switchThenScope {
-            steps.append(L10n.tr("If your Mac asks how far this goes, allow it for all apps, so you can dictate anywhere.", language: language))
+            steps.append(L10n.tr("If your Mac asks which apps, choose all apps.", language: language))
         }
         steps.append(L10n.tr("This window comes back by itself.", language: language))
         return steps
@@ -355,11 +349,11 @@ enum OnboardingTourTopic: String, CaseIterable, Identifiable, Sendable {
                 ? L10n.tr("“Um”, repeated words and “scratch that” disappear by themselves. Nothing else is reworded.", language: language)
                 : L10n.tr("Just talk. Punctuation and capital letters arrive by themselves, and your wording stays yours.", language: language)
         case .handsFree:
-            return L10n.tr("Press %@ twice and let go. Talk as long as you like, then press it once to finish.", keys.dictation, language: language)
+            return L10n.tr("Press %@ twice for hands-free.", keys.dictation, language: language)
         case .words:
             return L10n.tr("Add names and terms so they are spelled right, and short phrases that turn into full text. They live in Settings, under Dictionary.", language: language)
         case .languages:
-            return L10n.tr("Speak any of them. OpenRamble hears which one it is by itself. Hebrew is an extra download in Settings.", language: language)
+            return L10n.tr("Speak any of them. Ramble hears which one it is by itself. Hebrew is an extra download in Settings.", language: language)
         case .editByVoice:
             guard let shortcut = keys.editSelection else { return OnboardingTourKeys.setupHint(language: language) }
             return L10n.tr("Select text in any app, press %@ and say what to change. It uses Apple Intelligence on this Mac.", shortcut, language: language)
@@ -413,11 +407,11 @@ enum OnboardingHome {
     static func sentence(for presence: AppPresence, language: AppLanguage? = nil) -> String {
         switch presence {
         case .both:
-            return L10n.tr("OpenRamble stays in your menu bar, at the top of the screen, and in the Dock.", language: language)
+            return L10n.tr("Ramble stays in your menu bar, at the top of the screen, and in the Dock.", language: language)
         case .menuBar:
-            return L10n.tr("OpenRamble stays in your menu bar, at the top of the screen.", language: language)
+            return L10n.tr("Ramble stays in your menu bar, at the top of the screen.", language: language)
         case .dock:
-            return L10n.tr("OpenRamble stays in your Dock.", language: language)
+            return L10n.tr("Ramble stays in your Dock.", language: language)
         }
     }
 }
@@ -439,9 +433,14 @@ public struct OnboardingLaunchRequest: Equatable, Sendable {
         OnboardingLaunchRequest(step: .welcome, isReplay: true)
     }
 
-    static func setup(microphoneGranted: Bool, accessibilityGranted: Bool) -> OnboardingLaunchRequest {
+    static func setup(
+        savedRawValue: Int? = nil,
+        microphoneGranted: Bool,
+        accessibilityGranted: Bool
+    ) -> OnboardingLaunchRequest {
         OnboardingLaunchRequest(
             step: OnboardingStep.first(
+                savedRawValue: savedRawValue,
                 microphoneGranted: microphoneGranted,
                 accessibilityGranted: accessibilityGranted
             ),
@@ -486,83 +485,17 @@ struct OnboardingConditions {
 /// expected, and for VoiceOver users it ends setup without an explanation.
 enum OnboardingGate {
     /// `nil` means the person can move on.
+    ///
+    /// Only a live dictation blocks navigation: Voice Lock is skippable on
+    /// screen 2, and screen 3 never traps the person behind a deadlocked button.
     static func blockReason(
         step: OnboardingStep,
         conditions: OnboardingConditions
     ) -> String? {
-        // While a take is running, Back, Next, Skip, and step jumping are all
-        // disabled. This sentence outranks the step's own reason because it is
-        // the one thing the person can act on right now.
         if conditions.isDictationBusy {
             return L10n.tr("Finish or cancel the current dictation first.")
         }
-
-        switch step {
-        case .welcome, .tour, .ready:
-            return nil
-
-        case .tryIt:
-            if conditions.isReplay || conditions.trialSucceeded { return nil }
-            if let refusal = conditions.dictationRefusal { return refusal }
-            return L10n.tr("Say a few words first, or press “Skip”.")
-
-        case .setup:
-            // Permissions and the local model are one setup job.
-            switch (conditions.microphoneGranted, conditions.accessibilityGranted) {
-            case (true, true): break
-            case (false, false): return L10n.tr("Two permissions to go: the microphone, then typing.")
-            case (false, true): return L10n.tr("The microphone is still off for OpenRamble.")
-            case (true, false): return L10n.tr("One permission to go: typing.")
-            }
-
-            switch conditions.modelState {
-            case .ready: return nil
-            case .notInstalled: return L10n.tr("Download the speech model first. Without it OpenRamble cannot understand speech.")
-            case .downloading: return L10n.tr("The speech model is still downloading.")
-            case .verifying: return L10n.tr("The download is being checked.")
-            case .repairRequired: return L10n.tr("The speech model is damaged. Download it again.")
-            case .failed: return L10n.tr("The download stopped. Try again.")
-            case .deleting: return L10n.tr("The speech model is being removed.")
-            }
-        }
-    }
-
-    /// Why the screen's one button is dead, or `nil` when pressing it does
-    /// something.
-    ///
-    /// On setup the button is the task in hand (ask, open System Settings,
-    /// download), so it is alive whenever there is something the person can
-    /// do, and dead only while work is in motion. Everywhere else the button
-    /// moves on, and the gate decides.
-    static func buttonBlockReason(
-        step: OnboardingStep,
-        conditions: OnboardingConditions,
-        setupAction: OnboardingSetupAction,
-        isRepairingTyping: Bool
-    ) -> String? {
-        guard step == .setup, !conditions.isDictationBusy else {
-            return blockReason(step: step, conditions: conditions)
-        }
-        if isRepairingTyping, OnboardingSetupTask.current(conditions) == .typing {
-            return L10n.tr("Removing the old entry and relaunching OpenRamble.")
-        }
-        guard setupAction == .wait else { return nil }
-        return blockReason(step: step, conditions: conditions)
-    }
-
-    /// Setup moves on by itself the moment its last item lands, so a person
-    /// coming back from System Settings is not left looking for a button.
-    /// Only when it completes under their eyes: never on a replay, never when
-    /// they walked back to a finished screen, and never while this screen
-    /// still offers something (the optional Hebrew model).
-    static func leavesSetupByItself(
-        step: OnboardingStep,
-        wasComplete: Bool,
-        isComplete: Bool,
-        isReplay: Bool,
-        hasOffer: Bool
-    ) -> Bool {
-        step == .setup && !wasComplete && isComplete && !isReplay && !hasOffer
+        return nil
     }
 
     static func canAdvance(
@@ -572,23 +505,14 @@ enum OnboardingGate {
         blockReason(step: step, conditions: conditions) == nil
     }
 
-    /// Whether the person can click a progress block to jump directly to `target`.
-    ///
-    /// Moving back is always allowed when idle; moving forward is allowed only
-    /// when every step along the way is currently unblocked.
+    /// Whether the person can click a progress dot to jump directly to `target`.
+    /// Free in both directions when idle; blocked while dictating.
     static func canJump(
         from current: OnboardingStep,
         to target: OnboardingStep,
         conditions: OnboardingConditions
     ) -> Bool {
         guard !conditions.isDictationBusy, target != current else { return false }
-        if target.rawValue < current.rawValue { return true }
-        for raw in current.rawValue..<target.rawValue {
-            guard let intermediate = OnboardingStep(rawValue: raw),
-                  canAdvance(step: intermediate, conditions: conditions) else {
-                return false
-            }
-        }
         return true
     }
 }

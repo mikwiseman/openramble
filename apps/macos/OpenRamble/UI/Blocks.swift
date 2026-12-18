@@ -135,11 +135,10 @@ struct PageTitle: View {
 
 // MARK: - The mark
 
-/// The same eight-unit drawing as the menu bar, with live height changes
-/// confined to the listening pose. RTL text leaves the mark unchanged.
+/// Reed at rest. Only the live meter changes height.
 struct BrandMarkGlyph: View {
     enum Pose: Equatable {
-        case ready, preparing, listening, frozen, writing, needs
+        case ready, preparing, listening, frozen, writing
     }
 
     var size: CGFloat = 28
@@ -152,24 +151,35 @@ struct BrandMarkGlyph: View {
 
     private var heights: [Int] {
         switch pose {
-        case .ready, .preparing: return Skyline.peak
+        case .ready, .preparing, .writing: return Skyline.peak
         case .listening, .frozen: return reduceMotion ? Skyline.peak : levels
-        case .writing: return [2, 8, 2]
-        case .needs: return [2, 5, 2]
         }
     }
 
     var body: some View {
+        if pose == .ready {
+            Image("brand", bundle: .app)
+                .resizable()
+                .foregroundStyle(ink)
+                .frame(width: size, height: size)
+                .accessibilityHidden(true)
+        } else if pose == .writing {
+            SignView(sign: .dots, size: size, ink: ink)
+        } else {
+            meter
+        }
+    }
+
+    private var meter: some View {
         let bars = heights
         let live = pose == .listening || pose == .frozen
         let solid = pose == .preparing ? 0 : 1
-        ZStack {
+        return ZStack {
             ForEach(bars.indices, id: \.self) { column in
                 BrandMarkShape(
                     column: column,
                     height: CGFloat(bars[column]),
-                    centered: live,
-                    split: pose == .needs && column == 1
+                    centered: live
                 )
                 .fill(ink)
                 .opacity(live || column == solid ? 1 : (contrast == .increased ? 0.72 : 0.46))
@@ -186,7 +196,6 @@ struct BrandMarkShape: Shape {
     let column: Int
     var height: CGFloat
     var centered = false
-    var split = false
 
     var layoutDirectionBehavior: LayoutDirectionBehavior { .fixed }
     var animatableData: CGFloat {
@@ -197,16 +206,13 @@ struct BrandMarkShape: Shape {
     func path(in rect: CGRect) -> Path {
         let unit = min(rect.width, rect.height) / 8
         let x = rect.midX + CGFloat(3 * column - 4) * unit
-        let y = centered ? rect.midY - height * unit / 2 : rect.midY + (split ? -4 : 4 - height) * unit
+        let y = centered ? rect.midY - height * unit / 2 : rect.midY + (4 - height) * unit
         var path = Path()
         path.addRoundedRect(
             in: CGRect(x: x, y: y, width: 2 * unit, height: height * unit),
             cornerSize: CGSize(width: unit, height: unit),
             style: .circular
         )
-        if split {
-            path.addEllipse(in: CGRect(x: x, y: rect.midY + 2 * unit, width: 2 * unit, height: 2 * unit))
-        }
         return path
     }
 }
@@ -245,20 +251,21 @@ struct SignView: View {
     }
 }
 
-/// A tool icon: the family's drawing where it has one, the system symbol
-/// where it does not. Ink, one colour, at 16 or 20 points.
+/// The compact drawing keeps small openings clear at menu sizes.
 struct ToolIcon: View {
     let symbol: String
     var size: CGFloat = 16
+    var solid: Bool = false
 
     var body: some View {
         Group {
-            if let name = Self.family[symbol] {
-                Image(size <= 16 ? "\(name)-16" : name, bundle: .app)
+            if let asset = Self.assetName(for: symbol, solid: solid) {
+                Image(size <= 16 ? "\(asset)-16" : asset, bundle: .app)
                     .renderingMode(.template)
                     .resizable()
                     .aspectRatio(contentMode: .fit)
                     .frame(width: size, height: size)
+                    .flipsForRightToLeftLayoutDirection(Self.directional.contains(asset))
             } else {
                 Image(systemName: symbol)
                     .font(.system(size: size * 0.8, weight: .semibold))
@@ -268,51 +275,98 @@ struct ToolIcon: View {
         .accessibilityHidden(true)
     }
 
+    private static let directional: Set<String> = [
+        "il-back", "il-forward", "il-arrow-right", "il-return", "il-undo",
+        "ic-back", "ic-forward", "ic-return", "ic-undo",
+    ]
+
+    private static let solidAssets: Set<String> = [
+        "alert", "check", "clear", "close", "copy", "download", "eye", "eye-off",
+        "history", "meeting", "microphone", "pause", "play", "record", "screen",
+        "settings", "shield", "user", "verified", "voice", "voice-lock", "voice-lock-open",
+    ]
+
+    static func assetName(for symbol: String, solid: Bool = false) -> String? {
+        guard let line = family[symbol] else { return nil }
+        if solid, line.hasPrefix("il-") {
+            let stem = String(line.dropFirst(3))
+            if solidAssets.contains(stem) {
+                return "ic-\(stem)"
+            }
+        }
+        return line
+    }
+
     /// Whether the family draws this symbol.
     static func hasFamilyDrawing(_ symbol: String) -> Bool { family[symbol] != nil }
 
-    /// System symbol names, as the windows were written, to the family's tools.
+    /// System symbol names, as the windows were written, to the Reed Line cut
+    /// (`il-*`). Pass `solid: true` for chips, state signs, and solid contexts.
     static let family: [String: String] = [
-        "mic": "ic-microphone", "mic.fill": "ic-microphone", "mic.circle": "ic-microphone",
-        "waveform.badge.mic": "ic-microphone",
-        "keyboard": "ic-key", "command": "ic-key",
-        "folder": "ic-folder", "folder.fill": "ic-folder",
-        "doc.on.doc": "ic-copy",
-        "doc.on.clipboard": "ic-paste", "doc.on.clipboard.fill": "ic-paste", "clipboard": "ic-paste",
-        "trash": "ic-delete", "trash.fill": "ic-delete",
-        "square.and.arrow.up": "ic-share",
-        "square.and.arrow.down": "ic-download", "arrow.down.circle": "ic-download",
-        "arrow.down.circle.fill": "ic-download", "arrow.down.to.line": "ic-download",
-        "arrow.up.doc": "ic-export", "square.and.arrow.up.on.square": "ic-export",
-        "magnifyingglass": "ic-search",
-        "gearshape": "ic-settings", "gearshape.fill": "ic-settings", "gear": "ic-settings",
-        "books.vertical": "ic-history", "clock.arrow.circlepath": "ic-history", "clock": "ic-history",
-        "info.circle": "ic-info", "info.circle.fill": "ic-info",
-        "play": "ic-play", "play.fill": "ic-play", "play.circle": "ic-play",
-        "pause": "ic-pause", "pause.fill": "ic-pause", "pause.circle": "ic-pause",
-        "pencil": "ic-edit", "square.and.pencil": "ic-edit",
-        "ellipsis": "ic-more", "ellipsis.circle": "ic-more",
-        "doc": "ic-file", "doc.text": "ic-file", "doc.badge.plus": "ic-file",
-        "person.2": "ic-meeting", "person.2.fill": "ic-meeting", "person.2.wave.2": "ic-meeting",
-        "display": "ic-screen", "rectangle.inset.filled": "ic-screen",
-        "rectangle.dashed.badge.record": "ic-screen", "menubar.dock.rectangle": "ic-screen",
-        "video": "ic-camera", "video.fill": "ic-camera", "camera": "ic-camera", "camera.fill": "ic-camera",
-        "speaker.wave.2": "ic-sound", "speaker.wave.2.fill": "ic-sound", "waveform": "ic-sound",
-        "waveform.circle": "ic-sound", "waveform.path": "ic-sound",
-        "text.quote": "ic-words", "character.book.closed": "ic-words", "character.cursor.ibeam": "ic-words",
-        "text.cursor": "ic-words", "textformat": "ic-words",
-        "chevron.left": "ic-back", "arrow.uturn.backward": "ic-back", "arrow.left": "ic-back",
-        "chevron.right": "ic-forward", "arrow.right": "ic-forward",
-        "xmark": "ic-close", "xmark.circle": "ic-close",
-        "tray": "ic-keep", "tray.full": "ic-keep", "tray.and.arrow.down": "ic-keep",
-        "laptopcomputer": "ic-device", "desktopcomputer": "ic-device", "iphone": "ic-device",
+        "mic": "il-microphone", "mic.fill": "il-microphone", "mic.circle": "il-microphone",
+        "waveform.badge.mic": "il-microphone",
+        "keyboard": "il-key", "command": "il-key",
+        "folder": "il-folder", "folder.fill": "il-folder",
+        "doc.on.doc": "il-copy",
+        "doc.on.clipboard": "il-paste", "doc.on.clipboard.fill": "il-paste", "clipboard": "il-paste",
+        "trash": "il-delete", "trash.fill": "il-delete",
+        "square.and.arrow.up": "il-share",
+        "square.and.arrow.down": "il-download", "arrow.down.circle": "il-download",
+        "arrow.down.circle.fill": "il-download", "arrow.down.to.line": "il-download",
+        "arrow.up.doc": "il-export", "square.and.arrow.up.on.square": "il-export",
+        "magnifyingglass": "il-search",
+        "gearshape": "il-settings", "gearshape.fill": "il-settings", "gear": "il-settings",
+        "books.vertical": "il-history", "clock.arrow.circlepath": "il-history", "clock": "il-history",
+        "info.circle": "il-info", "info.circle.fill": "il-info",
+        "play": "il-play", "play.fill": "il-play", "play.circle": "il-play",
+        "pause": "il-pause", "pause.fill": "il-pause", "pause.circle": "il-pause",
+        "pencil": "il-edit", "square.and.pencil": "il-edit",
+        "ellipsis": "il-more", "ellipsis.circle": "il-more",
+        "doc": "il-file", "doc.text": "il-file", "doc.badge.plus": "il-file",
+        "person.2": "il-meeting", "person.2.fill": "il-meeting", "person.2.wave.2": "il-meeting",
+        "display": "il-screen", "rectangle.inset.filled": "il-screen",
+        "rectangle.dashed.badge.record": "il-screen", "menubar.dock.rectangle": "il-screen",
+        "video": "il-camera", "video.fill": "il-camera", "camera": "il-camera", "camera.fill": "il-camera",
+        "speaker.wave.2": "il-sound", "speaker.wave.2.fill": "il-sound", "waveform": "il-voice",
+        "waveform.circle": "il-voice", "waveform.path": "il-voice",
+        "text.quote": "il-words", "character.book.closed": "il-words", "character.cursor.ibeam": "il-words",
+        "text.cursor": "il-words", "textformat": "il-words",
+        "chevron.left": "il-back", "arrow.uturn.backward": "il-undo",
+        "chevron.right": "il-forward", "arrow.right": "il-arrow-right",
+        "xmark": "il-close", "xmark.circle": "il-close",
+        "tray": "il-keep", "tray.full": "il-keep", "tray.and.arrow.down": "il-keep",
+        "laptopcomputer": "il-device", "desktopcomputer": "il-device",
         // A link leaves, so it is the arrow. The chevron opens a list in place.
-        "arrow.up.forward.app": "ic-forward", "arrow.up.forward": "ic-forward",
-        "arrow.up.right.square": "ic-share",
-        "chevron.down": "ic-open",
+        "arrow.up.forward.app": "il-forward", "arrow.up.forward": "il-forward",
+        "arrow.up.right.square": "il-share",
+        "chevron.down": "il-open",
         // Clean Verbatim keeps your own wording, so it is the quotation marks, as on Windows and Linux.
-        "text.append": "ic-snippets", "text.badge.plus": "ic-snippets", "list.bullet.rectangle": "ic-snippets",
-        "text.badge.checkmark": "ic-snippets",
+        "text.append": "il-snippets", "text.badge.plus": "il-snippets", "list.bullet.rectangle": "il-snippets",
+        "text.badge.checkmark": "il-snippets",
+        "chevron.up.chevron.down": "il-sort", "arrow.down": "il-arrow-down",
+        "arrow.up.right": "il-export", "arrow.clockwise": "il-again",
+        "arrow.triangle.2.circlepath": "il-sync", "gobackward.15": "il-rewind", "goforward.15": "il-advance",
+        "video.slash": "il-camera-off", "headphones": "il-headphones", "ear": "il-ear",
+        "waveform.slash": "il-mic-off", "waveform.and.person.filled": "il-user",
+        "waveform.badge.exclamationmark": "il-alert", "exclamationmark.triangle.fill": "il-alert",
+        "person.crop.circle": "il-user", "person.wave.2": "il-voice-lock",
+        "voice-lock": "il-voice-lock", "voice-lock-open": "il-voice-lock-open",
+        "eye": "il-eye", "eye.slash": "il-eye-off",
+        "phone.badge.waveform": "il-call",
+        "record.circle": "il-record", "rectangle.inset.filled.badge.record": "il-screen", "film": "il-film",
+        "globe": "il-globe", "safari": "il-globe", "power": "il-power",
+        "space": "il-space", "return": "il-return", "terminal": "il-terminal",
+        "chevron.left.forwardslash.chevron.right": "il-code", "bolt.horizontal": "il-bolt",
+        "app": "il-app", "macwindow": "il-app", "dock.rectangle": "il-screen",
+        "plus.app": "il-plus", "app.badge.checkmark": "il-verified", "accessibility": "il-access",
+        "hand.tap": "il-touch", "lock.open": "il-unlock", "lock.shield.fill": "il-shield",
+        "sparkles": "il-spark", "wand.and.stars": "il-wand", "paperplane": "il-send",
+        "text.bubble": "il-chat", "character.bubble": "il-chat", "character.textbox": "il-text",
+        "text.alignleft": "il-text", "text.viewfinder": "il-captions", "pencil.and.outline": "il-edit",
+        "doc.plaintext": "il-file", "doc.zipper": "il-archive", "doc.text.magnifyingglass": "il-find",
+        "book.pages": "il-words", "questionmark.circle": "il-help", "checklist": "il-checklist",
+        "checkmark": "il-check", "checkmark.circle": "il-verified", "checkmark.seal": "il-verified",
+        "xmark.circle.fill": "il-clear",
     ]
 }
 
@@ -393,19 +447,18 @@ private struct GlassBlock: ViewModifier {
                     contrast == .increased ? Bauspiel.Palette.edge : Bauspiel.Palette.divider,
                     lineWidth: Bauspiel.Line.capsuleEdge * 2
                 ).clipShape(outline) }
+        } else if #available(macOS 26.0, *) {
+            GlassEffectContainer {
+                content
+                    .glassEffect(.regular, in: .capsule)
+            }
         } else {
             content
-                .background {
-                    ZStack {
-                        outline.fill(.regularMaterial)
-                        outline.fill(Bauspiel.Palette.card.opacity(0.9))
-                    }
+                .background(Bauspiel.Palette.card, in: outline)
+                .overlay {
+                    outline.stroke(Bauspiel.Palette.divider, lineWidth: Bauspiel.Line.capsuleEdge * 2)
+                        .clipShape(outline)
                 }
-                .overlay { outline.stroke(
-                    LinearGradient(colors: [.white.opacity(0.55), Bauspiel.Palette.ink.opacity(0.16)],
-                                   startPoint: .top, endPoint: .bottom),
-                    lineWidth: 2
-                ).clipShape(outline) }
         }
     }
 }
@@ -521,8 +574,6 @@ struct SetupStateBadge: View {
 /// A row's tool in a soft square: the icon block, not pushable.
 struct RowIconBadge: View {
     let symbol: String
-    var tint: Color = .secondary
-    var prominent: Bool = false
 
     @Environment(\.colorSchemeContrast) private var contrast
 
@@ -922,7 +973,6 @@ private struct RecordBlock: View {
 /// A recording's kind in a list: its tool in a small soft square.
 struct RowDisc: View {
     let symbol: String
-    var tint: Color = .secondary
 
     var body: some View {
         ToolIcon(symbol: symbol, size: Bauspiel.Size.icon)

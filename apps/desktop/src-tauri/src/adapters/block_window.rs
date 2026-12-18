@@ -77,7 +77,7 @@ pub fn origin(work: WorkArea, width: u32, height: u32, anchor: Anchor) -> (i32, 
 pub fn create(app: &tauri::AppHandle) -> tauri::Result<()> {
     let builder =
         tauri::WebviewWindowBuilder::new(app, LABEL, tauri::WebviewUrl::App("take.html".into()))
-            .title("OpenRamble");
+            .title("Ramble");
     let _window = builder
         .decorations(false)
         .transparent(true)
@@ -94,6 +94,18 @@ pub fn create(app: &tauri::AppHandle) -> tauri::Result<()> {
         .focusable(false)
         .visible(false)
         .build()?;
+    #[cfg(target_os = "windows")]
+    {
+        use tauri::window::{Effect, EffectsBuilder};
+        let solid = app
+            .try_state::<Arc<Dictation>>()
+            .map(|d| d.preferences().get().solid_surfaces)
+            .unwrap_or(false);
+        if crate::is_windows_11() && crate::windows_transparency_enabled() && !solid {
+            let _ =
+                _window.set_effects(EffectsBuilder::new().effects(vec![Effect::Acrylic]).build());
+        }
+    }
     #[cfg(target_os = "linux")]
     {
         use gtk::prelude::WidgetExt;

@@ -26,7 +26,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -69,14 +69,14 @@ fun WordsScreen(
     val entries by wordBook.entries.collectAsState()
     val snippets by wordBook.snippets.collectAsState()
 
-    var tab by remember { mutableIntStateOf(0) } // 0 = words, 1 = snippets
-    var written by remember { mutableStateOf("") }
-    var spoken by remember { mutableStateOf("") }
-    var trigger by remember { mutableStateOf("") }
-    var expansion by remember { mutableStateOf("") }
-    var statusMessage by remember { mutableStateOf<String?>(null) }
-    var showLinkImport by remember { mutableStateOf(false) }
-    var linkText by remember { mutableStateOf("") }
+    var tab by rememberSaveable { mutableIntStateOf(0) } // 0 = words, 1 = snippets
+    var written by rememberSaveable { mutableStateOf("") }
+    var spoken by rememberSaveable { mutableStateOf("") }
+    var trigger by rememberSaveable { mutableStateOf("") }
+    var expansion by rememberSaveable { mutableStateOf("") }
+    var statusMessage by rememberSaveable { mutableStateOf<String?>(null) }
+    var showLinkImport by rememberSaveable { mutableStateOf(false) }
+    var linkText by rememberSaveable { mutableStateOf("") }
 
     val importPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -120,7 +120,7 @@ fun WordsScreen(
                 .padding(horizontal = 12.dp, vertical = 8.dp),
         ) {
             IconBlock(
-                iconRes = R.drawable.bs_ic_back,
+                iconRes = R.drawable.bs_il_back,
                 contentDesc = stringResource(R.string.action_back),
                 onClick = onBack,
             )

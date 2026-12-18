@@ -2,12 +2,12 @@
   "images": [
     {
       "filename": "menubar-writing@1x.png",
-      "idiom": "universal",
+      "idiom": "mac",
       "scale": "1x"
     },
     {
       "filename": "menubar-writing@2x.png",
-      "idiom": "universal",
+      "idiom": "mac",
       "scale": "2x"
     }
   ],

@@ -27,13 +27,13 @@ public enum ScreenRecordingSetupIssue: Equatable, Sendable {
     var message: String {
         switch self {
         case .screenPermission:
-            return L10n.tr("Enable OpenRamble in Screen & System Audio Recording. Return here to check again.")
+            return L10n.tr("Enable Ramble in Screen & System Audio Recording. Return here to check again.")
         case .cameraPermission:
-            return L10n.tr("Enable OpenRamble in Camera settings, or turn off the camera bubble.")
+            return L10n.tr("Enable Ramble in Camera settings, or turn off the camera bubble.")
         case .cameraRestricted:
             return L10n.tr("This Mac restricts camera access. Turn off the bubble to record your screen.")
         case .microphonePermission:
-            return L10n.tr("Enable OpenRamble in Microphone settings, or turn off the microphone.")
+            return L10n.tr("Enable Ramble in Microphone settings, or turn off the microphone.")
         case .noDisplay:
             return L10n.tr("Connect a display, then try again.")
         case .captureFailed:

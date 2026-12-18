@@ -163,17 +163,15 @@ final class MenuSectionsTests: XCTestCase {
         )
     }
 
-    /// The takes are what this run dictated: no such take, no rows. One row
-    /// a take, the last one first, and three at most: a menu is not a
-    /// history.
-    func testTheTakesNeedATakeFromThisRunAndStopAtThree() {
+    /// One row: "Paste last dictation", never three quoted dictations.
+    func testTheTakesNeedATakeFromThisRunAndStopAtOne() {
         XCTAssertEqual(
             sections(),
             [[.statusLine], [.startRecording, .startScreenRecording, .microphonePicker], [.openRecordings, .settings, .quit]]
         )
         XCTAssertEqual(sections(takes: 1)[1], [.take(0)])
-        XCTAssertEqual(sections(takes: 3)[1], [.take(0), .take(1), .take(2)])
-        XCTAssertEqual(sections(takes: 9)[1], [.take(0), .take(1), .take(2)])
+        XCTAssertEqual(sections(takes: 3)[1], [.take(0)])
+        XCTAssertEqual(sections(takes: 9)[1], [.take(0)])
     }
 
     /// Settings and Quit close every menu, in every state.

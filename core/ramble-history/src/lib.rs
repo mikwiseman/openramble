@@ -26,6 +26,10 @@ pub const DEFAULT_LIMIT: usize = 5;
 /// thing standing between a retention setting and a disk.
 pub const MAXIMUM_LIMIT: usize = 50;
 
+fn is_false(value: &bool) -> bool {
+    !*value
+}
+
 /// One finished dictation.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct HistoryEntry {
@@ -38,6 +42,14 @@ pub struct HistoryEntry {
     /// an entry whose text is intact is still worth showing.
     #[serde(rename = "audioFileName", skip_serializing_if = "Option::is_none")]
     pub audio_file_name: Option<String>,
+    /// True when Voice Lock judged this dictation to be another voice.
+    /// Kept covered in History and never surfaced as a normal dictation.
+    #[serde(
+        rename = "voiceLockSuppressed",
+        default,
+        skip_serializing_if = "is_false"
+    )]
+    pub voice_lock_suppressed: bool,
 }
 
 /// The history on disk.
@@ -93,6 +105,18 @@ impl HistoryStore {
         now: ReferenceDate,
         id: String,
     ) -> std::io::Result<Vec<HistoryEntry>> {
+        self.record_marked(text, audio, limit, now, id, false)
+    }
+
+    pub fn record_marked(
+        &self,
+        text: &str,
+        audio: Option<&Path>,
+        limit: usize,
+        now: ReferenceDate,
+        id: String,
+        voice_lock_suppressed: bool,
+    ) -> std::io::Result<Vec<HistoryEntry>> {
         if text.trim().is_empty() {
             return Ok(self.load());
         }
@@ -116,6 +140,7 @@ impl HistoryStore {
                 date: now,
                 text: text.to_string(),
                 audio_file_name,
+                voice_lock_suppressed,
             },
         );
         self.trim(&mut entries, limit)?;
@@ -132,6 +157,30 @@ impl HistoryStore {
         let mut entries = self.load();
         self.trim(&mut entries, limit)?;
         self.write(&entries)?;
+        Ok(entries)
+    }
+
+    /// Drop entries older than `max_age_secs` relative to `now`, deleting their audio files.
+    pub fn prune_older_than(
+        &self,
+        max_age_secs: f64,
+        now: ReferenceDate,
+    ) -> std::io::Result<Vec<HistoryEntry>> {
+        let mut entries = self.load();
+        let before = entries.len();
+        let cutoff = now.0 - max_age_secs;
+        entries.retain(|entry| {
+            let keep = entry.date.0 >= cutoff;
+            if !keep {
+                if let Some(name) = &entry.audio_file_name {
+                    let _ = std::fs::remove_file(self.directory.join(name));
+                }
+            }
+            keep
+        });
+        if entries.len() != before {
+            self.write(&entries)?;
+        }
         Ok(entries)
     }
 
@@ -384,5 +433,41 @@ mod tests {
             entries[0].text,
             "\u{043f}\u{0440}\u{0438}\u{0432}\u{0435}\u{0442}"
         );
+        assert!(!entries[0].voice_lock_suppressed);
+    }
+
+    #[test]
+    fn voice_lock_suppressed_flag_persists_and_defaults_false() {
+        let (directory, store) = store();
+        store
+            .record_marked("stranger words", None, 5, at(1.0), "s".into(), true)
+            .unwrap();
+        store
+            .record("owner words", None, 5, at(2.0), "o".into())
+            .unwrap();
+
+        let reopened = HistoryStore::new(directory.path()).load();
+        assert_eq!(reopened.len(), 2);
+        assert!(!reopened[0].voice_lock_suppressed);
+        assert!(reopened[1].voice_lock_suppressed);
+    }
+
+    #[test]
+    fn prune_older_than_removes_expired_entries_and_audio() {
+        let (directory, store) = store();
+        let old_wav = wav(directory.path(), "src-old.wav");
+        let fresh_wav = wav(directory.path(), "src-fresh.wav");
+        store
+            .record("old", Some(&old_wav), 10, at(1_000.0), "old".into())
+            .unwrap();
+        store
+            .record("fresh", Some(&fresh_wav), 10, at(9_500.0), "fresh".into())
+            .unwrap();
+
+        let kept = store.prune_older_than(3_600.0, at(10_000.0)).unwrap();
+        assert_eq!(kept.len(), 1);
+        assert_eq!(kept[0].id, "fresh");
+        assert!(!directory.path().join("old.wav").exists());
+        assert!(directory.path().join("fresh.wav").exists());
     }
 }

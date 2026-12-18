@@ -37,22 +37,22 @@ struct VoiceUpgradeView: View {
             VStack(alignment: .leading, spacing: 12) {
                 bulletRow(
                     symbol: "ear",
-                    text: L10n.tr("Cleaner noisy pauses")
+                    text: L10n.tr("More accurate in noisy rooms.")
                 )
                 bulletRow(
                     symbol: "character.bubble",
-                    text: L10n.tr("Stronger Russian")
+                    text: L10n.tr("Stronger recognition in Russian.")
                 )
                 bulletRow(
                     symbol: "doc.text.magnifyingglass",
-                    text: L10n.tr("Smoother mixed files")
+                    text: L10n.tr("Better with files that mix languages.")
                 )
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentBlock(padding: 16)
 
             HStack {
-                Button(L10n.tr("Later")) {
+                Button(L10n.tr("Not now")) {
                     state.dismissVoiceUpgradeOffer()
                     onLater()
                     dismiss()
@@ -62,7 +62,7 @@ struct VoiceUpgradeView: View {
 
                 Spacer(minLength: 16)
 
-                Button(L10n.tr("Update Voice")) {
+                Button(L10n.tr("Update speech model")) {
                     state.startVoiceUpgradeFromOffer()
                     onUpdate()
                     dismiss()

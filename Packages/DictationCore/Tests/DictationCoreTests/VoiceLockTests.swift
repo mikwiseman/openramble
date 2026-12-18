@@ -320,6 +320,42 @@ final class VoiceLockTests: XCTestCase {
         XCTAssertNoThrow(try store.clear())
     }
 
+    func testProfileStoreKeepsOneProfilePerMicrophone() throws {
+        let dir = URL.temporaryDirectory.appending(path: "voicelock-per-mic-\(UUID().uuidString)", directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let fileURL = dir.appending(path: "voice-lock-profile.json", directoryHint: .notDirectory)
+        let store = VoiceLockProfileStore(fileURL: fileURL)
+
+        let dateA = Date(timeIntervalSince1970: 1_700_001_000)
+        let dateB = Date(timeIntervalSince1970: 1_700_002_000)
+        let profileA = VoiceLockProfile(
+            embedding: unitVector(dominant: 1),
+            enrolledSeconds: 13.0,
+            sampleCount: 3,
+            enrolledDeviceUID: "BuiltInMic",
+            updatedAt: dateA
+        )
+        let profileB = VoiceLockProfile(
+            embedding: unitVector(dominant: 2),
+            enrolledSeconds: 4.5,
+            sampleCount: 1,
+            enrolledDeviceUID: "AirPodsPro",
+            updatedAt: dateB
+        )
+
+        try store.save(profileA)
+        try store.save(profileB)
+
+        XCTAssertEqual(store.load(forDeviceUID: "BuiltInMic"), profileA)
+        XCTAssertEqual(store.load(forDeviceUID: "AirPodsPro"), profileB)
+        XCTAssertEqual(store.loadAll().count, 2)
+        XCTAssertEqual(store.load(), profileB)
+
+        try store.clear(deviceUID: "AirPodsPro")
+        XCTAssertEqual(store.load(forDeviceUID: "BuiltInMic"), profileA)
+        XCTAssertNil(store.load(forDeviceUID: "AirPodsPro"))
+    }
+
     // MARK: - DictationController Hook Integration
 
     @MainActor
@@ -595,6 +631,28 @@ final class VoiceLockTests: XCTestCase {
                 XCTFail("unknown expectedKind \(tc.expectedKind) in \(tc.name)")
             }
         }
+    }
+
+    func testEnrollCheckedDiagnosesQuietNoisyShortAndAnotherVoice() {
+        let gate = VoiceLockGate()
+        let owner = unitVector(dominant: 0)
+        let stranger = unitVector(dominant: 1)
+        let clean = VoiceLockAudioStats(rmsDBFS: -22, voicingRatio: 12, spectralFlatness: 0.06, voicedSeconds: 4.0)
+        let short = VoiceLockAudioStats(rmsDBFS: -22, voicingRatio: 12, spectralFlatness: 0.06, voicedSeconds: 1.0)
+        let quiet = VoiceLockAudioStats(rmsDBFS: -52, voicingRatio: 12, spectralFlatness: 0.06, voicedSeconds: 4.0)
+        let noisy = VoiceLockAudioStats(rmsDBFS: -22, voicingRatio: 12, spectralFlatness: 0.35, voicedSeconds: 4.0)
+
+        XCTAssertEqual(gate.diagnoseEnrollmentCandidate(stats: short), .tooShort)
+        XCTAssertEqual(gate.diagnoseEnrollmentCandidate(stats: quiet), .tooQuiet)
+        XCTAssertEqual(gate.diagnoseEnrollmentCandidate(stats: noisy), .tooNoisy)
+        XCTAssertNil(gate.diagnoseEnrollmentCandidate(stats: clean))
+
+        let first = try? gate.enrollChecked(profile: nil, embedding: owner, stats: clean, activeDeviceUID: "MicA").get()
+        XCTAssertNotNil(first)
+        XCTAssertEqual(
+            gate.enrollChecked(profile: first, embedding: stranger, stats: clean, activeDeviceUID: "MicA"),
+            .failure(.anotherVoice)
+        )
     }
 
     private struct PolicyConformanceCase: Decodable {

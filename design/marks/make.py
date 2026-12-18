@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Paper app artwork, menu bar templates and system tray images.
+"""Reed app artwork, menu bar images and system tray images.
 
 The Apple projects consume Paper.icon directly. Run on a Mac with Xcode,
 Pillow and rsvg-convert to refresh the other clients from the same artwork.
@@ -28,22 +28,40 @@ def render(document, width):
 
 
 def menu_and_tray():
-    for state in ("ready", "listening", "writing", "needs"):
-        svg = (HERE / f"states/mark-{state}.svg").read_text()
-        role = PALETTE["live" if state == "listening" else "ink"]
+    states = (
+        ("ready", "mark-ready.svg", False),
+        ("turning-on", "mark-turning-on.svg", False),
+        ("listening", "mark-listening.svg", True),
+        ("recording", "mark-recording.svg", True),
+        ("writing", "mark-writing.svg", False),
+        ("needs", "mark-needs-you.svg", False),
+    )
+    for state, filename, live_red in states:
+        svg = (HERE / "states" / filename).read_text()
+
+        def artwork(look):
+            colour = PALETTE["live"][look] if live_red else PALETTE["ink"][look]
+            return svg.replace("currentColor", colour).replace(
+                'fill="red"', f'fill="{PALETTE["live"][look]}"')
+
         for scale in (1, 2):
-            def menu(name, suffix, ink):
+            def menu(name, suffix, source):
                 image = Image.new("RGBA", (18 * scale, 16 * scale))
-                image.alpha_composite(render(svg.replace("currentColor", ink), 16 * scale), (scale, 0))
+                image.alpha_composite(render(source, 16 * scale), (scale, 0))
                 image.save(MAC / f"{name}.imageset/{name}{suffix}@{scale}x.png")
 
-            menu("menubar-" + state, "", "#000000")
-            if state != "ready":
+            if not live_red:
+                menu("menubar-" + state, "", svg.replace("currentColor", "#000000"))
+            else:
                 for look, suffix in (("light", ""), ("dark", "-dark")):
-                    menu(f"menubar-{state}-colour", suffix, role[look])
+                    menu("menubar-" + state, suffix, artwork(look))
         for look in ("light", "dark"):
             for px in (16, 20, 24, 32):
-                render(svg.replace("currentColor", role[look]), px).save(DESKTOP / f"tray/{state}-{px}-{look}.png")
+                render(artwork(look), px).save(DESKTOP / f"tray/{state}-{px}-{look}.png")
+
+    (DESKTOP / "openramble-symbolic.svg").write_text(
+        (HERE / "states/mark-ready.svg").read_text()
+    )
 
 
 def vector(path, width, body):
@@ -55,21 +73,26 @@ def vector(path, width, body):
     )
 
 
+def launcher_layers():
+    return [ET.parse(DOCUMENT / f"Assets/{name}.svg").getroot()[0].attrib
+            for name in ("reed", "dot")]
+
+
 def android():
     drawable = ANDROID / "drawable"
-    bar, glass = (ET.parse(DOCUMENT / f"Assets/{name}.svg").getroot()[0].attrib["d"]
-                  for name in ("bar", "glass"))
-    # Fit the 1024 canvas to 80dp, centered in the adaptive mask's safe zone.
-    for variant, ink, outer in (("foreground", "#FBFAF8", "#D8D6D4"), ("monochrome", "#000000", "#B2000000")):
+    # Center the art cleanly inside Android's 66dp adaptive safe circle.
+    for variant in ("foreground", "monochrome"):
+        shapes = []
+        for layer in launcher_layers():
+            color = layer["fill"] if variant == "foreground" else "#000000"
+            shapes.append(f'        <path android:pathData="{layer["d"]}" android:fillColor="{color}"/>')
         vector(drawable / f"ic_launcher_{variant}.xml", 108,
-               '<group android:translateX="14" android:translateY="14" '
-               'android:scaleX="0.078125" android:scaleY="0.078125">\n'
-               f'        <path android:pathData="{bar}" android:fillColor="{ink}"/>\n'
-               f'        <path android:pathData="{glass}" android:fillColor="{outer}"/>\n'
-               '    </group>')
+               '<group android:translateX="23.31" android:translateY="25.33" '
+               'android:scaleX="0.056" android:scaleY="0.056">\n'
+               + "\n".join(shapes) + '\n    </group>')
     (ANDROID / "values/ic_launcher_background.xml").write_text(
         '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n'
-        '    <color name="ic_launcher_background">#FF1B1916</color>\n</resources>\n')
+        '    <color name="ic_launcher_background">#FFCD29</color>\n</resources>\n')
     paths = ET.parse(HERE / "states/mark-ready.svg").getroot()
     strokes = "\n".join(f'        <path android:pathData="{p.attrib["d"]}" android:fillColor="#FFFFFFFF"/>'
                         for p in paths)
@@ -90,22 +113,37 @@ def export_icons():
     def scaled(px):
         return tile.resize((px, px), Image.Resampling.LANCZOS)
 
+    scaled(32).save(DESKTOP / "32x32.png")
+    scaled(128).save(DESKTOP / "128x128.png")
+    scaled(256).save(DESKTOP / "128x128@2x.png")
     scaled(512).save(DESKTOP / "icon.png")
     scaled(32).save(DESKTOP / "tray.png")
-    scaled(256).save(DESKTOP / "icon.ico", sizes=[(px, px) for px in (16, 20, 24, 32, 40, 48, 64, 128, 256)])
-    # Extend the interior gradient to the edges of the square Play artwork.
-    # This removes the iOS rim while preserving the original lighting on the glass.
-    margin = tile.width // 5
-    inner = tile.crop((margin, margin, tile.width - margin, tile.height - margin)).convert("RGB")
-    square = Image.new("RGB", tile.size)
-    for y in range(tile.height):
-        row = min(max(y - margin, 0), inner.height - 1)
-        square.paste(inner.getpixel((0, row)), (0, y, tile.width, y + 1))
-    square.paste(inner, (margin, margin))
-    square.resize((512, 512), Image.Resampling.LANCZOS).save(APPS / "android/store/play-icon-512.png")
-    for density, px in (("mdpi", 48), ("hdpi", 72), ("xhdpi", 96), ("xxhdpi", 144), ("xxxhdpi", 192)):
-        for name in ("ic_launcher", "ic_launcher_round"):
-            scaled(px).save(ANDROID / f"mipmap-{density}/{name}.png")
+    scaled(256).save(DESKTOP / "icon.ico", sizes=[(px, px) for px in (16, 24, 32, 48, 64, 256)])
+    # Play masks a full square. The plugin supplies its own rounded contour.
+    background = json.loads((DOCUMENT / "icon.json").read_text())["fill-specializations"][0]["value"]
+    top, bottom = [srgb_hex(stop) for stop in background["linear-gradient"]]
+    paths = "\n".join(f'  <path d="{layer["d"]}" fill="{layer["fill"]}"/>' for layer in launcher_layers())
+
+    def logo(radius):
+        return f'''<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="gold" x2="0" y2="1">
+      <stop stop-color="{top}"/>
+      <stop offset="1" stop-color="{bottom}"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="{radius}" fill="url(#gold)"/>
+{paths}
+</svg>
+'''
+
+    (APPS.parent / "plugins/openramble/assets/logo.svg").write_text(logo(232))
+    render(logo(0), 512).convert("RGB").save(APPS / "android/store/play-icon-512.png")
+
+
+def srgb_hex(stop):
+    channels = stop.removeprefix("srgb:").split(",")[:3]
+    return "#" + "".join(f"{round(float(channel) * 255):02X}" for channel in channels)
 
 
 if __name__ == "__main__":

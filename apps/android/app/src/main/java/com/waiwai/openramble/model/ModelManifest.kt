@@ -30,10 +30,10 @@ data class ModelManifest(
 ) {
     val displayName: String
         get() = when {
-            modelID.contains("v5", ignoreCase = true) -> "OpenRamble Voice v5"
-            modelID.contains("v4", ignoreCase = true) -> "OpenRamble Voice v4"
-            modelID.contains("v3", ignoreCase = true) -> "OpenRamble Voice v3"
-            else -> "OpenRamble Voice"
+            modelID.contains("v5", ignoreCase = true) -> "Speech model v5"
+            modelID.contains("v4", ignoreCase = true) -> "Speech model v4"
+            modelID.contains("v3", ignoreCase = true) -> "Speech model v3"
+            else -> "Speech model"
         }
 
     val totalBytes: Long
@@ -55,8 +55,11 @@ data class ModelManifest(
         return out
     }
 
+    fun fileFor(rootDir: File, file: ModelFileSpec): File =
+        File(File(File(rootDir, modelID), revision), file.path)
+
     fun modelFile(rootDir: File): File =
-        File(File(File(rootDir, modelID), revision), primaryFile.path)
+        fileFor(rootDir, primaryFile)
 
     fun readyMarker(rootDir: File): File =
         File(File(File(rootDir, modelID), revision), ".ready.json")

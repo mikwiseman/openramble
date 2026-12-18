@@ -71,10 +71,22 @@ class RecordingService : Service() {
             Intent(this, RecordingService::class.java).setAction(ACTION_STOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
+        val voiceLockOn = (application as? OpenRambleApp)?.container?.let { container ->
+            container.settings.state.value.voiceLockEnabled &&
+                container.dictation.voiceLockModelReady &&
+                container.dictation.voiceLockProfile.value?.isReady == true
+        } == true
+        val contentText = strings.getString(
+            if (voiceLockOn) {
+                R.string.notification_recording_text_voice_lock
+            } else {
+                R.string.notification_recording_text
+            },
+        )
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_openramble)
             .setContentTitle(strings.getString(R.string.notification_recording_title))
-            .setContentText(strings.getString(R.string.notification_recording_text))
+            .setContentText(contentText)
             .setOngoing(true)
             .setSilent(true)
             .setContentIntent(openIntent)

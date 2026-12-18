@@ -39,6 +39,20 @@ final class ModelPairStateTests: XCTestCase {
         XCTAssertEqual(state, .downloading(receivedBytes: 492, totalBytes: 500))
     }
 
+    func testSpeakerFirstDownloadReportsCombinedProgress() {
+        let downloadingSpeaker = combined(
+            .notInstalled,
+            .downloading(receivedBytes: 7, totalBytes: 14)
+        )
+        XCTAssertEqual(downloadingSpeaker, .downloading(receivedBytes: 7, totalBytes: 500))
+
+        let verifyingSpeaker = combined(
+            .notInstalled,
+            .verifying(checked: 5, total: 10)
+        )
+        XCTAssertEqual(verifyingSpeaker, .downloading(receivedBytes: 14, totalBytes: 500))
+    }
+
     func testVerifyingAddsFileCountsAcrossBothModels() {
         let state = combined(.verifying(checked: 1, total: 1), .notInstalled)
         XCTAssertEqual(state, .verifying(checked: 1, total: 11))

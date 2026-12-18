@@ -76,7 +76,7 @@ struct TranscriptView: View {
                             proxy.scrollTo(bottomID, anchor: .bottom)
                         }
                     } label: {
-                        ToolLabel(L10n.tr("Jump to Latest"), symbol: "arrow.down")
+                        ToolLabel(L10n.tr("Jump to latest"), symbol: "arrow.down")
                     }
                     .buttonStyle(SoftButtonStyle())
                     .padding(.bottom, 12)
@@ -138,7 +138,7 @@ private struct SpeakerSectionHeader: View {
                     pillLabel(interactive: true)
                 }
                 .buttonStyle(.plain)
-                .help(L10n.tr("Rename speaker or save local Voiceprint"))
+                .help(L10n.tr("Rename speaker or remember this voice locally"))
                 .popover(isPresented: $isEditing) {
                     VStack(alignment: .leading, spacing: 12) {
                         LabelText(L10n.tr("Name this speaker"), role: Bauspiel.Typography.heading)

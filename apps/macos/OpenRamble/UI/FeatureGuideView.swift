@@ -6,6 +6,7 @@ import SwiftUI
 /// Shared between the final onboarding step and the standalone Guide window so
 /// people can revisit every shortcut, voice command, and workflow at any time.
 enum FeatureGuideTopic: String, CaseIterable, Identifiable, Sendable {
+    case noisyRooms
     case dictation
     case cleanVerbatim
     case appsAndEdit
@@ -17,6 +18,7 @@ enum FeatureGuideTopic: String, CaseIterable, Identifiable, Sendable {
 
     var symbol: String {
         switch self {
+        case .noisyRooms: return "person.wave.2"
         case .dictation: return "mic"
         case .cleanVerbatim: return "text.badge.checkmark"
         case .appsAndEdit: return "wand.and.stars"
@@ -28,12 +30,14 @@ enum FeatureGuideTopic: String, CaseIterable, Identifiable, Sendable {
 
     func title(language: AppLanguage? = nil) -> String {
         switch self {
+        case .noisyRooms:
+            return L10n.tr("Noisy rooms", language: language)
         case .dictation:
             return L10n.tr("Dictation", language: language)
         case .cleanVerbatim:
-            return L10n.tr("Clean Verbatim", language: language)
+            return L10n.tr("Clean-up", language: language)
         case .appsAndEdit:
-            return L10n.tr("Apps and Edit Mode", language: language)
+            return L10n.tr("Apps and editing by voice", language: language)
         case .wordsAndSnippets:
             return L10n.tr("Words and snippets", language: language)
         case .meetingsAndScreen:
@@ -45,12 +49,14 @@ enum FeatureGuideTopic: String, CaseIterable, Identifiable, Sendable {
 
     func summary(language: AppLanguage? = nil) -> String {
         switch self {
+        case .noisyRooms:
+            return L10n.tr("Follows your voice and leaves out everyone else.", language: language)
         case .dictation:
             return L10n.tr("Hold to talk, hands-free mode, waiting words, and quick controls.", language: language)
         case .cleanVerbatim:
             return L10n.tr("Automatic filler removal, spoken addresses, and voice commands.", language: language)
         case .appsAndEdit:
-            return L10n.tr("Per-app formatting for terminals and writing apps, plus on-device Edit Mode.", language: language)
+            return L10n.tr("Per-app formatting for terminals and writing apps, plus on-device editing by voice.", language: language)
         case .wordsAndSnippets:
             return L10n.tr("Personal dictionary spellings, spoken snippets, and local edit learning.", language: language)
         case .meetingsAndScreen:
@@ -160,6 +166,7 @@ struct FeatureGuideView: View {
     @ViewBuilder
     private var topicBody: some View {
         switch selectedTopic {
+        case .noisyRooms: noisyRoomsTopic
         case .dictation: dictationTopic
         case .cleanVerbatim: cleanVerbatimTopic
         case .appsAndEdit: appsAndEditTopic
@@ -169,11 +176,37 @@ struct FeatureGuideView: View {
         }
     }
 
+    // MARK: - 0. Noisy rooms
+
+    private var noisyRoomsTopic: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            GuideCard(title: L10n.tr("Noisy rooms")) {
+                GuideFeatureRow(
+                    symbol: "person.wave.2",
+                    title: L10n.tr("Voice Lock"),
+                    detail: L10n.tr("Ramble learns your voice in about 15 seconds. After that it writes what you say and leaves out people talking near you.")
+                )
+                BlockDivider(inset: 44)
+                GuideFeatureRow(
+                    symbol: "mic",
+                    title: L10n.tr("One profile per microphone"),
+                    detail: L10n.tr("Teach each microphone you use. Ramble tells you when it has not heard you on one yet.")
+                )
+                BlockDivider(inset: 44)
+                GuideFeatureRow(
+                    symbol: "text.bubble",
+                    title: L10n.tr("You are told"),
+                    detail: L10n.tr("When a voice is left out, a short note says so. If Ramble gets it wrong, “Type it anyway” brings the words back.")
+                )
+            }
+        }
+    }
+
     // MARK: - 1. Dictation
 
     private var dictationTopic: some View {
         VStack(alignment: .leading, spacing: 12) {
-            GuideCard(title: L10n.tr("How to start, lock, and cancel a take")) {
+            GuideCard(title: L10n.tr("How to start, lock, and cancel a dictation")) {
                 GuideFeatureRow(
                     symbol: "hand.tap",
                     title: L10n.tr("Hold to talk"),
@@ -184,14 +217,14 @@ struct FeatureGuideView: View {
                 GuideFeatureRow(
                     symbol: "lock.open",
                     title: L10n.tr("Hands-free mode"),
-                    detail: L10n.tr("Double-press %@ to speak without holding the key, then press it once more to finish. In Settings you can also stop automatically after a pause.", state.hotkey.title),
+                    detail: L10n.tr("Press %@ twice for hands-free. Press it once more to finish. In Settings you can also stop automatically after a pause.", state.hotkey.title),
                     badge: "\(state.hotkey.shortTitle) ×2"
                 )
                 BlockDivider(inset: 44)
                 GuideFeatureRow(
                     symbol: "xmark.circle",
                     title: L10n.tr("Cancel anytime"),
-                    detail: L10n.tr("Press Escape while listening or transcribing to discard the current take without pasting anything."),
+                    detail: L10n.tr("Press Escape while listening or transcribing to discard the current dictation without pasting anything."),
                     badge: "Esc"
                 )
             }
@@ -200,27 +233,27 @@ struct FeatureGuideView: View {
                 GuideFeatureRow(
                     symbol: "text.bubble",
                     title: L10n.tr("Live preview and panel placement"),
-                    detail: L10n.tr("Words appear in the floating dictation panel as you speak. The panel stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings.")
+                    detail: L10n.tr("Words appear in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings.")
                 )
                 BlockDivider(inset: 44)
                 GuideFeatureRow(
                     symbol: "doc.on.clipboard",
                     title: L10n.tr("Your clipboard comes back"),
-                    detail: L10n.tr("Right after pasting, OpenRamble restores whatever was on your clipboard, images included. Dictated text stays off Universal Clipboard and clipboard managers.")
+                    detail: L10n.tr("Right after pasting, Ramble restores whatever was on your clipboard, images included. Dictated text stays off Universal Clipboard and clipboard managers.")
                 )
                 BlockDivider(inset: 44)
                 GuideFeatureRow(
                     symbol: "tray.and.arrow.down",
                     title: L10n.tr("Auto-copied when no field is focused"),
-                    detail: L10n.mac("If your cursor isn't in a text field, OpenRamble copies your dictation straight to this Mac's clipboard and shows a calm preview. Just click any field and press ⌘V, or find it later in history.")
+                    detail: L10n.mac("If your cursor isn’t in a text field, Ramble copies your dictation straight to this Mac’s clipboard and shows a calm preview. Just click any field and press ⌘V, or find it later in History.")
                 )
             }
 
             GuideCard(title: L10n.tr("Fast controls in the menu bar")) {
                 GuideFeatureRow(
                     symbol: "arrow.uturn.backward",
-                    title: L10n.tr("Last three takes one click away"),
-                    detail: state.lastTakeShortcut.map { L10n.tr("Open the menu bar icon to click any of your last three takes and paste it again, or hold Option and click to copy it. Press %@ from any app to paste the newest take.", $0.displayString) } ?? OnboardingTourKeys.setupHint(),
+                    title: L10n.tr("Your last dictation, one shortcut away"),
+                    detail: state.lastTakeShortcut.map { L10n.tr("Open the menu bar icon to paste your last dictation again, or hold Option and click to copy it. Press %@ from any app to paste the newest dictation.", $0.displayString) } ?? OnboardingTourKeys.setupHint(),
                     badge: state.lastTakeShortcut?.displayString
                 )
                 BlockDivider(inset: 44)
@@ -250,9 +283,9 @@ struct FeatureGuideView: View {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .center, spacing: 10) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(L10n.tr("Rule-based cleanup, never AI rewriting"))
+                        Text(L10n.tr("Rule-based Clean-up, never AI rewriting"))
                             .font(.system(size: 13.5, weight: .semibold))
-                        Text(L10n.tr("Clean Verbatim deletes filler words, stutters, restarts, and spoken corrections without rewording you."))
+                        Text(L10n.tr("Clean-up deletes filler words, stutters, restarts, and spoken corrections without rewording you."))
                             .font(.detail)
                             .foregroundStyle(Bauspiel.Palette.grey)
                             .fixedSize(horizontal: false, vertical: true)
@@ -260,7 +293,7 @@ struct FeatureGuideView: View {
                     Spacer(minLength: 8)
                     Picker("", selection: $showCleanedExamples) {
                         Text(L10n.tr("You say")).tag(false)
-                        Text(L10n.tr("OpenRamble types")).tag(true)
+                        Text(L10n.tr("Ramble types")).tag(true)
                     }
                     .pickerStyle(.segmented)
                     .labelsHidden()
@@ -391,7 +424,7 @@ struct FeatureGuideView: View {
                 GuideFeatureRow(
                     symbol: "wand.and.stars",
                     title: L10n.tr("Rewrite selected text by voice"),
-                    detail: state.editSelectionShortcut.map { L10n.tr("Select text in any app, press %@, and say how to change it, for example \"make this shorter\", \"turn into three bullets\", or \"translate to English\". OpenRamble replaces the selection using Apple's on-device Foundation Models and never sends your text online.", $0.displayString) } ?? OnboardingTourKeys.setupHint(),
+                    detail: state.editSelectionShortcut.map { L10n.tr("Select text in any app, press %@, and say how to change it, for example \"make this shorter\", \"turn into three bullets\", or \"translate to English\". Ramble replaces the selection using Apple’s on-device Foundation Models and never sends your text online.", $0.displayString) } ?? OnboardingTourKeys.setupHint(),
                     badge: state.editSelectionShortcut?.displayString
                 )
                 if let shortcut = state.editSelectionShortcut {
@@ -399,7 +432,7 @@ struct FeatureGuideView: View {
                     GuideFeatureRow(
                         symbol: "checkmark.seal",
                         title: L10n.tr("Regular dictation never uses an AI writer"),
-                        detail: L10n.tr("Edit Mode runs only when you press %@. Ordinary dictation always stays Clean Verbatim.", shortcut.displayString)
+                        detail: L10n.tr("Edit by voice runs only when you press %@. Ordinary dictation uses rule-based Clean-up.", shortcut.displayString)
                     )
                 }
             }
@@ -415,13 +448,13 @@ struct FeatureGuideView: View {
                 GuideFeatureRow(
                     symbol: "character.book.closed",
                     title: L10n.tr("Teach names, products, and acronyms"),
-                    detail: L10n.tr("Add how a word sounds and how to spell it in Settings under Dictionary. OpenRamble shares your spellings with the speech model while it listens, so names come out right the first time. Common developer terms are already built in.")
+                    detail: L10n.tr("Add how a word sounds and how to spell it in Settings under Dictionary. Ramble shares your spellings with the speech model while it listens, so names come out right the first time. Common developer terms are already built in.")
                 )
                 BlockDivider(inset: 44)
                 GuideFeatureRow(
                     symbol: "pencil.and.outline",
                     title: L10n.tr("Optional learning from your edits"),
-                    detail: L10n.tr("Turn on \"Learn from your edits\" in Settings if you want OpenRamble to notice when you fix a word after pasting and suggest adding it to your dictionary. It stays off until you enable it.")
+                    detail: L10n.tr("Turn on \"Learn from your edits\" in Settings if you want Ramble to notice when you fix a word after pasting and suggest adding it to your dictionary. It stays off until you enable it.")
                 )
             }
 
@@ -441,7 +474,7 @@ struct FeatureGuideView: View {
                 GuideFeatureRow(
                     symbol: "sparkles",
                     title: L10n.tr("Personalize automatically with AI"),
-                    detail: L10n.tr("Connect Antigravity, Claude, or Codex in one click from Settings under Setup. Ask it to personalize OpenRamble and it scans your projects and contacts for names and companies, loads them live on Mac, and shows a QR code for your iPhone.")
+                    detail: L10n.tr("Connect Antigravity, Claude, or Codex in one click from Settings under Setup. Ask it to personalize Ramble and it scans your projects and contacts for names and companies, loads them live on Mac, and shows a QR code for your iPhone.")
                 )
             }
         }
@@ -455,35 +488,35 @@ struct FeatureGuideView: View {
                 GuideFeatureRow(
                     symbol: "record.circle",
                     title: L10n.tr("Record both sides of a call locally"),
-                    detail: state.recordingShortcut.map { L10n.tr("Press %@ from any app, or choose Start Recording in the menu bar, to capture your microphone and what your Mac plays. OpenRamble transcribes while you record and labels You and Others.", $0.displayString) } ?? OnboardingTourKeys.setupHint(),
+                    detail: state.recordingShortcut.map { L10n.tr("Press %@ from any app, or choose Start recording in the menu bar, to capture your microphone and what your Mac plays. Ramble transcribes while you record and labels You and Others.", $0.displayString) } ?? OnboardingTourKeys.setupHint(),
                     badge: state.recordingShortcut?.displayString
                 )
                 BlockDivider(inset: 44)
                 GuideFeatureRow(
                     symbol: "person.2",
-                    title: L10n.tr("Speaker identification and Voiceprints"),
-                    detail: L10n.mac("The bundled 14 MB speaker model separates multiple voices offline. Click any speaker label in history to rename that person and optionally remember their voice locally for future recordings.")
+                    title: L10n.tr("Speaker identification and saved speakers"),
+                    detail: L10n.mac("A small speaker model, downloaded with the speech model, tells voices apart on this Mac.")
                 )
                 BlockDivider(inset: 44)
                 GuideFeatureRow(
                     symbol: "phone.badge.waveform",
                     title: L10n.tr("Optional call banner and summaries"),
-                    detail: L10n.tr("Turn on \"Notify when a call starts\" in Settings to see a small Record pill when Zoom, Meet, Teams, or Slack opens your microphone. OpenRamble never joins calls and never reads your calendar. On macOS 26, click Summarize on any recording to get decisions and action items on-device.")
+                    detail: L10n.tr("Turn on \"Notify when a call starts\" in Settings to see a call banner when Zoom, Meet, Teams, or Slack opens your microphone. Ramble never joins calls and never reads your calendar. On macOS 26, click Summarize on any recording to get decisions and action items on this Mac.")
                 )
             }
 
-            GuideCard(title: L10n.mac("Screen recording, history, and file imports")) {
+            GuideCard(title: L10n.mac("Screen recording, History, and file imports")) {
                 GuideFeatureRow(
                     symbol: "rectangle.inset.filled",
                     title: L10n.tr("Record your screen with a camera bubble"),
-                    detail: state.screenRecordingShortcut.map { L10n.tr("Press %@ to record a display with optional audio and a movable camera bubble. OpenRamble saves a local MP4 video alongside the audio and transcript with zero uploads.", $0.displayString) } ?? OnboardingTourKeys.setupHint(),
+                    detail: state.screenRecordingShortcut.map { L10n.tr("Press %@ to record a display with optional audio and a movable camera bubble. Ramble saves a local MP4 video alongside the audio and transcript with zero uploads.", $0.displayString) } ?? OnboardingTourKeys.setupHint(),
                     badge: state.screenRecordingShortcut?.displayString
                 )
                 BlockDivider(inset: 44)
                 GuideFeatureRow(
                     symbol: "books.vertical",
                     title: L10n.mac("History, audio files, and Spotlight"),
-                    detail: L10n.mac("Open history to search all dictations and recordings with %@, tap any word to jump playback, keep the takes you want, or drop M4A, MP3, WAV, MP4, and MOV files to transcribe them offline. Optional local Spotlight search can be enabled in Settings.", "⌘K"),
+                    detail: L10n.mac("Open History to search all dictations and recordings with %@, tap any word to jump playback, pin the dictations you want, or drop M4A, MP3, WAV, MP4, and MOV files to transcribe them offline. Optional local Spotlight search can be enabled in Settings.", "⌘K"),
                     badge: "⌘K"
                 )
             }
@@ -498,13 +531,13 @@ struct FeatureGuideView: View {
                 GuideFeatureRow(
                     symbol: "globe",
                     title: L10n.tr("25 European languages detected automatically"),
-                    detail: L10n.tr("Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages one language per take. OpenRamble detects the language by itself.")
+                    detail: L10n.tr("Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages one language per dictation. Ramble detects the language by itself.")
                 )
                 BlockDivider(inset: 44)
                 GuideFeatureRow(
                     symbol: "character.textbox",
                     title: L10n.tr("Optional Hebrew model"),
-                    detail: L10n.tr("Download Hebrew in Settings under Setup. When your Mac keyboard is set to Hebrew, OpenRamble automatically listens in Hebrew and switches back when you change keyboards.")
+                    detail: L10n.tr("Download Hebrew in Settings under Setup. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards.")
                 )
             }
 
@@ -518,7 +551,7 @@ struct FeatureGuideView: View {
                 GuideFeatureRow(
                     symbol: "doc.on.doc",
                     title: L10n.tr("Use transcripts with Antigravity, Claude Code, and Codex"),
-                    detail: L10n.tr("Click Copy for Agent on any recording, or click Set Up Automatically below with no terminal required. The OpenRamble plugin personalizes your Mac and iPhone dictionary from your work and can auto-publish finished meetings to Codex Sites, ChatGPT Pages, Claude or Antigravity Artifacts, or offline HTML pages with a clickable link.")
+                    detail: L10n.tr("Click Copy for agent on any recording, or click Connect below with no terminal required. The Ramble plugin personalizes your Mac and iPhone dictionary from your work and can auto-publish finished meetings to Codex Sites, ChatGPT Pages, Claude or Antigravity Artifacts, or offline HTML pages with a clickable link.")
                 )
                 BlockDivider(inset: 44)
                 BlockCell {
@@ -531,7 +564,7 @@ struct FeatureGuideView: View {
                 GuideFeatureRow(
                     symbol: "lock.shield.fill",
                     title: L10n.tr("Speech and text stay on this Mac"),
-                    detail: L10n.tr("Recognition runs offline on OpenRamble's own local engine. There is no account, no analytics, no telemetry, and no cloud sync. The app uses the network only for model downloads you start and update checks you can disable in Settings.")
+                    detail: L10n.tr("Recognition runs offline on Ramble’s own local engine. There is no account, no analytics, no telemetry, and no cloud sync. The app uses the network only for model downloads you start and update checks you can disable in Settings.")
                 )
             }
         }
@@ -543,7 +576,7 @@ struct FeatureGuideWindowView: View {
     static let windowID = "guide"
 
     @ObservedObject var state: AppState
-    @State private var selectedTopic: FeatureGuideTopic = .dictation
+    @State private var selectedTopic: FeatureGuideTopic = .noisyRooms
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openWindow) private var openWindow
     @Environment(\.colorScheme) private var colorScheme
@@ -557,7 +590,7 @@ struct FeatureGuideWindowView: View {
                         .frame(width: 36, height: 36)
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
-                        LabelText(L10n.tr("OpenRamble Feature Guide"), role: Bauspiel.Typography.title)
+                        LabelText(L10n.tr("How Ramble works"), role: Bauspiel.Typography.title)
                             .foregroundStyle(Bauspiel.Palette.ink)
                             .accessibilityAddTraits(.isHeader)
                         Text(L10n.tr("Every shortcut, voice command, and local tool in one place."))
@@ -578,7 +611,7 @@ struct FeatureGuideWindowView: View {
             BlockDivider(inset: 0)
 
             HStack(spacing: 10) {
-                Button(L10n.mac("History & Recordings")) {
+                Button(L10n.mac("History")) {
                     openWindow(id: RecordingsWindow.windowID)
                     WindowFronting.raiseOpenedWindow(id: RecordingsWindow.windowID)
                 }

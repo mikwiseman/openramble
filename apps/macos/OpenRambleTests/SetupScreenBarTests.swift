@@ -126,11 +126,7 @@ final class SetupScreenBarTests: XCTestCase {
         let screen = SetupScreen(state: state)
         try await settleLaunch(state: state, recognizer: recognizer)
         XCTAssertFalse(state.modelState.isReady, "the run starts with no model on disk")
-        XCTAssertEqual(
-            screen.footer,
-            "Download the speech model first. Without it OpenRamble cannot understand speech.",
-            "before the download the screen blocks on the person, which is honest"
-        )
+        XCTAssertEqual(screen.card.setupLine, "Speech model not installed")
 
         // The model becomes usable, and the app learns it the same way the
         // Settings window does.
@@ -198,15 +194,10 @@ final class SetupScreenBarTests: XCTestCase {
             state.modelState.requiresRepair
         }
 
-        XCTAssertEqual(
-            screen.footer,
-            "The speech model is damaged. Download it again.",
-            "the block is real and the person owns it"
-        )
         XCTAssertEqual(screen.card.actions, [.repair], "one control, and it is the way out")
         XCTAssertEqual(
             screen.card.title(for: .repair),
-            "Redownload Model · 908 MB",
+            "Download again · 908 MB",
             "the repair fetches the model again, and the button says how much that is"
         )
     }
@@ -235,7 +226,7 @@ final class SetupScreenBarTests: XCTestCase {
                     isPreparingEngine: enginePreparing
                 )
                 let footer = OnboardingGate.blockReason(
-                    step: .setup,
+                    step: .tryIt,
                     conditions: OnboardingConditions(
                         microphoneGranted: true,
                         accessibilityGranted: true,
@@ -307,12 +298,12 @@ final class SetupScreenBarTests: XCTestCase {
         )
         XCTAssertEqual(
             preparing.setupLine,
-            "Preparing the model · Step 1 of 2 · Loading the recognizer · 1 s"
+            "Preparing the speech model · Step 1 of 2 · Getting ready · 1 s"
         )
 
         // Everything the person must act on still has its line and its button.
         let missing = ModelStatus.make(state: .notInstalled, place: .settings, downloadMegabytes: 586)
-        XCTAssertEqual(missing.setupLine, "Model not installed")
+        XCTAssertEqual(missing.setupLine, "Speech model not installed")
         XCTAssertEqual(missing.actions, [.install])
     }
 
@@ -441,7 +432,7 @@ private struct SetupScreen {
     /// means a fact the app consults is a fact this test consults.
     var footer: String? {
         OnboardingGate.blockReason(
-            step: .setup,
+            step: .tryIt,
             conditions: OnboardingConditions(state: state, trialSucceeded: true)
         )
     }

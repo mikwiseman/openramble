@@ -15,27 +15,51 @@ Edit [tokens.json](tokens.json), run `python3 scripts/generate-tokens.py` from t
 | live | Confirmed microphone input |
 | danger, dangerTint | Destructive action on its own background |
 
-Place floating controls over system material where available. Keep a solid fallback for reduced transparency. Use a four-point grid, 24-point outer corners and 16-point inset panels. Keep the focus outline two points wide with three points of clear space. The iPhone recording face is 64 points inside a stationary 84-point target.
+## Materials
 
-## Dictation
+Floating controls live over translucent material where the platform supports it. Content stays solid, never glass on glass, and dictated text never sits on glass.
 
-| State | Visible response | Check |
+| Platform | Glass control layer | Fallback |
 | --- | --- | --- |
-| Ready | Three bars share a baseline. The outer two are dimmer. | The shortcut or Record action is discoverable. |
-| Preparing | Acknowledge the press without live color. | Cancel before the microphone opens. |
-| Listening | Center the bars and use actual input levels. | A pause leaves the microphone open. On Mac the timer waits ten seconds. |
-| Writing | The center bar becomes a caret. | Quick results skip the working indication. It appears after half a second on longer waits. |
-| Result | The text appears at its destination. | A completed take returns to ready. |
-| Recovery | Explain why insertion failed. Keep the text selectable. | Try a changed application, protected typing, a long sentence and a take that could not be saved. |
+| macOS 26+, iOS 26+, iPadOS 26+ | System Liquid Glass (`glassEffect`, `.glass`, `.glassProminent`, native toolbars and tab bars) | System Reduce Transparency and OS < 26 use solid `card` / `soft` fills |
+| Android 13+ (API 33+) | 3-tier `Modifier.floatingGlass` with live backdrop blur and edge refraction | API 31–32 blur without refraction; API 29–30, Battery Saver, and high contrast use solid tonal surfaces |
+| Windows 11 | Mica window backdrop, Acrylic capsule, and `glass.css` / `lens.js` control glass | Solid surfaces when transparency is off, on Battery Saver, when inactive, or when Solid surfaces is enabled |
+| Windows 10, Linux | Solid `page` / `card` / `soft` surfaces | Same solid palette in light and dark |
+
+Use a four-point grid, 24-point outer corners and 16-point inset panels. Keep the focus outline two points wide with three points of clear space. The iPhone recording face is 64 points inside a stationary 84-point target.
+
+## Red rule
+
+Live red (`live`) is reserved for active capture, the stationary recording dot at rest, and destructive actions (`danger`). Voice Lock uses live red only while actively listening and following your voice.
+
+## Six status marks
+
+Every state of the menu bar and system tray mark is distinguishable in monochrome, without relying on colour:
+
+| State | Mark | Visible response | Check |
+| --- | --- | --- | --- |
+| Ready | `mark-ready` | Reed has a small, neutral dot at rest. | The shortcut or Record action is discoverable. |
+| Turning on | `mark-turning-on` | Neutral open ring above Reed before audio flows. | Acknowledge the press without live color; cancel before the microphone opens. |
+| Listening | `mark-listening` | Live-red Reed dot with active bars / input levels. | Center the bars and use actual input levels; a pause leaves the microphone open. |
+| Recording | `mark-recording` | All-red Reed with enlarged live dot during meeting or screen capture. | Stays visibly distinct from single-utterance listening. |
+| Writing | `mark-writing` | Neutral Reed with working stroke indicator. | Quick results skip the working indication; appears after half a second on longer waits. |
+| Needs you | `mark-needs` | Neutral Reed with an attention badge. | Explain why insertion failed and keep the text covered until opened. |
 
 A quiet level alone cannot diagnose a failed microphone. Keep the menu bar still. Pair status with an accessible label, avoid repeated announcements of elapsed seconds and honor Reduce Motion. The existing app identity check does not guarantee that the same field inside a single app still has focus.
 
 ## Artwork
 
-[Paper.icon](Paper.icon) is the Icon Composer document used by both Apple application targets. The two outer shapes overlap the center stroke. At menu-bar sizes use the [separate poses](marks/states) on an eight-unit grid, with two-unit bars and one-unit gaps. Keep them in their original order in right-to-left layouts. Directional navigation marks follow reading direction.
+[Paper.icon](Paper.icon) contains the softened Reed artwork for both Apple apps. The red recording dot sits on the centerline of the letter’s shoulder. The launcher keeps the dot red in the default and dark appearances. Themed icons can recolor both shapes.
 
-- Run `python3 design/icons/make.py` to build the active signs at 16 and 24 units for the Apple catalogs, Android vectors and desktop webviews. Source drawings are in [icons/signs](icons/signs).
-- Run `python3 design/marks/make.py` on macOS with Xcode, Pillow and rsvg-convert for the menu, tray, desktop and Android launcher artwork.
+In the menu bar and tray, [Reed at rest](marks/states/mark-ready.svg) has a small dot in the same ink as the letter. [Turning on](marks/states/mark-turning-on.svg) draws a neutral open ring, [Listening](marks/states/mark-listening.svg) lights the dot live red, [Recording](marks/states/mark-recording.svg) enlarges the dot and turns the full mark live red, [Writing](marks/states/mark-writing.svg) shows the working stroke, and [Needs you](marks/states/mark-needs.svg) adds the attention mark. Keep the letter and the bars in their original order in right-to-left layouts. Directional navigation marks follow reading direction.
+
+Two cuts share the same 24-unit grid and Reed geometry:
+
+- **Reed Line** (`il-*`, 1.75 px stroke, round caps and joins): toolbar buttons, navigation items, settings rows, and secondary controls.
+- **Reed Solid** (`ic-*` and `ic-*-16` compact drawings): active tab-bar items, state signs, chips, tray and menu bar marks, keyboard keys, widgets, and Control Center. Use even-odd paths for transparent openings so the surface shows through in any appearance. Arrows that follow text mirror in right-to-left layouts; playback and the letter stay fixed.
+
+- Run `python3 design/icons/make.py` to build the 16 and 24 unit assets for the Apple catalogs, Android vectors and desktop webviews. The common tools keep their original resource names. The extra tools ship only where needed. The [Control Center symbol](../apps/ios/OpenRamble/Assets.xcassets/Bauspiel/reed-control.symbolset) has separate weights and scales for the system tint.
+- Run `python3 design/marks/make.py` on macOS with Xcode, Pillow and rsvg-convert for the menu, tray, desktop, plugin and Android launcher artwork.
 - Run `python3 scripts/tests/test_paper.py` and `python3 scripts/generate-tokens.py --check`. Render the screens as well. Token ratios cannot catch translucent backgrounds, clipping or errors in bundled fonts.
 
 For Mac snapshots, build the shared bridge and generate the Xcode project as in [the release guide](../docs/release.md). With the test command run from the repository root, set `TEST_RUNNER_OPENRAMBLE_RENDER_PAPER_SHOTS` to an absolute output directory and `TEST_RUNNER_OPENRAMBLE_PAPER_FONTS` to the absolute path of `design/fonts`. Run `OpenRambleTests/PaperRenderTests` to exercise the SwiftUI views with sample data in both appearances.

@@ -2,13 +2,14 @@ package com.waiwai.openramble.system
 
 import android.app.PendingIntent
 import android.content.Intent
-import android.net.Uri
+import android.graphics.drawable.Icon
 import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import com.waiwai.openramble.MainActivity
 import com.waiwai.openramble.OpenRambleApp
 import com.waiwai.openramble.R
+import com.waiwai.openramble.model.ModelPhase
 
 class DictationTileService : TileService() {
     override fun onStartListening() {
@@ -24,9 +25,7 @@ class DictationTileService : TileService() {
             updateTile()
             return
         }
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("openramble://dictate"))
-            .setClass(this, MainActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        val intent = MainActivity.startDictationIntent(this)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             val pi = PendingIntent.getActivity(
@@ -44,10 +43,23 @@ class DictationTileService : TileService() {
 
     private fun updateTile() {
         val tile = qsTile ?: return
-        val recording = (application as? OpenRambleApp)?.container?.dictation?.ui?.value?.isRecording == true
-        tile.state = if (recording) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
-        tile.label = AppLanguage.localized(this)
-            .getString(if (recording) R.string.action_stop else R.string.tile_label)
+        val container = (application as? OpenRambleApp)?.container
+        val modelReady = container?.modelSetup?.phase?.value is ModelPhase.Ready
+        val recording = container?.dictation?.ui?.value?.isRecording == true
+        val strings = AppLanguage.localized(this)
+        tile.state = when {
+            !modelReady -> Tile.STATE_UNAVAILABLE
+            recording -> Tile.STATE_ACTIVE
+            else -> Tile.STATE_INACTIVE
+        }
+        tile.icon = Icon.createWithResource(
+            this,
+            if (recording) R.drawable.bs_ic_microphone else R.drawable.bs_il_microphone,
+        )
+        tile.label = strings.getString(R.string.tile_label)
+        tile.subtitle = strings.getString(
+            if (recording) R.string.first_run_sign_listening else R.string.app_name,
+        )
         tile.updateTile()
     }
 }

@@ -36,11 +36,36 @@ import kotlin.math.abs
 
 sealed interface Notice {
     data object Copied : Notice
-    data object Kept : Notice
     data object MicrophoneDenied : Notice
+    data object DiscardUndo : Notice
     data class Message(val text: String) : Notice
     data class Error(val text: String) : Notice
 }
+
+enum class VoiceLockTeachingFeedback {
+    TOO_QUIET,
+    TOO_NOISY,
+    ANOTHER_VOICE,
+    SILENCE,
+    MICROPHONE_MISSING,
+}
+
+enum class VoiceLockTeachingPhase {
+    IDLE,
+    LISTENING,
+    MICROPHONE_DENIED,
+    COMPLETED,
+}
+
+data class VoiceLockTeachingUiState(
+    val phase: VoiceLockTeachingPhase = VoiceLockTeachingPhase.IDLE,
+    val enrolledSeconds: Double = 0.0,
+    val requiredSeconds: Double = VoiceLockGate.DEFAULT_REQUIRED_ENROLLED_SECONDS,
+    val level: Float = 0f,
+    val promptIndex: Int = 0,
+    val feedback: VoiceLockTeachingFeedback? = null,
+    val microphoneName: String? = null,
+)
 
 data class DictationUiState(
     val isRecording: Boolean = false,
@@ -52,6 +77,8 @@ data class DictationUiState(
     val draftsByTakeId: Map<String, String> = emptyMap(),
     val recentlyKeptTakeId: String? = null,
     val lastCopiedTakeId: String? = null,
+    val stageResult: Take? = null,
+    val lastDictationSummary: Pair<Long, String>? = null,
     val notice: Notice? = null,
     val kernels: String = "",
 )
@@ -80,11 +107,211 @@ class DictationController(
     val ui: StateFlow<DictationUiState> = _ui.asStateFlow()
 
     val voiceLockProfile: StateFlow<VoiceLockProfile?> = voiceLock.profile
+    val voiceLockProfiles: StateFlow<Map<String, VoiceLockProfile>> = voiceLock.profiles
     val voiceLockModelReady: Boolean
         get() = voiceLock.isModelReady
+    val activeInputDeviceUid: String?
+        get() = recorder.activeInputDeviceUid
+    val activeInputDeviceName: String?
+        get() = recorder.activeInputDeviceName
+
+    private val _teaching = MutableStateFlow(VoiceLockTeachingUiState())
+    val teachingState: StateFlow<VoiceLockTeachingUiState> = _teaching.asStateFlow()
+    private var teachingJob: Job? = null
 
     fun resetVoiceLockProfile() {
+        stopVoiceLockTeaching()
         voiceLock.reset()
+    }
+
+    fun markVoiceLockTeachingMicDenied() {
+        stopVoiceLockTeaching()
+        _teaching.value = VoiceLockTeachingUiState(phase = VoiceLockTeachingPhase.MICROPHONE_DENIED)
+    }
+
+    fun resetVoiceLockTeachingUI() {
+        teachingJob?.cancel()
+        teachingJob = null
+        if (recorder.isRecording && !_ui.value.isRecording) {
+            recorder.discard()
+        }
+        _teaching.value = VoiceLockTeachingUiState()
+    }
+
+    fun stopVoiceLockTeaching() {
+        teachingJob?.cancel()
+        teachingJob = null
+        if (recorder.isRecording && !_ui.value.isRecording) {
+            recorder.discard()
+        }
+        if (_teaching.value.phase != VoiceLockTeachingPhase.COMPLETED) {
+            _teaching.value = _teaching.value.copy(phase = VoiceLockTeachingPhase.IDLE, level = 0f)
+        }
+    }
+
+    /**
+     * Actively teaches Voice Lock on the active microphone without requiring
+     * the speech model. Captures 16 kHz mono frames, diagnoses quiet/noisy/other
+     * voices, and turns Voice Lock on automatically once 12 s are learned.
+     */
+    fun startVoiceLockTeaching(fresh: Boolean = false) {
+        if (_ui.value.isRecording) return
+        teachingJob?.cancel()
+        teachingJob = scope.launch {
+            val tempFile = File(context.cacheDir, "openramble-teach-${UUID.randomUUID()}.wav")
+            val pendingLock = Any()
+            val pending = ArrayList<Float>(WavFile.SAMPLE_RATE * 4)
+
+            try {
+                recorder.start(tempFile) { frame ->
+                    synchronized(pendingLock) {
+                        for (s in frame) pending.add(s)
+                    }
+                }
+            } catch (_: Throwable) {
+                tempFile.delete()
+                _teaching.value = VoiceLockTeachingUiState(
+                    phase = VoiceLockTeachingPhase.LISTENING,
+                    feedback = VoiceLockTeachingFeedback.MICROPHONE_MISSING,
+                )
+                return@launch
+            }
+
+            try {
+                val deviceUid = recorder.activeInputDeviceUid
+                if (fresh) {
+                    voiceLock.reset(deviceUid)
+                }
+                val required = VoiceLockGate.DEFAULT_REQUIRED_ENROLLED_SECONDS
+                var enrolled = voiceLock.profileForDevice(deviceUid)?.enrolledSeconds ?: 0.0
+                var promptIndex = 0
+                var feedback: VoiceLockTeachingFeedback? = null
+                var lastVoicedMs = System.currentTimeMillis()
+                val chunkSamples = (3.5 * WavFile.SAMPLE_RATE).toInt()
+
+                _teaching.value = VoiceLockTeachingUiState(
+                    phase = VoiceLockTeachingPhase.LISTENING,
+                    enrolledSeconds = enrolled.coerceAtMost(required),
+                    requiredSeconds = required,
+                    level = 0f,
+                    promptIndex = promptIndex,
+                    feedback = null,
+                    microphoneName = recorder.activeInputDeviceName,
+                )
+
+                while (isActive) {
+                    delay(60L)
+                    val level = recorder.level()
+                    val nowMs = System.currentTimeMillis()
+                    if (level > 0.08f) {
+                        lastVoicedMs = nowMs
+                        if (feedback == VoiceLockTeachingFeedback.SILENCE) feedback = null
+                    } else if (nowMs - lastVoicedMs >= 6_000L) {
+                        feedback = VoiceLockTeachingFeedback.SILENCE
+                        synchronized(pendingLock) { pending.clear() }
+                    }
+
+                    _teaching.value = VoiceLockTeachingUiState(
+                        phase = VoiceLockTeachingPhase.LISTENING,
+                        enrolledSeconds = enrolled.coerceAtMost(required),
+                        requiredSeconds = required,
+                        level = level,
+                        promptIndex = promptIndex,
+                        feedback = feedback,
+                        microphoneName = recorder.activeInputDeviceName,
+                    )
+
+                    val chunk: FloatArray? = synchronized(pendingLock) {
+                        if (pending.size >= chunkSamples) {
+                            val arr = FloatArray(pending.size) { pending[it] }
+                            pending.clear()
+                            arr
+                        } else {
+                            null
+                        }
+                    }
+                    if (chunk == null || !voiceLock.isModelReady) continue
+
+                    val activeUid = recorder.activeInputDeviceUid ?: deviceUid
+                    val result = withContext(Dispatchers.Default) {
+                        voiceLock.enrollTeachingChunk(chunk, activeUid, fresh = false)
+                    }
+                    when (result) {
+                        is VoiceLockEnrollResult.Accepted -> {
+                            enrolled = result.profile.enrolledSeconds
+                            feedback = null
+                            promptIndex = (promptIndex + 1) % 4
+                            if (result.profile.isReady(required)) {
+                                settings.setVoiceLockEnabled(true)
+                                _teaching.value = VoiceLockTeachingUiState(
+                                    phase = VoiceLockTeachingPhase.COMPLETED,
+                                    enrolledSeconds = required,
+                                    requiredSeconds = required,
+                                    level = 0f,
+                                    promptIndex = promptIndex,
+                                    feedback = null,
+                                    microphoneName = recorder.activeInputDeviceName,
+                                )
+                                return@launch
+                            }
+                        }
+                        is VoiceLockEnrollResult.Rejected -> {
+                            when (result.reason) {
+                                VoiceLockEnrollmentRejection.TOO_SHORT -> Unit
+                                VoiceLockEnrollmentRejection.TOO_QUIET ->
+                                    feedback = VoiceLockTeachingFeedback.TOO_QUIET
+                                VoiceLockEnrollmentRejection.TOO_NOISY ->
+                                    feedback = VoiceLockTeachingFeedback.TOO_NOISY
+                                VoiceLockEnrollmentRejection.ANOTHER_VOICE ->
+                                    feedback = VoiceLockTeachingFeedback.ANOTHER_VOICE
+                            }
+                        }
+                    }
+                }
+            } finally {
+                if (recorder.isRecording) {
+                    recorder.discard()
+                }
+                tempFile.delete()
+            }
+        }
+    }
+
+    fun clearStageResult() {
+        if (_ui.value.stageResult != null) {
+            _ui.value = _ui.value.copy(stageResult = null)
+        }
+    }
+
+    fun applyRetention(nowMs: Long = System.currentTimeMillis()) {
+        val keep = settings.state.value.keepDictations
+        if (keep == KeepDictations.NEVER) {
+            val completed = store.takes.value.filter { it.state != TakeState.WRITING && it.id != activeTakeId }
+            for (take in completed) {
+                store.delete(take.id)
+            }
+            return
+        }
+        val maxAge = keep.maxAgeMs
+        if (maxAge != null) {
+            store.pruneOlderThan(maxAge, nowMs)
+        }
+    }
+
+    fun deleteTake(id: String) {
+        store.delete(id)
+        if (_ui.value.stageResult?.id == id) {
+            _ui.value = _ui.value.copy(stageResult = null)
+        }
+    }
+
+    fun clearAllTakes() {
+        store.clearAll()
+        _ui.value = _ui.value.copy(stageResult = null, lastDictationSummary = null)
+    }
+
+    init {
+        applyRetention()
     }
 
     private var activeTakeId: String? = null
@@ -95,6 +322,16 @@ class DictationController(
     private var liveStream: LiveSegmentStream? = null
     private var noticeJob: Job? = null
     private var keptBadgeJob: Job? = null
+    private var discardJob: Job? = null
+    private var pendingDiscard: PendingDiscard? = null
+
+    private data class PendingDiscard(
+        val id: String,
+        val file: File,
+        val durationSec: Double,
+        val deviceUid: String?,
+        val liveDraft: String,
+    )
 
     private data class StreamedResult(
         val texts: List<String>,
@@ -256,6 +493,7 @@ class DictationController(
             showNotice(Notice.Message(text(R.string.notice_model_getting_ready)), 2400L)
             return false
         }
+        finalizePendingDiscard()
 
         val id = UUID.randomUUID().toString()
         val wavFile = store.newAudioFile(id)
@@ -285,6 +523,7 @@ class DictationController(
             elapsedSec = 0.0,
             liveDraft = "",
             skylineHeights = List(Skyline.COLUMNS) { 1 },
+            stageResult = null,
             notice = null,
         )
 
@@ -372,8 +611,11 @@ class DictationController(
         liveStream?.cancel()
         liveStream = null
         engine.abortCurrent()
+        val id = activeTakeId ?: UUID.randomUUID().toString()
         val wasIme = recordingForIme
-        recorder.discard()
+        val lastDraft = _ui.value.liveDraft
+        val deviceUid = recorder.activeInputDeviceUid
+        val (wavFile, duration) = recorder.stop()
         activeTakeId = null
         activeAudioFile = null
         recordingForIme = false
@@ -386,6 +628,60 @@ class DictationController(
             liveDraft = "",
             skylineHeights = List(Skyline.COLUMNS) { 1 },
         )
+        finalizePendingDiscard()
+        if (!wasIme && wavFile != null && wavFile.exists() && duration >= 0.25) {
+            pendingDiscard = PendingDiscard(
+                id = id,
+                file = wavFile,
+                durationSec = duration,
+                deviceUid = deviceUid,
+                liveDraft = lastDraft,
+            )
+            showNotice(Notice.DiscardUndo, 5_000L)
+            discardJob = scope.launch {
+                delay(5_000L)
+                finalizePendingDiscard()
+            }
+        } else {
+            wavFile?.delete()
+        }
+    }
+
+    fun undoDiscard() {
+        val held = pendingDiscard ?: return
+        pendingDiscard = null
+        discardJob?.cancel()
+        discardJob = null
+        clearNotice()
+        if (!held.file.exists()) return
+
+        val take = Take(
+            id = held.id,
+            createdAtMs = System.currentTimeMillis(),
+            durationSec = held.durationSec,
+            audioFileName = held.file.name,
+            state = TakeState.WRITING,
+        )
+        store.add(take)
+        if (held.liveDraft.isNotBlank()) {
+            setDraft(held.id, held.liveDraft)
+        }
+        scope.launch {
+            transcribeTake(
+                held.id,
+                autoCopy = settings.state.value.autoCopy,
+                streamed = null,
+                fromMicrophone = true,
+                deviceUid = held.deviceUid,
+            )
+        }
+    }
+
+    private fun finalizePendingDiscard() {
+        discardJob?.cancel()
+        discardJob = null
+        pendingDiscard?.file?.delete()
+        pendingDiscard = null
     }
 
     fun importAudioUri(uri: Uri) {
@@ -661,6 +957,7 @@ class DictationController(
             var effectiveRaw = raw
             var effectiveWords: List<NativeTimedWord> = allWords
             var suppressedAll = false
+            var partialFiltered = false
 
             if (fromMicrophone && settings.state.value.voiceLockEnabled && !usedSpeakerConditioning) {
                 val viterbiWords = allWords.map {
@@ -686,6 +983,7 @@ class DictationController(
                         if (keptRaw.isEmpty()) {
                             suppressedAll = true
                         } else {
+                            partialFiltered = keptWords.size < allWords.size
                             effectiveRaw = keptRaw
                             effectiveWords = keptWords
                         }
@@ -708,11 +1006,30 @@ class DictationController(
                     words = timedWords,
                     state = TakeState.WRITTEN,
                     failure = null,
+                    voiceLockSuppressed = suppressedAll,
+                    voiceLockPartialFiltered = partialFiltered && !suppressedAll,
                 )
             }
 
             val limit = settings.state.value.maxTakesLimit
             if (limit > 0) store.enforceLimit(limit)
+            val finishedTake = store.take(id)
+            if (finishedTake != null && fromMicrophone) {
+                _ui.value = _ui.value.copy(
+                    stageResult = finishedTake,
+                    lastDictationSummary = if (!suppressedAll) {
+                        finishedTake.createdAtMs to polished
+                    } else {
+                        _ui.value.lastDictationSummary
+                    },
+                )
+            }
+            val keep = settings.state.value.keepDictations
+            if (keep == KeepDictations.NEVER) {
+                store.delete(id)
+            } else if (keep.maxAgeMs != null) {
+                store.pruneOlderThan(keep.maxAgeMs)
+            }
 
             if (suppressedAll) {
                 showNotice(Notice.Message(text(R.string.notice_voice_lock_ignored)), 2600L)

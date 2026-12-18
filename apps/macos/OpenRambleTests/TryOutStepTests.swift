@@ -25,8 +25,8 @@ final class TryOutStepTests: XCTestCase {
 
     // MARK: - The footer says what the key press would say
 
-    func testTheTryOutFooterNamesTheLoadThatIsRefusingTheKeyPress() {
-        XCTAssertEqual(
+    func testTryItNeverDeadlocksOnMissingTrialOrFirstLoad() {
+        XCTAssertNil(
             OnboardingGate.blockReason(
                 step: .tryIt,
                 conditions: OnboardingConditions(
@@ -37,17 +37,8 @@ final class TryOutStepTests: XCTestCase {
                     dictationRefusal: firstLoad
                 )
             ),
-            firstLoad,
-            "the step asks for a press that would be refused, and says why"
+            "Done stays available while the first load finishes"
         )
-    }
-
-    /// Once a take has landed, a cold engine is nothing to mention.
-    ///
-    /// Residency may give the memory back between the trial and the button, and
-    /// that engine's comeback really is the next key press. Naming it there
-    /// would be the resting engine's own false alarm, one screen later.
-    func testATrialThatAlreadySucceededIsNotHeldByAnythingAtAll() {
         XCTAssertNil(
             OnboardingGate.blockReason(
                 step: .tryIt,
@@ -60,11 +51,7 @@ final class TryOutStepTests: XCTestCase {
                 )
             )
         )
-    }
-
-    /// With the engine loaded, the step asks for the one thing it is for.
-    func testWithoutARefusalTheStepStillAsksForTheTrial() {
-        XCTAssertEqual(
+        XCTAssertNil(
             OnboardingGate.blockReason(
                 step: .tryIt,
                 conditions: OnboardingConditions(
@@ -73,8 +60,7 @@ final class TryOutStepTests: XCTestCase {
                     modelState: ready,
                     trialSucceeded: false
                 )
-            ),
-            "Say a few words first, or press “Skip”."
+            )
         )
     }
 
@@ -127,18 +113,17 @@ final class TryOutStepTests: XCTestCase {
     /// It is the screen from the photograph, and the requirement that stranded
     /// it is gone. A refusal reaching it would put it straight back — this time
     /// through a field rather than a parameter.
-    func testTheSetupStepIsNeverHeldByARefusedKeyPress() {
+    func testTheYourVoiceStepIsNeverHeldByARefusedKeyPress() {
         XCTAssertNil(
             OnboardingGate.blockReason(
-                step: .setup,
+                step: .yourVoice,
                 conditions: OnboardingConditions(
                     microphoneGranted: true,
                     accessibilityGranted: true,
                     modelState: ready,
                     dictationRefusal: firstLoad
                 )
-            ),
-            "the files are usable and both permissions are granted; nothing else is its business"
+            )
         )
     }
 
@@ -170,18 +155,18 @@ final class TryOutStepTests: XCTestCase {
             "a key press right now is refused — that is what the screen has to say"
         )
 
-        XCTAssertEqual(screen.footer, firstLoad)
+        XCTAssertNil(screen.footer)
         XCTAssertEqual(
             screen.statusLine,
-            "Preparing the model · Step 1 of 2 · \(state.enginePreparation.title)",
-            "the step shows the same live milestone the setup screen shows"
+            "Preparing the speech model · Step 1 of 2 · \(state.enginePreparation.title)",
+            "the step shows the live milestone while compiling"
         )
 
         // Nothing is asked of the person: the load finishes on its own.
         await recognizer.finishLoading()
         try await waitUntil("the engine finishes loading") { state.isEngineReady }
 
-        XCTAssertEqual(screen.footer, "Say a few words first, or press “Skip”.")
+        XCTAssertNil(screen.footer)
         XCTAssertNil(screen.statusLine, "a loaded engine is nothing to narrate")
         XCTAssertTrue(state.isDictationReady)
     }

@@ -63,7 +63,7 @@ struct MicrophoneQuestion: Equatable, Sendable {
         return nil
     }
 
-    private static let appName = "OpenRamble"
+    private static let appName = "Ramble"
 
     /// Read once. The file is large, and a running app does not see the Mac
     /// change its language.

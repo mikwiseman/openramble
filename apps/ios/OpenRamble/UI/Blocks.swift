@@ -111,24 +111,28 @@ enum Tool {
     }
 }
 
-/// A tool at the icon size.
+/// A tool at the icon size, scaling with Dynamic Type.
 struct ToolImage: View {
     let name: String
+    @ScaledMetric(relativeTo: .body) private var iconSize: CGFloat = Bauspiel.Size.icon
 
     var body: some View {
         Image(name)
             .resizable()
-            .frame(width: Size.icon, height: Size.icon)
+            .frame(width: iconSize, height: iconSize)
     }
 }
 
-/// A tool beside the record block: the system's own glass, round, with a
-/// tool in ink. Under Reduce Transparency the system makes it solid.
+/// A floating circular control: real system Liquid Glass on iOS 26+,
+/// solid soft disc below 26 or when Reduce Transparency / Increase Contrast is on.
 struct GlassCircle: View {
     let tool: String
     var diameter: CGFloat = 52
     let label: LocalizedStringKey
     let action: () -> Void
+
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
         Button(action: action) {
@@ -138,8 +142,100 @@ struct GlassCircle: View {
                 .contentShape(.circle)
         }
         .buttonStyle(.plain)
-        .glassEffect(.regular.interactive(), in: .circle)
+        .modifier(FloatingGlassCircleModifier(reduceTransparency: reduceTransparency, highContrast: contrast == .increased))
         .accessibilityLabel(label)
+    }
+}
+
+private struct FloatingGlassCircleModifier: ViewModifier {
+    let reduceTransparency: Bool
+    let highContrast: Bool
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *), !reduceTransparency, !highContrast {
+            content.glassEffect(.regular.interactive(), in: .circle)
+        } else {
+            content
+                .background(Palette.soft, in: Circle())
+                .overlay {
+                    if highContrast {
+                        Circle().strokeBorder(Palette.edge, lineWidth: Bauspiel.Line.contrastEdge)
+                    }
+                }
+        }
+    }
+}
+
+extension View {
+    /// Floating capsule control: real system Liquid Glass on iOS 26+, solid `soft` fallback below.
+    func floatingGlassCapsule(interactive: Bool = true) -> some View {
+        modifier(FloatingGlassCapsuleModifier(interactive: interactive))
+    }
+
+    /// Screen's one prominent tinted glass button ("Get started", Copy on Stage result).
+    func prominentGlassAction() -> some View {
+        modifier(ProminentGlassActionModifier())
+    }
+}
+
+private struct FloatingGlassCapsuleModifier: ViewModifier {
+    let interactive: Bool
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *), !reduceTransparency, contrast != .increased {
+            if interactive {
+                content.glassEffect(.regular.interactive(), in: .capsule)
+            } else {
+                content.glassEffect(.regular, in: .capsule)
+            }
+        } else {
+            content
+                .background(Palette.soft, in: Capsule())
+                .overlay {
+                    if contrast == .increased {
+                        Capsule().strokeBorder(Palette.edge, lineWidth: Bauspiel.Line.contrastEdge)
+                    }
+                }
+        }
+    }
+}
+
+private struct ProminentGlassActionModifier: ViewModifier {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *), !reduceTransparency, contrast != .increased {
+            content
+                .buttonStyle(.glassProminent)
+                .tint(Palette.ink)
+                .controlSize(.large)
+        } else {
+            content
+                .buttonStyle(.ink)
+        }
+    }
+}
+
+/// Groups neighbouring glass controls into one `GlassEffectContainer` on iOS 26+
+/// so they merge and share backdrop sampling without nesting glass on glass.
+struct FloatingGlassGroup<Content: View>: View {
+    var spacing: CGFloat = 16
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        if #available(iOS 26.0, *) {
+            GlassEffectContainer(spacing: spacing) {
+                content()
+            }
+        } else {
+            content()
+        }
     }
 }
 
@@ -153,7 +249,7 @@ struct ProgressBlocks: View {
             .progressViewStyle(.linear)
             .tint(stalled ? Palette.grey : Palette.ink)
             .frame(maxWidth: 240, minHeight: 16)
-            .accessibilityLabel("Voice model")
+            .accessibilityLabel("Speech model")
     }
 }
 

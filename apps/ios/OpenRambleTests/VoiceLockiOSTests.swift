@@ -134,6 +134,7 @@ final class VoiceLockiOSTests: XCTestCase {
 
         XCTAssertFalse(rig.dictation.voiceLockEnabled)
         XCTAssertNil(rig.dictation.voiceLockProfile)
+        XCTAssertTrue(rig.dictation.notifyWhenVoiceLeftOut)
 
         rig.dictation.voiceLockEnabled = true
         XCTAssertTrue(rig.defaults.bool(forKey: Dictation.voiceLockKey))
@@ -174,7 +175,7 @@ final class VoiceLockiOSTests: XCTestCase {
         XCTAssertEqual(rig.store.takes.last?.text, "Can I get an oat latte?")
 
         // 4. Switching microphones (BuiltIn -> AirPods) fails open cleanly and
-        //    begins clean re-adaptation on the new input route.
+        //    learns a separate profile on AirPods without erasing BuiltInMic.
         rig.recorder.activeInputDeviceUID = "AirPodsPro:HFP"
         rig.recorder.recordedSamples = strangerClip
         await rig.dictation.start()
@@ -183,6 +184,20 @@ final class VoiceLockiOSTests: XCTestCase {
         XCTAssertEqual(rig.dictation.wordsArrived, 5)
         XCTAssertEqual(rig.dictation.voiceLockProfile?.enrolledDeviceUID, "AirPodsPro:HFP")
         XCTAssertEqual(rig.dictation.voiceLockProfile?.isReady, false)
+        XCTAssertEqual(rig.dictation.voiceLockProfile(forDeviceUID: "iPhoneBuiltInMic")?.isReady, true)
+
+        // Switching back to BuiltInMic immediately resumes filtering strangers.
+        rig.recorder.activeInputDeviceUID = "iPhoneBuiltInMic"
+        rig.recorder.recordedSamples = strangerClip
+        await rig.engine.say("Stranger back on built in.")
+        await rig.dictation.start()
+        await rig.dictation.finish()
+        XCTAssertEqual(rig.dictation.wordsArrived, 5)
+        XCTAssertEqual(rig.store.takes.last?.voiceLockSuppressed, true)
+
+        // Keyboard snapshot excludes recent dictations by default.
+        XCTAssertFalse(rig.dictation.showRecentDictationsOnKeyboard)
+        XCTAssertTrue(KeyboardBridge.loadSnapshot(container: rig.group).recentTakes.isEmpty)
 
         // 5. 1-click Reset wipes the stored voiceprint file completely.
         rig.dictation.resetVoiceLockProfile()
@@ -271,5 +286,30 @@ final class VoiceLockiOSTests: XCTestCase {
             XCTAssertFalse(source.contains("VoiceLockGate"), "\(file.lastPathComponent) must not run VoiceLockGate")
             XCTAssertFalse(source.contains("wespeaker"), "\(file.lastPathComponent) must not reference wespeaker")
         }
+    }
+
+    func testActiveVoiceLockTeachingEnrollsAutoEnablesAndReportsRejections() async {
+        let rig = await Rig(voiceLockBackend: Self.pitchBackend())
+        defer { rig.clean() }
+
+        XCTAssertFalse(rig.dictation.voiceLockEnabled)
+        let quiet = Self.voicedSignal(durationSeconds: 3.0, amplitude: 0.0005, fundamentalHz: 150.0)
+        let owner = Self.voicedSignal(durationSeconds: 4.2, amplitude: 0.20, fundamentalHz: 150.0)
+        let stranger = Self.voicedSignal(durationSeconds: 4.2, amplitude: 0.20, fundamentalHz: 290.0)
+
+        let quietResult = await rig.dictation.enrollTeachingSamples(quiet, deviceUID: "iPhoneMic")
+        XCTAssertEqual(quietResult, .failure(.tooQuiet))
+
+        let first = await rig.dictation.enrollTeachingSamples(owner, deviceUID: "iPhoneMic")
+        XCTAssertTrue((try? first.get()) != nil)
+        XCTAssertFalse(rig.dictation.voiceLockEnabled)
+
+        let conflict = await rig.dictation.enrollTeachingSamples(stranger, deviceUID: "iPhoneMic")
+        XCTAssertEqual(conflict, .failure(.anotherVoice))
+
+        _ = await rig.dictation.enrollTeachingSamples(owner, deviceUID: "iPhoneMic")
+        let finished = await rig.dictation.enrollTeachingSamples(owner, deviceUID: "iPhoneMic")
+        XCTAssertEqual((try? finished.get())?.isReady, true)
+        XCTAssertTrue(rig.dictation.voiceLockEnabled)
     }
 }

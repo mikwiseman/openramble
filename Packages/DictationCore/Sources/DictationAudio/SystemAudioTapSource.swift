@@ -74,7 +74,7 @@ public final class SystemAudioTapSource: MeetingAudioSource, @unchecked Sendable
         let description = CATapDescription(stereoGlobalTapButExcludeProcesses: [])
         description.uuid = UUID()
         description.muteBehavior = .unmuted
-        description.name = "OpenRamble recording"
+        description.name = "Ramble recording"
         description.isPrivate = true
         description.isExclusive = true
 
@@ -83,7 +83,7 @@ public final class SystemAudioTapSource: MeetingAudioSource, @unchecked Sendable
         guard status == noErr else { throw MeetingSourceFailure.startFailed("the audio tap could not be created (\(status))") }
 
         let aggregateDescription: [String: Any] = [
-            kAudioAggregateDeviceNameKey: "OpenRamble recording",
+            kAudioAggregateDeviceNameKey: "Ramble recording",
             kAudioAggregateDeviceUIDKey: UUID().uuidString,
             kAudioAggregateDeviceIsPrivateKey: true,
             kAudioAggregateDeviceTapAutoStartKey: true,

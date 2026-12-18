@@ -36,7 +36,8 @@ struct MenuContent: View {
                     isDictationReady: state.isDictationReady,
                     isHandsFreeActive: state.isHandsFreeActive,
                     hotkeyTitle: state.hotkey.title,
-                    waitingReason: state.waitingWords?.reason(key: state.hotkey.shortTitle)
+                    waitingReason: state.waitingWords?.reason(key: state.hotkey.shortTitle),
+                    voiceLockActive: state.isVoiceLockActiveForCurrentMicrophone
                 )
             )
 
@@ -45,7 +46,7 @@ struct MenuContent: View {
 
         case .stopAndInsert:
             Button { state.finishCurrentDictation() } label: {
-                Label(L10n.tr("Stop and Insert"), systemImage: "checkmark.circle")
+                MenuLabel(L10n.tr("Stop and insert"), symbol: "checkmark.circle")
             }
 
         case .cancelDictation:
@@ -54,7 +55,7 @@ struct MenuContent: View {
             Button {
                 state.cancelCurrentDictation()
             } label: {
-                Self.label(L10n.tr("Cancel Dictation"), asset: "ic-close-16")
+                Self.label(L10n.tr("Cancel dictation"), asset: "ic-close-16")
             }
 
         case .setupHints:
@@ -70,37 +71,32 @@ struct MenuContent: View {
                 // was working in. See `WindowFronting`.
                 WindowFronting.raiseOpenedWindow(id: "onboarding")
             } label: {
-                Label(L10n.tr("Finish Setting Up…"), systemImage: "checklist")
+                MenuLabel(L10n.tr("Finish setup…"), symbol: "checklist")
             }
 
         case let .take(index):
             let takes = state.menuTakes
             if takes.indices.contains(index) {
-                let words = Self.firstWords(of: takes[index])
-                // The words themselves are the row. A click pastes them where
-                // the person is; with Option held the row reads Copy and
-                // copies. Only the first carries the chord: it is the last
-                // take, the one the chord pastes.
+                // One row with no quoted words: click pastes the last dictation,
+                // Option-click copies it.
                 Button {
-                    // Before macOS 15 a menu row cannot change while Option
-                    // is held, so the click itself is asked.
                     if NSEvent.modifierFlags.contains(.option) {
                         state.copyTake(at: index)
                     } else {
                         state.pasteTake(at: index)
                     }
                 } label: {
-                    Text(L10n.tr("“%@”", words))
+                    Text(L10n.tr("Paste last dictation"))
                 }
                 .shortcutColumn(index == 0 ? state.lastTakeShortcut : nil)
                 .optionAlternate {
-                    Button(L10n.tr("Copy “%@”", words)) { state.copyTake(at: index) }
+                    Button(L10n.tr("Copy last dictation")) { state.copyTake(at: index) }
                 }
                 .disabled(state.dictationState != .idle)
-                .accessibilityLabel(L10n.tr("Paste “%@”", words))
+                .accessibilityLabel(L10n.tr("Paste last dictation"))
                 .accessibilityHint(
                     state.dictationState == .idle
-                        ? L10n.tr("Pastes these words into the app in front. Hold Option to copy them instead.")
+                        ? L10n.tr("Pastes the last dictation into the app in front. Hold Option to copy it instead.")
                         : L10n.tr("Finish or cancel the current dictation first")
                 )
             }
@@ -108,7 +104,7 @@ struct MenuContent: View {
         case .revealRecoveredRecordings:
             Button(
                 state.recordingRecoveryStorageFaulted
-                    ? L10n.tr("Recording Support Files — Recovery Disabled…")
+                    ? L10n.tr("Recovery is off: show files…")
                     : L10n.tr("Recovered Recordings (%@)…", String(describing: state.recoveredRecordingCount))
             ) {
                 state.revealRecoveredRecordings()
@@ -129,7 +125,7 @@ struct MenuContent: View {
 
         case .startRecording:
             Button { state.startRecording() } label: {
-                Self.label(L10n.tr("Start Recording"), asset: "sg-rec-mono-16")
+                MenuLabel(L10n.tr("Start recording"), symbol: "record.circle")
             }
             .shortcutColumn(state.recordingShortcut)
             .accessibilityHint(
@@ -140,11 +136,9 @@ struct MenuContent: View {
 
         case .startScreenRecording:
             Button {
-                openWindow(id: RecordingsWindow.windowID)
-                WindowFronting.raiseOpenedWindow(id: RecordingsWindow.windowID)
                 state.prepareScreenRecording()
             } label: {
-                Self.label(L10n.tr("Record Screen…"), asset: "ic-screen-16")
+                Self.label(L10n.tr("Record screen…"), asset: "il-screen-16")
             }
             .shortcutColumn(state.screenRecordingShortcut)
             .accessibilityHint(L10n.tr("Opens screen recording choices"))
@@ -160,22 +154,22 @@ struct MenuContent: View {
                 .pickerStyle(.inline)
                 .labelsHidden()
             } label: {
-                Self.label(L10n.tr("Microphone"), asset: "ic-microphone-16")
+                Self.label(L10n.tr("Microphone"), asset: "il-microphone-16")
             }
 
         case .pauseRecording:
             Button { state.pauseRecording() } label: {
-                Self.label(L10n.tr("Pause Recording"), asset: "ic-pause-16")
+                Self.label(L10n.tr("Pause recording"), asset: "il-pause-16")
             }
 
         case .resumeRecording:
             Button { state.resumeRecording() } label: {
-                Self.label(L10n.tr("Resume Recording"), asset: "ic-play-16")
+                Self.label(L10n.tr("Resume recording"), asset: "il-play-16")
             }
 
         case .stopRecording:
             Button { state.stopRecording() } label: {
-                Self.label(L10n.tr("Stop Recording"), asset: "sg-stop-mono-16")
+                Self.label(L10n.tr("Stop recording"), asset: "sg-stop-mono-16")
             }
             .shortcutColumn(state.recordingShortcut)
             .accessibilityHint(L10n.tr("Ends the recording and keeps it"))
@@ -185,7 +179,7 @@ struct MenuContent: View {
                 openWindow(id: RecordingsWindow.windowID)
                 WindowFronting.raiseOpenedWindow(id: RecordingsWindow.windowID)
             } label: {
-                Self.label(L10n.mac("History & Recordings"), asset: "ic-history-16")
+                Self.label(L10n.mac("History"), asset: "il-history-16")
             }
             // No shortcut here or on the two rows below. A shortcut printed in
             // this menu is one that works from any app, and ⌘R, ⌘, and ⌘Q
@@ -199,12 +193,12 @@ struct MenuContent: View {
                 // it has to be raised once it exists. See `WindowFronting`.
                 WindowFronting.raiseOpenedWindow(id: "settings")
             } label: {
-                Self.label(L10n.tr("Settings…"), asset: "ic-settings-16")
+                Self.label(L10n.tr("Settings…"), asset: "il-settings-16")
             }
 
         case .quit:
             Button { NSApplication.shared.terminate(nil) } label: {
-                Label(L10n.tr("Quit OpenRamble"), systemImage: "power")
+                MenuLabel(L10n.tr("Quit Ramble"), symbol: "power")
             }
         }
     }
@@ -234,9 +228,9 @@ struct MenuContent: View {
         if !state.accessibilityGranted {
             switch state.accessibilityState {
             case .denied:
-                Button(L10n.tr("Grant Accessibility Access")) { state.requestAccessibility() }
+                Button(L10n.tr("Allow typing…")) { state.requestAccessibility() }
             case .waitingForSettings:
-                Button(L10n.tr("Open Accessibility Settings")) { state.openAccessibilitySettings() }
+                Button(L10n.tr("Open Accessibility settings")) { state.openAccessibilitySettings() }
             case .failed:
                 Text(L10n.tr("Accessibility access needs repair"))
             case .repairing:
@@ -246,7 +240,7 @@ struct MenuContent: View {
             }
         }
         if !state.microphoneGranted {
-            Button(L10n.tr("Allow Microphone")) { state.requestMicrophone() }
+            Button(L10n.tr("Allow microphone…")) { state.requestMicrophone() }
         }
         // Via the same type as both screens. Previously, the menu knew one
         // boolean about the model and suggested "Download" even mid-download —
@@ -292,7 +286,7 @@ struct MenuContent: View {
                     openWindow(id: VoiceUpgradeView.windowID)
                     WindowFronting.raiseOpenedWindow(id: VoiceUpgradeView.windowID)
                 } label: {
-                    Label(title, systemImage: "sparkles")
+                    MenuLabel(title, symbol: "sparkles")
                 }
             case .updating(let title, _):
                 Button {
@@ -300,7 +294,7 @@ struct MenuContent: View {
                     openWindow(id: "settings")
                     WindowFronting.raiseOpenedWindow(id: "settings")
                 } label: {
-                    Self.label(title, asset: "ic-download-16")
+                    Self.label(title, asset: "il-download-16")
                 }
             case .failed(let title):
                 Button {

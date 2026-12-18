@@ -77,7 +77,7 @@ struct WaitingWords: Equatable {
         case .targetChanged:
             return L10n.mac("The active app changed.")
         case let .typingProtected(holder?):
-            return L10n.tr("%@ protects typing", holder)
+            return L10n.tr("%@ is blocking paste", holder)
         case .typingProtected(nil):
             return L10n.tr("Typing protected")
         case .typingWorksAgain, .notPasted:
@@ -92,7 +92,7 @@ struct WaitingWords: Equatable {
             case .noTextField:
                 return L10n.tr("Copied. No text field here. Press ⌘V to paste.")
             case let .typingProtected(holder?):
-                return L10n.tr("Copied. %@ protects typing. Press ⌘V to paste.", holder)
+                return L10n.tr("Copied. %@ is blocking paste. Press ⌘V to paste.", holder)
             case .typingProtected(nil):
                 return L10n.tr("Copied. Typing is protected here. Press ⌘V to paste.")
             case .targetChanged:
@@ -103,9 +103,9 @@ struct WaitingWords: Equatable {
         }
         switch cause {
         case let .typingProtected(holder?):
-            return L10n.tr("Didn't paste while %@ protects typing.", holder)
+            return L10n.tr("Didn’t paste: %@ is blocking paste.", holder)
         case .typingProtected(nil):
-            return L10n.tr("Didn't paste while typing is protected.")
+            return L10n.tr("Didn’t paste while typing is protected.")
         case .typingWorksAgain:
             return L10n.tr("Typing works again.")
         case .noTextField:
@@ -127,8 +127,8 @@ struct WaitingWords: Equatable {
     /// What the key does, as the word beside its cap: "copies", "pastes".
     var actionVerb: String {
         switch action {
-        case .copy: return L10n.tr("copies")
-        case .paste: return L10n.tr("pastes")
+        case .copy: return L10n.tr("Copy")
+        case .paste: return L10n.tr("Paste")
         }
     }
 
@@ -139,7 +139,7 @@ struct WaitingWords: Equatable {
         let job = action == .copy
             ? L10n.tr("%@ copies.", keyName)
             : L10n.tr("%@ pastes.", keyName)
-        return [L10n.tr("Words waiting."), reason(key: key), job].joined(separator: " ")
+        return [L10n.tr("Your last dictation was not pasted."), reason(key: key), job].joined(separator: " ")
     }
 }
 
@@ -168,7 +168,7 @@ enum TakeOutcome: Equatable {
     var title: String {
         switch self {
         case .pasted: return LabelCase.text(L10n.mac("Pasted"))
-        case .kept(true, _): return LabelCase.text(L10n.tr("Kept"))
+        case .kept(true, _): return LabelCase.text(L10n.tr("Saved"))
         case .kept(false, _): return message
         }
     }
@@ -178,8 +178,8 @@ enum TakeOutcome: Equatable {
         switch self {
         case let .pasted(app?): return L10n.tr("Pasted into %@.", app)
         case .pasted(nil): return L10n.tr("Pasted.")
-        case let .kept(true, chord?): return L10n.tr("Kept in History. %@ pastes it.", chord)
-        case .kept(true, nil): return L10n.tr("Kept in History.")
+        case let .kept(true, chord?): return L10n.tr("Saved to History. %@ pastes it.", chord)
+        case .kept(true, nil): return L10n.tr("Saved to History.")
         case let .kept(false, chord?): return L10n.tr("%@ pastes it until you quit.", chord)
         case .kept(false, nil): return L10n.tr("The menu pastes it until you quit.")
         }

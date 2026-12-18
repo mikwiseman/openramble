@@ -129,15 +129,39 @@ final class DownloadPaceTests: XCTestCase {
 }
 
 final class ToolTests: XCTestCase {
+    func testReedControlSupportsSystemSymbolRendering() throws {
+        let image = try XCTUnwrap(UIImage(named: "reed-control"))
+        XCTAssertTrue(image.isSymbolImage)
+    }
+
     /// One family on every platform: the iPhone draws search, copy, share
     /// and delete itself, as the Mac, Windows and Linux do.
     func testEveryToolTheAppNamesIsDrawnInTheFamily() {
-        let named = [
+        let solid = [
             "ic-search", "ic-copy", "ic-share", "ic-delete", "ic-more", "ic-close", "ic-play", "ic-pause",
-            "ic-edit", "ic-settings", "ic-info", "ic-file", "ic-export", "ic-words", "ic-key", "ic-microphone",
-            "ic-download", "ic-sound", "ic-meeting", "ic-forward",
+            "ic-edit", "ic-settings", "ic-info", "ic-file", "ic-folder", "ic-export", "ic-words", "ic-key",
+            "ic-microphone", "ic-history", "ic-download", "ic-sound", "ic-meeting", "ic-forward",
+            "ic-check", "ic-spark", "ic-globe", "ic-undo", "ic-return", "ic-backspace", "ic-lock",
+            "ic-phone", "ic-qr", "ic-device", "ic-mail", "ic-list", "ic-text", "ic-switch", "ic-action",
+            "ic-voice", "ic-voice-lock", "ic-voice-lock-open", "ic-eye", "ic-eye-off",
         ]
-        for name in named {
+        for name in solid {
+            XCTAssertNotNil(UIImage(named: name), name)
+        }
+        let compact16 = [
+            "ic-arrow-left-16", "ic-arrow-right-16", "ic-check-16", "ic-close-16", "ic-forward-16",
+            "ic-history-16", "ic-lock-16", "ic-microphone-16", "ic-voice-lock-16", "ic-voice-lock-open-16",
+        ]
+        for name in compact16 {
+            XCTAssertNotNil(UIImage(named: name), name)
+        }
+        let line = [
+            "il-copy", "il-share", "il-delete", "il-more", "il-play", "il-pause", "il-edit",
+            "il-settings", "il-info", "il-file", "il-folder", "il-words", "il-key", "il-globe",
+            "il-history", "il-voice", "il-voice-lock", "il-voice-lock-open", "il-eye", "il-eye-off",
+            "il-search", "il-download", "il-meeting",
+        ]
+        for name in line {
             XCTAssertNotNil(UIImage(named: name), name)
         }
     }

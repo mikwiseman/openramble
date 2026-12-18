@@ -8,14 +8,14 @@ struct CommandLineToolSettings: View {
     var body: some View {
         BlockSection(
             L10n.tr("Command line"),
-            footer: L10n.tr("Transcribe audio files using the installed model. Move OpenRamble to Applications before installing the command-line tool. Creates a link in ~/.local/bin; does not change your shell settings.")
+            footer: L10n.tr("Transcribe audio files using the installed speech model. Move Ramble to Applications before installing the command-line tool. Creates a link in ~/.local/bin; does not change your shell settings.")
         ) {
             BlockRow(
-                title: link == nil ? L10n.tr("Install command-line tool") : L10n.tr("Reinstall command-line tool"),
+                title: L10n.tr("Command-line tool"),
                 detail: link.map { L10n.tr("Installed at %@", String(describing: $0.path)) },
                 symbol: "terminal"
             ) {
-                Button(link == nil ? L10n.tr("Install command-line tool") : L10n.tr("Reinstall command-line tool")) {
+                Button(link == nil ? L10n.tr("Install") : L10n.tr("Reinstall")) {
                     do {
                         link = try CommandLineToolInstaller.install()
                         failure = nil

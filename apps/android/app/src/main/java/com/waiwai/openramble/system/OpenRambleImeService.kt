@@ -57,7 +57,7 @@ import java.lang.ref.WeakReference
 class OpenRambleImeService : InputMethodService() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var stateJob: Job? = null
-    private var stripModeSnippets = false
+    private var stripModeSnippets = true
     private var lastInsertedCount = 0
 
     private val editor = ImeEditorSession<InputConnection>()
@@ -71,9 +71,10 @@ class OpenRambleImeService : InputMethodService() {
     private var recordButton: FrameLayout? = null
     private var recordFace: ImageView? = null
     private var discardButton: TextView? = null
-    private var undoButton: TextView? = null
+    private var undoButton: View? = null
     private var chipsRow: LinearLayout? = null
-    private var stripToggle: TextView? = null
+    private var snippetsKey: TextView? = null
+    private var recentKey: TextView? = null
 
     /** The keyboard's words: a context in the language chosen in the app. */
     private var strings: Context = this
@@ -138,23 +139,36 @@ class OpenRambleImeService : InputMethodService() {
         }
         outer.addView(root)
 
-        // Top strip: Recent takes / Voice snippets chips
+        // Top strip: explicit mode keys (Snippets / Recent) + chips
         val stripRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        val toggle = makeSoftKey(this, label(R.string.ime_snippets), labelFont, 13f).apply {
+        val snippetsBtn = makeSoftKey(this, label(R.string.ime_snippets), labelFont, 13f).apply {
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36f)).apply {
                 marginEnd = dp(6f)
             }
             setPadding(dp(10f), 0, dp(10f), 0)
             setOnClickListener {
-                stripModeSnippets = !stripModeSnippets
+                stripModeSnippets = true
                 rebuildChips(textFont)
             }
         }
-        stripToggle = toggle
-        stripRow.addView(toggle)
+        snippetsKey = snippetsBtn
+        stripRow.addView(snippetsBtn)
+
+        val recentBtn = makeSoftKey(this, label(R.string.ime_recent), labelFont, 13f).apply {
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36f)).apply {
+                marginEnd = dp(6f)
+            }
+            setPadding(dp(10f), 0, dp(10f), 0)
+            setOnClickListener {
+                stripModeSnippets = false
+                rebuildChips(textFont)
+            }
+        }
+        recentKey = recentBtn
+        stripRow.addView(recentBtn)
 
         val scroll = HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
@@ -258,7 +272,7 @@ class OpenRambleImeService : InputMethodService() {
             gravity = Gravity.CENTER_VERTICAL
         }
 
-        val globe = makeSoftKey(this, label(R.string.ime_abc), labelFont, 14f).apply {
+        val globe = iconKey(R.drawable.bs_ic_globe).apply {
             layoutParams = LinearLayout.LayoutParams(dp(54f), dp(44f)).apply { marginEnd = dp(6f) }
             contentDescription = text(R.string.ime_next_keyboard)
             setOnClickListener {
@@ -269,11 +283,9 @@ class OpenRambleImeService : InputMethodService() {
         }
         util.addView(globe)
 
-        val undo = makeSoftKey(this, label(R.string.ime_undo), labelFont, 14f).apply {
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(44f)).apply {
-                marginEnd = dp(6f)
-            }
-            setPadding(dp(12f), 0, dp(12f), 0)
+        val undo = iconKey(R.drawable.bs_ic_undo).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(44f), dp(44f)).apply { marginEnd = dp(6f) }
+            contentDescription = text(R.string.ime_undo)
             visibility = View.GONE
             setOnClickListener {
                 if (lastInsertedCount > 0) {
@@ -296,7 +308,7 @@ class OpenRambleImeService : InputMethodService() {
         }
         util.addView(space)
 
-        val ret = makeSoftKey(this, "↵", labelFont, 16f).apply {
+        val ret = iconKey(R.drawable.bs_ic_return).apply {
             layoutParams = LinearLayout.LayoutParams(dp(54f), dp(44f)).apply { marginEnd = dp(6f) }
             contentDescription = text(R.string.ime_return)
             setOnClickListener {
@@ -308,7 +320,7 @@ class OpenRambleImeService : InputMethodService() {
         }
         util.addView(ret)
 
-        val del = makeSoftKey(this, "⌫", labelFont, 16f).apply {
+        val del = iconKey(R.drawable.bs_ic_backspace).apply {
             layoutParams = LinearLayout.LayoutParams(dp(52f), dp(44f))
             contentDescription = text(R.string.ime_backspace)
             setOnTouchListener { v, event ->
@@ -393,9 +405,8 @@ class OpenRambleImeService : InputMethodService() {
         val hasMic = ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) ==
             PackageManager.PERMISSION_GRANTED
         if (!hasMic || !c.modelSetup.isReady) {
-            val intent = Intent(this, MainActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-            startActivity(intent)
+            val route = if (!c.modelSetup.isReady) MainActivity.ROUTE_MODEL else MainActivity.ROUTE_MIC
+            startActivity(MainActivity.routeIntent(this, route))
             return
         }
 
@@ -494,24 +505,35 @@ class OpenRambleImeService : InputMethodService() {
         }
     }
 
+    private fun styleModeKey(key: TextView?, active: Boolean) {
+        key ?: return
+        key.setTextColor((if (active) palette.onInk else palette.ink).toArgb())
+        (key.background as? GradientDrawable)?.setColor((if (active) palette.ink else palette.soft).toArgb())
+    }
+
     private fun rebuildChips(textFont: android.graphics.Typeface?) {
         val row = chipsRow ?: return
         val c = container() ?: return
         row.removeAllViews()
-        stripToggle?.text = label(if (stripModeSnippets) R.string.ime_recent else R.string.ime_snippets)
+        val allowRecent = c.settings.state.value.showRecentDictationsOnKeyboard
+        val showSnippets = stripModeSnippets || !allowRecent
+        snippetsKey?.visibility = if (allowRecent) View.VISIBLE else View.GONE
+        recentKey?.visibility = if (allowRecent) View.VISIBLE else View.GONE
+        styleModeKey(snippetsKey, active = showSnippets)
+        styleModeKey(recentKey, active = !showSnippets)
 
-        val items: List<Pair<String, String>> = if (stripModeSnippets) {
+        val items: List<Pair<String, String>> = if (showSnippets) {
             c.wordBook.snippets.value.map { it.trigger to it.expansion }
         } else {
             c.takeStore.takes.value
-                .filter { it.hasWords }
+                .filter { it.hasWords && !it.voiceLockSuppressed }
                 .take(12)
                 .map { preview(it.text) to it.text }
         }
 
         if (items.isEmpty()) {
             val hint = TextView(this).apply {
-                text = text(if (stripModeSnippets) R.string.ime_snippets_hint else R.string.ime_recent_hint)
+                text = text(if (showSnippets) R.string.ime_snippets_hint else R.string.ime_recent_hint)
                 textDirection = ownTextDirection
                 setTextColor(palette.secondary.toArgb())
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
@@ -546,11 +568,20 @@ class OpenRambleImeService : InputMethodService() {
         setTextSize(TypedValue.COMPLEX_UNIT_SP, sp)
         typeface = font
         maxLines = 1
-        background = GradientDrawable().apply {
-            shape = GradientDrawable.RECTANGLE
-            cornerRadius = dp(Bauspiel.Radius.block.value).toFloat()
-            setColor(palette.soft.toArgb())
-        }
+        background = keyBackground()
+    }
+
+    private fun iconKey(icon: Int) = ImageView(this).apply {
+        setImageResource(icon)
+        setColorFilter(palette.ink.toArgb())
+        scaleType = ImageView.ScaleType.CENTER
+        background = keyBackground()
+    }
+
+    private fun keyBackground() = GradientDrawable().apply {
+        shape = GradientDrawable.RECTANGLE
+        cornerRadius = dp(Bauspiel.Radius.block.value).toFloat()
+        setColor(palette.soft.toArgb())
     }
 
     private fun preview(text: String): String {

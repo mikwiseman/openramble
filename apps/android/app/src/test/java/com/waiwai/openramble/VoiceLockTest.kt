@@ -5,6 +5,9 @@ import com.waiwai.openramble.model.VoiceEmbedder
 import com.waiwai.openramble.model.VoiceLockAudioStats
 import com.waiwai.openramble.model.VoiceLockController
 import com.waiwai.openramble.model.VoiceLockDecision
+import com.waiwai.openramble.model.VoiceLockEnrollResult
+import com.waiwai.openramble.model.VoiceLockEnrollmentRejection
+import com.waiwai.openramble.model.VoiceLockFilterMode
 import com.waiwai.openramble.model.VoiceLockGate
 import com.waiwai.openramble.model.VoiceLockKeepReason
 import com.waiwai.openramble.model.VoiceLockMath
@@ -510,6 +513,97 @@ class VoiceLockTest {
 
             assertNull(controller.prepareSpeakerConditioning(enabled = true, samples16k = clip, activeDeviceUID = "mic-B"))
             assertNull(controller.prepareSpeakerConditioning(enabled = false, samples16k = clip, activeDeviceUID = "mic-A"))
+        } finally {
+            tempDir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun switchingMicrophonePreservesPreviousMicrophoneProfile() {
+        val tempDir = kotlin.io.path.createTempDirectory("voicelock-per-mic").toFile()
+        try {
+            val storeFile = File(tempDir, "voice-lock-profile.json")
+            val embedder = PitchEmbedder()
+            val controller = VoiceLockController(
+                store = VoiceLockProfileStore(storeFile),
+                embedder = embedder,
+            )
+            val ownerClip = voicedSpeechSignal(durationSeconds = 4.2, amplitude = 0.20f, fundamentalHz = 160.0)
+            val strangerClip = voicedSpeechSignal(durationSeconds = 4.2, amplitude = 0.20f, fundamentalHz = 280.0)
+
+            repeat(3) {
+                controller.evaluateAndMaybeEnroll(enabled = true, samples16k = ownerClip, activeDeviceUID = "mic-A")
+            }
+            assertTrue(controller.isProfileReady("mic-A"))
+            assertFalse(controller.isProfileReady("mic-B"))
+
+            // Switching to mic-B fails open and starts enrolling mic-B without erasing mic-A.
+            val onNewMic = controller.evaluateAndMaybeEnroll(enabled = true, samples16k = ownerClip, activeDeviceUID = "mic-B")
+            assertEquals(VoiceLockDecision.Keep(VoiceLockKeepReason.MICROPHONE_CHANGED), onNewMic)
+            assertTrue(controller.isProfileReady("mic-A"))
+
+            // Switching back to mic-A immediately filters strangers again.
+            val backOnMicA = controller.evaluateAndMaybeEnroll(enabled = true, samples16k = strangerClip, activeDeviceUID = "mic-A")
+            assertTrue(backOnMicA is VoiceLockDecision.SuppressStranger)
+
+            // Reloading from disk preserves both profiles.
+            val reloaded = VoiceLockController(
+                store = VoiceLockProfileStore(storeFile),
+                embedder = embedder,
+            )
+            assertTrue(reloaded.isProfileReady("mic-A"))
+            assertNotNull(reloaded.profileForDevice("mic-B"))
+        } finally {
+            tempDir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun incomingIntentPolicyPreventsReplayOnRecreationAndClearsActionableIntents() {
+        assertTrue(com.waiwai.openramble.IncomingIntentPolicy.shouldHandleOnCreate(savedInstanceStatePresent = false))
+        assertFalse(com.waiwai.openramble.IncomingIntentPolicy.shouldHandleOnCreate(savedInstanceStatePresent = true))
+        assertTrue(com.waiwai.openramble.IncomingIntentPolicy.shouldConsumeAndClear(android.content.Intent.ACTION_VIEW))
+        assertTrue(com.waiwai.openramble.IncomingIntentPolicy.shouldConsumeAndClear(android.content.Intent.ACTION_SEND))
+        assertFalse(com.waiwai.openramble.IncomingIntentPolicy.shouldConsumeAndClear(android.content.Intent.ACTION_MAIN))
+    }
+
+    @Test
+    fun activeTeachingDiagnosesRejectionsAndEnrollsTwelveSeconds() {
+        val tempDir = Files.createTempDirectory("voicelock-teach-test").toFile()
+        try {
+            val embedder = PitchEmbedder()
+            val controller = VoiceLockController(
+                store = VoiceLockProfileStore(File(tempDir, "voice-lock-profile.json")),
+                embedder = embedder,
+            )
+            val quiet = voicedSpeechSignal(durationSeconds = 3.0, amplitude = 0.0005f, fundamentalHz = 150.0)
+            val noisy = whisperLikeNoiseSignal(durationSeconds = 3.0, amplitude = 0.08f)
+            val owner = voicedSpeechSignal(durationSeconds = 4.2, amplitude = 0.20f, fundamentalHz = 150.0)
+            val stranger = voicedSpeechSignal(durationSeconds = 4.2, amplitude = 0.20f, fundamentalHz = 290.0)
+
+            assertEquals(
+                VoiceLockEnrollResult.Rejected(VoiceLockEnrollmentRejection.TOO_QUIET),
+                controller.enrollTeachingChunk(quiet, "mic-A"),
+            )
+            assertEquals(
+                VoiceLockEnrollResult.Rejected(VoiceLockEnrollmentRejection.TOO_NOISY),
+                controller.enrollTeachingChunk(noisy, "mic-A"),
+            )
+
+            val first = controller.enrollTeachingChunk(owner, "mic-A")
+            assertTrue(first is VoiceLockEnrollResult.Accepted)
+            assertFalse((first as VoiceLockEnrollResult.Accepted).profile.isReady)
+
+            assertEquals(
+                VoiceLockEnrollResult.Rejected(VoiceLockEnrollmentRejection.ANOTHER_VOICE),
+                controller.enrollTeachingChunk(stranger, "mic-A"),
+            )
+
+            controller.enrollTeachingChunk(owner, "mic-A")
+            val third = controller.enrollTeachingChunk(owner, "mic-A")
+            assertTrue(third is VoiceLockEnrollResult.Accepted && third.profile.isReady)
+            assertTrue(controller.isProfileReady("mic-A"))
+            assertFalse(controller.isProfileReady("mic-B"))
         } finally {
             tempDir.deleteRecursively()
         }

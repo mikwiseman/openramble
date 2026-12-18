@@ -11,10 +11,11 @@
 //! Strictly offline: zero network calls, zero telemetry, zero cloud sync.
 
 use ramble_core::voice_lock::{
-    l2_normalize, TimedWord, VoiceEmbedder, VoiceLockAudioStats, VoiceLockDecision, VoiceLockGate,
-    VoiceLockKeepReason, VoiceLockProfile, VoiceLockWordFilterResult, VoiceSimilarity,
-    VoiceSpeakerScan, WordFilterConfig, DEFAULT_REQUIRED_ENROLLED_SECONDS, EMBEDDING_DIMENSION,
-    MINIMUM_VOICE_EMBEDDING_SAMPLES, SAMPLE_RATE,
+    l2_normalize, TimedWord, VoiceEmbedder, VoiceLockAudioStats, VoiceLockDecision,
+    VoiceLockEnrollmentRejection, VoiceLockGate, VoiceLockKeepReason, VoiceLockProfile,
+    VoiceLockWordFilterResult, VoiceSimilarity, VoiceSpeakerScan, WordFilterConfig,
+    DEFAULT_REQUIRED_ENROLLED_SECONDS, EMBEDDING_DIMENSION, MINIMUM_VOICE_EMBEDDING_SAMPLES,
+    SAMPLE_RATE,
 };
 use ramble_engine::SpeakerEmbedder;
 use serde::Serialize;
@@ -91,7 +92,7 @@ impl OreSpeakerEmbedder {
             }
         }
         // Also check revisioned subdirectories under `speaker-diarization-coreml/`
-        // (mirrors macOS `ModelInstallLayout`).
+        // (mirrors macOS `ModelInstallLayout` and `ramble_model::InstallLayout`).
         let diar_root = self.models_root.join("speaker-diarization-coreml");
         if let Ok(entries) = std::fs::read_dir(&diar_root) {
             let mut subdirs: Vec<PathBuf> = entries
@@ -101,12 +102,20 @@ impl OreSpeakerEmbedder {
                 .collect();
             subdirs.sort();
             for dir in subdirs {
-                let candidate = dir
+                let direct_in_rev = dir
                     .join("wespeaker_v2.mlmodelc")
                     .join("weights")
                     .join("weight.bin");
-                if is_valid_weight_size(&candidate) {
-                    return Some(candidate);
+                if is_valid_weight_size(&direct_in_rev) {
+                    return Some(direct_in_rev);
+                }
+                let in_engine_folder = dir
+                    .join("speaker-diarization")
+                    .join("wespeaker_v2.mlmodelc")
+                    .join("weights")
+                    .join("weight.bin");
+                if is_valid_weight_size(&in_engine_folder) {
+                    return Some(in_engine_folder);
                 }
             }
         }
@@ -247,7 +256,31 @@ fn resolve_weight_file(path: &Path) -> Option<PathBuf> {
     None
 }
 
-/// Strictly on-device JSON store for `voice-lock-profile.json`.
+const DEFAULT_DEVICE_KEY: &str = "__default__";
+
+fn device_key(device_uid: Option<&str>) -> String {
+    match device_uid {
+        Some(uid) if !uid.trim().is_empty() => uid.to_string(),
+        _ => DEFAULT_DEVICE_KEY.to_string(),
+    }
+}
+
+fn is_valid_profile(profile: &VoiceLockProfile) -> bool {
+    profile.embedding.len() == EMBEDDING_DIMENSION
+        && profile.embedding.iter().all(|v| v.is_finite())
+        && profile.enrolled_seconds.is_finite()
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct VoiceLockProfileArchive {
+    version: u32,
+    profiles: std::collections::BTreeMap<String, VoiceLockProfile>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    last_updated_key: Option<String>,
+}
+
+/// Strictly on-device JSON store for `voice-lock-profile.json` (one profile per microphone).
 #[derive(Debug, Clone)]
 pub struct VoiceLockProfileStore {
     path: PathBuf,
@@ -262,23 +295,68 @@ impl VoiceLockProfileStore {
         &self.path
     }
 
+    pub fn load_all(&self) -> std::collections::BTreeMap<String, VoiceLockProfile> {
+        let Ok(bytes) = std::fs::read(&self.path) else {
+            return std::collections::BTreeMap::new();
+        };
+        if let Ok(archive) = serde_json::from_slice::<VoiceLockProfileArchive>(&bytes) {
+            if !archive.profiles.is_empty() {
+                return archive
+                    .profiles
+                    .into_iter()
+                    .filter(|(_, p)| is_valid_profile(p))
+                    .collect();
+            }
+        }
+        if let Ok(legacy) = serde_json::from_slice::<VoiceLockProfile>(&bytes) {
+            if is_valid_profile(&legacy) {
+                let mut map = std::collections::BTreeMap::new();
+                map.insert(device_key(legacy.enrolled_device_uid.as_deref()), legacy);
+                return map;
+            }
+        }
+        std::collections::BTreeMap::new()
+    }
+
     pub fn load(&self) -> Option<VoiceLockProfile> {
         let bytes = std::fs::read(&self.path).ok()?;
+        if let Ok(archive) = serde_json::from_slice::<VoiceLockProfileArchive>(&bytes) {
+            if !archive.profiles.is_empty() {
+                let valid: std::collections::BTreeMap<String, VoiceLockProfile> = archive
+                    .profiles
+                    .into_iter()
+                    .filter(|(_, p)| is_valid_profile(p))
+                    .collect();
+                if let Some(key) = archive.last_updated_key {
+                    if let Some(found) = valid.get(&key) {
+                        return Some(found.clone());
+                    }
+                }
+                return valid
+                    .into_values()
+                    .max_by(|a, b| a.updated_at.cmp(&b.updated_at));
+            }
+        }
         let profile: VoiceLockProfile = serde_json::from_slice(&bytes).ok()?;
-        if profile.embedding.len() != EMBEDDING_DIMENSION
-            || !profile.embedding.iter().all(|v| v.is_finite())
-            || !profile.enrolled_seconds.is_finite()
-        {
+        if !is_valid_profile(&profile) {
             return None;
         }
         Some(profile)
     }
 
     pub fn save(&self, profile: &VoiceLockProfile) -> io::Result<()> {
+        let mut profiles = self.load_all();
+        let key = device_key(profile.enrolled_device_uid.as_deref());
+        profiles.insert(key.clone(), profile.clone());
+        let archive = VoiceLockProfileArchive {
+            version: 2,
+            profiles,
+            last_updated_key: Some(key),
+        };
         if let Some(parent) = self.path.parent() {
             std::fs::create_dir_all(parent)?;
         }
-        let bytes = serde_json::to_vec_pretty(profile).map_err(io::Error::other)?;
+        let bytes = serde_json::to_vec_pretty(&archive).map_err(io::Error::other)?;
         let temp = self.path.with_extension(format!(
             "json.tmp.{}.{}",
             std::process::id(),
@@ -290,6 +368,44 @@ impl VoiceLockProfileStore {
         std::fs::write(&temp, bytes)?;
         if let Err(err) = std::fs::rename(&temp, &self.path) {
             // Windows rejects rename over an existing file; remove then rename.
+            let _ = std::fs::remove_file(&self.path);
+            let retry = std::fs::rename(&temp, &self.path);
+            if retry.is_err() {
+                let _ = std::fs::remove_file(&temp);
+                return Err(err);
+            }
+        }
+        Ok(())
+    }
+
+    pub fn clear_device(&self, active_device_uid: Option<&str>) -> io::Result<()> {
+        let mut profiles = self.load_all();
+        if profiles.remove(&device_key(active_device_uid)).is_none() {
+            return Ok(());
+        }
+        if profiles.is_empty() {
+            return self.clear();
+        }
+        let last_updated_key = profiles
+            .iter()
+            .max_by(|a, b| a.1.updated_at.cmp(&b.1.updated_at))
+            .map(|(k, _)| k.clone());
+        let archive = VoiceLockProfileArchive {
+            version: 2,
+            profiles,
+            last_updated_key,
+        };
+        let bytes = serde_json::to_vec_pretty(&archive).map_err(io::Error::other)?;
+        let temp = self.path.with_extension(format!(
+            "json.tmp.{}.{}",
+            std::process::id(),
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .map(|d| d.as_nanos())
+                .unwrap_or(0)
+        ));
+        std::fs::write(&temp, bytes)?;
+        if let Err(err) = std::fs::rename(&temp, &self.path) {
             let _ = std::fs::remove_file(&self.path);
             let retry = std::fs::rename(&temp, &self.path);
             if retry.is_err() {
@@ -326,13 +442,27 @@ pub struct VoiceLockStatus {
     pub model_ready: bool,
     pub profile_ready: bool,
     pub has_profile: bool,
+    pub has_other_mic_profile: bool,
     pub enrolled_seconds: f64,
     pub required_seconds: f64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub microphone_name: Option<String>,
+}
+
+/// Result of one active Voice Lock teaching audio chunk.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VoiceLockTeachingOutcome {
+    pub enrolled_seconds: f64,
+    pub required_seconds: f64,
+    pub done: bool,
+    pub status: VoiceLockStatus,
 }
 
 #[derive(Debug)]
 struct VoiceLockState {
     enabled: bool,
+    profiles: std::collections::BTreeMap<String, VoiceLockProfile>,
     profile: Option<VoiceLockProfile>,
     reset_generation: u64,
 }
@@ -360,6 +490,7 @@ impl VoiceLockService {
         let store = VoiceLockProfileStore::new(support_root.join(PROFILE_FILENAME));
         let settings_path = support_root.join("settings.json");
         let enabled = read_enabled_setting(&settings_path);
+        let profiles = store.load_all();
         let profile = store.load();
         Self {
             gate: VoiceLockGate::new(),
@@ -369,6 +500,7 @@ impl VoiceLockService {
             embedder,
             state: Arc::new(Mutex::new(VoiceLockState {
                 enabled,
+                profiles,
                 profile,
                 reset_generation: 0,
             })),
@@ -395,16 +527,126 @@ impl VoiceLockService {
         self.state().profile.clone()
     }
 
-    /// Clears the locally learned voiceprint in one click and invalidates any
+    pub fn profile_for_device(&self, active_device_uid: Option<&str>) -> Option<VoiceLockProfile> {
+        self.state()
+            .profiles
+            .get(&device_key(active_device_uid))
+            .cloned()
+    }
+
+    /// Clears all locally learned voice profiles and invalidates any
     /// in-flight background enrollment.
     pub fn reset(&self) -> io::Result<VoiceLockStatus> {
         {
             let mut state = self.state();
             state.reset_generation = state.reset_generation.wrapping_add(1);
+            state.profiles.clear();
             state.profile = None;
         }
         self.store.clear()?;
         Ok(self.status())
+    }
+
+    /// Clears only the active microphone's profile (used before "Teach again").
+    pub fn reset_device(&self, active_device_uid: Option<&str>) -> io::Result<()> {
+        let key = device_key(active_device_uid);
+        {
+            let mut state = self.state();
+            state.reset_generation = state.reset_generation.wrapping_add(1);
+            state.profiles.remove(&key);
+            state.profile = state
+                .profiles
+                .values()
+                .max_by(|a, b| a.updated_at.cmp(&b.updated_at))
+                .cloned();
+        }
+        self.store.clear_device(active_device_uid)
+    }
+
+    /// Actively enrolls one 16 kHz mono teaching chunk for `active_device_uid`
+    /// outside of a dictation, without requiring the speech model. Turns Voice
+    /// Lock on automatically as soon as 12 seconds of clean speech are learned.
+    pub fn enroll_teaching_chunk(
+        &self,
+        samples_16k: &[f32],
+        active_device_uid: Option<&str>,
+        microphone_name: Option<String>,
+    ) -> Result<VoiceLockTeachingOutcome, VoiceLockEnrollmentRejection> {
+        if samples_16k.is_empty() || !self.embedder.is_available() {
+            return Err(VoiceLockEnrollmentRejection::TooShort);
+        }
+        let stats = VoiceLockGate::analyze_audio(samples_16k, SAMPLE_RATE);
+        if let Some(reason) = self.gate.diagnose_enrollment(&stats) {
+            return Err(reason);
+        }
+        let Some(embedding) = self.embedder.embed(samples_16k) else {
+            return Err(VoiceLockEnrollmentRejection::TooShort);
+        };
+        let key = device_key(active_device_uid);
+        let now = iso8601_now();
+        let updated = {
+            let state = self.state();
+            let existing = state.profiles.get(&key);
+            self.gate
+                .enroll_checked(existing, &embedding, &stats, active_device_uid, now)?
+        };
+        let _ = self.store.save(&updated);
+        let done = updated.is_ready_with(self.gate.required_enrolled_seconds);
+        let enrolled_seconds = updated
+            .enrolled_seconds
+            .clamp(0.0, self.gate.required_enrolled_seconds);
+        {
+            let mut state = self.state();
+            state.profiles.insert(key, updated.clone());
+            state.profile = Some(updated);
+            if done {
+                let _ = write_enabled_setting(&self.settings_path, true);
+                state.enabled = true;
+            }
+        }
+        let status = self.status_for_device(active_device_uid, microphone_name);
+        Ok(VoiceLockTeachingOutcome {
+            enrolled_seconds,
+            required_seconds: self.gate.required_enrolled_seconds,
+            done,
+            status,
+        })
+    }
+
+    /// Status for a specific active microphone so the UI and tray never claim
+    /// Voice Lock is active after switching to an untaught microphone.
+    pub fn status_for_device(
+        &self,
+        active_device_uid: Option<&str>,
+        microphone_name: Option<String>,
+    ) -> VoiceLockStatus {
+        let key = device_key(active_device_uid);
+        let (enabled, enrolled_seconds, profile_ready, has_profile, has_other_mic_profile) = {
+            let state = self.state();
+            let current = state.profiles.get(&key);
+            let enrolled_seconds = current.map(|p| p.enrolled_seconds.max(0.0)).unwrap_or(0.0);
+            let profile_ready =
+                current.is_some_and(|p| p.is_ready_with(self.gate.required_enrolled_seconds));
+            let has_profile = !state.profiles.is_empty();
+            let has_other_mic_profile = current.is_none() && has_profile;
+            (
+                state.enabled,
+                enrolled_seconds,
+                profile_ready,
+                has_profile,
+                has_other_mic_profile,
+            )
+        };
+        VoiceLockStatus {
+            enabled,
+            model_ready: self.embedder.is_available(),
+            profile_ready,
+            has_profile,
+            has_other_mic_profile,
+            enrolled_seconds,
+            required_seconds: DEFAULT_REQUIRED_ENROLLED_SECONDS,
+            microphone_name,
+        }
     }
 
     pub fn status(&self) -> VoiceLockStatus {
@@ -423,7 +665,7 @@ impl VoiceLockService {
                 state.enabled,
                 enrolled_seconds,
                 profile_ready,
-                state.profile.is_some(),
+                !state.profiles.is_empty(),
             )
         };
         VoiceLockStatus {
@@ -431,8 +673,10 @@ impl VoiceLockService {
             model_ready: self.embedder.is_available(),
             profile_ready,
             has_profile,
+            has_other_mic_profile: false,
             enrolled_seconds,
             required_seconds: DEFAULT_REQUIRED_ENROLLED_SECONDS,
+            microphone_name: None,
         }
     }
 
@@ -475,7 +719,10 @@ impl VoiceLockService {
         }
         let (enabled, profile) = {
             let state = self.state();
-            (state.enabled, state.profile.clone())
+            (
+                state.enabled,
+                state.profiles.get(&device_key(active_device_uid)).cloned(),
+            )
         };
         if !enabled {
             return None;
@@ -523,9 +770,12 @@ impl VoiceLockService {
         active_device_uid: Option<&str>,
         enroll_in_background: bool,
     ) -> Result<(VoiceLockProfile, VoiceLockAudioStats), VoiceLockKeepReason> {
-        let (enabled, current_profile, generation) = {
+        let key = device_key(active_device_uid);
+        let (enabled, current_profile, had_other_device_profile, generation) = {
             let state = self.state();
-            (state.enabled, state.profile.clone(), state.reset_generation)
+            let current = state.profiles.get(&key).cloned();
+            let had_other = !state.profiles.is_empty() && current.is_none();
+            (state.enabled, current, had_other, state.reset_generation)
         };
         // Opt-in only: zero overhead when disabled.
         if !enabled {
@@ -537,10 +787,13 @@ impl VoiceLockService {
 
         let stats = VoiceLockGate::analyze_audio(samples_16k, SAMPLE_RATE);
 
-        if let Some(reason) =
+        let fail_open = if current_profile.is_none() && had_other_device_profile {
+            Some(VoiceLockKeepReason::MicrophoneChanged)
+        } else {
             self.gate
                 .precheck_fail_open(&stats, active_device_uid, current_profile.as_ref())
-        {
+        };
+        if let Some(reason) = fail_open {
             if matches!(
                 reason,
                 VoiceLockKeepReason::ProfileNotReady | VoiceLockKeepReason::MicrophoneChanged
@@ -658,16 +911,15 @@ impl VoiceLockService {
             if !state.enabled || state.reset_generation != generation {
                 return;
             }
-            let Some(updated) = gate.enroll(
-                state.profile.as_ref(),
-                &embedding,
-                &stats,
-                device_uid.as_deref(),
-                now,
-            ) else {
+            let key = device_key(device_uid.as_deref());
+            let existing = state.profiles.get(&key);
+            let Some(updated) =
+                gate.enroll(existing, &embedding, &stats, device_uid.as_deref(), now)
+            else {
                 return;
             };
             if store.save(&updated).is_ok() {
+                state.profiles.insert(key, updated.clone());
                 state.profile = Some(updated);
             }
         };
@@ -1007,7 +1259,8 @@ mod tests {
             VoiceLockDecision::SuppressStranger { score } if score < 0.20
         ));
 
-        // 4. Switching microphones fails open and starts clean re-adaptation.
+        // 4. Switching microphones fails open and learns the new microphone
+        // without erasing the profile already learned on mic-A.
         assert_eq!(
             service.evaluate_take_sync(&stranger_clip, Some("mic-B")),
             VoiceLockDecision::Keep(VoiceLockKeepReason::MicrophoneChanged)
@@ -1018,6 +1271,16 @@ mod tests {
             Some("mic-B")
         );
         assert!(!reloaded_profile.is_ready());
+        assert!(
+            service
+                .profile_for_device(Some("mic-A"))
+                .is_some_and(|p| p.is_ready()),
+            "mic-A profile stays ready after switching to mic-B"
+        );
+        assert!(matches!(
+            service.evaluate_take_sync(&stranger_clip, Some("mic-A")),
+            VoiceLockDecision::SuppressStranger { score } if score < 0.20
+        ));
 
         // 5. 1-click reset wipes persisted voiceprint completely.
         let status = service.reset().unwrap();
@@ -1089,6 +1352,65 @@ mod tests {
         assert!(service
             .prepare_speaker_conditioning(&clip, Some("mic-A"))
             .is_none());
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn active_teaching_enrolls_auto_enables_and_reports_per_mic_status() {
+        let root = temp_root("active-teaching");
+        let service = VoiceLockService::with_embedder(&root, Arc::new(PitchEmbedder::new()));
+        assert!(!service.is_enabled());
+
+        let owner_clip = voiced_signal(4.2, 0.20, 150.0);
+        let quiet_clip = voiced_signal(3.0, 0.0005, 150.0);
+        let stranger_clip = voiced_signal(4.2, 0.20, 290.0);
+
+        // Too quiet is diagnosed clearly.
+        assert_eq!(
+            service.enroll_teaching_chunk(&quiet_clip, Some("mic-A"), Some("USB Mic".into())),
+            Err(VoiceLockEnrollmentRejection::TooQuiet)
+        );
+
+        // First owner chunk accepted without needing Voice Lock turned on first.
+        let first = service
+            .enroll_teaching_chunk(&owner_clip, Some("mic-A"), Some("USB Mic".into()))
+            .expect("first owner chunk accepted");
+        assert!(!first.done);
+        assert!(first.enrolled_seconds >= 4.0);
+
+        // Another voice mid-teaching is rejected with AnotherVoice.
+        assert_eq!(
+            service.enroll_teaching_chunk(&stranger_clip, Some("mic-A"), Some("USB Mic".into())),
+            Err(VoiceLockEnrollmentRejection::AnotherVoice)
+        );
+
+        // Two more owner chunks finish 12 s and automatically turn Voice Lock on.
+        let second = service
+            .enroll_teaching_chunk(&owner_clip, Some("mic-A"), Some("USB Mic".into()))
+            .expect("second chunk accepted");
+        assert!(!second.done);
+        let third = service
+            .enroll_teaching_chunk(&owner_clip, Some("mic-A"), Some("USB Mic".into()))
+            .expect("third chunk finishes teaching");
+        assert!(third.done);
+        assert!(third.status.enabled);
+        assert!(third.status.profile_ready);
+        assert_eq!(third.status.microphone_name.as_deref(), Some("USB Mic"));
+
+        // Different microphone reports not ready and has_other_mic_profile = true.
+        let other = service.status_for_device(Some("mic-B"), Some("Headset".into()));
+        assert!(!other.profile_ready);
+        assert!(other.has_other_mic_profile);
+        assert!(other.has_profile);
+
+        // Resetting only mic-B leaves mic-A untouched.
+        service.reset_device(Some("mic-B")).unwrap();
+        assert!(
+            service
+                .status_for_device(Some("mic-A"), Some("USB Mic".into()))
+                .profile_ready
+        );
 
         let _ = std::fs::remove_dir_all(&root);
     }

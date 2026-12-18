@@ -49,7 +49,7 @@ final class MenuTakesTests: XCTestCase {
         }
     }
 
-    func testTheMenuOffersTheLastThreeTakesNewestFirst() async throws {
+    func testTheMenuOffersOnePasteLastDictationRowWithoutQuotingText() async throws {
         let state = try await ready()
         XCTAssertEqual(state.menuTakes, [])
         XCTAssertEqual(takeRows(state), [])
@@ -57,7 +57,7 @@ final class MenuTakesTests: XCTestCase {
         for words in ["One.", "Two.", "Three.", "Four."] { try await dictate(words, state) }
 
         XCTAssertEqual(state.menuTakes, ["Four.", "Three.", "Two."])
-        XCTAssertEqual(takeRows(state), [.take(0), .take(1), .take(2)])
+        XCTAssertEqual(takeRows(state), [.take(0)])
         XCTAssertEqual(state.lastTakeText, "Four.", "the first row is the last take, the one the chord pastes")
     }
 

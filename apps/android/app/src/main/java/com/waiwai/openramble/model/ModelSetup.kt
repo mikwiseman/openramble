@@ -34,46 +34,74 @@ class ModelSetup(
     private val modelsRoot: File,
     private val scope: CoroutineScope,
     private val onReadyChanged: suspend (File?) -> Unit,
+    val speakerManifest: ModelManifest? = null,
+    private val onSpeakerReadyChanged: suspend (Boolean) -> Unit = {},
 ) {
-    private val _phase = MutableStateFlow<ModelPhase>(ModelPhase.Checking)
+    private val _phase = MutableStateFlow<ModelPhase>(initialPhase())
     val phase: StateFlow<ModelPhase> = _phase.asStateFlow()
 
+    private val _speakerReady = MutableStateFlow(
+        speakerManifest?.let { isMarkerPresent(it) } ?: false,
+    )
+    val speakerReady: StateFlow<Boolean> = _speakerReady.asStateFlow()
+
+    private fun isMarkerPresent(m: ModelManifest): Boolean {
+        val file = m.modelFile(modelsRoot)
+        val marker = m.readyMarker(modelsRoot)
+        return file.exists() && file.length() == m.primaryFile.byteCount && marker.exists()
+    }
+
+    private fun initialPhase(): ModelPhase =
+        if (isMarkerPresent(manifest)) ModelPhase.Ready(manifest.modelFile(modelsRoot)) else ModelPhase.Checking
+
+    private val _speakerDownloading = MutableStateFlow(false)
+    val speakerDownloading: StateFlow<Boolean> = _speakerDownloading.asStateFlow()
+
     val modelName: String get() = manifest.displayName
-    val byteCount: Long get() = manifest.totalBytes
+    val speakerByteCount: Long get() = speakerManifest?.totalBytes ?: 0L
+    val byteCount: Long get() = manifest.totalBytes + speakerByteCount
 
     val isReady: Boolean
         get() = _phase.value is ModelPhase.Ready
+
+    val isSpeakerReady: Boolean
+        get() = _speakerReady.value
 
     val readyFile: File?
         get() = (_phase.value as? ModelPhase.Ready)?.modelFile
 
     private var activeJob: Job? = null
+    private var speakerJob: Job? = null
+
+    private suspend fun isManifestInstalled(m: ModelManifest): Boolean = withContext(Dispatchers.IO) {
+        val file = m.modelFile(modelsRoot)
+        val marker = m.readyMarker(modelsRoot)
+        val expectedBytes = m.primaryFile.byteCount
+        if (file.exists() && file.length() == expectedBytes && marker.exists()) {
+            return@withContext true
+        }
+        val validUnmarked = file.exists() && file.length() == expectedBytes &&
+            ModelDownload.verifySha256(file, m.primaryFile.sha256)
+        if (validUnmarked) {
+            marker.parentFile?.mkdirs()
+            marker.writeText("""{"modelID":"${m.modelID}","revision":"${m.revision}"}""")
+            return@withContext true
+        }
+        false
+    }
 
     fun refresh() {
         if (activeJob?.isActive == true) return
         scope.launch {
-            _phase.value = ModelPhase.Checking
+            if (_phase.value !is ModelPhase.Ready) {
+                _phase.value = ModelPhase.Checking
+            }
+            val speakerInstalled = speakerManifest?.let { isManifestInstalled(it) } ?: false
+            _speakerReady.value = speakerInstalled
+            onSpeakerReadyChanged(speakerInstalled)
+
             val file = manifest.modelFile(modelsRoot)
-            val marker = manifest.readyMarker(modelsRoot)
-            val expectedBytes = manifest.primaryFile.byteCount
-            val installed = withContext(Dispatchers.IO) {
-                file.exists() && file.length() == expectedBytes && marker.exists()
-            }
-            if (installed) {
-                _phase.value = ModelPhase.Ready(file)
-                onReadyChanged(file)
-                return@launch
-            }
-            // Adopt an already-present valid model file (e.g. restored or pushed locally).
-            val validUnmarked = withContext(Dispatchers.IO) {
-                file.exists() && file.length() == expectedBytes &&
-                    ModelDownload.verifySha256(file, manifest.primaryFile.sha256)
-            }
-            if (validUnmarked) {
-                withContext(Dispatchers.IO) {
-                    marker.parentFile?.mkdirs()
-                    marker.writeText("""{"modelID":"${manifest.modelID}","revision":"${manifest.revision}"}""")
-                }
+            if (isManifestInstalled(manifest)) {
                 _phase.value = ModelPhase.Ready(file)
                 onReadyChanged(file)
             } else {
@@ -86,13 +114,38 @@ class ModelSetup(
     fun download() {
         if (activeJob?.isActive == true) return
         activeJob = scope.launch {
-            _phase.value = ModelPhase.Downloading(0L, manifest.totalBytes)
+            val speaker = speakerManifest
+            val needsSpeaker = speaker != null && !isManifestInstalled(speaker)
+            val speakerBytes = if (needsSpeaker) speaker.totalBytes else 0L
+            val total = manifest.totalBytes + speakerBytes
+            _phase.value = ModelPhase.Downloading(0L, total)
             try {
+                // Download the small speaker weights first so Voice Lock can
+                // start teaching while the larger speech model downloads.
+                if (needsSpeaker) {
+                    _speakerDownloading.value = true
+                    try {
+                        ModelDownload.downloadAndVerify(
+                            manifest = speaker,
+                            modelsRoot = modelsRoot,
+                            onProgress = { received, _ ->
+                                _phase.value = ModelPhase.Downloading(received, total)
+                            },
+                            onVerifying = {
+                                _phase.value = ModelPhase.Downloading(speakerBytes, total)
+                            },
+                        )
+                        _speakerReady.value = true
+                        onSpeakerReadyChanged(true)
+                    } finally {
+                        _speakerDownloading.value = false
+                    }
+                }
                 val installed = ModelDownload.downloadAndVerify(
                     manifest = manifest,
                     modelsRoot = modelsRoot,
-                    onProgress = { received, total ->
-                        _phase.value = ModelPhase.Downloading(received, total)
+                    onProgress = { received, _ ->
+                        _phase.value = ModelPhase.Downloading(speakerBytes + received, total)
                     },
                     onVerifying = {
                         _phase.value = ModelPhase.Verifying
@@ -110,6 +163,28 @@ class ModelSetup(
         }
     }
 
+    fun downloadSpeakerModel() {
+        val speaker = speakerManifest ?: return
+        if (speakerJob?.isActive == true || activeJob?.isActive == true) return
+        speakerJob = scope.launch {
+            _speakerDownloading.value = true
+            try {
+                ModelDownload.downloadAndVerify(
+                    manifest = speaker,
+                    modelsRoot = modelsRoot,
+                    onProgress = { _, _ -> },
+                    onVerifying = {},
+                )
+                _speakerReady.value = true
+                onSpeakerReadyChanged(true)
+            } catch (_: Throwable) {
+                _speakerReady.value = isManifestInstalled(speaker)
+            } finally {
+                _speakerDownloading.value = false
+            }
+        }
+    }
+
     fun cancelDownload() {
         activeJob?.cancel()
         activeJob = null
@@ -119,6 +194,8 @@ class ModelSetup(
     fun removeModel() {
         activeJob?.cancel()
         activeJob = null
+        speakerJob?.cancel()
+        speakerJob = null
         scope.launch {
             _phase.value = ModelPhase.Removing
             onReadyChanged(null)

@@ -836,6 +836,8 @@ final class OverlayModel: ObservableObject {
 
 struct OverlayView: View {
     @ObservedObject var model: OverlayModel
+    @State private var revealsWaitingWords = false
+    @State private var showsAllWaitingWords = false
 
     var body: some View {
         if let content = model.visibleContent {
@@ -984,14 +986,20 @@ struct OverlayView: View {
 
     @ViewBuilder
     private func waitingWords(_ waiting: WaitingWords) -> some View {
-        if waiting.isCopied {
-            copiedWords(waiting)
-        } else {
-            uncopiedWaitingWords(waiting)
+        Group {
+            if waiting.isCopied {
+                copiedWords(waiting)
+            } else {
+                uncopiedWaitingWords(waiting)
+            }
+        }
+        .onChange(of: waiting.words) { _, _ in
+            revealsWaitingWords = false
+            showsAllWaitingWords = false
         }
     }
 
-    /// Copied, the key that pastes and a close button above the words.
+    /// Copied, the key that pastes and a close button; dictated words stay hidden until Show.
     private func copiedWords(_ waiting: WaitingWords) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
@@ -1012,6 +1020,12 @@ struct OverlayView: View {
 
                 Spacer(minLength: 8)
 
+                Button(revealsWaitingWords ? L10n.tr("Cover") : L10n.tr("Show")) {
+                    revealsWaitingWords.toggle()
+                    if !revealsWaitingWords { showsAllWaitingWords = false }
+                }
+                .buttonStyle(QuietButtonStyle())
+
                 KeyCap(title: "⌘V")
                     .accessibilityHidden(true)
 
@@ -1029,32 +1043,45 @@ struct OverlayView: View {
             .padding(.vertical, 12)
             .frame(minHeight: Bauspiel.Size.capsuleHeight)
 
-            waitingPreview(waiting)
-                .padding(.horizontal, 16)
-                .padding(.bottom, 16)
+            if revealsWaitingWords || waiting.note != nil {
+                waitingPreview(waiting)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 16)
+            }
         }
         .onHover { hovering in
             model.setWaitingHovered(hovering)
         }
     }
 
-    /// A long take scrolls within the panel so the action stays reachable.
-    /// VoiceOver reads the text only on request.
+    /// Revealed text is capped at four lines with "Show all", keeping the action reachable.
+    /// VoiceOver reads the text only once revealed.
     private func waitingPreview(_ waiting: WaitingWords) -> some View {
+        let isLong = waiting.words.count > 160 || waiting.words.filter({ $0 == "\n" }).count >= 3
         let words = Text(waiting.words)
             .bauspiel(Bauspiel.Typography.wordsSmall)
             .foregroundStyle(Bauspiel.Palette.ink)
+            .lineLimit(showsAllWaitingWords ? nil : 4)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityLabel(L10n.tr("Your words"))
             .accessibilityValue(waiting.words)
 
         return VStack(alignment: .leading, spacing: 8) {
-            ViewThatFits(in: .vertical) {
-                words
-                ScrollView { words }
+            if revealsWaitingWords {
+                if showsAllWaitingWords {
+                    ScrollView { words }
+                        .frame(maxHeight: 180)
+                } else {
+                    words
+                    if isLong {
+                        Button(L10n.tr("Show all")) {
+                            showsAllWaitingWords = true
+                        }
+                        .buttonStyle(QuietButtonStyle())
+                    }
+                }
             }
-            .frame(maxHeight: 180)
 
             if let note = waiting.note {
                 Text(note)
@@ -1065,14 +1092,22 @@ struct OverlayView: View {
         }
     }
 
-    /// The reason, the original text and the action attached to the key.
+    /// The reason, hidden text until Show is clicked, and the action attached to the key.
     private func uncopiedWaitingWords(_ waiting: WaitingWords) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             reasonLine(waiting)
 
-            waitingPreview(waiting)
+            if revealsWaitingWords || waiting.note != nil {
+                waitingPreview(waiting)
+            }
 
             HStack(spacing: Bauspiel.Size.buttonGap) {
+                Button(revealsWaitingWords ? L10n.tr("Cover") : L10n.tr("Show")) {
+                    revealsWaitingWords.toggle()
+                    if !revealsWaitingWords { showsAllWaitingWords = false }
+                }
+                .buttonStyle(SoftButtonStyle())
+
                 Button {
                     model.onWaitingAction?()
                 } label: {
@@ -1107,7 +1142,7 @@ struct OverlayView: View {
     }
 
     private var laterButton: some View {
-        Button(L10n.tr("Later")) { model.onWaitingLater?() }
+        Button(L10n.tr("Not now")) { model.onWaitingLater?() }
             .buttonStyle(QuietButtonStyle())
             .accessibilityHint(L10n.tr("Keeps the words in History"))
     }

@@ -60,7 +60,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
             .filter { $0 }
             .sink { [weak self] _ in
                 Task { @MainActor [weak self] in
-                    self?.openAndRaise(RecordingsWindow.windowID)
+                    self?.openAndRaise(SystemAudioIntroSheet.windowID)
                 }
             }
             .store(in: &cancellables)
@@ -70,7 +70,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
             .filter { $0 }
             .sink { [weak self] _ in
                 Task { @MainActor [weak self] in
-                    self?.openAndRaise(RecordingsWindow.windowID)
+                    self?.openAndRaise(ScreenRecordingSetup.windowID)
                 }
             }
             .store(in: &cancellables)
@@ -146,21 +146,21 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
         for row in DockMenuPolicy.items(recordingState: state.meetingState) {
             switch row {
             case .openHistory:
-                menu.addItem(makeDockItem(title: L10n.mac("History & Recordings"), action: #selector(dockOpenHistory)))
+                menu.addItem(makeDockItem(title: L10n.mac("History"), action: #selector(dockOpenHistory)))
             case .openSettings:
                 menu.addItem(makeDockItem(title: L10n.tr("Settings…"), action: #selector(dockOpenSettings)))
             case .separator:
                 menu.addItem(.separator())
             case .startRecording:
-                menu.addItem(makeDockItem(title: L10n.tr("Start Recording"), action: #selector(dockStartRecording)))
+                menu.addItem(makeDockItem(title: L10n.tr("Start recording"), action: #selector(dockStartRecording)))
             case .startScreenRecording:
-                menu.addItem(makeDockItem(title: L10n.tr("Record Screen…"), action: #selector(dockStartScreenRecording)))
+                menu.addItem(makeDockItem(title: L10n.tr("Record screen…"), action: #selector(dockStartScreenRecording)))
             case .pauseRecording:
-                menu.addItem(makeDockItem(title: L10n.tr("Pause Recording"), action: #selector(dockPauseRecording)))
+                menu.addItem(makeDockItem(title: L10n.tr("Pause recording"), action: #selector(dockPauseRecording)))
             case .resumeRecording:
-                menu.addItem(makeDockItem(title: L10n.tr("Resume Recording"), action: #selector(dockResumeRecording)))
+                menu.addItem(makeDockItem(title: L10n.tr("Resume recording"), action: #selector(dockResumeRecording)))
             case .stopRecording:
-                menu.addItem(makeDockItem(title: L10n.tr("Stop Recording"), action: #selector(dockStopRecording)))
+                menu.addItem(makeDockItem(title: L10n.tr("Stop recording"), action: #selector(dockStopRecording)))
             case let .recordingStatus(title):
                 let status = NSMenuItem(title: title, action: nil, keyEquivalent: "")
                 status.isEnabled = false
@@ -213,7 +213,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
         let alert = NSAlert()
         alert.messageText = L10n.tr("Stop recording and quit?")
         alert.informativeText = L10n.tr("Everything recorded so far will be kept.")
-        alert.addButton(withTitle: L10n.tr("Stop and Quit"))
+        alert.addButton(withTitle: L10n.tr("Stop and quit"))
         alert.addButton(withTitle: L10n.tr("Cancel"))
         guard alert.runModal() == .alertFirstButtonReturn else { return .terminateCancel }
         state.stopRecordingBeforeTermination()
@@ -343,7 +343,7 @@ struct OpenRambleApp: App {
         // History. A `Window` for the same reason Settings is one, sized
         // for content that is unbounded: a person decides how much of a
         // transcript to look at, not the window.
-        Window(L10n.mac("History & Recordings"), id: RecordingsWindow.windowID) {
+        Window(L10n.mac("History"), id: RecordingsWindow.windowID) {
             RecordingsWindow(state: state)
                 .followingInterfaceLanguage()
         }
@@ -364,8 +364,22 @@ struct OpenRambleApp: App {
         .windowResizability(.contentSize)
         .windowStyle(.hiddenTitleBar)
 
-        Window(L10n.tr("OpenRamble Voice"), id: VoiceUpgradeView.windowID) {
+        Window(L10n.tr("Speech model"), id: VoiceUpgradeView.windowID) {
             VoiceUpgradeView(state: state)
+                .followingInterfaceLanguage()
+        }
+        .windowResizability(.contentSize)
+        .windowStyle(.hiddenTitleBar)
+
+        Window(L10n.tr("Record screen"), id: ScreenRecordingSetup.windowID) {
+            ScreenRecordingSetup(state: state)
+                .followingInterfaceLanguage()
+        }
+        .windowResizability(.contentSize)
+        .windowStyle(.hiddenTitleBar)
+
+        Window(L10n.tr("Ready to record"), id: SystemAudioIntroSheet.windowID) {
+            SystemAudioIntroSheet(state: state)
                 .followingInterfaceLanguage()
         }
         .windowResizability(.contentSize)
@@ -377,17 +391,17 @@ struct OpenRambleApp: App {
                     WindowFronting.raiseOpenedWindow(id: Self.settingsWindowID)
                 }
                 .keyboardShortcut(",", modifiers: .command)
-                Button(L10n.mac("History & Recordings")) {
+                Button(L10n.mac("History")) {
                     openWindow(id: RecordingsWindow.windowID)
                     WindowFronting.raiseOpenedWindow(id: RecordingsWindow.windowID)
                 }
             }
             CommandGroup(replacing: .help) {
-                Button(L10n.tr("OpenRamble Feature Guide")) {
+                Button(L10n.tr("How Ramble works")) {
                     openWindow(id: FeatureGuideWindowView.windowID)
                     WindowFronting.raiseOpenedWindow(id: FeatureGuideWindowView.windowID)
                 }
-                Button(L10n.tr("Restart Onboarding…")) {
+                Button(L10n.tr("Show Welcome again…")) {
                     state.startOnboardingReplay()
                     openWindow(id: "onboarding")
                     WindowFronting.raiseOpenedWindow(id: "onboarding")

@@ -52,13 +52,13 @@ struct ModelStatus: Equatable {
         /// only the remainder - when the hint is downloaded after the update.
         func title(downloadMegabytes: Int) -> String {
             switch self {
-            case .install: return L10n.mac("Download Model · %@ MB", String(describing: downloadMegabytes))
-            case .upgrade: return L10n.tr("Update Voice")
-            case .retry: return L10n.tr("Try Again")
-            case .repair: return L10n.mac("Redownload Model · %@ MB", String(describing: downloadMegabytes))
-            case .cancel: return L10n.tr("Cancel Download")
-            case .delete: return L10n.tr("Delete Model")
-            case .keyboardSettings: return L10n.tr("Keyboard Settings…")
+            case .install: return L10n.mac("Download · %@ MB", String(describing: downloadMegabytes))
+            case .upgrade: return L10n.tr("Update speech model")
+            case .retry: return L10n.tr("Try again")
+            case .repair: return L10n.mac("Download again · %@ MB", String(describing: downloadMegabytes))
+            case .cancel: return L10n.tr("Cancel download")
+            case .delete: return L10n.tr("Delete speech model…")
+            case .keyboardSettings: return L10n.tr("Keyboard settings…")
             }
         }
 
@@ -125,7 +125,7 @@ struct ModelStatus: Equatable {
         guard isAddition else { return action.title(downloadMegabytes: downloadMegabytes) }
         switch action {
         case .install: return L10n.mac("Download · %@ MB", String(describing: downloadMegabytes))
-        case .repair: return L10n.mac("Download Again · %@ MB", String(describing: downloadMegabytes))
+        case .repair: return L10n.mac("Download again · %@ MB", String(describing: downloadMegabytes))
         case .delete: return L10n.tr("Remove")
         case .upgrade, .retry, .cancel, .keyboardSettings: return action.title(downloadMegabytes: downloadMegabytes)
         }
@@ -188,7 +188,7 @@ struct ModelStatus: Equatable {
         case .notInstalled, .ready, .deleting:
             status = ModelStatus(
                 title: L10n.tr("%@ is available", modelName),
-                detail: L10n.tr("Cleaner noisy pauses, stronger Russian, and smoother mixed files (%@ MB). Downloads in the background while your current model keeps dictating.", String(describing: downloadMegabytes)),
+                detail: L10n.tr("More accurate in noisy rooms, in Russian and in mixed-language files (%@ MB). Downloads in the background while your current model keeps dictating.", String(describing: downloadMegabytes)),
                 progress: nil,
                 progressLabel: nil,
                 actions: [.upgrade],
@@ -353,29 +353,29 @@ struct ModelStatus: Equatable {
         case .notInstalled:
             let normalizedName = modelName.flatMap { $0.isEmpty ? nil : $0 }
             return ModelStatus(
-                title: normalizedName ?? L10n.tr("Model not installed"),
+                title: normalizedName ?? L10n.tr("Speech model not installed"),
                 detail: hasMirror
                     // The button beside it names the size; the sentence says
                     // what happens once and what is true ever after.
-                    ? L10n.tr("Downloaded once, from GitHub or Hugging Face. After that, recognition works without the network.")
-                    : L10n.tr("Downloaded once, from Hugging Face. After that, recognition works without the network."),
+                    ? L10n.tr("Downloads once. After that it works without the internet.")
+                    : L10n.tr("Downloads once. After that it works without the internet."),
                 progress: nil,
                 progressLabel: nil,
                 actions: [.install],
                 tone: .neutral,
-                announcement: L10n.tr("Model not installed")
+                announcement: L10n.tr("Speech model not installed")
             )
 
         case let .downloading(received, total):
             let label = L10n.tr("%@ of %@ MB", String(describing: megabytes(received)), String(describing: megabytes(total)))
             return ModelStatus(
-                title: L10n.tr("Downloading model"),
+                title: L10n.tr("Downloading the speech model"),
                 // The same fact serves two different moments: in onboarding the
                 // card stands under a title that already says it is downloading,
                 // so it says what the wait buys; in settings they are just visiting.
                 detail: place == .onboarding
-                    ? L10n.tr("After that, OpenRamble works without the internet.")
-                    : L10n.tr("You can keep working. The download won't be interrupted."),
+                    ? L10n.tr("After that, Ramble works without the internet.")
+                    : L10n.tr("You can keep working. The download won’t be interrupted."),
                 progress: state.progress,
                 progressLabel: label,
                 actions: [.cancel],
@@ -383,7 +383,7 @@ struct ModelStatus: Equatable {
                 // Exact progress stays available on the ProgressView. Keeping the
                 // proactive announcement stable prevents VoiceOver from speaking
                 // on every network progress callback.
-                announcement: L10n.tr("Downloading model")
+                announcement: L10n.tr("Downloading the speech model")
             )
 
         case let .verifying(checked, total):
@@ -407,23 +407,23 @@ struct ModelStatus: Equatable {
                 let step = preparation?.step ?? 1
                 let total = EnginePreparationState.stepCount
                 return ModelStatus(
-                    title: L10n.tr("Preparing the model"),
+                    title: L10n.tr("Preparing the speech model"),
                     // Live seconds, not "usually 20-40": a wait with a moving
                     // counter reads as work, without one it reads as stuck.
                     detail: preparation?.detail
-                        ?? L10n.tr("macOS is compiling the model for this Mac. This happens once."),
+                        ?? L10n.tr("Preparing the speech model for this Mac. This happens once."),
                     progress: Double(step - 1) / Double(total),
                     progressLabel: preparation.map { L10n.tr("Step %@ of %@ · %@", String(describing: step), String(describing: total), String(describing: $0.title)) }
                         ?? L10n.tr("Step %@ of %@", String(describing: step), String(describing: total)),
                     actions: place == .settings ? [.delete] : [],
                     tone: .neutral,
-                    announcement: L10n.tr("Preparing the model, step %@ of %@", String(describing: step), String(describing: total))
+                    announcement: L10n.tr("Preparing the speech model, step %@ of %@", String(describing: step), String(describing: total))
                 )
             }
             let supplement = place == .settings && !isUsingPrevious
                 ? speakerSupplement(for: speakerState, megabytes: max(1, speakerMegabytes))
                 : nil
-            let resolvedTitle = modelName.flatMap { $0.isEmpty ? nil : $0 } ?? L10n.tr("Model ready")
+            let resolvedTitle = modelName.flatMap { $0.isEmpty ? nil : $0 } ?? L10n.tr("Speech model ready")
             let resolvedBadge: Badge? = if place == .settings, let modelName, !modelName.isEmpty {
                 Badge(
                     title: isUsingPrevious ? L10n.tr("Previous") : L10n.tr("Active"),
@@ -435,12 +435,12 @@ struct ModelStatus: Equatable {
             if !isEngineReady {
                 return ModelStatus(
                     title: resolvedTitle,
-                    detail: L10n.tr("The model rests until your next dictation, then loads in a moment."),
+                    detail: L10n.tr("Ready. It loads when you next dictate."),
                     progress: nil,
                     progressLabel: nil,
                     actions: place == .settings ? [.delete] : [],
                     tone: .success,
-                    announcement: L10n.tr("Model ready, resting"),
+                    announcement: L10n.tr("Speech model ready, resting"),
                     badge: resolvedBadge,
                     supplement: supplement
                 )
@@ -452,7 +452,7 @@ struct ModelStatus: Equatable {
                 progressLabel: nil,
                 actions: place == .settings ? [.delete] : [],
                 tone: .success,
-                announcement: L10n.tr("Model ready"),
+                announcement: L10n.tr("Speech model ready"),
                 badge: resolvedBadge,
                 supplement: supplement
             )
@@ -460,13 +460,13 @@ struct ModelStatus: Equatable {
         case let .repairRequired(detail):
             let reason = message(for: .repairRequired(detail))
             return ModelStatus(
-                title: L10n.tr("Model needs repair"),
+                title: L10n.tr("Speech model needs repair"),
                 detail: reason,
                 progress: nil,
                 progressLabel: nil,
                 actions: [.repair],
                 tone: .failure,
-                announcement: L10n.tr("Model needs repair. %@", String(describing: reason))
+                announcement: L10n.tr("Speech model needs repair. %@", String(describing: reason))
             )
 
         case let .failed(error):
@@ -478,26 +478,26 @@ struct ModelStatus: Equatable {
                 requiresRepair = false
             }
             return ModelStatus(
-                title: requiresRepair ? L10n.tr("Model needs repair") : L10n.tr("Model installation failed"),
+                title: requiresRepair ? L10n.tr("Speech model needs repair") : L10n.tr("Speech model installation failed"),
                 detail: reason,
                 progress: nil,
                 progressLabel: nil,
                 actions: [requiresRepair ? .repair : .retry],
                 tone: .failure,
                 announcement: requiresRepair
-                    ? L10n.tr("Model needs repair. %@", String(describing: reason))
-                    : L10n.tr("Model installation failed. %@", String(describing: reason))
+                    ? L10n.tr("Speech model needs repair. %@", String(describing: reason))
+                    : L10n.tr("Speech model installation failed. %@", String(describing: reason))
             )
 
         case .deleting:
             return ModelStatus(
-                title: L10n.tr("Deleting model"),
+                title: L10n.tr("Deleting speech model"),
                 detail: nil,
                 progress: nil,
                 progressLabel: nil,
                 actions: [],
                 tone: .neutral,
-                announcement: L10n.tr("Deleting model")
+                announcement: L10n.tr("Deleting speech model")
             )
         }
     }
@@ -537,8 +537,8 @@ struct ModelStatus: Equatable {
             return nil
         case .notInstalled:
             return Supplement(
-                title: L10n.tr("Speaker identification is missing (%@ MB)", String(describing: megabytes)),
-                detail: L10n.tr("Identifies separate speakers in meetings and audio files."),
+                title: L10n.tr("Voice Lock needs one more small download (%@ MB).", String(describing: megabytes)),
+                detail: L10n.tr("Separates your voice from others on this Mac."),
                 progress: nil,
                 progressLabel: nil,
                 actionTitle: L10n.mac("Download · %@ MB", String(describing: megabytes)),
@@ -547,7 +547,7 @@ struct ModelStatus: Equatable {
         case let .downloading(received, total):
             let label = L10n.tr("%@ of %@ MB", String(describing: Self.megabytes(received)), String(describing: Self.megabytes(total)))
             return Supplement(
-                title: L10n.tr("Downloading speaker identification"),
+                title: L10n.tr("Getting Voice Lock ready…"),
                 detail: nil,
                 progress: speakerState.progress,
                 progressLabel: label,
@@ -556,7 +556,7 @@ struct ModelStatus: Equatable {
             )
         case .verifying:
             return Supplement(
-                title: L10n.tr("Verifying speaker identification"),
+                title: L10n.tr("Getting Voice Lock ready…"),
                 detail: nil,
                 progress: speakerState.progress,
                 progressLabel: nil,
@@ -565,7 +565,7 @@ struct ModelStatus: Equatable {
             )
         case .failed, .repairRequired:
             return Supplement(
-                title: L10n.tr("Speaker identification download failed"),
+                title: L10n.tr("Voice Lock download failed"),
                 detail: L10n.tr("Dictation keeps working without it."),
                 progress: nil,
                 progressLabel: nil,

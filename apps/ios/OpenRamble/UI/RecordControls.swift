@@ -24,15 +24,15 @@ struct RecordControls: View {
         let alone = dictation.notice == .microphoneDenied
         return HStack(alignment: .top, spacing: 16) {
             beside(alone) {
-                GlassCircle(tool: "ic-search", label: "Search", action: search)
-                    .accessibilityHint("Finds a take by its words.")
+                GlassCircle(tool: "il-search", label: "Search", action: search)
+                    .accessibilityHint("Finds a dictation by its words.")
             }
             record
             beside(alone) {
                 MoreMenu(items: [
-                    .init(title: String(localized: "Open Audio File"), image: "ic-file", action: openFile),
-                    .init(title: String(localized: "How It Works"), image: "ic-info", action: guide),
-                    .init(title: String(localized: "Settings"), image: "ic-settings", action: settings),
+                    .init(title: String(localized: "Add audio or video"), image: "il-folder", action: openFile),
+                    .init(title: String(localized: "How Ramble works"), image: "il-info", action: guide),
+                    .init(title: String(localized: "Settings"), image: "il-settings", action: settings),
                 ])
             }
         }
@@ -57,7 +57,7 @@ struct RecordControls: View {
     private var listening: some View {
         ListeningControls(
             discardHint: dictation.continuingID == nil
-                ? "Stops listening and throws this take away."
+                ? "Stops listening and throws this dictation away."
                 : "Stops listening and keeps your earlier recording untouched."
         )
     }
@@ -74,11 +74,11 @@ struct RecordControls: View {
 /// a take being continued.
 struct ListeningControls: View {
     @Environment(Dictation.self) private var dictation
-    var discardHint: LocalizedStringKey = "Stops listening and throws this take away."
+    var discardHint: LocalizedStringKey = "Stops listening and throws this dictation away."
 
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
-            GlassCircle(tool: "ic-close", diameter: Bauspiel.Size.target, label: "Discard", action: dictation.discard)
+            GlassCircle(tool: "il-delete", diameter: Bauspiel.Size.target, label: "Discard", action: dictation.discard)
                 .accessibilityHint(discardHint)
                 .padding(.top, (Bauspiel.Size.record - Bauspiel.Size.target) / 2)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -170,7 +170,7 @@ struct SearchBar: View {
                     .foregroundStyle(Bauspiel.Palette.grey)
                     .accessibilityHidden(true)
                 TextField(text: $query) {
-                    Text("Search takes").foregroundStyle(Bauspiel.Palette.grey)
+                    Text("Search dictations").foregroundStyle(Bauspiel.Palette.grey)
                 }
                 .accessibilityLabel("Search")
                 .focused(focused)
@@ -241,7 +241,7 @@ struct NoticeView: View {
                 // The sign and its sentence are read once, as the sentence.
                 VStack(spacing: 12) {
                     SignView(sign: .needsYou, size: 32)
-                    Text("The microphone is off for OpenRamble.")
+                    Text("The microphone is off for Ramble.")
                         .typeset(Bauspiel.Typography.body)
                         .foregroundStyle(Bauspiel.Palette.ink)
                         .multilineTextAlignment(.center)
@@ -255,6 +255,20 @@ struct NoticeView: View {
                 .padding(.top, 4)
             }
             .fixedSize(horizontal: false, vertical: true)
+        case .discardUndo:
+            HStack(spacing: 12) {
+                Text("Discarded")
+                    .typeset(Bauspiel.Typography.labelCompact)
+                    .foregroundStyle(Bauspiel.Palette.ink)
+                Button("Undo") {
+                    dictation.undoDiscard()
+                }
+                .buttonStyle(.quiet)
+            }
+            .padding(.leading, 16)
+            .padding(.trailing, 8)
+            .frame(minHeight: Bauspiel.Size.capsuleHeight)
+            .background(Bauspiel.Palette.soft, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
         case let .message(text):
             Text(text)
                 .typeset(Bauspiel.Typography.note)

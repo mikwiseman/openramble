@@ -248,7 +248,7 @@ struct OverlayContent: Equatable {
                     title: L10n.tr("Listening"),
                     mark: .handsFree,
                     accessibilityLabel: L10n.tr(
-                        "Recording hands-free, %@. Press %@ to finish.",
+                        "Listening hands-free, %@. Press %@ to finish.",
                         String(describing: spokenDuration),
                         handsFreeFinishKey
                     ),
@@ -260,7 +260,7 @@ struct OverlayContent: Equatable {
             return OverlayContent(
                 title: L10n.tr("Listening"),
                 mark: .recording,
-                accessibilityLabel: L10n.tr("Recording, %@.", String(describing: spokenDuration)),
+                accessibilityLabel: L10n.tr("Listening, %@.", String(describing: spokenDuration)),
                 // The main cue throughout the application: without it, a blind
                 // person does not know that the microphone is on.
                 voice: .cue,
@@ -292,7 +292,7 @@ struct OverlayContent: Equatable {
             return OverlayContent(
                 title: hasLingered ? LabelCase.text(L10n.mac("Writing")) : nil,
                 mark: hasLingered ? .working : .closed,
-                accessibilityLabel: L10n.tr("Recording stopped, transcribing speech"),
+                accessibilityLabel: L10n.tr("Listening stopped, writing"),
                 voice: hasLingered ? .speech(L10n.tr("Writing it down"), urgent: false) : nil,
                 livePreview: visiblePreview,
                 elapsedTimer: timer

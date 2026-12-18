@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Input history in three windows of 200 ms. Heights use the same eight-unit
-/// grid as the mark. With Reduce Motion the listening pose remains still.
+/// Input history in three windows of 200 ms. Heights use an eight-unit
+/// grid. With Reduce Motion the listening pose remains still.
 struct Skyline: Equatable {
     static let pose = [5, 8, 6]
     static let columns = pose.count
@@ -35,21 +35,18 @@ struct Skyline: Equatable {
     }
 }
 
-/// The brand, the live level and the practice illustration share one grid.
+/// The live level and the practice illustration share one grid.
 struct VoiceBars: View {
     let heights: [Int]
     let size: CGFloat
     let live: Bool
-    var resting = false
-    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
         let unit = size / 8
-        HStack(alignment: resting ? .bottom : .center, spacing: unit) {
+        HStack(spacing: unit) {
             ForEach(heights.indices, id: \.self) { column in
                 Capsule()
                     .fill(live ? Bauspiel.Palette.live : Bauspiel.Palette.ink)
-                    .opacity(resting && column != 1 && contrast != .increased ? 0.46 : 1)
                     .frame(width: unit * 2, height: unit * CGFloat(heights[column]))
             }
         }

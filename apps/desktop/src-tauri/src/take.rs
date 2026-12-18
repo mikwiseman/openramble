@@ -131,6 +131,13 @@ pub enum Ending {
     Copied,
     /// The words are in History. Kept is not waiting, so it is not yellow.
     Kept,
+    /// Voice Lock judged the dictation to be another voice. Nothing was typed;
+    /// the user can click "Type it anyway".
+    VoiceLocked,
+    /// The dictation failed to transcribe; the audio is kept on disk.
+    Failed,
+    /// The recording reached the ten-minute limit and typed what was heard.
+    Truncated,
     /// The microphone gave nothing: it could not be opened, or it is muted,
     /// dead or held by another application.
     NoMicrophone,
@@ -145,6 +152,7 @@ impl Ending {
             Ending::Pasted => Duration::from_millis(700),
             Ending::Copied => Duration::from_secs(4),
             Ending::Kept => Duration::from_millis(1_500),
+            Ending::VoiceLocked | Ending::Failed | Ending::Truncated => Duration::from_secs(4),
             Ending::NoMicrophone | Ending::MicrophonePermission => Duration::from_secs(3),
         }
     }
@@ -219,14 +227,19 @@ impl Block {
             Outcome::SilentInput => Block::Ending {
                 ending: Ending::NoMicrophone,
             },
-            Outcome::TakenBack | Outcome::VoiceLocked => Block::Ending {
+            Outcome::TakenBack => Block::Ending {
                 ending: Ending::Kept,
             },
-            Outcome::Inserted
-            | Outcome::Truncated
-            | Outcome::DroppedSilently
-            | Outcome::WordsWait
-            | Outcome::Failed(_) => Block::Hidden,
+            Outcome::VoiceLocked => Block::Ending {
+                ending: Ending::VoiceLocked,
+            },
+            Outcome::Truncated => Block::Ending {
+                ending: Ending::Truncated,
+            },
+            Outcome::Failed(_) => Block::Ending {
+                ending: Ending::Failed,
+            },
+            Outcome::Inserted | Outcome::DroppedSilently | Outcome::WordsWait => Block::Hidden,
         }
     }
 
@@ -258,7 +271,13 @@ impl Block {
     /// Whether the block has something to click. Otherwise the pointer passes
     /// through it, so it never takes a click meant for the app underneath.
     pub fn takes_clicks(&self) -> bool {
-        matches!(self, Block::Waiting { .. })
+        matches!(
+            self,
+            Block::Waiting { .. }
+                | Block::Ending {
+                    ending: Ending::VoiceLocked
+                }
+        )
     }
 }
 
@@ -297,7 +316,12 @@ impl Phase {
             Block::Ending { ending } => match ending {
                 Ending::NoMicrophone => Phase::NoMicrophone,
                 Ending::MicrophonePermission => Phase::MicrophonePermission,
-                Ending::Pasted | Ending::Copied | Ending::Kept => Phase::Idle,
+                Ending::Pasted
+                | Ending::Copied
+                | Ending::Kept
+                | Ending::VoiceLocked
+                | Ending::Failed
+                | Ending::Truncated => Phase::Idle,
             },
         }
     }
@@ -465,6 +489,9 @@ mod tests {
             Ending::Pasted,
             Ending::Copied,
             Ending::Kept,
+            Ending::VoiceLocked,
+            Ending::Failed,
+            Ending::Truncated,
             Ending::NoMicrophone,
             Ending::MicrophonePermission,
         ] {
@@ -473,6 +500,9 @@ mod tests {
                 Ending::Pasted
                 | Ending::Copied
                 | Ending::Kept
+                | Ending::VoiceLocked
+                | Ending::Failed
+                | Ending::Truncated
                 | Ending::NoMicrophone
                 | Ending::MicrophonePermission => {}
             }
@@ -546,6 +576,9 @@ mod tests {
             Ending::Pasted,
             Ending::Copied,
             Ending::Kept,
+            Ending::VoiceLocked,
+            Ending::Failed,
+            Ending::Truncated,
             Ending::NoMicrophone,
         ] {
             let (after, next) = Block::Ending { ending }.follows().expect("it leaves");
@@ -617,13 +650,26 @@ mod tests {
                 ending: Ending::Kept
             }
         );
+        assert_eq!(
+            Block::after(&Outcome::VoiceLocked, None, key),
+            Block::Ending {
+                ending: Ending::VoiceLocked
+            }
+        );
+        assert_eq!(
+            Block::after(&Outcome::Truncated, None, key),
+            Block::Ending {
+                ending: Ending::Truncated
+            }
+        );
+        assert_eq!(
+            Block::after(&Outcome::Failed("model crashed".into()), None, key),
+            Block::Ending {
+                ending: Ending::Failed
+            }
+        );
         // A paste that landed leaves no banner.
-        for quiet in [
-            Outcome::Inserted,
-            Outcome::Truncated,
-            Outcome::DroppedSilently,
-            Outcome::Failed("no microphone".into()),
-        ] {
+        for quiet in [Outcome::Inserted, Outcome::DroppedSilently] {
             assert_eq!(Block::after(&quiet, None, key), Block::Hidden, "{quiet:?}");
         }
     }

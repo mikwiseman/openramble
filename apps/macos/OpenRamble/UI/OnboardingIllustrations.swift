@@ -271,7 +271,7 @@ struct SettingsSwitchPicture: View {
             BlockDivider(inset: 12)
             HStack(spacing: 10) {
                 BrandMarkGlyph(size: 20)
-                Text("OpenRamble")
+                Text("Ramble")
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(Bauspiel.Palette.ink)
                 Spacer(minLength: 8)
@@ -465,7 +465,7 @@ private struct WordsScene: View {
     var body: some View {
         SceneBlock {
             VStack(spacing: 10) {
-                pair(heard: "open ramble", written: "OpenRamble")
+                pair(heard: "kuber net ease", written: "Kubernetes")
                 pair(heard: L10n.tr("my email"), written: "anna@example.com")
             }
         }
@@ -481,7 +481,6 @@ private struct WordsScene: View {
                     .fixedSize(horizontal: false, vertical: true)
                 ToolIcon(symbol: "arrow.right", size: 14)
                     .foregroundStyle(Bauspiel.Palette.grey)
-                    .flipsForRightToLeftLayoutDirection(true)
                 Text(written)
                     .bauspiel(Bauspiel.Typography.wordsSmall)
                     .fontWeight(.semibold)

@@ -185,9 +185,9 @@ final class ShareViewController: UIViewController {
         let ns = error as NSError
         if (ns.domain == NSCocoaErrorDomain && ns.code == NSFileWriteOutOfSpaceError)
             || (ns.domain == NSPOSIXErrorDomain && ns.code == Int(ENOSPC)) {
-            return String(localized: "There isn’t enough free space on this phone.")
+            return String(localized: "There isn’t enough free space on this \(DeviceName.current).")
         }
-        return String(localized: "That file could not be opened in OpenRamble.")
+        return String(localized: "Ramble could not open that file.")
     }
 }
 
@@ -216,7 +216,7 @@ private struct ShareStatusView: View {
                     .fixedSize(horizontal: false, vertical: true)
                 Button(action: done) {
                     Text("Done")
-                        .font(.headline)
+                        .typeset(Bauspiel.Typography.label)
                         .foregroundStyle(Bauspiel.Palette.onInk)
                         .padding(.horizontal, Bauspiel.Size.buttonPadding)
                         .frame(minWidth: Bauspiel.Size.buttonMinWidth, minHeight: Bauspiel.Size.control)
@@ -225,7 +225,7 @@ private struct ShareStatusView: View {
                 .buttonStyle(CapturePress())
             } else {
                 SignView(sign: .writing, size: 24)
-                Text("Opening in OpenRamble")
+                Text("Opening in Ramble")
                     .typeset(Bauspiel.Typography.labelCompact)
                     .foregroundStyle(Bauspiel.Palette.ink)
             }

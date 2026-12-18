@@ -68,13 +68,13 @@ final class LocalizationTests: XCTestCase {
         let paths = AppPaths(root: root)
         L10n.shared.language = .english
         let directory = try paths.recordings()
-        XCTAssertEqual(RecordingsPlaceholder.emptyLibrary.title, "Nothing said yet")
+        XCTAssertEqual(RecordingsPlaceholder.emptyLibrary.title, "No dictations yet")
         L10n.shared.language = .russian
         XCTAssertEqual(try paths.recordings(), directory)
         XCTAssertEqual(directory.lastPathComponent, "Recordings")
-        XCTAssertEqual(RecordingsPlaceholder.emptyLibrary.title, "Здесь пока пусто")
+        XCTAssertEqual(RecordingsPlaceholder.emptyLibrary.title, "Диктовок пока нет")
         L10n.shared.language = .english
-        XCTAssertEqual(RecordingsPlaceholder.emptyLibrary.title, "Nothing said yet")
+        XCTAssertEqual(RecordingsPlaceholder.emptyLibrary.title, "No dictations yet")
     }
 
     func testRussianResourcesShipInTheApplication() throws {
@@ -97,7 +97,7 @@ final class LocalizationTests: XCTestCase {
             let own = try strings("InfoPlist", in: language)
             for question in questions {
                 let text = try XCTUnwrap(own[question], "\(language): \(question)")
-                XCTAssertTrue(text.contains("OpenRamble"), "\(language): \(question)")
+                XCTAssertTrue(text.contains("Ramble"), "\(language): \(question)")
                 if language != .english {
                     XCTAssertNotEqual(text, english[question], "\(language): \(question) is still English")
                 }
@@ -122,12 +122,12 @@ final class LocalizationTests: XCTestCase {
                     "\(language): \(key)"
                 )
             }
-            let question = MicrophoneQuestion.own(appName: "OpenRamble", language: language)
-            XCTAssertTrue(question.question.contains("OpenRamble"))
-            XCTAssertNotEqual(question.question, MicrophoneQuestion.own(appName: "OpenRamble", language: .english).question)
+            let question = MicrophoneQuestion.own(appName: "Ramble", language: language)
+            XCTAssertTrue(question.question.contains("Ramble"))
+            XCTAssertNotEqual(question.question, MicrophoneQuestion.own(appName: "Ramble", language: .english).question)
             XCTAssertNotEqual(question.allow, "Allow")
             XCTAssertNotEqual(question.deny, "Don’t Allow")
-            let progress = L10n.mac("Learning your voice · %@ / %@ s", "7", "12", language: language)
+            let progress = L10n.mac("Learning your voice: %@ of %@ seconds.", "7", "12", language: language)
             XCTAssertTrue(progress.contains("7") && progress.contains("12"))
             XCTAssertFalse(progress.contains("Learning your voice"))
             let instruction = L10n.mac("Click in a text field. Hold %@, speak, then let go.", "KEY", language: language)
@@ -150,8 +150,8 @@ final class LocalizationTests: XCTestCase {
         let original = L10n.shared.language
         defer { L10n.shared.language = original }
         L10n.shared.language = .russian
-        XCTAssertEqual(ModelStatus.Action.install.title(downloadMegabytes: 500), "Скачать модель · 500 МБ")
-        XCTAssertEqual(ModelStatus.Action.repair.title(downloadMegabytes: 103), "Скачать модель заново · 103 МБ")
+        XCTAssertEqual(ModelStatus.Action.install.title(downloadMegabytes: 500), "Загрузить · 500 МБ")
+        XCTAssertEqual(ModelStatus.Action.repair.title(downloadMegabytes: 103), "Загрузить заново · 103 МБ")
         let hebrew = ModelStatus.hebrew(state: .notInstalled, place: .settings, downloadMegabytes: 740, hasKeyboard: true)
         XCTAssertEqual(hebrew.title(for: .install), "Загрузить · 740 МБ")
         XCTAssertEqual(hebrew.title(for: .repair), "Загрузить заново · 740 МБ")

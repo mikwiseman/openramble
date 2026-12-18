@@ -79,35 +79,35 @@ final class MenuRenderingTests: XCTestCase {
         print("MENU", all.map(\.description).joined(separator: " | "))
         let shown = all.filter { !$0.isAlternate }
 
-        // The three newest takes, as their own words, the last one first
-        // and with the chord that pastes it.
-        XCTAssertEqual(Array(shown.dropFirst().prefix(3)), [
-            Row(title: "“Fourth thought.”", shortcut: "⌃⌘V"),
-            Row(title: "“Third thought.”", shortcut: ""),
-            Row(title: "“Second thought.”", shortcut: ""),
+        // One "Paste last dictation" row with the chord, and zero dictated
+        // words anywhere in the menu.
+        XCTAssertEqual(Array(shown.dropFirst().prefix(1)), [
+            Row(title: "Paste last dictation", shortcut: "⌃⌘V"),
         ])
+        for secret in ["First thought", "Second thought", "Third thought", "Fourth thought"] {
+            XCTAssertFalse(
+                all.contains { $0.title.contains(secret) },
+                "dictated words must never appear in the menu: \(all)"
+            )
+        }
         XCTAssertFalse(shown.contains { $0.title == "Copy" }, "no verb row: Option-click copies")
-        XCTAssertFalse(shown.contains { $0.title.contains("First thought") }, "three at most")
 
         // Recording, each with its chord in the column and not in its name.
-        XCTAssertTrue(shown.contains(Row(title: "Start Recording", shortcut: "⌃⌘R")), "\(shown)")
-        XCTAssertTrue(shown.contains(Row(title: "Record Screen…", shortcut: "⌃⇧⌘R")), "\(shown)")
+        XCTAssertTrue(shown.contains(Row(title: "Start recording", shortcut: "⌃⌘R")), "\(shown)")
+        XCTAssertTrue(shown.contains(Row(title: "Record screen…", shortcut: "⌃⇧⌘R")), "\(shown)")
 
         // The places: no shortcut printed, because none works from another app.
         XCTAssertEqual(Array(shown.suffix(3)), [
-            Row(title: "History & Recordings", shortcut: ""),
+            Row(title: "History", shortcut: ""),
             Row(title: "Settings…", shortcut: ""),
-            Row(title: "Quit OpenRamble", shortcut: ""),
+            Row(title: "Quit Ramble", shortcut: ""),
         ])
 
-        // With Option held, each take reads Copy. An alternate is a second
-        // item right after its row; macOS 14 has none, and the click asks.
+        // With Option held, the single row becomes Copy last dictation.
         let alternates = all.filter(\.isAlternate)
         if #available(macOS 15.0, *) {
             XCTAssertEqual(alternates, [
-                Row(title: "Copy “Fourth thought.”", shortcut: "⌃⌥⌘V", isAlternate: true),
-                Row(title: "Copy “Third thought.”", shortcut: "", isAlternate: true),
-                Row(title: "Copy “Second thought.”", shortcut: "", isAlternate: true),
+                Row(title: "Copy last dictation", shortcut: "⌃⌥⌘V", isAlternate: true),
             ])
         } else {
             XCTAssertEqual(alternates, [])
@@ -124,8 +124,8 @@ final class MenuRenderingTests: XCTestCase {
         state.screenRecordingShortcut = KeyCombination(keyCode: 0x69, modifiers: []) // F13
 
         let shown = rows(state).filter { !$0.isAlternate }
-        XCTAssertTrue(shown.contains(Row(title: "Start Recording", shortcut: "")), "\(shown)")
-        let screen = try XCTUnwrap(shown.first { $0.title == "Record Screen…" })
+        XCTAssertTrue(shown.contains(Row(title: "Start recording", shortcut: "")), "\(shown)")
+        let screen = try XCTUnwrap(shown.first { $0.title == "Record screen…" })
         XCTAssertFalse(screen.shortcut.isEmpty, "a bare function key is printed too")
     }
 

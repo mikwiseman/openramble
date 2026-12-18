@@ -100,19 +100,26 @@ final class KeyboardViewController: UIInputViewController {
         refreshTakes()
         if let pending = KeyboardBridge.consumePendingInsertion() {
             insert(pending)
-            say(String(localized: "Your words are in."))
+            say(String(localized: "Inserted."))
         }
     }
 
     private func refreshTakes() {
         let snapshot = KeyboardBridge.loadSnapshot()
-        // Takes spoken here that the app has not filed yet come first.
-        let here = (KeyboardTakes.folder().map { KeyboardTakes.waiting(in: $0) } ?? [])
-            .reversed()
-            .compactMap(\.note)
-            .filter { !$0.text.isEmpty }
-            .map { KeyboardBridge.RecentTake(id: $0.id, text: $0.text, recordedAt: $0.recordedAt) }
-        state.recentTakes = here + snapshot.recentTakes
+        let allowRecent = snapshot.showsRecentTakes == true
+        state.showsRecentTakes = allowRecent
+        if allowRecent {
+            // Takes spoken here that the app has not filed yet come first.
+            let here = (KeyboardTakes.folder().map { KeyboardTakes.waiting(in: $0) } ?? [])
+                .reversed()
+                .compactMap(\.note)
+                .filter { !$0.text.isEmpty }
+                .map { KeyboardBridge.RecentTake(id: $0.id, text: $0.text, recordedAt: $0.recordedAt) }
+            state.recentTakes = here + snapshot.recentTakes
+        } else {
+            state.recentTakes = []
+            state.stripMode = .snippets
+        }
         state.snippets = snapshot.snippets
     }
 
@@ -285,7 +292,7 @@ final class KeyboardViewController: UIInputViewController {
     /// voice model, OpenRamble opens at its download.
     private func openMainAppForDictation() {
         guard hasFullAccess else {
-            state.statusBanner = String(localized: "Turn on Allow Full Access in keyboard settings.")
+            state.statusBanner = String(localized: "Turn on Allow Full Access for Ramble in iOS Settings, under Keyboards.")
             return
         }
         var responder: UIResponder? = self
@@ -321,7 +328,8 @@ private final class KeyboardState {
         case snippets
     }
 
-    var stripMode: StripMode = .recent
+    var stripMode: StripMode = .snippets
+    var showsRecentTakes = false
     var recentTakes: [KeyboardBridge.RecentTake] = []
     var snippets: [KeyboardBridge.Snippet] = []
     var hasFullAccess = false
@@ -369,9 +377,13 @@ private struct KeyboardBarView: View {
 
             GeometryReader { bounds in
                 // Leave room for two 44 pt keys and their gap on either side.
+                // On wide iPad docked/split layouts, allow a wider capture pill
+                // instead of capping at the iPhone 240 pt maximum.
                 let available = bounds.size.width
                 let reserved = 2 * (2 * Bauspiel.Size.target + 2 * Self.gap)
-                let width = max(Bauspiel.Size.target, min(available * 0.44, available - reserved, 240))
+                let cap: CGFloat = available >= 560 ? 360 : 240
+                let ratio: CGFloat = available >= 560 ? 0.46 : 0.44
+                let width = max(Bauspiel.Size.target, min(available * ratio, available - reserved, cap))
                 HStack(spacing: Self.gap) {
                     side(HStack(spacing: Self.gap) {
                         if state.showsGlobe { globeKey }
@@ -387,7 +399,7 @@ private struct KeyboardBarView: View {
         .padding(.horizontal, Self.padding)
         .padding(.top, Self.padding)
         .padding(.bottom, 2 * Self.padding)
-        .background(Bauspiel.Palette.page)
+        .background(Self.trayBackground)
         .animation(.linear(duration: Bauspiel.Motion.Seconds.crossFade), value: phase)
         .sensoryFeedback(trigger: phase == .listening) { _, listening in
             listening ? .start : .stop
@@ -397,28 +409,40 @@ private struct KeyboardBarView: View {
         .onChange(of: dictation.live?.text ?? "") { _, words in onWords(words) }
     }
 
+    private static var trayBackground: Color {
+        if #available(iOS 26.0, *) { return .clear }
+        return Bauspiel.Palette.page
+    }
+
     /// Keep the same button through the press so lifting a held key still
     /// reaches the gesture rule if the microphone opened in the meantime.
     private func speakKey(width: CGFloat) -> some View {
         let active = dictation.phase == .starting || dictation.phase == .listening
         let busy = dictation.phase == .writing
+        let fill: Color = busy ? Bauspiel.Palette.soft : (active ? Bauspiel.Palette.live : Bauspiel.Brand.dot)
         return Button(action: {}) {
-            Text(active ? "Stop" : "Speak")
-                .font(.headline)
-                .lineLimit(2)
-                .minimumScaleFactor(0.45)
-                .multilineTextAlignment(.center)
-                .foregroundStyle(busy ? Bauspiel.Palette.secondary : Bauspiel.Palette.onInk)
-                .padding(.horizontal, 8)
-                .frame(width: width, height: 60)
-                .background(busy ? Bauspiel.Palette.soft : Bauspiel.Palette.ink,
-                            in: RoundedRectangle(cornerRadius: Bauspiel.Radius.large))
-                .frame(height: Self.keyHeight)
-                .contentShape(.rect)
+            HStack(spacing: 8) {
+                if active {
+                    RoundedRectangle(cornerRadius: 4, style: .continuous)
+                        .fill(Color.white)
+                        .frame(width: 14, height: 14)
+                }
+                Text(active ? "Tap to finish" : "Tap and talk")
+                    .font(.headline)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(busy ? Bauspiel.Palette.secondary : Color.white)
+            }
+            .padding(.horizontal, 10)
+            .frame(width: width, height: 60)
+            .background(fill, in: Capsule())
+            .frame(height: Self.keyHeight)
+            .contentShape(.rect)
         }
         .buttonStyle(CapturePress(onPress: onBlockPress))
         .disabled(busy)
-        .accessibilityLabel(active ? "Stop" : "Speak with OpenRamble")
+        .accessibilityLabel(active ? "Finish" : "Dictate with Ramble")
         .accessibilityHint(active
             ? "Stops listening and writes your words here."
             : "Hold to speak and let go, or press once to start and again to stop.")
@@ -445,9 +469,9 @@ private struct KeyboardBarView: View {
         if let banner = state.statusBanner {
             note(banner, in: Bauspiel.Palette.ink)
         } else if !state.hasFullAccess {
-            note(String(localized: "Turn on Allow Full Access in keyboard settings."), in: Bauspiel.Palette.grey)
+            note(String(localized: "Turn on Allow Full Access for Ramble in iOS Settings, under Keyboards."), in: Bauspiel.Palette.grey)
         } else if !state.hasVoice {
-            note(String(localized: "Download the voice model in OpenRamble to speak here."), in: Bauspiel.Palette.grey)
+            note(String(localized: "Open Ramble once to download the speech model."), in: Bauspiel.Palette.grey)
         } else {
             chips
         }
@@ -468,12 +492,13 @@ private struct KeyboardBarView: View {
     }
 
     private var chips: some View {
-        HStack(spacing: 4) {
-            if !state.snippets.isEmpty {
+        let showingRecent = state.showsRecentTakes && state.stripMode == .recent
+        return HStack(spacing: 4) {
+            if state.showsRecentTakes && !state.snippets.isEmpty {
                 Button {
                     state.stripMode = state.stripMode == .recent ? .snippets : .recent
                 } label: {
-                    Image(state.stripMode == .recent ? "ic-snippets" : "ic-history")
+                    Image(showingRecent ? "ic-snippets" : "ic-history")
                         .resizable()
                         .frame(width: Bauspiel.Size.icon, height: Bauspiel.Size.icon)
                         .foregroundStyle(Bauspiel.Palette.ink)
@@ -483,15 +508,17 @@ private struct KeyboardBarView: View {
                         .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(state.stripMode == .recent ? "Show voice snippets" : "Show recent takes")
+                .accessibilityLabel(showingRecent ? "Show voice snippets" : "Show recent dictations")
             }
 
-            if state.stripMode == .recent && state.recentTakes.isEmpty {
-                note(String(localized: "Your recent takes appear here, one press to insert."), in: Bauspiel.Palette.grey)
+            if showingRecent && state.recentTakes.isEmpty {
+                note(String(localized: "Your recent dictations appear here, one press to insert."), in: Bauspiel.Palette.grey)
+            } else if !showingRecent && state.snippets.isEmpty {
+                note(String(localized: "Your snippets appear here."), in: Bauspiel.Palette.grey)
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 4) {
-                        if state.stripMode == .recent {
+                        if showingRecent {
                             ForEach(state.recentTakes) { take in
                                 chip(preview(take.text)) { onInsert(take.text) }
                             }
@@ -535,7 +562,7 @@ private struct KeyboardBarView: View {
 
     private var globeKey: some View {
         Button(action: onNextKeyboard) {
-            keyFace { Image(systemName: "globe") }
+            keyFace("ic-globe")
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Next keyboard")
@@ -543,7 +570,7 @@ private struct KeyboardBarView: View {
 
     private var returnKey: some View {
         Button(action: onReturn) {
-            keyFace { Image(systemName: "return") }
+            keyFace("ic-return")
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Return")
@@ -553,10 +580,7 @@ private struct KeyboardBarView: View {
     private var deleteKey: some View {
         let undoes = state.inserted != nil
         return Button(action: onBackspaceTap) {
-            keyFace {
-                Image(systemName: undoes ? "arrow.uturn.backward" : "delete.left")
-                    .contentTransition(.symbolEffect(.replace))
-            }
+            keyFace(undoes ? "ic-undo" : "ic-backspace")
         }
         .buttonStyle(.plain)
         .onLongPressGesture(minimumDuration: 0.35, pressing: { pressing in
@@ -566,9 +590,11 @@ private struct KeyboardBarView: View {
     }
 
     /// A soft key: no glass, no shadow, the sign in ink.
-    private func keyFace(@ViewBuilder content: () -> some View) -> some View {
-        content()
-            .font(.system(size: 19, weight: .medium))
+    private func keyFace(_ icon: String) -> some View {
+        Image(decorative: icon)
+            .resizable()
+            .flipsForRightToLeftLayoutDirection(icon != "ic-globe")
+            .frame(width: 22, height: 22)
             .foregroundStyle(Bauspiel.Palette.ink)
             .frame(minWidth: Bauspiel.Size.target, maxWidth: 64, minHeight: Bauspiel.Size.controlWide)
             .background(Bauspiel.Palette.soft, in: block)

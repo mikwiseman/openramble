@@ -9,9 +9,11 @@
   "app": {
     "windows": [
       {
-        "title": "OpenRamble",
-        "width": 760,
-        "height": 620,
+        "title": "Ramble",
+        "width": 800,
+        "height": 590,
+        "minWidth": 520,
+        "minHeight": 480,
         "resizable": true,
         "visible": false,
         "decorations": true,
@@ -20,7 +22,7 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; style-src 'self'"
+      "csp": "default-src 'self'; img-src 'self' data:; connect-src ipc: http://ipc.localhost; style-src 'self'"
     },
     "withGlobalTauri": true,
     "macOSPrivateApi": true
@@ -35,11 +37,14 @@
       "rpm"
     ],
     "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
       "icons/icon.png",
       "icons/icon.ico"
     ],
     "category": "Productivity",
-    "shortDescription": "Local dictation",
-    "longDescription": "Hold a key, speak, release it, and the text appears in whatever you were typing in. Recognition runs on this machine."
+    "shortDescription": "Dictation for noisy rooms",
+    "longDescription": "Hold a key, speak, let go. Ramble follows your voice, leaves out the room, and runs on this computer."
   }
 }

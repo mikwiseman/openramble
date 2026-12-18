@@ -84,11 +84,9 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: is.waiwai.dictation
         PRODUCT_NAME: OpenRamble
-        # iPhone only: the design is one column for one hand. Set on each
-        # target, because XcodeGen's own target default ("1,2") overrides a
-        # project-wide value, and an app that lists the iPad must also turn
-        # to every orientation or App Store Connect refuses it.
-        TARGETED_DEVICE_FAMILY: "1"
+        # Universal iPhone and iPad layout (Step 10): sidebar-adaptable TabView,
+        # split History, resizable windows, and all orientations on iPad.
+        TARGETED_DEVICE_FAMILY: "1,2"
         INFOPLIST_FILE: OpenRamble/Info.plist
         CODE_SIGN_ENTITLEMENTS: OpenRamble/OpenRamble.entitlements
         ASSETCATALOG_COMPILER_APPICON_NAME: Paper
@@ -99,7 +97,9 @@ targets:
     info:
       path: OpenRamble/Info.plist
       properties:
-        CFBundleDisplayName: OpenRamble
+        CFBundleDisplayName: Ramble
+        INAlternativeAppNames:
+          - INAlternativeAppName: OpenRamble
         # Every language the interface speaks, translated or not yet: iOS then
         # offers each in Settings, and lays Hebrew out from the right.
         CFBundleLocalizations: [en, bg, hr, cs, da, nl, et, fi, fr, de, el, he, hu, it, lv, lt, mt, pl, pt, ro, ru, sk, sl, es, sv, uk]
@@ -111,13 +111,14 @@ targets:
         UILaunchScreen: {}
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
-        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        "UISupportedInterfaceOrientations~ipad": [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         # Recording goes on when the screen locks or another app comes forward.
         UIBackgroundModes: [audio]
         NSSupportsLiveActivities: true
         NSMicrophoneUsageDescription: >-
-          OpenRamble listens while you record and turns your speech into text on
-          this iPhone. The recording is never sent anywhere.
+          Ramble listens while you dictate and turns your speech into text on
+          this device. The audio is never sent anywhere.
         # HTTPS to Hugging Face and GitHub for the model, and nothing else.
         ITSAppUsesNonExemptEncryption: false
         # Audio and video files can be opened in OpenRamble from Files or another
@@ -144,7 +145,7 @@ targets:
       - path: Keyboard
       # Bauspiel's tokens and signs, and the catalog that holds the signs'
       # drawings, compiled into this extension as well as the app.
-      - path: OpenRamble/UI/GlassTokens.swift
+      - path: OpenRamble/UI/Tokens.swift
       - path: OpenRamble/UI/Signs.swift
       - path: OpenRamble/Assets.xcassets
       # The keyboard listens and writes by itself, on the app's own path:
@@ -180,7 +181,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: is.waiwai.dictation.keyboard
         PRODUCT_NAME: OpenRambleKeyboard
-        TARGETED_DEVICE_FAMILY: "1"
+        TARGETED_DEVICE_FAMILY: "1,2"
         INFOPLIST_FILE: Keyboard/Info.plist
         CODE_SIGN_ENTITLEMENTS: Keyboard/OpenRambleKeyboard.entitlements
         SKIP_INSTALL: YES
@@ -190,15 +191,15 @@ targets:
     info:
       path: Keyboard/Info.plist
       properties:
-        CFBundleDisplayName: OpenRamble
+        CFBundleDisplayName: Ramble
         CFBundleLocalizations: [en, bg, hr, cs, da, nl, et, fi, fr, de, el, he, hu, it, lv, lt, mt, pl, pt, ro, ru, sk, sl, es, sv, uk]
         UIAppFonts: [GeologicaBauspiel-Bold.ttf, GeologicaBauspiel-ExtraBold.ttf, GeologicaBauspiel-Light.ttf, GeologicaBauspiel-Medium.ttf]
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         # The keyboard hears through a page it keeps (Keyboard/WebMicrophone.swift).
         NSMicrophoneUsageDescription: >-
-          The OpenRamble keyboard listens while you speak and writes your words
-          on this iPhone. The recording is never sent anywhere.
+          The Ramble keyboard listens while you dictate and writes your words on
+          this device. The audio is never sent anywhere.
         NSExtension:
           NSExtensionPointIdentifier: com.apple.keyboard-service
           NSExtensionPrincipalClass: KeyboardViewController
@@ -215,7 +216,7 @@ targets:
       - path: Share
       # Bauspiel's tokens and signs, and the catalog that holds the signs'
       # drawings, compiled into this extension as well as the app.
-      - path: OpenRamble/UI/GlassTokens.swift
+      - path: OpenRamble/UI/Tokens.swift
       - path: OpenRamble/UI/Signs.swift
       - path: OpenRamble/Assets.xcassets
       # The label face: this extension draws labels in it.
@@ -235,7 +236,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: is.waiwai.dictation.share
         PRODUCT_NAME: OpenRambleShare
-        TARGETED_DEVICE_FAMILY: "1"
+        TARGETED_DEVICE_FAMILY: "1,2"
         INFOPLIST_FILE: Share/Info.plist
         CODE_SIGN_ENTITLEMENTS: Share/OpenRambleShare.entitlements
         SKIP_INSTALL: YES
@@ -245,7 +246,7 @@ targets:
     info:
       path: Share/Info.plist
       properties:
-        CFBundleDisplayName: OpenRamble
+        CFBundleDisplayName: Ramble
         CFBundleLocalizations: [en, bg, hr, cs, da, nl, et, fi, fr, de, el, he, hu, it, lv, lt, mt, pl, pt, ro, ru, sk, sl, es, sv, uk]
         UIAppFonts: [GeologicaBauspiel-Bold.ttf, GeologicaBauspiel-ExtraBold.ttf, GeologicaBauspiel-Light.ttf, GeologicaBauspiel-Medium.ttf]
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
@@ -274,7 +275,7 @@ targets:
       - path: Widgets
       # Bauspiel's tokens and signs, and the catalog that holds the signs'
       # drawings, compiled into this extension as well as the app.
-      - path: OpenRamble/UI/GlassTokens.swift
+      - path: OpenRamble/UI/Tokens.swift
       - path: OpenRamble/UI/Signs.swift
       - path: OpenRamble/Assets.xcassets
       # The label face: this extension draws labels in it.
@@ -294,7 +295,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: is.waiwai.dictation.widgets
         PRODUCT_NAME: OpenRambleWidgets
-        TARGETED_DEVICE_FAMILY: "1"
+        TARGETED_DEVICE_FAMILY: "1,2"
         INFOPLIST_FILE: Widgets/Info.plist
         SKIP_INSTALL: YES
       configs:
@@ -303,7 +304,7 @@ targets:
     info:
       path: Widgets/Info.plist
       properties:
-        CFBundleDisplayName: OpenRamble
+        CFBundleDisplayName: Ramble
         CFBundleLocalizations: [en, bg, hr, cs, da, nl, et, fi, fr, de, el, he, hu, it, lv, lt, mt, pl, pt, ro, ru, sk, sl, es, sv, uk]
         UIAppFonts: [GeologicaBauspiel-Bold.ttf, GeologicaBauspiel-ExtraBold.ttf, GeologicaBauspiel-Light.ttf, GeologicaBauspiel-Medium.ttf]
         CFBundleShortVersionString: "$(MARKETING_VERSION)"

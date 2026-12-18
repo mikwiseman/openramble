@@ -6,9 +6,9 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.widget.RemoteViews
 import com.waiwai.openramble.MainActivity
+import com.waiwai.openramble.OpenRambleApp
 import com.waiwai.openramble.R
 import com.waiwai.openramble.model.LabelCase
 
@@ -35,9 +35,7 @@ class DictationWidgetProvider : AppWidgetProvider() {
         }
 
         private fun draw(context: Context, manager: AppWidgetManager, ids: IntArray) {
-            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("openramble://dictate"))
-                .setClass(context, MainActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            val intent = MainActivity.startDictationIntent(context)
             val pending = PendingIntent.getActivity(
                 context,
                 501,
@@ -48,11 +46,23 @@ class DictationWidgetProvider : AppWidgetProvider() {
             // word and the side the dot sits on are set here, so they follow
             // the language chosen in the app.
             val strings = AppLanguage.localized(context)
-            val label = LabelCase.text(strings.getString(R.string.tile_label))
+            val container = (context.applicationContext as? OpenRambleApp)?.container
+            val recording = container?.dictation?.ui?.value?.isRecording == true
+            val voiceLockOn = container?.settings?.state?.value?.voiceLockEnabled == true &&
+                container.dictation.voiceLockProfile.value?.isReady == true
+            val label = LabelCase.text(
+                strings.getString(if (recording) R.string.action_stop else R.string.tile_label),
+            )
+            val subtitle = when {
+                recording -> strings.getString(R.string.first_run_sign_listening)
+                voiceLockOn -> strings.getString(R.string.stage_voice_lock_on)
+                else -> strings.getString(R.string.app_name)
+            }
             val direction = strings.resources.configuration.layoutDirection
             for (widgetId in ids) {
                 val views = RemoteViews(context.packageName, R.layout.widget_dictate)
                 views.setTextViewText(R.id.widget_label, label)
+                views.setTextViewText(R.id.widget_subtitle, subtitle)
                 views.setInt(R.id.widget_root, "setLayoutDirection", direction)
                 views.setOnClickPendingIntent(R.id.widget_root, pending)
                 manager.updateAppWidget(widgetId, views)

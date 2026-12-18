@@ -30,6 +30,7 @@ struct TakeView: View {
     @State private var shareItem: TakeShareItem?
     @State private var workingIntelligence = false
     @State private var previousBeforeRewrite: String?
+    @State private var lastTransformWasSpeakers = false
     @State private var activeSummary: MeetingSummary?
     @State private var intelligenceError: String?
     @FocusState private var editorFocused: Bool
@@ -50,9 +51,9 @@ struct TakeView: View {
         let continuing = dictation.isRecordingContinuation(of: take.id)
         let writingContinuation = dictation.isWritingContinuation(of: take.id)
         return content(take, continuing: continuing, writingContinuation: writingContinuation)
+            .privacySensitive()
             .background(Bauspiel.Palette.page)
             .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(Bauspiel.Palette.page, for: .navigationBar)
             .onAppear {
                 guard !loaded else { return }
                 text = take.text
@@ -123,14 +124,14 @@ struct TakeView: View {
                 isPresented: $confirmsDiscardContinuation,
                 titleVisibility: .visible
             ) {
-                Button("Discard New Part") {
+                Button("Discard New Part", role: .destructive) {
                     dictation.discardPendingContinuation(take.id)
                 }
             } message: {
-                Text("Your earlier take and its recording stay untouched.")
+                Text("Your earlier dictation and its audio stay untouched.")
             }
             .userActivity(KeyboardBridge.handoffActivityType, isActive: take.hasWords) { activity in
-                activity.title = String(localized: "OpenRamble Take")
+                activity.title = String(localized: "Ramble dictation")
                 activity.isEligibleForHandoff = true
                 activity.userInfo = ["text": text]
             }
@@ -146,7 +147,7 @@ struct TakeView: View {
         if workingIntelligence {
             bannerRow {
                 SignView(sign: .writing, size: 16)
-                Text("Working on this iPhone")
+                Text("Working on this \(DeviceName.current)")
                     .typeset(Bauspiel.Typography.smallLabel)
                     .foregroundStyle(Bauspiel.Palette.ink)
                 Spacer(minLength: 0)
@@ -154,7 +155,7 @@ struct TakeView: View {
         } else if !continuing, !writingContinuation, take.pendingContinuation != nil {
             bannerRow {
                 SignView(sign: .needsYou, size: 16)
-                Text("New recording kept.")
+                Text("New part saved, not written yet.")
                     .typeset(Bauspiel.Typography.note)
                     .foregroundStyle(Bauspiel.Palette.ink)
                 Spacer(minLength: 8)
@@ -164,20 +165,24 @@ struct TakeView: View {
                 .buttonStyle(.quiet)
                 closeButton { confirmsDiscardContinuation = true }
             }
-        } else if let original = previousBeforeRewrite {
+        } else if let original = previousBeforeRewrite, !lastTransformWasSpeakers {
             bannerRow {
-                Text("Rewritten on this iPhone.")
+                Text("Reworded.")
                     .typeset(Bauspiel.Typography.note)
                     .foregroundStyle(Bauspiel.Palette.ink)
                 Spacer(minLength: 8)
-                Button("Original") {
+                Button("Show original") {
                     text = original
                     previousBeforeRewrite = nil
+                    lastTransformWasSpeakers = false
                     save()
                     align()
                 }
                 .buttonStyle(.quiet)
-                closeButton { previousBeforeRewrite = nil }
+                closeButton {
+                    previousBeforeRewrite = nil
+                    lastTransformWasSpeakers = false
+                }
             }
         } else if let err = intelligenceError {
             bannerRow {
@@ -239,41 +244,14 @@ struct TakeView: View {
         if take.state == .written, !continuing, take.pendingContinuation == nil {
             ToolbarItem(placement: .topBarTrailing) {
                 if editing {
-                    Button("Done", systemImage: "checkmark") { endEditing() }
+                    Button { endEditing() } label: { Label("Done", image: "il-check") }
                 } else {
                     Button { beginEditing() } label: {
-                        Label { Text("Edit") } icon: { Image("ic-edit") }
+                        Label { Text("Edit") } icon: { Image("il-edit") }
                     }
                 }
             }
         }
-        ToolbarItemGroup(placement: .bottomBar) {
-            if let audio = store.audioURL(for: take) {
-                Button {
-                    player.toggle(audio)
-                } label: {
-                    Label {
-                        Text(player.isPlaying ? "Pause" : "Play")
-                    } icon: {
-                        Image(player.isPlaying ? "ic-pause" : "ic-play")
-                    }
-                }
-            }
-            if dictation.canContinue(take) {
-                Button {
-                    startContinuing(take)
-                } label: {
-                    Label {
-                        Text("Continue")
-                    } icon: {
-                        Sign.record.image(size: 20).renderingMode(.original)
-                    }
-                }
-                .accessibilityLabel("Continue recording")
-                .accessibilityHint("Records more audio onto the end of this take.")
-            }
-        }
-        ToolbarSpacer(.flexible, placement: .bottomBar)
         if take.hasWords {
             ToolbarItem(placement: .bottomBar) {
                 Button {
@@ -292,28 +270,48 @@ struct TakeView: View {
                         if copied {
                             Sign.done.image(size: 20).renderingMode(.original)
                         } else {
-                            Tool.image("ic-copy")
+                            Tool.image("il-copy")
                         }
                     }
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(Bauspiel.Palette.ink)
-                .foregroundStyle(Bauspiel.Palette.onInk)
             }
-            ToolbarSpacer(.flexible, placement: .bottomBar)
+            ToolbarSpacer(.fixed, placement: .bottomBar)
         }
         ToolbarItemGroup(placement: .bottomBar) {
+            if let audio = store.audioURL(for: take) {
+                Button {
+                    player.toggle(audio)
+                } label: {
+                    Label {
+                        Text(player.isPlaying ? "Pause" : "Play")
+                    } icon: {
+                        Image(player.isPlaying ? "il-pause" : "il-play")
+                    }
+                }
+            }
             if take.hasWords || store.audioURL(for: take) != nil {
                 Button {
                     openShare(take)
                 } label: {
-                    Label { Text("Share") } icon: { Tool.image("ic-share") }
+                    Label { Text("Share") } icon: { Tool.image("il-share") }
                 }
             }
             Menu {
-                // The words: no Bauspiel drawing for these, the word wins.
-                // They share a section, so their words line up.
                 Section {
+                    if dictation.canContinue(take) {
+                        Button {
+                            startContinuing(take)
+                        } label: {
+                            Label { Text("Continue dictating") } icon: { Image("il-microphone") }
+                        }
+                    }
+                    if store.audioURL(for: take) != nil, take.state != .writing, take.pendingContinuation == nil {
+                        Button {
+                            confirmsWritingAgain = true
+                        } label: {
+                            Label { Text("Transcribe again") } icon: { Image("il-voice") }
+                        }
+                    }
                     if take.hasWords, OnDeviceIntelligence.isAvailable {
                         Menu {
                             ForEach(OnDeviceIntelligence.RewritePreset.allCases) { preset in
@@ -322,51 +320,60 @@ struct TakeView: View {
                                 }
                             }
                         } label: {
-                            Text("Rewrite")
+                            Label { Text("Reword") } icon: { Image("il-edit") }
                         }
                         .disabled(workingIntelligence)
-                        Button("Summarize") {
+                        Button {
                             Task { await runSummarize() }
+                        } label: {
+                            Label { Text("Summarize") } icon: { Image("il-words") }
                         }
                         .disabled(workingIntelligence)
                     }
-                    if store.audioURL(for: take) != nil, take.state != .writing, take.pendingContinuation == nil {
-                        Button("Write Again") { confirmsWritingAgain = true }
-                    }
-                }
-                // The recording and the take, each with its drawing.
-                Section {
                     if let audio = store.audioURL(for: take), diarization.isReady, take.state == .written {
                         Button { Task { await runDiarization(audio: audio) } } label: {
-                            Label { Text("Identify Speakers") } icon: { Image("ic-meeting") }
+                            Label { Text("Identify speakers") } icon: { Image("il-meeting") }
                         }
                         .disabled(workingIntelligence)
                     }
+                    if let original = previousBeforeRewrite {
+                        Button {
+                            text = original
+                            previousBeforeRewrite = nil
+                            lastTransformWasSpeakers = false
+                            save()
+                            align()
+                        } label: {
+                            Label { Text("Show original") } icon: { Image("il-undo") }
+                        }
+                    }
+                }
+                Section {
                     Button(role: .destructive) { confirmsDelete = true } label: {
-                        Label { Text("Delete") } icon: { Tool.image("ic-delete") }
+                        Label { Text("Delete") } icon: { Tool.image("il-delete") }
                     }
                 }
             } label: {
-                Label { Text("More") } icon: { Image("ic-more") }
+                Label { Text("More") } icon: { Image("il-more") }
             }
             // Asked where the question was asked: at the button, by the thumb.
-            .confirmationDialog("Delete this take?", isPresented: $confirmsDelete, titleVisibility: .visible) {
-                Button("Delete Take", role: .destructive) {
+            .confirmationDialog("Delete this dictation?", isPresented: $confirmsDelete, titleVisibility: .visible) {
+                Button("Delete", role: .destructive) {
                     player.stop()
                     dictation.delete(id)
                     dismiss()
                 }
             } message: {
                 Text(verbatim: take.recordedAt.formatted(date: .abbreviated, time: .shortened))
-                Text("Its words and its recording are removed from this iPhone.")
+                Text("The text and its audio are deleted from this \(DeviceName.current).")
             }
-            .confirmationDialog("Write this take again?", isPresented: $confirmsWritingAgain, titleVisibility: .visible) {
-                Button("Write Again") {
+            .confirmationDialog("Transcribe this dictation again?", isPresented: $confirmsWritingAgain, titleVisibility: .visible) {
+                Button("Transcribe again") {
                     player.stop()
                     Task { await dictation.writeAgain(id) }
                 }
             } message: {
-                Text("OpenRamble listens to the recording once more. The new words replace these, with any changes you made.")
+                Text("Ramble listens to the audio again. The new text replaces this one, including your edits.")
             }
         }
     }
@@ -401,6 +408,8 @@ struct TakeView: View {
                         .scrollContentBackground(.hidden)
                         .padding(.horizontal, Self.margin - 5)
                         .padding(.top, 10)
+                        .frame(maxWidth: 680)
+                        .frame(maxWidth: .infinity)
                 } else {
                     Reader(
                         lines: lines,
@@ -412,6 +421,8 @@ struct TakeView: View {
                         guard let timeline, let audio = store.audioURL(for: take) else { return }
                         player.play(audio, from: timeline.start(of: word))
                     }
+                    .frame(maxWidth: 680)
+                    .frame(maxWidth: .infinity)
                 }
             case .writing:
                 ScrollView {
@@ -441,7 +452,7 @@ struct TakeView: View {
                 status {
                     HStack(spacing: 8) {
                         SignView(sign: .needsYou, size: 20)
-                        Text("Couldn’t transcribe")
+                        Text("Couldn’t write this dictation")
                             .typeset(Bauspiel.Typography.heading)
                             .foregroundStyle(Bauspiel.Palette.ink)
                     }
@@ -530,6 +541,7 @@ struct TakeView: View {
         do {
             let revised = try await OnDeviceIntelligence().rewrite(text: source, instruction: preset.instruction)
             previousBeforeRewrite = source
+            lastTransformWasSpeakers = false
             text = revised
             save()
             align()
@@ -581,6 +593,7 @@ struct TakeView: View {
                 }
                 if !lines.isEmpty {
                     previousBeforeRewrite = text
+                    lastTransformWasSpeakers = true
                     text = lines.joined(separator: "\n\n")
                     current.text = text
                 }
@@ -977,7 +990,6 @@ private struct TakeSummarySheet: View {
                 .padding(.horizontal, TakeView.margin)
                 .padding(.vertical, 16)
             }
-            .background(Bauspiel.Palette.page)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .principal) {
@@ -986,7 +998,7 @@ private struct TakeSummarySheet: View {
                         .foregroundStyle(Bauspiel.Palette.ink)
                         .accessibilityAddTraits(.isHeader)
                 }
-                ToolbarItem(placement: .topBarLeading) {
+                ToolbarItem(placement: .bottomBar) {
                     Button {
                         Clipboard.copy(summary.markdown)
                         copied = true
@@ -1001,7 +1013,7 @@ private struct TakeSummarySheet: View {
                             if copied {
                                 Sign.done.image(size: 20).renderingMode(.original)
                             } else {
-                                Tool.image("ic-copy")
+                                Tool.image("il-copy")
                             }
                         }
                     }
@@ -1011,9 +1023,9 @@ private struct TakeSummarySheet: View {
                         Button {
                             ShareSheetPresenter.shareSmartText(summary.markdown)
                         } label: {
-                            Label { Text("Share") } icon: { Tool.image("ic-share") }
+                            Label { Text("Share") } icon: { Tool.image("il-share") }
                         }
-                        Button("Done", systemImage: "checkmark") { dismiss() }
+                        Button { dismiss() } label: { Label("Done", image: "il-check") }
                     }
                 }
             }

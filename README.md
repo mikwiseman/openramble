@@ -1,8 +1,8 @@
-# OpenRamble
+# Ramble (OpenRamble)
 
-Free, open-source offline dictation built for crowded rooms and natural rambling. Hold a key, speak freely across languages, and let go. Your words appear at the cursor in any app, with filler words and false starts removed and nothing reworded.
+Hears you, not the room. Free, open-source offline dictation built for noisy rooms and natural rambling. Hold a key, speak freely across languages, and let go. Your words appear at the cursor in any app, with filler words and false starts removed and nothing reworded.
 
-OpenRamble runs on Mac, iPhone, Windows, Linux, and Android using our own speech engine ([`ore`](engine/README.md)) and our own open speech model ([OpenRamble Voice v5](https://huggingface.co/mikwiseman/openramble-voice-v5-gguf)). There is no account, no subscription, and no telemetry.
+Ramble runs on Mac, iPhone, iPad, Windows, Linux, and Android using our own speech engine ([`ore`](engine/README.md)) and our own open speech model ([OpenRamble Voice v5](https://huggingface.co/mikwiseman/openramble-voice-v5-gguf)). There is no account, no subscription, and no telemetry.
 
 [Download](https://ramble.is/) | [ORE Speech Engine](engine/README.md) | [OpenRamble Voice v5 (Hugging Face)](https://huggingface.co/mikwiseman/openramble-voice-v5-gguf) | [Crowded Rooms Benchmark](research/crowded-rooms-2026-12/README.md) | [Engine Benchmarks](research/ore-bench-2026-12/BOARD.md)
 
@@ -95,11 +95,15 @@ hf download mikwiseman/openramble-voice-v5-gguf openramble-voice-v5-Q8_0.gguf
 
 Reproduce the two-conflicting-voices demo locally on any computer with [`research/crowded-rooms-2026-12/DEMO_TWO_VOICES.md`](research/crowded-rooms-2026-12/DEMO_TWO_VOICES.md). Previous Voice v4 and Voice v3 weights remain available at [`mikwiseman/openramble-voice-v4-gguf`](https://huggingface.co/mikwiseman/openramble-voice-v4-gguf) and [`mikwiseman/openramble-voice-v3-gguf`](https://huggingface.co/mikwiseman/openramble-voice-v3-gguf).
 
+## Voice Lock
+
+Ramble includes offline **Voice Lock** (`ore_speaker.c`, running WeSpeaker ResNet34-LM under CC BY 4.0) that learns your voice locally in about 15 seconds and leaves out nearby speakers who talk during your pauses. Ramble stores one small (~1 KB) voice profile per microphone locally on your device (`voice-lock-profile.json` in app-private local storage). Profiles are excluded from iCloud Backup, Android Auto Backup, and cloud sync, are never uploaded, and can be deleted at any time in Settings → Voice Lock → **Delete voice profile**. When turned off or before enrollment on the active microphone, recognition runs without target-speaker gating.
+
 ## Ramble freely, keep your own words
 
 Think out loud, pause, stumble, or cancel a sentence with "scratch that". Deterministic Clean Verbatim rules remove fillers and false starts with 0 real words dropped across 160 blind test examples ([PR #73](https://github.com/mikwiseman/openramble/pull/73)) and never paraphrase you:
 
-| You say | OpenRamble types |
+| You say | Ramble types |
 |---|---|
 | Um, so the deploy failed, uh, scratch that, the deploy passed. | The deploy passed. |
 | It's a, uh, a leak. | It's a leak. |
@@ -116,7 +120,7 @@ Think out loud, pause, stumble, or cancel a sentence with "scratch that". Determ
 
 ## Privacy and build from source
 
-OpenRamble connects to the network only to download SHA-256 verified models (Hugging Face first, GitHub Releases fallback) and check for Sparkle updates. CI enforces the zero-network recognition surface on every commit ([`docs/privacy.md`](docs/privacy.md), [`scripts/check-network-surface.sh`](scripts/check-network-surface.sh), [`engine/scripts/check-symbols.sh`](engine/scripts/check-symbols.sh)).
+Ramble connects to the network only to download SHA-256 verified models (Hugging Face first, GitHub Releases fallback) and check for Sparkle updates. CI enforces the zero-network recognition surface on every commit ([`docs/privacy.md`](docs/privacy.md), [`scripts/check-network-surface.sh`](scripts/check-network-surface.sh), [`engine/scripts/check-symbols.sh`](engine/scripts/check-symbols.sh)).
 
 ```bash
 git clone https://github.com/mikwiseman/openramble.git

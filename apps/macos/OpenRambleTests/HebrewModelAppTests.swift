@@ -248,7 +248,7 @@ final class HebrewModelAppTests: XCTestCase {
             "Files you import can be transcribed in Hebrew now. To dictate or record in Hebrew, add the Hebrew keyboard and switch to it."
         )
         XCTAssertEqual(card.actions, [.keyboardSettings, .delete])
-        XCTAssertEqual(card.title(for: .keyboardSettings), "Keyboard Settings…")
+        XCTAssertEqual(card.title(for: .keyboardSettings), "Keyboard settings…")
         XCTAssertEqual(
             ModelStatus.hebrew(state: installed, place: .onboarding, downloadMegabytes: 740, hasKeyboard: false).actions,
             [.keyboardSettings]

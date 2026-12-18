@@ -276,8 +276,21 @@ object VoiceLockMath {
     }
 }
 
-/**
- * Pure, deterministic policy for auto-learned pause-only Voice Lock.
+/** Why an active teaching sample was not added to a Voice Lock profile. */
+enum class VoiceLockEnrollmentRejection {
+    TOO_SHORT,
+    TOO_QUIET,
+    TOO_NOISY,
+    ANOTHER_VOICE,
+}
+
+/** Result of evaluating a single sample for active Voice Lock teaching. */
+sealed interface VoiceLockEnrollResult {
+    data class Accepted(val profile: VoiceLockProfile) : VoiceLockEnrollResult
+    data class Rejected(val reason: VoiceLockEnrollmentRejection) : VoiceLockEnrollResult
+}
+
+/** Pure, deterministic policy for auto-learned pause-only Voice Lock.
  *
  * Exact parity with macOS `VoiceLock.swift` and Rust `ramble_core::voice_lock`:
  * - Raw audio reaches ORE untouched (`+0.00 pp` speech regression).
@@ -298,18 +311,86 @@ data class VoiceLockGate(
     val maxEnrollmentSpectralFlatness: Double = DEFAULT_MAX_ENROLLMENT_SPECTRAL_FLATNESS,
     val minEnrollmentConsistency: Float = DEFAULT_MIN_ENROLLMENT_CONSISTENCY,
 ) {
-    fun isCleanEnrollmentCandidate(stats: VoiceLockAudioStats): Boolean {
+    fun diagnoseEnrollmentCandidate(stats: VoiceLockAudioStats): VoiceLockEnrollmentRejection? {
+        if (!stats.voicedSeconds.isFinite() || stats.voicedSeconds < minEnrollmentVoicedSeconds) {
+            return VoiceLockEnrollmentRejection.TOO_SHORT
+        }
+        if (!stats.rmsDBFS.isFinite() || stats.rmsDBFS < minEnrollmentRMSDBFS) {
+            return VoiceLockEnrollmentRejection.TOO_QUIET
+        }
         val isWhisper = stats.voicingRatio.isFinite() &&
             stats.spectralFlatness.isFinite() &&
             stats.voicingRatio < whisperVoicingCeiling &&
             stats.spectralFlatness > whisperFlatnessFloor
-        return stats.voicedSeconds.isFinite() &&
-            stats.rmsDBFS.isFinite() &&
-            stats.spectralFlatness.isFinite() &&
-            stats.voicedSeconds >= minEnrollmentVoicedSeconds &&
-            stats.rmsDBFS >= minEnrollmentRMSDBFS &&
-            stats.spectralFlatness <= maxEnrollmentSpectralFlatness &&
-            !isWhisper
+        if (!stats.spectralFlatness.isFinite() ||
+            stats.spectralFlatness > maxEnrollmentSpectralFlatness ||
+            isWhisper
+        ) {
+            return VoiceLockEnrollmentRejection.TOO_NOISY
+        }
+        return null
+    }
+
+    fun isCleanEnrollmentCandidate(stats: VoiceLockAudioStats): Boolean =
+        diagnoseEnrollmentCandidate(stats) == null
+
+    fun enrollChecked(
+        profile: VoiceLockProfile?,
+        embedding: FloatArray,
+        stats: VoiceLockAudioStats,
+        activeDeviceUID: String?,
+        nowIso8601: String = Instant.now().toString(),
+    ): VoiceLockEnrollResult {
+        val acousticIssue = diagnoseEnrollmentCandidate(stats)
+        if (acousticIssue != null) {
+            return VoiceLockEnrollResult.Rejected(acousticIssue)
+        }
+        if (embedding.size != EMBEDDING_DIMENSION) {
+            return VoiceLockEnrollResult.Rejected(VoiceLockEnrollmentRejection.TOO_SHORT)
+        }
+        val normalized = VoiceLockMath.l2Normalize(embedding)
+            ?: return VoiceLockEnrollResult.Rejected(VoiceLockEnrollmentRejection.TOO_QUIET)
+
+        if (profile != null &&
+            profile.embedding.size == EMBEDDING_DIMENSION &&
+            profile.embedding.all { it.isFinite() } &&
+            profile.enrolledDeviceUID == activeDeviceUID
+        ) {
+            if (profile.isReady(requiredEnrolledSeconds)) {
+                return VoiceLockEnrollResult.Accepted(profile)
+            }
+            val consistency = VoiceLockMath.cosineSimilarity(profile.embedding.toFloatArray(), normalized)
+            if (!consistency.isFinite() || consistency < minEnrollmentConsistency) {
+                return VoiceLockEnrollResult.Rejected(VoiceLockEnrollmentRejection.ANOTHER_VOICE)
+            }
+            val prevWeight = max(0.1, profile.enrolledSeconds).toFloat()
+            val newWeight = max(0.1, stats.voicedSeconds).toFloat()
+            val totalWeight = prevWeight + newWeight
+            val blended = FloatArray(EMBEDDING_DIMENSION) { i ->
+                (profile.embedding[i] * prevWeight + normalized[i] * newWeight) / totalWeight
+            }
+            val updated = VoiceLockMath.l2Normalize(blended)
+                ?: return VoiceLockEnrollResult.Rejected(VoiceLockEnrollmentRejection.TOO_QUIET)
+            return VoiceLockEnrollResult.Accepted(
+                VoiceLockProfile(
+                    embedding = updated.toList(),
+                    enrolledSeconds = profile.enrolledSeconds + stats.voicedSeconds,
+                    sampleCount = profile.sampleCount + 1,
+                    enrolledDeviceUID = activeDeviceUID,
+                    updatedAt = nowIso8601,
+                ),
+            )
+        }
+
+        return VoiceLockEnrollResult.Accepted(
+            VoiceLockProfile(
+                embedding = normalized.toList(),
+                enrolledSeconds = stats.voicedSeconds,
+                sampleCount = 1,
+                enrolledDeviceUID = activeDeviceUID,
+                updatedAt = nowIso8601,
+            ),
+        )
     }
 
     fun enroll(
@@ -318,47 +399,9 @@ data class VoiceLockGate(
         stats: VoiceLockAudioStats,
         activeDeviceUID: String?,
         nowIso8601: String = Instant.now().toString(),
-    ): VoiceLockProfile? {
-        if (!isCleanEnrollmentCandidate(stats) || embedding.size != EMBEDDING_DIMENSION) {
-            return null
-        }
-        val normalized = VoiceLockMath.l2Normalize(embedding) ?: return null
-
-        if (profile != null &&
-            profile.embedding.size == EMBEDDING_DIMENSION &&
-            profile.embedding.all { it.isFinite() } &&
-            profile.enrolledDeviceUID == activeDeviceUID
-        ) {
-            if (profile.isReady(requiredEnrolledSeconds)) {
-                return profile
-            }
-            val consistency = VoiceLockMath.cosineSimilarity(profile.embedding.toFloatArray(), normalized)
-            if (!consistency.isFinite() || consistency < minEnrollmentConsistency) {
-                return null
-            }
-            val prevWeight = max(0.1, profile.enrolledSeconds).toFloat()
-            val newWeight = max(0.1, stats.voicedSeconds).toFloat()
-            val totalWeight = prevWeight + newWeight
-            val blended = FloatArray(EMBEDDING_DIMENSION) { i ->
-                (profile.embedding[i] * prevWeight + normalized[i] * newWeight) / totalWeight
-            }
-            val updated = VoiceLockMath.l2Normalize(blended) ?: return null
-            return VoiceLockProfile(
-                embedding = updated.toList(),
-                enrolledSeconds = profile.enrolledSeconds + stats.voicedSeconds,
-                sampleCount = profile.sampleCount + 1,
-                enrolledDeviceUID = activeDeviceUID,
-                updatedAt = nowIso8601,
-            )
-        }
-
-        return VoiceLockProfile(
-            embedding = normalized.toList(),
-            enrolledSeconds = stats.voicedSeconds,
-            sampleCount = 1,
-            enrolledDeviceUID = activeDeviceUID,
-            updatedAt = nowIso8601,
-        )
+    ): VoiceLockProfile? = when (val res = enrollChecked(profile, embedding, stats, activeDeviceUID, nowIso8601)) {
+        is VoiceLockEnrollResult.Accepted -> res.profile
+        is VoiceLockEnrollResult.Rejected -> null
     }
 
     fun precheckFailOpen(
@@ -795,29 +838,78 @@ private class Radix2FFT(private val size: Int) {
  * Strictly on-device private JSON store for `voice-lock-profile.json`.
  * Never backed up (`allowBackup="false"`) and removable in one tap.
  */
+@Serializable
+private data class VoiceLockProfileArchive(
+    val version: Int = 2,
+    val profiles: Map<String, VoiceLockProfile> = emptyMap(),
+    val lastUpdatedKey: String? = null,
+)
+
 class VoiceLockProfileStore(val file: File) {
     private val json = Json {
         prettyPrint = true
         ignoreUnknownKeys = true
     }
 
+    private fun deviceKey(deviceUID: String?): String = deviceUID?.takeIf { it.isNotBlank() } ?: DEFAULT_DEVICE_KEY
+
+    private fun isValid(profile: VoiceLockProfile): Boolean =
+        profile.embedding.size == VoiceLockGate.EMBEDDING_DIMENSION &&
+            profile.embedding.all { it.isFinite() } &&
+            profile.enrolledSeconds.isFinite()
+
+    fun loadAll(): Map<String, VoiceLockProfile> {
+        if (!file.isFile) return emptyMap()
+        val raw = runCatching { file.readText() }.getOrNull() ?: return emptyMap()
+        val archive = runCatching { json.decodeFromString<VoiceLockProfileArchive>(raw) }.getOrNull()
+        if (archive != null && archive.profiles.isNotEmpty()) {
+            return archive.profiles.filterValues(::isValid)
+        }
+        val legacy = runCatching { json.decodeFromString<VoiceLockProfile>(raw) }.getOrNull()
+            ?: return emptyMap()
+        if (!isValid(legacy)) return emptyMap()
+        return mapOf(deviceKey(legacy.enrolledDeviceUID) to legacy)
+    }
+
+    fun load(deviceUID: String?): VoiceLockProfile? = loadAll()[deviceKey(deviceUID)]
+
     fun load(): VoiceLockProfile? {
         if (!file.isFile) return null
-        val parsed = runCatching { json.decodeFromString<VoiceLockProfile>(file.readText()) }.getOrNull()
-            ?: return null
-        if (parsed.embedding.size != VoiceLockGate.EMBEDDING_DIMENSION ||
-            !parsed.embedding.all { it.isFinite() } ||
-            !parsed.enrolledSeconds.isFinite()
-        ) {
-            return null
+        val raw = runCatching { file.readText() }.getOrNull() ?: return null
+        val archive = runCatching { json.decodeFromString<VoiceLockProfileArchive>(raw) }.getOrNull()
+        if (archive != null && archive.profiles.isNotEmpty()) {
+            val valid = archive.profiles.filterValues(::isValid)
+            val preferred = archive.lastUpdatedKey?.let { valid[it] }
+            return preferred ?: valid.values.maxByOrNull { it.updatedAt }
         }
+        val parsed = runCatching { json.decodeFromString<VoiceLockProfile>(raw) }.getOrNull()
+            ?: return null
+        if (!isValid(parsed)) return null
         return parsed
     }
 
     fun save(profile: VoiceLockProfile) {
+        val current = loadAll().toMutableMap()
+        val key = deviceKey(profile.enrolledDeviceUID)
+        current[key] = profile
+        writeArchive(VoiceLockProfileArchive(version = 2, profiles = current, lastUpdatedKey = key))
+    }
+
+    fun clearDevice(deviceUID: String?) {
+        val current = loadAll().toMutableMap()
+        if (current.remove(deviceKey(deviceUID)) == null) return
+        if (current.isEmpty()) {
+            clear()
+        } else {
+            val latestKey = current.entries.maxByOrNull { it.value.updatedAt }?.key
+            writeArchive(VoiceLockProfileArchive(version = 2, profiles = current, lastUpdatedKey = latestKey))
+        }
+    }
+
+    private fun writeArchive(archive: VoiceLockProfileArchive) {
         file.parentFile?.mkdirs()
         val temp = File(file.parentFile, "${file.name}.tmp.${System.nanoTime()}")
-        temp.writeText(json.encodeToString(profile))
+        temp.writeText(json.encodeToString(archive))
         if (!temp.renameTo(file)) {
             file.writeText(temp.readText())
             temp.delete()
@@ -829,10 +921,14 @@ class VoiceLockProfileStore(val file: File) {
             file.delete()
         }
     }
+
+    companion object {
+        const val DEFAULT_DEVICE_KEY = "__default__"
+    }
 }
 
 /**
- * Coordinates Pause-Only Voice Lock enrollment, gating, and 1-click reset on Android.
+ * Coordinates Pause-Only Voice Lock enrollment, gating, and per-microphone profiles on Android.
  */
 class VoiceLockController(
     private val store: VoiceLockProfileStore,
@@ -842,17 +938,81 @@ class VoiceLockController(
     private val lock = Any()
     private var resetGeneration: Long = 0L
 
+    private val _profiles = MutableStateFlow(store.loadAll())
+    val profiles: StateFlow<Map<String, VoiceLockProfile>> = _profiles.asStateFlow()
+
     private val _profile = MutableStateFlow(store.load())
     val profile: StateFlow<VoiceLockProfile?> = _profile.asStateFlow()
 
     val isModelReady: Boolean
         get() = embedder.isAvailable
 
+    val isProfileReady: Boolean
+        get() = _profile.value?.isReady(gate.requiredEnrolledSeconds) == true
+
+    fun profileForDevice(deviceUID: String?): VoiceLockProfile? {
+        val key = deviceUID?.takeIf { it.isNotBlank() } ?: VoiceLockProfileStore.DEFAULT_DEVICE_KEY
+        return synchronized(lock) { _profiles.value[key] }
+    }
+
+    fun isProfileReady(activeDeviceUID: String?): Boolean =
+        profileForDevice(activeDeviceUID)?.isReady(gate.requiredEnrolledSeconds) == true
+
     fun reset() {
         synchronized(lock) {
             resetGeneration++
             store.clear()
+            _profiles.value = emptyMap()
             _profile.value = null
+        }
+    }
+
+    fun reset(deviceUID: String?) {
+        synchronized(lock) {
+            resetGeneration++
+            store.clearDevice(deviceUID)
+            val reloaded = store.loadAll()
+            _profiles.value = reloaded
+            _profile.value = store.load()
+        }
+    }
+
+    /**
+     * Actively enrolls one 16 kHz mono teaching chunk without requiring the
+     * speech model or Voice Lock to be enabled beforehand.
+     */
+    fun enrollTeachingChunk(
+        samples16k: FloatArray,
+        activeDeviceUID: String?,
+        fresh: Boolean = false,
+    ): VoiceLockEnrollResult {
+        if (samples16k.isEmpty() || !embedder.isAvailable) {
+            return VoiceLockEnrollResult.Rejected(VoiceLockEnrollmentRejection.TOO_SHORT)
+        }
+        if (fresh) {
+            reset(activeDeviceUID)
+        }
+        val stats = VoiceLockGate.analyzeAudio(samples16k, VoiceLockGate.SAMPLE_RATE)
+        val acousticIssue = gate.diagnoseEnrollmentCandidate(stats)
+        if (acousticIssue != null) {
+            return VoiceLockEnrollResult.Rejected(acousticIssue)
+        }
+        val embedding = embedder.embed(samples16k)
+            ?: return VoiceLockEnrollResult.Rejected(VoiceLockEnrollmentRejection.TOO_SHORT)
+        val key = activeDeviceUID?.takeIf { it.isNotBlank() } ?: VoiceLockProfileStore.DEFAULT_DEVICE_KEY
+        return synchronized(lock) {
+            val existing = _profiles.value[key]
+            val result = gate.enrollChecked(existing, embedding, stats, activeDeviceUID)
+            if (result is VoiceLockEnrollResult.Accepted) {
+                runCatching { store.save(result.profile) }
+                    .onSuccess {
+                        val next = _profiles.value.toMutableMap()
+                        next[key] = result.profile
+                        _profiles.value = next
+                        _profile.value = result.profile
+                    }
+            }
+            result
         }
     }
 
@@ -877,10 +1037,18 @@ class VoiceLockController(
             return PrecheckOutcome.FailOpen(VoiceLockKeepReason.SIMILARITY_UNAVAILABLE)
         }
 
-        val (currentProfile, generation) = synchronized(lock) { _profile.value to resetGeneration }
+        val key = activeDeviceUID?.takeIf { it.isNotBlank() } ?: VoiceLockProfileStore.DEFAULT_DEVICE_KEY
+        val (currentProfile, hadOtherDeviceProfile, generation) = synchronized(lock) {
+            val map = _profiles.value
+            Triple(map[key], map.isNotEmpty() && !map.containsKey(key), resetGeneration)
+        }
         val stats = VoiceLockGate.analyzeAudio(samples16k, VoiceLockGate.SAMPLE_RATE)
 
-        val failOpenReason = gate.precheckFailOpen(stats, activeDeviceUID, currentProfile)
+        val failOpenReason = if (currentProfile == null && hadOtherDeviceProfile) {
+            VoiceLockKeepReason.MICROPHONE_CHANGED
+        } else {
+            gate.precheckFailOpen(stats, activeDeviceUID, currentProfile)
+        }
         if (failOpenReason != null) {
             if ((failOpenReason == VoiceLockKeepReason.PROFILE_NOT_READY ||
                     failOpenReason == VoiceLockKeepReason.MICROPHONE_CHANGED) &&
@@ -890,15 +1058,21 @@ class VoiceLockController(
                 if (embedding != null) {
                     synchronized(lock) {
                         if (resetGeneration == generation) {
+                            val existingForDevice = _profiles.value[key]
                             val updated = gate.enroll(
-                                profile = _profile.value,
+                                profile = existingForDevice,
                                 embedding = embedding,
                                 stats = stats,
                                 activeDeviceUID = activeDeviceUID,
                             )
                             if (updated != null) {
                                 runCatching { store.save(updated) }
-                                    .onSuccess { _profile.value = updated }
+                                    .onSuccess {
+                                        val nextMap = _profiles.value.toMutableMap()
+                                        nextMap[key] = updated
+                                        _profiles.value = nextMap
+                                        _profile.value = updated
+                                    }
                             }
                         }
                     }
@@ -914,8 +1088,8 @@ class VoiceLockController(
 
     /**
      * Evaluates one recognized take at 16 kHz mono PCM without altering audio.
-     * Enrolls clean solo speech when below 12 s (or re-adapts cleanly after a
-     * microphone switch). Safe to invoke on a background dispatcher.
+     * Enrolls clean solo speech when below 12 s (or learns a separate profile
+     * for a new microphone without erasing previously learned microphones).
      */
     fun evaluateAndMaybeEnroll(
         enabled: Boolean,
@@ -948,7 +1122,7 @@ class VoiceLockController(
         activeDeviceUID: String?,
     ): Pair<FloatArray, FloatArray>? {
         if (!enabled || samples16k.isEmpty() || !embedder.isAvailable) return null
-        val currentProfile = synchronized(lock) { _profile.value } ?: return null
+        val currentProfile = profileForDevice(activeDeviceUID) ?: return null
         if (!currentProfile.isReady(gate.requiredEnrolledSeconds) ||
             currentProfile.enrolledDeviceUID != activeDeviceUID
         ) {

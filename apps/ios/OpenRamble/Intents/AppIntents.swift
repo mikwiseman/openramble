@@ -29,9 +29,9 @@ enum IntentBridge {
 /// Writes the words spoken in an audio file: a voice memo, a message, a
 /// lecture. The file becomes a take in the app too.
 struct TranscribeAudioIntent: AppIntent {
-    static let title: LocalizedStringResource = "Write Audio as Text"
+    static let title: LocalizedStringResource = "Write audio as text"
     static let description = IntentDescription(
-        "Writes the words spoken in an audio file, on this device. The file is kept as a take in OpenRamble."
+        "Writes the words spoken in an audio file, on this device. The file is kept as a dictation in Ramble."
     )
 
     @Parameter(title: "Audio", supportedContentTypes: [.audio, .movie, .audiovisualContent])
@@ -68,8 +68,8 @@ struct TranscribeAudioIntent: AppIntent {
 
 /// The newest take's words, for a shortcut to do something with.
 struct LatestTakeIntent: AppIntent {
-    static let title: LocalizedStringResource = "Get Latest Take"
-    static let description = IntentDescription("The words of your most recent take.")
+    static let title: LocalizedStringResource = "Get latest dictation"
+    static let description = IntentDescription("The words of your most recent dictation.")
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<String> {
@@ -90,10 +90,10 @@ enum IntentFailure: Error, CustomLocalizedStringResourceConvertible {
 
     var localizedStringResource: LocalizedStringResource {
         switch self {
-        case .modelMissing: "Open OpenRamble once to download its voice model."
-        case .microphone: "Open OpenRamble once to allow the microphone."
+        case .modelMissing: "Open Ramble once to download the speech model."
+        case .microphone: "Open Ramble once to allow the microphone."
         case .unreadable: "That audio could not be read."
-        case .noTakes: "There are no takes yet."
+        case .noTakes: "No dictations yet."
         // Said as it is: a key that is the sentence itself finds no other
         // translation, and none is needed.
         case let .failed(reason): LocalizedStringResource(stringLiteral: reason)
@@ -112,13 +112,13 @@ struct OpenRambleShortcuts: AppShortcutsProvider {
         AppShortcut(
             intent: TranscribeAudioIntent(),
             phrases: ["Write audio as text with \(.applicationName)"],
-            shortTitle: "Write Audio as Text",
+            shortTitle: "Write audio as text",
             systemImageName: "text.bubble"
         )
         AppShortcut(
             intent: LatestTakeIntent(),
-            phrases: ["Get my latest \(.applicationName) take"],
-            shortTitle: "Latest Take",
+            phrases: ["Get my latest \(.applicationName) dictation"],
+            shortTitle: "Latest dictation",
             systemImageName: "text.quote"
         )
     }

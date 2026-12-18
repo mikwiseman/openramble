@@ -8,22 +8,60 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.core.content.ContextCompat
 import com.waiwai.openramble.model.DictionarySyncLink
 import com.waiwai.openramble.model.Wording
 import com.waiwai.openramble.system.AppLanguage
 import com.waiwai.openramble.ui.screens.RootScreen
 import com.waiwai.openramble.ui.theme.BauspielTheme
+import kotlinx.coroutines.flow.MutableStateFlow
+
+object IncomingIntentPolicy {
+    fun shouldHandleOnCreate(savedInstanceStatePresent: Boolean): Boolean = !savedInstanceStatePresent
+
+    fun shouldConsumeAndClear(action: String?): Boolean =
+        action == Intent.ACTION_VIEW ||
+            action == Intent.ACTION_SEND ||
+            action == MainActivity.ACTION_START_DICTATION ||
+            action == MainActivity.ACTION_OPEN_ROUTE
+}
 
 class MainActivity : ComponentActivity() {
+    companion object {
+        const val ACTION_START_DICTATION = "com.waiwai.openramble.action.START_DICTATION"
+        const val ACTION_OPEN_ROUTE = "com.waiwai.openramble.action.OPEN_ROUTE"
+        const val EXTRA_START_DICTATION = "start_dictation"
+        const val EXTRA_ROUTE = "route"
+        const val ROUTE_MIC = "mic"
+        const val ROUTE_MODEL = "model"
+        const val ROUTE_HISTORY = "history"
+
+        fun startDictationIntent(context: Context): Intent =
+            Intent(context, MainActivity::class.java)
+                .setAction(ACTION_START_DICTATION)
+                .putExtra(EXTRA_START_DICTATION, true)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+
+        fun routeIntent(context: Context, route: String): Intent =
+            Intent(context, MainActivity::class.java)
+                .setAction(ACTION_OPEN_ROUTE)
+                .putExtra(EXTRA_ROUTE, route)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+    }
+
     private val container: AppContainer
         get() = (application as OpenRambleApp).container
 
     private var pendingRecordAfterPermission = false
+    private val pendingRoute = MutableStateFlow<String?>(null)
 
     private val micPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission(),
@@ -43,6 +81,7 @@ class MainActivity : ComponentActivity() {
     ) { uri ->
         if (uri != null) {
             container.dictation.importAudioUri(uri)
+            pendingRoute.value = ROUTE_HISTORY
         }
     }
 
@@ -54,12 +93,27 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.isNavigationBarContrastEnforced = false
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            setRecentsScreenshotEnabled(false)
+        }
+        applyScreenshotPolicy(container.settings.state.value.blockScreenshots)
 
         setContent {
+            val settingsState by container.settings.state.collectAsState()
+            val route by pendingRoute.collectAsState()
+            LaunchedEffect(settingsState.blockScreenshots) {
+                applyScreenshotPolicy(settingsState.blockScreenshots)
+            }
             BauspielTheme {
                 RootScreen(
                     container = container,
+                    pendingRoute = route,
+                    onConsumeRoute = { pendingRoute.value = null },
                     onRequestRecordToggle = ::toggleRecording,
+                    onRequestMicPermission = ::requestMicPermissionFromRoute,
                     onPickAudioFile = {
                         audioFilePicker.launch(arrayOf("audio/*", "video/*"))
                     },
@@ -69,7 +123,23 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        handleIncomingIntent(intent)
+        if (IncomingIntentPolicy.shouldHandleOnCreate(savedInstanceState != null)) {
+            handleIncomingIntent(intent)
+        }
+    }
+
+    private fun applyScreenshotPolicy(block: Boolean) {
+        if (block) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        }
+    }
+
+    private fun requestMicPermissionFromRoute() {
+        if (hasMicPermission()) return
+        pendingRecordAfterPermission = false
+        micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -109,17 +179,23 @@ class MainActivity : ComponentActivity() {
     private fun handleIncomingIntent(intent: Intent?) {
         if (intent == null) return
         when (intent.action) {
+            ACTION_START_DICTATION -> {
+                if (intent.getBooleanExtra(EXTRA_START_DICTATION, false) && container.modelSetup.isReady) {
+                    toggleRecording()
+                }
+            }
+            ACTION_OPEN_ROUTE -> {
+                val route = intent.getStringExtra(EXTRA_ROUTE)
+                if (route != null) {
+                    pendingRoute.value = route
+                }
+            }
             Intent.ACTION_VIEW -> {
                 val uri = intent.data ?: return
                 val raw = uri.toString()
                 when {
-                    uri.scheme.equals("openramble", ignoreCase = true) &&
-                        uri.host.equals("dictate", ignoreCase = true) -> {
-                        if (container.modelSetup.isReady) {
-                            toggleRecording()
-                        }
-                    }
                     DictionarySyncLink.isDictionaryUrl(raw) -> {
+                        pendingRoute.value = ROUTE_HISTORY
                         runCatching {
                             val result = container.wordBook.mergeSyncLink(raw)
                             container.dictation.showMessage(Wording.dictionarySummary(resources, result))
@@ -130,6 +206,7 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                     intent.type?.startsWith("audio/") == true || intent.type?.startsWith("video/") == true -> {
+                        pendingRoute.value = ROUTE_HISTORY
                         container.dictation.importAudioUri(uri)
                     }
                 }
@@ -142,9 +219,13 @@ class MainActivity : ComponentActivity() {
                     intent.getParcelableExtra(Intent.EXTRA_STREAM)
                 }
                 if (streamUri != null) {
+                    pendingRoute.value = ROUTE_HISTORY
                     container.dictation.importAudioUri(streamUri)
                 }
             }
+        }
+        if (IncomingIntentPolicy.shouldConsumeAndClear(intent.action)) {
+            setIntent(Intent(this, MainActivity::class.java).setAction(Intent.ACTION_MAIN))
         }
     }
 }

@@ -122,7 +122,7 @@ final class OverlayContentTests: XCTestCase {
         XCTAssertEqual(handsFree.title, "Listening")
         XCTAssertEqual(
             handsFree.accessibilityLabel,
-            "Recording hands-free, 3 seconds. Press Right Command to finish."
+            "Listening hands-free, 3 seconds. Press Right Command to finish."
         )
         XCTAssertEqual(handsFree.voice, .cue, "never words while the microphone is open")
     }
@@ -130,7 +130,7 @@ final class OverlayContentTests: XCTestCase {
     /// Holding the key looks exactly as it always did.
     func testHoldingTheKeyIsUnchanged() {
         XCTAssertEqual(content(.listening, elapsed: 3).mark, .recording)
-        XCTAssertEqual(content(.listening, elapsed: 3).accessibilityLabel, "Recording, 3 seconds.")
+        XCTAssertEqual(content(.listening, elapsed: 3).accessibilityLabel, "Listening, 3 seconds.")
         XCTAssertEqual(
             content(.preparing, handsFreeFinishKey: "Right Command").mark,
             .starting,
@@ -158,11 +158,15 @@ final class OverlayContentTests: XCTestCase {
     func testScenario006() {
         XCTAssertEqual(
             content(.listening, elapsed: 3).accessibilityLabel,
-            "Recording, 3 seconds."
+            "Listening, 3 seconds."
         )
         XCTAssertEqual(
             content(.listening, elapsed: 1).accessibilityLabel,
-            "Recording, 1 second."
+            "Listening, 1 second."
+        )
+        XCTAssertEqual(
+            content(.transcribing, hasLingered: true).accessibilityLabel,
+            "Listening stopped, writing"
         )
     }
 
@@ -273,11 +277,11 @@ final class OverlayContentTests: XCTestCase {
     /// what VoiceOver hears.
     func testAKeptTakeSaysKept() {
         let kept = OverlayContent.make(state: .idle, notice: nil, elapsed: 0, outcome: .kept(chord: "⌃⌘V"))
-        XCTAssertEqual(kept.title, "Kept")
+        XCTAssertEqual(kept.title, "Saved")
         XCTAssertTrue(kept.titleIsLabel)
         XCTAssertEqual(kept.glyph, .kept)
         XCTAssertNil(kept.panelWidth)
-        XCTAssertEqual(kept.accessibilityLabel, "Kept in History. ⌃⌘V pastes it.")
+        XCTAssertEqual(kept.accessibilityLabel, "Saved to History. ⌃⌘V pastes it.")
     }
 
     // MARK: - Long-take elapsed timer

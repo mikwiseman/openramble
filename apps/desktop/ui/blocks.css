@@ -44,11 +44,25 @@
 }
 .btn.quiet:hover { background: var(--soft); }
 .btn.quiet:active { background: var(--soft-2); }
+.btn.content {
+  border-radius: 6px;
+  min-height: 32px;
+  min-width: 0;
+  padding: 5px 14px;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--divider);
+}
+.btn.content:hover { background: var(--soft); }
+.btn.content:active { background: var(--soft-2); }
 .btn.danger { background: var(--danger-tint); color: var(--danger); }
 .btn.danger:hover { box-shadow: inset 0 0 0 1px var(--danger); }
-/* cannot: the block goes and the word stays, in grey. nothing to push, nothing moves */
+/* disabled primary keeps its pill shape so buttons stay visible; quiet stays flat */
 .btn:disabled, .btn:disabled:hover, .btn:disabled:active {
-  background: transparent; color: var(--grey); text-decoration-color: transparent; cursor: default; scale: none;
+  background: var(--soft); color: var(--caption); text-decoration-color: transparent; cursor: default; scale: none;
+}
+.btn.quiet:disabled, .btn.quiet:disabled:hover, .btn.quiet:disabled:active {
+  background: transparent; color: var(--grey);
 }
 
 /* Tool buttons */
@@ -73,6 +87,7 @@
   display: inline-block; flex: none; width: var(--size-icon); height: var(--size-icon);
   background: currentColor; -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat;
 }
+/* Reed Solid (16 px compact & selected navigation/chips) */
 .ic-copy { --icon: url(icons/ic-copy-16.svg); }
 .ic-delete { --icon: url(icons/ic-delete-16.svg); }
 .ic-info { --icon: url(icons/ic-info-16.svg); }
@@ -88,8 +103,35 @@
 .ic-microphone { --icon: url(icons/ic-microphone-16.svg); }
 .ic-meeting { --icon: url(icons/ic-meeting-16.svg); }
 .ic-snippets { --icon: url(icons/ic-snippets-16.svg); }
+.ic-search { --icon: url(icons/ic-search-16.svg); }
+.ic-voice-lock { --icon: url(icons/ic-voice-lock-16.svg); }
+.ic-voice-lock-open { --icon: url(icons/ic-voice-lock-open-16.svg); }
+/* Reed Line (toolbars, sidebars, settings, menus, unselected rail) */
+.il-copy { --icon: url(icons/il-copy.svg); }
+.il-delete { --icon: url(icons/il-delete.svg); }
+.il-info { --icon: url(icons/il-info.svg); }
+.il-back { --icon: url(icons/il-back.svg); }
+.il-forward { --icon: url(icons/il-forward.svg); }
+.il-download { --icon: url(icons/il-download.svg); }
+.il-key { --icon: url(icons/il-key.svg); }
+.il-words { --icon: url(icons/il-words.svg); }
+.il-history { --icon: url(icons/il-history.svg); }
+.il-paste { --icon: url(icons/il-paste.svg); }
+.il-settings { --icon: url(icons/il-settings.svg); }
+.il-device { --icon: url(icons/il-device.svg); }
+.il-microphone { --icon: url(icons/il-microphone.svg); }
+.il-meeting { --icon: url(icons/il-meeting.svg); }
+.il-snippets { --icon: url(icons/il-snippets.svg); }
+.il-search { --icon: url(icons/il-search.svg); }
+.il-eye { --icon: url(icons/il-eye.svg); }
+.il-eye-off { --icon: url(icons/il-eye-off.svg); }
+.il-folder { --icon: url(icons/il-folder.svg); }
+.il-globe { --icon: url(icons/il-globe.svg); }
+.il-record { --icon: url(icons/il-record.svg); }
+.il-voice-lock { --icon: url(icons/il-voice-lock.svg); }
+.il-voice-lock-open { --icon: url(icons/il-voice-lock-open.svg); }
 /* an arrow points the way the text runs */
-:root[dir="rtl"] :is(.ic-back, .ic-forward) { scale: -1 1; }
+:root[dir="rtl"] :is(.ic-back, .ic-forward, .il-back, .il-forward) { scale: -1 1; }
 
 /* ---------- the signs: shape first, colour second ---------- */
 .sg { display: inline-block; flex: none; width: 16px; height: 16px; vertical-align: middle;
@@ -117,11 +159,11 @@
   transition: translate var(--press) var(--press-in), box-shadow var(--press) var(--press-in);
 }
 
-/* ---------- switch: a block that slides in a slot. off: soft slot, grey block. on: ink slot, page block ---------- */
+/* ---------- switch: Fluent 40x20 track with 12px dot, ink when on ---------- */
 .tog {
-  --w: var(--size-switch-width); --h: var(--size-switch-height); --in: var(--size-switch-inset);
+  --w: 40px; --h: 20px; --in: 4px;
   appearance: none; border: 0; margin: 0; padding: 0; cursor: pointer; flex: none; position: relative;
-  width: var(--w); height: var(--h); border-radius: 999px; background: var(--soft); box-shadow: inset 0 0 0 1px var(--edge);
+  width: var(--w); height: var(--h); border-radius: 999px; background: var(--card); box-shadow: inset 0 0 0 1px var(--edge);
   transition: background-color var(--slide);
 }
 .tog::after {
@@ -162,6 +204,13 @@
 }
 .pick select:hover { background: var(--soft-2); }
 .pick select:active { background: var(--soft-3); }
+.pick.content select {
+  border-radius: 6px;
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--divider);
+  min-width: 148px;
+}
+.pick.content select:hover { background: var(--soft); }
 .pick::after {
   content: ""; position: absolute; inset-inline-end: var(--size-field-padding); top: 50%; translate: 0 -25%;
   border: 4px solid transparent; border-top-color: var(--ink); pointer-events: none;
@@ -187,23 +236,22 @@
 /* stalled: nothing for ten seconds, so nothing is working: the filled blocks turn grey */
 .prog.is-stalled { --fill: var(--grey); }
 
-/* The meter, the example and the writing caret share an eight-unit square.
-   Only a real microphone session uses live ink. */
+/* Only real input changes the meter. Rest and writing use the shared artwork. */
 .sky, .dots3 {
   --unit: 2.5px;
   display: inline-flex; flex: none; align-items: center; direction: ltr;
   height: calc(8 * var(--unit)); gap: var(--unit); color: var(--ink);
 }
-.sky i, .dots3 i {
-  width: calc(2 * var(--unit)); height: calc(2 * var(--unit));
-  background: currentColor; border-radius: 999px;
-}
-.sky i { height: calc(5 * var(--unit)); }
-.sky i:nth-child(2), .dots3 i:nth-child(2) { height: calc(8 * var(--unit)); }
+.sky i { width: calc(2 * var(--unit)); height: calc(5 * var(--unit)); background: currentColor; border-radius: 999px; }
+.sky i:nth-child(2) { height: calc(8 * var(--unit)); }
 .sky i:last-child { height: calc(6 * var(--unit)); }
-.sky.is-rest, .dots3 { align-items: flex-end; }
-.sky.is-rest i:not(:nth-child(2)), .dots3 i:not(:nth-child(2)) { opacity: .46; }
 .sky.is-live { color: var(--live); }
+.sky.is-rest, .dots3 {
+  width: calc(8 * var(--unit));
+  background: currentColor; -webkit-mask: var(--mark) center / contain no-repeat; mask: var(--mark) center / contain no-repeat;
+}
+.sky.is-rest { --mark: url(icons/brand.svg); }
+.dots3 { --mark: url(icons/sg-dots-mono.svg); }
 
 /* ---------- Increase Contrast: every soft block gains an edge ---------- */
 @media (prefers-contrast: more) {
@@ -241,10 +289,17 @@
   .tog:checked::after { background: HighlightText; }
   .field { border: 1px solid CanvasText; }
   .pick select { border: 1px solid ButtonText; }
-  .pick::after { border-top-color: ButtonText; }
+  .pick.content select {
+  border-radius: 6px;
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--divider);
+  min-width: 148px;
+}
+.pick.content select:hover { background: var(--soft); }
+.pick::after { border-top-color: ButtonText; }
   .prog i { background: Canvas; border: 1px solid CanvasText; }
   .prog i.on { background: CanvasText; }
   .prog i.part { background: linear-gradient(var(--toward-angle), CanvasText calc(var(--p, 0) * 100%), Canvas 0); }
-  .sky i, .dots3 i { background: CanvasText; }
+  .sky i, .sky.is-rest, .dots3 { background: CanvasText; }
   .key { background: Canvas; color: CanvasText; box-shadow: inset 0 0 0 1px CanvasText, 0 var(--rim) 0 CanvasText; }
 }

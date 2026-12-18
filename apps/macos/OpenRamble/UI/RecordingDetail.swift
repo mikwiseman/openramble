@@ -55,7 +55,7 @@ struct RecordingDetail: View {
                     }
                     if state.isDiarizationModelAvailable {
                         Button { state.diarizeRecording(recording.id) } label: {
-                            MenuLabel(L10n.tr("Identify Speakers"), symbol: "person.2.wave.2")
+                            MenuLabel(L10n.tr("Identify speakers"), symbol: "person.2.wave.2")
                         }
                         .disabled(
                             state.transcript(for: recording.id).isEmpty
@@ -65,28 +65,28 @@ struct RecordingDetail: View {
                     }
                     if state.isOnDeviceIntelligenceAvailable {
                         Button { state.summarizeRecording(recording.id) } label: {
-                            Label(
-                                recording.summary == nil ? L10n.tr("Summarize On-Device") : L10n.tr("Regenerate Summary"),
-                                systemImage: "sparkles"
+                            MenuLabel(
+                                recording.summary == nil ? L10n.tr("Summarize on-device") : L10n.tr("Regenerate summary"),
+                                symbol: "sparkles"
                             )
                         }
                         .disabled(state.transcript(for: recording.id).isEmpty || state.summarizingRecordingID != nil)
                     }
                     Button { state.copyForAgent(recording.id) } label: {
-                        MenuLabel(L10n.tr("Copy for Agent"), symbol: "terminal")
+                        MenuLabel(L10n.tr("Copy for agent"), symbol: "terminal")
                     }
                     .disabled(state.transcript(for: recording.id).isEmpty)
                     Button { saveTranscript() } label: {
-                        MenuLabel(L10n.tr("Save Transcript…"), symbol: "doc.text")
+                        MenuLabel(L10n.tr("Save transcript…"), symbol: "doc.text")
                     }
                     .disabled(state.transcript(for: recording.id).isEmpty)
                     Button { saveAudio() } label: {
-                        MenuLabel(L10n.tr("Save Audio…"), symbol: "waveform")
+                        MenuLabel(L10n.tr("Save audio…"), symbol: "waveform")
                     }
                     .disabled(state.recordingAudioURL(recording.id) == nil || state.audioExportProgress != nil)
                     if recording.captureKind == .screen {
                         Button { saveVideo() } label: {
-                            MenuLabel(L10n.tr("Save Video…"), symbol: "film")
+                            MenuLabel(L10n.tr("Save video…"), symbol: "film")
                         }
                         .disabled(state.recordingVideoURL(recording.id) == nil)
                     }
@@ -95,7 +95,7 @@ struct RecordingDetail: View {
                         MenuLabel(L10n.tr("Show in Finder"), symbol: "folder")
                     }
                     Button { showsInfo = true } label: {
-                        MenuLabel(L10n.tr("Recording Details…"), symbol: "info.circle")
+                        MenuLabel(L10n.tr("Recording details…"), symbol: "info.circle")
                     }
                     Divider()
                     Button { state.trashRecording(recording.id) } label: {
@@ -108,7 +108,7 @@ struct RecordingDetail: View {
                 .accessibilityLabel(L10n.tr("More recording actions"))
                 .popover(isPresented: $showsInfo) {
                     VStack(alignment: .leading, spacing: 10) {
-                        Text(L10n.tr("Recording Details"))
+                        Text(L10n.tr("Recording details"))
                             .font(.system(size: 14, weight: .semibold))
                         Text(metadataLine)
                             .font(.detail)
@@ -193,7 +193,7 @@ struct RecordingDetail: View {
                         Button {
                             state.diarizeRecording(recording.id)
                         } label: {
-                            ToolLabel(L10n.tr("Identify Speakers"), symbol: "person.2.wave.2")
+                            ToolLabel(L10n.tr("Identify speakers"), symbol: "person.2.wave.2")
                         }
                         .buttonStyle(SoftButtonStyle())
                         .help(L10n.tr("Identify separate speakers on this Mac"))
@@ -235,13 +235,11 @@ struct RecordingDetail: View {
                         }
                     } label: {
                         HStack(spacing: 6) {
-                            Image(systemName: "sparkles")
-                                .font(.system(size: 12, weight: .semibold))
+                            ToolIcon(symbol: "sparkles", size: 15)
                                 .foregroundStyle(Bauspiel.Palette.ink)
                             Text(L10n.tr("Summary"))
                                 .font(.sectionTitle)
-                            Image(systemName: isSummaryExpanded ? "chevron.down" : "chevron.right")
-                                .font(.system(size: 10, weight: .semibold))
+                            ToolIcon(symbol: isSummaryExpanded ? "chevron.down" : "chevron.right", size: 12)
                                 .foregroundStyle(Bauspiel.Palette.grey)
                         }
                     }
@@ -258,7 +256,7 @@ struct RecordingDetail: View {
                         }
                     } label: {
                         ToolLabel(
-                            copiedSummary ? L10n.tr("Copied") : L10n.tr("Copy Summary"),
+                            copiedSummary ? L10n.tr("Copied") : L10n.tr("Copy summary"),
                             symbol: "doc.on.doc",
                             done: copiedSummary
                         )
@@ -272,8 +270,8 @@ struct RecordingDetail: View {
                             ToolIcon(symbol: "arrow.clockwise")
                         }
                         .buttonStyle(IconBlockButtonStyle())
-                        .help(L10n.tr("Regenerate Summary"))
-                        .accessibilityLabel(L10n.tr("Regenerate Summary"))
+                        .help(L10n.tr("Regenerate summary"))
+                        .accessibilityLabel(L10n.tr("Regenerate summary"))
                         .disabled(state.summarizingRecordingID != nil)
                     }
                 }
@@ -287,8 +285,8 @@ struct RecordingDetail: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     summaryList(title: L10n.tr("Decisions"), items: summary.decisions, symbol: "checkmark.seal")
-                    summaryList(title: L10n.tr("Action Items"), items: summary.actionItems, symbol: "checklist")
-                    summaryList(title: L10n.tr("Open Questions"), items: summary.openQuestions, symbol: "questionmark.circle")
+                    summaryList(title: L10n.tr("Action items"), items: summary.actionItems, symbol: "checklist")
+                    summaryList(title: L10n.tr("Open questions"), items: summary.openQuestions, symbol: "questionmark.circle")
                 }
             }
             .frame(maxWidth: 748, alignment: .leading)

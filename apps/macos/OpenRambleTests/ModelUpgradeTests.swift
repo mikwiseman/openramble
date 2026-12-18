@@ -155,7 +155,7 @@ final class ModelUpgradeTests: XCTestCase {
     func testTheUpgradeCardSaysDictationKeepsWorking() {
         let offer = ModelStatus.upgrade(state: .notInstalled, downloadMegabytes: 500)
         XCTAssertEqual(offer.actions, [.upgrade])
-        XCTAssertEqual(offer.title(for: .upgrade), "Update Voice")
+        XCTAssertEqual(offer.title(for: .upgrade), "Update speech model")
         XCTAssertTrue(offer.detail?.contains("500 MB") == true)
 
         let failed = ModelStatus.upgrade(state: .failed(.download("offline")), downloadMegabytes: 500)

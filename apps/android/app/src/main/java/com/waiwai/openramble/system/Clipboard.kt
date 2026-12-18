@@ -14,7 +14,7 @@ import android.os.PersistableBundle
 object Clipboard {
     fun copy(context: Context, text: String) {
         val manager = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
-        val clip = ClipData.newPlainText("OpenRamble", text)
+        val clip = ClipData.newPlainText("Ramble", text)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             clip.description.extras = PersistableBundle().apply {
                 putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)

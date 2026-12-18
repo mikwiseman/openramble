@@ -18,8 +18,8 @@ final class WaitingWordsTests: XCTestCase {
         let waiting = WaitingWords(words: words, cause: .init(.secureInputActive, protectedBy: "Terminal"))
         XCTAssertEqual(waiting.cause, .typingProtected(by: "Terminal"))
         XCTAssertEqual(waiting.action, .copy)
-        XCTAssertEqual(waiting.actionVerb, "copies")
-        XCTAssertEqual(waiting.reason(key: "Right ⌘"), "Didn't paste while Terminal protects typing.")
+        XCTAssertEqual(waiting.actionVerb, "Copy")
+        XCTAssertEqual(waiting.reason(key: "Right ⌘"), "Didn’t paste: Terminal is blocking paste.")
         XCTAssertEqual(waiting.glyph, .waiting)
     }
 
@@ -27,7 +27,7 @@ final class WaitingWordsTests: XCTestCase {
     /// sometimes there is none to make. The sentence never invents one.
     func testAnUnknownHolderIsNotNamed() {
         let waiting = WaitingWords(words: words, cause: .init(.secureInputActive))
-        XCTAssertEqual(waiting.reason(key: "Right ⌘"), "Didn't paste while typing is protected.")
+        XCTAssertEqual(waiting.reason(key: "Right ⌘"), "Didn’t paste while typing is protected.")
     }
 
     /// ⌘V was sent and nothing read it: focus is not in a text field. The
@@ -36,7 +36,7 @@ final class WaitingWordsTests: XCTestCase {
         let waiting = WaitingWords(words: words, cause: .init(.pasteNotRead))
         XCTAssertEqual(waiting.cause, .noTextField)
         XCTAssertEqual(waiting.action, .paste)
-        XCTAssertEqual(waiting.actionVerb, "pastes")
+        XCTAssertEqual(waiting.actionVerb, "Paste")
         XCTAssertEqual(waiting.reason(key: "Right ⌥"), "No text field. Click one, then tap Right ⌥.")
     }
 
@@ -70,8 +70,8 @@ final class WaitingWordsTests: XCTestCase {
     func testCopiedWordsSayToPressPaste() {
         var protected = WaitingWords(words: words, cause: .typingProtected(by: "Terminal"))
         protected.isCopied = true
-        XCTAssertEqual(protected.copiedDetail, "Terminal protects typing")
-        XCTAssertEqual(protected.reason(key: "Right ⌘"), "Copied. Terminal protects typing. Press ⌘V to paste.")
+        XCTAssertEqual(protected.copiedDetail, "Terminal is blocking paste")
+        XCTAssertEqual(protected.reason(key: "Right ⌘"), "Copied. Terminal is blocking paste. Press ⌘V to paste.")
         XCTAssertEqual(protected.glyph, .copied)
         XCTAssertEqual(protected.glyph.colorRole, .success)
 
@@ -100,7 +100,7 @@ final class WaitingWordsTests: XCTestCase {
         let label = waiting.accessibilityLabel(keyName: "Right Command", key: "Right ⌘")
         XCTAssertEqual(
             label,
-            "Words waiting. Didn't paste while Terminal protects typing. Right Command copies."
+            "Your last dictation was not pasted. Didn’t paste: Terminal is blocking paste. Right Command copies."
         )
         XCTAssertFalse(label.contains("deploy"))
     }
@@ -112,15 +112,15 @@ final class WaitingWordsTests: XCTestCase {
         L10n.shared.language = .russian
 
         let blocked = WaitingWords(words: words, cause: .typingProtected(by: "Терминал"))
-        XCTAssertEqual(blocked.reason(key: "Правый ⌘"), "Не вставилось, пока Терминал защищает ввод.")
-        XCTAssertEqual(blocked.actionVerb, "скопирует")
+        XCTAssertEqual(blocked.reason(key: "Правый ⌘"), "Не вставилось: Терминал блокирует вставку.")
+        XCTAssertEqual(blocked.actionVerb, "Копировать")
         let copiedNoField = WaitingWords(words: words, cause: .noTextField, isCopied: true)
         XCTAssertEqual(copiedNoField.copiedDetail, "Нет поля ввода")
         XCTAssertEqual(copiedNoField.reason(key: "Правый ⌘"), "Скопировано. Здесь нет поля ввода. Нажмите ⌘V.")
         XCTAssertEqual(DictationHotkey.rightCommand.shortTitle, "Правый ⌘")
         XCTAssertEqual(
             TakeOutcome.kept(chord: "⌃⌘V").message,
-            "Сохранено в истории. ⌃⌘V вставит."
+            "Сохранено в Истории. ⌃⌘V вставит."
         )
         XCTAssertEqual(TakeOutcome.pasted(into: "Заметки").message, "Вставлено в Заметки.")
     }
@@ -142,8 +142,8 @@ final class WaitingWordsTests: XCTestCase {
     func testOutcomesSayWhereTheWordsAre() {
         XCTAssertEqual(TakeOutcome.pasted(into: "Notes").message, "Pasted into Notes.")
         XCTAssertEqual(TakeOutcome.pasted(into: nil).message, "Pasted.")
-        XCTAssertEqual(TakeOutcome.kept(chord: "⌃⌘V").message, "Kept in History. ⌃⌘V pastes it.")
-        XCTAssertEqual(TakeOutcome.kept(chord: nil).message, "Kept in History.")
+        XCTAssertEqual(TakeOutcome.kept(chord: "⌃⌘V").message, "Saved to History. ⌃⌘V pastes it.")
+        XCTAssertEqual(TakeOutcome.kept(chord: nil).message, "Saved to History.")
     }
 
     /// The rare take History could not keep: the block says so, and Later

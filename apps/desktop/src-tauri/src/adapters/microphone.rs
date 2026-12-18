@@ -46,6 +46,27 @@ pub fn check() -> Microphone {
     decide(switches_allow(), has_device())
 }
 
+/// Name of the default input device, when available.
+pub fn default_name() -> Option<String> {
+    use cpal::traits::{DeviceTrait, HostTrait};
+    cpal::default_host()
+        .default_input_device()
+        .and_then(|device| device.description().ok().map(|d| d.name().to_string()))
+        .map(|name| name.trim().to_string())
+        .filter(|name| !name.is_empty())
+}
+
+/// Stable identifier of the default input device, matching [`crate::adapters::capture::Capture`].
+pub fn default_device_uid() -> Option<String> {
+    use cpal::traits::{DeviceTrait, HostTrait};
+    let device = cpal::default_host().default_input_device()?;
+    device
+        .id()
+        .ok()
+        .map(|id| id.to_string())
+        .or_else(|| device.description().ok().map(|d| d.name().to_string()))
+}
+
 #[cfg(windows)]
 fn switches_allow() -> bool {
     use winreg::enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE};

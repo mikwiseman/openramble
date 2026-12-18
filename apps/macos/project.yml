@@ -137,7 +137,7 @@ targets:
       path: OpenRamble/Info.plist
       properties:
         CFBundleName: "$(PRODUCT_NAME)"
-        CFBundleDisplayName: "$(PRODUCT_NAME)"
+        CFBundleDisplayName: Ramble
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         # The fonts above sit at the top of Resources and are registered for
@@ -158,7 +158,7 @@ targets:
             CFBundleTypeRole: Viewer
             LSHandlerRank: Alternate
             LSItemContentTypes: [public.audio, public.audiovisual-content, public.movie]
-          - CFBundleTypeName: OpenRamble Dictionary
+          - CFBundleTypeName: Ramble Dictionary
             CFBundleTypeRole: Viewer
             LSHandlerRank: Alternate
             LSItemContentTypes: [public.json]
@@ -168,19 +168,19 @@ targets:
         NSUserActivityTypes: [is.waiwai.dictation.take, is.waiwai.dictation.dictionary]
         # System permission prompts also have Russian InfoPlist.strings.
         NSMicrophoneUsageDescription: >-
-          OpenRamble uses the microphone to turn your speech into text.
+          Ramble uses the microphone to turn your speech into text.
           Your voice stays on this Mac and is never sent anywhere.
         # The other side of a call. Asked the first time a recording of it
         # starts, never at launch.
         NSAudioCaptureUsageDescription: >-
-          OpenRamble records the audio your Mac plays so the other people in
+          Ramble records the audio your Mac plays so the other people in
           a meeting appear in the transcript. The recording stays on this Mac
           and is never sent anywhere.
         NSCameraUsageDescription: >-
-          OpenRamble uses the camera only when you turn on the camera bubble
+          Ramble uses the camera only when you turn on the camera bubble
           for a screen recording. The video stays on this Mac.
         NSScreenCaptureUsageDescription: >-
-          OpenRamble records the display you choose when you start a screen
+          Ramble records the display you choose when you start a screen
           recording. The video stays on this Mac.
         NSHumanReadableCopyright: "© 2026 Mik Wiseman. MIT."
 

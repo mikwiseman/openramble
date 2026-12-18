@@ -7,18 +7,25 @@ struct RootView: View {
     @Environment(ModelSetup.self) private var setup
     @Environment(TakeStore.self) private var store
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.isSceneCaptured) private var isSceneCaptured
     @AppStorage("iosOnboardingCompleted") private var onboardingCompleted = false
-    @AppStorage(IOSOnboardingFlowView.waitsOnKeyboardKey) private var waitsOnKeyboard = false
+    @AppStorage(IOSOnboardingStep.savedStepKey) private var savedOnboardingStep = -1
     @State private var showingWalkthrough = false
+
+    private var shouldCoverScreen: Bool {
+        scenePhase != .active || isSceneCaptured
+    }
 
     var body: some View {
         ZStack {
             if showingWalkthrough {
                 IOSOnboardingFlowView(
-                    initialStep: waitsOnKeyboard ? .keyboard : .welcome,
+                    initialStep: IOSOnboardingStep.restored(savedRawValue: savedOnboardingStep >= 0 ? savedOnboardingStep : nil),
                     isReplay: onboardingCompleted
                 ) {
                     onboardingCompleted = true
+                    savedOnboardingStep = -1
                     showingWalkthrough = false
                 }
                 .transition(.opacity)
@@ -29,6 +36,16 @@ struct RootView: View {
                 HomeView()
                     .transition(.opacity)
             }
+
+            if shouldCoverScreen {
+                Bauspiel.Palette.page
+                    .ignoresSafeArea()
+                    .overlay {
+                        BrandMarkGlyph(size: 44)
+                    }
+                    .accessibilityHidden(true)
+                    .transition(.opacity)
+            }
         }
         .background(Bauspiel.Palette.page)
         .tint(Bauspiel.Palette.ink)
@@ -37,8 +54,7 @@ struct RootView: View {
         .onAppear {
             showingWalkthrough = IOSOnboardingPolicy.shouldShowWalkthrough(
                 completed: onboardingCompleted,
-                existingTakeCount: store.takes.count,
-                waitsOnKeyboard: waitsOnKeyboard
+                existingTakeCount: store.takes.count
             )
         }
     }
@@ -58,11 +74,11 @@ struct SetupView: View {
                 VStack(spacing: 8) {
                     BrandMarkGlyph(size: 36)
                         .padding(.bottom, 12)
-                    Text("Say anything.")
+                    Text("One download to go")
                         .typeset(Bauspiel.Typography.title)
                         .foregroundStyle(Bauspiel.Palette.ink)
                         .accessibilityAddTraits(.isHeader)
-                    Text("Download once, then dictate offline.")
+                    Text("One \(DownloadPace.size(setup.totalDownloadByteCount)) download. No account.")
                         .typeset(Bauspiel.Typography.note)
                         .foregroundStyle(Bauspiel.Palette.grey)
                         .fixedSize(horizontal: false, vertical: true)
@@ -104,12 +120,12 @@ struct SetupView: View {
                 // At the largest sizes the size takes its own line, rather
                 // than leaving the dot at the end of the first.
                 ViewThatFits(in: .horizontal) {
-                    Text("Download · \(DownloadPace.size(setup.byteCount))")
-                    Text("Download\n\(DownloadPace.size(setup.byteCount))")
+                    Text("Download · \(DownloadPace.size(setup.totalDownloadByteCount))")
+                    Text("Download\n\(DownloadPace.size(setup.totalDownloadByteCount))")
                 }
             }
             .buttonStyle(.ink)
-            .accessibilityLabel("Download, \(DownloadPace.size(setup.byteCount))")
+            .accessibilityLabel("Download, \(DownloadPace.size(setup.totalDownloadByteCount))")
         case let .downloading(received, total):
             downloading(received: received, total: total)
         case .verifying:

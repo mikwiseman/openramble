@@ -13,14 +13,14 @@ struct RecordingsPlaceholder: Equatable {
 
     static var emptyLibrary: RecordingsPlaceholder { RecordingsPlaceholder(
         symbol: "mic",
-        title: L10n.tr("Nothing said yet"),
-        detail: L10n.mac("Your text and audio are saved on this Mac.")
+        title: L10n.tr("No dictations yet"),
+        detail: L10n.mac("Text and audio stay on this Mac.")
     ) }
 
     static var nothingSelected: RecordingsPlaceholder { RecordingsPlaceholder(
-        symbol: "waveform",
-        title: L10n.tr("Nothing selected"),
-        detail: L10n.tr("Choose a dictation or a recording to read it here.")
+        symbol: "eye.slash",
+        title: L10n.tr("Nothing is on show."),
+        detail: L10n.mac("Pick a dictation to read it. Ramble opens here every time, with the text covered.")
     ) }
 
     /// The search, or the scope, leaves nothing to show.
@@ -80,13 +80,13 @@ struct RecordingsPlaceholder: Equatable {
     static var audioMissing: RecordingsPlaceholder { RecordingsPlaceholder(
         symbol: "waveform.slash",
         title: L10n.tr("Recording no longer on disk"),
-        detail: L10n.tr("Its audio file was moved or deleted outside OpenRamble. The entry can be removed.")
+        detail: L10n.tr("Its audio file was moved or deleted outside Ramble. The entry can be removed.")
     ) }
 
     static var recovered: RecordingsPlaceholder { RecordingsPlaceholder(
         symbol: "waveform.badge.exclamationmark",
         title: L10n.tr("Recovered after an interruption"),
-        detail: L10n.tr("OpenRamble stopped before this recording could end normally. Everything recorded up to that moment was kept.")
+        detail: L10n.tr("Ramble stopped before this recording could end normally. Everything recorded up to that moment was kept.")
     ) }
 
     /// A one-line explanation of how a recording ended, when it did not end
@@ -96,7 +96,7 @@ struct RecordingsPlaceholder: Equatable {
         case nil, .stoppedByUser: return nil
         case .diskFull: return L10n.tr("Stopped because this Mac ran out of space. Everything up to that moment was kept.")
         case .writeFailed: return L10n.tr("Stopped because the recording could no longer be written. Everything up to that moment was kept.")
-        case .applicationQuit: return L10n.tr("Stopped when OpenRamble quit.")
+        case .applicationQuit: return L10n.tr("Stopped when Ramble quit.")
         case .crashRecovered: return L10n.tr("Recovered after an interruption. Everything recorded up to that moment was kept.")
         }
     }

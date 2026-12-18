@@ -53,7 +53,7 @@ struct CaptureHealthStrip: View {
                 HStack(spacing: 8) {
                     Button { state.openSystemAudioSettings() } label: { LabelText(L10n.tr("Open System Settings")) }
                         .buttonStyle(SoftButtonStyle())
-                    Button { state.relaunchForSystemAudio() } label: { LabelText(L10n.tr("Relaunch OpenRamble")) }
+                    Button { state.relaunchForSystemAudio() } label: { LabelText(L10n.tr("Relaunch Ramble")) }
                         .buttonStyle(SoftButtonStyle())
                         .disabled(state.isRecordingInProgress)
                         .help(state.isRecordingInProgress
@@ -78,7 +78,9 @@ struct CaptureHealthStrip: View {
 /// The one-time explanation before the first recording that captures the
 /// other side of a call.
 struct SystemAudioIntroSheet: View {
+    static let windowID = "system-audio-intro"
     @ObservedObject var state: AppState
+    @Environment(\.dismissWindow) private var dismissWindow
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
 
@@ -92,7 +94,7 @@ struct SystemAudioIntroSheet: View {
                         .accessibilityAddTraits(.isHeader)
                 }
 
-                Text(L10n.tr("OpenRamble records your voice and, when available, what this Mac plays — the other people in a call or anything playing on the Mac. macOS will ask for permission the first time."))
+                Text(L10n.tr("Ramble records your voice and, when available, what this Mac plays — the other people in a call or anything playing on the Mac. macOS will ask for permission the first time."))
                     .bauspiel(Bauspiel.Typography.body)
                     .foregroundStyle(Bauspiel.Palette.ink)
                     .fixedSize(horizontal: false, vertical: true)
@@ -107,8 +109,7 @@ struct SystemAudioIntroSheet: View {
                     BlockDivider(inset: 0)
 
                     HStack(alignment: .top, spacing: 8) {
-                        Image(systemName: "headphones")
-                            .font(.system(size: 12))
+                        ToolIcon(symbol: "headphones", size: 15)
                             .foregroundStyle(Bauspiel.Palette.grey)
                             .padding(.top, 1)
                             .accessibilityHidden(true)
@@ -143,5 +144,13 @@ struct SystemAudioIntroSheet: View {
         }
         .frame(width: 468)
         .background(SurfacePalette.canvas(for: colorScheme))
+        .onChange(of: state.isSystemAudioIntroPresented) { _, presented in
+            if !presented { dismissWindow(id: Self.windowID) }
+        }
+        .onDisappear {
+            if state.isSystemAudioIntroPresented {
+                state.dismissSystemAudioIntro()
+            }
+        }
     }
 }

@@ -33,6 +33,10 @@ class AppContainer(app: Application) {
         ModelManifest.parse(it.readText())
     }
 
+    val speakerManifest: ModelManifest = app.assets.open("speaker-model-manifest.json").bufferedReader().use {
+        ModelManifest.parse(it.readText())
+    }
+
     val modelSetup: ModelSetup
 
     init {
@@ -49,6 +53,7 @@ class AppContainer(app: Application) {
             modelsRoot = File(app.filesDir, "models"),
             scope = scope,
             onReadyChanged = { file -> dictation.onModelReady(file) },
+            speakerManifest = speakerManifest,
         )
         modelSetup.refresh()
     }
