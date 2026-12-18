@@ -179,6 +179,9 @@ ore_bpe_lm * ore_bpe_lm_open(const char * path, const char ** error) {
         if (error) *error = "out of memory";
         return NULL;
     }
+    // Mark as mmap-backed before lm_map_file so partial Windows handle failures
+    // are always closed by ore_bpe_lm_close().
+    lm->is_mmap = 1;
     if (!lm_map_file(lm, path)) {
         if (error) *error = "cannot map orlm file";
         ore_bpe_lm_close(lm);

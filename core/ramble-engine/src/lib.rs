@@ -23,7 +23,7 @@
 use std::ops::Range;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 #[allow(unsafe_code)]
 mod ore;
@@ -268,6 +268,30 @@ impl SpeakerEmbedder {
     }
 }
 
+/// A read-only mmap-backed CompactBPELM (`.orlm` v1) trigram language model
+/// for optional mass-preserving non-blank LM re-ranking during beam decoding.
+pub struct BpeLm {
+    inner: Arc<ore::BpeLm>,
+}
+
+impl BpeLm {
+    /// Opens a `.orlm` v1 file via read-only mmap and validates its header and CSR bounds.
+    pub fn open(path: &Path) -> Result<Self, EngineError> {
+        let lm = ore::BpeLm::open(path).map_err(EngineError::Load)?;
+        Ok(Self {
+            inner: Arc::new(lm),
+        })
+    }
+
+    /// Opens a `.orlm` v1 language model from verified in-memory bytes.
+    pub fn open_bytes(bytes: &[u8]) -> Result<Self, EngineError> {
+        let lm = ore::BpeLm::open_bytes(bytes).map_err(EngineError::Load)?;
+        Ok(Self {
+            inner: Arc::new(lm),
+        })
+    }
+}
+
 /// A loaded recognizer.
 ///
 /// The session is behind a mutex because two takes must not decode through one
@@ -371,6 +395,43 @@ impl Engine {
                 ore::Failure::Aborted => EngineError::Cancelled,
                 ore::Failure::Other(detail) => EngineError::Run(detail.into()),
             })
+    }
+
+    /// Sets the transducer decoder beam width (`1` = greedy default, `2..=8` = TDT beam search).
+    pub fn set_beam_width(&self, width: usize) {
+        let mut recognizer = self
+            .recognizer
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        recognizer.set_beam_width(width);
+    }
+
+    /// Sets the additive blank-logit penalty (subtracted from blank logit, clamped to `[-4, 4]`; default `0.0`).
+    pub fn set_blank_bias(&self, bias: f32) {
+        let mut recognizer = self
+            .recognizer
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        recognizer.set_blank_bias(bias);
+    }
+
+    /// Sets the per-token beam ranking reward in nats (clamped to `[-2, 2]`; default `0.0`).
+    pub fn set_token_reward(&self, reward: f32) {
+        let mut recognizer = self
+            .recognizer
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        recognizer.set_token_reward(reward);
+    }
+
+    /// Attaches (or detaches when `lm` is `None` or `weight <= 0`) a CompactBPELM
+    /// for mass-preserving non-blank LM re-ranking in beam mode (`beam_width >= 2`).
+    pub fn set_bpe_lm(&self, lm: Option<&BpeLm>, weight: f32, token_bonus: f32) {
+        let mut recognizer = self
+            .recognizer
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        recognizer.set_bpe_lm(lm.map(|handle| Arc::clone(&handle.inner)), weight, token_bonus);
     }
 
     /// Forced-align `text` against the encoder frames of the last
@@ -1486,6 +1547,34 @@ mod tests {
             .is_err());
         let ts_off_after_err = ts.recognize(&clip).unwrap();
         assert_eq!(ts_off_after_err, ts_off_before);
+
+        // Beam width, token reward, blank bias, and optional .orlm BpeLm FFI lifecycle:
+        // verify clean attach, run under beam=4 + mass-preserving LM, and detach.
+        let mut orlm = Vec::new();
+        orlm.extend_from_slice(b"ORLM");
+        orlm.extend_from_slice(&1u16.to_le_bytes()); // version
+        orlm.extend_from_slice(&3u16.to_le_bytes()); // order
+        orlm.extend_from_slice(&3u16.to_le_bytes()); // vocab
+        orlm.extend_from_slice(&5u16.to_le_bytes()); // ext_vocab
+        orlm.extend_from_slice(&5u32.to_le_bytes()); // n1
+        orlm.extend_from_slice(&0u32.to_le_bytes()); // n2
+        orlm.extend_from_slice(&0u32.to_le_bytes()); // n3
+        orlm.extend_from_slice(&0u32.to_le_bytes()); // flags
+        for _ in 0..5 {
+            orlm.extend_from_slice(&0xbc00u16.to_le_bytes()); // -1.0 in f16
+            orlm.extend_from_slice(&0x0000u16.to_le_bytes()); // 0.0 bow
+            orlm.extend_from_slice(&0u32.to_le_bytes()); // bi_end
+        }
+        let lm = BpeLm::open_bytes(&orlm).expect("valid synthetic .orlm must load");
+        assert!(BpeLm::open_bytes(&orlm[..12]).is_err());
+        ts.set_beam_width(4);
+        ts.set_token_reward(0.0);
+        ts.set_blank_bias(0.0);
+        ts.set_bpe_lm(Some(&lm), 0.20, 0.0);
+        let beam_lm_res = ts.recognize(&clip).unwrap();
+        assert_eq!(beam_lm_res.text, ts_off_before.text);
+        ts.set_bpe_lm(None, 0.0, 0.0);
+        ts.set_beam_width(1);
     }
 
     #[test]

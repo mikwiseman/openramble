@@ -161,7 +161,7 @@ typedef struct {
     id<MTLBuffer> x_buf;        size_t x_cap;
     id<MTLBuffer> enc_proj_buf; size_t enc_proj_cap;
     // Two aliased private scratch buffers cover both subsampling (a1/b2/a2/b3/flat)
-    // and all 24 Conformer blocks (xn/h/q/k/v/o/gl/cv), saving ~27 MB at 30 s.
+    // and all Conformer blocks (xn/h/q/k/v/o/gl/cv), saving ~27 MB at 30 s.
     id<MTLBuffer> scratch0;     size_t scratch0_cap;
     id<MTLBuffer> scratch1;     size_t scratch1_cap;
     id<MTLBuffer> ts_film_buf;  size_t ts_film_cap;
@@ -279,7 +279,8 @@ static ore_metal_model * create_metal_model(const struct ore_model * m) {
         mm->n_layers     = m->n_layers;
         mm->d_model      = m->d_model;
         mm->d_ff         = m->d_ff;
-        mm->can_gpu_enc_proj = (weight_kind(m->enc_w_tensor.type) >= 0 && (m->joint_hidden % 4 == 0));
+        mm->can_gpu_enc_proj = (weight_kind(m->enc_w_tensor.type) >= 0 && (m->joint_hidden % 4 == 0) &&
+                                !(m->enc_w_tensor.type == ORE_T_Q4_K && m->d_model % ORE_Q4K_BLOCK != 0));
 
         mm->queue = [dev newCommandQueue];
         if (!mm->queue) return NULL;
@@ -808,48 +809,54 @@ static int ensure_pos_cache(const struct ore_model * m, OreMetalModel * mm, stru
         const size_t layer_bytes = (size_t) P * (size_t) d * sizeof(uint16_t);
         const size_t total_bytes = (size_t) m->n_layers * layer_bytes;
 
-        id<MTLBuffer> pos_in   = [mm->device newBufferWithLength:layer_bytes options:MTLResourceStorageModeShared];
-        id<MTLBuffer> new_proj = [mm->device newBufferWithLength:total_bytes options:MTLResourceStorageModePrivate];
-        id<MTLBuffer> dummy    = [mm->device newBufferWithLength:64 options:MTLResourceStorageModePrivate];
-        if (!pos_in || !new_proj || !dummy) {
-            s->oom = 1;
-            rc = 0;
+        if (total_bytes > (size_t) [mm->device maxBufferLength]) {
+            // Fall back cleanly to CPU rather than failing with OOM if a very
+            // long unsegmented clip on a deep (e.g. 42L) model exceeds GPU maxBufferLength.
+            rc = -1;
         } else {
-            uint16_t * dst = (uint16_t *) [pos_in contents];
-            const float ln_10000 = (float) log(10000.0);
-            for (int i = 0; i < P; ++i) {
-                const float rel = (float) (cap - 1 - i);
-                uint16_t * row = dst + (size_t) i * (size_t) d;
-                for (int kq = 0; kq < d / 2; ++kq) {
-                    const float div = (float) exp((double) ((float) (2 * kq) * (-ln_10000 / (float) d)));
-                    const float arg = rel * div;
-                    row[2 * kq]     = ore_f32_to_f16((float) sin((double) arg));
-                    row[2 * kq + 1] = ore_f32_to_f16((float) cos((double) arg));
-                }
-            }
-            id<MTLCommandBuffer> cmd = [mm->queue commandBuffer];
-            id<MTLComputeCommandEncoder> enc = [cmd computeCommandEncoder];
-            for (int l = 0; l < m->n_layers; ++l) {
-                const ore_block * b = &m->blocks[l];
-                encode_gemm_aux(enc, mm, dummy, weight_kind(b->att_pos.type), EPI_HALF,
-                                pos_in, 0,
-                                &b->att_pos,
-                                new_proj, (size_t) l * layer_bytes,
-                                nil, 0, mm->blocks[l].att_pos_b,
-                                (uint32_t) P, (uint32_t) d, (uint32_t) d, (uint32_t) d);
-            }
-            [enc endEncoding];
-            if (!ore_session_gpu_allowed(s)) {
-                rc = -1;
+            id<MTLBuffer> pos_in   = [mm->device newBufferWithLength:layer_bytes options:MTLResourceStorageModeShared];
+            id<MTLBuffer> new_proj = [mm->device newBufferWithLength:total_bytes options:MTLResourceStorageModePrivate];
+            id<MTLBuffer> dummy    = [mm->device newBufferWithLength:64 options:MTLResourceStorageModePrivate];
+            if (!pos_in || !new_proj || !dummy) {
+                s->oom = 1;
+                rc = 0;
             } else {
-                [cmd commit];
-                [cmd waitUntilCompleted];
-                if (cmd.status == MTLCommandBufferStatusCompleted) {
-                    mm->pos_proj = new_proj;
-                    mm->pos_cap  = cap;
-                    rc = 1;
-                } else {
+                uint16_t * dst = (uint16_t *) [pos_in contents];
+                const float ln_10000 = (float) log(10000.0);
+                for (int i = 0; i < P; ++i) {
+                    const float rel = (float) (cap - 1 - i);
+                    uint16_t * row = dst + (size_t) i * (size_t) d;
+                    for (int kq = 0; kq < d / 2; ++kq) {
+                        const float div = (float) exp((double) ((float) (2 * kq) * (-ln_10000 / (float) d)));
+                        const float arg = rel * div;
+                        row[2 * kq]     = ore_f32_to_f16((float) sin((double) arg));
+                        row[2 * kq + 1] = ore_f32_to_f16((float) cos((double) arg));
+                    }
+                }
+                id<MTLCommandBuffer> cmd = [mm->queue commandBuffer];
+                id<MTLComputeCommandEncoder> enc = [cmd computeCommandEncoder];
+                for (int l = 0; l < m->n_layers; ++l) {
+                    const ore_block * b = &m->blocks[l];
+                    encode_gemm_aux(enc, mm, dummy, weight_kind(b->att_pos.type), EPI_HALF,
+                                    pos_in, 0,
+                                    &b->att_pos,
+                                    new_proj, (size_t) l * layer_bytes,
+                                    nil, 0, mm->blocks[l].att_pos_b,
+                                    (uint32_t) P, (uint32_t) d, (uint32_t) d, (uint32_t) d);
+                }
+                [enc endEncoding];
+                if (!ore_session_gpu_allowed(s)) {
                     rc = -1;
+                } else {
+                    [cmd commit];
+                    [cmd waitUntilCompleted];
+                    if (cmd.status == MTLCommandBufferStatusCompleted) {
+                        mm->pos_proj = new_proj;
+                        mm->pos_cap  = cap;
+                        rc = 1;
+                    } else {
+                        rc = -1;
+                    }
                 }
             }
         }
@@ -1045,7 +1052,7 @@ int ore_metal_encode(struct ore_session * s, const float * mel, int T_mel, int n
                         (uint32_t) T, (uint32_t) d, (uint32_t) (C * F3), (uint32_t) d, 0);
         }
 
-        // ---- 24 Conformer blocks ----
+        // ---- Conformer blocks ----
         const mtl_ln_params ln_p = { (uint32_t) T, (uint32_t) d };
         const int hd = d / m->n_heads;
         const mtl_attn_params attn_p = { (uint32_t) T, (uint32_t) m->n_heads, (uint32_t) hd, (int32_t) m->att_band };

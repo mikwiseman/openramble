@@ -24,6 +24,11 @@ struct RawSpeaker {
 }
 
 #[repr(C)]
+struct RawBpeLm {
+    _opaque: [u8; 0],
+}
+
+#[repr(C)]
 struct RawWord {
     text: *const c_char,
     t0_ms: i64,
@@ -53,6 +58,22 @@ extern "C" {
         fddt_4x_t: *const f32,
         t: c_int,
     ) -> c_int;
+    fn ore_session_set_beam_width(session: *mut RawSession, width: c_int);
+    fn ore_session_set_blank_bias(session: *mut RawSession, bias: f32);
+    fn ore_session_set_token_reward(session: *mut RawSession, reward: f32);
+    fn ore_bpe_lm_open(path: *const c_char, error: *mut *const c_char) -> *mut RawBpeLm;
+    fn ore_bpe_lm_open_bytes(
+        bytes: *const u8,
+        n_bytes: usize,
+        error: *mut *const c_char,
+    ) -> *mut RawBpeLm;
+    fn ore_bpe_lm_close(lm: *mut RawBpeLm);
+    fn ore_session_set_bpe_lm(
+        session: *mut RawSession,
+        lm: *const RawBpeLm,
+        weight: f32,
+        token_bonus: f32,
+    );
     fn ore_run(session: *mut RawSession, samples: *const f32, n_samples: c_int) -> c_int;
     fn ore_model_has_vad(model: *const RawModel) -> c_int;
     fn ore_model_vad_threshold(model: *const RawModel) -> f32;
@@ -159,11 +180,67 @@ pub(crate) fn processor_kernels() -> String {
     unsafe { owned(ore_processor_kernels()) }
 }
 
+/// An immutable, mmap-backed CompactBPELM (`.orlm` v1) language model safe to
+/// share across sessions.
+pub(crate) struct BpeLm {
+    raw: *mut RawBpeLm,
+}
+
+// SAFETY: once opened, `ore_bpe_lm` is strictly read-only and has no mutable state.
+unsafe impl Send for BpeLm {}
+unsafe impl Sync for BpeLm {}
+
+impl BpeLm {
+    pub(crate) fn open(path: &Path) -> Result<Self, String> {
+        let c_path = c_path(path).ok_or("the LM path cannot be passed to the engine")?;
+        let mut error: *const c_char = std::ptr::null();
+        // SAFETY: `c_path` is NUL-terminated and outlives the call; `error` receives a static string.
+        let raw = unsafe { ore_bpe_lm_open(c_path.as_ptr(), &mut error) };
+        if raw.is_null() {
+            // SAFETY: engine leaves a static string or NULL on failure.
+            let detail = unsafe { owned(error) };
+            return Err(if detail.is_empty() {
+                "the BPE language model could not be opened".into()
+            } else {
+                detail
+            });
+        }
+        Ok(Self { raw })
+    }
+
+    pub(crate) fn open_bytes(bytes: &[u8]) -> Result<Self, String> {
+        let mut error: *const c_char = std::ptr::null();
+        // SAFETY: `bytes` is readable for `bytes.len()` during the call and copied internally.
+        let raw = unsafe { ore_bpe_lm_open_bytes(bytes.as_ptr(), bytes.len(), &mut error) };
+        if raw.is_null() {
+            let detail = unsafe { owned(error) };
+            return Err(if detail.is_empty() {
+                "the BPE language model bytes could not be validated".into()
+            } else {
+                detail
+            });
+        }
+        Ok(Self { raw })
+    }
+
+    fn as_ptr(&self) -> *const RawBpeLm {
+        self.raw as *const RawBpeLm
+    }
+}
+
+impl Drop for BpeLm {
+    fn drop(&mut self) {
+        // SAFETY: opened once and closed once; sessions hold an Arc clone while attached.
+        unsafe { ore_bpe_lm_close(self.raw) };
+    }
+}
+
 /// One opened model and the one session that runs on it.
 pub(crate) struct Recognizer {
     model: *mut RawModel,
     session: *mut RawSession,
     applied_vocabulary: Vec<String>,
+    attached_lm: Option<std::sync::Arc<BpeLm>>,
 }
 
 // SAFETY: a session is not tied to the thread that opened it. It keeps its
@@ -201,6 +278,7 @@ impl Recognizer {
             model,
             session,
             applied_vocabulary: Vec::new(),
+            attached_lm: None,
         })
     }
 
@@ -359,6 +437,35 @@ impl Recognizer {
         };
     }
 
+    pub(crate) fn set_beam_width(&mut self, width: usize) {
+        let w = c_int::try_from(width).unwrap_or(8);
+        // SAFETY: `self.session` is open and exclusively borrowed.
+        unsafe { ore_session_set_beam_width(self.session, w) };
+    }
+
+    pub(crate) fn set_blank_bias(&mut self, bias: f32) {
+        // SAFETY: `self.session` is open and exclusively borrowed.
+        unsafe { ore_session_set_blank_bias(self.session, bias) };
+    }
+
+    pub(crate) fn set_token_reward(&mut self, reward: f32) {
+        // SAFETY: `self.session` is open and exclusively borrowed.
+        unsafe { ore_session_set_token_reward(self.session, reward) };
+    }
+
+    pub(crate) fn set_bpe_lm(
+        &mut self,
+        lm: Option<std::sync::Arc<BpeLm>>,
+        weight: f32,
+        token_bonus: f32,
+    ) {
+        let ptr = lm.as_ref().map_or(std::ptr::null(), |handle| handle.as_ptr());
+        // SAFETY: `self.session` is open and exclusively borrowed; `self.attached_lm`
+        // retains the Arc until detached or `Recognizer::drop` closes the session.
+        unsafe { ore_session_set_bpe_lm(self.session, ptr, weight, token_bonus) };
+        self.attached_lm = if weight > 0.0 { lm } else { None };
+    }
+
     pub(crate) fn vad_threshold(&self) -> f32 {
         // SAFETY: `self.model` is open for the lifetime of `self`.
         unsafe { ore_model_vad_threshold(self.model) }
@@ -422,12 +529,13 @@ impl Recognizer {
 
 impl Drop for Recognizer {
     fn drop(&mut self) {
-        // SAFETY: both were opened in `open` and are closed once, the
-        // session before the model it reads.
+        // SAFETY: detach LM and close session before closing the model or dropping the LM Arc.
         unsafe {
+            ore_session_set_bpe_lm(self.session, std::ptr::null(), 0.0, 0.0);
             ore_session_close(self.session);
             ore_model_close(self.model);
         }
+        self.attached_lm = None;
     }
 }
 
