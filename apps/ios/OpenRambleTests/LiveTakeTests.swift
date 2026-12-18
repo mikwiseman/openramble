@@ -99,7 +99,10 @@ final class LiveTakeTests: XCTestCase {
     func testAShortTailDoesNotStandAlone() {
         let rule = LiveTake()
         XCTAssertFalse(rule.standsAlone(16_000))
-        XCTAssertTrue(rule.standsAlone(32_000))
+        XCTAssertFalse(rule.standsAlone(32_000))
+        XCTAssertFalse(rule.standsAlone(44_160))
+        XCTAssertFalse(rule.standsAlone(47_999))
+        XCTAssertTrue(rule.standsAlone(48_000))
     }
 
     func testSpeechWithoutABreathIsLookedAtEveryFourSeconds() {

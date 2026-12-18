@@ -128,7 +128,9 @@ struct LiveTake: Sendable, Equatable {
     /// Whether audio of this length can be recognized on its own. A shorter
     /// tail is recognized together with the piece before it.
     func standsAlone(_ count: Int) -> Bool {
-        count >= samples(parameters.pieces.minimumSubmission)
+        // A final 2.76 s of speech decoded blank in isolation and correctly
+        // with the preceding phrase. Leave the preview cadence unchanged.
+        count >= samples(max(.seconds(3), parameters.pieces.minimumSubmission))
     }
 
     private func samples(_ duration: Duration) -> Int {

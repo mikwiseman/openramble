@@ -1,11 +1,11 @@
 package com.waiwai.openramble.system
 
 import android.app.PendingIntent
-import android.content.Intent
 import android.graphics.drawable.Icon
-import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
+import androidx.core.service.quicksettings.PendingIntentActivityWrapper
+import androidx.core.service.quicksettings.TileServiceCompat
 import com.waiwai.openramble.MainActivity
 import com.waiwai.openramble.OpenRambleApp
 import com.waiwai.openramble.R
@@ -25,20 +25,14 @@ class DictationTileService : TileService() {
             updateTile()
             return
         }
-        val intent = MainActivity.startDictationIntent(this)
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            val pi = PendingIntent.getActivity(
-                this,
-                401,
-                intent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-            )
-            startActivityAndCollapse(pi)
-        } else {
-            @Suppress("DEPRECATION")
-            startActivityAndCollapse(intent)
-        }
+        val activity = PendingIntentActivityWrapper(
+            this,
+            401,
+            MainActivity.startDictationIntent(this),
+            PendingIntent.FLAG_UPDATE_CURRENT,
+            false, // immutable
+        )
+        TileServiceCompat.startActivityAndCollapse(this, activity)
     }
 
     private fun updateTile() {

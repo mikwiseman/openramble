@@ -5,10 +5,10 @@
 //!   most one engine call in flight at a time.
 //! - The first error abandons the stream so `Dictation::finish` falls back to
 //!   recognizing the entire take whole rather than shipping a partial transcript.
-//! - A tail shorter than `minimum_submission` (2 s) folds back with the last
+//! - A tail shorter than three seconds folds back with the last
 //!   committed segment instead of decoding an unreliable fragment on its own.
 
-use ramble_core::segmenter::{tail_start_after_segments, SegmenterParameters};
+use ramble_core::segmenter::tail_start_after_segments;
 use ramble_engine::{Recognized, Word};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Arc};
@@ -141,7 +141,7 @@ fn samples_to_ms(samples: usize, sample_rate: u32) -> u32 {
 }
 
 /// Stitch already-recognized segments with the remaining tail at `sample_rate`,
-/// merging a short (< 2 s) tail back with the last committed segment while
+/// merging a short (< 3 s) tail back with the last committed segment while
 /// preserving clip-global word timestamps.
 ///
 /// Returns `Ok(Some(recognized))` if at least one streamed segment was used
@@ -173,10 +173,8 @@ where
         return Ok(None);
     }
 
-    let min_tail_samples = (SegmenterParameters::default()
-        .minimum_submission
-        .as_secs_f64()
-        * f64::from(sample_rate)) as usize;
+    // A 2.76 s ending can decode blank without the previous phrase.
+    let min_tail_samples = 3 * sample_rate as usize;
     let (kept, tail_start) =
         tail_start_after_segments(full_samples.len(), &sample_counts, min_tail_samples);
 
@@ -303,7 +301,7 @@ mod tests {
     fn short_tail_merges_back_with_last_segment() {
         let rate = 16_000_u32;
         let seg1 = 18 * rate as usize;
-        let short_tail = rate as usize; // 1.0 s < 2.0 s floor
+        let short_tail = 44_160; // 2.76 s including the pause before the final words
         let full = vec![0.5_f32; seg1 + short_tail];
 
         let outcome = StreamOutcome::Recognized {

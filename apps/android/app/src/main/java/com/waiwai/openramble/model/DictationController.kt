@@ -887,7 +887,8 @@ class DictationController(
                 val (kept, tailStart) = NativeBridge.tailStart(
                     samples.size,
                     streamed.sampleCounts.toIntArray(),
-                    2 * WavFile.SAMPLE_RATE,
+                    // A 2.76 s ending can decode blank without the previous phrase.
+                    3 * WavFile.SAMPLE_RATE,
                 )
                 if (tailStart <= samples.size) {
                     var offsetSamples = 0L

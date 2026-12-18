@@ -278,7 +278,7 @@ pub fn can_skip_silent_tail(samples: &[f32], consumed_samples: usize, speech_pea
 ///
 /// If the remaining tail is shorter than `min_tail_samples`, the last committed
 /// segment is folded back into the tail so the decoder never receives an
-/// unreliable sub-2-second fragment on its own.
+/// unreliable fragment on its own.
 ///
 /// Returns `(kept_segment_count, tail_start_sample)`.
 pub fn tail_start_after_segments(
@@ -496,10 +496,16 @@ mod tests {
             tail_start_after_segments(548_000, &counts, 32_000),
             (2, 500_000)
         );
-        // Zero-length tail also folds back with the last segment cleanly? Wait:
-        // when remaining == 0, tail is empty (0 < min_tail), re-decoding last is safe
-        // only if remaining > 0; wait — Swift checks `samples.count - tailStart < minimumTailSamples`
-        // unconditionally, which merges the last segment back so trailing breath is never dropped.
+        // Android and desktop keep context through a 2.76 s final phrase.
+        assert_eq!(
+            tail_start_after_segments(544_160, &counts, 48_000),
+            (1, 240_000)
+        );
+        assert_eq!(
+            tail_start_after_segments(548_000, &counts, 48_000),
+            (2, 500_000)
+        );
+        // A zero-length tail falls back to the previous segment too.
         assert_eq!(
             tail_start_after_segments(500_000, &counts, 32_000),
             (1, 240_000)
