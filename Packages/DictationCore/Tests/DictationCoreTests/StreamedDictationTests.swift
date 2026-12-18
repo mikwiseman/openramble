@@ -613,6 +613,101 @@ final class StreamedDictationTests: XCTestCase {
         XCTAssertEqual(insertedB, ["Hello world softly."], "sub-threshold quiet trailing word must never be clipped")
     }
 
+    // A final 2.76 s of speech can return no tokens in isolation even with
+    // a strong VAD signal. A little context recovers the ending.
+    func testEmptySpeechPieceGetsContextWithoutDuplicatingAdjacentWords() async {
+        for middle in [false, true] {
+            let text = await runBlankPiece(inMiddle: middle, speech: true)
+            XCTAssertEqual(text, [middle ? "Ship it tomorrow afternoon." : "Ship it tomorrow."])
+        }
+    }
+
+    func testBlankPieceDoesNotReviveSilenceOrAnotherVoice() async {
+        for speech in [false, nil] as [Bool?] {
+            let text = await runBlankPiece(inMiddle: false, speech: speech)
+            XCTAssertEqual(text, ["Ship it"])
+        }
+        let text = await runBlankPiece(inMiddle: true, speech: true, conditioned: true)
+        XCTAssertEqual(text, ["Ship it afternoon."])
+    }
+
+    private func runBlankPiece(inMiddle: Bool, speech: Bool?, conditioned: Bool = false) async -> [String] {
+        let prefix = 15 * 16_000
+        let gap = inMiddle ? 16 * 16_000 : 44_160
+        let end = inMiddle ? 3 * 16_000 : 0
+        let capture = StreamingCapture(
+            samples: [Float](repeating: 0.03, count: prefix + gap + end),
+            segments: inMiddle ? [prefix, gap] : [prefix], fileBacked: inMiddle
+        )
+        let inserter = FakeInserter()
+        let controller = DictationController(
+            capture: capture,
+            transcribe: { _ in throw ASREngineError.cancelled },
+            transcribeSamples: { chunk in
+                let text: String
+                var words: [ASRResult.Word] = []
+                switch chunk.count {
+                case prefix: text = "ship it"
+                case gap: text = ""
+                case end: text = "afternoon."
+                case gap + 32_000:
+                    XCTAssertEqual(speech, true)
+                    XCTAssertFalse(conditioned)
+                    let last = inMiddle ? "tomorrow" : "tomorrow."
+                    text = "it " + last
+                    words = [.init(text: "it", start: 0.5, end: 1.1),
+                             .init(text: last, start: 2.3, end: 2.7)]
+                default: XCTFail("unexpected decode size"); text = ""
+                }
+                return ASRResult(text: text, words: words, audioDuration: Double(chunk.count) / 16_000,
+                                 processingDuration: 0.01, usedSpeakerConditioning: conditioned)
+            },
+            readSamples: { _ in await capture.readSamples() },
+            inserter: inserter, overlay: FakeOverlay(), sounds: FakeSounds(),
+            pipeline: { _ in TextPipeline() }, hasSpeechAfter: { _, _ in speech }
+        )
+        await run(controller)
+        return await inserter.insertedTexts
+    }
+
+    func testUnverifiedQuietWordAfterSpeculationIsDecodedAtKeyUp() async {
+        let prefix = [Float](repeating: 0.35, count: 48_000) + [Float](repeating: 0, count: 7_200)
+        let take = prefix + [Float](repeating: 0.015, count: 8_800)
+        let capture = LiveEventCapture(samples: take) { sink in
+            sink(.startSpeculative(samples: prefix, baseOffset: 0))
+        }
+        let inserter = FakeInserter()
+        let controller = DictationController(
+            capture: capture,
+            transcribe: { _ in throw ASREngineError.cancelled },
+            transcribeSamples: { chunk in
+                let text = chunk.count == take.count ? "send it tomorrow." : "send it."
+                return ASRResult(text: text, audioDuration: Double(chunk.count) / 16_000, processingDuration: 0)
+            },
+            inserter: inserter, overlay: FakeOverlay(), sounds: FakeSounds(),
+            pipeline: { _ in TextPipeline() },
+            hasSpeechAfter: { _, _ in nil }
+        )
+        await run(controller)
+        let inserted = await inserter.insertedTexts
+        XCTAssertEqual(inserted, ["Send it tomorrow."])
+    }
+
+    func testQuietWordAfterCommittedPauseWithoutDetectorIsNotDiscarded() async {
+        let prefix = [Float](repeating: 0.35, count: 256_000) + [Float](repeating: 0, count: 5_600)
+        let take = prefix + [Float](repeating: 0.009, count: 8_000)
+        for fileBacked in [false, true] {
+            let capture = StreamingCapture(samples: take, segments: [prefix.count], fileBacked: fileBacked)
+            let inserter = FakeInserter()
+            let controller = makeController(capture: capture, inserter: inserter) { chunk in
+                chunk.count == take.count ? "отправь письмо завтра." : "отправь письмо."
+            }
+            await run(controller)
+            let inserted = await inserter.insertedTexts
+            XCTAssertEqual(inserted, ["Отправь письмо завтра."])
+        }
+    }
+
     /// A long take whose final committed cut landed inside trailing silence
     /// before key-up leaves a silent stub tail (< 2 s). It must NOT throw away
     /// the already-decoded final segment and re-decode 20+ seconds at key-up.

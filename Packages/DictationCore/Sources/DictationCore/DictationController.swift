@@ -1160,22 +1160,10 @@ public final class DictationController {
             return nil
         }
         let speculativeEnd = speculative.baseOffset + speculative.sampleCount
-        if speculativeEnd < samples.count,
-           let hasSpeechAfter,
-           SpeechSegmenter.postCutPeak(in: samples, after: speculativeEnd)
-               >= SpeechSegmenter.Parameters.defaultNeuralVADFloor {
-            let contextStart = max(consumedSamples, speculativeEnd - 2 * sampleRate)
-            let window = Array(samples[contextStart...])
-            do {
-                if try await hasSpeechAfter(speculativeEnd - contextStart, window) == true {
-                    return nil
-                }
-            } catch {
-                // Fail safe: if neural VAD could not verify the post-cut tail,
-                // re-decode the full tail rather than risking a clipped word.
-                return nil
-            }
-        }
+        guard await verifiedQuietRemainder(
+            samples: samples, after: speculativeEnd, contextFloor: consumedSamples,
+            hasSpeechAfter: hasSpeechAfter
+        ) else { return nil }
         return speculative
     }
 
@@ -1190,21 +1178,26 @@ public final class DictationController {
         ) else {
             return false
         }
-        if consumedSamples < samples.count,
-           let hasSpeechAfter,
-           SpeechSegmenter.postCutPeak(in: samples, after: consumedSamples)
-               >= SpeechSegmenter.Parameters.defaultNeuralVADFloor {
-            let contextStart = max(0, consumedSamples - 2 * sampleRate)
-            let window = Array(samples[contextStart...])
-            do {
-                if try await hasSpeechAfter(consumedSamples - contextStart, window) == true {
-                    return false
-                }
-            } catch {
-                return false
-            }
-        }
-        return true
+        return await verifiedQuietRemainder(
+            samples: samples, after: consumedSamples, contextFloor: 0,
+            hasSpeechAfter: hasSpeechAfter
+        )
+    }
+
+    // Both fast paths already rejected peaks at speech level. A quieter
+    // ending can still contain words. Only an explicit negative VAD result
+    // permits dropping audible samples, even when the model lacks a VAD head.
+    private nonisolated static func verifiedQuietRemainder(
+        samples: [Float],
+        after cut: Int,
+        contextFloor: Int,
+        hasSpeechAfter: (@Sendable (_ cutSample: Int, _ samples: [Float]) async throws -> Bool?)?
+    ) async -> Bool {
+        guard SpeechSegmenter.postCutPeak(in: samples, after: cut)
+                >= SpeechSegmenter.Parameters.defaultNeuralVADFloor else { return true }
+        guard let hasSpeechAfter else { return false }
+        let start = max(contextFloor, cut - 2 * sampleRate)
+        return (try? await hasSpeechAfter(cut - start, Array(samples[start...]))) == false
     }
 
     /// Put a streamed take together: the pieces already recognized, plus the
@@ -1226,6 +1219,7 @@ public final class DictationController {
         decodingDuration: TimeInterval = 0,
         speculativeTail: StreamedSegmentRecognizer.SpeculativeResult? = nil,
         skipSilentTail: Bool = false,
+        hasSpeechAfter: (@Sendable (_ cutSample: Int, _ samples: [Float]) async throws -> Bool?)?,
         transcribe: @Sendable ([Float]) async throws -> ASRResult
     ) async throws -> ASRResult {
         guard consumedSamples >= 0, consumedSamples <= samples.count,
@@ -1246,59 +1240,61 @@ public final class DictationController {
             tailStart = max(0, tailStart - last)
         }
 
-        // Word timings on the take's own clock, for paragraph breaks. Kept
-        // only while every piece with text brought its words; otherwise none,
-        // because a partial list cannot be matched to the text.
-        var words: [ASRResult.Word]? = segmentWords.count == texts.count ? [] : nil
-        var offset = 0
-        for (index, piece) in pieces.enumerated() {
-            let pieceWords = index < segmentWords.count ? segmentWords[index] : []
-            if piece.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false, pieceWords.isEmpty {
-                words = nil
-            }
-            words?.append(contentsOf: Self.shift(pieceWords, by: offset))
-            offset += segmentSampleCounts[index]
+        // Bring the final decode into the same timeline as the committed
+        // segments. If a short tail replaced the last piece, its old timing
+        // and speaker information must go away with it.
+        var timings = pieces.indices.map { $0 < segmentWords.count ? segmentWords[$0] : [] }
+        var conditioned = pieces.indices.map { $0 < segmentConditioned.count && segmentConditioned[$0] }
+        var counts = Array(segmentSampleCounts.prefix(pieces.count))
+        let tail: ASRResult?
+        if let speculativeTail {
+            tail = speculativeTail.result
+        } else if !skipSilentTail, tailStart < samples.count {
+            tail = try await transcribe(Array(samples[tailStart...]))
+        } else {
+            tail = nil
+        }
+        if let tail {
+            pieces.append(tail.text)
+            timings.append(tail.words)
+            conditioned.append(tail.usedSpeakerConditioning)
+            counts.append(samples.count - tailStart)
         }
 
-        var processing = 0.0
-        var dispatch = 0.0
-        var melDuration: TimeInterval?
-        var encodeDuration: TimeInterval?
-        var decodeDuration: TimeInterval?
-        var allConditioned = segmentConditioned.count == texts.count
-            && segmentConditioned.prefix(pieces.count).allSatisfy { $0 }
-        var hasAnyPart = !pieces.isEmpty
-        if let speculativeTail {
-            let result = speculativeTail.result
-            allConditioned = hasAnyPart ? (allConditioned && result.usedSpeakerConditioning) : result.usedSpeakerConditioning
-            hasAnyPart = true
-            pieces.append(result.text)
-            if !result.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, result.words.isEmpty {
+        // Work completed before key-up costs no tail wait.
+        var processing = speculativeTail == nil ? tail?.processingDuration ?? 0 : 0
+        var dispatch = speculativeTail == nil ? tail?.engineDispatchDuration ?? 0 : 0
+        var words: [ASRResult.Word]? = []
+        var offset = 0
+        for index in pieces.indices {
+            let end = offset + counts[index]
+            // A short phrase can decode to nothing in isolation. Retry only
+            // when the detector actually heard speech and no voice profile
+            // deliberately excluded it. Keep the original neighbouring text.
+            if offset > 0, !conditioned[index],
+               pieces[index].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+               let hasSpeechAfter {
+                let context = min(offset, 2 * sampleRate)
+                let window = Array(samples[(offset - context)..<end])
+                if (try? await hasSpeechAfter(context, window)) == true {
+                    try Task.checkCancellation()
+                    let retry = try await transcribe(window)
+                    processing += retry.processingDuration
+                    dispatch += retry.engineDispatchDuration
+                    let boundary = Double(context) / Double(sampleRate)
+                    let recovered = retry.words.filter { $0.start >= boundary }
+                    timings[index] = shift(recovered, by: -context)
+                    pieces[index] = recovered.map(\.text).joined(separator: " ")
+                    conditioned[index] = retry.usedSpeakerConditioning
+                }
+            }
+            // Timings only make sense when every nonempty piece supplied them.
+            if !pieces[index].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+               timings[index].isEmpty {
                 words = nil
             }
-            words?.append(contentsOf: Self.shift(result.words, by: tailStart))
-            // Speculative decode ran while the key was held; report zero key-up
-            // tail processing wait while keeping stage breakdown and total engine time.
-            melDuration = result.melDuration
-            encodeDuration = result.encodeDuration
-            decodeDuration = result.decodeDuration
-        } else if !skipSilentTail {
-            let tail = Array(samples[tailStart...])
-            if !tail.isEmpty {
-                let result = try await transcribe(tail)
-                allConditioned = hasAnyPart ? (allConditioned && result.usedSpeakerConditioning) : result.usedSpeakerConditioning
-                hasAnyPart = true
-                pieces.append(result.text)
-                if !result.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, result.words.isEmpty {
-                    words = nil
-                }
-                words?.append(contentsOf: Self.shift(result.words, by: tailStart))
-                processing = result.processingDuration
-                dispatch = result.engineDispatchDuration
-                melDuration = result.melDuration
-                encodeDuration = result.encodeDuration
-                decodeDuration = result.decodeDuration
-            }
+            words?.append(contentsOf: shift(timings[index], by: offset))
+            offset = end
         }
 
         let text = pieces
@@ -1318,10 +1314,10 @@ public final class DictationController {
             processingDuration: processing,
             engineDispatchDuration: dispatch,
             decodingDuration: decodingDuration,
-            melDuration: melDuration,
-            encodeDuration: encodeDuration,
-            decodeDuration: decodeDuration,
-            usedSpeakerConditioning: hasAnyPart && allConditioned
+            melDuration: tail?.melDuration,
+            encodeDuration: tail?.encodeDuration,
+            decodeDuration: tail?.decodeDuration,
+            usedSpeakerConditioning: !conditioned.isEmpty && conditioned.allSatisfy { $0 }
         )
     }
 
@@ -1550,6 +1546,7 @@ public final class DictationController {
                                     consumedSamples: consumedSamples,
                                     samples: bufferedSamples,
                                     speculativeTail: speculative,
+                                    hasSpeechAfter: hasSpeechAfter,
                                     transcribe: transcribeSamples
                                 )
                             }
@@ -1567,6 +1564,7 @@ public final class DictationController {
                                     consumedSamples: consumedSamples,
                                     samples: bufferedSamples,
                                     skipSilentTail: silentTail,
+                                    hasSpeechAfter: hasSpeechAfter,
                                     transcribe: transcribeSamples
                                 )
                             }
@@ -1627,6 +1625,7 @@ public final class DictationController {
                                 + Double(decodingDuration.components.attoseconds) / 1e18,
                             speculativeTail: speculative,
                             skipSilentTail: silentTail,
+                            hasSpeechAfter: hasSpeechAfter,
                             transcribe: transcribeSamples
                         )
                     }

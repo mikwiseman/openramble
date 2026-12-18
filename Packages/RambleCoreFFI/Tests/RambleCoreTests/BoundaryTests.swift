@@ -191,22 +191,28 @@ final class StoreBoundaryTests: XCTestCase {
     }
 
     func testHistoryWrittenBySwiftReadsThroughTheBoundary() throws {
-        let history = supportRoot.appending(path: "History", directoryHint: .isDirectory)
-        guard FileManager.default.fileExists(atPath: history.appending(path: "history.json").path)
-        else {
-            throw XCTSkip("no history on this machine")
+        struct Entry: Encodable {
+            let id = UUID()
+            let date: Date
+            let text: String
+            let audioFileName: String?
         }
+        let history = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: history, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: history) }
 
+        // An interrupted take can be audio-only. Do not depend on the latest
+        // dictation (or even a Ramble install) on the machine running tests.
+        let when = Date(timeIntervalSinceReferenceDate: 800_000_000.125)
+        let written = [
+            Entry(date: when, text: "", audioFileName: "recover.wav"),
+            Entry(date: when.addingTimeInterval(-30), text: "До завтра.", audioFileName: nil),
+        ]
+        try JSONEncoder().encode(written).write(to: history.appending(path: "history.json"))
         let entries = loadHistory(directory: history.path)
-        guard let newest = entries.first else {
-            throw XCTSkip("history is empty")
-        }
-        XCTAssertFalse(newest.text.isEmpty)
-        // Foundation's reference date, read back as Foundation reads it. A date
-        // that came through as the Unix epoch would land in 1970 and be decades
-        // off without ever failing to parse.
-        let when = Date(timeIntervalSinceReferenceDate: newest.date)
-        XCTAssertGreaterThan(when, Date(timeIntervalSince1970: 1_600_000_000))
-        XCTAssertLessThan(when, Date().addingTimeInterval(60))
+        XCTAssertEqual(entries.map(\.id), written.map { $0.id.uuidString })
+        XCTAssertEqual(entries.map(\.text), written.map(\.text))
+        XCTAssertEqual(entries.map(\.audioFileName), written.map(\.audioFileName))
+        XCTAssertEqual(entries.map { Date(timeIntervalSinceReferenceDate: $0.date) }, written.map(\.date))
     }
 }
