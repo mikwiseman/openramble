@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: "37 2 * * *"
 
 # The repository is public, and the task has nothing to write here: it only collects
 # and checks. Default rights are wider than necessary.
@@ -28,6 +30,7 @@ jobs:
     outputs:
       apple: ${{ steps.detect.outputs.apple }}
       ios: ${{ steps.detect.outputs.ios }}
+      android: ${{ steps.detect.outputs.android }}
       ios_app: ${{ steps.detect.outputs.ios_app }}
       mac_release: ${{ steps.detect.outputs.mac_release }}
       rust: ${{ steps.detect.outputs.rust }}
@@ -46,16 +49,17 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           if [[ "$EVENT_NAME" != "pull_request" ]]; then
-            apple=true; ios=true; ios_app=true; mac_release=true; rust=true; desktop=true; cli=true
+            apple=true; ios=true; android=true; ios_app=true; mac_release=true; rust=true; desktop=true; cli=true
           else
             changed=$(git diff --name-only "$BASE_SHA...HEAD")
             printf 'Changed files:\n%s\n' "$changed"
             has() { printf '%s\n' "$changed" | grep -Eq "$1"; }
 
             if has '^(\.github/workflows/ci\.yml|scripts/check\.sh|scripts/release\.sh)$'; then
-              apple=true; ios=true; ios_app=true; mac_release=true; rust=true; desktop=true; cli=true
+              apple=true; ios=true; android=true; ios_app=true; mac_release=true; rust=true; desktop=true; cli=true
             else
               apple=$(has '^(Packages/|apps/macos/|core/|engine/|scripts/|design/|plugins/)' && echo true || echo false)
+              android=$(has '^(apps/android/|engine/|core/|design/|rust-toolchain\.toml|scripts/(test-android\.sh|build-android-native\.sh|generate-tokens\.py|check-network-surface\.sh))' && echo true || echo false)
               ios_app=$(has '^(apps/ios/|scripts/test-ios\.sh|scripts/pinned-xcodegen\.sh)' && echo true || echo false)
               ios=$(has '^(apps/ios/|Packages/|engine/|core/|design/|scripts/test-ios\.sh|scripts/pinned-xcodegen\.sh)' && echo true || echo false)
               mac_release=$(has '^(apps/macos/|Packages/|core/|engine/|scripts/|design/|docs/(release|appcast)|LICENSE|NOTICE|THIRD_PARTY)' && echo true || echo false)
@@ -68,6 +72,7 @@ jobs:
           {
             echo "apple=$apple"
             echo "ios=$ios"
+            echo "android=$android"
             echo "ios_app=$ios_app"
             echo "mac_release=$mac_release"
             echo "rust=$rust"
@@ -272,6 +277,20 @@ jobs:
         env:
           IOS_PRIMARY_ONLY: ${{ github.event_name == 'pull_request' && '1' || '0' }}
         run: ./scripts/test-ios.sh
+
+  android:
+    name: Android app
+    needs: changes
+    if: github.event_name != 'pull_request' || needs.changes.outputs.android == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - name: Build both native ABIs, check 16 KB alignment and run the Rust and Android tests
+        run: |
+          rustup target add aarch64-linux-android x86_64-linux-android
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          ./scripts/test-android.sh --rebuild-native
 
   shared-core:
     name: Shared core
