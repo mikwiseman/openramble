@@ -64,10 +64,12 @@ trap 'rm -f "$log"' EXIT
 # Clear stale xctestrun files from cached DerivedData so we execute only this build.
 rm -f "$DERIVED_DATA"/Build/Products/*.xctestrun
 
-echo "→ build-for-testing (generic/platform=iOS Simulator)"
+host_arch=$(uname -m)
+echo "→ build-for-testing (generic/platform=iOS Simulator, arch=$host_arch)"
 if ! (cd apps/ios && xcodebuild -project OpenRambleiOS.xcodeproj -scheme OpenRamble \
       -destination 'generic/platform=iOS Simulator' \
       -derivedDataPath "$DERIVED_DATA" \
+      ARCHS="$host_arch" ONLY_ACTIVE_ARCH=YES \
       CODE_SIGNING_ALLOWED=NO build-for-testing) 2>&1 \
     | tee "$log" \
     | grep --line-buffered -E "^(Resolve Package Graph|Fetching from|Test Suite '.*' (started|passed|failed)|Test Case '.*' failed|\*\* .* \*\*)|error:"; then

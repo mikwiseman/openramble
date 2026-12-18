@@ -79,9 +79,7 @@ jobs:
     name: Package tests
     needs: changes
     if: github.event_name != 'pull_request' || needs.changes.outputs.apple == 'true'
-    # Pure Swift 6.0 packages (macOS 14+): runs on macos-15 with near-zero queue
-    # instead of competing for scarce macos-26 runner slots.
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
@@ -91,9 +89,9 @@ jobs:
           path: |
             Packages/DictationCore/.build
             Packages/LocalASR/.build
-          key: spm-packages-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Packages/**/Package.swift', 'Packages/**/*.swift', 'engine/**') }}
+          key: spm-packages-macos26-${{ runner.arch }}-${{ hashFiles('Packages/**/Package.swift', 'Packages/**/*.swift', 'engine/**') }}
           restore-keys: |
-            spm-packages-${{ runner.os }}-${{ runner.arch }}-
+            spm-packages-macos26-${{ runner.arch }}-
 
       - name: Swift version
         run: swift --version
@@ -437,9 +435,9 @@ jobs:
       needs.changes.outputs.rust == 'true' ||
       needs.changes.outputs.desktop == 'true' ||
       needs.changes.outputs.mac_release == 'true'
-    # Combines the five fast macOS Rust/Swift 6.0 checks on macos-15 (near-zero
-    # queue) sharing one Rust target/ cache.
-    runs-on: macos-15
+    # Combines the five fast macOS Rust/Swift checks onto one macos-26 VM sharing
+    # one Rust target/ cache so the whole workflow uses 5 macOS slots total (down from 12).
+    runs-on: macos-26
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
@@ -453,9 +451,9 @@ jobs:
           path: |
             core/conformance/generator/.build
             Packages/LocalASR/.build
-          key: mac-bridge-swift-${{ runner.os }}-${{ hashFiles('core/conformance/generator/**', 'Packages/DictationCore/**', 'Packages/LocalASR/**', 'engine/**') }}
+          key: mac-bridge-swift-macos26-${{ hashFiles('core/conformance/generator/**', 'Packages/DictationCore/**', 'Packages/LocalASR/**', 'engine/**') }}
           restore-keys: |
-            mac-bridge-swift-${{ runner.os }}-
+            mac-bridge-swift-macos26-
 
       - name: Shared core (macOS lint and test)
         run: |
