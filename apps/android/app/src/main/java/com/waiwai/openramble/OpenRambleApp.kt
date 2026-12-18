@@ -2,6 +2,7 @@ package com.waiwai.openramble
 
 import android.app.Application
 import android.content.ComponentCallbacks2
+import android.net.Uri
 import com.waiwai.openramble.engine.SpeechEngine
 import com.waiwai.openramble.model.AppSettings
 import com.waiwai.openramble.model.DictationController
@@ -12,7 +13,9 @@ import com.waiwai.openramble.model.WordBook
 import com.waiwai.openramble.system.AppLanguage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import java.io.File
 
 class AppContainer(app: Application) {
@@ -38,6 +41,7 @@ class AppContainer(app: Application) {
     }
 
     val modelSetup: ModelSetup
+    private val startup: Job
 
     init {
         dictation = DictationController(
@@ -55,7 +59,16 @@ class AppContainer(app: Application) {
             onReadyChanged = { file -> dictation.onModelReady(file) },
             speakerManifest = speakerManifest,
         )
-        modelSetup.refresh()
+        startup = scope.launch { modelSetup.refresh() }
+    }
+
+    fun importAudioUri(uri: Uri) {
+        // A share can start this process. Wait for the existing model to open
+        // without waiting for a new download or holding an Activity reference.
+        scope.launch {
+            startup.join()
+            dictation.importAudioUri(uri)
+        }
     }
 }
 

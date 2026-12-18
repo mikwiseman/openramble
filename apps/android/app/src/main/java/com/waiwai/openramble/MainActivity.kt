@@ -80,7 +80,7 @@ class MainActivity : ComponentActivity() {
         ActivityResultContracts.OpenDocument(),
     ) { uri ->
         if (uri != null) {
-            container.dictation.importAudioUri(uri)
+            container.importAudioUri(uri)
             pendingRoute.value = ROUTE_HISTORY
         }
     }
@@ -207,7 +207,7 @@ class MainActivity : ComponentActivity() {
                     }
                     intent.type?.startsWith("audio/") == true || intent.type?.startsWith("video/") == true -> {
                         pendingRoute.value = ROUTE_HISTORY
-                        container.dictation.importAudioUri(uri)
+                        container.importAudioUri(uri)
                     }
                 }
             }
@@ -220,7 +220,7 @@ class MainActivity : ComponentActivity() {
                 }
                 if (streamUri != null) {
                     pendingRoute.value = ROUTE_HISTORY
-                    container.dictation.importAudioUri(streamUri)
+                    container.importAudioUri(streamUri)
                 }
             }
         }

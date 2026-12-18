@@ -90,24 +90,23 @@ class ModelSetup(
         false
     }
 
-    fun refresh() {
+    /** Returns after the engine has opened the file, even with a ready marker on disk. */
+    suspend fun refresh() {
         if (activeJob?.isActive == true) return
-        scope.launch {
-            if (_phase.value !is ModelPhase.Ready) {
-                _phase.value = ModelPhase.Checking
-            }
-            val speakerInstalled = speakerManifest?.let { isManifestInstalled(it) } ?: false
-            _speakerReady.value = speakerInstalled
-            onSpeakerReadyChanged(speakerInstalled)
+        if (_phase.value !is ModelPhase.Ready) {
+            _phase.value = ModelPhase.Checking
+        }
+        val speakerInstalled = speakerManifest?.let { isManifestInstalled(it) } ?: false
+        _speakerReady.value = speakerInstalled
+        onSpeakerReadyChanged(speakerInstalled)
 
-            val file = manifest.modelFile(modelsRoot)
-            if (isManifestInstalled(manifest)) {
-                _phase.value = ModelPhase.Ready(file)
-                onReadyChanged(file)
-            } else {
-                _phase.value = ModelPhase.Absent
-                onReadyChanged(null)
-            }
+        val file = manifest.modelFile(modelsRoot)
+        if (isManifestInstalled(manifest)) {
+            _phase.value = ModelPhase.Ready(file)
+            onReadyChanged(file)
+        } else {
+            _phase.value = ModelPhase.Absent
+            onReadyChanged(null)
         }
     }
 
