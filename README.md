@@ -30,7 +30,11 @@ We mixed two voices in 500 English and 500 Russian clips. The other speaker was 
 
 The biggest gains came from overlapping speech. With general café noise, English improved slightly and Russian was nearly unchanged.
 
-[Try the two-voice demo](research/crowded-rooms-2026-12/DEMO_TWO_VOICES.md) · [Compare all results](research/crowded-rooms-2026-12/results/voice-v5.1.md) · [Privacy](docs/privacy.md)
+[Try the two-voice demo](research/crowded-rooms-2026-12/DEMO_TWO_VOICES.md) · [Compare all results](research/crowded-rooms-2026-12/results/voice-v5.1.md)
+
+## Privacy
+
+Your speech and transcripts stay on your device. No account or analytics. [See what uses the network](docs/privacy.md).
 
 ## Build with OpenRamble
 

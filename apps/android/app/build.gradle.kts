@@ -22,8 +22,8 @@ android {
         applicationId = "is.waiwai.dictation"
         minSdk = 29
         targetSdk = 36
-        versionCode = (project.findProperty("openrambleVersionCode") as String?)?.toIntOrNull() ?: 10
-        versionName = (project.findProperty("openrambleVersionName") as String?) ?: "1.3.0"
+        versionCode = (project.findProperty("openrambleVersionCode") as String?)?.toIntOrNull() ?: 11
+        versionName = (project.findProperty("openrambleVersionName") as String?) ?: "1.3.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk {

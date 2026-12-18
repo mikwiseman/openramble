@@ -7,5 +7,5 @@
   "websiteUrl": "https://ramble.is/",
   "contactEmail": "hi@mikwiseman.com",
   "category": "Productivity",
-  "releaseNotesEnUs": "Teach Ramble your voice for dictation in busy rooms. Short phrases after a pause now stay with the preceding sentence. We also updated Quick Settings and refreshed the interface in 26 languages."
+  "releaseNotesEnUs": "Ramble now checks for extra words that can appear after you stop speaking. The update also helps preserve short endings after a pause and makes it easier to restart an interrupted download."
 }
