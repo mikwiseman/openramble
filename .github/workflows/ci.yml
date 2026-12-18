@@ -210,13 +210,12 @@ jobs:
     name: Shared core
     needs: changes
     if: github.event_name != 'pull_request' || needs.changes.outputs.rust == 'true'
-    # Three runners because the point of this crate is that it behaves the same
-    # everywhere. Building it only on the machine it was written on would test
-    # nothing that matters.
+    # Linux and Windows run here; macOS runs inside "Mac core and bridge" so the
+    # full workflow fits in five macos-26 slots without runner queue starvation.
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26, ubuntu-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
@@ -316,9 +315,9 @@ jobs:
       fail-fast: false
       # Fail fast is off on purpose: when one platform breaks, the others'
       # results are exactly what tells you whether it is that platform or the
-      # change itself.
+      # change itself. macOS runs inside "Mac core and bridge".
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-26]
+        os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
@@ -359,71 +358,63 @@ jobs:
         shell: bash
         run: cargo clippy -p openramble-desktop --all-targets -- -D warnings
 
-  bridge:
-    name: Swift calls the core
+  mac-core-bridge:
+    name: Mac core and bridge
     needs: changes
-    if: github.event_name != 'pull_request' || needs.changes.outputs.apple == 'true'
+    if: >-
+      github.event_name != 'pull_request' ||
+      needs.changes.outputs.apple == 'true' ||
+      needs.changes.outputs.rust == 'true' ||
+      needs.changes.outputs.desktop == 'true' ||
+      needs.changes.outputs.mac_release == 'true'
+    # Combines the five fast (1-2 min) macOS jobs onto one macos-26 VM sharing
+    # one Rust target/ cache so a full run uses 5 macos-26 slots total instead of 11.
     runs-on: macos-26
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
-      # Cached on the lockfile, so a dependency change still rebuilds and
-      # everything else does not.
-      - uses: Swatinem/rust-cache@98c8021b550208e191a6a3145459bfc9fb29c4c0 # v2
-        with:
-          workspaces: ". -> target"
-
-      # The bridge is the seam the macOS migration crosses. Building it here
-      # means an API change that Swift cannot call fails on the commit that
-      # makes it, rather than months later when the migration is attempted.
-      - name: Build the shared core for Swift
-        run: ./scripts/build-ffi.sh
-
-      - name: Test the boundary
-        run: swift test --package-path Packages/RambleCoreFFI
-
-      - name: Verify Paper tokens, contrast and controls
-        run: |
-          ./scripts/generate-tokens.py --check
-          python3 scripts/tests/test_paper.py
-
-  conformance:
-    name: Core matches macOS
-    needs: changes
-    if: github.event_name != 'pull_request' || needs.changes.outputs.apple == 'true'
-    runs-on: macos-26
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-
-      # Cached on the lockfile, so a dependency change still rebuilds and
-      # everything else does not.
       - uses: Swatinem/rust-cache@98c8021b550208e191a6a3145459bfc9fb29c4c0 # v2
         with:
           workspaces: ". -> target"
 
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
-          path: core/conformance/generator/.build
-          key: conformance-gen-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('core/conformance/generator/**', 'Packages/DictationCore/**') }}
+          path: |
+            core/conformance/generator/.build
+            Packages/LocalASR/.build
+          key: mac-bridge-swift-${{ runner.os }}-${{ hashFiles('core/conformance/generator/**', 'Packages/DictationCore/**', 'Packages/LocalASR/**', 'engine/**') }}
           restore-keys: |
-            conformance-gen-${{ runner.os }}-${{ runner.arch }}-
+            mac-bridge-swift-${{ runner.os }}-
 
-      # The committed fixtures are recordings of what the shipping Swift
-      # pipeline produced. Regenerating them here and finding a diff means one
-      # of the two implementations moved: either the Mac changed behaviour and
-      # the port has not followed, or the fixtures were edited by hand to make
-      # a failing test pass. Both are worth stopping for.
-      - name: Regenerate fixtures from the shipping pipeline
+      - name: Shared core (macOS lint and test)
+        run: |
+          cargo fmt --all --check
+          cargo clippy -p ramble-core -p ramble-text -p ramble-model -p ramble-audio -p ramble-history -p ramble-engine \
+            --all-targets --all-features -- -D warnings
+          cargo test -p ramble-core -p ramble-text -p ramble-model -p ramble-audio -p ramble-history -p ramble-engine \
+            --all-features
+
+      - name: Desktop app (macOS build, test, lint)
+        run: |
+          cargo build -p openramble-desktop --locked
+          cargo test -p openramble-desktop --locked
+          node --test apps/desktop/tests/l10n.test.mjs apps/desktop/tests/onboarding.test.mjs
+          cargo clippy -p openramble-desktop --all-targets -- -D warnings
+
+      - name: Swift calls the core
+        run: |
+          ./scripts/build-ffi.sh
+          swift test --package-path Packages/RambleCoreFFI
+          ./scripts/generate-tokens.py --check
+          python3 scripts/tests/test_paper.py
+
+      - name: Core matches macOS
         run: |
           swift build --package-path core/conformance/generator
           ./core/conformance/generator/.build/debug/GenerateFixtures \
             core/conformance/corpus-text.json \
             core/conformance/fixtures/text/pipeline.json
-
-      - name: Fixtures must be unchanged
-        run: |
           if ! git diff --exit-code -- core/conformance/fixtures; then
             echo ""
             echo "The macOS pipeline no longer produces the committed fixtures."
@@ -431,11 +422,11 @@ jobs:
             echo "fixtures, or this is a regression in DictationCore."
             exit 1
           fi
-
-      - name: Rust core must reproduce them
-        run: |
           cargo test -p ramble-text --test conformance
           cargo test -p ramble-core --test voice_lock_conformance
+
+      - name: Apple Silicon and Intel (LocalASR universal)
+        run: swift build --package-path Packages/LocalASR --arch arm64 --arch x86_64
 
   network-surface:
     name: Network surface
@@ -452,25 +443,6 @@ jobs:
       # And the gate itself catches each way around it that has been found.
       - name: Check the gate
         run: ./scripts/tests/test-network-gate.sh
-
-  universal-build:
-    name: Apple Silicon and Intel
-    needs: changes
-    if: github.event_name != 'pull_request' || needs.changes.outputs.mac_release == 'true'
-    runs-on: macos-26
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: Packages/LocalASR/.build
-          key: localasr-universal-${{ runner.os }}-${{ hashFiles('Packages/LocalASR/**', 'engine/**') }}
-          restore-keys: |
-            localasr-universal-${{ runner.os }}-
-
-      - name: LocalASR universal
-        run: swift build --package-path Packages/LocalASR --arch arm64 --arch x86_64
 
   # The Intel half of the universal app, built and run where it will run.
   #

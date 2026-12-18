@@ -105,8 +105,7 @@ ci_is_green() {
   # it is the only place the Intel half of this artifact's code is run.
   local required=(
     "Package tests" "Application build" "Release build" "Network surface"
-    "Core matches macOS" "Swift calls the core" "Apple Silicon and Intel"
-    "Intel Mac"
+    "Mac core and bridge" "Intel Mac"
   )
   local run_id jobs job outcome
   run_id=$(gh_retry run list --branch main --limit 10 \
