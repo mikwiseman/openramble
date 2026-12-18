@@ -7,6 +7,7 @@
 
 pub mod clean;
 pub mod context_gate;
+mod cyrillic;
 pub mod dev_pack;
 pub mod dictionary;
 pub mod lists;
@@ -14,11 +15,15 @@ pub mod name_spelling;
 pub mod phonetic;
 pub mod pipeline;
 pub mod polish;
+pub mod punctuation;
+pub mod ru_address;
+pub mod ru_numbers;
 pub mod snippets;
 pub mod span;
 pub mod starter;
 pub mod typography;
 pub mod written;
+pub mod yo;
 
 pub use clean::PromptMode;
 pub use context_gate::{

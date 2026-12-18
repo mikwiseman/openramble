@@ -181,3 +181,68 @@ final class DictionaryAmbiguityTests: XCTestCase {
         }
     }
 }
+
+/// A written form that is itself Russian declines with what was said, and the
+/// letter yo never keeps an entry from matching.
+final class DictionaryRussianWrittenFormTests: XCTestCase {
+    private func apply(_ pairs: [(String, String)], to text: String) -> String {
+        DictionaryReplacements.apply(
+            pairs.map { DictionaryReplacement(spoken: $0.0, written: $0.1) },
+            to: text
+        )
+    }
+
+    /// The add-a-word path stores the same word on both sides. Said in the
+    /// dative it must come out in the dative, not go back to the nominative:
+    /// before this the ending was dropped, and a taught surname came out wrong
+    /// in every case but one.
+    func testATaughtRussianWordKeepsTheCaseItWasSaidIn() {
+        let pairs = [("\u{0448}\u{0430}\u{0445}\u{043D}\u{0430}\u{0437}\u{0430}\u{0440}\u{043E}\u{0432}", "\u{0428}\u{0430}\u{0445}\u{043D}\u{0430}\u{0437}\u{0430}\u{0440}\u{043E}\u{0432}")]
+        XCTAssertEqual(apply(pairs, to: "\u{043F}\u{0435}\u{0440}\u{0435}\u{0434}\u{0430}\u{0439} \u{0448}\u{0430}\u{0445}\u{043D}\u{0430}\u{0437}\u{0430}\u{0440}\u{043E}\u{0432}\u{0443} \u{043F}\u{0440}\u{0438}\u{0432}\u{0435}\u{0442}"), "\u{043F}\u{0435}\u{0440}\u{0435}\u{0434}\u{0430}\u{0439} \u{0428}\u{0430}\u{0445}\u{043D}\u{0430}\u{0437}\u{0430}\u{0440}\u{043E}\u{0432}\u{0443} \u{043F}\u{0440}\u{0438}\u{0432}\u{0435}\u{0442}")
+        XCTAssertEqual(apply(pairs, to: "\u{0448}\u{0430}\u{0445}\u{043D}\u{0430}\u{0437}\u{0430}\u{0440}\u{043E}\u{0432} \u{0443}\u{0436}\u{0435} \u{043F}\u{0440}\u{0438}\u{0448}\u{0435}\u{043B}"), "\u{0428}\u{0430}\u{0445}\u{043D}\u{0430}\u{0437}\u{0430}\u{0440}\u{043E}\u{0432} \u{0443}\u{0436}\u{0435} \u{043F}\u{0440}\u{0438}\u{0448}\u{0435}\u{043B}")
+        XCTAssertEqual(apply(pairs, to: "\u{043F}\u{0438}\u{0441}\u{044C}\u{043C}\u{043E} \u{043E}\u{0442} \u{0448}\u{0430}\u{0445}\u{043D}\u{0430}\u{0437}\u{0430}\u{0440}\u{043E}\u{0432}\u{0430}"), "\u{043F}\u{0438}\u{0441}\u{044C}\u{043C}\u{043E} \u{043E}\u{0442} \u{0428}\u{0430}\u{0445}\u{043D}\u{0430}\u{0437}\u{0430}\u{0440}\u{043E}\u{0432}\u{0430}")
+    }
+
+    func testARussianWordEndingInShortIKeepsItsCaseToo() {
+        let pairs = [("\u{0430}\u{043D}\u{0434}\u{0440}\u{0435}\u{0439}", "\u{0410}\u{043D}\u{0434}\u{0440}\u{0435}\u{0439}")]
+        XCTAssertEqual(apply(pairs, to: "\u{043D}\u{0430}\u{043F}\u{0438}\u{0448}\u{0438} \u{0430}\u{043D}\u{0434}\u{0440}\u{0435}\u{044E}"), "\u{043D}\u{0430}\u{043F}\u{0438}\u{0448}\u{0438} \u{0410}\u{043D}\u{0434}\u{0440}\u{0435}\u{044E}")
+        XCTAssertEqual(apply(pairs, to: "\u{0432}\u{0441}\u{0442}\u{0440}\u{0435}\u{0447}\u{0430} \u{0441} \u{0430}\u{043D}\u{0434}\u{0440}\u{0435}\u{0435}\u{043C}"), "\u{0432}\u{0441}\u{0442}\u{0440}\u{0435}\u{0447}\u{0430} \u{0441} \u{0410}\u{043D}\u{0434}\u{0440}\u{0435}\u{0435}\u{043C}")
+        XCTAssertEqual(apply(pairs, to: "\u{0430}\u{043D}\u{0434}\u{0440}\u{0435}\u{0439} \u{043D}\u{0430} \u{0441}\u{0432}\u{044F}\u{0437}\u{0438}"), "\u{0410}\u{043D}\u{0434}\u{0440}\u{0435}\u{0439} \u{043D}\u{0430} \u{0441}\u{0432}\u{044F}\u{0437}\u{0438}")
+    }
+
+    func testAWrittenFormThatDoesNotDeclineIsStillReplacedWhole() {
+        // Latin: the ending goes, as it always has.
+        XCTAssertEqual(apply([("\u{0440}\u{0435}\u{043B}\u{0438}\u{0437}", "release")], to: "\u{043F}\u{043E}\u{0441}\u{043B}\u{0435} \u{0440}\u{0435}\u{043B}\u{0438}\u{0437}\u{0430}"), "\u{043F}\u{043E}\u{0441}\u{043B}\u{0435} release")
+        // A vowel on the written side: nothing safe to hang the ending on.
+        XCTAssertEqual(apply([("\u{0430}\u{043B}\u{0435}\u{043A}\u{0441}\u{0430}\u{043D}\u{0434}\u{0440}", "\u{0421}\u{0430}\u{0448}\u{0430}")], to: "\u{043F}\u{043E}\u{0437}\u{0432}\u{043E}\u{043D}\u{0438} \u{0430}\u{043B}\u{0435}\u{043A}\u{0441}\u{0430}\u{043D}\u{0434}\u{0440}\u{0443}"), "\u{043F}\u{043E}\u{0437}\u{0432}\u{043E}\u{043D}\u{0438} \u{0421}\u{0430}\u{0448}\u{0430}")
+        // Short i on one side only.
+        XCTAssertEqual(apply([("\u{0434}\u{0435}\u{043F}\u{043B}\u{043E}\u{0439}", "\u{0412}\u{044B}\u{043A}\u{0430}\u{0442}")], to: "\u{043F}\u{043E}\u{0441}\u{043B}\u{0435} \u{0434}\u{0435}\u{043F}\u{043B}\u{043E}\u{044F}"), "\u{043F}\u{043E}\u{0441}\u{043B}\u{0435} \u{0412}\u{044B}\u{043A}\u{0430}\u{0442}")
+    }
+
+    /// The phonetic pass finds the surname the model spelled its own way, and
+    /// must keep the case just as the exact pass does.
+    func testAMisspelledRussianWordKeepsTheCaseItWasSaidIn() {
+        XCTAssertEqual(apply([("\u{0428}\u{0430}\u{0445}\u{043D}\u{0430}\u{0437}\u{0430}\u{0440}\u{043E}\u{0432}", "\u{0428}\u{0430}\u{0445}\u{043D}\u{0430}\u{0437}\u{0430}\u{0440}\u{043E}\u{0432}")], to: "\u{043F}\u{0435}\u{0440}\u{0435}\u{0434}\u{0430}\u{0439} \u{0448}\u{0430}\u{0445}\u{043D}\u{0430}\u{0437}\u{0430}\u{0440}\u{0430}\u{0432}\u{0443} \u{043F}\u{0440}\u{0438}\u{0432}\u{0435}\u{0442}"), "\u{043F}\u{0435}\u{0440}\u{0435}\u{0434}\u{0430}\u{0439} \u{0428}\u{0430}\u{0445}\u{043D}\u{0430}\u{0437}\u{0430}\u{0440}\u{043E}\u{0432}\u{0443} \u{043F}\u{0440}\u{0438}\u{0432}\u{0435}\u{0442}")
+        XCTAssertEqual(apply([("\u{0410}\u{043D}\u{0434}\u{0440}\u{0435}\u{0439}", "\u{0410}\u{043D}\u{0434}\u{0440}\u{0435}\u{0439}")], to: "\u{043D}\u{0430}\u{043F}\u{0438}\u{0448}\u{0438} \u{043E}\u{043D}\u{0434}\u{0440}\u{0435}\u{044E}"), "\u{043D}\u{0430}\u{043F}\u{0438}\u{0448}\u{0438} \u{0410}\u{043D}\u{0434}\u{0440}\u{0435}\u{044E}")
+        XCTAssertEqual(apply([("\u{0434}\u{0435}\u{043F}\u{043B}\u{043E}\u{0439}", "deploy")], to: "\u{043F}\u{043E}\u{0441}\u{043B}\u{0435} \u{0434}\u{0438}\u{043F}\u{043B}\u{043E}\u{044F}"), "\u{043F}\u{043E}\u{0441}\u{043B}\u{0435} deploy")
+    }
+
+    // MARK: - The letter yo
+
+    /// The model never writes the letter yo, and people write it in names. An
+    /// entry that could not match what the model writes would do nothing.
+    func testYoAndYeAreOneLetterWhenMatching() {
+        let pairs = [("\u{0441}\u{0435}\u{043C}\u{0451}\u{043D}", "\u{0421}\u{0435}\u{043C}\u{0451}\u{043D}")]
+        XCTAssertEqual(apply(pairs, to: "\u{043F}\u{043E}\u{0437}\u{0432}\u{043E}\u{043D}\u{0438} \u{0441}\u{0435}\u{043C}\u{0435}\u{043D}\u{0443}"), "\u{043F}\u{043E}\u{0437}\u{0432}\u{043E}\u{043D}\u{0438} \u{0421}\u{0435}\u{043C}\u{0451}\u{043D}\u{0443}")
+        XCTAssertEqual(apply(pairs, to: "\u{0441}\u{0435}\u{043C}\u{0435}\u{043D} \u{043D}\u{0430} \u{0441}\u{0432}\u{044F}\u{0437}\u{0438}"), "\u{0421}\u{0435}\u{043C}\u{0451}\u{043D} \u{043D}\u{0430} \u{0441}\u{0432}\u{044F}\u{0437}\u{0438}")
+        // And the other way round: an entry without it, text with it.
+        XCTAssertEqual(apply([("\u{043A}\u{043E}\u{0440}\u{043E}\u{043B}\u{0435}\u{0432}", "\u{041A}\u{043E}\u{0440}\u{043E}\u{043B}\u{0451}\u{0432}")], to: "\u{0443}\u{043B}\u{0438}\u{0446}\u{0430} \u{043A}\u{043E}\u{0440}\u{043E}\u{043B}\u{0451}\u{0432}\u{0430}"), "\u{0443}\u{043B}\u{0438}\u{0446}\u{0430} \u{041A}\u{043E}\u{0440}\u{043E}\u{043B}\u{0451}\u{0432}\u{0430}")
+    }
+
+    func testTheStarterSpellingWithYoReachesWhatTheModelWrites() {
+        XCTAssertEqual(
+            DictionaryReplacements.apply(StarterDictionary.developer, to: "\u{043F}\u{043E}\u{0441}\u{043B}\u{0435} \u{043C}\u{0435}\u{0440}\u{0434}\u{0436}\u{0430} \u{0437}\u{0430}\u{043F}\u{0443}\u{0441}\u{0442}\u{0438} \u{0442}\u{0435}\u{0441}\u{0442}\u{044B}"),
+            "\u{043F}\u{043E}\u{0441}\u{043B}\u{0435} merge \u{0437}\u{0430}\u{043F}\u{0443}\u{0441}\u{0442}\u{0438} \u{0442}\u{0435}\u{0441}\u{0442}\u{044B}"
+        )
+    }
+}

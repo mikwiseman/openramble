@@ -358,6 +358,265 @@
   },
   {
     "allowsPhoneticMatching" : false,
+    "inflects" : true,
+    "noAcousticBoost" : true,
+    "spoken" : "пайторч",
+    "written" : "PyTorch"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : true,
+    "noAcousticBoost" : true,
+    "spoken" : "слак",
+    "written" : "Slack"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : true,
+    "noAcousticBoost" : true,
+    "spoken" : "страйп",
+    "written" : "Stripe"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : true,
+    "noAcousticBoost" : true,
+    "spoken" : "ноушен",
+    "written" : "Notion"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : true,
+    "noAcousticBoost" : true,
+    "spoken" : "реакт",
+    "written" : "React"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : true,
+    "noAcousticBoost" : true,
+    "spoken" : "конфлюенс",
+    "written" : "Confluence"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : true,
+    "noAcousticBoost" : true,
+    "spoken" : "гитлаб",
+    "written" : "GitLab"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : true,
+    "noAcousticBoost" : true,
+    "spoken" : "терраформ",
+    "written" : "Terraform"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : true,
+    "noAcousticBoost" : true,
+    "spoken" : "энджинкс",
+    "written" : "Nginx"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : true,
+    "noAcousticBoost" : true,
+    "spoken" : "айос",
+    "written" : "iOS"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : true,
+    "noAcousticBoost" : true,
+    "spoken" : "гугл драйв",
+    "written" : "Google Drive"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "джира",
+    "written" : "Jira"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "джиры",
+    "written" : "Jira"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "джире",
+    "written" : "Jira"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "джиру",
+    "written" : "Jira"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "джирой",
+    "written" : "Jira"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "фигма",
+    "written" : "Figma"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "фигмы",
+    "written" : "Figma"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "фигме",
+    "written" : "Figma"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "фигму",
+    "written" : "Figma"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "фигмой",
+    "written" : "Figma"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "графана",
+    "written" : "Grafana"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "графаны",
+    "written" : "Grafana"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "графане",
+    "written" : "Grafana"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "графану",
+    "written" : "Grafana"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "графаной",
+    "written" : "Grafana"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "трелло",
+    "written" : "Trello"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "джанго",
+    "written" : "Django"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "тензорфлоу",
+    "written" : "TensorFlow"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "чат джи пи ти",
+    "written" : "ChatGPT"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "чат джипити",
+    "written" : "ChatGPT"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "чат gpt",
+    "written" : "ChatGPT"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "чатгпт",
+    "written" : "ChatGPT"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "в зуме",
+    "written" : "в Zoom"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "в зум",
+    "written" : "в Zoom"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "на зум",
+    "written" : "на Zoom"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
+    "spoken" : "по зуму",
+    "written" : "по Zoom"
+  },
+  {
+    "allowsPhoneticMatching" : false,
     "inflects" : false,
     "noAcousticBoost" : true,
     "spoken" : "фичер флэк",

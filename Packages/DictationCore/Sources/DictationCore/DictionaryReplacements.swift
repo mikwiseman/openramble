@@ -151,13 +151,48 @@ public enum DictionaryReplacements {
         inflected: Bool,
         in text: String
     ) -> String {
-        let expression = pattern(for: needle, inflected: inflected)
+        // A Cyrillic spelling declines like the word it replaces, so the case
+        // ending that was said stays on it. A Latin spelling does not: there the
+        // ending goes, as it always has.
+        let declining = inflected && isInflectable(needle)
+            ? decliningStem(of: replacement, replacingShortI: needle.hasSuffix("\u{0439}"))
+            : nil
+        let expression = pattern(for: needle, inflected: inflected, capturingEnding: declining != nil)
         guard let regex = try? NSRegularExpression(pattern: expression, options: [.caseInsensitive]) else {
             return text
         }
         let range = NSRange(text.startIndex..<text.endIndex, in: text)
-        let template = NSRegularExpression.escapedTemplate(for: replacement)
+        let template = declining.map { NSRegularExpression.escapedTemplate(for: $0) + "$1" }
+            ?? NSRegularExpression.escapedTemplate(for: replacement)
         return regex.stringByReplacingMatches(in: text, range: range, withTemplate: template)
+    }
+
+    /// Consonants a Russian noun can end in before its case ending.
+    private static let cyrillicConsonants: Set<String> = [
+        "\u{0431}", "\u{0432}", "\u{0433}", "\u{0434}", "\u{0436}", "\u{0437}", "\u{043A}", "\u{043B}", "\u{043C}", "\u{043D}",
+        "\u{043F}", "\u{0440}", "\u{0441}", "\u{0442}", "\u{0444}", "\u{0445}", "\u{0446}", "\u{0447}", "\u{0448}", "\u{0449}",
+    ]
+
+    /// What a case ending is attached to when the written form is itself Russian.
+    ///
+    /// A person teaches the dictionary a colleague's surname and then says it in
+    /// the dative: the surname must come out in the dative too, not be put back
+    /// in the nominative. So when the written form ends the way the spoken one
+    /// does - in a consonant, or in the short i that the ending replaces - the
+    /// ending that was said is kept. `nil` means the written form does not
+    /// decline this way (a Latin term, a vowel, a soft sign), and the match is
+    /// replaced whole, as before.
+    ///
+    /// `replacingShortI` says the spoken form ends in the short i, tested exactly
+    /// as `pattern(for:)` tests it, so the two can never disagree about where
+    /// the stem ends.
+    static func decliningStem(of written: String, replacingShortI: Bool) -> String? {
+        guard let last = written.last else { return nil }
+        let lowered = last.lowercased()
+        if replacingShortI {
+            return lowered == "\u{0439}" ? String(written.dropLast()) : nil
+        }
+        return cyrillicConsonants.contains(lowered) ? written : nil
     }
 
     /// Case endings that Russian adds to a borrowed word.
@@ -179,13 +214,17 @@ public enum DictionaryReplacements {
     ///
     /// This does not apply to Latin substitutions: English terms in Russian speech do not
     /// bow, and the extra tail there would mean a different word.
-    static func pattern(for needle: String, inflected: Bool = true) -> String {
+    ///
+    /// The letters "\u{0435}" and "\u{0451}" are one letter here. The model never writes the
+    /// second, people write it in names ("\u{0421}\u{0435}\u{043C}\u{0451}\u{043D}"), and an entry that could
+    /// not match what the model writes would be an entry that does nothing.
+    static func pattern(for needle: String, inflected: Bool = true, capturingEnding: Bool = false) -> String {
         let leading = "(?<![\\p{L}\\p{N}])"
         let trailing = "(?![\\p{L}\\p{N}])"
 
         let words = needle.split(separator: " ").map(String.init)
         guard let last = words.last, inflected, isInflectable(needle) else {
-            return leading + NSRegularExpression.escapedPattern(for: needle) + trailing
+            return leading + foldingYo(NSRegularExpression.escapedPattern(for: needle)) + trailing
         }
 
         // For words ending in “th”, the ending replaces the “th” itself: deployment → deployment, deployment.
@@ -194,16 +233,31 @@ public enum DictionaryReplacements {
         let hasShortI = last.hasSuffix("\u{0439}")
         let stem = hasShortI ? String(last.dropLast()) : last
         let tails = (hasShortI ? ["\u{0439}"] + Self.endings : Self.endings)
-            .map { NSRegularExpression.escapedPattern(for: $0) }
+            .map { foldingYo(NSRegularExpression.escapedPattern(for: $0)) }
             .joined(separator: "|")
 
         let head = words.dropLast()
-            .map { NSRegularExpression.escapedPattern(for: $0) }
+            .map { foldingYo(NSRegularExpression.escapedPattern(for: $0)) }
             .joined(separator: "\\s+")
         let prefix = head.isEmpty ? "" : head + "\\s+"
 
-        return leading + prefix + NSRegularExpression.escapedPattern(for: stem)
-            + "(?:" + tails + ")?" + trailing
+        return leading + prefix + foldingYo(NSRegularExpression.escapedPattern(for: stem))
+            + (capturingEnding ? "(" : "(?:") + tails + ")?" + trailing
+    }
+
+    /// The same expression with "\u{0435}" and "\u{0451}" standing for each other.
+    private static func foldingYo(_ expression: String) -> String {
+        var folded = ""
+        folded.reserveCapacity(expression.count)
+        for character in expression {
+            switch character {
+            case "\u{0435}", "\u{0451}", "\u{0415}", "\u{0401}":
+                folded += "[\u{0435}\u{0451}]"
+            default:
+                folded.append(character)
+            }
+        }
+        return folded
     }
 
     /// Is it worth waiting for the case ending?
