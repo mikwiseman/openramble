@@ -62,9 +62,9 @@
   "voice.progress": "{received} מתוך {total}",
   "voice.stalled": "ממתין לרשת",
   "voice.stalledProgress": "{progress}, ממתין לרשת",
-  "voice.ready": "OpenRamble Voice v4 מוכן.",
+  "voice.ready": "OpenRamble Voice v5 מוכן.",
   "voice.downloading": "מוריד את OpenRamble Voice.",
-  "voice.previousReady": "Voice v3 מוכן. אפשר להכתיב בזמן ש-Voice v4 יורד.",
+  "voice.previousReady": "Voice v4 מוכן. אפשר להכתיב בזמן ש-Voice v5 יורד.",
   "voice.missing": "OpenRamble Voice עדיין לא מותקן.",
   "voice.damaged": "אי אפשר להשתמש במודל הדיבור המותקן ({reason}). הורדה מחדש תפתור את זה.",
 

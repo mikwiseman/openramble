@@ -62,9 +62,9 @@
   "voice.progress": "{received} iš {total}",
   "voice.stalled": "Laukiama ryšio",
   "voice.stalledProgress": "{progress}, laukiama ryšio",
-  "voice.ready": "OpenRamble Voice v4 paruoštas.",
+  "voice.ready": "OpenRamble Voice v5 paruoštas.",
   "voice.downloading": "Atsisiunčiamas OpenRamble Voice.",
-  "voice.previousReady": "Voice v3 paruoštas. Galite diktuoti, kol atsisiunčiamas Voice v4.",
+  "voice.previousReady": "Voice v4 paruoštas. Galite diktuoti, kol atsisiunčiamas Voice v5.",
   "voice.missing": "OpenRamble Voice dar neįdiegtas.",
   "voice.damaged": "Įdiegto kalbos modelio naudoti negalima ({reason}). Atsisiųskite jį iš naujo, ir viskas susitvarkys.",
 

@@ -62,9 +62,9 @@
   "voice.progress": "{received} / {total}",
   "voice.stalled": "Odotetaan verkkoyhteyttä",
   "voice.stalledProgress": "{progress}, odotetaan verkkoyhteyttä",
-  "voice.ready": "OpenRamble Voice v4 on valmis.",
+  "voice.ready": "OpenRamble Voice v5 on valmis.",
   "voice.downloading": "OpenRamble Voice latautuu.",
-  "voice.previousReady": "Voice v3 on valmis. Voit sanella sillä aikaa, kun Voice v4 latautuu.",
+  "voice.previousReady": "Voice v4 on valmis. Voit sanella sillä aikaa, kun Voice v5 latautuu.",
   "voice.missing": "OpenRamble Voice ei ole vielä asennettuna.",
   "voice.damaged": "Asennettua puhemallia ei voi käyttää ({reason}). Lataa se uudelleen, niin ongelma korjaantuu.",
 

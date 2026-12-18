@@ -62,9 +62,9 @@
   "voice.progress": "{received} de {total}",
   "voice.stalled": "Esperando a conexão",
   "voice.stalledProgress": "{progress}, esperando a conexão",
-  "voice.ready": "O OpenRamble Voice v4 está pronto.",
+  "voice.ready": "O OpenRamble Voice v5 está pronto.",
   "voice.downloading": "Baixando o OpenRamble Voice.",
-  "voice.previousReady": "O Voice v3 está pronto. Você pode ditar enquanto o Voice v4 é baixado.",
+  "voice.previousReady": "O Voice v4 está pronto. Você pode ditar enquanto o Voice v5 é baixado.",
   "voice.missing": "O OpenRamble Voice ainda não está instalado.",
   "voice.damaged": "O modelo de fala instalado não pode ser usado ({reason}). Baixe-o novamente para resolver isso.",
 

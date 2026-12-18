@@ -265,7 +265,7 @@
 "Opens the folder holding the kept audio" = "Otwiera folder z zachowanym dźwiękiem";
 "Opens the folder with downloaded models and any recordings kept after a failure" = "Otwiera folder z pobranymi modelami i nagraniami zachowanymi po awarii";
 "Others" = "Rozmówcy";
-"OpenRamble Voice v4, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY 4.0." = "OpenRamble Voice v4, dostrojony na bazie Parakeet Ultra © Moondream i Parakeet TDT 0.6B v3 © NVIDIA, licencja CC BY 4.0.";
+"OpenRamble Voice v5, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY 4.0." = "OpenRamble Voice v5, dostrojony na bazie Parakeet Ultra © Moondream i Parakeet TDT 0.6B v3 © NVIDIA, licencja CC BY 4.0.";
 "Pause" = "Wstrzymaj";
 "Pause Recording" = "Wstrzymaj nagrywanie";
 "Pause recording" = "Wstrzymaj nagrywanie";

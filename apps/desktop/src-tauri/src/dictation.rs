@@ -20,13 +20,13 @@ use ramble_text::TimedWordSpan;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 
-/// The model the Mac ships, OpenRamble Voice v4 in Q4_K_M.
+/// The model the Mac ships, OpenRamble Voice v5 in Q8_0.
 const MAC_MANIFEST: &str =
     include_str!("../../../../Packages/LocalASR/Sources/LocalASR/Resources/model-manifest.json");
 
-/// Unified OpenRamble Voice v4 in Q4_K_M for Windows and Linux CPU as well.
-/// On the native `ore` engine, Voice v4 Q4_K_M is faster on CPU than Q8_0,
-/// 35% smaller, and stronger on Dictation Bench and non-speech pauses.
+/// Unified OpenRamble Voice v5 in Q8_0 for Windows and Linux desktop as well.
+/// Desktop ships Q8_0 to preserve full in-encoder speaker-conditioning accuracy
+/// in crowded rooms, while mobile (iOS and Android) ships Q4_plus_heads.
 const CPU_MANIFEST: &str = include_str!("../model-manifest.json");
 const PREVIOUS_CPU_MANIFEST: &str = include_str!("../previous-model-manifest.json");
 
@@ -1017,27 +1017,27 @@ impl Dictation {
 mod tests {
     use super::*;
 
-    /// Windows and Linux ship the same Voice v4 Q4_K_M manifest as Mac,
+    /// Windows and Linux ship the same Voice v5 Q8_0 manifest as Mac,
     /// keeping a mirror like every shipped manifest.
     #[test]
-    fn the_cpu_manifest_matches_the_mac_manifest_in_q4() {
+    fn the_cpu_manifest_matches_the_mac_manifest_in_q8() {
         let mac = Manifest::parse(MAC_MANIFEST).expect("the Mac manifest must parse");
         let cpu = Manifest::parse(CPU_MANIFEST).expect("the CPU manifest must parse");
         assert_eq!(cpu.model_id, mac.model_id);
-        assert_eq!(cpu.model_id, "openramble-voice-v4-gguf");
+        assert_eq!(cpu.model_id, "openramble-voice-v5-gguf");
         assert_eq!(cpu.revision, mac.revision);
         assert_eq!(cpu.mirror, mac.mirror);
-        assert_eq!(cpu.quantization, "Q4_K_M");
+        assert_eq!(cpu.quantization, "Q8_0");
         assert_eq!(cpu.files.len(), 1);
-        assert_eq!(cpu.files[0].path, "openramble-voice-v4-Q4_K_M.gguf");
-        assert_eq!(cpu.total_byte_count(), 486_280_128);
+        assert_eq!(cpu.files[0].path, "openramble-voice-v5-Q8_0.gguf");
+        assert_eq!(cpu.total_byte_count(), 894238180);
 
         let previous =
             Manifest::parse(PREVIOUS_CPU_MANIFEST).expect("the previous CPU manifest must parse");
-        assert_eq!(previous.model_id, "openramble-voice-v3-gguf");
-        assert_eq!(previous.quantization, "Q8_0");
-        assert_eq!(previous.files[0].path, "openramble-voice-v3-Q8_0.gguf");
-        assert_eq!(previous.total_byte_count(), 740_363_200);
+        assert_eq!(previous.model_id, "openramble-voice-v4-gguf");
+        assert_eq!(previous.quantization, "Q4_K_M");
+        assert_eq!(previous.files[0].path, "openramble-voice-v4-Q4_K_M.gguf");
+        assert_eq!(previous.total_byte_count(), 486_280_128);
     }
 
     /// Quitting calls this from the tray menu, and the exit handler calls it

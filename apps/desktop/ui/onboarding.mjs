@@ -31,7 +31,7 @@ const index = (step) => STEPS.indexOf(step);
 /** A take is running: the person is holding the key, or the words are being written. */
 const busy = (c) => c.phase === "listening" || c.phase === "writing";
 
-/** Voice v3 still dictates while v4 downloads, so nothing waits for v4. */
+/** Voice v4 still dictates while v5 downloads, so nothing waits for v5. */
 const usable = (model) => Boolean(model.ready || model.previousReady);
 
 /**

@@ -39,8 +39,8 @@ final class VoiceUpgradeOfferTests: XCTestCase {
             VoiceUpgradePolicy.shouldPresentLaunchOffer(
                 onboardingCompleted: true,
                 upgradeState: .notInstalled,
-                availableModelID: "openramble-voice-v4-gguf",
-                lastSeenModelID: "openramble-voice-v3-gguf",
+                availableModelID: "openramble-voice-v5-gguf",
+                lastSeenModelID: "openramble-voice-v4-gguf",
                 isRecognitionInProgress: false,
                 isAlreadyPresented: false
             )
@@ -129,11 +129,11 @@ final class VoiceUpgradeOfferTests: XCTestCase {
         await state.refreshModelState()
 
         XCTAssertTrue(state.isUsingPreviousModel)
-        XCTAssertEqual(state.activeModelName, "OpenRamble Voice v3")
+        XCTAssertEqual(state.activeModelName, "OpenRamble Voice v4")
         XCTAssertTrue(state.isVoiceUpgradeOfferPresented)
         XCTAssertEqual(
             state.voiceUpgradeMenuCue,
-            .available(title: "Update to OpenRamble Voice v4…")
+            .available(title: "Update to OpenRamble Voice v5…")
         )
 
         let settingsCard = ModelStatus.make(
@@ -145,7 +145,7 @@ final class VoiceUpgradeOfferTests: XCTestCase {
             speakerState: state.diarizationModelState,
             speakerMegabytes: state.diarizationModelMegabytes
         )
-        XCTAssertEqual(settingsCard.title, "OpenRamble Voice v3")
+        XCTAssertEqual(settingsCard.title, "OpenRamble Voice v4")
         XCTAssertEqual(settingsCard.badge, ModelStatus.Badge(title: "Previous", role: .previous))
 
         state.dismissVoiceUpgradeOffer()
@@ -185,7 +185,7 @@ final class VoiceUpgradeOfferTests: XCTestCase {
         XCTAssertEqual(missingSpeaker.supplement?.actionRole, .install)
     }
 
-    func testPreviousUserWithExistingSpeakerIDOnlyRemains486MB() async throws {
+    func testPreviousUserWithExistingSpeakerIDOnlyRemainsVoiceModelMB() async throws {
         try harness.installPreviousModelMarker()
         try harness.installDiarizationModelMarker()
         let state = harness.makeState()
@@ -194,7 +194,7 @@ final class VoiceUpgradeOfferTests: XCTestCase {
 
         XCTAssertTrue(state.isUsingPreviousModel)
         XCTAssertTrue(state.diarizationModelState.isReady)
-        XCTAssertEqual(state.remainingDownloadMegabytes, 486)
-        XCTAssertEqual(state.fullModelDownloadMegabytes, 500)
+        XCTAssertEqual(state.remainingDownloadMegabytes, 894)
+        XCTAssertEqual(state.fullModelDownloadMegabytes, 908)
     }
 }

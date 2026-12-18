@@ -62,9 +62,9 @@
   "voice.progress": "{received} minn {total}",
   "voice.stalled": "Qed nistenna n-netwerk",
   "voice.stalledProgress": "{progress}, qed nistenna n-netwerk",
-  "voice.ready": "OpenRamble Voice v4 lest.",
+  "voice.ready": "OpenRamble Voice v5 lest.",
   "voice.downloading": "Qed jitniżżel OpenRamble Voice.",
-  "voice.previousReady": "Voice v3 lest. Tista' tiddetta waqt li jitniżżel Voice v4.",
+  "voice.previousReady": "Voice v4 lest. Tista' tiddetta waqt li jitniżżel Voice v5.",
   "voice.missing": "OpenRamble Voice għadu mhux installat.",
   "voice.damaged": "Il-mudell tad-diskors installat ma jistax jintuża ({reason}). Jekk terġa' tniżżlu, dan jissewwa.",
 
