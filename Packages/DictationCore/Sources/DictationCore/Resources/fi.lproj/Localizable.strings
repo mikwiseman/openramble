@@ -265,7 +265,7 @@
 "Opens the folder holding the kept audio" = "Avaa kansion, jossa säilytetty ääni on";
 "Opens the folder with downloaded models and any recordings kept after a failure" = "Avaa kansion, jossa ovat ladatut mallit ja virheen jälkeen säilytetyt tallenteet";
 "Others" = "Muut";
-"OpenRamble Voice v4, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY 4.0." = "OpenRamble Voice v4, hienosäädetty malleista Parakeet Ultra © Moondream ja Parakeet TDT 0.6B v3 © NVIDIA, lisenssi CC BY 4.0.";
+"OpenRamble Voice v5, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY 4.0." = "OpenRamble Voice v5, hienosäädetty malleista Parakeet Ultra © Moondream ja Parakeet TDT 0.6B v3 © NVIDIA, lisenssi CC BY 4.0.";
 "Pause" = "Keskeytä";
 "Pause Recording" = "Keskeytä tallennus";
 "Pause recording" = "Keskeytä tallennus";

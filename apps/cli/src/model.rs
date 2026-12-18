@@ -1,32 +1,43 @@
 //! Which model is being served, and whether its bytes are the published ones.
 //!
-//! All apps ship OpenRamble Voice v4 in Q4_K_M, and a server may also run
-//! Voice v4 in Q8_0 or an existing Voice v3 install. All published manifests
-//! are compiled in, and a model file is checked against the entry with its
-//! file name: its size first, then its SHA-256.
+//! Desktop apps ship OpenRamble Voice v5 in Q8_0, mobile apps ship Voice v5 in
+//! Q4_plus_heads, and a server may also run an existing Voice v4 or Voice v3
+//! install. All published manifests are compiled in, and a model file is
+//! checked against the entry with its file name: its size first, then its
+//! SHA-256.
 
 use std::path::Path;
 
 use ramble_model::{Manifest, ManifestFile};
 
-const MANIFESTS: [(&str, &str); 6] = [
+const MANIFESTS: [(&str, &str); 8] = [
     (
-        "the Voice v4 Q4_K_M manifest",
+        "the Voice v5 Q8_0 manifest",
         include_str!("../../../Packages/LocalASR/Sources/LocalASR/Resources/model-manifest.json"),
+    ),
+    (
+        "the Voice v5 Q4_plus_heads manifest",
+        include_str!(
+            "../../../Packages/LocalASR/Sources/LocalASR/Resources/model-manifest-ios.json"
+        ),
+    ),
+    (
+        "the previous Voice v4 Q4_K_M manifest",
+        include_str!(
+            "../../../Packages/LocalASR/Sources/LocalASR/Resources/previous-model-manifest.json"
+        ),
     ),
     (
         "the Voice v4 Q8_0 manifest",
         r#"{"modelID":"openramble-voice-v4-gguf","repository":"mikwiseman/openramble-voice-v4-gguf","revision":"06d480a594c22ec6234c2b89b4ba62a7862016c7","runtimeVersion":"transcribe.cpp 0.4.1","quantization":"Q8_0","license":"CC-BY-4.0","files":[{"path":"openramble-voice-v4-Q8_0.gguf","byteCount":740363200,"sha256":"171f2b0d783428e93e51ddd9e42a492d9988e72fa7ad77b59d091552675d4c54"}],"mirror":{"repository":"mikwiseman/openramble","releaseTag":"models-3240900a"}}"#,
     ),
     (
-        "the previous Mac Voice v3 manifest",
-        include_str!(
-            "../../../Packages/LocalASR/Sources/LocalASR/Resources/previous-model-manifest.json"
-        ),
+        "the Voice v3 Q4_K_M manifest",
+        r#"{"modelID":"openramble-voice-v3-gguf","repository":"mikwiseman/openramble-voice-v3-gguf","revision":"9015ceba6c82d1963692cb0c86e3eed13a3c0592","runtimeVersion":"transcribe.cpp 0.4.1","quantization":"Q4_K_M","license":"CC-BY-4.0","files":[{"path":"openramble-voice-v3-Q4_K_M.gguf","byteCount":486280128,"sha256":"4ef379619b29be34d896d6b56958e30c607f57ff0e76bf690328dc21c97dd49e"}],"mirror":{"repository":"mikwiseman/openramble","releaseTag":"models-9015ceba"}}"#,
     ),
     (
-        "the previous desktop Voice v3 manifest",
-        include_str!("../../desktop/src-tauri/previous-model-manifest.json"),
+        "the Voice v3 Q8_0 manifest",
+        r#"{"modelID":"openramble-voice-v3-gguf","repository":"mikwiseman/openramble-voice-v3-gguf","revision":"9015ceba6c82d1963692cb0c86e3eed13a3c0592","runtimeVersion":"transcribe.cpp 0.4.1","quantization":"Q8_0","license":"CC-BY-4.0","files":[{"path":"openramble-voice-v3-Q8_0.gguf","byteCount":740363200,"sha256":"5fb60843c1a24e1f7101857d768fd913d2e84b9651944926c471b2266810d9a3"}],"mirror":{"repository":"mikwiseman/openramble","releaseTag":"models-9015ceba"}}"#,
     ),
     (
         "the earlier Mac Voice v3 packaging",
@@ -92,13 +103,27 @@ mod tests {
 
     #[test]
     fn both_published_quantizations_are_known() {
+        let (v5_q8, source_v5_q8) = expected("openramble-voice-v5-Q8_0.gguf").unwrap();
+        assert_eq!(v5_q8.byte_count, 894238180);
+        assert_eq!(
+            v5_q8.sha256,
+            "2e016d73aa546beb3577ef8787ddc6978ded961026af7a9e913e9f6b705d05ac"
+        );
+        assert_eq!(source_v5_q8, "the Voice v5 Q8_0 manifest");
+        let (v5_q4h, source_v5_q4h) = expected("openramble-voice-v5-Q4_plus_heads.gguf").unwrap();
+        assert_eq!(v5_q4h.byte_count, 489487844);
+        assert_eq!(
+            v5_q4h.sha256,
+            "c1e8dc0924f70dc02f5415dea425768e016f6bb84c35df73585b6d7382cba0c4"
+        );
+        assert_eq!(source_v5_q4h, "the Voice v5 Q4_plus_heads manifest");
         let (v4_q4, source_v4_q4) = expected("openramble-voice-v4-Q4_K_M.gguf").unwrap();
         assert_eq!(v4_q4.byte_count, 486_280_128);
         assert_eq!(
             v4_q4.sha256,
             "3240900aabc788f2bce0fa789c3719141a5fc238bc999eb5b89c00d5528e728d"
         );
-        assert_eq!(source_v4_q4, "the Voice v4 Q4_K_M manifest");
+        assert_eq!(source_v4_q4, "the previous Voice v4 Q4_K_M manifest");
         let (v4_q8, source_v4_q8) = expected("openramble-voice-v4-Q8_0.gguf").unwrap();
         assert_eq!(v4_q8.byte_count, 740_363_200);
         assert_eq!(
@@ -108,10 +133,10 @@ mod tests {
         assert_eq!(source_v4_q8, "the Voice v4 Q8_0 manifest");
         let (v3_q4, source_v3_q4) = expected("openramble-voice-v3-Q4_K_M.gguf").unwrap();
         assert_eq!(v3_q4.byte_count, 486_280_128);
-        assert_eq!(source_v3_q4, "the previous Mac Voice v3 manifest");
+        assert_eq!(source_v3_q4, "the Voice v3 Q4_K_M manifest");
         let (v3_q8, source_v3_q8) = expected("openramble-voice-v3-Q8_0.gguf").unwrap();
         assert_eq!(v3_q8.byte_count, 740_363_200);
-        assert_eq!(source_v3_q8, "the previous desktop Voice v3 manifest");
+        assert_eq!(source_v3_q8, "the Voice v3 Q8_0 manifest");
         let (legacy_q4, _) = expected("parakeet-ultra-Q4_K_M.gguf").unwrap();
         assert_eq!(legacy_q4.byte_count, 486_280_032);
         let (legacy_q8, _) = expected("parakeet-ultra-Q8_0.gguf").unwrap();
