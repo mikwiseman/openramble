@@ -48,9 +48,18 @@ public struct FileTranscriber: Sendable {
     private let priority: DictationPriority?
     private let segmentSeconds: Int
 
+    // On Mac, let batch imports use about 30 s of context. PiecePlan aims
+    // for 80% of the cap, then moves the cut to a nearby pause. Live takes
+    // and memory-limited devices still use the smaller FileAudioChunks cap.
+    #if os(macOS)
+    static let importSeconds = 37
+    #else
+    static let importSeconds = FileAudioChunks.defaultSeconds
+    #endif
+
     public init(transcriber: LocalTranscriber, priority: DictationPriority? = nil,
                 segmentSeconds: Int? = nil) {
-        let segmentSeconds = segmentSeconds ?? FileAudioChunks.defaultSeconds
+        let segmentSeconds = segmentSeconds ?? Self.importSeconds
         precondition((15...60).contains(segmentSeconds))
         self.transcriber = transcriber
         self.priority = priority

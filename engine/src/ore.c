@@ -647,6 +647,23 @@ int ore_is_pure_tone(const float * samples, int n, int hop) {
     return energy > 0.0 && residual <= 1e-5 * energy;
 }
 
+// A single impact can decode as an acknowledgement. Only reject it if
+// every sample above -60 dBFS fits in one 10 ms hop and the peak is loud.
+// Any other audible activity, including a short reply, keeps the take.
+int ore_is_isolated_click(const float * samples, int n, int hop) {
+    if (!samples || hop <= 0 || n / hop < 20) return 0;
+    int first = -1;
+    float peak = 0.0f;
+    for (int i = 0; i < n; ++i) {
+        const float a = fabsf(samples[i]);
+        if (a <= 0.001f) continue;
+        if (first < 0) first = i;
+        if (i - first >= hop) return 0;
+        if (a > peak) peak = a;
+    }
+    return peak >= 0.05f;
+}
+
 static double frame_energy(const float * samples, int n) {
     double sum = 0.0;
     for (int i = 0; i < n; ++i) sum += (double) samples[i] * samples[i];
@@ -883,6 +900,7 @@ static ore_status run_piece_inner(ore_session * s, const float * samples, int n_
     // Fewer than three mel frames cannot be normalized, and hold no word.
     if (ore_mel_frames(&m->mel, n_samples) < 3) return ORE_OK;
     if (ore_is_pure_tone(samples, n_samples, m->mel.hop_length)) return ORE_OK;
+    if (depth == 0 && ore_is_isolated_click(samples, n_samples, m->mel.hop_length)) return ORE_OK;
     if (s->abort_fn && s->abort_fn(s->abort_user)) return ORE_ERR_ABORTED;
 
     const float * enc = NULL;

@@ -8,6 +8,13 @@ import XCTest
 /// dictated in Russian. The model writes English words in Cyrillic, and the dictionary
 /// exists precisely to return them to their normal appearance.
 final class StarterDictionaryTests: XCTestCase {
+    func testMixedScriptTermsFromVoiceFive() {
+        let pipeline = TextPipeline(replacements: StarterDictionary.developer)
+        XCTAssertEqual(pipeline.process("Я открыл pull реквест в GitHub.").text, "Я открыл pull request в GitHub.")
+        XCTAssertEqual(pipeline.process("Открой экс-коуд и собери проект.").text, "Открой Xcode и собери проект.")
+        XCTAssertEqual(pipeline.process("Пришли реквест.").text, "Пришли реквест.")
+    }
+
     func testFixesRealTranscriptionOfDeveloperSpeech() {
         let pipeline = TextPipeline(replacements: StarterDictionary.developer)
 

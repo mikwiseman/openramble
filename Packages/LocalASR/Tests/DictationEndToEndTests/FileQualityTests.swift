@@ -22,10 +22,8 @@ final class FileQualityTests: XCTestCase {
         let baseline = Self.distance(expected, Self.words(whole.text))
         let chunked = Self.distance(expected, Self.words(result.text))
         print("[file-quality-mixed] referenceErrors=\(baseline) chunkErrors=\(chunked) words=\(expected.count)")
-        // The whole file decodes in Ultra's own ~30 s segments, the file path
-        // in 20 s pieces. Russian pieces that short write two of the English
-        // terms in Cyrillic ("гетхаб", "пулл реквест"): 32 errors against 30,
-        // with every sentence complete (H16f measured the same Russian cost).
+        // Keep the cost of cutting at pauses within two edits of a
+        // whole-file decode, including every name, amount and final word.
         XCTAssertLessThanOrEqual(chunked, baseline + 2)
         XCTAssertEqual(result.text.occurrences(of: "Алексей Петров"), 4)
         XCTAssertEqual(result.text.occurrences(of: "Мария Иванова"), 4)
@@ -41,8 +39,8 @@ final class FileQualityTests: XCTestCase {
         let reference = try await oneShotReference(transcriber, url: url)
         let expected = Self.words(Phrase.veryLong)
         let referenceErrors = Self.distance(expected, Self.words(reference.text))
-        // 20 is the shipping split (FileAudioChunks.defaultSeconds).
-        for length in [15, 20, 60] {
+        // Exercise both live (20 s) and desktop import (37 s) caps.
+        for length in [15, 20, 37, 60] {
             let result = Capture()
             try await FileTranscriber(transcriber: transcriber, segmentSeconds: length).transcribe(files: [url]) {
                 _, outcome in await result.store(outcome)
@@ -50,7 +48,7 @@ final class FileQualityTests: XCTestCase {
             let transcript = try await result.get()
             let errors = Self.distance(expected, Self.words(transcript.text))
             print("[file-quality] chunk=\(length)s referenceErrors=\(referenceErrors) chunkErrors=\(errors) referenceWords=\(expected.count)")
-            if length == 20 {
+            if length == 20 || length == 37 {
                 XCTAssertLessThanOrEqual(errors, referenceErrors,
                                          "the shipping split must not lose quality versus whole-file decoding")
                 XCTAssertEqual(transcript.text.occurrences(of: "Вечером мы собираем сборку"), 5)

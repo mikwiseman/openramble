@@ -1210,6 +1210,16 @@ static void test_pure_tone_and_vad_islands(void) {
     CHECK(buf != NULL, "tone: alloc failed");
     if (!buf) return;
 
+    CHECK(!ore_is_isolated_click(buf, n, hop), "click: silence");
+    buf[sr - 1] = 0.35f;
+    buf[sr + 1] = -0.2f;
+    CHECK(ore_is_isolated_click(buf, n, hop), "click: impact spanning a frame boundary");
+    buf[sr + hop] = 0.002f;
+    CHECK(!ore_is_isolated_click(buf, n, hop), "click: quiet activity after impact");
+    for (int i = 0; i < sr / 10; ++i) buf[sr + i] = 0.12f * rnd_f();
+    CHECK(!ore_is_isolated_click(buf, n, hop), "click: short speech");
+    memset(buf, 0, sizeof(float) * (size_t) n);
+
     // 1. Digital silence is not a tone; constant sinusoid and swept chirp are.
     CHECK(ore_is_pure_tone(buf, n, hop) == 0, "tone: digital silence wrongly flagged as pure tone");
     for (int i = 0; i < n; ++i) buf[i] = 0.4f * sinf((float) (2.0 * 3.14159265358979323846 * 440.0 * i / sr));

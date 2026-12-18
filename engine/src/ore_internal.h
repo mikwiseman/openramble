@@ -260,6 +260,7 @@ typedef struct {
 // Returns 1 when the waveform fits a single sinusoid per `hop` samples
 // (catching steady tones and swept chirps on recovery paths).
 int ore_is_pure_tone(const float * samples, int n, int hop);
+int ore_is_isolated_click(const float * samples, int n, int hop);
 
 // Groups VAD-active frames into pause-bounded speech islands (>= 240 ms pause
 // splits islands; runs < 160 ms are dropped; up to 240 ms context per side).

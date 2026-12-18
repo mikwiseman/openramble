@@ -2082,7 +2082,12 @@ static int verify_boosted_decode(struct ore_session * s, const float * proj, int
                     // Never insert a term into a blank gap unless audio strongly prefers it.
                     accept = (total_gap > 0.0f);
                 } else {
-                    accept = (total_gap >= ORE_SPAN_ACCEPT_TOTAL_GAP && frame_gap >= ORE_SPAN_ACCEPT_FRAME_GAP);
+                    // When the model itself chose the first piece of a taught
+                    // word, allow one extra frame of evidence for its spelling.
+                    // Retain the same per-frame veto and never relax insertions.
+                    const int shared_start = np_ids > 1 && nb_ids > 1 && p_ids[0] == b_ids[0];
+                    const float limit = ORE_SPAN_ACCEPT_TOTAL_GAP + (shared_start ? ORE_SPAN_ACCEPT_FRAME_GAP : 0.f);
+                    accept = (total_gap >= limit && frame_gap >= ORE_SPAN_ACCEPT_FRAME_GAP);
                 }
             }
         }

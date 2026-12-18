@@ -132,7 +132,25 @@ final class DictationEndToEndTests: EndToEndScenario {
         await assertNoFailureNotices()
     }
 
-    /// Safe beta does not turn what is spoken into an irreversible sending.
+    // With no pause the synthesizer joins "request send" into what can
+    // sound like "requests and". Never change or execute the decoded tail.
+    func testUnpausedEnglishTailIsInsertedAsDecoded() async throws {
+        try await speak("Please review my pull request send it", voice: .english)
+        await dictate(with: makeController())
+        let raw = await probe.rawTexts
+        let inserted = await inserter.texts
+        let presses = await inserter.returnPresses
+        XCTAssertEqual(inserted.count, 1)
+        XCTAssertEqual(inserted, raw)
+        let text = try XCTUnwrap(inserted.first)
+        XCTAssertTrue(text.containsInsensitive("pull request send it")
+            || text.containsInsensitive("pull requests and it"), text)
+        XCTAssertEqual(presses, 0)
+        await assertNoRecordingsLeft()
+        await assertNoFailureNotices()
+    }
+
+    /// A spoken command remains literal text, including the final two words.
     func testEnglishTrailingSendStaysVerbatimAndNeverPressesReturn() async throws {
         try await speak(Phrase.englishSend, voice: .english)
         let controller = makeController()

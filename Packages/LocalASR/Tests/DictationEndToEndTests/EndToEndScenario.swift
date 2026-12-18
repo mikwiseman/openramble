@@ -41,7 +41,7 @@ enum Phrase {
     static let falseFriend = "\u{042F} \u{0436}\u{0438}\u{0432}\u{0443} \u{0432} \u{0446}\u{0435}\u{043D}\u{0442}\u{0440}\u{0435} \u{0433}\u{043E}\u{0440}\u{043E}\u{0434}\u{0430}, \u{043D}\u{0435}\u{0434}\u{0430}\u{043B}\u{0435}\u{043A}\u{043E} \u{043E}\u{0442} \u{043F}\u{0430}\u{0440}\u{043A}\u{0430}."
 
     /// English speech with an English command at the end.
-    static let englishSend = "Please review my pull request send it"
+    static let englishSend = "Please review my pull request. Send it."
 
     /// A paragraph of approximately thirty-six seconds.
     static let long = """
