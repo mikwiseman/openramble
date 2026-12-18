@@ -104,7 +104,7 @@ ci_is_green() {
   # hour and say nothing about the DMG being signed here. "Intel Mac" is in:
   # it is the only place the Intel half of this artifact's code is run.
   local required=(
-    "Package tests" "Application build" "Release build" "Network surface"
+    "Package tests" "Mac app and release" "Network surface"
     "Mac core and bridge" "Intel Mac"
   )
   local run_id jobs job outcome

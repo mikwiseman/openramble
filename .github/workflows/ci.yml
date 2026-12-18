@@ -79,7 +79,9 @@ jobs:
     name: Package tests
     needs: changes
     if: github.event_name != 'pull_request' || needs.changes.outputs.apple == 'true'
-    runs-on: macos-26
+    # Pure Swift 6.0 packages (macOS 14+): runs on macos-15 with near-zero queue
+    # instead of competing for scarce macos-26 runner slots.
+    runs-on: macos-15
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
@@ -126,15 +128,18 @@ jobs:
           python3 -m py_compile plugins/openramble/scripts/openramble-mcp.py plugins/openramble/tests/test_mcp.py
           python3 -m unittest discover -s plugins/openramble/tests -p 'test_mcp.py'
 
-  app:
-    name: Application build
+  mac-app-release:
+    name: Mac app and release
     needs: changes
-    if: github.event_name != 'pull_request' || needs.changes.outputs.apple == 'true'
+    if: >-
+      github.event_name != 'pull_request' ||
+      needs.changes.outputs.apple == 'true' ||
+      needs.changes.outputs.mac_release == 'true'
+    # Combines Mac unit tests and unsigned Release DMG verification onto one
+    # macos-26 VM (one FFI build, one macos-26 slot) so the whole CI run needs
+    # at most two macos-26 runners at once and avoids runner queue cancellations.
     runs-on: macos-26
-    # The application target lives in the menu bar and opens a window on first launch.
-    # Tests are collected without a host for this reason, but if one day the host
-    # will return, the run will hang until the end of the GitHub limit, and will not fall.
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
@@ -144,20 +149,12 @@ jobs:
         with:
           workspaces: ". -> target"
 
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: apps/macos/.build/DerivedData
-          key: mac-derived-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('apps/macos/project.yml', 'Packages/**/Package.swift', 'apps/macos/**/*.swift', 'Packages/**/*.swift') }}
-          restore-keys: |
-            mac-derived-${{ runner.os }}-${{ runner.arch }}-
-
       # The project is assembled from project.yml and is not in the repository.
       - name: Check pinned XcodeGen
         run: ./scripts/pinned-xcodegen.sh >/dev/null
 
       # The app runs its text pipeline through the shared core, whose binary is
-      # generated rather than committed. Without this the application does not
-      # link at all.
+      # generated rather than committed. Built once here for both tests and DMG.
       - name: Build the shared core for Swift
         run: ./scripts/build-ffi.sh
 
@@ -172,9 +169,90 @@ jobs:
           "$XCODEGEN" generate
           xcodebuild -project OpenRamble.xcodeproj -scheme OpenRamble \
             -destination 'platform=macOS,arch=arm64' \
-            -derivedDataPath .build/DerivedData \
             -parallel-testing-enabled YES \
             CODE_SIGNING_ALLOWED=NO test
+
+      - name: Check release policy, bootstrap and notary credentials
+        if: github.event_name != 'pull_request' || needs.changes.outputs.mac_release == 'true'
+        run: |
+          python3 -m unittest scripts.tests.test_release_symbols
+          ./scripts/tests/test-release-policy.sh
+          ./scripts/tests/test-notary-credentials.sh
+          ./scripts/tests/test-bootstrap-release-secrets.sh
+          ./scripts/tests/test-release-keychain.sh
+
+      # Exercise the same Release configuration, production product name,
+      # permanent bundle identifier, archive topology and DMG name as publishing.
+      # CI has no Developer ID key, so build-dmg.sh re-signs this one artifact
+      # ad-hoc and refuses this mode outside CI. Notarization remains release-only.
+      - name: Build unsigned production Release topology
+        if: github.event_name != 'pull_request' || needs.changes.outputs.mac_release == 'true'
+        env:
+          UNSIGNED_RELEASE_TOPOLOGY: "1"
+        run: ./scripts/build-dmg.sh
+
+      - name: Mount and check the exact packaged DMG
+        if: github.event_name != 'pull_request' || needs.changes.outputs.mac_release == 'true'
+        run: ./scripts/smoke-installed-artifact.sh artifacts/dmg/OpenRamble-*.dmg
+
+      # Values on which the fate of already installed copies depends. Each
+      # of which various things break: identifier - issued universal access,
+      # SUFeedURL - delivery of updates, three keys Sparkle - promise "network
+      # only at your command", version discrepancy - the name of the image and what
+      # seen by a person in the update window.
+      - name: Check Info.plist invariants
+        if: github.event_name != 'pull_request' || needs.changes.outputs.mac_release == 'true'
+        run: |
+          PLIST="artifacts/build/OpenRamble.xcarchive/Products/Applications/OpenRamble.app/Contents/Info.plist"
+          p() { /usr/libexec/PlistBuddy -c "Print :$1" "$PLIST" 2>/dev/null; }
+          bad=0
+          expect() {
+            local actual; actual=$(p "$1")
+            if [[ "$actual" == "$2" ]]; then
+              printf '  %-28s %s\n' "$1" "$actual"
+            else
+              printf ' %-28s expected "%s", got "%s"\n' "$1" "$2" "$actual"
+              bad=1
+            fi
+          }
+          expect CFBundleIdentifier is.waiwai.dictation
+          expect LSMinimumSystemVersion 14.0
+          expect LSUIElement true
+          expect SUEnableAutomaticChecks true
+          expect SUSendProfileInfo false
+          expect SUAllowsAutomaticUpdates false
+          expect SUFeedURL https://mikwiseman.github.io/openramble/appcast.xml
+          expect SUPublicEDKey 9ATQM2BrR8XItn19YR1bHKzPn32SZ2oiyJb3dbqaJOI=
+
+          marketing=$(sed -n 's/^ *MARKETING_VERSION: *"\{0,1\}\([^"]*\)"\{0,1\} *$/\1/p' apps/macos/project.yml | head -1)
+          short=$(p CFBundleShortVersionString)
+          printf ' %-28s project.yml=%s Info.plist=%s\n' version "$marketing" "$short"
+          [[ "$marketing" == "$short" ]] || bad=1
+
+          current=$(sed -n 's/^ *CURRENT_PROJECT_VERSION: *"\{0,1\}\([0-9]*\)"\{0,1\} *$/\1/p' apps/macos/project.yml | head -1)
+          build=$(p CFBundleVersion)
+          printf ' %-28s project.yml=%s Info.plist=%s\n' build "$current" "$build"
+          [[ "$current" == "$build" ]] || bad=1
+
+          exit $bad
+
+      - name: Check required model and dependency notices
+        if: github.event_name != 'pull_request' || needs.changes.outputs.mac_release == 'true'
+        run: |
+          RESOURCES="artifacts/build/OpenRamble.xcarchive/Products/Applications/OpenRamble.app/Contents/Resources"
+          for file in \
+            LICENSE NOTICE THIRD_PARTY_LICENSES.md \
+            model-manifest.json Sparkle-LICENSE.txt \
+            ore-NOTICE.txt \
+            Parakeet-CC-BY-4.0.txt \
+            GeologicaBauspiel-Light.ttf GeologicaBauspiel-Medium.ttf GeologicaBauspiel-Bold.ttf Geologica-OFL.txt
+          do
+            test -s "$RESOURCES/$file" || { echo "No required resource: $file" >&2; exit 1; }
+          done
+
+      - name: Check DMG checksum container
+        if: github.event_name != 'pull_request' || needs.changes.outputs.mac_release == 'true'
+        run: hdiutil verify artifacts/dmg/OpenRamble-*.dmg
 
   ios:
     name: iPhone app
@@ -182,28 +260,20 @@ jobs:
     if: github.event_name != 'pull_request' || needs.changes.outputs.ios == 'true'
     runs-on: macos-26
     # The tests run inside the app in the iOS Simulator; a hang ends here,
-    # not at GitHub's six-hour limit. A cold runner resolves the packages,
-    # boots a simulator and builds everything before the first test.
+    # not at GitHub's six-hour limit.
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: apps/ios/.build/DerivedData
-          key: ios-derived-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('apps/ios/project.yml', 'Packages/**/Package.swift', 'apps/ios/**/*.swift', 'Packages/**/*.swift') }}
-          restore-keys: |
-            ios-derived-${{ runner.os }}-${{ runner.arch }}-
 
       - name: Check pinned XcodeGen
         run: ./scripts/pinned-xcodegen.sh >/dev/null
 
       # The app links DictationCore and LocalASR, which now build for iOS: a
       # change that breaks them there fails here, not on someone's iPhone.
+      # PRs test iPhone quickly; pushes to main test both iPhone and iPad.
       - name: Build and test in the iOS Simulator
         env:
-          IOS_DERIVED_DATA: ${{ github.workspace }}/apps/ios/.build/DerivedData
-          IOS_PRIMARY_ONLY: ${{ github.event_name == 'pull_request' && needs.changes.outputs.ios_app != 'true' && '1' || '0' }}
+          IOS_PRIMARY_ONLY: ${{ github.event_name == 'pull_request' && '1' || '0' }}
         run: ./scripts/test-ios.sh
 
   shared-core:
@@ -367,9 +437,9 @@ jobs:
       needs.changes.outputs.rust == 'true' ||
       needs.changes.outputs.desktop == 'true' ||
       needs.changes.outputs.mac_release == 'true'
-    # Combines the five fast (1-2 min) macOS jobs onto one macos-26 VM sharing
-    # one Rust target/ cache so a full run uses 5 macos-26 slots total instead of 11.
-    runs-on: macos-26
+    # Combines the five fast macOS Rust/Swift 6.0 checks on macos-15 (near-zero
+    # queue) sharing one Rust target/ cache.
+    runs-on: macos-15
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
@@ -496,103 +566,6 @@ jobs:
           model=$(dirname "$(find "$WAI_MODELS_ROOT" -name '*.gguf' | head -1)")
           OPENRAMBLE_TEST_MODEL_DIR="$model" OPENRAMBLE_TEST_AUDIO="$RUNNER_TEMP/probe.wav" \
             swift test --package-path Packages/LocalASR --filter OreAdapterTests
-
-  release-build:
-    name: Release build
-    needs: changes
-    if: github.event_name != 'pull_request' || needs.changes.outputs.mac_release == 'true'
-    runs-on: macos-26
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-
-      # Cached on the lockfile, so a dependency change still rebuilds and
-      # everything else does not.
-      - uses: Swatinem/rust-cache@98c8021b550208e191a6a3145459bfc9fb29c4c0 # v2
-        with:
-          workspaces: ". -> target"
-
-      - name: Check pinned XcodeGen
-        run: ./scripts/pinned-xcodegen.sh >/dev/null
-
-      - name: Build the shared core for Swift
-        run: ./scripts/build-ffi.sh
-
-      - name: Check release policy, bootstrap and notary credentials
-        run: |
-          python3 -m unittest scripts.tests.test_release_symbols
-          ./scripts/tests/test-release-policy.sh
-          ./scripts/tests/test-notary-credentials.sh
-          ./scripts/tests/test-bootstrap-release-secrets.sh
-          ./scripts/tests/test-release-keychain.sh
-
-      # Exercise the same Release configuration, production product name,
-      # permanent bundle identifier, archive topology and DMG name as publishing.
-      # CI has no Developer ID key, so build-dmg.sh re-signs this one artifact
-      # ad-hoc and refuses this mode outside CI. Notarization remains release-only.
-      - name: Build unsigned production Release topology
-        env:
-          UNSIGNED_RELEASE_TOPOLOGY: "1"
-        run: ./scripts/build-dmg.sh
-
-      - name: Mount and check the exact packaged DMG
-        run: ./scripts/smoke-installed-artifact.sh artifacts/dmg/OpenRamble-*.dmg
-
-      # Values on which the fate of already installed copies depends. Each
-      # of which various things break: identifier - issued universal access,
-      # SUFeedURL - delivery of updates, three keys Sparkle - promise "network
-      # only at your command", version discrepancy - the name of the image and what
-      # seen by a person in the update window.
-      - name: Check Info.plist invariants
-        run: |
-          PLIST="artifacts/build/OpenRamble.xcarchive/Products/Applications/OpenRamble.app/Contents/Info.plist"
-          p() { /usr/libexec/PlistBuddy -c "Print :$1" "$PLIST" 2>/dev/null; }
-          bad=0
-          expect() {
-            local actual; actual=$(p "$1")
-            if [[ "$actual" == "$2" ]]; then
-              printf '  %-28s %s\n' "$1" "$actual"
-            else
-              printf ' %-28s expected "%s", got "%s"\n' "$1" "$2" "$actual"
-              bad=1
-            fi
-          }
-          expect CFBundleIdentifier is.waiwai.dictation
-          expect LSMinimumSystemVersion 14.0
-          expect LSUIElement true
-          expect SUEnableAutomaticChecks true
-          expect SUSendProfileInfo false
-          expect SUAllowsAutomaticUpdates false
-          expect SUFeedURL https://mikwiseman.github.io/openramble/appcast.xml
-          expect SUPublicEDKey 9ATQM2BrR8XItn19YR1bHKzPn32SZ2oiyJb3dbqaJOI=
-
-          marketing=$(sed -n 's/^ *MARKETING_VERSION: *"\{0,1\}\([^"]*\)"\{0,1\} *$/\1/p' apps/macos/project.yml | head -1)
-          short=$(p CFBundleShortVersionString)
-          printf ' %-28s project.yml=%s Info.plist=%s\n' version "$marketing" "$short"
-          [[ "$marketing" == "$short" ]] || bad=1
-
-          current=$(sed -n 's/^ *CURRENT_PROJECT_VERSION: *"\{0,1\}\([0-9]*\)"\{0,1\} *$/\1/p' apps/macos/project.yml | head -1)
-          build=$(p CFBundleVersion)
-          printf ' %-28s project.yml=%s Info.plist=%s\n' build "$current" "$build"
-          [[ "$current" == "$build" ]] || bad=1
-
-          exit $bad
-
-      - name: Check required model and dependency notices
-        run: |
-          RESOURCES="artifacts/build/OpenRamble.xcarchive/Products/Applications/OpenRamble.app/Contents/Resources"
-          for file in \
-            LICENSE NOTICE THIRD_PARTY_LICENSES.md \
-            model-manifest.json Sparkle-LICENSE.txt \
-            ore-NOTICE.txt \
-            Parakeet-CC-BY-4.0.txt \
-            GeologicaBauspiel-Light.ttf GeologicaBauspiel-Medium.ttf GeologicaBauspiel-Bold.ttf Geologica-OFL.txt
-          do
-            test -s "$RESOURCES/$file" || { echo "No required resource: $file" >&2; exit 1; }
-          done
-
-      - name: Check DMG checksum container
-        run: hdiutil verify artifacts/dmg/OpenRamble-*.dmg
 
   feed:
     name: Update feed
