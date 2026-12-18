@@ -38,6 +38,18 @@ enum MeetingAudioExporter {
     /// large enough that the encoder is never the thing waiting.
     static let chunkFrames: AVAudioFrameCount = 4_096
 
+    // AAC selects the codec only. Without an explicit container AVAudioFile
+    // can write CAF to audio.m4a.incomplete, which a rename cannot fix.
+    private static func aacSettings(sampleRate: Double, channels: AVAudioChannelCount, bitRate: Int) -> [String: Any] {
+        [
+            AVAudioFileTypeKey: kAudioFileM4AType,
+            AVFormatIDKey: kAudioFormatMPEG4AAC,
+            AVSampleRateKey: sampleRate,
+            AVNumberOfChannelsKey: channels,
+            AVEncoderBitRateKey: bitRate,
+        ]
+    }
+
     /// Encode `source` to AAC in an m4a container at `destination`.
     ///
     /// Blocking, and meant to be called off the main actor. A cancelled or
@@ -61,12 +73,7 @@ enum MeetingAudioExporter {
               let mixed = AVAudioPCMBuffer(pcmFormat: mono, frameCapacity: chunkFrames) else {
             throw Failure.formatMismatch
         }
-        let settings: [String: Any] = [
-            AVFormatIDKey: kAudioFormatMPEG4AAC,
-            AVSampleRateKey: format.sampleRate,
-            AVNumberOfChannelsKey: 1,
-            AVEncoderBitRateKey: bitRate,
-        ]
+        let settings = aacSettings(sampleRate: format.sampleRate, channels: 1, bitRate: bitRate)
 
         let output: AVAudioFile
         do {
@@ -130,12 +137,7 @@ enum MeetingAudioExporter {
         guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: chunkFrames) else {
             throw Failure.formatMismatch
         }
-        let settings: [String: Any] = [
-            AVFormatIDKey: kAudioFormatMPEG4AAC,
-            AVSampleRateKey: format.sampleRate,
-            AVNumberOfChannelsKey: format.channelCount,
-            AVEncoderBitRateKey: archiveBitRate,
-        ]
+        let settings = aacSettings(sampleRate: format.sampleRate, channels: format.channelCount, bitRate: archiveBitRate)
         let output: AVAudioFile
         do {
             output = try AVAudioFile(forWriting: destination, settings: settings)

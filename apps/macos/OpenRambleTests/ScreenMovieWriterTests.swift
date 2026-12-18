@@ -16,8 +16,9 @@ final class ScreenMovieWriterTests: XCTestCase {
     }
 
     func testAlignedAudioAndVideoProduceOneH264AndOneAACTrack() async throws {
-        let url = directory.appending(path: "video.mp4")
-        let writer = try ScreenMovieWriter(url: url, width: 320, height: 180)
+        let url = directory.appending(path: MeetingStore.videoFileName)
+        let temporary = url.appendingPathExtension("incomplete")
+        let writer = try ScreenMovieWriter(url: temporary, width: 320, height: 180)
         let frame = try pixelBuffer(width: 320, height: 180)
         let oneSecond = [Float](repeating: 0.1, count: 16_000)
 
@@ -27,7 +28,10 @@ final class ScreenMovieWriterTests: XCTestCase {
         XCTAssertTrue(writer.appendAudio(microphone: oneSecond, system: [], startFrame: 16_000))
         try await writer.finish()
 
-        let asset = AVURLAsset(url: url)
+        try FileManager.default.moveItem(at: writer.outputURL, to: url)
+        let asset = try LocalRecordingAsset.make(url: url)
+        let playable = try await asset.load(.isPlayable)
+        XCTAssertTrue(playable)
         let tracks = try await asset.load(.tracks)
         XCTAssertEqual(tracks.filter { $0.mediaType == .video }.count, 1)
         XCTAssertEqual(tracks.filter { $0.mediaType == .audio }.count, 1)

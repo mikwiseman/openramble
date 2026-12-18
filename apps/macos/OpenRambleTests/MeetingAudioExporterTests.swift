@@ -28,11 +28,25 @@ final class MeetingAudioExporterTests: XCTestCase {
         return directory.appending(path: "audio.wav")
     }
 
-    func testAnExportIsCenteredTheSameLengthAndFarSmaller() throws {
+    // AVAudioFile reads CAF even when it is named .m4a. Check the published
+    // file with the playback stack as well as the audio decoder.
+    private func publishAndCheckPlayback(_ temporary: URL) async throws -> URL {
+        let url = temporary.deletingPathExtension()
+        try FileManager.default.moveItem(at: temporary, to: url)
+        let header = try Data(contentsOf: url).prefix(8)
+        XCTAssertEqual(header.suffix(4), Data("ftyp".utf8))
+        let asset = try LocalRecordingAsset.make(url: url)
+        let playable = try await asset.load(.isPlayable)
+        XCTAssertTrue(playable)
+        return url
+    }
+
+    func testAnExportIsCenteredTheSameLengthAndFarSmaller() async throws {
         let source = try writeRecording()
-        let destination = directory.appending(path: "export.m4a")
+        let temporary = directory.appending(path: "export.m4a.incomplete")
         var lastProgress: Double = 0
-        try MeetingAudioExporter.export(from: source, to: destination, progress: { lastProgress = $0 })
+        try MeetingAudioExporter.export(from: source, to: temporary, progress: { lastProgress = $0 })
+        let destination = try await publishAndCheckPlayback(temporary)
 
         let exported = try AVAudioFile(forReading: destination)
         XCTAssertEqual(exported.processingFormat.channelCount, 1, "speech should play in both ears")
@@ -48,11 +62,12 @@ final class MeetingAudioExporterTests: XCTestCase {
         XCTAssertEqual(lastProgress, 1)
     }
 
-    func testArchiveKeepsBothChannelsAndShrinksTheCompletedRecording() throws {
+    func testArchiveKeepsBothChannelsAndShrinksTheCompletedRecording() async throws {
         let source = try writeRecording(seconds: 8)
-        let destination = directory.appending(path: "audio.m4a.incomplete")
+        let temporary = directory.appending(path: "\(MeetingStore.compressedAudioFileName).incomplete")
 
-        try MeetingAudioExporter.archive(from: source, to: destination)
+        try MeetingAudioExporter.archive(from: source, to: temporary)
+        let destination = try await publishAndCheckPlayback(temporary)
 
         let archived = try AVAudioFile(forReading: destination)
         XCTAssertEqual(archived.processingFormat.channelCount, 2)
