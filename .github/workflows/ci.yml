@@ -104,12 +104,12 @@ jobs:
       - name: DictationCore
         run: |
           swift build --package-path Packages/DictationCore --build-tests -Xswiftc -warnings-as-errors
-          swift test --parallel --skip-build --package-path Packages/DictationCore
+          swift test --skip-build --package-path Packages/DictationCore
 
       - name: LocalASR
         run: |
           swift build --package-path Packages/LocalASR --build-tests -Xswiftc -warnings-as-errors
-          swift test --parallel --skip-build --package-path Packages/LocalASR
+          swift test --skip-build --package-path Packages/LocalASR
 
       - name: Persistent benchmark protocol
         run: |
@@ -167,7 +167,6 @@ jobs:
           "$XCODEGEN" generate
           xcodebuild -project OpenRamble.xcodeproj -scheme OpenRamble \
             -destination 'platform=macOS,arch=arm64' \
-            -parallel-testing-enabled YES \
             CODE_SIGNING_ALLOWED=NO test
 
       - name: Check release policy, bootstrap and notary credentials
