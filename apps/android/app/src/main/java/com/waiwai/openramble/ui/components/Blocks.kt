@@ -224,6 +224,7 @@ fun CircleActionButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     diameter: Dp = 52.dp,
+    floating: Boolean = false,
 ) {
     val palette = BauspielPaletteCurrent
     val interaction = remember { MutableInteractionSource() }
@@ -234,8 +235,15 @@ fun CircleActionButton(
             .size(diameter)
             .focusRing(interaction)
             .pressFace(pressed)
-            .clip(CircleShape)
-            .background(if (pressed) palette.soft3 else palette.soft)
+            .then(
+                if (floating) {
+                    Modifier.floatingGlass(CircleShape)
+                } else {
+                    Modifier
+                        .clip(CircleShape)
+                        .background(if (pressed) palette.soft3 else palette.soft)
+                },
+            )
             .clickable(
                 interactionSource = interaction,
                 indication = null,
@@ -268,7 +276,7 @@ fun RecordBlock(
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .size(Bauspiel.Size.record)
+            .size(88.dp)
             .focusRing(interaction)
             .clickable(
                 interactionSource = interaction,
@@ -281,7 +289,7 @@ fun RecordBlock(
             )
             .semantics { contentDescription = description },
     ) {
-        RecordFace(recording, Modifier.pressFace(pressed))
+        RecordFace(recording, Modifier.pressFace(pressed), size = 72.dp)
     }
 }
 
@@ -289,15 +297,29 @@ fun RecordBlock(
 internal fun RecordFace(
     recording: Boolean,
     modifier: Modifier = Modifier,
-    size: Dp = Bauspiel.Size.recordFace,
+    size: Dp = 72.dp,
 ) {
     val palette = BauspielPaletteCurrent
+    val a11y = rememberGlassAccessibility()
+    val tier = resolveGlassTier(android.os.Build.VERSION.SDK_INT, a11y)
+    val tint = if (recording) palette.live else palette.liveHi
     Box(
-        modifier = modifier.size(size).background(palette.live, CircleShape),
+        modifier = modifier
+            .size(size)
+            .then(
+                if (tier != GlassTier.TONAL_SCRIM) {
+                    Modifier
+                        .border(4.dp, palette.glassHi, CircleShape)
+                        .padding(4.dp)
+                        .floatingGlass(CircleShape, tint = tint)
+                } else {
+                    Modifier.background(tint, CircleShape)
+                },
+            ),
         contentAlignment = Alignment.Center,
     ) {
         if (recording) {
-            Box(Modifier.size(size * .34f).background(palette.page, RoundedCornerShape(size / 14)))
+            Box(Modifier.size(size * .32f).background(Color.White, RoundedCornerShape(size / 14)))
         }
     }
 }

@@ -42,63 +42,94 @@ enum Bauspiel {
         static let keyFace = Color(nsColor: NSPalette.keyFace)
         static let keyEdge = Color(nsColor: NSPalette.keyEdge)
         static let onKeyEdge = Color(nsColor: NSPalette.onKeyEdge)
+        /// Warm base under floating controls on the Stage.
+        static let tone = Color(nsColor: NSPalette.tone)
+        /// Glow under the record control; decorative only.
+        static let aura = Color(nsColor: NSPalette.aura)
+        /// Bright end of the record control and waveform.
+        static let liveHi = Color(nsColor: NSPalette.liveHi)
+        /// Upper stop of the glass fill and the ring round the record control.
+        static let glassHi = Color(nsColor: NSPalette.glassHi)
+        /// Pressed and selected fill inside glass; fills that sit on glass.
+        static let glassPress = Color(nsColor: NSPalette.glassPress)
     }
 
     /// The same colours as `NSColor`, for drawing outside SwiftUI.
     enum NSPalette {
-        static var page: NSColor { swatch(0xFFFFFF, dark: 0x131110) }
-        static var card: NSColor { swatch(0xFBFAF8, dark: 0x1A1816) }
-        static var soft: NSColor { swatch(0xF3F0ED, dark: 0x22201D) }
-        static var soft2: NSColor { swatch(0xEFECE8, dark: 0x292724) }
-        static var soft3: NSColor { swatch(0xE7E3DF, dark: 0x312F2B) }
-        static var divider: NSColor { swatch(0xDBD7D2, dark: 0x3A3734) }
-        static var edge: NSColor { swatch(0x8A8580, dark: 0x8D8883, lightContrast: 0x55504B, darkContrast: 0xC8C3BE) }
-        static var caption: NSColor { swatch(0x6E6A64, dark: 0xAFAAA4, lightContrast: 0x55504B, darkContrast: 0xC8C3BE) }
-        static var secondary: NSColor { swatch(0x55504B, dark: 0xC8C3BE, lightContrast: 0x1B1916, darkContrast: 0xEAE7E4) }
-        static var grey: NSColor { swatch(0x55504B, dark: 0xC8C3BE, lightContrast: 0x1B1916, darkContrast: 0xEAE7E4) }
-        static var ink: NSColor { swatch(0x1B1916, dark: 0xEAE7E4) }
-        static var ink2: NSColor { swatch(0x34312D, dark: 0xDBD7D2) }
-        static var ink3: NSColor { swatch(0x494540, dark: 0xCBC6C1) }
-        static var onInk: NSColor { swatch(0xFBFAF8, dark: 0x131110) }
-        static var live: NSColor { swatch(0xB82A19, dark: 0xFF8171, lightContrast: 0x912014, darkContrast: 0xFFA196) }
-        static var danger: NSColor { swatch(0x91322C, dark: 0xFDB6AD, lightContrast: 0x741C15, darkContrast: 0xFFCEC6) }
-        static var dangerTint: NSColor { swatch(0xFDE9E7, dark: 0x36201D) }
-        static var red: NSColor { swatch(0xB82A19, dark: 0xFF8171, lightContrast: 0x912014, darkContrast: 0xFFA196) }
-        static var redRim: NSColor { swatch(0x912014, dark: 0xFFA196, lightContrast: 0x741C15, darkContrast: 0xFFCEC6) }
-        static var blue: NSColor { swatch(0x1B1916, dark: 0xEAE7E4) }
-        static var green: NSColor { swatch(0x1B1916, dark: 0xEAE7E4) }
-        static var yellow: NSColor { swatch(0x1B1916, dark: 0xEAE7E4) }
-        static var yellowRim: NSColor { swatch(0x55504B, dark: 0xC8C3BE) }
-        static var yellowEdge: NSColor { swatch(0x1B1916, dark: 0xEAE7E4) }
-        static var onYellow: NSColor { swatch(0xFBFAF8, dark: 0x131110) }
-        static var keyFace: NSColor { swatch(0xFBFAF8, dark: 0x312F2B) }
-        static var keyEdge: NSColor { swatch(0x55504B, dark: 0xAFAAA4) }
-        static var onKeyEdge: NSColor { swatch(0xFFFFFF, dark: 0x131110) }
+        static var page: NSColor { swatch(rgb(0xFFFFFF), dark: rgb(0x131110)) }
+        static var card: NSColor { swatch(rgb(0xFBFAF8), dark: rgb(0x1A1816)) }
+        static var soft: NSColor { swatch(rgb(0xF3F0ED), dark: rgb(0x22201D)) }
+        static var soft2: NSColor { swatch(rgb(0xEFECE8), dark: rgb(0x292724)) }
+        static var soft3: NSColor { swatch(rgb(0xE7E3DF), dark: rgb(0x312F2B)) }
+        static var divider: NSColor { swatch(rgb(0xDBD7D2), dark: rgb(0x3A3734)) }
+        static var edge: NSColor { swatch(rgb(0x8A8580), dark: rgb(0x8D8883), lightContrast: rgb(0x55504B), darkContrast: rgb(0xC8C3BE)) }
+        static var caption: NSColor { swatch(rgb(0x6E6A64), dark: rgb(0xAFAAA4), lightContrast: rgb(0x55504B), darkContrast: rgb(0xC8C3BE)) }
+        static var secondary: NSColor { swatch(rgb(0x55504B), dark: rgb(0xC8C3BE), lightContrast: rgb(0x1B1916), darkContrast: rgb(0xEAE7E4)) }
+        static var grey: NSColor { swatch(rgb(0x55504B), dark: rgb(0xC8C3BE), lightContrast: rgb(0x1B1916), darkContrast: rgb(0xEAE7E4)) }
+        static var ink: NSColor { swatch(rgb(0x1B1916), dark: rgb(0xEAE7E4)) }
+        static var ink2: NSColor { swatch(rgb(0x34312D), dark: rgb(0xDBD7D2)) }
+        static var ink3: NSColor { swatch(rgb(0x494540), dark: rgb(0xCBC6C1)) }
+        static var onInk: NSColor { swatch(rgb(0xFBFAF8), dark: rgb(0x131110)) }
+        static var live: NSColor { swatch(rgb(0xB82A19), dark: rgb(0xFF8171), lightContrast: rgb(0x912014), darkContrast: rgb(0xFFA196)) }
+        static var danger: NSColor { swatch(rgb(0x91322C), dark: rgb(0xFDB6AD), lightContrast: rgb(0x741C15), darkContrast: rgb(0xFFCEC6)) }
+        static var dangerTint: NSColor { swatch(rgb(0xFDE9E7), dark: rgb(0x36201D)) }
+        static var red: NSColor { swatch(rgb(0xB82A19), dark: rgb(0xFF8171), lightContrast: rgb(0x912014), darkContrast: rgb(0xFFA196)) }
+        static var redRim: NSColor { swatch(rgb(0x912014), dark: rgb(0xFFA196), lightContrast: rgb(0x741C15), darkContrast: rgb(0xFFCEC6)) }
+        static var blue: NSColor { swatch(rgb(0x1B1916), dark: rgb(0xEAE7E4)) }
+        static var green: NSColor { swatch(rgb(0x1B1916), dark: rgb(0xEAE7E4)) }
+        static var yellow: NSColor { swatch(rgb(0x1B1916), dark: rgb(0xEAE7E4)) }
+        static var yellowRim: NSColor { swatch(rgb(0x55504B), dark: rgb(0xC8C3BE)) }
+        static var yellowEdge: NSColor { swatch(rgb(0x1B1916), dark: rgb(0xEAE7E4)) }
+        static var onYellow: NSColor { swatch(rgb(0xFBFAF8), dark: rgb(0x131110)) }
+        static var keyFace: NSColor { swatch(rgb(0xFBFAF8), dark: rgb(0x312F2B)) }
+        static var keyEdge: NSColor { swatch(rgb(0x55504B), dark: rgb(0xAFAAA4)) }
+        static var onKeyEdge: NSColor { swatch(rgb(0xFFFFFF), dark: rgb(0x131110)) }
+        static var tone: NSColor { swatch(rgb(0xF7F3EE), dark: rgb(0x191614)) }
+        static var aura: NSColor { swatch(rgba(0xE5432B, 0.16), dark: rgba(0xFF8171, 0.2)) }
+        static var liveHi: NSColor { swatch(rgb(0xE5432B), dark: rgb(0xFF8171)) }
+        static var glassHi: NSColor { swatch(rgba(0xFFFFFF, 0.52), dark: rgba(0x544F4A, 0.44)) }
+        static var glassPress: NSColor { swatch(rgba(0x1B1916, 0.075), dark: rgba(0xFFFFFF, 0.12)) }
 
         private static func swatch(
-            _ light: UInt32, dark: UInt32, lightContrast: UInt32? = nil, darkContrast: UInt32? = nil
+            _ light: NSColor, dark: NSColor, lightContrast: NSColor? = nil, darkContrast: NSColor? = nil
         ) -> NSColor {
             NSColor(name: nil) { appearance in
                 let names: [NSAppearance.Name] = [
                     .aqua, .darkAqua, .accessibilityHighContrastAqua, .accessibilityHighContrastDarkAqua,
                 ]
                 switch appearance.bestMatch(from: names) {
-                case .darkAqua?: return rgb(dark)
-                case .accessibilityHighContrastAqua?: return rgb(lightContrast ?? light)
-                case .accessibilityHighContrastDarkAqua?: return rgb(darkContrast ?? dark)
-                default: return rgb(light)
+                case .darkAqua?: return dark
+                case .accessibilityHighContrastAqua?: return lightContrast ?? light
+                case .accessibilityHighContrastDarkAqua?: return darkContrast ?? dark
+                default: return light
                 }
             }
         }
 
-        private static func rgb(_ hex: UInt32) -> NSColor {
+        static func rgb(_ hex: UInt32) -> NSColor {
+            rgba(hex, 1)
+        }
+
+        static func rgba(_ hex: UInt32, _ alpha: CGFloat) -> NSColor {
             NSColor(
                 srgbRed: CGFloat((hex >> 16) & 0xFF) / 255,
                 green: CGFloat((hex >> 8) & 0xFF) / 255,
                 blue: CGFloat(hex & 0xFF) / 255,
-                alpha: 1
+                alpha: alpha
             )
         }
+
+        static func adaptive(_ light: NSColor, dark: NSColor) -> NSColor {
+            swatch(light, dark: dark)
+        }
+    }
+
+    /// App icon and resting record control colours.
+    enum Brand {
+        static let tileStart = Color(nsColor: NSPalette.adaptive(NSPalette.rgb(0xFFDB3C), dark: NSPalette.rgb(0xFFDB3C)))
+        static let tileEnd = Color(nsColor: NSPalette.adaptive(NSPalette.rgb(0xFFBF16), dark: NSPalette.rgb(0xFFBF16)))
+        static let letter = Color(nsColor: NSPalette.adaptive(NSPalette.rgb(0x131322), dark: NSPalette.rgb(0x131322)))
+        static let dot = Color(nsColor: NSPalette.adaptive(NSPalette.rgb(0xF62F10), dark: NSPalette.rgb(0xFF5036)))
     }
 
     /// Corner radii in points. Inset panels fit inside a 24-point window.

@@ -447,19 +447,18 @@ private struct GlassBlock: ViewModifier {
                     contrast == .increased ? Bauspiel.Palette.edge : Bauspiel.Palette.divider,
                     lineWidth: Bauspiel.Line.capsuleEdge * 2
                 ).clipShape(outline) }
+        } else if #available(macOS 26.0, *) {
+            GlassEffectContainer {
+                content
+                    .glassEffect(.regular, in: .capsule)
+            }
         } else {
             content
-                .background {
-                    ZStack {
-                        outline.fill(.regularMaterial)
-                        outline.fill(Bauspiel.Palette.card.opacity(0.9))
-                    }
+                .background(Bauspiel.Palette.card, in: outline)
+                .overlay {
+                    outline.stroke(Bauspiel.Palette.divider, lineWidth: Bauspiel.Line.capsuleEdge * 2)
+                        .clipShape(outline)
                 }
-                .overlay { outline.stroke(
-                    LinearGradient(colors: [.white.opacity(0.55), Bauspiel.Palette.ink.opacity(0.16)],
-                                   startPoint: .top, endPoint: .bottom),
-                    lineWidth: 2
-                ).clipShape(outline) }
         }
     }
 }

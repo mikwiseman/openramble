@@ -310,6 +310,20 @@ function standIn(languages, tables, manifestTotalBytes) {
       prefs = { ...prefs, notifyWhenVoiceLeftOut: Boolean(enabled) };
       return { ...prefs };
     },
+    platform_surface: () => {
+      const forced = asked.get("platform");
+      const os = forced === "win11" || forced === "win10" ? "windows" : (forced === "macos" ? "macos" : "linux");
+      return {
+        os,
+        win11: forced === "win11",
+        transparencyEnabled: forced === "win11" && asked.get("solid") !== "1",
+        solidSurfaces: Boolean(prefs.solidSurfaces),
+      };
+    },
+    set_solid_surfaces: ({ enabled }) => {
+      prefs = { ...prefs, solidSurfaces: Boolean(enabled) };
+      return { ...prefs };
+    },
     copy_last_dictation: () => history.length > 0,
     // Turning the switch on in Settings, which the page notices on coming back.
     open_microphone_settings: () => void (microphone = "ready"),

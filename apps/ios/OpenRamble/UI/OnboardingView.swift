@@ -131,19 +131,11 @@ struct IOSOnboardingFlowView: View {
                 Spacer(minLength: 12)
 
                 if step == .welcome {
-                    Button {
+                    GlassCircle(tool: "il-globe", diameter: 44, label: "App language") {
                         if let url = URL(string: UIApplication.openSettingsURLString) {
                             UIApplication.shared.open(url)
                         }
-                    } label: {
-                        Image(systemName: "globe")
-                            .font(.body.weight(.medium))
-                            .foregroundStyle(Bauspiel.Palette.ink)
-                            .frame(width: 40, height: 40)
-                            .background(Bauspiel.Palette.soft, in: Circle())
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("App language")
                 } else if step == .yourVoice {
                     Button("Not now") {
                         dictation.resetVoiceLockTeachingUI()
@@ -332,7 +324,7 @@ struct IOSOnboardingFlowView: View {
                     Text("Get started")
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.ink)
+                .prominentGlassAction()
                 .frame(maxWidth: 520)
 
                 if let note = step.costNote(
@@ -351,7 +343,7 @@ struct IOSOnboardingFlowView: View {
                     Text("Done")
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.ink)
+                .prominentGlassAction()
                 .disabled(dictation.isRecording)
                 .frame(maxWidth: 520)
             }

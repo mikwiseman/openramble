@@ -16,10 +16,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -47,6 +50,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -76,6 +82,8 @@ import com.waiwai.openramble.model.WritingLine
 import com.waiwai.openramble.ui.components.BauspielSign
 import com.waiwai.openramble.ui.components.CircleActionButton
 import com.waiwai.openramble.ui.components.FieldBlock
+import com.waiwai.openramble.ui.components.floatingGlass
+import com.waiwai.openramble.ui.components.rememberGlassAccessibility
 import com.waiwai.openramble.ui.components.IconBlock
 import com.waiwai.openramble.ui.components.InkButton
 import com.waiwai.openramble.ui.components.RecordBlock
@@ -148,61 +156,71 @@ fun HomeScreen(
     val openGuide = onOpenGuide
     val openMic = onOpenMicPermission
 
+    val a11y = rememberGlassAccessibility()
+    val stageBg = palette.tone
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(palette.page)
-            .statusBarsPadding()
-            .navigationBarsPadding(),
+            .background(if (activeTab == HomeTab.DICTATE) stageBg else palette.page),
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
+        if (activeTab == HomeTab.DICTATE && !a11y.reduceMotion && !a11y.increaseContrast && !a11y.reduceTransparency) {
             Box(
                 modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
-            ) {
-                when (activeTab) {
-                    HomeTab.DICTATE -> StagePane(
-                        dictation = dictation,
-                        ui = ui,
-                        takes = takes,
-                        settingsState = settingsState,
-                        voiceLockProfile = voiceLockProfile,
-                        voiceLockProfiles = voiceLockProfiles,
-                        onToggleRecord = onToggleRecord,
-                        onOpenTake = onOpenTake,
-                        onOpenSettings = onOpenSettings,
-                        onOpenVoiceLockTeaching = onOpenVoiceLockTeaching,
-                    )
-                    HomeTab.HISTORY -> HistoryPane(
-                        dictation = dictation,
-                        ui = ui,
-                        takes = takes,
-                        settingsState = settingsState,
-                        showCoveredText = showCoveredText,
-                        onToggleCover = { showCoveredText = !showCoveredText },
-                        searching = searching,
-                        query = query,
-                        onToggleSearch = {
-                            searching = !searching
-                            if (!searching) query = ""
-                        },
-                        onQueryChange = { query = it },
-                        onOpenTake = onOpenTake,
-                        onOpenAudioFile = onOpenAudioFile,
-                    )
-                }
-            }
+                    .fillMaxSize()
+                    .background(
+                        Brush.radialGradient(
+                            colors = listOf(
+                                palette.aura.copy(alpha = if (ui.isRecording) 0.28f else 0.18f),
+                                Color.Transparent,
+                            ),
+                            center = Offset(540f, 1950f),
+                            radius = 960f,
+                        ),
+                    ),
+            )
+        }
 
-            if (!ui.isRecording) {
-                HomeBottomBar(
-                    activeTab = activeTab,
-                    onSelectTab = onSelectTab,
-                    modifier = Modifier
-                        .align(Alignment.CenterHorizontally)
-                        .padding(bottom = 14.dp, top = 6.dp),
-                )
-            }
+        when (activeTab) {
+            HomeTab.DICTATE -> StagePane(
+                dictation = dictation,
+                ui = ui,
+                takes = takes,
+                settingsState = settingsState,
+                voiceLockProfile = voiceLockProfile,
+                voiceLockProfiles = voiceLockProfiles,
+                onToggleRecord = onToggleRecord,
+                onOpenTake = onOpenTake,
+                onOpenSettings = onOpenSettings,
+                onOpenVoiceLockTeaching = onOpenVoiceLockTeaching,
+            )
+            HomeTab.HISTORY -> HistoryPane(
+                dictation = dictation,
+                ui = ui,
+                takes = takes,
+                settingsState = settingsState,
+                showCoveredText = showCoveredText,
+                onToggleCover = { showCoveredText = !showCoveredText },
+                searching = searching,
+                query = query,
+                onToggleSearch = {
+                    searching = !searching
+                    if (!searching) query = ""
+                },
+                onQueryChange = { query = it },
+                onOpenTake = onOpenTake,
+                onOpenAudioFile = onOpenAudioFile,
+            )
+        }
+
+        if (!ui.isRecording) {
+            HomeBottomBar(
+                activeTab = activeTab,
+                onSelectTab = onSelectTab,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(bottom = 18.dp),
+            )
         }
     }
     @Suppress("UNUSED_EXPRESSION")
@@ -253,7 +271,10 @@ private fun StagePane(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 20.dp),
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .padding(horizontal = 20.dp)
+            .padding(bottom = if (ui.isRecording) 8.dp else 92.dp),
     ) {
         // Top bar: Voice Lock chip + Settings (or timer + Following your voice while recording)
         Row(
@@ -267,7 +288,7 @@ private fun StagePane(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier
-                        .background(palette.soft, CircleShape)
+                        .floatingGlass(CircleShape)
                         .padding(horizontal = 14.dp, vertical = 8.dp),
                 ) {
                     Box(
@@ -287,7 +308,7 @@ private fun StagePane(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         modifier = Modifier
-                            .background(palette.soft, CircleShape)
+                            .floatingGlass(CircleShape)
                             .padding(horizontal = 12.dp, vertical = 8.dp),
                     ) {
                         Icon(
@@ -320,8 +341,7 @@ private fun StagePane(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier
                         .defaultMinSize(minHeight = 40.dp)
-                        .clip(CircleShape)
-                        .background(palette.soft)
+                        .floatingGlass(RoundedCornerShape(12.dp))
                         .clickable(
                             role = Role.Button,
                             onClick = {
@@ -350,7 +370,8 @@ private fun StagePane(
                 CircleActionButton(
                     iconRes = R.drawable.bs_il_settings,
                     contentDesc = stringResource(R.string.settings_title),
-                    diameter = 44.dp,
+                    diameter = 48.dp,
+                    floating = true,
                     onClick = onOpenSettings,
                 )
             }
@@ -560,7 +581,8 @@ private fun StagePane(
                         CircleActionButton(
                             iconRes = R.drawable.bs_il_delete,
                             contentDesc = stringResource(R.string.action_discard),
-                            diameter = 48.dp,
+                            diameter = 56.dp,
+                            floating = true,
                             onClick = { dictation.discardRecording() },
                         )
                     }
@@ -593,7 +615,8 @@ private fun StagePane(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         modifier = Modifier
-                            .background(palette.soft, CircleShape)
+                            .defaultMinSize(minHeight = 44.dp)
+                            .floatingGlass(CircleShape)
                             .padding(start = 16.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
                     ) {
                         Text(
@@ -603,10 +626,21 @@ private fun StagePane(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        SoftButton(
-                            text = stringResource(R.string.action_copy),
-                            onClick = { dictation.copyText(recentDictation.second) },
-                        )
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .defaultMinSize(minHeight = 34.dp)
+                                .clip(CircleShape)
+                                .background(palette.glassPress)
+                                .clickable(role = Role.Button) { dictation.copyText(recentDictation.second) }
+                                .padding(horizontal = 14.dp, vertical = 6.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.action_copy),
+                                style = Bauspiel.Typography.labelCompact.textStyle(),
+                                color = palette.ink,
+                            )
+                        }
                     }
                 }
                 RecordBlock(recording = false, onClick = onToggleRecord)
@@ -638,7 +672,11 @@ private fun HistoryPane(
     }
     val groups = remember(filtered) { TakeGrouping.groupByDay(filtered) }
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .statusBarsPadding(),
+    ) {
         // Header: History, Show/Cover pill, Search, Import file
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -733,8 +771,9 @@ private fun HistoryPane(
                 }
             }
             else -> {
+                val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
                 LazyColumn(
-                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 24.dp),
+                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 112.dp + navBottom),
                     modifier = Modifier.fillMaxSize(),
                 ) {
                     if (settingsState.coverHistoryText && !settingsState.historyCoverNoteDismissed) {
@@ -804,13 +843,12 @@ private fun HomeBottomBar(
     onSelectTab: (HomeTab) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val palette = BauspielPaletteCurrent
     Row(
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
-            .background(palette.soft, CircleShape)
-            .padding(6.dp),
+            .floatingGlass(CircleShape)
+            .padding(horizontal = 10.dp, vertical = 8.dp),
     ) {
         BottomTabItem(
             selected = activeTab == HomeTab.DICTATE,
@@ -841,7 +879,7 @@ private fun BottomTabItem(
         modifier = Modifier
             .defaultMinSize(minHeight = 44.dp)
             .clip(CircleShape)
-            .background(if (selected) palette.page else palette.soft)
+            .background(if (selected) palette.glassPress else Color.Transparent)
             .clickable(role = Role.Tab, onClick = onClick)
             .semantics { this.selected = selected }
             .padding(horizontal = 18.dp, vertical = 10.dp),

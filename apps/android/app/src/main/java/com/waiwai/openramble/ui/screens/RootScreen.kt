@@ -1,6 +1,8 @@
 package com.waiwai.openramble.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.PredictiveBackHandler
+import kotlinx.coroutines.CancellationException
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -186,12 +188,17 @@ fun RootScreen(
                 }
             }
             else -> {
-                BackHandler(enabled = screen != Screen.Home) {
-                    screen = when (val cur = screen) {
-                        Screen.Words, Screen.Licenses, Screen.Language -> Screen.Settings
-                        Screen.Walkthrough -> Screen.Settings
-                        is Screen.VoiceLockTeaching -> if (cur.returnToSettings) Screen.Settings else Screen.Home
-                        else -> Screen.Home
+                PredictiveBackHandler(enabled = screen != Screen.Home) { progress ->
+                    try {
+                        progress.collect { }
+                        screen = when (val cur = screen) {
+                            Screen.Words, Screen.Licenses, Screen.Language -> Screen.Settings
+                            Screen.Walkthrough -> Screen.Settings
+                            is Screen.VoiceLockTeaching -> if (cur.returnToSettings) Screen.Settings else Screen.Home
+                            else -> Screen.Home
+                        }
+                    } catch (_: CancellationException) {
+                        // Gesture cancelled; stay on the current screen.
                     }
                 }
 

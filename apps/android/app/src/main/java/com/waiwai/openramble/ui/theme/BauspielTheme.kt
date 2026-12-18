@@ -1,13 +1,20 @@
 package com.waiwai.openramble.ui.theme
 
+import android.app.UiModeManager
+import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -67,43 +74,121 @@ private fun Bauspiel.Typography.Role.style(direction: TextDirection): TextStyle 
     )
 }
 
+private val BauspielShapes = Shapes(
+    extraSmall = RoundedCornerShape(Bauspiel.Radius.small),
+    small = RoundedCornerShape(Bauspiel.Radius.block),
+    medium = RoundedCornerShape(Bauspiel.Radius.pane),
+    large = RoundedCornerShape(Bauspiel.Radius.large),
+    extraLarge = RoundedCornerShape(Bauspiel.Radius.large),
+)
+
+@Composable
+private fun rememberHighContrast(): Boolean {
+    val context = LocalContext.current
+    return remember(context) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            val uiMode = context.getSystemService(UiModeManager::class.java)
+            (uiMode?.contrast ?: 0f) >= 0.5f
+        } else {
+            false
+        }
+    }
+}
+
 @Composable
 fun BauspielTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    highContrast: Boolean = rememberHighContrast(),
     content: @Composable () -> Unit,
 ) {
-    val palette = if (darkTheme) Bauspiel.DarkPalette else Bauspiel.LightPalette
+    val palette = when {
+        darkTheme && highContrast -> Bauspiel.DarkContrastPalette
+        darkTheme -> Bauspiel.DarkPalette
+        highContrast -> Bauspiel.LightContrastPalette
+        else -> Bauspiel.LightPalette
+    }
+
     val colorScheme = if (darkTheme) {
         darkColorScheme(
             primary = palette.ink,
             onPrimary = palette.onInk,
+            primaryContainer = palette.soft2,
+            onPrimaryContainer = palette.ink,
+            secondary = palette.secondary,
+            onSecondary = palette.page,
+            secondaryContainer = palette.soft,
+            onSecondaryContainer = palette.ink,
+            tertiary = palette.live,
+            onTertiary = palette.page,
             background = palette.page,
             onBackground = palette.ink,
             surface = palette.page,
             onSurface = palette.ink,
             surfaceVariant = palette.soft,
             onSurfaceVariant = palette.secondary,
+            surfaceContainerLowest = palette.page,
+            surfaceContainerLow = palette.card,
+            surfaceContainer = palette.soft,
+            surfaceContainerHigh = palette.soft2,
+            surfaceContainerHighest = palette.soft3,
             outline = palette.edge,
+            outlineVariant = palette.divider,
             error = palette.danger,
+            onError = palette.page,
+            errorContainer = palette.dangerTint,
+            onErrorContainer = palette.danger,
         )
     } else {
         lightColorScheme(
             primary = palette.ink,
             onPrimary = palette.onInk,
+            primaryContainer = palette.soft2,
+            onPrimaryContainer = palette.ink,
+            secondary = palette.secondary,
+            onSecondary = palette.page,
+            secondaryContainer = palette.soft,
+            onSecondaryContainer = palette.ink,
+            tertiary = palette.live,
+            onTertiary = palette.page,
             background = palette.page,
             onBackground = palette.ink,
             surface = palette.page,
             onSurface = palette.ink,
             surfaceVariant = palette.soft,
             onSurfaceVariant = palette.secondary,
+            surfaceContainerLowest = palette.page,
+            surfaceContainerLow = palette.card,
+            surfaceContainer = palette.soft,
+            surfaceContainerHigh = palette.soft2,
+            surfaceContainerHighest = palette.soft3,
             outline = palette.edge,
+            outlineVariant = palette.divider,
             error = palette.danger,
+            onError = palette.page,
+            errorContainer = palette.dangerTint,
+            onErrorContainer = palette.danger,
         )
     }
+
+    val typography = Typography(
+        displayLarge = Bauspiel.Typography.display.textStyle(),
+        headlineLarge = Bauspiel.Typography.title.textStyle(),
+        headlineSmall = Bauspiel.Typography.heading.textStyle(),
+        titleMedium = Bauspiel.Typography.label.textStyle(),
+        titleSmall = Bauspiel.Typography.labelCompact.textStyle(),
+        bodyLarge = Bauspiel.Typography.body.textStyle(),
+        bodyMedium = Bauspiel.Typography.note.textStyle(),
+        bodySmall = Bauspiel.Typography.meta.textStyle(),
+        labelLarge = Bauspiel.Typography.label.textStyle(),
+        labelMedium = Bauspiel.Typography.labelCompact.textStyle(),
+        labelSmall = Bauspiel.Typography.smallLabel.textStyle(),
+    )
 
     CompositionLocalProvider(LocalBauspielPalette provides palette) {
         MaterialTheme(
             colorScheme = colorScheme,
+            shapes = BauspielShapes,
+            typography = typography,
             content = content,
         )
     }
