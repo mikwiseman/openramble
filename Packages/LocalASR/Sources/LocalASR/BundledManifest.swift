@@ -8,11 +8,18 @@ extension ModelManifest {
     /// the amounts come from here, and the application signature excludes substitution.
     public static func bundled() throws -> ModelManifest {
         #if os(iOS)
-        let resourceName = "model-manifest-ios"
+        return try bundledIOS()
         #else
-        let resourceName = "model-manifest"
+        guard let url = Bundle.module.url(forResource: "model-manifest", withExtension: "json") else {
+            throw ModelManifestError.resourceMissing
+        }
+        return try decode(from: LocalFile.read(url))
         #endif
-        guard let url = Bundle.module.url(forResource: resourceName, withExtension: "json") else {
+    }
+
+    /// Mobile (`Q4_plus_heads`) manifest bundled for iOS.
+    public static func bundledIOS() throws -> ModelManifest {
+        guard let url = Bundle.module.url(forResource: "model-manifest-ios", withExtension: "json") else {
             throw ModelManifestError.resourceMissing
         }
         return try decode(from: LocalFile.read(url))

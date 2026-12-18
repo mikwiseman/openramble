@@ -40,11 +40,7 @@ final class BundledManifestTests: XCTestCase {
     }
 
     func testBundledIOSManifestIsValid() throws {
-        let url = try XCTUnwrap(
-            Bundle.module.url(forResource: "model-manifest-ios", withExtension: "json"),
-            "iOS Q4_plus_heads manifest must be bundled in LocalASR resources"
-        )
-        let manifest = try ModelManifest.decode(from: LocalFile.read(url))
+        let manifest = try ModelManifest.bundledIOS()
         XCTAssertEqual(manifest.modelID, "openramble-voice-v5-gguf")
         XCTAssertEqual(manifest.repository, "mikwiseman/openramble-voice-v5-gguf")
         XCTAssertEqual(manifest.revision, "69945daa93523cc4b9fef3c1ef3be64fad6e7467")
