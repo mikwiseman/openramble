@@ -104,9 +104,8 @@ ci_is_green() {
   # hour and say nothing about the DMG being signed here. "Intel Mac" is in:
   # it is the only place the Intel half of this artifact's code is run.
   local required=(
-    "Package tests" "Application build" "Release build" "Network surface"
-    "Core matches macOS" "Swift calls the core" "Apple Silicon and Intel"
-    "Intel Mac"
+    "Package tests" "Mac app and release" "Network surface"
+    "Mac core and bridge" "Intel Mac"
   )
   local run_id jobs job outcome
   run_id=$(gh_retry run list --branch main --limit 10 \

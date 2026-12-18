@@ -2,8 +2,9 @@
 # Generates the iPhone app's project, builds it and runs its tests in the iOS
 # Simulator. Used by ./scripts/check.sh --ios and by CI.
 #
-#   ./scripts/test-ios.sh            picks an iPhone simulator that exists here
+#   ./scripts/test-ios.sh            picks an iPhone + iPad simulator that exists here
 #   IOS_SIMULATOR=<udid> ./scripts/test-ios.sh
+#   IOS_PRIMARY_ONLY=1 ./scripts/test-ios.sh
 #
 # The simulator is chosen, not named, because the device names that come with
 # Xcode change every year and a check must not fail for that alone.
@@ -17,7 +18,7 @@ else
   while IFS= read -r udid; do
     [[ -n "$udid" ]] && destinations+=("$udid")
   done < <(xcrun simctl list devices available --json | python3 -c '
-import json, sys
+import json, os, sys
 devices = json.load(sys.stdin)["devices"]
 runtimes = sorted((r for r in devices if "iOS-" in r), key=lambda r: [int(p) for p in r.split("iOS-")[1].split("-")], reverse=True)
 picked_phone = None
@@ -37,7 +38,7 @@ for runtime in runtimes:
         break
 if picked_phone:
     print(picked_phone)
-if picked_pad:
+if picked_pad and os.environ.get("IOS_PRIMARY_ONLY") != "1":
     print(picked_pad)
 ')
 fi
@@ -46,20 +47,30 @@ fi
 xcodegen=$(scripts/pinned-xcodegen.sh)
 (cd apps/ios && "$xcodegen" generate > /dev/null)
 
+DERIVED_DATA="${IOS_DERIVED_DATA:-$PWD/apps/ios/.build/DerivedData}"
+mkdir -p "$DERIVED_DATA"
+
 primary="${destinations[0]}"
-# Booted first, on its own, so a slow boot is told apart from a slow build.
-echo "→ Booting the simulator $primary"
-xcrun simctl boot "$primary" 2>/dev/null || true
-xcrun simctl bootstatus "$primary" -b > /dev/null
+# Boot the first simulator in the background while xcodebuild compiles against
+# the generic iOS Simulator SDK, hiding the cold boot behind the build.
+echo "→ Booting the simulator $primary (in background during build)"
+(xcrun simctl boot "$primary" >/dev/null 2>&1 || true) &
 
 # Progress is printed as it happens: a run that a time limit ends still says
 # how far it got.
 log=$(mktemp)
 trap 'rm -f "$log"' EXIT
 
-echo "→ build-for-testing ($primary)"
+# Clear stale xctestrun files from cached DerivedData so we execute only this build.
+rm -f "$DERIVED_DATA"/Build/Products/*.xctestrun
+
+host_arch=$(uname -m)
+echo "→ build-for-testing (generic/platform=iOS Simulator, arch=$host_arch)"
 if ! (cd apps/ios && xcodebuild -project OpenRambleiOS.xcodeproj -scheme OpenRamble \
-      -destination "id=$primary" CODE_SIGNING_ALLOWED=NO build-for-testing) 2>&1 \
+      -destination 'generic/platform=iOS Simulator' \
+      -derivedDataPath "$DERIVED_DATA" \
+      ARCHS="$host_arch" ONLY_ACTIVE_ARCH=YES \
+      CODE_SIGNING_ALLOWED=NO build-for-testing) 2>&1 \
     | tee "$log" \
     | grep --line-buffered -E "^(Resolve Package Graph|Fetching from|Test Suite '.*' (started|passed|failed)|Test Case '.*' failed|\*\* .* \*\*)|error:"; then
   :
@@ -70,15 +81,22 @@ if ! grep -qE "\*\* (BUILD|TEST BUILD) SUCCEEDED \*\*" "$log"; then
   exit 1
 fi
 
+# Use the generated .xctestrun directly so test-without-building skips
+# re-opening the project and re-resolving the Swift package graph per simulator.
+xctestrun=$(find "$DERIVED_DATA/Build/Products" -maxdepth 1 -name '*.xctestrun' | sort | tail -1)
+[[ -n "$xctestrun" ]] || { echo "No .xctestrun file found under $DERIVED_DATA/Build/Products." >&2; exit 1; }
+
 for dest in "${destinations[@]}"; do
-  echo "→ Booting the simulator $dest"
-  xcrun simctl boot "$dest" 2>/dev/null || true
+  echo "→ Waiting for simulator $dest"
+  xcrun simctl boot "$dest" >/dev/null 2>&1 || true
   xcrun simctl bootstatus "$dest" -b > /dev/null
   echo "→ test-without-building ($dest)"
-  if ! (cd apps/ios && xcodebuild -project OpenRambleiOS.xcodeproj -scheme OpenRamble \
-        -destination "id=$dest" CODE_SIGNING_ALLOWED=NO test-without-building) 2>&1 \
+  if ! xcodebuild test-without-building \
+        -xctestrun "$xctestrun" \
+        -destination "id=$dest" \
+        -parallel-testing-enabled NO 2>&1 \
       | tee "$log" \
-      | grep --line-buffered -E "^(Resolve Package Graph|Fetching from|Test Suite '.*' (started|passed|failed)|Test Case '.*' failed|\*\* .* \*\*)|error:"; then
+      | grep --line-buffered -E "^(Test Suite '.*' (started|passed|failed)|Test Case '.*' failed|\*\* .* \*\*)|error:"; then
     :
   fi
   if ! grep -qE "\*\* (TEST EXECUTE|TEST) SUCCEEDED \*\*" "$log"; then
