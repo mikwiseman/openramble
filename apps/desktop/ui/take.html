@@ -264,8 +264,10 @@
         const label = mark === "working" ? "take.writing" : mark === "recording" ? "take.listening" : null;
         const word = label ? say.label(label) : "";
         el("word").textContent = word;
-        if (word) el("caps").setAttribute("aria-label", word);
-        else el("caps").removeAttribute("aria-label");
+        const spoken =
+          word ||
+          say.label(mark === "starting" ? "take.starting" : mark === "closed" ? "take.writing" : "take.listening");
+        el("caps").setAttribute("aria-label", spoken);
       }
 
       function sayEnding({ ending }) {

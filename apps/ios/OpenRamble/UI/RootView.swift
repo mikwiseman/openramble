@@ -7,9 +7,15 @@ struct RootView: View {
     @Environment(ModelSetup.self) private var setup
     @Environment(TakeStore.self) private var store
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.isSceneCaptured) private var isSceneCaptured
     @AppStorage("iosOnboardingCompleted") private var onboardingCompleted = false
     @AppStorage(IOSOnboardingFlowView.waitsOnKeyboardKey) private var waitsOnKeyboard = false
     @State private var showingWalkthrough = false
+
+    private var shouldCoverScreen: Bool {
+        scenePhase != .active || isSceneCaptured
+    }
 
     var body: some View {
         ZStack {
@@ -27,6 +33,16 @@ struct RootView: View {
                     .transition(.opacity)
             } else {
                 HomeView()
+                    .transition(.opacity)
+            }
+
+            if shouldCoverScreen {
+                Bauspiel.Palette.page
+                    .ignoresSafeArea()
+                    .overlay {
+                        BrandMarkGlyph(size: 44)
+                    }
+                    .accessibilityHidden(true)
                     .transition(.opacity)
             }
         }

@@ -9,6 +9,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,8 +22,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -48,6 +52,7 @@ import com.waiwai.openramble.R
 import com.waiwai.openramble.model.AppSettings
 import com.waiwai.openramble.model.DictationController
 import com.waiwai.openramble.model.DownloadPace
+import com.waiwai.openramble.model.KeepDictations
 import com.waiwai.openramble.model.ModelSetup
 import com.waiwai.openramble.system.AppLanguage
 import com.waiwai.openramble.ui.components.BauspielSign
@@ -184,6 +189,12 @@ fun SettingsScreen(
                     modifier = Modifier.padding(bottom = 8.dp),
                 )
             }
+            ToggleRow(
+                title = stringResource(R.string.settings_keyboard_recent),
+                note = stringResource(R.string.settings_keyboard_recent_note),
+                checked = state.showRecentDictationsOnKeyboard,
+                onCheckedChange = { settings.setShowRecentDictationsOnKeyboard(it) },
+            )
 
             HorizontalDivider(thickness = 1.dp, color = palette.divider)
             SectionHeader(R.string.words_title)
@@ -200,6 +211,12 @@ fun SettingsScreen(
                 note = stringResource(R.string.settings_auto_copy_note),
                 checked = state.autoCopy,
                 onCheckedChange = { settings.setAutoCopy(it) },
+            )
+            ToggleRow(
+                title = stringResource(R.string.settings_show_words),
+                note = stringResource(R.string.settings_show_words_note),
+                checked = state.showWordsWhileTalking,
+                onCheckedChange = { settings.setShowWordsWhileTalking(it) },
             )
             ToggleRow(
                 title = stringResource(R.string.settings_paragraphs),
@@ -243,6 +260,21 @@ fun SettingsScreen(
                     modifier = Modifier.padding(bottom = 8.dp),
                 )
             }
+            HorizontalDivider(thickness = 1.dp, color = palette.divider)
+            SectionHeader(R.string.settings_section_privacy)
+            ToggleRow(
+                title = stringResource(R.string.settings_cover_history),
+                note = stringResource(R.string.settings_cover_history_note),
+                checked = state.coverHistoryText,
+                onCheckedChange = { settings.setCoverHistoryText(it) },
+            )
+            KeepDictationsRow(
+                selected = state.keepDictations,
+                onSelect = { retention ->
+                    settings.setKeepDictations(retention)
+                    dictation.applyRetention()
+                },
+            )
             ToggleRow(
                 title = stringResource(R.string.settings_block_screenshots),
                 note = stringResource(R.string.settings_block_screenshots_note),
@@ -355,7 +387,7 @@ fun SettingsScreen(
                     text = stringResource(R.string.settings_clear_all),
                     onClick = {
                         confirmClearTakes = false
-                        dictation.store.clearAll()
+                        dictation.clearAllTakes()
                     },
                 )
             },
@@ -502,5 +534,73 @@ private fun NavRow(
             tint = palette.grey,
             modifier = Modifier.size(16.dp),
         )
+    }
+}
+
+@StringRes
+private fun keepDictationsLabel(option: KeepDictations): Int = when (option) {
+    KeepDictations.FOREVER -> R.string.keep_forever
+    KeepDictations.DAYS_30 -> R.string.keep_30d
+    KeepDictations.DAYS_7 -> R.string.keep_7d
+    KeepDictations.HOURS_24 -> R.string.keep_24h
+    KeepDictations.NEVER -> R.string.keep_never
+}
+
+@Composable
+private fun KeepDictationsRow(
+    selected: KeepDictations,
+    onSelect: (KeepDictations) -> Unit,
+) {
+    val palette = BauspielPaletteCurrent
+    var expanded by remember { mutableStateOf(false) }
+    Box(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { expanded = true }
+                .padding(vertical = 12.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.settings_keep_dictations),
+                style = Bauspiel.Typography.body.textStyle(),
+                color = palette.ink,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = stringResource(keepDictationsLabel(selected)),
+                style = Bauspiel.Typography.meta.textStyle(),
+                color = palette.grey,
+                modifier = Modifier.padding(end = 8.dp),
+            )
+            Icon(
+                painter = painterResource(R.drawable.bs_ic_forward_16),
+                contentDescription = null,
+                tint = palette.grey,
+                modifier = Modifier.size(16.dp),
+            )
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            shape = RoundedCornerShape(Bauspiel.Radius.pane),
+            containerColor = palette.card,
+        ) {
+            KeepDictations.entries.forEach { option ->
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = stringResource(keepDictationsLabel(option)),
+                            style = Bauspiel.Typography.body.textStyle(),
+                            color = palette.ink,
+                        )
+                    },
+                    onClick = {
+                        expanded = false
+                        onSelect(option)
+                    },
+                )
+            }
+        }
     }
 }

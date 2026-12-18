@@ -41,8 +41,43 @@ final class Dictation {
     private(set) var notice: Notice?
     /// Changes each time a take's words arrive, for the haptic.
     private(set) var wordsArrived = 0
+    enum KeepDictations: String, CaseIterable, Identifiable, Sendable {
+        case forever
+        case thirtyDays = "30d"
+        case sevenDays = "7d"
+        case twentyFourHours = "24h"
+        case never
+
+        var id: Self { self }
+
+        var title: String {
+            switch self {
+            case .forever: String(localized: "Forever")
+            case .thirtyDays: String(localized: "30 days")
+            case .sevenDays: String(localized: "7 days")
+            case .twentyFourHours: String(localized: "24 hours")
+            case .never: String(localized: "Never")
+            }
+        }
+
+        var maxAgeSeconds: TimeInterval? {
+            switch self {
+            case .forever: nil
+            case .thirtyDays: 30 * 86_400
+            case .sevenDays: 7 * 86_400
+            case .twentyFourHours: 86_400
+            case .never: 0
+            }
+        }
+    }
+
     /// The take whose words arrived last, which the history marks as kept.
     private(set) var lastWritten: Take.ID?
+    /// The most recently completed take shown alone on the Stage until dismissed or left.
+    private(set) var stageResult: Take?
+    /// Most recent non-suppressed dictation text & time, kept in memory so the Stage
+    /// "Last dictation · Copy" chip works cleanly even when retention is Never.
+    private(set) var lastDictationSummary: (recordedAt: Date, text: String)?
     /// The existing take currently being extended with a new recording.
     private(set) var continuingID: Take.ID?
     private(set) var isModelOpen = false
@@ -130,6 +165,24 @@ final class Dictation {
         }
     }
 
+    /// Cover dictated text in History until the person chooses to read it.
+    var coverHistoryText: Bool {
+        didSet { defaults.set(coverHistoryText, forKey: Self.coverHistoryKey) }
+    }
+
+    /// Show this dictation's words on the Stage while speaking (on by default on phones).
+    var showWordsWhileTalking: Bool {
+        didSet { defaults.set(showWordsWhileTalking, forKey: Self.showWordsKey) }
+    }
+
+    /// How long finished dictations stay in History.
+    var keepDictations: KeepDictations {
+        didSet {
+            defaults.set(keepDictations.rawValue, forKey: Self.keepDictationsKey)
+            applyRetention()
+        }
+    }
+
     /// Opt-in on-device CoreSpotlight indexing for takes on this iPhone.
     var spotlightIndexingEnabled: Bool {
         didSet {
@@ -180,6 +233,9 @@ final class Dictation {
     static let copiesKey = "copiesEachTake"
     static let voiceLockKey = "voiceLockEnabled"
     static let keyboardRecentKey = "showRecentDictationsOnKeyboard"
+    static let coverHistoryKey = "coverHistoryText"
+    static let showWordsKey = "showWordsWhileTalking"
+    static let keepDictationsKey = "keepDictations"
     static let spotlightKey = "spotlightIndexingEnabled"
     /// Shorter than this is a tap, not a take.
     static let shortestTake: TimeInterval = 0.5
@@ -210,12 +266,45 @@ final class Dictation {
         copiesEachTake = defaults.object(forKey: Self.copiesKey) as? Bool ?? true
         voiceLockEnabled = defaults.bool(forKey: Self.voiceLockKey)
         showRecentDictationsOnKeyboard = defaults.bool(forKey: Self.keyboardRecentKey)
+        coverHistoryText = defaults.object(forKey: Self.coverHistoryKey) as? Bool ?? true
+        showWordsWhileTalking = defaults.object(forKey: Self.showWordsKey) as? Bool ?? true
+        keepDictations = KeepDictations(
+            rawValue: defaults.string(forKey: Self.keepDictationsKey) ?? ""
+        ) ?? .forever
         voiceLockProfiles = resolvedStore.loadAll()
         voiceLockProfile = resolvedStore.load()
         spotlightIndexingEnabled = defaults.bool(forKey: Self.spotlightKey)
         self.recorder.onInterruption = { [weak self] in
             Task { await self?.finish() }
         }
+        applyRetention()
+    }
+
+    func clearStageResult() {
+        stageResult = nil
+    }
+
+    func applyRetention(now: Date = .now) {
+        if keepDictations == .never {
+            let completed = store.takes.filter { $0.state != .writing && $0.id != current?.id }
+            for take in completed { store.delete(take.id) }
+            if spotlightIndexingEnabled { SpotlightIndexer.removeAll() }
+            syncKeyboardSnapshot()
+            return
+        }
+        if let maxAge = keepDictations.maxAgeSeconds {
+            store.prune(olderThan: maxAge, now: now)
+            syncKeyboardSnapshot()
+        }
+    }
+
+    func deleteAllTakes() {
+        stageResult = nil
+        lastWritten = nil
+        lastDictationSummary = nil
+        store.deleteAll()
+        SpotlightIndexer.removeAll()
+        syncKeyboardSnapshot()
     }
 
     /// Deletes all locally learned Voice Lock profiles immediately.
@@ -414,6 +503,7 @@ final class Dictation {
         }
         let since = Date.now
         phase = .recording(since: since)
+        stageResult = nil
         notice = nil
         liveActivity?.listening(since: since)
         startMetering()
@@ -860,6 +950,10 @@ final class Dictation {
             let forKeyboard = keyboardTake == id && current.hasWords
             if keyboardTake == id { keyboardTake = nil }
             if suppressed {
+                stageResult = current
+                if keepDictations == .never {
+                    store.delete(current.id)
+                }
                 show(.message(String(localized: "That was not your voice. Nothing was written.")), for: 2.6)
                 liveActivity?.cancel()
                 return
@@ -882,7 +976,17 @@ final class Dictation {
                 show(.message(String(localized: "Voice Lock left out another voice.")), for: 2.6)
             }
             wordsArrived += 1
-            if current.hasWords { lastWritten = current.id }
+            if current.hasWords {
+                lastWritten = current.id
+                stageResult = current
+                lastDictationSummary = (current.recordedAt, current.text)
+            }
+            if keepDictations == .never {
+                store.delete(current.id)
+            } else if let maxAge = keepDictations.maxAgeSeconds {
+                store.prune(olderThan: maxAge)
+            }
+            syncKeyboardSnapshot()
             liveActivity?.written(wordCount: Self.wordCount(current.text), copied: copied, duration: current.duration)
         } catch {
             // If deleted mid-write or paused because iOS background time ran out,

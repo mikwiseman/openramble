@@ -10,6 +10,7 @@ struct RecordingsList: View {
     @ObservedObject var state: AppState
     @Binding var selection: Set<UUID>
     let days: [LibraryDay]
+    var isTextCovered: Bool = true
     let onRename: (UUID, String?) -> Void
     let onDelete: (Set<UUID>) -> Void
     @State private var editingID: UUID?
@@ -29,7 +30,7 @@ struct RecordingsList: View {
                     ForEach(day.items) { item in
                         switch item {
                         case let .dictation(entry):
-                            DictationRow(entry: entry)
+                            DictationRow(entry: entry, isTextCovered: isTextCovered)
                                 .tag(entry.id)
                                 .listRowSeparator(.hidden)
                                 .selectionBlock(selection.contains(entry.id))
@@ -238,6 +239,7 @@ private struct ListPaintsNoSelection: NSViewRepresentable {
 /// with this take. Older entries can have just a date.
 struct DictationRow: View {
     let entry: HistoryEntry
+    var isTextCovered: Bool = true
 
     private var time: String {
         entry.date.formatted(Date.FormatStyle.dateTime.hour().minute().locale(L10n.shared.language.locale))
@@ -255,34 +257,81 @@ struct DictationRow: View {
         return max(1, seconds.rounded())
     }
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(entry.text.isEmpty ? L10n.tr("Nothing recognized") : entry.text)
-                .bauspiel(Bauspiel.Typography.body)
-                .foregroundStyle(entry.text.isEmpty ? Bauspiel.Palette.grey : Bauspiel.Palette.ink)
-                .lineLimit(1)
+    private var coveredBarFractions: (CGFloat, CGFloat) {
+        let count = max(12, min(90, entry.text.count))
+        let first = CGFloat(0.45 + Double(count) / 180.0)
+        let second = CGFloat(max(0.24, first * 0.62))
+        return (min(0.92, first), min(0.72, second))
+    }
 
-            HStack(spacing: 5) {
-                Text(time)
-                    .fixedSize()
-                if let duration {
-                    Text("·")
-                    Text(RecordingTime.brief(duration))
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            if isTextCovered {
+                HStack(spacing: 5) {
+                    Text(time)
+                        .bauspiel(Bauspiel.Typography.label)
+                        .foregroundStyle(Bauspiel.Palette.ink)
                         .fixedSize()
+                    if let duration {
+                        Text("·")
+                        Text(RecordingTime.brief(duration))
+                            .fixedSize()
+                    }
+                    if entry.isKept {
+                        ToolIcon(symbol: "tray", size: 12)
+                    }
+                    if let appName {
+                        Text("·")
+                        Text(appName)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                            .layoutPriority(-1)
+                    }
                 }
-                if entry.isKept {
-                    ToolIcon(symbol: "tray", size: 12)
+                .bauspiel(Bauspiel.Typography.meta)
+                .foregroundStyle(Bauspiel.Palette.grey)
+
+                GeometryReader { proxy in
+                    let bars = coveredBarFractions
+                    VStack(alignment: .leading, spacing: 5) {
+                        Capsule()
+                            .fill(Bauspiel.Palette.soft3)
+                            .frame(width: max(48, proxy.size.width * bars.0), height: 8)
+                        Capsule()
+                            .fill(Bauspiel.Palette.soft3)
+                            .frame(width: max(32, proxy.size.width * bars.1), height: 8)
+                    }
                 }
-                if let appName {
-                    Text("·")
-                    Text(appName)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                        .layoutPriority(-1)
+                .frame(height: 22)
+                .accessibilityHidden(true)
+            } else {
+                Text(entry.text.isEmpty ? L10n.tr("Nothing recognized") : entry.text)
+                    .bauspiel(Bauspiel.Typography.body)
+                    .foregroundStyle(entry.text.isEmpty ? Bauspiel.Palette.grey : Bauspiel.Palette.ink)
+                    .lineLimit(1)
+
+                HStack(spacing: 5) {
+                    Text(time)
+                        .fixedSize()
+                    if let duration {
+                        Text("·")
+                        Text(RecordingTime.brief(duration))
+                            .fixedSize()
+                    }
+                    if entry.isKept {
+                        ToolIcon(symbol: "tray", size: 12)
+                    }
+                    if let appName {
+                        Text("·")
+                        Text(appName)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                            .layoutPriority(-1)
+                    }
                 }
+                .bauspiel(Bauspiel.Typography.meta)
+                .foregroundStyle(Bauspiel.Palette.grey)
             }
-            .bauspiel(Bauspiel.Typography.meta)
-            .foregroundStyle(Bauspiel.Palette.grey)
         }
         .padding(.vertical, 6)
         .padding(.horizontal, 2)
@@ -294,9 +343,14 @@ struct DictationRow: View {
 
     /// The user is browsing History. Give enough of the sentence to tell
     /// adjacent takes apart without reading a long transcript on each move.
+    /// When History is covered, never leak the dictated words to VoiceOver.
     var accessibilityValue: String {
         let date = entry.date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: L10n.shared.language.locale))
-        let words = entry.text.isEmpty ? L10n.tr("Nothing recognized") : String(entry.text.prefix(120))
+        let words: String = if isTextCovered {
+            L10n.tr("Covered dictation")
+        } else {
+            entry.text.isEmpty ? L10n.tr("Nothing recognized") : String(entry.text.prefix(120))
+        }
         let length = duration.map { RecordingTime.spoken($0) }
         return [words, date, length, appName, entry.isKept ? L10n.tr("Kept") : nil]
             .compactMap { $0 }

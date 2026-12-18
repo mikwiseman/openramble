@@ -2,6 +2,8 @@ package com.waiwai.openramble
 
 import com.waiwai.openramble.model.DayLabel
 import com.waiwai.openramble.model.DownloadPace
+import com.waiwai.openramble.model.KeepDictations
+import com.waiwai.openramble.model.SettingsState
 import com.waiwai.openramble.model.Skyline
 import com.waiwai.openramble.model.Take
 import com.waiwai.openramble.model.TakeFailure
@@ -163,5 +165,33 @@ class PresentationAndStoreTest {
         for (i in input.indices) {
             assertEquals(input[i], read[i], 0.001f)
         }
+    }
+
+    @Test
+    fun takeStorePruneOlderThanRemovesExpiredEntriesAndAudio() {
+        val dir = File(tmp.root, "prune")
+        val store = TakeStore(dir)
+        val oldWav = store.newAudioFile("old").apply { writeText("old") }
+        val freshWav = store.newAudioFile("fresh").apply { writeText("fresh") }
+        val now = 200_000_000L
+        store.add(Take(id = "old", createdAtMs = now - 90_000_000L, text = "Old", audioFileName = oldWav.name, state = TakeState.WRITTEN))
+        store.add(Take(id = "fresh", createdAtMs = now - 10_000L, text = "Fresh", audioFileName = freshWav.name, state = TakeState.WRITTEN))
+
+        store.pruneOlderThan(86_400_000L, nowMs = now)
+
+        assertEquals(listOf("fresh"), store.takes.value.map { it.id })
+        assertFalse(oldWav.exists())
+        assertTrue(freshWav.exists())
+    }
+
+    @Test
+    fun settingsDefaultsStartClean() {
+        val defaults = SettingsState()
+        assertTrue(defaults.coverHistoryText)
+        assertTrue(defaults.showWordsWhileTalking)
+        assertFalse(defaults.showRecentDictationsOnKeyboard)
+        assertEquals(KeepDictations.FOREVER, defaults.keepDictations)
+        assertEquals(KeepDictations.DAYS_7, KeepDictations.fromKey("7d"))
+        assertEquals(KeepDictations.NEVER, KeepDictations.fromKey("never"))
     }
 }

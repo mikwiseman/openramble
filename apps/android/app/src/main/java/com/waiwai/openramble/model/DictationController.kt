@@ -52,6 +52,8 @@ data class DictationUiState(
     val draftsByTakeId: Map<String, String> = emptyMap(),
     val recentlyKeptTakeId: String? = null,
     val lastCopiedTakeId: String? = null,
+    val stageResult: Take? = null,
+    val lastDictationSummary: Pair<Long, String>? = null,
     val notice: Notice? = null,
     val kernels: String = "",
 )
@@ -85,6 +87,43 @@ class DictationController(
 
     fun resetVoiceLockProfile() {
         voiceLock.reset()
+    }
+
+    fun clearStageResult() {
+        if (_ui.value.stageResult != null) {
+            _ui.value = _ui.value.copy(stageResult = null)
+        }
+    }
+
+    fun applyRetention(nowMs: Long = System.currentTimeMillis()) {
+        val keep = settings.state.value.keepDictations
+        if (keep == KeepDictations.NEVER) {
+            val completed = store.takes.value.filter { it.state != TakeState.WRITING && it.id != activeTakeId }
+            for (take in completed) {
+                store.delete(take.id)
+            }
+            return
+        }
+        val maxAge = keep.maxAgeMs
+        if (maxAge != null) {
+            store.pruneOlderThan(maxAge, nowMs)
+        }
+    }
+
+    fun deleteTake(id: String) {
+        store.delete(id)
+        if (_ui.value.stageResult?.id == id) {
+            _ui.value = _ui.value.copy(stageResult = null)
+        }
+    }
+
+    fun clearAllTakes() {
+        store.clearAll()
+        _ui.value = _ui.value.copy(stageResult = null, lastDictationSummary = null)
+    }
+
+    init {
+        applyRetention()
     }
 
     private var activeTakeId: String? = null
@@ -296,6 +335,7 @@ class DictationController(
             elapsedSec = 0.0,
             liveDraft = "",
             skylineHeights = List(Skyline.COLUMNS) { 1 },
+            stageResult = null,
             notice = null,
         )
 
@@ -785,6 +825,23 @@ class DictationController(
 
             val limit = settings.state.value.maxTakesLimit
             if (limit > 0) store.enforceLimit(limit)
+            val finishedTake = store.take(id)
+            if (finishedTake != null && fromMicrophone) {
+                _ui.value = _ui.value.copy(
+                    stageResult = finishedTake,
+                    lastDictationSummary = if (!suppressedAll) {
+                        finishedTake.createdAtMs to polished
+                    } else {
+                        _ui.value.lastDictationSummary
+                    },
+                )
+            }
+            val keep = settings.state.value.keepDictations
+            if (keep == KeepDictations.NEVER) {
+                store.delete(id)
+            } else if (keep.maxAgeMs != null) {
+                store.pruneOlderThan(keep.maxAgeMs)
+            }
 
             if (suppressedAll) {
                 showNotice(Notice.Message(text(R.string.notice_voice_lock_ignored)), 2600L)

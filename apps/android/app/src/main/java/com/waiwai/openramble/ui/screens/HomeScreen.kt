@@ -1,13 +1,18 @@
 package com.waiwai.openramble.ui.screens
 
+import android.content.Intent
+import android.text.format.DateUtils
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -18,13 +23,17 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,30 +42,38 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.waiwai.openramble.R
 import com.waiwai.openramble.model.DictationController
+import com.waiwai.openramble.model.DictationUiState
+import com.waiwai.openramble.model.SettingsState
 import com.waiwai.openramble.model.Take
 import com.waiwai.openramble.model.TakeGrouping
 import com.waiwai.openramble.model.TakeState
 import com.waiwai.openramble.model.TimeFormatting
+import com.waiwai.openramble.model.VoiceLockProfile
 import com.waiwai.openramble.model.Wording
 import com.waiwai.openramble.model.WritingLine
 import com.waiwai.openramble.ui.components.BauspielSign
 import com.waiwai.openramble.ui.components.CircleActionButton
-import com.waiwai.openramble.ui.components.CopyBlock
 import com.waiwai.openramble.ui.components.FieldBlock
 import com.waiwai.openramble.ui.components.IconBlock
-import com.waiwai.openramble.ui.components.NoticeCapsule
+import com.waiwai.openramble.ui.components.InkButton
 import com.waiwai.openramble.ui.components.RecordBlock
 import com.waiwai.openramble.ui.components.SignView
 import com.waiwai.openramble.ui.components.SkylineView
@@ -68,10 +85,19 @@ import com.waiwai.openramble.ui.theme.Bauspiel
 import com.waiwai.openramble.ui.theme.BauspielPaletteCurrent
 import com.waiwai.openramble.ui.theme.contentStyle
 import com.waiwai.openramble.ui.theme.textStyle
+import kotlin.math.max
+import kotlin.math.roundToInt
+
+enum class HomeTab {
+    DICTATE,
+    HISTORY,
+}
 
 @Composable
 fun HomeScreen(
     dictation: DictationController,
+    activeTab: HomeTab = HomeTab.DICTATE,
+    onSelectTab: (HomeTab) -> Unit = {},
     onToggleRecord: () -> Unit,
     onOpenTake: (String) -> Unit,
     onOpenAudioFile: () -> Unit,
@@ -80,18 +106,41 @@ fun HomeScreen(
     onOpenMicPermission: () -> Unit,
 ) {
     val palette = BauspielPaletteCurrent
-    val context = LocalContext.current
     val ui by dictation.ui.collectAsState()
     val takes by dictation.store.takes.collectAsState()
+    val settingsState by dictation.settings.state.collectAsState()
+    val voiceLockProfile by dictation.voiceLockProfile.collectAsState()
 
+    var showCoveredText by rememberSaveable { mutableStateOf(false) }
     var searching by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
-    var showMoreMenu by rememberSaveable { mutableStateOf(false) }
 
-    val filtered = remember(takes, query, searching) {
-        if (searching && query.isNotBlank()) TakeGrouping.filter(takes, query) else takes
+    // Leaving History re-covers text; leaving Dictate clears any Stage result.
+    LaunchedEffect(activeTab) {
+        if (activeTab != HomeTab.HISTORY) {
+            showCoveredText = false
+            searching = false
+            query = ""
+        }
+        if (activeTab != HomeTab.DICTATE) {
+            dictation.clearStageResult()
+        }
     }
-    val groups = remember(filtered) { TakeGrouping.groupByDay(filtered) }
+    LaunchedEffect(ui.isRecording) {
+        if (ui.isRecording && activeTab != HomeTab.DICTATE) {
+            onSelectTab(HomeTab.DICTATE)
+        }
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
+        showCoveredText = false
+        searching = false
+        query = ""
+        dictation.clearStageResult()
+    }
+
+    // Keep unused callbacks referenced cleanly without cluttering the Stage.
+    val openGuide = onOpenGuide
+    val openMic = onOpenMicPermission
 
     Box(
         modifier = Modifier
@@ -101,110 +150,329 @@ fun HomeScreen(
             .navigationBarsPadding(),
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // Optional search bar
-            if (searching && !ui.isRecording) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 8.dp),
-                ) {
-                    FieldBlock(
-                        value = query,
-                        onValueChange = { query = it },
-                        placeholder = stringResource(R.string.home_search_placeholder),
-                        modifier = Modifier.weight(1f),
-                    )
-                    IconBlock(
-                        iconRes = R.drawable.bs_ic_close,
-                        contentDesc = stringResource(R.string.home_close_search),
-                        onClick = {
-                            query = ""
-                            searching = false
-                        },
-                    )
-                }
-            }
-
-            // Main content area
             Box(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
             ) {
-                when {
-                    ui.isRecording -> {
-                        LiveListeningStage(
-                            heights = ui.skylineHeights,
-                            liveDraft = ui.liveDraft,
-                            modifier = Modifier.fillMaxSize(),
+                when (activeTab) {
+                    HomeTab.DICTATE -> StagePane(
+                        dictation = dictation,
+                        ui = ui,
+                        takes = takes,
+                        settingsState = settingsState,
+                        voiceLockProfile = voiceLockProfile,
+                        onToggleRecord = onToggleRecord,
+                        onOpenTake = onOpenTake,
+                        onOpenSettings = onOpenSettings,
+                    )
+                    HomeTab.HISTORY -> HistoryPane(
+                        dictation = dictation,
+                        ui = ui,
+                        takes = takes,
+                        settingsState = settingsState,
+                        showCoveredText = showCoveredText,
+                        onToggleCover = { showCoveredText = !showCoveredText },
+                        searching = searching,
+                        query = query,
+                        onToggleSearch = {
+                            searching = !searching
+                            if (!searching) query = ""
+                        },
+                        onQueryChange = { query = it },
+                        onOpenTake = onOpenTake,
+                        onOpenAudioFile = onOpenAudioFile,
+                    )
+                }
+            }
+
+            if (!ui.isRecording) {
+                HomeBottomBar(
+                    activeTab = activeTab,
+                    onSelectTab = onSelectTab,
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .padding(bottom = 14.dp, top = 6.dp),
+                )
+            }
+        }
+    }
+    @Suppress("UNUSED_EXPRESSION")
+    openGuide
+    @Suppress("UNUSED_EXPRESSION")
+    openMic
+}
+
+@Composable
+private fun StagePane(
+    dictation: DictationController,
+    ui: DictationUiState,
+    takes: List<Take>,
+    settingsState: SettingsState,
+    voiceLockProfile: VoiceLockProfile?,
+    onToggleRecord: () -> Unit,
+    onOpenTake: (String) -> Unit,
+    onOpenSettings: () -> Unit,
+) {
+    val palette = BauspielPaletteCurrent
+    val context = LocalContext.current
+    var revealsSuppressed by remember(ui.stageResult?.id) { mutableStateOf(false) }
+
+    val voiceLockActive = settingsState.voiceLockEnabled &&
+        dictation.voiceLockModelReady &&
+        voiceLockProfile?.isReady == true
+
+    val recentDictation: Pair<Long, String>? = remember(ui.lastDictationSummary, takes) {
+        val now = System.currentTimeMillis()
+        val inMemory = ui.lastDictationSummary?.takeIf { now - it.first < 86_400_000L }
+        if (inMemory != null) {
+            inMemory
+        } else {
+            takes.firstOrNull { it.hasWords && !it.voiceLockSuppressed && now - it.createdAtMs < 86_400_000L }
+                ?.let { it.createdAtMs to it.text }
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 20.dp),
+    ) {
+        // Top bar: Voice Lock chip + Settings (or timer + Following your voice while recording)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 12.dp),
+        ) {
+            if (ui.isRecording) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier
+                        .background(palette.soft, CircleShape)
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .background(palette.live, CircleShape),
+                    )
+                    Text(
+                        text = TimeFormatting.duration(ui.elapsedSec),
+                        style = Bauspiel.Typography.timer.textStyle(),
+                        color = palette.ink,
+                    )
+                }
+                Spacer(Modifier.weight(1f))
+                if (voiceLockActive) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier
+                            .background(palette.soft, CircleShape)
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(7.dp)
+                                .background(palette.live, CircleShape),
+                        )
+                        Text(
+                            text = stringResource(R.string.stage_following_voice),
+                            style = Bauspiel.Typography.smallLabel.textStyle(),
+                            color = palette.ink,
                         )
                     }
-                    takes.isEmpty() -> {
-                        EmptyPage(modifier = Modifier.fillMaxSize())
-                    }
-                    groups.isEmpty() -> {
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(32.dp),
-                        ) {
+                }
+            } else {
+                val chipLabel = when {
+                    voiceLockActive -> stringResource(R.string.stage_voice_lock_on)
+                    settingsState.voiceLockEnabled && dictation.voiceLockModelReady ->
+                        stringResource(R.string.stage_voice_lock_learning)
+                    else -> stringResource(R.string.stage_voice_lock_off)
+                }
+                val dotColor = when {
+                    voiceLockActive -> palette.ink
+                    settingsState.voiceLockEnabled && dictation.voiceLockModelReady -> palette.live
+                    else -> palette.grey
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier
+                        .defaultMinSize(minHeight = 40.dp)
+                        .clip(CircleShape)
+                        .background(palette.soft)
+                        .clickable(role = Role.Button, onClick = onOpenSettings)
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(7.dp)
+                            .background(dotColor, CircleShape),
+                    )
+                    Text(
+                        text = chipLabel,
+                        style = Bauspiel.Typography.labelCompact.textStyle(),
+                        color = palette.ink,
+                    )
+                }
+                Spacer(Modifier.weight(1f))
+                CircleActionButton(
+                    iconRes = R.drawable.bs_ic_settings,
+                    contentDesc = stringResource(R.string.settings_title),
+                    diameter = 44.dp,
+                    onClick = onOpenSettings,
+                )
+            }
+        }
+
+        // Center Stage content
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+        ) {
+            when {
+                ui.isRecording -> {
+                    LiveListeningStage(
+                        heights = ui.skylineHeights,
+                        liveDraft = if (settingsState.showWordsWhileTalking) ui.liveDraft else "",
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+                ui.stageResult != null -> {
+                    val result = ui.stageResult
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState()),
+                    ) {
+                        if (result.voiceLockSuppressed && !revealsSuppressed) {
                             Text(
-                                text = labelResource(R.string.home_no_matches),
-                                style = Bauspiel.Typography.heading.textStyle(),
+                                text = stringResource(R.string.notice_voice_lock_ignored),
+                                style = Bauspiel.Typography.body.textStyle(),
+                                color = palette.ink,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                SoftButton(
+                                    text = stringResource(R.string.stage_show_anyway),
+                                    onClick = { revealsSuppressed = true },
+                                )
+                            }
+                        } else {
+                            Text(
+                                text = result.text,
+                                style = Bauspiel.Typography.words.contentStyle(),
+                                color = palette.ink,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            val secs = max(1, result.durationSec.roundToInt())
+                            Text(
+                                text = stringResource(
+                                    if (settingsState.autoCopy) R.string.stage_copied_seconds else R.string.stage_done_seconds,
+                                    secs,
+                                ),
+                                style = Bauspiel.Typography.meta.textStyle(),
                                 color = palette.grey,
                             )
-                        }
-                    }
-                    else -> {
-                        LazyColumn(
-                            contentPadding = PaddingValues(
-                                start = 20.dp,
-                                end = 20.dp,
-                                top = 16.dp,
-                                bottom = 24.dp,
-                            ),
-                            modifier = Modifier.fillMaxSize(),
-                        ) {
-                            groups.forEach { group ->
-                                item(key = "header-${group.label}") {
-                                    Text(
-                                        text = labelCase(Wording.dayLabel(context, group.label)),
-                                        style = Bauspiel.Typography.smallLabel.textStyle(),
-                                        color = palette.grey,
-                                        modifier = Modifier.padding(top = 12.dp, bottom = 8.dp),
-                                    )
-                                }
-                                items(group.takes, key = { it.id }) { take ->
-                                    TakeRow(
-                                        take = take,
-                                        progress = ui.progressByTakeId[take.id],
-                                        draft = ui.draftsByTakeId[take.id],
-                                        justKept = ui.recentlyKeptTakeId == take.id,
-                                        onOpen = { onOpenTake(take.id) },
-                                        onCopy = { dictation.copyTake(take) },
-                                        onRetry = { dictation.rewriteTake(take.id) },
-                                    )
-                                    HorizontalDivider(
-                                        thickness = 1.dp,
-                                        color = palette.divider,
+                            if (result.voiceLockPartialFiltered) {
+                                Text(
+                                    text = stringResource(R.string.stage_voice_lock_partial),
+                                    style = Bauspiel.Typography.note.textStyle(),
+                                    color = palette.grey,
+                                )
+                            }
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                InkButton(
+                                    text = stringResource(R.string.action_copy),
+                                    onClick = { dictation.copyTake(result) },
+                                )
+                                CircleActionButton(
+                                    iconRes = R.drawable.bs_ic_share,
+                                    contentDesc = stringResource(R.string.action_share),
+                                    diameter = 44.dp,
+                                    onClick = {
+                                        val share = Intent(Intent.ACTION_SEND).apply {
+                                            type = "text/plain"
+                                            putExtra(Intent.EXTRA_TEXT, result.text)
+                                        }
+                                        runCatching { context.startActivity(Intent.createChooser(share, null)) }
+                                    },
+                                )
+                                if (dictation.store.take(result.id) != null) {
+                                    CircleActionButton(
+                                        iconRes = R.drawable.bs_ic_more,
+                                        contentDesc = stringResource(R.string.action_more),
+                                        diameter = 44.dp,
+                                        onClick = { onOpenTake(result.id) },
                                     )
                                 }
                             }
                         }
                     }
                 }
+                else -> {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.stage_headline),
+                            style = Bauspiel.Typography.display.textStyle(),
+                            color = palette.secondary,
+                            textAlign = TextAlign.Center,
+                        )
+                        if (takes.isNotEmpty() && !settingsState.historyMigrationNoteDismissed) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier
+                                    .background(palette.soft, CircleShape)
+                                    .padding(start = 14.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.stage_migration_note),
+                                    style = Bauspiel.Typography.note.textStyle(),
+                                    color = palette.grey,
+                                )
+                                Icon(
+                                    painter = painterResource(R.drawable.bs_ic_close_16),
+                                    contentDescription = stringResource(R.string.action_cancel),
+                                    tint = palette.grey,
+                                    modifier = Modifier
+                                        .size(20.dp)
+                                        .clickable { dictation.settings.dismissHistoryMigrationNote() },
+                                )
+                            }
+                        }
+                    }
+                }
             }
+        }
 
-            // Bottom thumb bar
-            if (ui.isRecording) {
+        // Bottom controls on Stage
+        if (ui.isRecording) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 14.dp),
+            ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 24.dp, vertical = 14.dp),
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
                     Box(
                         contentAlignment = Alignment.CenterStart,
@@ -217,117 +485,231 @@ fun HomeScreen(
                             onClick = { dictation.discardRecording() },
                         )
                     }
-                    RecordBlock(
-                        recording = true,
-                        onClick = onToggleRecord,
-                    )
-                    Box(
-                        contentAlignment = Alignment.CenterEnd,
-                        modifier = Modifier.weight(1f),
+                    RecordBlock(recording = true, onClick = onToggleRecord)
+                    Spacer(Modifier.weight(1f))
+                }
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = stringResource(R.string.stage_tap_to_finish),
+                    style = Bauspiel.Typography.note.textStyle(),
+                    color = palette.grey,
+                )
+            }
+        } else {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 8.dp),
+            ) {
+                if (ui.stageResult == null && recentDictation != null) {
+                    val rel = DateUtils.getRelativeTimeSpanString(
+                        recentDictation.first,
+                        System.currentTimeMillis(),
+                        DateUtils.MINUTE_IN_MILLIS,
+                        DateUtils.FORMAT_ABBREV_RELATIVE,
+                    ).toString()
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier
+                            .background(palette.soft, CircleShape)
+                            .padding(start = 16.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
                     ) {
                         Text(
-                            text = TimeFormatting.duration(ui.elapsedSec),
-                            modifier = Modifier.clearAndSetSemantics {},
-                            style = Bauspiel.Typography.timer.textStyle(),
+                            text = stringResource(R.string.stage_last_dictation, rel),
+                            style = Bauspiel.Typography.note.textStyle(),
                             color = palette.ink,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        SoftButton(
+                            text = stringResource(R.string.action_copy),
+                            onClick = { dictation.copyText(recentDictation.second) },
                         )
                     }
                 }
-            } else {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally),
-                    verticalAlignment = Alignment.CenterVertically,
+                RecordBlock(recording = false, onClick = onToggleRecord)
+            }
+        }
+    }
+}
+
+@Composable
+private fun HistoryPane(
+    dictation: DictationController,
+    ui: DictationUiState,
+    takes: List<Take>,
+    settingsState: SettingsState,
+    showCoveredText: Boolean,
+    onToggleCover: () -> Unit,
+    searching: Boolean,
+    query: String,
+    onToggleSearch: () -> Unit,
+    onQueryChange: (String) -> Unit,
+    onOpenTake: (String) -> Unit,
+    onOpenAudioFile: () -> Unit,
+) {
+    val palette = BauspielPaletteCurrent
+    val context = LocalContext.current
+
+    val filtered = remember(takes, query, searching) {
+        if (searching && query.isNotBlank()) TakeGrouping.filter(takes, query) else takes
+    }
+    val groups = remember(filtered) { TakeGrouping.groupByDay(filtered) }
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        // Header: History, Show/Cover pill, Search, Import file
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 12.dp),
+        ) {
+            Text(
+                text = labelResource(R.string.history_title),
+                style = Bauspiel.Typography.title.textStyle(),
+                color = palette.ink,
+                modifier = Modifier.weight(1f),
+            )
+            if (settingsState.coverHistoryText && takes.isNotEmpty()) {
+                SoftButton(
+                    text = stringResource(if (showCoveredText) R.string.history_cover_text else R.string.history_show_text),
+                    onClick = onToggleCover,
+                )
+            }
+            IconBlock(
+                iconRes = R.drawable.bs_ic_search,
+                contentDesc = stringResource(R.string.action_search),
+                onClick = onToggleSearch,
+            )
+            IconBlock(
+                iconRes = R.drawable.bs_ic_file,
+                contentDesc = stringResource(R.string.home_menu_open_file),
+                onClick = onOpenAudioFile,
+            )
+        }
+
+        if (searching) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 4.dp),
+            ) {
+                FieldBlock(
+                    value = query,
+                    onValueChange = onQueryChange,
+                    placeholder = stringResource(R.string.home_search_placeholder),
+                    modifier = Modifier.weight(1f),
+                )
+                IconBlock(
+                    iconRes = R.drawable.bs_ic_close,
+                    contentDesc = stringResource(R.string.home_close_search),
+                    onClick = onToggleSearch,
+                )
+            }
+        }
+
+        when {
+            takes.isEmpty() -> {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 14.dp),
+                        .fillMaxSize()
+                        .padding(horizontal = 32.dp),
                 ) {
-                    CircleActionButton(
-                        iconRes = R.drawable.bs_ic_search,
-                        contentDesc = stringResource(R.string.action_search),
-                        onClick = {
-                            searching = !searching
-                            if (!searching) query = ""
-                        },
+                    Text(
+                        text = labelResource(R.string.history_empty_title),
+                        style = Bauspiel.Typography.heading.textStyle(),
+                        color = palette.ink,
+                        textAlign = TextAlign.Center,
                     )
-                    RecordBlock(
-                        recording = false,
-                        onClick = onToggleRecord,
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = stringResource(R.string.history_empty_body),
+                        style = Bauspiel.Typography.note.textStyle(),
+                        color = palette.grey,
+                        textAlign = TextAlign.Center,
                     )
-                    Box {
-                        CircleActionButton(
-                            iconRes = R.drawable.bs_ic_more,
-                            contentDesc = stringResource(R.string.action_more),
-                            onClick = { showMoreMenu = true },
-                        )
-                        DropdownMenu(
-                            expanded = showMoreMenu,
-                            onDismissRequest = { showMoreMenu = false },
-                            shape = RoundedCornerShape(Bauspiel.Radius.pane),
-                            containerColor = palette.card,
-                        ) {
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        text = stringResource(R.string.home_menu_open_file),
-                                        style = Bauspiel.Typography.body.textStyle(),
-                                        color = palette.ink,
-                                    )
-                                },
-                                leadingIcon = {
-                                    Icon(
-                                        painter = painterResource(R.drawable.bs_ic_file),
-                                        contentDescription = null,
-                                        tint = palette.ink,
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                },
-                                onClick = {
-                                    showMoreMenu = false
-                                    onOpenAudioFile()
-                                },
+                }
+            }
+            groups.isEmpty() -> {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(32.dp),
+                ) {
+                    Text(
+                        text = labelResource(R.string.home_no_matches),
+                        style = Bauspiel.Typography.heading.textStyle(),
+                        color = palette.grey,
+                    )
+                }
+            }
+            else -> {
+                LazyColumn(
+                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 24.dp),
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    if (settingsState.coverHistoryText && !settingsState.historyCoverNoteDismissed) {
+                        item(key = "cover-note") {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = 8.dp)
+                                    .background(palette.soft, RoundedCornerShape(Bauspiel.Radius.block))
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.history_cover_note),
+                                    style = Bauspiel.Typography.note.textStyle(),
+                                    color = palette.grey,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Icon(
+                                    painter = painterResource(R.drawable.bs_ic_close_16),
+                                    contentDescription = stringResource(R.string.action_cancel),
+                                    tint = palette.grey,
+                                    modifier = Modifier
+                                        .size(18.dp)
+                                        .clickable { dictation.settings.dismissHistoryCoverNote() },
+                                )
+                            }
+                        }
+                    }
+
+                    groups.forEach { group ->
+                        item(key = "header-${group.label}") {
+                            Text(
+                                text = labelCase(Wording.dayLabel(context, group.label)),
+                                style = Bauspiel.Typography.smallLabel.textStyle(),
+                                color = palette.grey,
+                                modifier = Modifier.padding(top = 12.dp, bottom = 8.dp),
                             )
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        text = stringResource(R.string.guide_title),
-                                        style = Bauspiel.Typography.body.textStyle(),
-                                        color = palette.ink,
-                                    )
-                                },
-                                leadingIcon = {
-                                    Icon(
-                                        painter = painterResource(R.drawable.bs_ic_info),
-                                        contentDescription = null,
-                                        tint = palette.ink,
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                },
-                                onClick = {
-                                    showMoreMenu = false
-                                    onOpenGuide()
-                                },
+                        }
+                        items(group.takes, key = { it.id }) { take ->
+                            val isCovered = take.voiceLockSuppressed ||
+                                (settingsState.coverHistoryText && !showCoveredText)
+                            TakeRow(
+                                take = take,
+                                isCovered = isCovered,
+                                progress = ui.progressByTakeId[take.id],
+                                draft = ui.draftsByTakeId[take.id],
+                                justKept = ui.recentlyKeptTakeId == take.id,
+                                onOpen = { onOpenTake(take.id) },
+                                onCopy = { dictation.copyTake(take) },
+                                onDelete = { dictation.deleteTake(take.id) },
+                                onRetry = { dictation.rewriteTake(take.id) },
                             )
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        text = stringResource(R.string.settings_title),
-                                        style = Bauspiel.Typography.body.textStyle(),
-                                        color = palette.ink,
-                                    )
-                                },
-                                leadingIcon = {
-                                    Icon(
-                                        painter = painterResource(R.drawable.bs_ic_settings),
-                                        contentDescription = null,
-                                        tint = palette.ink,
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                },
-                                onClick = {
-                                    showMoreMenu = false
-                                    onOpenSettings()
-                                },
-                            )
+                            HorizontalDivider(thickness = 1.dp, color = palette.divider)
                         }
                     }
                 }
@@ -337,25 +719,63 @@ fun HomeScreen(
 }
 
 @Composable
-private fun EmptyPage(modifier: Modifier = Modifier) {
+private fun HomeBottomBar(
+    activeTab: HomeTab,
+    onSelectTab: (HomeTab) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val palette = BauspielPaletteCurrent
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-        modifier = modifier.padding(horizontal = 32.dp),
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .background(palette.soft, CircleShape)
+            .padding(6.dp),
     ) {
-        Text(
-            text = labelResource(R.string.home_empty_title),
-            style = Bauspiel.Typography.display.textStyle(),
-            color = palette.ink,
-            textAlign = TextAlign.Center,
+        BottomTabItem(
+            selected = activeTab == HomeTab.DICTATE,
+            iconRes = R.drawable.bs_ic_microphone,
+            label = stringResource(R.string.nav_dictate),
+            onClick = { onSelectTab(HomeTab.DICTATE) },
         )
-        Spacer(Modifier.height(10.dp))
+        BottomTabItem(
+            selected = activeTab == HomeTab.HISTORY,
+            iconRes = R.drawable.bs_ic_history,
+            label = stringResource(R.string.nav_history),
+            onClick = { onSelectTab(HomeTab.HISTORY) },
+        )
+    }
+}
+
+@Composable
+private fun BottomTabItem(
+    selected: Boolean,
+    iconRes: Int,
+    label: String,
+    onClick: () -> Unit,
+) {
+    val palette = BauspielPaletteCurrent
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier
+            .defaultMinSize(minHeight = 44.dp)
+            .clip(CircleShape)
+            .background(if (selected) palette.page else palette.soft)
+            .clickable(role = Role.Tab, onClick = onClick)
+            .semantics { this.selected = selected }
+            .padding(horizontal = 18.dp, vertical = 10.dp),
+    ) {
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = null,
+            tint = if (selected) palette.ink else palette.grey,
+            modifier = Modifier.size(18.dp),
+        )
         Text(
-            text = stringResource(R.string.home_empty_note),
-            style = Bauspiel.Typography.note.textStyle(),
-            color = palette.grey,
-            textAlign = TextAlign.Center,
+            text = label,
+            style = Bauspiel.Typography.labelCompact.textStyle(),
+            color = if (selected) palette.ink else palette.grey,
         )
     }
 }
@@ -370,7 +790,7 @@ private fun LiveListeningStage(
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
-        modifier = modifier.padding(horizontal = 24.dp),
+        modifier = modifier.padding(horizontal = 8.dp),
     ) {
         SkylineView(heights = heights, size = 64.dp)
         Spacer(Modifier.height(24.dp))
@@ -395,38 +815,60 @@ private fun LiveListeningStage(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun TakeRow(
     take: Take,
+    isCovered: Boolean,
     progress: Float?,
     draft: String?,
     justKept: Boolean,
     onOpen: () -> Unit,
     onCopy: () -> Unit,
+    onDelete: () -> Unit,
     onRetry: () -> Unit,
 ) {
     val palette = BauspielPaletteCurrent
     val context = LocalContext.current
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onOpen)
-            .padding(vertical = 16.dp),
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth(),
+    var menuExpanded by remember { mutableStateOf(false) }
+    val coveredLabel = stringResource(R.string.history_covered_label)
+    val meta = Wording.takeMeta(context, take)
+
+    Box(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .combinedClickable(
+                    onClick = onOpen,
+                    onLongClick = { menuExpanded = true },
+                )
+                .semantics {
+                    if (isCovered && take.state == TakeState.WRITTEN) {
+                        contentDescription = "$coveredLabel, $meta"
+                    }
+                }
+                .padding(vertical = 14.dp),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(
-                    text = Wording.takeMeta(context, take),
+                    text = meta,
                     style = Bauspiel.Typography.meta.textStyle(),
                     color = palette.grey,
                 )
+                if (take.voiceLockSuppressed) {
+                    Text(
+                        text = stringResource(R.string.history_another_voice),
+                        style = Bauspiel.Typography.meta.textStyle(),
+                        color = palette.grey,
+                        modifier = Modifier
+                            .background(palette.soft, CircleShape)
+                            .padding(horizontal = 8.dp, vertical = 2.dp),
+                    )
+                }
                 when (take.state) {
                     TakeState.WRITTEN -> if (justKept) {
                         SignView(BauspielSign.DONE, size = 14.dp)
@@ -463,65 +905,106 @@ private fun TakeRow(
                     }
                 }
             }
-            if (take.hasWords && !take.voiceLockSuppressed) {
-                CopyBlock(onCopy = onCopy)
-            }
-        }
 
-        when (take.state) {
-            TakeState.WRITTEN -> {
-                Spacer(Modifier.height(4.dp))
-                if (take.voiceLockSuppressed) {
-                    Text(
-                        text = stringResource(R.string.notice_voice_lock_ignored),
-                        style = Bauspiel.Typography.note.textStyle(),
-                        color = palette.grey,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                } else {
-                    // Full width, so a short take sits on the side its own script starts from.
-                    Text(
-                        text = take.text,
-                        style = Bauspiel.Typography.wordsSmall.contentStyle(),
-                        color = palette.ink,
-                        maxLines = 8,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+            when (take.state) {
+                TakeState.WRITTEN -> {
+                    Spacer(Modifier.height(6.dp))
+                    if (isCovered) {
+                        val firstFraction = (0.45f + (take.text.length.coerceIn(14, 90) / 180f)).coerceAtMost(0.92f)
+                        val secondFraction = (firstFraction * 0.62f).coerceIn(0.26f, 0.72f)
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clearAndSetSemantics {},
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(firstFraction)
+                                    .height(10.dp)
+                                    .background(palette.soft3, CircleShape),
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(secondFraction)
+                                    .height(10.dp)
+                                    .background(palette.soft3, CircleShape),
+                            )
+                        }
+                    } else {
+                        Text(
+                            text = take.text,
+                            style = Bauspiel.Typography.wordsSmall.contentStyle(),
+                            color = palette.ink,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                 }
-            }
-            TakeState.WRITING -> {
-                if (!draft.isNullOrBlank()) {
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = draft,
-                        style = Bauspiel.Typography.wordsSmall.contentStyle(),
-                        color = palette.grey,
-                        maxLines = 8,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                TakeState.WRITING -> {
+                    if (!draft.isNullOrBlank() && !isCovered) {
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = draft,
+                            style = Bauspiel.Typography.wordsSmall.contentStyle(),
+                            color = palette.grey,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                 }
-            }
-            TakeState.SILENT -> Unit
-            TakeState.FAILED -> {
-                Spacer(Modifier.height(8.dp))
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(
-                        text = stringResource(Wording.failure(take.failure)),
-                        style = Bauspiel.Typography.note.textStyle(),
-                        color = palette.grey,
-                        modifier = Modifier.weight(1f),
-                    )
-                    if (take.audioFileName != null) {
-                        Spacer(Modifier.width(12.dp))
-                        SoftButton(text = stringResource(R.string.action_try_again), onClick = onRetry)
+                TakeState.SILENT -> Unit
+                TakeState.FAILED -> {
+                    Spacer(Modifier.height(8.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = stringResource(Wording.failure(take.failure)),
+                            style = Bauspiel.Typography.note.textStyle(),
+                            color = palette.grey,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (take.audioFileName != null) {
+                            Spacer(Modifier.width(12.dp))
+                            SoftButton(text = stringResource(R.string.action_try_again), onClick = onRetry)
+                        }
                     }
                 }
             }
+        }
+
+        DropdownMenu(
+            expanded = menuExpanded,
+            onDismissRequest = { menuExpanded = false },
+            shape = RoundedCornerShape(Bauspiel.Radius.pane),
+            containerColor = palette.card,
+        ) {
+            if (take.hasWords) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.action_copy), style = Bauspiel.Typography.body.textStyle(), color = palette.ink) },
+                    leadingIcon = {
+                        Icon(painterResource(R.drawable.bs_ic_copy), null, tint = palette.ink, modifier = Modifier.size(18.dp))
+                    },
+                    onClick = {
+                        menuExpanded = false
+                        onCopy()
+                    },
+                )
+            }
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.action_delete), style = Bauspiel.Typography.body.textStyle(), color = palette.danger) },
+                leadingIcon = {
+                    Icon(painterResource(R.drawable.bs_ic_delete), null, tint = palette.danger, modifier = Modifier.size(18.dp))
+                },
+                onClick = {
+                    menuExpanded = false
+                    onDelete()
+                },
+            )
         }
     }
 }

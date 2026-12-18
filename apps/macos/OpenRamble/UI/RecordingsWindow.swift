@@ -19,7 +19,12 @@ struct RecordingsWindow: View {
     @State private var isChoosingFiles = false
     @State private var isDropTargeted = false
     @State private var copiedToolbarItem = false
+    @State private var showCoveredText = false
     @State private var filesAwaitingLanguage: [URL] = []
+
+    private var isHistoryCovered: Bool {
+        state.coverHistoryText && !showCoveredText
+    }
 
     private var days: [LibraryDay] {
         LibraryIndex.days(
@@ -38,9 +43,13 @@ struct RecordingsWindow: View {
                 state: state,
                 selection: $selection,
                 days: days,
+                isTextCovered: isHistoryCovered,
                 onRename: { id, title in state.renameRecording(id, title: title) },
                 onDelete: deleteItems
             )
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                sidebarVoiceLockChip
+            }
             .safeAreaInset(edge: .top, spacing: 0) {
                 VStack(spacing: (3 * Bauspiel.grid)) {
                     LibraryScopePicker(selection: $scope)
@@ -180,6 +189,20 @@ struct RecordingsWindow: View {
                 .accessibilityIdentifier("copy-transcript")
                 .disabled(isCopyDisabled)
 
+                if state.coverHistoryText {
+                    Button {
+                        showCoveredText.toggle()
+                    } label: {
+                        MenuLabel(
+                            showCoveredText ? L10n.tr("Cover text") : L10n.tr("Show text"),
+                            symbol: showCoveredText ? "eye.slash" : "eye"
+                        )
+                    }
+                    .help(showCoveredText ? L10n.tr("Cover text") : L10n.tr("Show text"))
+                    .accessibilityLabel(showCoveredText ? L10n.tr("Cover text") : L10n.tr("Show text"))
+                    .accessibilityIdentifier("toggle-history-cover")
+                }
+
                 if !selection.isEmpty {
                     Button(action: { deleteItems(selection) }) {
                         MenuLabel(deleteTitle, symbol: "trash")
@@ -207,6 +230,12 @@ struct RecordingsWindow: View {
         }
         .onChange(of: selection) { _, id in
             if id.count != 1 || id.first != player.loadedID { player.pause() }
+            if id.isEmpty { showCoveredText = false }
+        }
+        .onDisappear {
+            showCoveredText = false
+            selection = []
+            query = ""
         }
         .fileImporter(
             isPresented: $isChoosingFiles,
@@ -286,6 +315,48 @@ struct RecordingsWindow: View {
                 self.selection = selection.intersection(available)
             }
         }
+    }
+
+    private var sidebarVoiceLockChip: some View {
+        let label: String
+        let dotColor: Color
+        if state.voiceLockEnabled && state.diarizationModelState.isReady && state.isVoiceLockActiveForCurrentMicrophone {
+            label = L10n.tr("Voice Lock")
+            dotColor = Bauspiel.Palette.ink
+        } else if state.voiceLockEnabled && state.diarizationModelState.isReady && state.voiceLockProfileForActiveDevice == nil && !state.voiceLockProfiles.isEmpty {
+            label = L10n.tr("Voice Lock off on this microphone")
+            dotColor = Bauspiel.Palette.grey
+        } else if state.voiceLockEnabled && state.diarizationModelState.isReady {
+            label = L10n.tr("Learning your voice")
+            dotColor = Bauspiel.Palette.live
+        } else {
+            label = L10n.tr("Voice Lock off")
+            dotColor = Bauspiel.Palette.grey
+        }
+        return Button {
+            openWindow(id: "settings")
+            WindowFronting.raiseOpenedWindow(id: "settings")
+        } label: {
+            HStack(spacing: 6) {
+                Circle()
+                    .fill(dotColor)
+                    .frame(width: 6, height: 6)
+                Text(label)
+                    .bauspiel(Bauspiel.Typography.meta)
+                    .foregroundStyle(Bauspiel.Palette.ink)
+                    .lineLimit(1)
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                Capsule()
+                    .fill(Bauspiel.Palette.soft)
+            )
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
     }
 
     private func flashCopyConfirmation() {

@@ -164,6 +164,7 @@ pub struct Dictation {
     speaker_store: ModelStore,
     previous_store: Option<ModelStore>,
     history: HistoryStore,
+    preferences: Arc<crate::preferences::PreferencesStore>,
     dictionary_directory: PathBuf,
     voice_lock: Arc<VoiceLockService>,
     pub(crate) delivery: Delivery,
@@ -173,6 +174,9 @@ pub struct Dictation {
     /// Most recent take suppressed by Voice Lock, kept in memory only so the
     /// user can click "Type it anyway". Never logged.
     suppressed_take: Mutex<Option<String>>,
+    /// Most recent non-suppressed dictation text, kept in memory so tray
+    /// "Copy last dictation" works even when retention is Never.
+    last_dictation: Mutex<Option<String>>,
 }
 
 impl Dictation {
@@ -195,6 +199,7 @@ impl Dictation {
         let _ = speaker_store.recover_interrupted_promotion();
         let root = support_root()?;
         let voice_lock = Arc::new(VoiceLockService::open(&root, &models));
+        let preferences = Arc::new(crate::preferences::PreferencesStore::open(&root));
         let dictation = Dictation {
             machine: Mutex::new(SessionMachine::new()),
             capture: Mutex::new(None),
@@ -211,12 +216,15 @@ impl Dictation {
             speaker_store,
             previous_store,
             history: HistoryStore::new(root.join("History")),
+            preferences,
             dictionary_directory: root,
             voice_lock,
             delivery: Delivery::system(),
             waiting: Mutex::new(None),
             suppressed_take: Mutex::new(None),
+            last_dictation: Mutex::new(None),
         };
+        let _ = dictation.apply_retention();
         // Their own terms are in effect from the first dictation, not from the
         // first time they open settings.
         dictation.reload_pipeline();
@@ -246,11 +254,13 @@ impl Dictation {
             ),
             previous_store: None,
             history: HistoryStore::new(root.join("History")),
+            preferences: Arc::new(crate::preferences::PreferencesStore::open(&root)),
             dictionary_directory: root.clone(),
             voice_lock: Arc::new(VoiceLockService::open(&root, &root.join("Models"))),
             delivery,
             waiting: Mutex::new(None),
             suppressed_take: Mutex::new(None),
+            last_dictation: Mutex::new(None),
         }
     }
 
@@ -928,13 +938,62 @@ impl Dictation {
         self.remember_marked(text, samples, false)
     }
 
+    pub fn preferences(&self) -> &crate::preferences::PreferencesStore {
+        &self.preferences
+    }
+
+    pub fn last_dictation_text(&self) -> Option<String> {
+        if let Some(in_memory) = self
+            .last_dictation
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .clone()
+        {
+            return Some(in_memory);
+        }
+        self.history
+            .load()
+            .into_iter()
+            .find(|entry| !entry.voice_lock_suppressed && !entry.text.trim().is_empty())
+            .map(|entry| entry.text)
+    }
+
+    pub fn clear_last_dictation(&self) {
+        *self
+            .last_dictation
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = None;
+    }
+
+    pub fn apply_retention(&self) -> std::io::Result<()> {
+        let retention = self.preferences.get().keep_dictations;
+        if retention.is_never() {
+            return self.history.delete_all();
+        }
+        if let Some(max_age) = retention.max_age_secs() {
+            self.history
+                .prune_older_than(max_age, ramble_history::ReferenceDate::now())?;
+        }
+        Ok(())
+    }
+
     fn remember_marked(
         &self,
         text: &str,
         samples: &[f32],
         voice_lock_suppressed: bool,
     ) -> std::io::Result<()> {
-        let limit = ramble_history::DEFAULT_LIMIT;
+        if !voice_lock_suppressed && !text.trim().is_empty() {
+            *self
+                .last_dictation
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(text.to_string());
+        }
+        let retention = self.preferences.get().keep_dictations;
+        if retention.is_never() {
+            return Ok(());
+        }
+        let limit = ramble_history::MAXIMUM_LIMIT;
         let id = format!(
             "{:x}",
             std::time::SystemTime::now()
@@ -946,17 +1005,18 @@ impl Dictation {
         let audio = std::env::temp_dir().join(format!("openramble-{id}.wav"));
         let recorded = ramble_audio::write_wav(&audio, samples, ramble_audio::ENGINE_SAMPLE_RATE);
         let source = recorded.is_ok().then_some(audio.as_path());
+        let now = ramble_history::ReferenceDate::now();
 
-        let kept = self.history.record_marked(
-            text,
-            source,
-            limit,
-            ramble_history::ReferenceDate::now(),
-            id,
-            voice_lock_suppressed,
-        );
+        let kept = self
+            .history
+            .record_marked(text, source, limit, now, id, voice_lock_suppressed);
         let _ = std::fs::remove_file(&audio);
-        kept.map(|_| ())
+        let kept = kept?;
+        if let Some(max_age) = retention.max_age_secs() {
+            let _ = self.history.prune_older_than(max_age, now);
+        }
+        let _ = kept;
+        Ok(())
     }
 
     fn active_engine_directory(&self) -> PathBuf {
@@ -1260,11 +1320,13 @@ mod tests {
             ),
             previous_store: None,
             history: HistoryStore::new(history),
+            preferences: Arc::new(crate::preferences::PreferencesStore::open(root)),
             dictionary_directory: root.to_path_buf(),
             voice_lock: Arc::new(VoiceLockService::open(root, &root.join("Models"))),
             delivery: typing(pastes),
             waiting: Mutex::new(None),
             suppressed_take: Mutex::new(None),
+            last_dictation: Mutex::new(None),
         }
     }
 

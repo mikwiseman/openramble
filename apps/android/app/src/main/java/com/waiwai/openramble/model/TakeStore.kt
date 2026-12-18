@@ -85,6 +85,19 @@ class TakeStore(
         }
     }
 
+    @Synchronized
+    fun pruneOlderThan(maxAgeMs: Long, nowMs: Long = System.currentTimeMillis()) {
+        val cutoff = nowMs - maxAgeMs
+        val current = _takes.value
+        val drop = current.filter { it.state != TakeState.WRITING && it.createdAtMs < cutoff }
+        if (drop.isEmpty()) return
+        val dropIds = drop.mapTo(HashSet()) { it.id }
+        commit(current.filterNot { it.id in dropIds })
+        for (take in drop) {
+            take.audioFileName?.let { File(rootDir, it).delete() }
+        }
+    }
+
     private fun load() {
         if (!indexFile.exists()) {
             _takes.value = emptyList()

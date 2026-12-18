@@ -92,4 +92,27 @@ final class TakeStoreTests: XCTestCase {
 
         XCTAssertEqual(store.times(for: take.id), [])
     }
+
+    func testPruneOlderThanRemovesExpiredTakesAndKeepsFreshOnes() {
+        let store = TakeStore(root: root)
+        let now = Date(timeIntervalSince1970: 100_000)
+        let oldTake = Take(recordedAt: now.addingTimeInterval(-90_000), duration: 2, text: "Old", state: .written)
+        let freshTake = Take(recordedAt: now.addingTimeInterval(-1_000), duration: 2, text: "Fresh", state: .written)
+        store.insert(oldTake)
+        store.insert(freshTake)
+
+        store.prune(olderThan: 86_400, now: now)
+
+        XCTAssertEqual(store.takes.map(\.id), [freshTake.id])
+    }
+
+    func testDeleteAllClearsEveryTake() {
+        let store = TakeStore(root: root)
+        store.insert(Take(duration: 2, text: "One", state: .written))
+        store.insert(Take(duration: 2, text: "Two", state: .written))
+
+        store.deleteAll()
+
+        XCTAssertTrue(store.takes.isEmpty)
+    }
 }

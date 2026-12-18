@@ -160,6 +160,30 @@ impl HistoryStore {
         Ok(entries)
     }
 
+    /// Drop entries older than `max_age_secs` relative to `now`, deleting their audio files.
+    pub fn prune_older_than(
+        &self,
+        max_age_secs: f64,
+        now: ReferenceDate,
+    ) -> std::io::Result<Vec<HistoryEntry>> {
+        let mut entries = self.load();
+        let before = entries.len();
+        let cutoff = now.0 - max_age_secs;
+        entries.retain(|entry| {
+            let keep = entry.date.0 >= cutoff;
+            if !keep {
+                if let Some(name) = &entry.audio_file_name {
+                    let _ = std::fs::remove_file(self.directory.join(name));
+                }
+            }
+            keep
+        });
+        if entries.len() != before {
+            self.write(&entries)?;
+        }
+        Ok(entries)
+    }
+
     /// Drop everything past the limit, taking the audio with it.
     ///
     /// Audio is the expensive part. An entry that falls off the end must not
@@ -426,5 +450,24 @@ mod tests {
         assert_eq!(reopened.len(), 2);
         assert!(!reopened[0].voice_lock_suppressed);
         assert!(reopened[1].voice_lock_suppressed);
+    }
+
+    #[test]
+    fn prune_older_than_removes_expired_entries_and_audio() {
+        let (directory, store) = store();
+        let old_wav = wav(directory.path(), "src-old.wav");
+        let fresh_wav = wav(directory.path(), "src-fresh.wav");
+        store
+            .record("old", Some(&old_wav), 10, at(1_000.0), "old".into())
+            .unwrap();
+        store
+            .record("fresh", Some(&fresh_wav), 10, at(9_500.0), "fresh".into())
+            .unwrap();
+
+        let kept = store.prune_older_than(3_600.0, at(10_000.0)).unwrap();
+        assert_eq!(kept.len(), 1);
+        assert_eq!(kept[0].id, "fresh");
+        assert!(!directory.path().join("old.wav").exists());
+        assert!(directory.path().join("fresh.wav").exists());
     }
 }

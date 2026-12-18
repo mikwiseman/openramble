@@ -986,6 +986,23 @@ public final class AppState: ObservableObject {
         }
     }
 
+    /// Cover dictated text in History until the person chooses to read it.
+    @Published public var coverHistoryText: Bool {
+        didSet {
+            guard oldValue != coverHistoryText else { return }
+            defaults.set(coverHistoryText, forKey: Keys.coverHistoryText)
+        }
+    }
+
+    /// How long finished dictations remain in History.
+    @Published public var historyRetention: HistoryRetention {
+        didSet {
+            guard oldValue != historyRetention else { return }
+            defaults.set(historyRetention.rawValue, forKey: Keys.historyRetention)
+            applyHistoryRetention()
+        }
+    }
+
     /// What's wrong with the dictionary. Until `nil`, the dictionary is write-locked.
     @Published public private(set) var dictionaryProblem: ReplacementsStore.Problem?
 
@@ -1334,6 +1351,8 @@ public final class AppState: ObservableObject {
         static let stopsOnSilence = "stopsOnSilence"
         static let overlayPlacement = "overlayPlacement"
         static let showsLivePreview = "showsLivePreview"
+        static let coverHistoryText = "coverHistoryText"
+        static let historyRetention = "historyRetention"
         static let detectCalls = "detectCalls"
         static let spotlightIndexingEnabled = "spotlightIndexingEnabled"
         static let voiceLockEnabled = "voiceLockEnabled"
@@ -1701,6 +1720,11 @@ public final class AppState: ObservableObject {
         ) ?? SettingsDefaults.overlayPlacement
         showsLivePreview = environment.defaults.object(forKey: Keys.showsLivePreview) as? Bool
             ?? SettingsDefaults.showsLivePreview
+        coverHistoryText = environment.defaults.object(forKey: Keys.coverHistoryText) as? Bool
+            ?? SettingsDefaults.coverHistoryText
+        historyRetention = HistoryRetention(
+            rawValue: environment.defaults.string(forKey: Keys.historyRetention) ?? ""
+        ) ?? SettingsDefaults.historyRetention
         detectCalls = environment.defaults.object(forKey: Keys.detectCalls) as? Bool
             ?? SettingsDefaults.detectCalls
         spotlightIndexingEnabled = environment.defaults.object(forKey: Keys.spotlightIndexingEnabled) as? Bool
@@ -1909,6 +1933,7 @@ public final class AppState: ObservableObject {
             )
             self.historyStore = historyStore
             history = historyStore.load()
+            applyHistoryRetention()
 
             let meetingStore = MeetingStore(root: try paths.recordings(), trasher: trashItem)
             self.meetingStore = meetingStore
@@ -2503,6 +2528,22 @@ public final class AppState: ObservableObject {
     /// Failures here are reported rather than swallowed. A history that
     /// silently stops recording looks exactly like a history of someone who
     /// stopped dictating.
+    private func applyHistoryRetention() {
+        guard let historyStore else { return }
+        if historyRetention == .never {
+            try? historyStore.deleteAll()
+            history = []
+            if spotlightIndexingEnabled {
+                SpotlightIndexer.removeAll()
+                reindexAllInSpotlight()
+            }
+            return
+        }
+        if let maxAge = historyRetention.maxAgeSeconds {
+            history = (try? historyStore.prune(olderThan: maxAge)) ?? history
+        }
+    }
+
     private func archive(
         text: String,
         audio: URL,
@@ -2510,6 +2551,7 @@ public final class AppState: ObservableObject {
         appName: String? = nil,
         language: String? = nil
     ) -> Bool {
+        guard historyRetention != .never else { return false }
         guard let historyStore else { return false }
         do {
             history = try historyStore.record(
@@ -2520,6 +2562,9 @@ public final class AppState: ObservableObject {
                 language: language,
                 appName: appName
             )
+            if let maxAge = historyRetention.maxAgeSeconds {
+                history = (try? historyStore.prune(olderThan: maxAge)) ?? history
+            }
             // This take's insertion set Copy Last a moment ago, so the entry
             // just recorded keeps its words. One an earlier failed write left
             // untied ties here too, which only lets a delete take it sooner.
