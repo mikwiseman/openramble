@@ -890,6 +890,71 @@ static ore_status recover_blank(ore_session * s, const float * samples, int n_sa
 
 // Plain greedy first pass, leading foreground recovery when plain greedy
 // started late, and unbiased multi-island / isolated recovery on blank takes.
+// A TDT decoder can emit several subwords without advancing time. Six
+// separate word starts on the same 80 ms frame at the end of a clip are
+// different: the decoder has continued writing after the speaker stopped.
+int ore_has_tail_burst(const struct ore_model * m, const ore_raw_token * raw, int n_raw, int frames) {
+    int step = -1, words = 0;
+    for (int i = n_raw - 1; i >= 0 && raw[i].step >= frames - 6; --i) {
+        if (raw[i].step != step) {
+            step  = raw[i].step;
+            words = 0;
+        }
+        if (raw[i].duration == 0 && ore_piece_starts_word(m, raw[i].id) && ++words >= 6) return 1;
+    }
+    return 0;
+}
+
+// Give the same audio a quiet right boundary once. Never change a speaker
+// mask, trim the input, or substitute an empty result for spoken words.
+static ore_status retry_tail(ore_session * s, const float * samples, int n, int original_frames, int * accepted) {
+    const struct ore_model * m = s->m;
+    const int count = s->dec.n_raw;
+    const int padded_n = n + m->mel.sample_rate / 2;
+    float * padded = (float *) calloc((size_t) padded_n, sizeof(float));
+    ore_raw_token * saved = (ore_raw_token *) malloc(sizeof(*saved) * (size_t) count);
+    if (!padded || !saved) {
+        free(padded);
+        free(saved);
+        return ORE_OK;
+    }
+    memcpy(padded, samples, (size_t) n * sizeof(float));
+    memcpy(saved, s->dec.raw, (size_t) count * sizeof(*saved));
+    const float * enc = NULL;
+    int frames = 0;
+    const int encoded = ore_encode(s, padded, padded_n, &enc, &frames);
+    free(padded);
+    const double t0 = ore_now_ms();
+    const int ok = encoded && ore_decode(s, enc, frames, ORE_SCAN_NONE);
+    s->t_decode += ore_now_ms() - t0;
+    if (!ok) {
+        free(saved);
+        return failure(s);
+    }
+    // Keep earlier speech intact. At the boundary a number can switch
+    // between spoken and written forms, so compare only the stable prefix.
+    const int stable_end = (n - 2 * m->mel.sample_rate) / (8 * m->mel.hop_length);
+    // A retry that lost the entire ending or began a word in the added
+    // silence is not evidence for changing the transcript.
+    int first, last, tokens;
+    token_step_bounds(m, &s->dec, &first, &last, &tokens);
+    int use = tokens > 0 && first < original_frames && last >= stable_end &&
+              !ore_has_tail_burst(m, s->dec.raw, s->dec.n_raw, original_frames);
+    for (int i = s->dec.n_raw - 1; use && i >= 0 && s->dec.raw[i].step >= original_frames; --i)
+        if (ore_piece_starts_word(m, s->dec.raw[i].id)) use = 0;
+    for (int i = 0; use && i < count && saved[i].step < stable_end; ++i)
+        use = i < s->dec.n_raw && saved[i].id == s->dec.raw[i].id;
+    if (!use) {
+        memcpy(s->dec.raw, saved, (size_t) count * sizeof(*saved));
+        s->dec.n_raw = count;
+        s->dec.last_proj = NULL;
+        s->dec.last_T = 0;
+    }
+    free(saved);
+    *accepted = use;
+    return ORE_OK;
+}
+
 static ore_status run_piece_inner(ore_session * s, const float * samples, int n_samples, double offset_ms,
                                   double end_ms, int depth) {
     const struct ore_model * m    = s->m;
@@ -1008,6 +1073,13 @@ static ore_status run_piece_inner(ore_session * s, const float * samples, int n_
             }
         }
 
+        if (depth == 0 && !s->has_owner && s->beam_width <= 1 && n_samples <= 30 * sr &&
+            ore_has_tail_burst(m, s->dec.raw, s->dec.n_raw, T)) {
+            int accepted = 0;
+            const ore_status status = retry_tail(s, samples, n_samples, T, &accepted);
+            if (status != ORE_OK) return status;
+            if (accepted) end_ms = clamp_end_ms(offset_ms + 1000.0 * n_samples / rate, end_ms);
+        }
         if (!result_append(s, offset_ms, end_ms)) return ORE_ERR_MEMORY;
         return ORE_OK;
     }

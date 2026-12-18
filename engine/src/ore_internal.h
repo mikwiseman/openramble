@@ -274,6 +274,7 @@ int ore_should_split_blank_take(int depth, int n_samples, int sr, int edges, int
 
 // Returns 1 when an isolated-crop decode has at least one non-special token
 // and strong per-token confidence (geometric mean >= 0.8).
+int ore_has_tail_burst(const struct ore_model * m, const ore_raw_token * raw, int n_raw, int frames);
 int ore_isolated_tokens_ok(const struct ore_model * m, const ore_raw_token * raw, int n_raw);
 
 // Builds the automaton that favours `terms`; replaces any previous one.

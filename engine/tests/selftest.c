@@ -821,6 +821,16 @@ static void test_boost_beam_and_span_score(void) {
     m.vocab.unk_id      = -1;
     for (int i = 0; i < ND; ++i) m.durations[i] = i;
 
+    ore_raw_token burst[7];
+    for (int i = 0; i < 7; ++i) burst[i] = (ore_raw_token) { .id = 4, .step = 169, .duration = 0 };
+    CHECK(ore_has_tail_burst(&m, burst, 7, 174), "seven words in a terminal frame need another pass");
+    CHECK(!ore_has_tail_burst(&m, burst, 7, 190), "an earlier frame must not trigger a tail retry");
+    CHECK(!ore_has_tail_burst(&m, burst, 5, 174), "short word groups keep their first result");
+    for (int i = 0; i < 7; ++i) burst[i].id = 1;
+    CHECK(!ore_has_tail_burst(&m, burst, 7, 174), "one word in many pieces is not a burst");
+    for (int i = 0; i < 7; ++i) burst[i] = (ore_raw_token) { .id = 4, .step = 167 + i, .duration = 0 };
+    CHECK(!ore_has_tail_burst(&m, burst, 7, 174), "repeated words at different times are speech");
+
     float * zero_embed = (float *) calloc((size_t) NT * H, sizeof(float));
     float * zero_wx    = (float *) calloc((size_t) 4 * H * H, sizeof(float));
     float * zero_wh    = (float *) calloc((size_t) 4 * H * H, sizeof(float));
