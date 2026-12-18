@@ -888,19 +888,20 @@ static ore_status recover_blank(ore_session * s, const float * samples, int n_sa
                                 double end_ms, int depth, int edges, const ore_speech_span * islands,
                                 int n_islands);
 
-// Plain greedy first pass, leading foreground recovery when plain greedy
-// started late, and unbiased multi-island / isolated recovery on blank takes.
-// A TDT decoder can emit several subwords without advancing time. Six
-// separate word starts on the same 80 ms frame at the end of a clip are
-// different: the decoder has continued writing after the speaker stopped.
+// A TDT decoder can emit several subwords without advancing time. Count
+// word starts, not pieces. For a smaller burst the entire last frame must
+// have zero duration and there must be speech on an earlier frame.
 int ore_has_tail_burst(const struct ore_model * m, const ore_raw_token * raw, int n_raw, int frames) {
-    int step = -1, words = 0;
+    int step = -1, words = 0, terminal = 1;
     for (int i = n_raw - 1; i >= 0 && raw[i].step >= frames - 6; --i) {
         if (raw[i].step != step) {
             step  = raw[i].step;
             words = 0;
         }
-        if (raw[i].duration == 0 && ore_piece_starts_word(m, raw[i].id) && ++words >= 6) return 1;
+        if (raw[i].duration != 0 || step != raw[n_raw - 1].step) terminal = 0;
+        if (raw[i].duration == 0 && ore_piece_starts_word(m, raw[i].id)) ++words;
+        if (words >= 6) return 1;
+        if (terminal && words >= 3 && i > 0 && raw[i - 1].step < step) return 1;
     }
     return 0;
 }
@@ -955,6 +956,8 @@ static ore_status retry_tail(ore_session * s, const float * samples, int n, int 
     return ORE_OK;
 }
 
+// Plain greedy first pass, leading foreground recovery when plain greedy
+// started late, and unbiased multi-island / isolated recovery on blank takes.
 static ore_status run_piece_inner(ore_session * s, const float * samples, int n_samples, double offset_ms,
                                   double end_ms, int depth) {
     const struct ore_model * m    = s->m;

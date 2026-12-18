@@ -825,7 +825,17 @@ static void test_boost_beam_and_span_score(void) {
     for (int i = 0; i < 7; ++i) burst[i] = (ore_raw_token) { .id = 4, .step = 169, .duration = 0 };
     CHECK(ore_has_tail_burst(&m, burst, 7, 174), "seven words in a terminal frame need another pass");
     CHECK(!ore_has_tail_burst(&m, burst, 7, 190), "an earlier frame must not trigger a tail retry");
-    CHECK(!ore_has_tail_burst(&m, burst, 5, 174), "short word groups keep their first result");
+    CHECK(!ore_has_tail_burst(&m, burst, 5, 174), "a short utterance without an earlier frame keeps its result");
+    burst[0].step = 164;
+    burst[0].duration = 4;
+    CHECK(ore_has_tail_burst(&m, burst, 4, 174), "three final words with no time after a real word need a retry");
+    CHECK(!ore_has_tail_burst(&m, burst, 3, 174), "a final pair does not trigger a retry");
+    burst[4].step = 170;
+    CHECK(!ore_has_tail_burst(&m, burst, 5, 174), "a later token rules out a short terminal burst");
+    burst[4].step = 169;
+    burst[4].duration = 1;
+    CHECK(!ore_has_tail_burst(&m, burst, 5, 174), "a final frame with duration is not a short terminal burst");
+    for (int i = 0; i < 7; ++i) burst[i] = (ore_raw_token) { .id = 4, .step = 169, .duration = 0 };
     for (int i = 0; i < 7; ++i) burst[i].id = 1;
     CHECK(!ore_has_tail_burst(&m, burst, 7, 174), "one word in many pieces is not a burst");
     for (int i = 0; i < 7; ++i) burst[i] = (ore_raw_token) { .id = 4, .step = 167 + i, .duration = 0 };
