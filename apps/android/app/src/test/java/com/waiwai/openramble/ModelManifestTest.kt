@@ -14,7 +14,7 @@ class ModelManifestTest {
     fun parsesShippingManifestAndPrefersHuggingFace() {
         val manifest = ModelManifest.parse(shippingJson)
         assertEquals("openramble-voice-v4-gguf", manifest.modelID)
-        assertEquals("OpenRamble Voice v4", manifest.displayName)
+        assertEquals("Speech model v4", manifest.displayName)
         assertEquals(486280128L, manifest.totalBytes)
 
         val urls = manifest.urlsFor(manifest.primaryFile)

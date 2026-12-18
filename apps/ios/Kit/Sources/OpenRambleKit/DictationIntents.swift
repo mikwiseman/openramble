@@ -49,8 +49,8 @@ public struct DictateIntent: AudioRecordingIntent, LiveActivityIntent {
 
 /// The Stop button in the Dynamic Island and on the Lock Screen.
 public struct StopDictationIntent: LiveActivityIntent {
-    public static let title: LocalizedStringResource = "Stop Recording"
-    public static let description = IntentDescription("Stops the take and writes its words.")
+    public static let title: LocalizedStringResource = "Stop recording"
+    public static let description = IntentDescription("Stops the dictation and writes its words.")
     public static let isDiscoverable = false
 
     public init() {}

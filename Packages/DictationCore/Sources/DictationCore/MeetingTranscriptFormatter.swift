@@ -39,7 +39,7 @@ public enum MeetingTranscriptFormatter {
         speakers: Bool = true,
         speakerNames: [String: String] = [:]
     ) -> String {
-        var lines = ["# \(title)", "", subtitle, "", L10n.tr("> Recorded with OpenRamble. This transcript was produced on this Mac.")]
+        var lines = ["# \(title)", "", subtitle, "", L10n.tr("> Recorded with Ramble. This transcript was produced on this Mac.")]
         if let note { lines += ["", "> \(note)"] }
         for utterance in ordered(utterances) {
             let heading = speakers || utterance.speakerID != nil

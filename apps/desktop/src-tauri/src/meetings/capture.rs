@@ -50,10 +50,7 @@ impl std::fmt::Display for MeetingCaptureError {
                 "No microphone is available. Check that one is connected and allowed."
             ),
             MeetingCaptureError::PermissionDenied => {
-                write!(
-                    f,
-                    "Allow OpenRamble to use the microphone in system settings."
-                )
+                write!(f, "Allow Ramble to use the microphone in system settings.")
             }
             MeetingCaptureError::AudioConfig(detail) => {
                 write!(f, "Audio capture could not be configured: {detail}")

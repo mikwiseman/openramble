@@ -50,7 +50,7 @@ struct PermissionStatus: Equatable {
         case .waitingForSettings:
             return .init(
                 title: L10n.tr("Accessibility"),
-                detail: L10n.tr("Turn on OpenRamble in the System Settings window that just opened, then come back here."),
+                detail: L10n.tr("Turn on Ramble in the System Settings window that just opened, then come back here."),
                 granted: false,
                 value: L10n.tr("Waiting for permission in System Settings"),
                 actionTitle: L10n.tr("Open System Settings")
@@ -58,7 +58,7 @@ struct PermissionStatus: Equatable {
         case .repairing:
             return .init(
                 title: L10n.tr("Accessibility"),
-                detail: L10n.tr("Removing the old entry and relaunching OpenRamble."),
+                detail: L10n.tr("Removing the old entry and relaunching Ramble."),
                 granted: false,
                 value: L10n.tr("Repairing the permission"),
                 actionTitle: nil
@@ -87,7 +87,7 @@ struct PermissionStatus: Equatable {
     /// learns by trying, so the value here is what the last recording found,
     /// never a guess.
     static func systemAudio(mode: SystemAudioPermissionMode) -> PermissionStatus {
-        let detail = L10n.tr("Lets OpenRamble record the other people in a call. Used only while you are recording.")
+        let detail = L10n.tr("Lets Ramble record the other people in a call. Used only while you are recording.")
         switch mode {
         case .unsupported:
             return .init(
@@ -103,7 +103,7 @@ struct PermissionStatus: Equatable {
                 detail: L10n.tr("System audio is off. Recordings include your voice only until you turn it on."),
                 granted: false,
                 value: L10n.tr("Turned off"),
-                actionTitle: L10n.tr("Turn On")
+                actionTitle: L10n.tr("Turn on")
             )
         case .notChecked:
             return .init(
@@ -118,7 +118,7 @@ struct PermissionStatus: Equatable {
         case .unheard:
             return .init(
                 title: L10n.tr("System Audio"),
-                detail: L10n.tr("The last recording heard nothing from what this Mac plays. Allow OpenRamble under Screen & System Audio Recording, then relaunch the app."),
+                detail: L10n.tr("The last recording heard nothing from what this Mac plays. Allow Ramble under Screen & System Audio Recording, then relaunch the app."),
                 granted: false,
                 value: L10n.tr("No sound arrived last time"),
                 actionTitle: L10n.tr("Open System Settings")

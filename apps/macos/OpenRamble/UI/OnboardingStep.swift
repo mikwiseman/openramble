@@ -57,7 +57,7 @@ enum OnboardingStep: Int, CaseIterable, Identifiable, Sendable {
     /// Signature of the transition button.
     var nextButtonTitle: String {
         switch self {
-        case .welcome: return L10n.tr("Get Started")
+        case .welcome: return L10n.tr("Get started")
         case .setup, .tryIt, .tour: return L10n.tr("Continue")
         case .ready: return L10n.tr("Done")
         }
@@ -74,14 +74,14 @@ enum OnboardingStep: Int, CaseIterable, Identifiable, Sendable {
     /// The button says what it costs before it is pressed.
     func continueTitle(modelState: ModelState, downloadMegabytes: Int) -> String {
         guard downloadsOnContinue(modelState: modelState) else { return nextButtonTitle }
-        return L10n.tr("Get Started · %@ MB", String(describing: downloadMegabytes))
+        return L10n.tr("Get started")
     }
 
     /// What those megabytes are, in the line under the button: a size alone
     /// tells nobody what they are agreeing to.
     func continueNote(modelState: ModelState) -> String? {
         guard downloadsOnContinue(modelState: modelState) else { return nil }
-        return L10n.tr("Downloads the speech model once, so OpenRamble understands you without the internet.")
+        return L10n.tr("One speech model download. No account.")
     }
 
     var progressText: String {
@@ -202,10 +202,10 @@ enum TypingPermissionFlow: Equatable, Sendable {
     func steps(language: AppLanguage? = nil) -> [String] {
         var steps = [
             L10n.tr("Press the button below. System Settings opens.", language: language),
-            L10n.tr("Turn on OpenRamble in the list. Your Mac may ask for your password.", language: language),
+            L10n.tr("Turn on Ramble in the list. Your Mac may ask for your password.", language: language),
         ]
         if self == .switchThenScope {
-            steps.append(L10n.tr("If your Mac asks how far this goes, allow it for all apps, so you can dictate anywhere.", language: language))
+            steps.append(L10n.tr("If your Mac asks which apps, choose all apps.", language: language))
         }
         steps.append(L10n.tr("This window comes back by itself.", language: language))
         return steps
@@ -355,11 +355,11 @@ enum OnboardingTourTopic: String, CaseIterable, Identifiable, Sendable {
                 ? L10n.tr("“Um”, repeated words and “scratch that” disappear by themselves. Nothing else is reworded.", language: language)
                 : L10n.tr("Just talk. Punctuation and capital letters arrive by themselves, and your wording stays yours.", language: language)
         case .handsFree:
-            return L10n.tr("Press %@ twice and let go. Talk as long as you like, then press it once to finish.", keys.dictation, language: language)
+            return L10n.tr("Press %@ twice for hands-free.", keys.dictation, language: language)
         case .words:
             return L10n.tr("Add names and terms so they are spelled right, and short phrases that turn into full text. They live in Settings, under Dictionary.", language: language)
         case .languages:
-            return L10n.tr("Speak any of them. OpenRamble hears which one it is by itself. Hebrew is an extra download in Settings.", language: language)
+            return L10n.tr("Speak any of them. Ramble hears which one it is by itself. Hebrew is an extra download in Settings.", language: language)
         case .editByVoice:
             guard let shortcut = keys.editSelection else { return OnboardingTourKeys.setupHint(language: language) }
             return L10n.tr("Select text in any app, press %@ and say what to change. It uses Apple Intelligence on this Mac.", shortcut, language: language)
@@ -413,11 +413,11 @@ enum OnboardingHome {
     static func sentence(for presence: AppPresence, language: AppLanguage? = nil) -> String {
         switch presence {
         case .both:
-            return L10n.tr("OpenRamble stays in your menu bar, at the top of the screen, and in the Dock.", language: language)
+            return L10n.tr("Ramble stays in your menu bar, at the top of the screen, and in the Dock.", language: language)
         case .menuBar:
-            return L10n.tr("OpenRamble stays in your menu bar, at the top of the screen.", language: language)
+            return L10n.tr("Ramble stays in your menu bar, at the top of the screen.", language: language)
         case .dock:
-            return L10n.tr("OpenRamble stays in your Dock.", language: language)
+            return L10n.tr("Ramble stays in your Dock.", language: language)
         }
     }
 }
@@ -511,13 +511,13 @@ enum OnboardingGate {
             switch (conditions.microphoneGranted, conditions.accessibilityGranted) {
             case (true, true): break
             case (false, false): return L10n.tr("Two permissions to go: the microphone, then typing.")
-            case (false, true): return L10n.tr("The microphone is still off for OpenRamble.")
+            case (false, true): return L10n.tr("The microphone is still off for Ramble.")
             case (true, false): return L10n.tr("One permission to go: typing.")
             }
 
             switch conditions.modelState {
             case .ready: return nil
-            case .notInstalled: return L10n.tr("Download the speech model first. Without it OpenRamble cannot understand speech.")
+            case .notInstalled: return L10n.tr("Download the speech model first. Without it Ramble cannot understand speech.")
             case .downloading: return L10n.tr("The speech model is still downloading.")
             case .verifying: return L10n.tr("The download is being checked.")
             case .repairRequired: return L10n.tr("The speech model is damaged. Download it again.")
@@ -544,7 +544,7 @@ enum OnboardingGate {
             return blockReason(step: step, conditions: conditions)
         }
         if isRepairingTyping, OnboardingSetupTask.current(conditions) == .typing {
-            return L10n.tr("Removing the old entry and relaunching OpenRamble.")
+            return L10n.tr("Removing the old entry and relaunching Ramble.")
         }
         guard setupAction == .wait else { return nil }
         return blockReason(step: step, conditions: conditions)

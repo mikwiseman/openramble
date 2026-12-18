@@ -153,7 +153,7 @@ struct ProgressBlocks: View {
             .progressViewStyle(.linear)
             .tint(stalled ? Palette.grey : Palette.ink)
             .frame(maxWidth: 240, minHeight: 16)
-            .accessibilityLabel("Voice model")
+            .accessibilityLabel("Speech model")
     }
 }
 

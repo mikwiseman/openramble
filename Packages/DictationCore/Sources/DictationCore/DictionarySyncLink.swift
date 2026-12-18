@@ -47,9 +47,9 @@ public enum DictionarySyncLink {
         public var errorDescription: String? {
             switch self {
             case .notADictionaryLink:
-                return L10n.tr("This link is not an OpenRamble dictionary sync link.")
+                return L10n.tr("This link is not a Ramble dictionary sync link.")
             case let .newerVersion(version):
-                return L10n.tr("This dictionary link needs a newer version of OpenRamble (format %@).", String(describing: version))
+                return L10n.tr("This dictionary link needs a newer version of Ramble (format %@).", String(describing: version))
             case .invalidPayload:
                 return L10n.tr("The dictionary sync link couldn't be read.")
             case .payloadTooLarge:

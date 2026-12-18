@@ -1107,7 +1107,7 @@ struct OverlayView: View {
     }
 
     private var laterButton: some View {
-        Button(L10n.tr("Later")) { model.onWaitingLater?() }
+        Button(L10n.tr("Not now")) { model.onWaitingLater?() }
             .buttonStyle(QuietButtonStyle())
             .accessibilityHint(L10n.tr("Keeps the words in History"))
     }

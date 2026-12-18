@@ -319,7 +319,7 @@ struct SearchResults: View {
             // under the keyboard.
             ScrollView {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("No matching takes")
+                    Text("No matching dictations")
                         .typeset(Bauspiel.Typography.title)
                         .foregroundStyle(Bauspiel.Palette.ink)
                     Text("Try fewer words or check your spelling.")
@@ -451,11 +451,11 @@ struct EmptyPage: View {
             Spacer(minLength: 0)
             BrandMarkGlyph(size: 36)
                 .padding(.bottom, 12)
-            Text("Say anything.")
+            Text("Tap and talk.")
                 .typeset(Bauspiel.Typography.title)
                 .foregroundStyle(Bauspiel.Palette.ink)
                 .accessibilityAddTraits(.isHeader)
-            Text("Tap Record to start. Tap Stop to finish.")
+            Text("Tap the dot and talk. Tap it again when you are done.")
                 .typeset(Bauspiel.Typography.note)
                 .foregroundStyle(Bauspiel.Palette.grey)
                 .multilineTextAlignment(.center)
@@ -552,20 +552,20 @@ struct TakeRow: View {
             WritingStatus(title: WritingLine.label(for: dictation.progress[take.id]))
         } else if take.pendingContinuation != nil {
             SignView(sign: .needsYou, size: sign)
-            stateWord("New part kept")
+            stateWord("Added")
         } else {
             switch take.state {
             case .written where kept != nil:
                 SignView(sign: .done, size: sign)
                     .transition(reduceMotion ? .opacity : .scale(scale: Bauspiel.Motion.doneScale).combined(with: .opacity))
-                stateWord("Kept")
+                stateWord("Done")
             case .writing:
                 WritingStatus(title: WritingLine.label(for: dictation.progress[take.id]))
             case .silent:
                 stateWord("No speech detected", grey: true)
             case .failed:
                 SignView(sign: .needsYou, size: sign)
-                stateWord("Couldn’t transcribe")
+                stateWord("Couldn’t write this dictation")
             case .written:
                 EmptyView()
             }
@@ -614,7 +614,7 @@ struct TakeRow: View {
             EmptyView()
         case .failed:
             HStack(alignment: .center, spacing: 12) {
-                Text("Recording saved.")
+                Text("Audio saved, not written yet.")
                     .typeset(Bauspiel.Typography.note)
                     .foregroundStyle(Bauspiel.Palette.grey)
                 Spacer(minLength: 0)

@@ -75,8 +75,12 @@ fun GuideScreen(
                 .padding(horizontal = 20.dp, vertical = 8.dp),
         ) {
             GuideCard(
+                title = R.string.guide_noisy_title,
+                body = stringResource(R.string.guide_noisy_body),
+            )
+            GuideCard(
                 title = R.string.guide_on_phone_title,
-                body = stringResource(R.string.guide_on_phone_body, isolated(modelName), modelMegabytes),
+                body = stringResource(R.string.guide_on_phone_body),
             )
             GuideCard(R.string.guide_keyboard_title, stringResource(R.string.guide_keyboard_body))
             GuideCard(R.string.guide_clean_title, stringResource(R.string.guide_clean_body))

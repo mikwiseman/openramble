@@ -266,14 +266,7 @@ fun SettingsScreen(
                     color = palette.ink,
                 )
                 Text(
-                    text = stringResource(
-                        R.string.settings_engine_line,
-                        if (ui.kernels.isEmpty()) {
-                            stringResource(R.string.settings_engine_default)
-                        } else {
-                            isolated(ui.kernels)
-                        },
-                    ),
+                    text = stringResource(R.string.settings_model_offline),
                     style = Bauspiel.Typography.meta.textStyle(),
                     color = palette.grey,
                 )
@@ -331,7 +324,7 @@ fun SettingsScreen(
 
             Spacer(Modifier.height(16.dp))
             Text(
-                text = isolated("OpenRamble ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"),
+                text = isolated("${stringResource(R.string.app_name)} ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"),
                 style = Bauspiel.Typography.meta.textStyle(),
                 color = palette.grey,
                 modifier = Modifier.padding(bottom = 32.dp),

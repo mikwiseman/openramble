@@ -42,7 +42,7 @@ struct WordsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(tab == .words ? "Your Words" : "Voice snippets")
+                    Text(tab == .words ? "Dictionary" : "Voice snippets")
                         .typeset(Bauspiel.Typography.title)
                         .foregroundStyle(Bauspiel.Palette.ink)
                         .accessibilityAddTraits(.isHeader)
@@ -93,7 +93,7 @@ struct WordsView: View {
                     if let file = try? book.exported(), !book.entries.isEmpty || !book.snippets.isEmpty {
                         ShareLink(
                             item: WordsFile(data: file),
-                            preview: SharePreview("OpenRamble Dictionary")
+                            preview: SharePreview("Ramble dictionary")
                         ) {
                             Label { Text("Share as a File") } icon: { Tool.image("ic-share") }
                         }
@@ -111,7 +111,7 @@ struct WordsView: View {
             DictionarySyncLink.handoffActivityType,
             isActive: !book.entries.isEmpty || !book.snippets.isEmpty
         ) { activity in
-            activity.title = String(localized: "OpenRamble Dictionary")
+            activity.title = String(localized: "Ramble dictionary")
             activity.isEligibleForHandoff = true
             if let payload = try? DictionarySyncLink.handoffPayload(book.entries, snippets: book.snippets) {
                 activity.userInfo = ["bundle": payload]

@@ -81,8 +81,8 @@ struct DictationLiveActivity: Widget {
         switch state.stage {
         case .listening: String(localized: "Listening")
         case .writing: String(localized: "Writing")
-        case .written: String(localized: "Kept")
-        case .failed: String(localized: "Couldn’t transcribe")
+        case .written: String(localized: "Done")
+        case .failed: String(localized: "Couldn’t write this dictation")
         }
     }
 
@@ -97,7 +97,7 @@ struct DictationLiveActivity: Widget {
             if state.copied { parts.append(String(localized: "Copied")) }
             return parts.isEmpty ? nil : parts.joined(separator: " · ")
         case .failed:
-            return String(localized: "Try again in OpenRamble.")
+            return String(localized: "Open Ramble to try again.")
         }
     }
 }

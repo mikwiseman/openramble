@@ -32,9 +32,7 @@ enum IOSOnboardingStep: Int, CaseIterable, Sendable {
     func primaryTitle(model: IOSModelProgress, downloadSize: String) -> String {
         switch self {
         case .welcome:
-            return downloadsOnContinue(model: model)
-                ? String(localized: "Download · \(downloadSize)")
-                : String(localized: "Get started")
+            return String(localized: "Get started")
         case .setup, .tryIt, .keyboard, .tour:
             return String(localized: "Continue")
         case .ready:
@@ -49,9 +47,9 @@ enum IOSOnboardingStep: Int, CaseIterable, Sendable {
     }
 
     /// What pressing the button costs, said under it before it is pressed.
-    func costNote(model: IOSModelProgress) -> String? {
+    func costNote(model: IOSModelProgress, downloadSize: String = "") -> String? {
         guard downloadsOnContinue(model: model) else { return nil }
-        return String(localized: "Download once, then dictate offline.")
+        return String(localized: "One \(downloadSize) download. No account.")
     }
 }
 
@@ -110,7 +108,7 @@ enum IOSOnboardingSetupTask: Int, CaseIterable, Identifiable, Sendable {
     var title: String {
         switch self {
         case .microphone: return String(localized: "Microphone")
-        case .voice: return String(localized: "Voice model")
+        case .voice: return String(localized: "Speech model")
         }
     }
 }
@@ -166,7 +164,7 @@ enum IOSOnboardingGate {
             guard IOSOnboardingSetupAction.current(conditions) == .wait else { return nil }
             return conditions.model == .verifying
                 ? String(localized: "The download is being checked.")
-                : String(localized: "The voice model is still downloading.")
+                : String(localized: "The speech model is still downloading.")
         case .tryIt:
             return conditions.trialDone ? nil : String(localized: "Say a few words first, or tap “Skip”.")
         case .welcome, .keyboard, .tour, .ready:
@@ -282,9 +280,9 @@ enum IOSOnboardingTourTopic: String, CaseIterable, Identifiable, Sendable {
         case .playback: return String(localized: "Tap a word to hear it")
         case .search: return String(localized: "Find what you said")
         case .words: return String(localized: "Teach it your words")
-        case .rewrite: return String(localized: "Rewrite a take")
+        case .rewrite: return String(localized: "Reword a dictation")
         case .mac: return String(localized: "With your Mac")
-        case .languages: return String(localized: "25 languages")
+        case .languages: return String(localized: "Many languages")
         }
     }
 
@@ -295,23 +293,23 @@ enum IOSOnboardingTourTopic: String, CaseIterable, Identifiable, Sendable {
                 ? String(localized: "“Um”, repeated words and “scratch that” disappear by themselves. Nothing else is reworded.")
                 : String(localized: "Just talk. Punctuation and capital letters arrive by themselves, and your wording stays yours.")
         case .locked:
-            return String(localized: "Lock the screen or switch apps while you talk. The take carries on, and your words never show on the Lock Screen.")
+            return String(localized: "Lock the screen or switch apps while you talk. The dictation carries on, and your words never show on the Lock Screen.")
         case .anywhere:
-            return String(localized: "Start a take with the Action button, from Control Center or the Lock Screen, or ask Siri.")
+            return String(localized: "Start a dictation with the Action button, from Control Center or the Lock Screen, or ask Siri.")
         case .voiceMessages:
-            return String(localized: "Share a voice message or a video from Telegram, WhatsApp or Files to OpenRamble to transcribe it offline. You can identify speakers from any take.")
+            return String(localized: "Share a voice message or a video to Ramble and get it as text. Identify speakers then labels who said what.")
         case .playback:
-            return String(localized: "Every take keeps its sound. Tap any word to hear that moment.")
+            return String(localized: "Every dictation keeps its audio. Tap any word to hear that moment.")
         case .search:
-            return String(localized: "Search every take for a word you said. Your takes can show up in Spotlight too.")
+            return String(localized: "Search every dictation for a word you said. Your dictations can show up in Spotlight too.")
         case .words:
-            return String(localized: "Add names and terms so they are spelled right, and short phrases that turn into longer text. They are in Settings, under Your Words.")
+            return String(localized: "Add names and terms so they are spelled right, and short phrases that turn into longer text. They are in Settings, under Dictionary.")
         case .rewrite:
-            return String(localized: "Turn a take into a summary, a list, an email or another language with Apple Intelligence. Your original words are one tap away.")
+            return String(localized: "Turn a dictation into a summary, a list, an email or another language with Apple Intelligence. Your original words are one tap away.")
         case .mac:
-            return String(localized: "Open a take on your Mac with Handoff, and bring the words you taught your Mac over with a QR code.")
+            return String(localized: "Open a dictation on your Mac with Handoff, and bring the words you taught your Mac over with a QR code.")
         case .languages:
-            return String(localized: "Speak any of them. OpenRamble hears which one it is by itself.")
+            return String(localized: "Speak any of them. Ramble hears which one it is by itself.")
         }
     }
 }

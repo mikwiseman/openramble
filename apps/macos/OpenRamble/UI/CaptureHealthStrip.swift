@@ -53,7 +53,7 @@ struct CaptureHealthStrip: View {
                 HStack(spacing: 8) {
                     Button { state.openSystemAudioSettings() } label: { LabelText(L10n.tr("Open System Settings")) }
                         .buttonStyle(SoftButtonStyle())
-                    Button { state.relaunchForSystemAudio() } label: { LabelText(L10n.tr("Relaunch OpenRamble")) }
+                    Button { state.relaunchForSystemAudio() } label: { LabelText(L10n.tr("Relaunch Ramble")) }
                         .buttonStyle(SoftButtonStyle())
                         .disabled(state.isRecordingInProgress)
                         .help(state.isRecordingInProgress
@@ -94,7 +94,7 @@ struct SystemAudioIntroSheet: View {
                         .accessibilityAddTraits(.isHeader)
                 }
 
-                Text(L10n.tr("OpenRamble records your voice and, when available, what this Mac plays — the other people in a call or anything playing on the Mac. macOS will ask for permission the first time."))
+                Text(L10n.tr("Ramble records your voice and, when available, what this Mac plays — the other people in a call or anything playing on the Mac. macOS will ask for permission the first time."))
                     .bauspiel(Bauspiel.Typography.body)
                     .foregroundStyle(Bauspiel.Palette.ink)
                     .fixedSize(horizontal: false, vertical: true)

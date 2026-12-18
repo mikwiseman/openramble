@@ -75,7 +75,7 @@ enum AIWorkflowBridge {
         var errorDescription: String? {
             switch self {
             case .missingBundledPlugin:
-                return L10n.tr("This copy of OpenRamble does not include the AI plugin bundle.")
+                return L10n.tr("This copy of Ramble does not include the AI plugin bundle.")
             case let .scriptFailed(detail):
                 return detail
             }

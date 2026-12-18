@@ -58,7 +58,7 @@ struct RecordingsWindow: View {
                 text: $query,
                 isPresented: $isSearchPresented,
                 placement: .sidebar,
-                prompt: Text(L10n.mac("Search history & recordings"))
+                prompt: Text(L10n.mac("Search History"))
             )
             .background {
                 Button("") { isSearchPresented = true }
@@ -100,7 +100,7 @@ struct RecordingsWindow: View {
         .followingTheWindowFrame()
         .frame(minWidth: 860, minHeight: 560)
         .tint(Bauspiel.Palette.ink)
-        .navigationTitle(L10n.mac("History & Recordings"))
+        .navigationTitle(L10n.mac("History"))
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
                 Button {
@@ -115,10 +115,10 @@ struct RecordingsWindow: View {
                 Button {
                     state.prepareScreenRecording()
                 } label: {
-                    MenuLabel(L10n.tr("Record Screen…"), symbol: "display")
+                    MenuLabel(L10n.tr("Record screen…"), symbol: "display")
                 }
                 .help(L10n.tr("Opens screen recording choices"))
-                .accessibilityLabel(L10n.tr("Record Screen…"))
+                .accessibilityLabel(L10n.tr("Record screen…"))
                 .disabled(state.meetingState != .idle)
             }
 
@@ -130,11 +130,11 @@ struct RecordingsWindow: View {
                         ProgressView()
                             .controlSize(.small)
                     } else {
-                        MenuLabel(L10n.tr("Import Audio or Video…"), symbol: "square.and.arrow.down")
+                        MenuLabel(L10n.tr("Import audio or video…"), symbol: "square.and.arrow.down")
                     }
                 }
                 .help(L10n.tr("Import audio or video to transcribe"))
-                .accessibilityLabel(L10n.tr("Import Audio or Video…"))
+                .accessibilityLabel(L10n.tr("Import audio or video…"))
                 .accessibilityIdentifier("import-audio")
             }
 
@@ -150,10 +150,10 @@ struct RecordingsWindow: View {
                         state.revealRecording(id)
                     }
                 } label: {
-                    MenuLabel(L10n.tr("Open in Finder"), symbol: "folder")
+                    MenuLabel(L10n.tr("Show in Finder"), symbol: "folder")
                 }
-                .help(selectedDictation == nil ? L10n.tr("Open recording in Finder") : L10n.tr("Show in Finder"))
-                .accessibilityLabel(L10n.tr("Open in Finder"))
+                .help(L10n.tr("Show in Finder"))
+                .accessibilityLabel(L10n.tr("Show in Finder"))
                 .accessibilityIdentifier("open-recording-in-finder")
                 .disabled(primarySelection == nil)
 
@@ -166,7 +166,7 @@ struct RecordingsWindow: View {
                     flashCopyConfirmation()
                 } label: {
                     Label {
-                        Text(copiedToolbarItem ? L10n.tr("Copied") : (selectedDictation == nil ? L10n.tr("Copy Transcript") : L10n.tr("Copy")))
+                        Text(copiedToolbarItem ? L10n.tr("Copied") : (selectedDictation == nil ? L10n.tr("Copy transcript") : L10n.tr("Copy")))
                     } icon: {
                         if copiedToolbarItem {
                             Image("sg-done-16", bundle: .app)
@@ -176,7 +176,7 @@ struct RecordingsWindow: View {
                     }
                 }
                 .help(selectedDictation == nil ? L10n.tr("Copy all text transcribed so far") : L10n.tr("Copy"))
-                .accessibilityLabel(selectedDictation == nil ? L10n.tr("Copy Transcript") : L10n.tr("Copy this dictation"))
+                .accessibilityLabel(selectedDictation == nil ? L10n.tr("Copy transcript") : L10n.tr("Copy this dictation"))
                 .accessibilityIdentifier("copy-transcript")
                 .disabled(isCopyDisabled)
 
@@ -396,7 +396,7 @@ enum ImportLanguageQuestion {
     static func label(for language: RecordingImportLanguage) -> String {
         switch language {
         case .hebrew: return L10n.tr("Hebrew")
-        case .automatic: return L10n.tr("Another Language")
+        case .automatic: return L10n.tr("Another language")
         }
     }
 }

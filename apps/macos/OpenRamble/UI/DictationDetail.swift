@@ -92,14 +92,14 @@ struct DictationDetail: View {
                     }
                 }
                 .buttonStyle(IconBlockButtonStyle())
-                .help(isPlaying ? L10n.tr("Stop playback") : L10n.tr("Play this recording"))
-                .accessibilityLabel(isPlaying ? L10n.tr("Stop playback") : L10n.tr("Play this recording"))
+                .help(isPlaying ? L10n.tr("Stop playback") : L10n.tr("Play this audio"))
+                .accessibilityLabel(isPlaying ? L10n.tr("Stop playback") : L10n.tr("Play this audio"))
 
-                Button(L10n.tr("Recognize again")) { state.retranscribeHistoryEntry(entry) }
+                Button(L10n.tr("Transcribe again")) { state.retranscribeHistoryEntry(entry) }
                     .buttonStyle(SoftButtonStyle())
                     .disabled(state.isRetranscribing)
-                    .help(L10n.tr("Recognize this recording again"))
-                    .accessibilityLabel(L10n.tr("Recognize this recording again"))
+                    .help(L10n.tr("Transcribe this audio again"))
+                    .accessibilityLabel(L10n.tr("Transcribe this audio again"))
             }
         } else {
             Text(L10n.mac("Audio unavailable"))
@@ -113,11 +113,11 @@ struct DictationDetail: View {
         return Button {
             state.setHistoryEntryKept(!entry.isKept, for: entry)
         } label: {
-            ToolLabel(entry.isKept ? L10n.tr("Kept") : L10n.tr("Keep"), symbol: "tray", done: entry.isKept)
+            ToolLabel(entry.isKept ? L10n.tr("Pinned") : L10n.tr("Pin"), symbol: "tray", done: entry.isKept)
         }
         .buttonStyle(SoftButtonStyle())
         .help(detail)
-        .accessibilityLabel(entry.isKept ? L10n.tr("Kept. Stop keeping") : L10n.tr("Keep this dictation"))
+        .accessibilityLabel(entry.isKept ? L10n.tr("Pinned. Unpin") : L10n.tr("Pin this dictation"))
         .accessibilityHint(detail)
     }
 }

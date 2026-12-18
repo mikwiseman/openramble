@@ -279,7 +279,7 @@ fun OnboardingScreen(
                 StepPage {
                     when (shown) {
                         FirstRunStep.WELCOME -> WelcomeStep(languageTag, animate)
-                        FirstRunStep.SETUP -> SetupStep(conditions, micRefused, modelPhase)
+                        FirstRunStep.SETUP -> SetupStep(conditions, micRefused, modelPhase, megabytes)
                         FirstRunStep.TRY_IT -> TryItStep(
                             languageTag = languageTag,
                             trial = trial,
@@ -301,7 +301,7 @@ fun OnboardingScreen(
                 conditions = conditions,
                 primaryTitle = primaryTitle(step, conditions, micRefused, megabytes),
                 note = FirstRunGate.deadButtonReason(step, conditions)?.let { stringResource(it) }
-                    ?: footnote(step, modelPhase)?.let { stringResource(it) },
+                    ?: footnote(step, modelPhase)?.let { stringResource(it, megabytes) },
                 onBack = goBack,
                 onJump = { step = it },
                 onSkip = {
@@ -361,12 +361,7 @@ fun OnboardingScreen(
 @Composable
 private fun primaryTitle(step: FirstRunStep, conditions: FirstRunConditions, micRefused: Boolean, megabytes: Int): String =
     when (step) {
-        FirstRunStep.WELCOME ->
-            if (step.downloadsOnContinue(conditions.model)) {
-                stringResource(R.string.setup_download, megabytes)
-            } else {
-                stringResource(R.string.first_run_get_started)
-            }
+        FirstRunStep.WELCOME -> stringResource(R.string.first_run_get_started)
         // Download is the only title with a blank; the others ignore the number.
         FirstRunStep.SETUP -> stringResource(SetupAction.current(conditions, micRefused).title, megabytes)
         FirstRunStep.KEYBOARD -> stringResource(KeyboardAction.current(conditions.keyboard).title)
@@ -498,7 +493,12 @@ private fun englishResources(context: Context) =
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ColumnScope.SetupStep(conditions: FirstRunConditions, micRefused: Boolean, model: ModelPhase) {
+private fun ColumnScope.SetupStep(
+    conditions: FirstRunConditions,
+    micRefused: Boolean,
+    model: ModelPhase,
+    megabytes: Int,
+) {
     val palette = BauspielPaletteCurrent
     val current = SetupTask.current(conditions)
 
@@ -582,13 +582,11 @@ private fun ColumnScope.SetupStep(conditions: FirstRunConditions, micRefused: Bo
             Title(R.string.first_run_model_title)
             Spacer(Modifier.height(12.dp))
             Body(
-                stringResource(
-                    if (model is ModelPhase.Absent || model is ModelPhase.Failed) {
-                        R.string.first_run_model_needed
-                    } else {
-                        R.string.setup_note
-                    },
-                ),
+                if (model is ModelPhase.Absent || model is ModelPhase.Failed) {
+                    stringResource(R.string.first_run_model_needed, megabytes)
+                } else {
+                    stringResource(R.string.setup_note)
+                },
             )
             Spacer(Modifier.height(28.dp))
             ModelProgress(model, horizontalAlignment = Alignment.Start)

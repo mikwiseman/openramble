@@ -102,7 +102,7 @@ enum CaptureHealth: Equatable {
         case .notRequested, .verifying, .capturing:
             return nil
         case .unheard:
-            return L10n.tr("Nothing is arriving from what this Mac plays. Either System Audio Recording isn't allowed for OpenRamble, or this output is one macOS can't record — Bluetooth and AirPlay are. If you've just allowed it, relaunch OpenRamble.")
+            return L10n.tr("Nothing is arriving from what this Mac plays. Either System Audio Recording isn’t allowed for Ramble, or this output is one macOS can’t record — Bluetooth and AirPlay are. If you’ve just allowed it, relaunch Ramble.")
         case .wentSilent:
             return L10n.tr("Sound was arriving earlier. Your audio output may have changed.")
         case let .unavailable(reason):

@@ -119,28 +119,28 @@ enum MenuBarStatus {
         microphoneMissing: Bool = false
     ) -> String {
         if isRecordingMeeting, microphoneMissing {
-            return L10n.tr("OpenRamble: recording, but your microphone isn't being captured")
+            return L10n.tr("Ramble: recording, but your microphone isn’t being captured")
         }
         if isRecordingMeeting, recordingIsDegraded {
-            return L10n.tr("OpenRamble: recording, but the other side isn't being captured")
+            return L10n.tr("Ramble: recording, but the other side isn’t being captured")
         }
         switch state {
-        case .listening: return L10n.tr("OpenRamble: listening")
-        case .transcribing: return L10n.tr("OpenRamble: writing")
-        case .inserting: return L10n.tr("OpenRamble: inserting text")
-        case .preparing: return L10n.tr("OpenRamble: turning on the microphone")
+        case .listening: return L10n.tr("Ramble: listening")
+        case .transcribing: return L10n.tr("Ramble: writing")
+        case .inserting: return L10n.tr("Ramble: inserting text")
+        case .preparing: return L10n.tr("Ramble: turning on the microphone")
         case .idle:
             if isRecordingMeeting {
-                return L10n.tr("OpenRamble: recording")
+                return L10n.tr("Ramble: recording")
             }
             // The dot on the icon must also sound for VoiceOver: a picture
             // without words does not exist for the blind.
             if wordsAreWaiting {
-                return L10n.tr("OpenRamble: words waiting")
+                return L10n.tr("Ramble: words waiting")
             }
             return isDictationReady
-                ? L10n.tr("OpenRamble: ready to dictate")
-                : L10n.tr("OpenRamble: setup needed")
+                ? L10n.tr("Ramble: ready to dictate")
+                : L10n.tr("Ramble: setup needed")
         }
     }
 
@@ -161,7 +161,7 @@ enum MenuBarStatus {
             // The block where the person works says this already. The menu
             // repeats it for whoever came here first.
             if let waitingReason {
-                return L10n.tr("Words waiting.") + " " + waitingReason
+                return L10n.tr("Your last dictation was not pasted.") + " " + waitingReason
             }
             // The idle line teaches the one gesture the app has. "Ready"
             // alone told a new person nothing about what to do next.

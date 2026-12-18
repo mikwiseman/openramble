@@ -30,9 +30,9 @@ data class ModelManifest(
 ) {
     val displayName: String
         get() = when {
-            modelID.contains("v4", ignoreCase = true) -> "OpenRamble Voice v4"
-            modelID.contains("v3", ignoreCase = true) -> "OpenRamble Voice v3"
-            else -> "OpenRamble Voice"
+            modelID.contains("v4", ignoreCase = true) -> "Speech model v4"
+            modelID.contains("v3", ignoreCase = true) -> "Speech model v3"
+            else -> "Speech model"
         }
 
     val totalBytes: Long

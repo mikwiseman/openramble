@@ -1053,24 +1053,24 @@ public final class DictationController {
             return (
                 saved,
                 saved == nil
-                    ? L10n.tr(" The recording couldn't be kept.")
+                    ? L10n.tr(" The recording couldn’t be kept.")
                     : L10n.tr(" The recording is kept on this Mac for a few days")
-                        + L10n.tr(" (Settings → About → Reveal Support Folder).")
+                        + L10n.tr(" (Settings → About → Show support folder).")
             )
         } catch is RecordingFinalizationTimeout {
             return (
                 nil,
-                L10n.tr(" The local take will be checked for automatic recovery on the next launch.")
+                L10n.tr(" Your audio is saved, and Ramble will try again when it next opens.")
             )
         } catch is TranscriptionTimeout {
             return (
                 nil,
-                L10n.tr(" Local safekeeping did not finish in time; automatic recovery will check the take on the next launch.")
+                L10n.tr(" Your audio is saved, and Ramble will try again when it next opens.")
             )
         } catch {
             return (
                 nil,
-                L10n.tr(" Safekeeping failed: %@. The local take will be checked on the next launch.", String(describing: error.localizedDescription))
+                L10n.tr(" Your audio is saved, and Ramble will try again when it next opens.")
             )
         }
     }
@@ -1081,7 +1081,7 @@ public final class DictationController {
     ) async -> (saved: URL?, suffix: String) {
         let background = Task { [weak self] in
             guard let self else {
-                return (saved: URL?.none, suffix: L10n.tr(" The recording couldn't be kept."))
+                return (saved: URL?.none, suffix: L10n.tr(" The recording couldn’t be kept."))
             }
             return await self.preserveForRetry(recording, session: session)
         }
@@ -1092,7 +1092,7 @@ public final class DictationController {
         } catch {
             return (
                 nil,
-                L10n.tr(" Local safekeeping is continuing in the background; automatic recovery will keep the take on this Mac even if Retry is not shown immediately.")
+                L10n.tr(" Your audio is saved, and Ramble will try again when it next opens.")
             )
         }
     }
@@ -1357,7 +1357,7 @@ public final class DictationController {
             currentDisposition?.keepInBackground()
             let notice = DictationNotice(
                 kind: .failure,
-                message: L10n.tr("Stopping the recording took too long. The local take will be checked for automatic recovery."),
+                message: L10n.tr("That dictation failed. Your audio is saved, and Ramble will try again when it next opens."),
                 wordsDidNotLand: true,
                 reason: .stopTimedOut
             )
@@ -1647,7 +1647,7 @@ public final class DictationController {
             recordStageFailure(true)
             let notice = DictationNotice(
                 kind: .failure,
-                message: L10n.tr("Finishing the local recording took too long. The unfinished file will be checked for automatic recovery."),
+                message: L10n.tr("That dictation failed. Your audio is saved, and Ramble will try again when it next opens."),
                 wordsDidNotLand: true,
                 reason: .recordingFinishTimedOut
             )
@@ -1992,7 +1992,7 @@ public final class DictationController {
                     message = L10n.tr("Nothing was recognized. The recording is in History.")
                 case false?:
                     message = L10n.tr("Nothing was recognized, so nothing was inserted.")
-                        + L10n.tr(" The local take will be checked for automatic recovery on the next launch.")
+                        + L10n.tr(" Your audio is saved, and Ramble will try again when it next opens.")
                 case nil:
                     message = L10n.tr("Nothing was recognized, so nothing was inserted.")
                 }
@@ -2008,7 +2008,7 @@ public final class DictationController {
             await discard(recording.url, session: session)
             let notice = DictationNotice(
                 kind: .info,
-                message: L10n.tr("Ignored another voice (Voice Lock)."),
+                message: L10n.tr("That was not your voice. Nothing was typed."),
                 wordsDidNotLand: false
             )
             await end(session, saying: notice)

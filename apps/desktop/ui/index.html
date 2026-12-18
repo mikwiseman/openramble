@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>OpenRamble</title>
+    <title>Ramble</title>
     <!-- Generated from design/tokens.json; see scripts/generate-tokens.py. -->
     <link rel="stylesheet" href="tokens.css" />
     <link rel="stylesheet" href="blocks.css" />
@@ -368,7 +368,7 @@
     <div class="drag"></div>
     <main class="page">
       <header class="top">
-        <span class="ic mark" role="img" aria-label="OpenRamble"></span>
+        <span class="ic mark" role="img" aria-label="Ramble"></span>
         <span class="grow"></span>
         <button type="button" class="btn quiet" id="wizard-skip" data-label="wizard.skip" hidden></button>
         <nav class="seg" id="main-nav" data-say-aria-label="views" hidden>
@@ -595,6 +595,9 @@
             <input type="checkbox" class="tog" id="voice-lock" />
           </label>
           <p class="state" id="voice-lock-problem" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
+          <div class="line" id="voice-lock-download-row" hidden>
+            <button type="button" class="btn soft" id="voice-lock-download" data-label="voice.download"></button>
+          </div>
           <div class="line" id="voice-lock-reset-row" hidden>
             <button type="button" class="btn quiet" id="voice-lock-reset" data-label="voiceLock.reset"></button>
           </div>
@@ -1033,7 +1036,8 @@
         el("wizard-next").textContent = say.label(id, size ? { size: say.size(size) } : {});
         el("wizard-next").disabled = Boolean(reason);
         const note = first.footnote(step, c);
-        el("wizard-reason").textContent = note ? say.say(note) : "";
+        const noteSize = size || c.model?.downloadBytes || 0;
+        el("wizard-reason").textContent = note ? say.say(note, noteSize ? { size: say.size(noteSize) } : {}) : "";
 
         if (step === "setup") renderSetup(c);
         if (step === "try") renderTry();
@@ -1465,7 +1469,7 @@
         if (!voiceLockStatus.enabled) {
           detail = say.say("voiceLock.note");
         } else if (!voiceLockStatus.modelReady) {
-          detail = say.say("voiceLock.modelMissing");
+          detail = say.say("voiceLock.modelMissing", { size: say.size(7_243_904) });
         } else if (voiceLockStatus.profileReady) {
           detail = say.say("voiceLock.active");
         } else {
@@ -1474,6 +1478,7 @@
           detail = say.say("voiceLock.learning", { learned: String(learned) });
         }
         el("voice-lock-detail").textContent = detail;
+        show(el("voice-lock-download-row"), Boolean(voiceLockStatus.enabled && !voiceLockStatus.modelReady));
         const hasProfile = Boolean(voiceLockStatus.hasProfile);
         if (!hasProfile) voiceLockConfirmOpen = false;
         show(el("voice-lock-reset-row"), hasProfile && !voiceLockConfirmOpen);
@@ -1497,6 +1502,16 @@
           await refreshVoiceLock();
         }
         paintVoiceLock();
+      });
+      el("voice-lock-download").addEventListener("click", async () => {
+        try {
+          await invoke("install_speaker_model");
+          voiceLockProblem = null;
+          await refreshVoiceLock();
+        } catch (error) {
+          voiceLockProblem = error;
+          paintVoiceLock();
+        }
       });
       el("voice-lock-reset").addEventListener("click", () => {
         voiceLockConfirmOpen = true;

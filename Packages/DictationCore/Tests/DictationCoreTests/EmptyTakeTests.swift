@@ -106,7 +106,7 @@ final class EmptyTakeTests: XCTestCase {
     }
 
     private static let leftForRecovery = "Nothing was recognized, so nothing was inserted."
-        + " The local take will be checked for automatic recovery on the next launch."
+        + " Your audio is saved, and Ramble will try again when it next opens."
 
     func testAnEmptyTakeWithSoundIsKeptInHistoryWithoutText() async throws {
         await capture.setBufferedSamples(quiet + [0.1] + quiet)

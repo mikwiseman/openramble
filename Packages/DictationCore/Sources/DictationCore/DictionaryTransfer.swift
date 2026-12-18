@@ -19,9 +19,9 @@ public enum DictionaryTransfer {
         public var errorDescription: String? {
             switch self {
             case .notADictionaryFile:
-                return L10n.tr("This file is not an OpenRamble dictionary.")
+                return L10n.tr("This file is not a Ramble dictionary.")
             case let .newerFormat(version):
-                return L10n.tr("This dictionary file needs a newer version of OpenRamble (format %@).", String(describing: version))
+                return L10n.tr("This dictionary file needs a newer version of Ramble (format %@).", String(describing: version))
             case let .damaged(detail):
                 return L10n.tr("The dictionary file couldn't be read: %@", String(describing: detail))
             }

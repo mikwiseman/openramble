@@ -48,13 +48,13 @@ final class DictationReadinessTests: XCTestCase {
     }
 
     func testScenario005() {
-        XCTAssertTrue(reason(model: .notInstalled)?.contains("model isn't downloaded") == true)
+        XCTAssertTrue(reason(model: .notInstalled)?.contains("model isn’t downloaded") == true)
     }
 
     func testScenario006() {
         XCTAssertEqual(
             reason(model: .downloading(receivedBytes: 10, totalBytes: 100)),
-            "The recognition model is still downloading."
+            "The speech model is still downloading."
         )
     }
 

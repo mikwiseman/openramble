@@ -52,3 +52,15 @@
 "Allow “%@” to access your microphone?" = "Dozvoliti “%@“ pristup vašem mikrofonu?";
 "Allow" = "Dozvoli";
 "Don’t Allow" = "Nemoj dozvoliti";
+"A small speaker model, downloaded with the speech model, tells voices apart on this Mac." = "Mali model govornika, preuzet s govornim modelom, razlikuje glasove na ovom Macu.";
+"Download again · %@ MB" = "Preuzmi ponovno · %@ MB";
+"Follows your voice and leaves out everyone else, even when they talk during your pauses." = "Prati vaš glas i izostavlja sve ostale, čak i kad govore tijekom vaših pauza.";
+"Hold a key and talk. Ramble types what you say into any app and leaves out everyone else. Your voice never leaves this Mac." = "Držite tipku i govorite. Ramble upisuje što govorite u bilo koju aplikaciju i izostavlja sve ostale. Vaš glas nikada ne napušta ovaj Mac.";
+"If your cursor isn’t in a text field, Ramble copies your dictation straight to this Mac’s clipboard and shows a calm preview. Just click any field and press ⌘V, or find it later in History." = "Ako kursor nije u polju za tekst, Ramble kopira diktat ravno u međuspremnik ovog Maca i prikazuje diskretan pregled. Samo kliknite u bilo koje polje i pritisnite ⌘V ili ga kasnije pronađite u Povijesti.";
+"Learning your voice: %@ of %@ seconds." = "Učenje vašeg glasa: %@ od %@ sekundi.";
+"Open History to search all dictations and recordings with %@, tap any word to jump playback, pin the dictations you want, or drop M4A, MP3, WAV, MP4, and MOV files to transcribe them offline. Optional local Spotlight search can be enabled in Settings." = "Otvorite Povijest da biste kraticom %@ pretražili sve diktate i snimke, klikom na riječ skočili na taj trenutak u snimci, sačuvali diktate koje želite ili ispustili datoteke M4A, MP3, WAV, MP4 i MOV za transkripciju bez interneta. Lokalno pretraživanje u Spotlightu po želji možete uključiti u Postavkama.";
+"Ramble uses the microphone while you dictate or record." = "Ramble upotrebljava mikrofon dok diktirate ili snimate.";
+"Screen recording, History, and file imports" = "Snimanje zaslona, povijest i importiranje datoteka";
+"Search History" = "Pretraži Povijest";
+"Text and audio stay on this Mac." = "Tekst i zvuk ostaju na ovom Macu.";
+"Think out loud in a loud room." = "Razmišljajte naglas u bučnoj prostoriji.";

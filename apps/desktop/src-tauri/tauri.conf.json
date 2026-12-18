@@ -9,7 +9,7 @@
   "app": {
     "windows": [
       {
-        "title": "OpenRamble",
+        "title": "Ramble",
         "width": 760,
         "height": 620,
         "resizable": true,
@@ -39,7 +39,7 @@
       "icons/icon.ico"
     ],
     "category": "Productivity",
-    "shortDescription": "Local dictation",
-    "longDescription": "Hold a key, speak, release it, and the text appears in whatever you were typing in. Recognition runs on this machine."
+    "shortDescription": "Dictation for noisy rooms",
+    "longDescription": "Hold a key, speak, let go. Ramble follows your voice, leaves out the room, and runs on this computer."
   }
 }

@@ -99,7 +99,7 @@ final class OnboardingStepTests: XCTestCase {
     }
 
     func testTheButtonSaysWhereItLeads() {
-        XCTAssertEqual(OnboardingStep.welcome.nextButtonTitle, "Get Started")
+        XCTAssertEqual(OnboardingStep.welcome.nextButtonTitle, "Get started")
         XCTAssertEqual(OnboardingStep.setup.nextButtonTitle, "Continue")
         XCTAssertEqual(OnboardingStep.tryIt.nextButtonTitle, "Continue")
         XCTAssertEqual(OnboardingStep.tour.nextButtonTitle, "Continue")
@@ -122,12 +122,12 @@ final class OnboardingStepTests: XCTestCase {
     func testWelcomeStartsTheDownloadAndSaysWhatItIs() throws {
         XCTAssertEqual(
             OnboardingStep.welcome.continueTitle(modelState: .notInstalled, downloadMegabytes: 486),
-            "Get Started · 486 MB"
+            "Get started"
         )
         XCTAssertTrue(OnboardingStep.welcome.downloadsOnContinue(modelState: .notInstalled))
         let note = try XCTUnwrap(OnboardingStep.welcome.continueNote(modelState: .notInstalled))
         XCTAssertTrue(note.contains("speech model"))
-        XCTAssertTrue(note.contains("once"))
+        XCTAssertTrue(note.contains("No account"))
     }
 
     /// Only a model that is not there yet: never a second download, and never
@@ -136,7 +136,7 @@ final class OnboardingStepTests: XCTestCase {
         let downloading = ModelState.downloading(receivedBytes: 1, totalBytes: 2)
         for state in [ready, downloading, .verifying(checked: 1, total: 2)] {
             XCTAssertFalse(OnboardingStep.welcome.downloadsOnContinue(modelState: state))
-            XCTAssertEqual(OnboardingStep.welcome.continueTitle(modelState: state, downloadMegabytes: 486), "Get Started")
+            XCTAssertEqual(OnboardingStep.welcome.continueTitle(modelState: state, downloadMegabytes: 486), "Get started")
             XCTAssertNil(OnboardingStep.welcome.continueNote(modelState: state))
         }
         for step in OnboardingStep.allCases where step != .welcome {
@@ -327,7 +327,7 @@ final class OnboardingStepTests: XCTestCase {
                 setupAction: .openTypingSettings,
                 isRepairingTyping: true
             ),
-            "Removing the old entry and relaunching OpenRamble."
+            "Removing the old entry and relaunching Ramble."
         )
     }
 
@@ -553,7 +553,7 @@ final class OnboardingStepTests: XCTestCase {
         )
         XCTAssertEqual(
             reason(.setup, microphone: false, accessibility: true),
-            "The microphone is still off for OpenRamble."
+            "The microphone is still off for Ramble."
         )
         XCTAssertEqual(reason(.setup, microphone: true, accessibility: false), "One permission to go: typing.")
     }
@@ -596,7 +596,7 @@ final class OnboardingStepTests: XCTestCase {
     func testModelStatesExplainBlockReason() {
         XCTAssertEqual(
             reason(.setup, model: .notInstalled),
-            "Download the speech model first. Without it OpenRamble cannot understand speech."
+            "Download the speech model first. Without it Ramble cannot understand speech."
         )
         XCTAssertEqual(
             reason(.setup, model: .downloading(receivedBytes: 1, totalBytes: 2)),

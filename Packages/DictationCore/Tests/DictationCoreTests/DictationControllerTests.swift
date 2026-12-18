@@ -492,7 +492,7 @@ final class DictationControllerTests: XCTestCase {
         }
 
         XCTAssertEqual(controller.state, .idle)
-        XCTAssertTrue(notices.contains { $0.message.contains("unfinished file") })
+        XCTAssertTrue(notices.contains { $0.message.contains("try again when it next opens") })
         let fileURL = milestone.fileURL
         XCTAssertTrue(FileManager.default.fileExists(atPath: fileURL.path))
 
@@ -534,7 +534,7 @@ final class DictationControllerTests: XCTestCase {
         }
 
         XCTAssertEqual(controller.state, .idle)
-        XCTAssertTrue(notices.contains { $0.message.contains("automatic recovery") })
+        XCTAssertTrue(notices.contains { $0.message.contains("Ramble will try again") })
 
         // Let the deliberately cancellation-deaf fake finish so the test does
         // not leave an unstructured waiter behind.
