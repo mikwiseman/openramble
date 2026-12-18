@@ -5004,8 +5004,17 @@ public final class AppState: ObservableObject {
         let cancelled = audioExportCancelled
         Task { [weak self] in
             do {
-                try await Self.encode(from: source, to: url, cancelled: cancelled) { progress in
+                let report: @Sendable (Double) -> Void = { [weak self] progress in
                     Task { @MainActor in self?.audioExportProgress = progress }
+                }
+                do {
+                    try await Self.encode(from: source, to: url, cancelled: cancelled, progress: report)
+                } catch let failure as MeetingAudioExporter.Failure {
+                    // Compaction can replace the WAV after Save but before the
+                    // background encoder opens it. Retry only that transition.
+                    guard case .unreadable = failure,
+                          let archive = self?.recordingAudioURL(id), archive != source else { throw failure }
+                    try await Self.encode(from: archive, to: url, cancelled: cancelled, progress: report)
                 }
                 await MainActor.run { self?.audioExportProgress = nil }
             } catch MeetingAudioExporter.Failure.cancelled {

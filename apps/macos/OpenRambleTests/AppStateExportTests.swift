@@ -142,6 +142,42 @@ final class AppStateExportTests: XCTestCase {
         XCTAssertLessThan(exportedBytes, 300_000)
     }
 
+    func testExportSurvivesArchivingBeforeTheEncoderOpensTheRecording() async throws {
+        let harness = try makeHarness()
+        defer { harness.tearDown() }
+        let scratch = try makeScratch()
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        let state = try await makeReadyState()
+        let store = MeetingStore(root: try AppPaths(root: harness.root).recordings())
+        let id = UUID()
+        let directory = store.directory(for: id)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let writer = MeetingWriter(directory: directory)
+        try writer.open()
+        let tone = (0..<16_000).map { Float(sin(Double($0) * 0.05)) * 0.4 }
+        try writer.append(microphone: tone, system: tone)
+        try writer.finish()
+        let wav = try XCTUnwrap(state.recordingAudioURL(id))
+        let archive = directory.appending(path: MeetingStore.compressedAudioFileName)
+        try MeetingAudioExporter.archive(from: wav, to: archive)
+
+        // Finish compaction on the main actor after export picks the WAV,
+        // before its background encoder has a chance to open the file.
+        let destination = scratch.appending(path: "share.m4a")
+        state.exportAudio(id, to: destination)
+        XCTAssertNotNil(state.audioExportProgress)
+        try FileManager.default.removeItem(at: wav)
+        try await waitUntil { state.audioExportProgress == nil }
+
+        guard FileManager.default.fileExists(atPath: destination.path) else {
+            return XCTFail("Export must follow the recording from WAV to its finished archive")
+        }
+        let result = try AVAudioFile(forReading: destination)
+        XCTAssertEqual(result.processingFormat.channelCount, 1)
+        XCTAssertEqual(Double(result.length) / result.processingFormat.sampleRate, 1, accuracy: 0.2)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: archive.path))
+    }
+
     /// The name is the person's title, and it never becomes a path.
     func testTheExportNameComesFromTheTitle() async throws {
         let harness = try makeHarness()
