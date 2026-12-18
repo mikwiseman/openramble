@@ -393,11 +393,19 @@ final class OreAdapterTests: XCTestCase {
             let unloadedFlag = await legacy.hasSpeakerConditioning
             XCTAssertFalse(unloadedFlag)
             XCTAssertFalse(legacy.hasSpeakerConditioningImmediately)
+            let unloadedPostOff = await legacy.usePostFilter(voiceLockEnabled: false)
+            let unloadedPostOn = await legacy.usePostFilter(voiceLockEnabled: true)
+            XCTAssertFalse(unloadedPostOff)
+            XCTAssertFalse(unloadedPostOn)
 
             try await legacy.loadModels(from: legacyDir)
             let legacyFlag = await legacy.hasSpeakerConditioning
             XCTAssertFalse(legacyFlag)
             XCTAssertFalse(legacy.hasSpeakerConditioningImmediately)
+            let legacyPostOff = await legacy.usePostFilter(voiceLockEnabled: false)
+            let legacyPostOn = await legacy.usePostFilter(voiceLockEnabled: true)
+            XCTAssertFalse(legacyPostOff)
+            XCTAssertTrue(legacyPostOn)
             let legacyResult = try await legacy.transcribe(
                 samples: clip,
                 timestamps: true,
@@ -411,6 +419,10 @@ final class OreAdapterTests: XCTestCase {
             let tsFlag = await ts.hasSpeakerConditioning
             XCTAssertTrue(tsFlag)
             XCTAssertTrue(ts.hasSpeakerConditioningImmediately)
+            let tsPostOff = await ts.usePostFilter(voiceLockEnabled: false)
+            let tsPostOn = await ts.usePostFilter(voiceLockEnabled: true)
+            XCTAssertFalse(tsPostOff)
+            XCTAssertFalse(tsPostOn)
 
             let uncondBefore = try await ts.transcribe(samples: clip, timestamps: true)
             XCTAssertFalse(uncondBefore.usedSpeakerConditioning)

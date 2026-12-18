@@ -55,6 +55,11 @@ ore_status ore_session_set_vocabulary(ore_session * session, const char * const 
 // weights (global 256-d owner FiLM and/or 80 ms FDDT), or 0 for legacy models.
 int ore_model_has_speaker_cond(const ore_model * model);
 
+// Returns 1 when post-hoc Voice Lock filtering should run for `model`
+// (Voice Lock is enabled and `model` is loaded without native Target-Speaker
+// conditioning), or 0 otherwise.
+int ore_speaker_use_post_filter(const ore_model * model, int voice_lock_enabled);
+
 // Configures optional Target-Speaker FastConformer conditioning (global 256-d
 // WeSpeaker owner FiLM + 80 ms frame-aligned 4-d FDDT features) for subsequent
 // ore_run() calls on this session.

@@ -4,8 +4,10 @@
 //! tested and predicted. Nothing here changes meaning — it removes the traces of
 //! text having come from recognition rather than a keyboard.
 //!
-//! What is deliberately not done: expanding numerals ("twenty five" → "25").
-//! In Russian that depends on case and declension, and it breaks more than it fixes.
+//! Numbers are not written here. A Russian number said in words becomes digits
+//! earlier, in `ru_numbers` (written forms), which leaves the words around it in
+//! their case and keeps ordinals other than dates and years in words, so it
+//! never has to guess an ending.
 
 use crate::span::{self, ProtectedSpan};
 

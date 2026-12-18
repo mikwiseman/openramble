@@ -29,6 +29,17 @@ public enum StarterDictionary {
                     allowsPhoneticMatching: !nonPhonetic.contains($0.1)
                 )
             }
+            + products.map {
+                // Product names: text only and exact, never an acoustic hint
+                // or a phonetic candidate. See `products`.
+                DictionaryReplacement(
+                    spoken: $0.0,
+                    written: $0.1,
+                    inflects: $0.2,
+                    noAcousticBoost: true,
+                    allowsPhoneticMatching: false
+                )
+            }
             + postprocessingOnly.map {
                 // These are exact, measured decoder spellings. They repair text
                 // safely after recognition but are intentionally kept out of the
@@ -177,6 +188,59 @@ public enum StarterDictionary {
         ("mordge", "merge"),
         ("x-code", "Xcode"),
         ("\u{0434}\u{0435}\u{043F}\u{043B}\u{0435}\u{0439}", "deploy"),
+    ]
+
+    /// Product names as Russian speakers say them, written the way the
+    /// product writes itself: "в джире" is "в Jira", "на пайторче" is "на
+    /// PyTorch", "в зуме" is "в Zoom". A name ending in a consonant declines
+    /// (`true`); one ending in a vowel is listed in each case it is said in.
+    ///
+    /// Chosen before measuring, then measured on sentences written for the
+    /// purpose and never used to choose them (46 sentences, two Piper voices
+    /// each, Voice v4): 30 of 60 product names came back in Latin instead of 5,
+    /// and all 32 ordinary sentences built on near words ("он слаб", "болит
+    /// зуб", "зум камеры", "реактор", "фигня", "граната") were left alone, as
+    /// were all 344 FLEURS Russian test sentences. Words that are also ordinary
+    /// Russian stay out, as above: "питон", "докер", "андроид", "джейсон", and
+    /// "зум" on its own.
+    private static let products: [(String, String, Bool)] = [
+        ("\u{043F}\u{0430}\u{0439}\u{0442}\u{043E}\u{0440}\u{0447}", "PyTorch", true),
+        ("\u{0441}\u{043B}\u{0430}\u{043A}", "Slack", true),
+        ("\u{0441}\u{0442}\u{0440}\u{0430}\u{0439}\u{043F}", "Stripe", true),
+        ("\u{043D}\u{043E}\u{0443}\u{0448}\u{0435}\u{043D}", "Notion", true),
+        ("\u{0440}\u{0435}\u{0430}\u{043A}\u{0442}", "React", true),
+        ("\u{043A}\u{043E}\u{043D}\u{0444}\u{043B}\u{044E}\u{0435}\u{043D}\u{0441}", "Confluence", true),
+        ("\u{0433}\u{0438}\u{0442}\u{043B}\u{0430}\u{0431}", "GitLab", true),
+        ("\u{0442}\u{0435}\u{0440}\u{0440}\u{0430}\u{0444}\u{043E}\u{0440}\u{043C}", "Terraform", true),
+        ("\u{044D}\u{043D}\u{0434}\u{0436}\u{0438}\u{043D}\u{043A}\u{0441}", "Nginx", true),
+        ("\u{0430}\u{0439}\u{043E}\u{0441}", "iOS", true),
+        ("\u{0433}\u{0443}\u{0433}\u{043B} \u{0434}\u{0440}\u{0430}\u{0439}\u{0432}", "Google Drive", true),
+        ("\u{0434}\u{0436}\u{0438}\u{0440}\u{0430}", "Jira", false),
+        ("\u{0434}\u{0436}\u{0438}\u{0440}\u{044B}", "Jira", false),
+        ("\u{0434}\u{0436}\u{0438}\u{0440}\u{0435}", "Jira", false),
+        ("\u{0434}\u{0436}\u{0438}\u{0440}\u{0443}", "Jira", false),
+        ("\u{0434}\u{0436}\u{0438}\u{0440}\u{043E}\u{0439}", "Jira", false),
+        ("\u{0444}\u{0438}\u{0433}\u{043C}\u{0430}", "Figma", false),
+        ("\u{0444}\u{0438}\u{0433}\u{043C}\u{044B}", "Figma", false),
+        ("\u{0444}\u{0438}\u{0433}\u{043C}\u{0435}", "Figma", false),
+        ("\u{0444}\u{0438}\u{0433}\u{043C}\u{0443}", "Figma", false),
+        ("\u{0444}\u{0438}\u{0433}\u{043C}\u{043E}\u{0439}", "Figma", false),
+        ("\u{0433}\u{0440}\u{0430}\u{0444}\u{0430}\u{043D}\u{0430}", "Grafana", false),
+        ("\u{0433}\u{0440}\u{0430}\u{0444}\u{0430}\u{043D}\u{044B}", "Grafana", false),
+        ("\u{0433}\u{0440}\u{0430}\u{0444}\u{0430}\u{043D}\u{0435}", "Grafana", false),
+        ("\u{0433}\u{0440}\u{0430}\u{0444}\u{0430}\u{043D}\u{0443}", "Grafana", false),
+        ("\u{0433}\u{0440}\u{0430}\u{0444}\u{0430}\u{043D}\u{043E}\u{0439}", "Grafana", false),
+        ("\u{0442}\u{0440}\u{0435}\u{043B}\u{043B}\u{043E}", "Trello", false),
+        ("\u{0434}\u{0436}\u{0430}\u{043D}\u{0433}\u{043E}", "Django", false),
+        ("\u{0442}\u{0435}\u{043D}\u{0437}\u{043E}\u{0440}\u{0444}\u{043B}\u{043E}\u{0443}", "TensorFlow", false),
+        ("\u{0447}\u{0430}\u{0442} \u{0434}\u{0436}\u{0438} \u{043F}\u{0438} \u{0442}\u{0438}", "ChatGPT", false),
+        ("\u{0447}\u{0430}\u{0442} \u{0434}\u{0436}\u{0438}\u{043F}\u{0438}\u{0442}\u{0438}", "ChatGPT", false),
+        ("\u{0447}\u{0430}\u{0442} gpt", "ChatGPT", false),
+        ("\u{0447}\u{0430}\u{0442}\u{0433}\u{043F}\u{0442}", "ChatGPT", false),
+        ("\u{0432} \u{0437}\u{0443}\u{043C}\u{0435}", "\u{0432} Zoom", false),
+        ("\u{0432} \u{0437}\u{0443}\u{043C}", "\u{0432} Zoom", false),
+        ("\u{043D}\u{0430} \u{0437}\u{0443}\u{043C}", "\u{043D}\u{0430} Zoom", false),
+        ("\u{043F}\u{043E} \u{0437}\u{0443}\u{043C}\u{0443}", "\u{043F}\u{043E} Zoom", false),
     ]
 
     /// Replacements that the user does not yet have.

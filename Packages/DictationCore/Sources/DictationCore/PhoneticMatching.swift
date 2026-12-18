@@ -286,13 +286,27 @@ enum PhoneticMatching {
         }
 
         for stem in stems(of: tail) {
-            let candidate = head + stem
+            let candidate = head + stem.letters
             guard candidate.count >= minimumLetters else { continue }
             if let written = index.inflected[PhoneticKey.of(candidate)] {
-                return written
+                // A Russian spelling keeps the case it was said in, exactly as
+                // in the exact pass; a Latin one still loses the ending.
+                guard let declining = DictionaryReplacements.decliningStem(
+                    of: written,
+                    replacingShortI: stem.restoresShortI
+                ) else { return written }
+                return declining + stem.ending
             }
         }
         return nil
+    }
+
+    /// One way to read a word as a stem and its case ending.
+    private struct Stem {
+        let letters: String
+        let ending: String
+        /// The stem had its short i put back: the ending stood in its place.
+        let restoresShortI: Bool
     }
 
     /// The basics of the word after cutting off the case tail.
@@ -300,13 +314,13 @@ enum PhoneticMatching {
     /// The list of tails is the same closed as that of an exact match, and the “th”
     /// returns to its place for the same reason: “deploy” is “deploy” + “yu”,
     /// and the term itself ends in “th”.
-    private static func stems(of word: String) -> [String] {
-        var found: [String] = []
+    private static func stems(of word: String) -> [Stem] {
+        var found: [Stem] = []
         for ending in inflectionEndings where word.hasSuffix(ending) {
             let stem = String(word.dropLast(ending.count))
             guard stem.count >= 3 else { continue }
-            found.append(stem)
-            found.append(stem + "\u{0439}")
+            found.append(Stem(letters: stem, ending: ending, restoresShortI: false))
+            found.append(Stem(letters: stem + "\u{0439}", ending: ending, restoresShortI: true))
         }
         return found
     }

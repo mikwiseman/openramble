@@ -654,4 +654,36 @@ final class VoiceLockTests: XCTestCase {
             .failure(.anotherVoice)
         )
     }
+
+    private struct PolicyConformanceCase: Decodable {
+        let name: String
+        let hasSpeakerCond: Bool
+        let voiceLockEnabled: Bool
+        let useNativeCond: Bool
+        let usePostFilter: Bool
+    }
+
+    func testVoiceLockPolicyMatchesSharedConformanceFixtures() throws {
+        let repoRoot = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent() // DictationCoreTests
+            .deletingLastPathComponent() // Tests
+            .deletingLastPathComponent() // DictationCore
+            .deletingLastPathComponent() // Packages
+            .deletingLastPathComponent() // repo root
+        let fixtureURL = repoRoot.appending(path: "core/conformance/fixtures/voice-lock-policy.jsonl")
+        let raw = try String(contentsOf: fixtureURL, encoding: .utf8)
+        let lines = raw.split(whereSeparator: \.isNewline).map(String.init)
+        XCTAssertEqual(lines.count, 4)
+
+        let decoder = JSONDecoder()
+        for line in lines {
+            let tc = try decoder.decode(PolicyConformanceCase.self, from: Data(line.utf8))
+            let got = VoiceLockFilterMode(
+                hasSpeakerConditioning: tc.hasSpeakerCond,
+                voiceLockEnabled: tc.voiceLockEnabled
+            )
+            XCTAssertEqual(got.useNativeConditioning, tc.useNativeCond, "policy case \(tc.name)")
+            XCTAssertEqual(got.usePostFilter, tc.usePostFilter, "policy case \(tc.name)")
+        }
+    }
 }

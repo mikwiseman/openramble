@@ -1291,6 +1291,38 @@ static void test_blank_recovery_policy(void) {
     babble.dr_db          = 14.0f;
     CHECK(ore_should_split_blank_take(0, 20 * sr, sr, 3, 3, &babble) == 0,
           "blank_policy: low dynamic range babble must not split");
+
+    // Isolated-crop token confidence uses geometric mean >= 0.8 (not product,
+    // which drops valid 10-token fragments at 0.97 per token: 0.97^10 = 0.737).
+    ore_raw_token single_hi = { .id = 1, .p = 0.85f, .step = 0, .duration = 1 };
+    ore_raw_token single_lo = { .id = 1, .p = 0.79f, .step = 0, .duration = 1 };
+    CHECK(ore_isolated_tokens_ok(NULL, NULL, 0) == 0, "isolated_conf: NULL/empty rejected");
+    CHECK(ore_isolated_tokens_ok(NULL, &single_hi, 1) == 1, "isolated_conf: single 0.85 accepted");
+    CHECK(ore_isolated_tokens_ok(NULL, &single_lo, 1) == 0, "isolated_conf: single 0.79 rejected");
+
+    ore_raw_token ten_good[10];
+    for (int i = 0; i < 10; ++i) ten_good[i] = (ore_raw_token) { .id = 1, .p = 0.97f, .step = i, .duration = 1 };
+    CHECK(ore_isolated_tokens_ok(NULL, ten_good, 10) == 1,
+          "isolated_conf: 10 tokens at 0.97 must pass geometric mean >= 0.8");
+
+    ore_raw_token ten_weak_one[10];
+    for (int i = 0; i < 9; ++i) ten_weak_one[i] = (ore_raw_token) { .id = 1, .p = 0.99f, .step = i, .duration = 1 };
+    ten_weak_one[9] = (ore_raw_token) { .id = 1, .p = 0.10f, .step = 9, .duration = 1 };  // geom = 0.787 < 0.8
+    CHECK(ore_isolated_tokens_ok(NULL, ten_weak_one, 10) == 0,
+          "isolated_conf: fragment dragged below 0.8 geometric mean must reject");
+
+    ore_raw_token bad_zero[2] = { { .id = 1, .p = 0.99f, .step = 0, .duration = 1 },
+                                  { .id = 1, .p = 0.0f, .step = 1, .duration = 1 } };
+    ore_raw_token bad_neg[2]  = { { .id = 1, .p = 0.99f, .step = 0, .duration = 1 },
+                                  { .id = 1, .p = -0.5f, .step = 1, .duration = 1 } };
+    ore_raw_token bad_nan[2]  = { { .id = 1, .p = 0.99f, .step = 0, .duration = 1 },
+                                  { .id = 1, .p = NAN, .step = 1, .duration = 1 } };
+    ore_raw_token bad_inf[2]  = { { .id = 1, .p = 0.99f, .step = 0, .duration = 1 },
+                                  { .id = 1, .p = INFINITY, .step = 1, .duration = 1 } };
+    CHECK(ore_isolated_tokens_ok(NULL, bad_zero, 2) == 0, "isolated_conf: p == 0 must reject");
+    CHECK(ore_isolated_tokens_ok(NULL, bad_neg, 2) == 0, "isolated_conf: negative p must reject");
+    CHECK(ore_isolated_tokens_ok(NULL, bad_nan, 2) == 0, "isolated_conf: NaN p must reject");
+    CHECK(ore_isolated_tokens_ok(NULL, bad_inf, 2) == 0, "isolated_conf: Inf p must reject");
 }
 
 static void test_speaker(void) {
@@ -1685,6 +1717,9 @@ static void test_ts_fastconformer(const char * scratch) {
     if (m_leg) {
         CHECK(ore_model_has_speaker_cond(NULL) == 0 && ore_model_has_speaker_cond(m_leg) == 0,
               "ts: legacy model must report ore_model_has_speaker_cond == 0");
+        CHECK(ore_speaker_use_post_filter(NULL, 0) == 0 && ore_speaker_use_post_filter(NULL, 1) == 0 &&
+                  ore_speaker_use_post_filter(m_leg, 0) == 0 && ore_speaker_use_post_filter(m_leg, 1) == 1,
+              "ts: ore_speaker_use_post_filter mismatch for NULL/legacy model");
         CHECK(m_leg->enc_use_bias == 0 && m_leg->ts_has_film == 0 && m_leg->ts_has_fddt == 0,
               "ts: legacy flags unexpectedly set");
         ore_session * s = ore_session_open_kernels(m_leg, 1, "generic");
@@ -1755,6 +1790,8 @@ static void test_ts_fastconformer(const char * scratch) {
     if (m_ts) {
         CHECK(ore_model_has_speaker_cond(m_ts) == 1,
               "ts: TS-FastConformer model must report ore_model_has_speaker_cond == 1");
+        CHECK(ore_speaker_use_post_filter(m_ts, 0) == 0 && ore_speaker_use_post_filter(m_ts, 1) == 0,
+              "ts: TS-FastConformer model must skip post-hoc filter when Voice Lock is off or on");
         ore_session * s = ore_session_open_kernels(m_ts, 2, "generic");
         const float * enc = NULL;
         int           T   = 0;
