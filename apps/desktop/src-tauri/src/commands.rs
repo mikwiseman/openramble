@@ -25,7 +25,7 @@ use serde::Serialize;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
-use tauri::{Emitter, State};
+use tauri::{Emitter, Manager, State};
 
 /// How the model looks to the settings window.
 #[derive(Debug, Clone, Serialize)]
@@ -627,6 +627,24 @@ pub fn delete_meeting(
         .map_err(|error| action_error("error.meeting", &error))?;
     let _ = app.emit("meetings-changed", ());
     Ok(())
+}
+
+#[tauri::command]
+pub fn meetings_folder(meetings: State<'_, Arc<MeetingService>>) -> String {
+    meetings.store().root().display().to_string()
+}
+
+#[tauri::command]
+pub fn open_meetings_folder(meetings: State<'_, Arc<MeetingService>>) -> Result<(), Line> {
+    let root = meetings.store().root();
+    let _ = std::fs::create_dir_all(root);
+    tauri_plugin_opener::open_path(root, None::<&str>)
+        .map_err(|error| action_error("error.meeting", &error.to_string()))
+}
+
+#[tauri::command]
+pub fn app_version() -> &'static str {
+    env!("CARGO_PKG_VERSION")
 }
 
 /// Per-action failure line: names what could not be done, then includes the

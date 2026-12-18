@@ -37,7 +37,7 @@ sealed interface Screen {
     data class TakeDetail(val takeId: String) : Screen
     data object Settings : Screen
     data object Words : Screen
-    data object Guide : Screen
+    data class Guide(val returnToSettings: Boolean = false) : Screen
     data object Licenses : Screen
     /** The first run, replayed from Settings. */
     data object Walkthrough : Screen
@@ -56,7 +56,7 @@ private val ScreenSaver = Saver<Screen, String>(
             is Screen.TakeDetail -> "take:${screen.takeId}"
             Screen.Settings -> "settings"
             Screen.Words -> "words"
-            Screen.Guide -> "guide"
+            is Screen.Guide -> "guide:${screen.returnToSettings}"
             Screen.Licenses -> "licenses"
             Screen.Walkthrough -> "walkthrough"
             Screen.Language -> "language"
@@ -75,7 +75,8 @@ private val ScreenSaver = Saver<Screen, String>(
             }
             saved == "settings" -> Screen.Settings
             saved == "words" -> Screen.Words
-            saved == "guide" -> Screen.Guide
+            saved.startsWith("guide:") -> Screen.Guide(returnToSettings = saved.removePrefix("guide:") == "true")
+            saved == "guide" -> Screen.Guide(returnToSettings = false)
             saved == "licenses" -> Screen.Licenses
             saved == "walkthrough" -> Screen.Walkthrough
             saved == "language" -> Screen.Language
@@ -195,6 +196,7 @@ fun RootScreen(
                             Screen.Words, Screen.Licenses, Screen.Language -> Screen.Settings
                             Screen.Walkthrough -> Screen.Settings
                             is Screen.VoiceLockTeaching -> if (cur.returnToSettings) Screen.Settings else Screen.Home
+                            is Screen.Guide -> if (cur.returnToSettings) Screen.Settings else Screen.Home
                             else -> Screen.Home
                         }
                     } catch (_: CancellationException) {
@@ -217,7 +219,7 @@ fun RootScreen(
                         onToggleRecord = onRequestRecordToggle,
                         onOpenTake = { id -> screen = Screen.TakeDetail(id) },
                         onOpenAudioFile = onPickAudioFile,
-                        onOpenGuide = { screen = Screen.Guide },
+                        onOpenGuide = { screen = Screen.Guide(returnToSettings = false) },
                         onOpenSettings = { screen = Screen.Settings },
                         onOpenVoiceLockTeaching = {
                             screen = Screen.VoiceLockTeaching(fresh = false, returnToSettings = false)
@@ -235,7 +237,7 @@ fun RootScreen(
                         dictation = container.dictation,
                         onOpenWords = { screen = Screen.Words },
                         onOpenLanguage = { screen = Screen.Language },
-                        onOpenGuide = { screen = Screen.Guide },
+                        onOpenGuide = { screen = Screen.Guide(returnToSettings = true) },
                         onOpenVoiceLockTeaching = { fresh ->
                             screen = Screen.VoiceLockTeaching(fresh = fresh, returnToSettings = true)
                         },
@@ -255,10 +257,10 @@ fun RootScreen(
                         wordBook = container.wordBook,
                         onBack = { screen = Screen.Settings },
                     )
-                    Screen.Guide -> GuideScreen(
+                    is Screen.Guide -> GuideScreen(
                         modelName = modelName,
                         modelMegabytes = modelMegabytes,
-                        onClose = { screen = Screen.Home },
+                        onClose = { screen = if (current.returnToSettings) Screen.Settings else Screen.Home },
                     )
                     Screen.Licenses -> LicensesScreen(
                         onClose = { screen = Screen.Settings },

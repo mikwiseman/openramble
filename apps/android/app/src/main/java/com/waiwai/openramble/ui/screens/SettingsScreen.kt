@@ -41,6 +41,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -141,6 +142,149 @@ fun SettingsScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp),
         ) {
+            // Top card: Voice Lock (first, opaque tonal card matching mockup)
+            val activeMicProfile = dictation.voiceLock.profileForDevice(dictation.activeInputDeviceUid)
+            val activeMicReady = activeMicProfile?.isReady == true
+            val hasOtherMicOnly = activeMicProfile == null && voiceLockProfiles.isNotEmpty()
+            val micDisplayName = dictation.activeInputDeviceName ?: stringResource(R.string.teach_phone_mic)
+            val keyboardVoiceNote = stringResource(R.string.settings_voice_lock_keyboard_note)
+            val voiceLockStatus = when {
+                speakerDownloading -> stringResource(R.string.settings_voice_lock_getting_ready)
+                !dictation.voiceLockModelReady -> stringResource(R.string.settings_voice_lock_model_missing)
+                hasOtherMicOnly -> stringResource(R.string.settings_voice_lock_new_mic)
+                !state.voiceLockEnabled -> stringResource(R.string.settings_voice_lock_note)
+                activeMicReady -> stringResource(R.string.settings_voice_lock_active_mic, micDisplayName)
+                else -> {
+                    val learned = (activeMicProfile?.enrolledSeconds ?: 0.0)
+                        .coerceIn(0.0, 12.0)
+                        .toInt()
+                    stringResource(R.string.settings_voice_lock_learning, learned)
+                }
+            }
+
+            Spacer(Modifier.height(6.dp))
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(palette.soft)
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .toggleable(
+                            value = state.voiceLockEnabled,
+                            role = Role.Switch,
+                            onValueChange = { settings.setVoiceLockEnabled(it) },
+                        )
+                        .padding(vertical = 8.dp),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.bs_ic_voice_lock),
+                        contentDescription = null,
+                        tint = palette.ink,
+                        modifier = Modifier.size(22.dp),
+                    )
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.settings_voice_lock),
+                            style = Bauspiel.Typography.label.textStyle(),
+                            color = palette.ink,
+                        )
+                        Text(
+                            text = stringResource(R.string.settings_voice_lock_note),
+                            style = Bauspiel.Typography.note.textStyle(),
+                            color = palette.grey,
+                        )
+                    }
+                    BauspielSwitch(checked = state.voiceLockEnabled)
+                }
+                HorizontalDivider(thickness = 1.dp, color = palette.divider)
+                Text(
+                    text = "$voiceLockStatus $keyboardVoiceNote",
+                    style = Bauspiel.Typography.note.textStyle(),
+                    color = palette.grey,
+                    modifier = Modifier.padding(vertical = 10.dp),
+                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.padding(bottom = 6.dp),
+                ) {
+                    if (dictation.voiceLockModelReady) {
+                        SoftButton(
+                            text = stringResource(
+                                if (activeMicReady) R.string.settings_voice_lock_teach_again else R.string.settings_voice_lock_teach,
+                            ),
+                            onClick = { onOpenVoiceLockTeaching(activeMicReady) },
+                        )
+                    } else if (!speakerDownloading) {
+                        SoftButton(
+                            text = stringResource(R.string.action_download),
+                            onClick = { modelSetup.downloadSpeakerModel() },
+                        )
+                    }
+                    if (voiceLockProfile != null) {
+                        QuietButton(
+                            text = stringResource(R.string.settings_voice_lock_reset),
+                            onClick = { confirmResetVoiceLock = true },
+                        )
+                    }
+                }
+                HorizontalDivider(thickness = 1.dp, color = palette.divider)
+                ToggleRow(
+                    title = stringResource(R.string.settings_voice_lock_notify),
+                    note = stringResource(R.string.settings_voice_lock_notify_note),
+                    checked = state.notifyWhenVoiceLeftOut,
+                    onCheckedChange = { settings.setNotifyWhenVoiceLeftOut(it) },
+                )
+            }
+
+            // Dictation
+            SectionHeader(R.string.settings_section_dictation)
+            ToggleRow(
+                title = stringResource(R.string.settings_auto_copy),
+                note = stringResource(R.string.settings_auto_copy_note),
+                checked = state.autoCopy,
+                onCheckedChange = { settings.setAutoCopy(it) },
+            )
+            ToggleRow(
+                title = stringResource(R.string.settings_show_words),
+                note = stringResource(R.string.settings_show_words_note),
+                checked = state.showWordsWhileTalking,
+                onCheckedChange = { settings.setShowWordsWhileTalking(it) },
+            )
+            NavRow(
+                title = stringResource(R.string.words_title),
+                trailing = "${words.size + snippets.size}",
+                onClick = onOpenWords,
+            )
+            ToggleRow(
+                title = stringResource(R.string.settings_paragraphs),
+                note = stringResource(R.string.settings_paragraphs_note),
+                checked = state.proseMode,
+                onCheckedChange = { settings.setProseMode(it) },
+            )
+            ToggleRow(
+                title = stringResource(R.string.settings_corrections),
+                note = stringResource(R.string.settings_corrections_note),
+                checked = state.spokenCorrections,
+                onCheckedChange = { settings.setSpokenCorrections(it) },
+            )
+            ToggleRow(
+                title = stringResource(R.string.settings_starter),
+                note = stringResource(R.string.settings_starter_note),
+                checked = state.includeStarterDictionary,
+                onCheckedChange = { settings.setIncludeStarterDictionary(it) },
+            )
+
+            // Keyboard
+            HorizontalDivider(thickness = 1.dp, color = palette.divider)
             SectionHeader(R.string.settings_section_keyboard)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -199,122 +343,7 @@ fun SettingsScreen(
                 onCheckedChange = { settings.setShowRecentDictationsOnKeyboard(it) },
             )
 
-            HorizontalDivider(thickness = 1.dp, color = palette.divider)
-            SectionHeader(R.string.words_title)
-            NavRow(
-                title = stringResource(R.string.settings_words_row),
-                trailing = "${words.size + snippets.size}",
-                onClick = onOpenWords,
-            )
-
-            HorizontalDivider(thickness = 1.dp, color = palette.divider)
-            SectionHeader(R.string.settings_section_dictation)
-            ToggleRow(
-                title = stringResource(R.string.settings_auto_copy),
-                note = stringResource(R.string.settings_auto_copy_note),
-                checked = state.autoCopy,
-                onCheckedChange = { settings.setAutoCopy(it) },
-            )
-            ToggleRow(
-                title = stringResource(R.string.settings_show_words),
-                note = stringResource(R.string.settings_show_words_note),
-                checked = state.showWordsWhileTalking,
-                onCheckedChange = { settings.setShowWordsWhileTalking(it) },
-            )
-            ToggleRow(
-                title = stringResource(R.string.settings_paragraphs),
-                note = stringResource(R.string.settings_paragraphs_note),
-                checked = state.proseMode,
-                onCheckedChange = { settings.setProseMode(it) },
-            )
-            ToggleRow(
-                title = stringResource(R.string.settings_corrections),
-                note = stringResource(R.string.settings_corrections_note),
-                checked = state.spokenCorrections,
-                onCheckedChange = { settings.setSpokenCorrections(it) },
-            )
-            ToggleRow(
-                title = stringResource(R.string.settings_starter),
-                note = stringResource(R.string.settings_starter_note),
-                checked = state.includeStarterDictionary,
-                onCheckedChange = { settings.setIncludeStarterDictionary(it) },
-            )
-            val activeMicProfile = dictation.voiceLock.profileForDevice(dictation.activeInputDeviceUid)
-            val activeMicReady = activeMicProfile?.isReady == true
-            val hasOtherMicOnly = activeMicProfile == null && voiceLockProfiles.isNotEmpty()
-            val micDisplayName = dictation.activeInputDeviceName ?: stringResource(R.string.teach_phone_mic)
-            val keyboardVoiceNote = stringResource(R.string.settings_voice_lock_keyboard_note)
-            val voiceLockNote = when {
-                speakerDownloading -> stringResource(R.string.settings_voice_lock_getting_ready)
-                !dictation.voiceLockModelReady -> stringResource(R.string.settings_voice_lock_model_missing)
-                hasOtherMicOnly -> "${stringResource(R.string.settings_voice_lock_new_mic)} $keyboardVoiceNote"
-                !state.voiceLockEnabled -> "${stringResource(R.string.settings_voice_lock_note)} $keyboardVoiceNote"
-                activeMicReady -> "${stringResource(R.string.settings_voice_lock_active_mic, micDisplayName)} $keyboardVoiceNote"
-                else -> {
-                    val learned = (activeMicProfile?.enrolledSeconds ?: 0.0)
-                        .coerceIn(0.0, 12.0)
-                        .toInt()
-                    "${stringResource(R.string.settings_voice_lock_learning, learned)} $keyboardVoiceNote"
-                }
-            }
-            ToggleRow(
-                title = stringResource(R.string.settings_voice_lock),
-                note = voiceLockNote,
-                checked = state.voiceLockEnabled,
-                onCheckedChange = { settings.setVoiceLockEnabled(it) },
-            )
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.padding(bottom = 8.dp),
-            ) {
-                if (dictation.voiceLockModelReady) {
-                    SoftButton(
-                        text = stringResource(
-                            if (activeMicReady) R.string.settings_voice_lock_teach_again else R.string.settings_voice_lock_teach,
-                        ),
-                        onClick = { onOpenVoiceLockTeaching(activeMicReady) },
-                    )
-                } else if (!speakerDownloading) {
-                    SoftButton(
-                        text = stringResource(R.string.action_download),
-                        onClick = { modelSetup.downloadSpeakerModel() },
-                    )
-                }
-                if (voiceLockProfile != null) {
-                    QuietButton(
-                        text = stringResource(R.string.settings_voice_lock_reset),
-                        onClick = { confirmResetVoiceLock = true },
-                    )
-                }
-            }
-            ToggleRow(
-                title = stringResource(R.string.settings_voice_lock_notify),
-                note = stringResource(R.string.settings_voice_lock_notify_note),
-                checked = state.notifyWhenVoiceLeftOut,
-                onCheckedChange = { settings.setNotifyWhenVoiceLeftOut(it) },
-            )
-            HorizontalDivider(thickness = 1.dp, color = palette.divider)
-            SectionHeader(R.string.settings_section_privacy)
-            ToggleRow(
-                title = stringResource(R.string.settings_cover_history),
-                note = stringResource(R.string.settings_cover_history_note),
-                checked = state.coverHistoryText,
-                onCheckedChange = { settings.setCoverHistoryText(it) },
-            )
-            KeepDictationsRow(
-                selected = state.keepDictations,
-                onSelect = { retention ->
-                    settings.setKeepDictations(retention)
-                    dictation.applyRetention()
-                },
-            )
-            ToggleRow(
-                title = stringResource(R.string.settings_block_screenshots),
-                note = stringResource(R.string.settings_block_screenshots_note),
-                checked = state.blockScreenshots,
-                onCheckedChange = { settings.setBlockScreenshots(it) },
-            )
-
+            // Speech model
             HorizontalDivider(thickness = 1.dp, color = palette.divider)
             SectionHeader(R.string.settings_section_model)
             Column(
@@ -342,8 +371,28 @@ fun SettingsScreen(
                 )
             }
 
+            // Privacy
             HorizontalDivider(thickness = 1.dp, color = palette.divider)
-            SectionHeader(R.string.settings_section_history)
+            SectionHeader(R.string.settings_section_privacy)
+            ToggleRow(
+                title = stringResource(R.string.settings_cover_history),
+                note = stringResource(R.string.settings_cover_history_note),
+                checked = state.coverHistoryText,
+                onCheckedChange = { settings.setCoverHistoryText(it) },
+            )
+            KeepDictationsRow(
+                selected = state.keepDictations,
+                onSelect = { retention ->
+                    settings.setKeepDictations(retention)
+                    dictation.applyRetention()
+                },
+            )
+            ToggleRow(
+                title = stringResource(R.string.settings_block_screenshots),
+                note = stringResource(R.string.settings_block_screenshots_note),
+                checked = state.blockScreenshots,
+                onCheckedChange = { settings.setBlockScreenshots(it) },
+            )
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
@@ -370,12 +419,14 @@ fun SettingsScreen(
                 }
             }
 
-            HorizontalDivider(thickness = 1.dp, color = palette.divider)
-            SectionHeader(R.string.settings_section_language)
-            NavRow(title = AppLanguage.name(AppLanguage.current(context)), onClick = onOpenLanguage)
-
+            // About
             HorizontalDivider(thickness = 1.dp, color = palette.divider)
             SectionHeader(R.string.settings_section_about)
+            NavRow(
+                title = stringResource(R.string.settings_section_language),
+                trailing = AppLanguage.name(AppLanguage.current(context)),
+                onClick = onOpenLanguage,
+            )
             NavRow(title = stringResource(R.string.guide_title), onClick = onOpenGuide)
             NavRow(title = stringResource(R.string.settings_walkthrough), onClick = onReplayWalkthrough)
             NavRow(

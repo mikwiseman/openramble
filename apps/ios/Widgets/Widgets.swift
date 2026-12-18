@@ -12,17 +12,33 @@ struct OpenRambleWidgets: WidgetBundle {
     }
 }
 
-/// One press from Control Center, the Lock Screen or the Action button: record
-/// a take without opening the app. The Reed symbol takes the system tint.
+/// Control Center toggle bound to whether a dictation is currently running.
+struct DictateControlProvider: StaticControlValueProvider {
+    var previewValue: Bool { false }
+
+    func currentValue() async throws -> Bool {
+        Activity<DictationActivityAttributes>.activities.contains {
+            $0.content.state.stage == .listening
+        }
+    }
+}
+
 struct DictateControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
-        StaticControlConfiguration(kind: "is.waiwai.dictation.dictate") {
-            ControlWidgetButton(action: DictateIntent()) {
-                Label("Dictate", image: "reed-control")
+        StaticControlConfiguration(
+            kind: "is.waiwai.dictation.dictate",
+            provider: DictateControlProvider()
+        ) { isListening in
+            ControlWidgetToggle(
+                "Dictate",
+                isOn: isListening,
+                action: ToggleDictationIntent()
+            ) { running in
+                Label(running ? "Listening" : "Dictate", systemImage: "mic.fill")
             }
         }
         .displayName("Dictate")
-        .description("Start or stop dictation on this device.")
+        .description("One tap to dictate, even in a noisy room.")
     }
 }
 
@@ -36,6 +52,7 @@ struct DictationLiveActivity: Widget {
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
                     StageSign(stage: context.state.stage, size: 20)
+                        .environment(\.colorScheme, .dark)
                         .frame(height: Bauspiel.Size.target)
                         .padding(.leading, 8)
                 }
@@ -61,6 +78,7 @@ struct DictationLiveActivity: Widget {
                 }
             } compactLeading: {
                 CompactSign(stage: context.state.stage)
+                    .environment(\.colorScheme, .dark)
             } compactTrailing: {
                 if context.state.stage == .listening {
                     Elapsed(state: context.state)
@@ -72,6 +90,7 @@ struct DictationLiveActivity: Widget {
                 }
             } minimal: {
                 CompactSign(stage: context.state.stage)
+                    .environment(\.colorScheme, .dark)
             }
         }
     }

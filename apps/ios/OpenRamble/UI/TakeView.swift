@@ -165,9 +165,9 @@ struct TakeView: View {
                 .buttonStyle(.quiet)
                 closeButton { confirmsDiscardContinuation = true }
             }
-        } else if let original = previousBeforeRewrite {
+        } else if let original = previousBeforeRewrite, !lastTransformWasSpeakers {
             bannerRow {
-                Text(lastTransformWasSpeakers ? "Speakers identified." : "Reworded.")
+                Text("Reworded.")
                     .typeset(Bauspiel.Typography.note)
                     .foregroundStyle(Bauspiel.Palette.ink)
                 Spacer(minLength: 8)
@@ -252,33 +252,6 @@ struct TakeView: View {
                 }
             }
         }
-        ToolbarItemGroup(placement: .bottomBar) {
-            if let audio = store.audioURL(for: take) {
-                Button {
-                    player.toggle(audio)
-                } label: {
-                    Label {
-                        Text(player.isPlaying ? "Pause" : "Play")
-                    } icon: {
-                        Image(player.isPlaying ? "il-pause" : "il-play")
-                    }
-                }
-            }
-            if dictation.canContinue(take) {
-                Button {
-                    startContinuing(take)
-                } label: {
-                    Label {
-                        Text("Continue")
-                    } icon: {
-                        Sign.record.image(size: 20).renderingMode(.original)
-                    }
-                }
-                .accessibilityLabel("Continue recording")
-                .accessibilityHint("Records more audio onto the end of this dictation.")
-            }
-        }
-        ToolbarSpacer(.flexible, placement: .bottomBar)
         if take.hasWords {
             ToolbarItem(placement: .bottomBar) {
                 Button {
@@ -305,6 +278,17 @@ struct TakeView: View {
             ToolbarSpacer(.fixed, placement: .bottomBar)
         }
         ToolbarItemGroup(placement: .bottomBar) {
+            if let audio = store.audioURL(for: take) {
+                Button {
+                    player.toggle(audio)
+                } label: {
+                    Label {
+                        Text(player.isPlaying ? "Pause" : "Play")
+                    } icon: {
+                        Image(player.isPlaying ? "il-pause" : "il-play")
+                    }
+                }
+            }
             if take.hasWords || store.audioURL(for: take) != nil {
                 Button {
                     openShare(take)
@@ -313,9 +297,21 @@ struct TakeView: View {
                 }
             }
             Menu {
-                // The words: no Bauspiel drawing for these, the word wins.
-                // They share a section, so their words line up.
                 Section {
+                    if dictation.canContinue(take) {
+                        Button {
+                            startContinuing(take)
+                        } label: {
+                            Label { Text("Continue dictating") } icon: { Image("il-microphone") }
+                        }
+                    }
+                    if store.audioURL(for: take) != nil, take.state != .writing, take.pendingContinuation == nil {
+                        Button {
+                            confirmsWritingAgain = true
+                        } label: {
+                            Label { Text("Transcribe again") } icon: { Image("il-voice") }
+                        }
+                    }
                     if take.hasWords, OnDeviceIntelligence.isAvailable {
                         Menu {
                             ForEach(OnDeviceIntelligence.RewritePreset.allCases) { preset in
@@ -324,26 +320,35 @@ struct TakeView: View {
                                 }
                             }
                         } label: {
-                            Text("Reword")
+                            Label { Text("Reword") } icon: { Image("il-edit") }
                         }
                         .disabled(workingIntelligence)
-                        Button("Summarize") {
+                        Button {
                             Task { await runSummarize() }
+                        } label: {
+                            Label { Text("Summarize") } icon: { Image("il-words") }
                         }
                         .disabled(workingIntelligence)
                     }
-                    if store.audioURL(for: take) != nil, take.state != .writing, take.pendingContinuation == nil {
-                        Button("Transcribe again") { confirmsWritingAgain = true }
-                    }
-                }
-                // The recording and the take, each with its drawing.
-                Section {
                     if let audio = store.audioURL(for: take), diarization.isReady, take.state == .written {
                         Button { Task { await runDiarization(audio: audio) } } label: {
                             Label { Text("Identify speakers") } icon: { Image("il-meeting") }
                         }
                         .disabled(workingIntelligence)
                     }
+                    if let original = previousBeforeRewrite {
+                        Button {
+                            text = original
+                            previousBeforeRewrite = nil
+                            lastTransformWasSpeakers = false
+                            save()
+                            align()
+                        } label: {
+                            Label { Text("Show original") } icon: { Image("il-undo") }
+                        }
+                    }
+                }
+                Section {
                     Button(role: .destructive) { confirmsDelete = true } label: {
                         Label { Text("Delete") } icon: { Tool.image("il-delete") }
                     }
@@ -403,6 +408,8 @@ struct TakeView: View {
                         .scrollContentBackground(.hidden)
                         .padding(.horizontal, Self.margin - 5)
                         .padding(.top, 10)
+                        .frame(maxWidth: 680)
+                        .frame(maxWidth: .infinity)
                 } else {
                     Reader(
                         lines: lines,
@@ -414,6 +421,8 @@ struct TakeView: View {
                         guard let timeline, let audio = store.audioURL(for: take) else { return }
                         player.play(audio, from: timeline.start(of: word))
                     }
+                    .frame(maxWidth: 680)
+                    .frame(maxWidth: .infinity)
                 }
             case .writing:
                 ScrollView {

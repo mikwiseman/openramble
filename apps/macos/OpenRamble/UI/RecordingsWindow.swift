@@ -111,39 +111,39 @@ struct RecordingsWindow: View {
         .tint(Bauspiel.Palette.ink)
         .navigationTitle(L10n.mac("History"))
         .toolbar {
-            ToolbarItemGroup(placement: .primaryAction) {
-                Button {
-                    state.startRecording()
-                } label: {
-                    MenuLabel(L10n.tr("Record"), symbol: "mic")
-                }
-                .help(state.systemAudioMode == .enabled ? L10n.tr("Records you and the other side") : L10n.tr("Records your voice"))
-                .accessibilityLabel(L10n.tr("Record"))
-                .disabled(state.meetingState != .idle)
-
-                Button {
-                    state.prepareScreenRecording()
-                } label: {
-                    MenuLabel(L10n.tr("Record screen…"), symbol: "display")
-                }
-                .help(L10n.tr("Opens screen recording choices"))
-                .accessibilityLabel(L10n.tr("Record screen…"))
-                .disabled(state.meetingState != .idle)
-            }
-
             ToolbarItem(placement: .primaryAction) {
-                Button {
-                    isChoosingFiles = true
+                Menu {
+                    Button {
+                        state.startRecording()
+                    } label: {
+                        MenuLabel(L10n.tr("Start recording"), symbol: "record.circle")
+                    }
+                    .disabled(state.meetingState != .idle)
+
+                    Button {
+                        state.prepareScreenRecording()
+                    } label: {
+                        MenuLabel(L10n.tr("Record screen…"), symbol: "display")
+                    }
+                    .disabled(state.meetingState != .idle)
+
+                    Divider()
+
+                    Button {
+                        isChoosingFiles = true
+                    } label: {
+                        MenuLabel(L10n.tr("Import audio or video…"), symbol: "folder")
+                    }
                 } label: {
                     if state.importActivity.copying > 0 {
                         ProgressView()
                             .controlSize(.small)
                     } else {
-                        MenuLabel(L10n.tr("Import audio or video…"), symbol: "folder")
+                        MenuLabel(L10n.tr("Record"), symbol: "record.circle")
                     }
                 }
-                .help(L10n.tr("Import audio or video to transcribe"))
-                .accessibilityLabel(L10n.tr("Import audio or video…"))
+                .help(L10n.tr("Record or import audio and video"))
+                .accessibilityLabel(L10n.tr("Record"))
                 .accessibilityIdentifier("import-audio")
             }
 
@@ -152,20 +152,6 @@ struct RecordingsWindow: View {
             }
 
             ToolbarItemGroup(placement: .primaryAction) {
-                Button {
-                    if selectedDictation != nil {
-                        state.revealHistoryAudio()
-                    } else if let id = primarySelection {
-                        state.revealRecording(id)
-                    }
-                } label: {
-                    MenuLabel(L10n.tr("Show in Finder"), symbol: "folder")
-                }
-                .help(L10n.tr("Show in Finder"))
-                .accessibilityLabel(L10n.tr("Show in Finder"))
-                .accessibilityIdentifier("open-recording-in-finder")
-                .disabled(primarySelection == nil)
-
                 Button {
                     if let entry = selectedDictation {
                         state.copyHistoryEntry(entry)
@@ -203,29 +189,69 @@ struct RecordingsWindow: View {
                     .accessibilityIdentifier("toggle-history-cover")
                 }
 
-                if !selection.isEmpty {
-                    Button(action: { deleteItems(selection) }) {
-                        MenuLabel(deleteTitle, symbol: "trash")
+                Menu {
+                    if let entry = selectedDictation {
+                        if !entry.text.isEmpty {
+                            ShareLink(item: entry.text) {
+                                MenuLabel(L10n.tr("Share…"), symbol: "square.and.arrow.up")
+                            }
+                        }
+                        if state.historyAudioURL(for: entry) != nil {
+                            Button {
+                                state.retranscribeHistoryEntry(entry)
+                            } label: {
+                                MenuLabel(L10n.tr("Transcribe again"), symbol: "arrow.clockwise")
+                            }
+                            .disabled(state.isRetranscribing)
+                        }
+                        Button {
+                            state.setHistoryEntryKept(!entry.isKept, for: entry)
+                        } label: {
+                            MenuLabel(entry.isKept ? L10n.tr("Pinned") : L10n.tr("Pin"), symbol: "pin")
+                        }
+                        Button {
+                            state.revealHistoryAudio()
+                        } label: {
+                            MenuLabel(L10n.tr("Show in Finder"), symbol: "folder")
+                        }
+                        Divider()
+                        Button(role: .destructive) {
+                            deleteItems(selection)
+                        } label: {
+                            MenuLabel(L10n.tr("Delete…"), symbol: "trash")
+                        }
+                    } else if let id = primarySelection {
+                        let text = state.transcript(for: id)
+                        if !text.isEmpty {
+                            ShareLink(item: text) {
+                                MenuLabel(L10n.tr("Share…"), symbol: "square.and.arrow.up")
+                            }
+                        }
+                        Button {
+                            state.revealRecording(id)
+                        } label: {
+                            MenuLabel(L10n.tr("Show in Finder"), symbol: "folder")
+                        }
+                        Divider()
+                        Button(role: .destructive) {
+                            deleteItems(selection)
+                        } label: {
+                            MenuLabel(deleteTitle, symbol: "trash")
+                        }
+                    } else if !selection.isEmpty {
+                        Button(role: .destructive) {
+                            deleteItems(selection)
+                        } label: {
+                            MenuLabel(deleteTitle, symbol: "trash")
+                        }
                     }
-                    .help(deleteTitle)
-                    .accessibilityLabel(deleteTitle)
-                }
-            }
-
-            if #available(macOS 26.0, *) {
-                ToolbarSpacer(.fixed, placement: .primaryAction)
-            }
-
-            ToolbarItem(placement: .primaryAction) {
-                Button {
-                    openWindow(id: "settings")
-                    WindowFronting.raiseOpenedWindow(id: "settings")
                 } label: {
-                    MenuLabel(L10n.tr("Settings…"), symbol: "gearshape")
+                    MenuLabel(L10n.tr("More"), symbol: "ellipsis")
                 }
-                .help(L10n.tr("Settings"))
-                .accessibilityLabel(L10n.tr("Settings…"))
-                .accessibilityIdentifier("open-settings")
+                .disabled(selection.isEmpty)
+                .help(L10n.tr("More"))
+                .accessibilityLabel(L10n.tr("More"))
+                .accessibilityIdentifier("history-more")
             }
         }
         .onChange(of: selection) { _, id in
@@ -339,6 +365,7 @@ struct RecordingsWindow: View {
             tint = Bauspiel.Palette.grey
         }
         return Button {
+            state.requestedSettingsPane = .voiceLock
             openWindow(id: "settings")
             WindowFronting.raiseOpenedWindow(id: "settings")
         } label: {

@@ -37,11 +37,11 @@ struct VoiceUpgradeView: View {
             VStack(alignment: .leading, spacing: 12) {
                 bulletRow(
                     symbol: "ear",
-                    text: L10n.tr("Fewer stray words when the room is loud.")
+                    text: L10n.tr("More accurate in noisy rooms.")
                 )
                 bulletRow(
                     symbol: "character.bubble",
-                    text: L10n.tr("Stronger Russian")
+                    text: L10n.tr("Stronger recognition in Russian.")
                 )
                 bulletRow(
                     symbol: "doc.text.magnifyingglass",

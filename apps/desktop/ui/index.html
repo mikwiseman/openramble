@@ -436,6 +436,103 @@
       .say { font: var(--t-words-s); max-width: 50ch; }
       h1 .key, .say .key { vertical-align: 0.1em; margin-inline: 2px; }
 
+      /* ---------- settings: 6 named pages on a left sub-rail ---------- */
+      .settings-view {
+        display: grid;
+        gap: calc(4.5 * var(--grid));
+        align-content: start;
+        padding-bottom: calc(5 * var(--grid));
+      }
+      .settings-shell {
+        display: grid;
+        grid-template-columns: 148px minmax(0, 1fr);
+        gap: calc(6 * var(--grid));
+        align-items: start;
+      }
+      .settings-nav {
+        display: grid;
+        gap: 2px;
+        -webkit-user-select: none;
+        user-select: none;
+      }
+      .settings-tab {
+        appearance: none;
+        border: 0;
+        margin: 0;
+        padding: 9px 12px;
+        border-radius: 10px;
+        background: transparent;
+        color: var(--grey);
+        font: var(--t-label);
+        text-align: start;
+        cursor: pointer;
+        transition: background-color var(--quick), color var(--quick);
+      }
+      .settings-tab:hover { background: var(--soft); color: var(--ink); }
+      .settings-tab[aria-selected="true"] {
+        background: var(--soft);
+        color: var(--ink);
+        cursor: default;
+      }
+      .settings-tab:focus-visible {
+        outline: var(--line-focus-ring) solid var(--ink);
+        outline-offset: var(--line-focus-gap);
+      }
+      .settings-pane { display: grid; gap: calc(3 * var(--grid)); min-width: 0; align-content: start; }
+      .settings-panel { display: grid; gap: calc(3 * var(--grid)); min-width: 0; align-content: start; }
+      .settings-card {
+        background: var(--card);
+        border-radius: 12px;
+        box-shadow: inset 0 0 0 1px var(--divider);
+        display: grid;
+        overflow: hidden;
+      }
+      .settings-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: calc(4 * var(--grid));
+        padding: 14px 18px;
+        min-height: 58px;
+      }
+      .settings-row + .settings-row { border-top: 1px solid var(--divider); }
+      .settings-row.is-switch { cursor: pointer; }
+      .settings-row-lead { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
+      .settings-row-text { display: grid; gap: 2px; min-width: 0; }
+      .settings-row-end { display: inline-flex; align-items: center; gap: 8px; flex: none; }
+      .settings-card-body { display: grid; gap: calc(3 * var(--grid)); padding: 14px 18px; }
+      .settings-danger-btn {
+        appearance: none; border: 0; margin: 0; padding: 13px 18px; background: transparent;
+        color: var(--danger); font: var(--t-label); text-align: start; cursor: pointer;
+        display: flex; align-items: center; gap: 10px; width: 100%;
+        transition: background-color var(--quick);
+      }
+      .settings-danger-btn:hover { background: var(--danger-tint); }
+      .settings-danger-btn:focus-visible { outline: var(--line-focus-ring) solid var(--ink); outline-offset: -2px; }
+      .confirm-bar {
+        display: flex; align-items: center; gap: calc(2.5 * var(--grid)); flex-wrap: wrap;
+        padding: 12px 18px;
+      }
+      .confirm-bar .confirm-end { margin-inline-start: auto; }
+      .about-head { display: flex; align-items: center; gap: 12px; }
+      .about-mark { width: 32px; height: 32px; }
+      .folder-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: calc(3 * var(--grid));
+      }
+      .folder-path {
+        font: 0.8125rem ui-monospace, "Cascadia Mono", "DejaVu Sans Mono", monospace;
+        color: var(--grey);
+        overflow-wrap: anywhere;
+      }
+      .vl-card-icon { width: 22px; height: 22px; color: var(--ink); flex: none; }
+      .terms-card { padding: 4px 16px 8px; }
+      .terms-head-row { display: flex; align-items: center; justify-content: space-between; gap: calc(3 * var(--grid)); }
+      .terms tbody tr .ibtn { opacity: 0; pointer-events: none; transition: opacity var(--quick); }
+      .terms tbody tr:is(:hover, :focus-within) .ibtn { opacity: 1; pointer-events: auto; }
+
       /* ---------- groups: a head, then what it is about ---------- */
       .groups { display: grid; gap: calc(6 * var(--grid)); padding-bottom: calc(10 * var(--grid)); align-content: start; }
       .group { display: grid; min-width: 0; gap: calc(4 * var(--grid)); align-content: start; }
@@ -725,6 +822,8 @@
         .wizard-footer { margin-inline: calc(-5 * var(--grid)); padding-inline: calc(5 * var(--grid)); }
         .search-field { width: 130px; }
         .guide { grid-template-columns: 1fr; }
+        .settings-shell { grid-template-columns: 1fr; }
+        .settings-nav { grid-auto-flow: column; overflow-x: auto; }
         .teach-split { grid-template-columns: 1fr; }
         .foot-row { grid-template-columns: auto 1fr; }
         .steps { grid-column: 1 / -1; grid-row: 1; justify-self: center; }
@@ -1018,148 +1117,256 @@
         </div>
       </div>
 
-      <!-- Settings -->
-      <div id="view-settings" class="groups" hidden>
-        <section class="group">
-          <h2 class="t-head" id="dictating-heading"></h2>
-          <p class="say" id="dictating-instructions"></p>
-          <div class="line" id="hotkey-row" hidden>
-            <label class="t-label" for="dictation-key" data-label="dictating.key"></label>
-            <span class="pick"><select id="dictation-key" data-say-aria-label="dictating.key"></select></span>
+      <!-- Settings: 6 named pages, each fitting 800x590 without scrolling -->
+      <div id="view-settings" class="settings-view" hidden>
+        <h1 class="t-title" data-label="settings"></h1>
+        <div class="settings-shell">
+          <div class="settings-nav" id="settings-nav" role="tablist" aria-orientation="vertical" data-say-aria-label="settings">
+            <button type="button" class="settings-tab" role="tab" aria-selected="true" data-settings-tab="dictation" data-label="dictating.title"></button>
+            <button type="button" class="settings-tab" role="tab" aria-selected="false" data-settings-tab="voiceLock" data-label="voiceLock.toggle"></button>
+            <button type="button" class="settings-tab" role="tab" aria-selected="false" data-settings-tab="dictionary" data-label="terms.title"></button>
+            <button type="button" class="settings-tab" role="tab" aria-selected="false" data-settings-tab="meetings" data-label="meetings.title"></button>
+            <button type="button" class="settings-tab" role="tab" aria-selected="false" data-settings-tab="privacy" data-label="privacy.title"></button>
+            <button type="button" class="settings-tab" role="tab" aria-selected="false" data-settings-tab="about" data-label="about.title"></button>
           </div>
-          <p class="state" id="hotkey-problem" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
-          <label class="switch-row">
-            <span>
-              <b class="t-label" data-label="dictating.showWords"></b>
-              <span class="t-note" data-say="dictating.showWordsNote"></span>
-            </span>
-            <input type="checkbox" class="tog" id="show-words-while-talking" />
-          </label>
-          <label class="switch-row">
-            <b class="t-label" data-sign-in></b>
-            <input type="checkbox" class="tog" id="start-at-login" />
-          </label>
-          <p class="state" data-login-problem hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
-          <label class="switch-row" id="voice-lock-section">
-            <span>
-              <b class="t-label" data-label="voiceLock.toggle"></b>
-              <span class="t-note" id="voice-lock-detail"></span>
-            </span>
-            <input type="checkbox" class="tog" id="voice-lock" />
-          </label>
-          <p class="state" id="voice-lock-problem" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
-          <div class="line" id="voice-lock-actions-row">
-            <button type="button" class="btn soft" id="voice-lock-teach" data-label="voiceLock.teach"></button>
-            <button type="button" class="btn soft" id="voice-lock-download" data-label="voice.download" hidden></button>
-            <button type="button" class="btn quiet" id="voice-lock-reset" data-label="voiceLock.reset" hidden></button>
-          </div>
-          <div class="line" id="voice-lock-reset-confirm" hidden>
-            <button type="button" class="btn quiet" id="voice-lock-reset-no" data-label="cancel"></button>
-            <button type="button" class="btn danger" id="voice-lock-reset-yes" data-label="voiceLock.reset"></button>
-            <span class="t-note" data-say="voiceLock.resetWarning"></span>
-          </div>
-          <label class="switch-row">
-            <span>
-              <b class="t-label" data-label="voiceLock.notify"></b>
-              <span class="t-note" data-say="voiceLock.notifyNote"></span>
-            </span>
-            <input type="checkbox" class="tog" id="notify-voice-left-out" />
-          </label>
-          <div class="line">
-            <button type="button" class="btn soft" id="open-guide" data-label="guide.open"></button>
-            <button type="button" class="btn soft" id="replay-setup" data-label="guide.replay"></button>
-          </div>
-        </section>
 
-        <section class="group" id="privacy-section">
-          <h2 class="t-head" data-label="privacy.title"></h2>
-          <label class="switch-row">
-            <span>
-              <b class="t-label" data-label="privacy.coverHistory"></b>
-              <span class="t-note" data-say="privacy.coverHistoryNote"></span>
-            </span>
-            <input type="checkbox" class="tog" id="cover-history" checked />
-          </label>
-          <div class="line">
-            <label class="t-label" for="keep-dictations" data-label="privacy.keepDictations"></label>
-            <span class="pick"><select id="keep-dictations" data-say-aria-label="privacy.keepDictations"></select></span>
-          </div>
-          <label class="switch-row" id="solid-surfaces-row" hidden>
-            <span>
-              <b class="t-label" data-label="privacy.solidSurfaces"></b>
-              <span class="t-note" data-say="privacy.solidSurfacesNote"></span>
-            </span>
-            <input type="checkbox" class="tog" id="solid-surfaces" />
-          </label>
-          <p class="state" id="preferences-problem" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
-          <div class="line" id="history-actions">
-            <button type="button" class="btn quiet" id="clear-history" data-label="history.deleteAll"></button>
-            <span class="t-meta" id="history-kept" data-say="history.local"></span>
-          </div>
-          <div class="line" id="history-confirm" hidden>
-            <button type="button" class="btn quiet" id="clear-history-no" data-label="cancel"></button>
-            <button type="button" class="btn danger" id="clear-history-yes" data-label="history.deleteAll"></button>
-            <span class="t-note" data-say="history.deleteAllWarning"></span>
-          </div>
-        </section>
+          <div class="settings-pane">
+            <!-- 1. Dictation -->
+            <section class="settings-panel" data-settings-panel="dictation">
+              <div class="settings-card" id="hotkey-row">
+                <div class="settings-row">
+                  <div class="settings-row-text">
+                    <b class="t-label" data-label="dictating.key"></b>
+                    <span class="t-note" data-say="dictating.keyNote"></span>
+                  </div>
+                  <div class="settings-row-end">
+                    <kbd class="key" data-key id="settings-key-cap"></kbd>
+                    <button type="button" class="btn content" id="settings-key-change" data-label="dictating.change"></button>
+                    <span class="pick content" id="settings-key-picker" hidden>
+                      <select id="dictation-key" data-say-aria-label="dictating.key"></select>
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <p class="state" id="hotkey-problem" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
 
-        <section class="group" id="limits-section" hidden>
-          <h2 class="t-head" data-label="computer.title"></h2>
-          <ul id="limits" class="limits"></ul>
-        </section>
+              <div class="settings-card">
+                <div class="settings-row">
+                  <div class="settings-row-text">
+                    <b class="t-label" data-label="language.title"></b>
+                    <span class="t-note" data-say="language.note"></span>
+                  </div>
+                  <div class="settings-row-end">
+                    <span class="pick content"><select id="language" data-say-aria-label="language.title"></select></span>
+                  </div>
+                </div>
+              </div>
+              <p class="state" id="language-problem" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
+              <ul class="limits" id="language-hebrew" hidden>
+                <li><span class="ic ic-info" aria-hidden="true"></span><span data-say="language.hebrew"></span></li>
+              </ul>
 
-        <section class="group">
-          <h2 class="t-head" data-label="voice.title"></h2>
-          <p class="state" id="model-state">
-            <i class="sg done" id="model-done" aria-hidden="true" hidden></i>
-            <i class="sg need" id="model-need" aria-hidden="true" hidden></i>
-            <span id="model-detail"></span>
-          </p>
-          <div class="line" id="model-actions" hidden>
-            <button type="button" class="btn" id="install"></button>
-            <span id="size" class="t-meta"></span>
-          </div>
-          <div class="line progress-row" id="progress-row" hidden>
-            <span class="prog" id="progress" role="progressbar" data-say-aria-label="voice.progressLabel" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
-            <span id="progress-text" class="t-meta"></span>
-            <b class="t-label" data-stalled data-label="voice.stalled" hidden></b>
-            <button type="button" class="btn quiet" id="cancel" data-label="cancel"></button>
-          </div>
-        </section>
+              <div class="settings-card">
+                <label class="settings-row is-switch">
+                  <span class="settings-row-text">
+                    <b class="t-label" data-label="dictating.showWords"></b>
+                    <span class="t-note" data-say="dictating.showWordsNote"></span>
+                  </span>
+                  <input type="checkbox" class="tog" id="show-words-while-talking" />
+                </label>
+                <label class="settings-row is-switch">
+                  <span class="settings-row-text">
+                    <b class="t-label" data-sign-in></b>
+                    <span class="t-note" data-say="startup.note"></span>
+                  </span>
+                  <input type="checkbox" class="tog" id="start-at-login" />
+                </label>
+              </div>
+              <p class="state" data-login-problem hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
+            </section>
 
-        <!-- Each language under its own name, so it can be found in any of them. -->
-        <section class="group">
-          <h2 class="t-head" data-label="language.title"></h2>
-          <div class="line">
-            <span class="pick"><select id="language" data-say-aria-label="language.title"></select></span>
-          </div>
-          <p class="state" id="language-problem" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
-          <p class="t-note" data-say="language.note"></p>
-          <ul class="limits" id="language-hebrew" hidden>
-            <li><span class="ic ic-info" aria-hidden="true"></span><span data-say="language.hebrew"></span></li>
-          </ul>
-        </section>
+            <!-- 2. Voice Lock -->
+            <section class="settings-panel" data-settings-panel="voiceLock" hidden>
+              <div class="settings-card" id="voice-lock-section">
+                <label class="settings-row is-switch">
+                  <span class="settings-row-lead">
+                    <span class="ic ic-voice-lock vl-card-icon" aria-hidden="true"></span>
+                    <span class="settings-row-text">
+                      <b class="t-label" data-label="voiceLock.toggle"></b>
+                      <span class="t-note" data-say="voiceLock.note"></span>
+                    </span>
+                  </span>
+                  <input type="checkbox" class="tog" id="voice-lock" />
+                </label>
+              </div>
 
-        <section class="group">
-          <h2 class="t-head" data-label="terms.title"></h2>
-          <p class="t-note" data-say="terms.note"></p>
-          <table class="terms">
-            <thead><tr><th class="t-cap" data-label="terms.heard"></th><th class="t-cap" data-label="terms.written"></th><th></th></tr></thead>
-            <tbody id="terms"></tbody>
-          </table>
-          <div class="add-term">
-            <input class="field" id="term-spoken" data-say-placeholder="terms.heardExample" data-say-aria-label="terms.heard" />
-            <span class="ic ic-forward" aria-hidden="true"></span>
-            <input class="field" id="term-written" data-say-placeholder="terms.writtenExample" data-say-aria-label="terms.written" />
-            <button type="button" id="add-term" class="btn soft" data-label="terms.add" disabled></button>
-          </div>
-        </section>
+              <div class="settings-card">
+                <div class="settings-row">
+                  <div class="settings-row-text">
+                    <span class="t-note" id="voice-lock-detail"></span>
+                  </div>
+                  <div class="settings-row-end" id="voice-lock-actions-row">
+                    <button type="button" class="btn content" id="voice-lock-teach" data-label="voiceLock.teach"></button>
+                    <button type="button" class="btn content" id="voice-lock-download" data-label="voice.download" hidden></button>
+                  </div>
+                </div>
+                <label class="settings-row is-switch">
+                  <span class="settings-row-text">
+                    <b class="t-label" data-label="voiceLock.notify"></b>
+                    <span class="t-note" data-say="voiceLock.notifyNote"></span>
+                  </span>
+                  <input type="checkbox" class="tog" id="notify-voice-left-out" />
+                </label>
+              </div>
+              <p class="state" id="voice-lock-problem" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
 
-        <section class="group" id="meetings-section">
-          <h2 class="t-head" data-label="meetings.title"></h2>
-          <p class="t-note" data-say="meetings.note"></p>
-          <p id="meetings-empty" class="t-note" data-say="meetings.empty" hidden></p>
-        </section>
+              <div class="settings-card" id="voice-lock-reset-card" hidden>
+                <button type="button" class="settings-danger-btn" id="voice-lock-reset">
+                  <span class="ic il-delete" aria-hidden="true"></span>
+                  <span data-label="voiceLock.reset"></span>
+                </button>
+                <div class="confirm-bar" id="voice-lock-reset-confirm" hidden>
+                  <button type="button" class="btn content" id="voice-lock-reset-no" data-label="cancel"></button>
+                  <span class="t-note" data-say="voiceLock.resetWarning"></span>
+                  <button type="button" class="btn danger confirm-end" id="voice-lock-reset-yes" data-label="voiceLock.reset"></button>
+                </div>
+              </div>
+
+              <p class="t-meta" data-say="teach.privacy"></p>
+            </section>
+
+            <!-- 3. Dictionary -->
+            <section class="settings-panel" data-settings-panel="dictionary" hidden>
+              <div class="terms-head-row">
+                <p class="t-note" data-say="terms.note"></p>
+                <button type="button" class="btn content" id="open-add-term" data-label="terms.addWord"></button>
+              </div>
+              <div class="settings-card settings-card-body" id="add-term-box" hidden>
+                <div class="add-term">
+                  <input class="field" id="term-spoken" data-say-placeholder="terms.heardExample" data-say-aria-label="terms.heard" />
+                  <span class="ic ic-forward" aria-hidden="true"></span>
+                  <input class="field" id="term-written" data-say-placeholder="terms.writtenExample" data-say-aria-label="terms.written" />
+                  <button type="button" id="add-term" class="btn content" data-label="terms.add" disabled></button>
+                </div>
+              </div>
+              <div class="settings-card terms-card" id="terms-card">
+                <table class="terms">
+                  <thead><tr><th class="t-cap" data-label="terms.heard"></th><th class="t-cap" data-label="terms.written"></th><th></th></tr></thead>
+                  <tbody id="terms"></tbody>
+                </table>
+              </div>
+            </section>
+
+            <!-- 4. Meetings -->
+            <section class="settings-panel" data-settings-panel="meetings" hidden>
+              <div class="settings-card" id="meetings-section">
+                <div class="settings-card-body">
+                  <p class="t-note" data-say="meetings.note"></p>
+                  <div class="folder-row">
+                    <span class="folder-path" id="meetings-folder-path"></span>
+                    <button type="button" class="btn content" id="open-meetings-folder">
+                      <span class="ic il-folder" aria-hidden="true"></span>
+                      <span data-label="meetings.openFolder"></span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <p id="meetings-empty" class="t-note" data-say="meetings.empty" hidden></p>
+            </section>
+
+            <!-- 5. Privacy -->
+            <section class="settings-panel" data-settings-panel="privacy" hidden>
+              <div class="settings-card" id="privacy-section">
+                <label class="settings-row is-switch">
+                  <span class="settings-row-text">
+                    <b class="t-label" data-label="privacy.coverHistory"></b>
+                    <span class="t-note" data-say="privacy.coverHistoryNote"></span>
+                  </span>
+                  <input type="checkbox" class="tog" id="cover-history" checked />
+                </label>
+                <div class="settings-row">
+                  <label class="t-label" for="keep-dictations" data-label="privacy.keepDictations"></label>
+                  <span class="pick content"><select id="keep-dictations" data-say-aria-label="privacy.keepDictations"></select></span>
+                </div>
+                <label class="settings-row is-switch" id="solid-surfaces-row" hidden>
+                  <span class="settings-row-text">
+                    <b class="t-label" data-label="privacy.solidSurfaces"></b>
+                    <span class="t-note" data-say="privacy.solidSurfacesNote"></span>
+                  </span>
+                  <input type="checkbox" class="tog" id="solid-surfaces" />
+                </label>
+              </div>
+              <p class="state" id="preferences-problem" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
+
+              <div class="settings-card" id="history-actions">
+                <button type="button" class="settings-danger-btn" id="clear-history">
+                  <span class="ic il-delete" aria-hidden="true"></span>
+                  <span data-label="history.deleteAll"></span>
+                </button>
+              </div>
+              <div class="settings-card" id="history-confirm" hidden>
+                <div class="confirm-bar">
+                  <button type="button" class="btn content" id="clear-history-no" data-label="cancel"></button>
+                  <span class="t-note" data-say="history.deleteAllWarning"></span>
+                  <button type="button" class="btn danger confirm-end" id="clear-history-yes" data-label="history.deleteAll"></button>
+                </div>
+              </div>
+              <p class="t-meta" id="history-kept" data-say="history.local"></p>
+            </section>
+
+            <!-- 6. About -->
+            <section class="settings-panel" data-settings-panel="about" hidden>
+              <div class="settings-card">
+                <div class="settings-row">
+                  <div class="about-head">
+                    <span class="ic mark about-mark" aria-hidden="true"></span>
+                    <div class="settings-row-text">
+                      <b class="t-head">Ramble <span class="t-meta" id="about-version"></span></b>
+                      <span class="t-note" data-say="about.tagline"></span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="settings-card">
+                <div class="settings-card-body">
+                  <b class="t-label" data-label="voice.title"></b>
+                  <p class="state" id="model-state">
+                    <i class="sg done" id="model-done" aria-hidden="true" hidden></i>
+                    <i class="sg need" id="model-need" aria-hidden="true" hidden></i>
+                    <span id="model-detail"></span>
+                  </p>
+                  <div class="line" id="model-actions" hidden>
+                    <button type="button" class="btn content" id="install"></button>
+                    <span id="size" class="t-meta"></span>
+                  </div>
+                  <div class="line progress-row" id="progress-row" hidden>
+                    <span class="prog" id="progress" role="progressbar" data-say-aria-label="voice.progressLabel" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+                    <span id="progress-text" class="t-meta"></span>
+                    <b class="t-label" data-stalled data-label="voice.stalled" hidden></b>
+                    <button type="button" class="btn quiet" id="cancel" data-label="cancel"></button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="settings-card">
+                <div class="settings-row">
+                  <span class="t-label" data-label="guide.open"></span>
+                  <button type="button" class="btn content" id="open-guide" data-label="guide"></button>
+                </div>
+                <div class="settings-row">
+                  <span class="t-label" data-label="guide.replay"></span>
+                  <button type="button" class="btn content" id="replay-setup" data-label="wizard.getStarted"></button>
+                </div>
+              </div>
+
+              <div class="settings-card settings-card-body" id="limits-section" hidden>
+                <b class="t-label" data-label="computer.title"></b>
+                <ul id="limits" class="limits"></ul>
+              </div>
+            </section>
+          </div>
+        </div>
       </div>
 
       <!-- The guide's one copy: Noisy rooms first (A11), plus Four signs -->
@@ -1830,6 +2037,40 @@
       });
       el("wizard-dl-retry").addEventListener("click", () => startDownload());
 
+      // Settings sub-rail (6 named pages) + keyboard arrow navigation
+      let currentSettingsTab = "dictation";
+      function showSettingsTab(name) {
+        const tabs = [...document.querySelectorAll("[data-settings-tab]")];
+        const valid = tabs.some((t) => t.dataset.settingsTab === name);
+        currentSettingsTab = valid ? name : "dictation";
+        for (const tab of tabs) {
+          tab.setAttribute("aria-selected", String(tab.dataset.settingsTab === currentSettingsTab));
+        }
+        document.querySelectorAll("[data-settings-panel]").forEach((panel) => {
+          panel.hidden = panel.dataset.settingsPanel !== currentSettingsTab;
+        });
+        el("content-scroll").scrollTop = 0;
+      }
+      document.querySelectorAll("[data-settings-tab]").forEach((tab) => {
+        tab.addEventListener("click", () => showSettingsTab(tab.dataset.settingsTab));
+      });
+      el("settings-nav").addEventListener("keydown", (event) => {
+        const tabs = [...document.querySelectorAll("[data-settings-tab]")];
+        const idx = tabs.indexOf(document.activeElement);
+        if (idx === -1) return;
+        if (event.key === "ArrowDown" || event.key === "ArrowRight") {
+          event.preventDefault();
+          const next = tabs[(idx + 1) % tabs.length];
+          next.focus();
+          showSettingsTab(next.dataset.settingsTab);
+        } else if (event.key === "ArrowUp" || event.key === "ArrowLeft") {
+          event.preventDefault();
+          const prev = tabs[(idx - 1 + tabs.length) % tabs.length];
+          prev.focus();
+          showSettingsTab(prev.dataset.settingsTab);
+        }
+      });
+
       el("nav-stage").addEventListener("click", () => showMode("stage"));
       el("nav-history").addEventListener("click", () => showMode("history"));
       el("nav-settings").addEventListener("click", () => showMode("settings"));
@@ -1841,7 +2082,7 @@
           return;
         }
         showMode("settings");
-        setTimeout(() => el("voice-lock-section").scrollIntoView({ block: "center" }), 30);
+        showSettingsTab("voiceLock");
       });
       el("app-rail").addEventListener("keydown", (event) => {
         const tabs = [el("nav-stage"), el("nav-history"), el("nav-settings")];
@@ -2216,18 +2457,23 @@
         if (!say) return;
         document.querySelectorAll("[data-key]").forEach((node) => (node.textContent = keyName()));
         say.into(el("try-how"), "try.how", { key: keyCap() });
-        say.into(el("dictating-instructions"), "dictating.how", { key: keyCap() });
         say.into(el("guide-waiting"), "guide.waitingText", { key: keyCap(), later: say.label("take.later") });
         say.into(el("history-empty-detail"), "history.empty", { key: keyCap() });
         paintHotkey();
         paintStage();
       }
+      el("settings-key-change").addEventListener("click", () => {
+        const picker = el("settings-key-picker");
+        picker.hidden = !picker.hidden;
+        if (!picker.hidden) el("dictation-key").focus();
+      });
       el("dictation-key").addEventListener("change", async (event) => {
         const chosen = event.target.value;
         try {
           const updated = await invoke("set_dictation_hotkey", { key: chosen });
           hotkeyProblem = null;
           applyHotkey(updated);
+          el("settings-key-picker").hidden = true;
         } catch (error) {
           hotkeyProblem = error;
           paintHotkey();
@@ -2406,6 +2652,7 @@
         show(el("voice-lock-download"), Boolean(!voiceLockStatus.modelReady && !speakerDownloading));
         const hasProfile = Boolean(voiceLockStatus.hasProfile);
         if (!hasProfile) voiceLockConfirmOpen = false;
+        show(el("voice-lock-reset-card"), hasProfile);
         show(el("voice-lock-reset"), hasProfile && !voiceLockConfirmOpen);
         show(el("voice-lock-reset-confirm"), hasProfile && voiceLockConfirmOpen);
         el("voice-lock-problem").querySelector("span").textContent = line(voiceLockProblem);
@@ -2549,6 +2796,7 @@
         const rows = await invoke("dictionary");
         const body = el("terms");
         body.replaceChildren();
+        show(el("terms-card"), rows.length > 0);
         for (const [index, row] of rows.entries()) {
           const tr = document.createElement("tr");
           // A person's own words read in their own direction (<bdi>), and
@@ -2577,6 +2825,11 @@
 
       // add can be pushed once both sides are written
       const termReady = () => el("term-spoken").value.trim() && el("term-written").value.trim();
+      el("open-add-term").addEventListener("click", () => {
+        const box = el("add-term-box");
+        box.hidden = !box.hidden;
+        if (!box.hidden) el("term-spoken").focus();
+      });
       el("add-term").addEventListener("click", async () => {
         const spoken = el("term-spoken").value.trim();
         const written = el("term-written").value.trim();
@@ -2588,7 +2841,11 @@
         el("term-written").value = "";
         for (const id of ["term-spoken", "term-written"]) direct(el(id));
         el("add-term").disabled = true;
+        el("add-term-box").hidden = true;
         refreshTerms();
+      });
+      el("open-meetings-folder").addEventListener("click", () => {
+        invoke("open_meetings_folder").catch(() => {});
       });
       for (const id of ["term-spoken", "term-written"]) {
         el(id).addEventListener("input", () => {
@@ -2715,8 +2972,13 @@
 
           const meta = document.createElement("span");
           meta.className = "meeting-meta t-meta";
+          const people = document.createElement("span");
+          people.className = "ic il-meeting";
+          people.setAttribute("aria-hidden", "true");
           const note = meetingStateNote(row);
-          meta.textContent = note ? `${formatDuration(row.duration)} · ${note}` : formatDuration(row.duration);
+          const metaText = document.createElement("span");
+          metaText.textContent = note ? `${formatDuration(row.duration)} · ${note}` : formatDuration(row.duration);
+          meta.append(people, metaText);
           head.append(title, meta);
 
           if (!isOpen && row.preview) {
@@ -3055,11 +3317,9 @@
 
         document.querySelectorAll("[data-key]").forEach((node) => (node.textContent = keyName()));
         document.querySelectorAll("[data-sign-in]").forEach((node) => (node.textContent = startLabel()));
-        el("dictating-heading").textContent = say.label(hotkey ? "dictating.title" : "startup.title");
 
         // Sentences with something drawn or named inside them.
         say.into(el("try-how"), "try.how", { key: keyCap() });
-        say.into(el("dictating-instructions"), "dictating.how", { key: keyCap() });
         say.into(el("guide-waiting"), "guide.waitingText", { key: keyCap(), later: say.label("take.later") });
         const commands = (name) => ({ english: say.say(`commands.${name}.en`), russian: say.say(`commands.${name}.ru`) });
         say.into(el("guide-scratch"), "guide.scratchText", commands("scratch"));
@@ -3105,7 +3365,9 @@
         invoke("dictation_history").catch(() => []),
         invoke("microphone").catch(() => "ready"),
         invoke("platform_surface").catch(() => platformSurface),
-      ]).then(([page, key, autostart, limits, report, vlStatus, mic, prefs, hist, micState, surface]) => {
+        invoke("meetings_folder").catch(() => ""),
+        invoke("app_version").catch(() => ""),
+      ]).then(([page, key, autostart, limits, report, vlStatus, mic, prefs, hist, micState, surface, mFolder, version]) => {
         hotkey = key;
         notices = limits ?? [];
         modelReport = report;
@@ -3115,10 +3377,11 @@
         if (surface) platformSurface = surface;
         historyRows = hist ?? [];
         microphone = micState ?? "ready";
+        if (mFolder) el("meetings-folder-path").textContent = mFolder;
+        if (version) el("about-version").textContent = version;
         syncSurfaceClasses();
         paint(page);
 
-        show(el("dictating-instructions"), Boolean(hotkey));
         el("start-at-login").checked = Boolean(autostart);
 
         // The first run plays once, on any computer that can dictate or be
@@ -3132,9 +3395,13 @@
           const savedStep = new URLSearchParams(location.search).get("step") || loadStep();
           goTo(first.openingStep({ savedStep, started: recalls(STARTED_KEY) || modelMissing }));
         } else {
-          const requestedView = new URLSearchParams(location.search).get("view");
+          const params = new URLSearchParams(location.search);
+          const requestedView = params.get("view");
           const validViews = ["stage", "history", "settings", "guide"];
           showMode(validViews.includes(requestedView) ? requestedView : "stage");
+          if (requestedView === "settings" && params.get("pane")) {
+            showSettingsTab(params.get("pane"));
+          }
         }
       });
     </script>

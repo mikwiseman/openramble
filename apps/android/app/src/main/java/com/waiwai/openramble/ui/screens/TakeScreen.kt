@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,12 +18,17 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -50,7 +56,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
@@ -62,19 +70,20 @@ import com.waiwai.openramble.model.TimeFormatting
 import com.waiwai.openramble.model.Wording
 import com.waiwai.openramble.model.WordsSize
 import com.waiwai.openramble.system.AudioPlayer
-import com.waiwai.openramble.ui.components.CopyBlock
-import com.waiwai.openramble.ui.components.IconBlock
 import com.waiwai.openramble.ui.components.DangerButton
+import com.waiwai.openramble.ui.components.IconBlock
 import com.waiwai.openramble.ui.components.InkButton
 import com.waiwai.openramble.ui.components.QuietButton
 import com.waiwai.openramble.ui.components.SoftButton
 import com.waiwai.openramble.ui.components.WritingDots
+import com.waiwai.openramble.ui.components.floatingGlass
 import com.waiwai.openramble.ui.components.labelResource
 import com.waiwai.openramble.ui.theme.Bauspiel
 import com.waiwai.openramble.ui.theme.BauspielPaletteCurrent
 import com.waiwai.openramble.ui.theme.contentStyle
 import com.waiwai.openramble.ui.theme.textStyle
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
  * One take on its own page: words sized to their length, word-synced audio
@@ -119,6 +128,8 @@ fun TakeScreen(
     var editing by rememberSaveable(take.id) { mutableStateOf(false) }
     var draftText by rememberSaveable(take.id) { mutableStateOf(take.text) }
     var confirmDelete by rememberSaveable(take.id) { mutableStateOf(false) }
+    var moreOpen by remember { mutableStateOf(false) }
+    var copied by remember { mutableStateOf(false) }
 
     LaunchedEffect(take.text, editing) {
         if (!editing) draftText = take.text
@@ -159,75 +170,81 @@ fun TakeScreen(
         context.startActivity(Intent.createChooser(intent, context.getString(R.string.take_share_audio)))
     }
 
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .background(palette.page)
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
-        // Top toolbar
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-        ) {
-            IconBlock(
-                iconRes = R.drawable.bs_il_back,
-                contentDesc = stringResource(R.string.action_back),
-                onClick = {
-                    if (editing && draftText != take.text) {
-                        dictation.store.update(take.id) { it.copy(text = draftText) }
-                    }
-                    onBack()
-                },
-            )
-            Column(
+        Column(modifier = Modifier.fillMaxSize()) {
+            // Top bar: Back + metadata + Edit/Done
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
-                    .weight(1f)
-                    .padding(horizontal = 8.dp),
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
             ) {
-                Text(
-                    text = Wording.takeMeta(context, take),
-                    style = Bauspiel.Typography.meta.textStyle(),
-                    color = palette.grey,
-                )
-            }
-            if (take.hasWords) {
-                if (editing) {
-                    InkButton(
-                        text = stringResource(R.string.action_done),
-                        onClick = {
+                IconBlock(
+                    iconRes = R.drawable.bs_il_back,
+                    contentDesc = stringResource(R.string.action_back),
+                    onClick = {
+                        if (editing && draftText != take.text) {
                             dictation.store.update(take.id) { it.copy(text = draftText) }
-                            editing = false
-                        },
-                    )
-                } else {
-                    IconBlock(
-                        iconRes = R.drawable.bs_il_edit,
-                        contentDesc = stringResource(R.string.action_edit),
-                        onClick = { editing = true },
-                    )
-                    CopyBlock(onCopy = { dictation.copyTake(take) })
-                    IconBlock(
-                        iconRes = R.drawable.bs_il_share,
-                        contentDesc = stringResource(R.string.action_share),
-                        onClick = { shareText() },
+                        }
+                        onBack()
+                    },
+                )
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = 8.dp),
+                ) {
+                    Text(
+                        text = Wording.takeMeta(context, take),
+                        style = Bauspiel.Typography.meta.textStyle(),
+                        color = palette.grey,
                     )
                 }
+                if (take.hasWords) {
+                    if (editing) {
+                        InkButton(
+                            text = stringResource(R.string.action_done),
+                            onClick = {
+                                dictation.store.update(take.id) { it.copy(text = draftText) }
+                                editing = false
+                            },
+                        )
+                    } else {
+                        IconBlock(
+                            iconRes = R.drawable.bs_il_edit,
+                            contentDesc = stringResource(R.string.action_edit),
+                            onClick = { editing = true },
+                        )
+                    }
+                }
             }
-        }
 
-        // Words body
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 16.dp),
-        ) {
+            // Words body (capped at 680 dp readable width; clears floating glass toolbar)
+            Box(
+                contentAlignment = Alignment.TopCenter,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .imePadding()
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .widthIn(max = 680.dp)
+                        .fillMaxWidth()
+                        .padding(
+                            start = 24.dp,
+                            end = 24.dp,
+                            top = 16.dp,
+                            bottom = if (editing) 24.dp else 112.dp,
+                        ),
+                ) {
             when {
                 take.state == TakeState.WRITING -> {
                     Row(
@@ -317,43 +334,41 @@ fun TakeScreen(
                     )
                 }
             }
+                }
+            }
         }
 
-        // Audio player + bottom actions
+        // Floating glass bottom toolbar: Play · Copy (ink pill) · Share · More
         if (!editing) {
-            HorizontalDivider(thickness = 1.dp, color = palette.divider)
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 14.dp),
             ) {
-                if (audioFile != null) {
+                if (audioFile != null && (playback.isPlaying || playback.positionSec > 0.0)) {
                     val total = (if (playback.durationSec > 0.0) playback.durationSec else take.durationSec)
                         .coerceAtLeast(0.1)
-                    // Playback runs left to right in every language, as on any player.
                     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .widthIn(max = 520.dp)
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(palette.soft)
+                                .padding(horizontal = 14.dp, vertical = 6.dp),
                         ) {
-                            IconBlock(
-                                iconRes = if (playback.isPlaying) R.drawable.bs_il_pause else R.drawable.bs_il_play,
-                                contentDesc = stringResource(
-                                    if (playback.isPlaying) R.string.action_pause else R.string.action_play,
-                                ),
-                                onClick = { player.toggle(audioFile) },
-                            )
                             BauspielScrubber(
                                 fraction = (playback.positionSec / total).toFloat().coerceIn(0f, 1f),
                                 onSeek = { frac -> player.seekTo(audioFile, frac * total) },
                                 modifier = Modifier.weight(1f),
                             )
                             Text(
-                                text = TimeFormatting.duration(
-                                    if (playback.isPlaying || playback.positionSec > 0.0) playback.positionSec else total,
-                                ),
+                                text = TimeFormatting.duration(playback.positionSec),
                                 style = Bauspiel.Typography.meta.textStyle(),
                                 color = palette.grey,
                             )
@@ -362,27 +377,146 @@ fun TakeScreen(
                 }
 
                 Row(
-                    horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier
+                        .height(64.dp)
+                        .floatingGlass(shape = CircleShape)
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
                 ) {
-                    // The two wrap under each other in a longer language, so Delete always stays on screen.
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.weight(1f),
-                    ) {
                         if (audioFile != null) {
-                            QuietButton(
-                                text = stringResource(R.string.take_write_again),
-                                onClick = { dictation.rewriteTake(take.id) },
-                            )
-                            QuietButton(
-                                text = stringResource(R.string.take_share_audio),
-                                onClick = { shareAudio() },
-                            )
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .clip(CircleShape)
+                                    .clickable(role = Role.Button) { player.toggle(audioFile) },
+                            ) {
+                                Icon(
+                                    painter = painterResource(
+                                        if (playback.isPlaying) R.drawable.bs_il_pause else R.drawable.bs_il_play,
+                                    ),
+                                    contentDescription = stringResource(
+                                        if (playback.isPlaying) R.string.action_pause else R.string.action_play,
+                                    ),
+                                    tint = palette.ink,
+                                    modifier = Modifier.size(22.dp),
+                                )
+                            }
                         }
-                    }
-                    QuietButton(text = stringResource(R.string.action_delete), onClick = { confirmDelete = true })
+
+                        if (take.hasWords) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier
+                                    .height(48.dp)
+                                    .clip(CircleShape)
+                                    .background(palette.ink)
+                                    .clickable(role = Role.Button) {
+                                        dictation.copyTake(take)
+                                        copied = true
+                                        scope.launch {
+                                            delay(Bauspiel.Motion.Ms.copiedHold.toLong())
+                                            copied = false
+                                        }
+                                    }
+                                    .padding(horizontal = 20.dp),
+                            ) {
+                                Icon(
+                                    painter = painterResource(
+                                        if (copied) R.drawable.bs_ic_check else R.drawable.bs_il_copy,
+                                    ),
+                                    contentDescription = null,
+                                    tint = palette.onInk,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Text(
+                                    text = stringResource(if (copied) R.string.action_copied else R.string.action_copy),
+                                    style = Bauspiel.Typography.label.textStyle(),
+                                    color = palette.onInk,
+                                )
+                            }
+
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .clip(CircleShape)
+                                    .clickable(role = Role.Button) { shareText() },
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.bs_il_share),
+                                    contentDescription = stringResource(R.string.action_share),
+                                    tint = palette.ink,
+                                    modifier = Modifier.size(22.dp),
+                                )
+                            }
+                        }
+
+                        Box {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .clip(CircleShape)
+                                    .clickable(role = Role.Button) { moreOpen = true },
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.bs_il_more),
+                                    contentDescription = stringResource(R.string.action_more),
+                                    tint = palette.ink,
+                                    modifier = Modifier.size(22.dp),
+                                )
+                            }
+                            DropdownMenu(
+                                expanded = moreOpen,
+                                onDismissRequest = { moreOpen = false },
+                                containerColor = palette.card,
+                            ) {
+                                if (audioFile != null) {
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                text = stringResource(R.string.take_write_again),
+                                                style = Bauspiel.Typography.body.textStyle(),
+                                                color = palette.ink,
+                                            )
+                                        },
+                                        onClick = {
+                                            moreOpen = false
+                                            dictation.rewriteTake(take.id)
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                text = stringResource(R.string.take_share_audio),
+                                                style = Bauspiel.Typography.body.textStyle(),
+                                                color = palette.ink,
+                                            )
+                                        },
+                                        onClick = {
+                                            moreOpen = false
+                                            shareAudio()
+                                        },
+                                    )
+                                }
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            text = stringResource(R.string.action_delete),
+                                            style = Bauspiel.Typography.body.textStyle(),
+                                            color = palette.danger,
+                                        )
+                                    },
+                                    onClick = {
+                                        moreOpen = false
+                                        confirmDelete = true
+                                    },
+                                )
+                            }
+                        }
                 }
             }
         }
