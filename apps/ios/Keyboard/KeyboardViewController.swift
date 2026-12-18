@@ -377,9 +377,13 @@ private struct KeyboardBarView: View {
 
             GeometryReader { bounds in
                 // Leave room for two 44 pt keys and their gap on either side.
+                // On wide iPad docked/split layouts, allow a wider capture pill
+                // instead of capping at the iPhone 240 pt maximum.
                 let available = bounds.size.width
                 let reserved = 2 * (2 * Bauspiel.Size.target + 2 * Self.gap)
-                let width = max(Bauspiel.Size.target, min(available * 0.44, available - reserved, 240))
+                let cap: CGFloat = available >= 560 ? 360 : 240
+                let ratio: CGFloat = available >= 560 ? 0.46 : 0.44
+                let width = max(Bauspiel.Size.target, min(available * ratio, available - reserved, cap))
                 HStack(spacing: Self.gap) {
                     side(HStack(spacing: Self.gap) {
                         if state.showsGlobe { globeKey }

@@ -221,8 +221,7 @@ struct RecordingsWindow: View {
                             MenuLabel(L10n.tr("Delete…"), symbol: "trash")
                         }
                     } else if let id = primarySelection {
-                        let text = state.transcript(for: id)
-                        if !text.isEmpty {
+                        if let text = state.transcriptMarkdown(id), !text.isEmpty {
                             ShareLink(item: text) {
                                 MenuLabel(L10n.tr("Share…"), symbol: "square.and.arrow.up")
                             }

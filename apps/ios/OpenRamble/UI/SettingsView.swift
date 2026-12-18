@@ -5,6 +5,7 @@ import SwiftUI
 /// Settings: the system's own list and switches, tinted ink, on the page
 /// colour. Section heads are short labels; the version is the last line.
 struct SettingsView: View {
+    var showsCloseButton = true
     @Environment(Dictation.self) private var dictation
     @Environment(TakeStore.self) private var store
     @Environment(ModelSetup.self) private var setup
@@ -272,8 +273,10 @@ struct SettingsView: View {
                         .foregroundStyle(Bauspiel.Palette.ink)
                         .accessibilityAddTraits(.isHeader)
                 }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button { dismiss() } label: { Label("Done", image: "ic-check") }
+                if showsCloseButton {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button { dismiss() } label: { Label("Done", image: "ic-check") }
+                    }
                 }
             }
             .sheet(isPresented: $showsGuide) {
@@ -288,6 +291,7 @@ struct SettingsView: View {
             }
         }
         .tint(Bauspiel.Palette.ink)
+        .presentationSizing(.form)
         .presentationDetents([.large])
     }
 

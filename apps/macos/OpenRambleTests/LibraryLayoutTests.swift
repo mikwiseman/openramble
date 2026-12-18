@@ -14,13 +14,18 @@ final class LibraryLayoutTests: XCTestCase {
     func testFocusedHistoryRowSpeaksAnExcerptAndRetention() {
         let sentence = "The train leaves at nine."
         let entry = HistoryEntry(date: Date(), text: sentence, audioFileName: nil, isKept: true)
-        let spoken = DictationRow(entry: entry).accessibilityValue
+        // Covered by default: VoiceOver keeps dictated words private while speaking retention.
+        let covered = DictationRow(entry: entry).accessibilityValue
+        XCTAssertFalse(covered.contains(sentence))
+        XCTAssertTrue(covered.contains(L10n.tr("Kept")))
+        // Uncovered: VoiceOver speaks the excerpt and retention.
+        let spoken = DictationRow(entry: entry, isTextCovered: false).accessibilityValue
         XCTAssertTrue(spoken.hasPrefix(sentence))
         XCTAssertTrue(spoken.contains(L10n.tr("Kept")))
         let veryLong = HistoryEntry(date: Date(), text: String(repeating: sentence, count: 40), audioFileName: nil)
-        XCTAssertLessThan(DictationRow(entry: veryLong).accessibilityValue.count, 200)
+        XCTAssertLessThan(DictationRow(entry: veryLong, isTextCovered: false).accessibilityValue.count, 200)
         let empty = HistoryEntry(date: Date(), text: "", audioFileName: nil)
-        XCTAssertTrue(DictationRow(entry: empty).accessibilityValue.contains(L10n.tr("Nothing recognized")))
+        XCTAssertTrue(DictationRow(entry: empty, isTextCovered: false).accessibilityValue.contains(L10n.tr("Nothing recognized")))
     }
 
     func testHistorySpeaksSavedMetadataAndLeavesMissingFieldsOut() {
@@ -106,9 +111,9 @@ final class LibraryLayoutTests: XCTestCase {
         XCTAssertLessThanOrEqual(frames.split.maxY, frames.window.maxY + 1)
     }
 
-    /// Reopening the app via its icon lands on History; Settings stays one click
-    /// away right in the History toolbar.
-    func testHistoryToolbarIncludesSettingsButton() async throws {
+    /// History keeps its toolbar to two focused groups: Record on one side,
+    /// and Copy · eye · More on the other (Settings lives in the app menu and ⌘,).
+    func testHistoryToolbarUsesTwoFocusedGroups() async throws {
         let state = harness.makeState()
         let controller = NSHostingController(rootView: RecordingsWindow(state: state))
         let window = NSWindow(contentViewController: controller)
@@ -120,13 +125,18 @@ final class LibraryLayoutTests: XCTestCase {
         try await Task.sleep(for: .milliseconds(250))
 
         let toolbarItems = window.toolbar?.items ?? []
-        let hasSettings = toolbarItems.contains { item in
-            item.label.localizedCaseInsensitiveContains("Settings")
-                || item.toolTip?.localizedCaseInsensitiveContains("Settings") == true
-                || item.view?.accessibilityIdentifier() == "open-settings"
-                || item.view?.accessibilityLabel()?.localizedCaseInsensitiveContains("Settings") == true
+        let hasRecordMenu = toolbarItems.contains { item in
+            item.label.localizedCaseInsensitiveContains("Record")
+                || item.view?.accessibilityIdentifier() == "import-audio"
+                || item.view?.accessibilityLabel()?.localizedCaseInsensitiveContains("Record") == true
         }
-        XCTAssertTrue(hasSettings, "History toolbar should include a Settings button")
+        let hasMoreMenu = toolbarItems.contains { item in
+            item.label.localizedCaseInsensitiveContains("More")
+                || item.view?.accessibilityIdentifier() == "history-more"
+                || item.view?.accessibilityLabel()?.localizedCaseInsensitiveContains("More") == true
+        }
+        XCTAssertTrue(hasRecordMenu, "History toolbar should include the Record menu")
+        XCTAssertTrue(hasMoreMenu, "History toolbar should include the More menu")
     }
 
     /// Pins the macOS 27 SwiftUI `AccessibilityNode.accessibilityLabel()`

@@ -256,7 +256,7 @@ def build():
     out = OutputTracker()
 
     # Brand mark
-    out.write("brand", "mark-ready", 24, platforms=("macos", "android", "desktop"))
+    out.write("brand", "mark-ready", 24, platforms=("macos", "ios", "android", "desktop"))
 
     # macOS: line cut for every tool (16 & 24), solid cut for chips/state/overlays
     for tool in MAC_TOOLS:
