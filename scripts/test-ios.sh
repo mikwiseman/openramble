@@ -65,7 +65,7 @@ if ! (cd apps/ios && xcodebuild -project OpenRambleiOS.xcodeproj -scheme OpenRam
   :
 fi
 if ! grep -qE "\*\* (BUILD|TEST BUILD) SUCCEEDED \*\*" "$log"; then
-  grep -E "error:|failed|Failing" "$log" | head -30
+  grep -E -A12 "error:|failed|Failing" "$log" | head -60
   echo "The iOS app's build-for-testing failed." >&2
   exit 1
 fi
@@ -82,7 +82,7 @@ for dest in "${destinations[@]}"; do
     :
   fi
   if ! grep -qE "\*\* (TEST EXECUTE|TEST) SUCCEEDED \*\*" "$log"; then
-    grep -E "error:|failed|Failing" "$log" | head -30
+    grep -E -A12 "error:|failed|Failing" "$log" | head -60
     echo "The iOS app's test-without-building failed on $dest." >&2
     exit 1
   fi
