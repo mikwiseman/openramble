@@ -347,11 +347,6 @@ private fun TryItStep(
                             trackColor = palette.soft2,
                             modifier = Modifier.fillMaxWidth(0.75f),
                         )
-                    } else if (modelPhase is ModelPhase.Failed) {
-                        SoftButton(
-                            text = stringResource(R.string.action_try_again),
-                            onClick = onRetryDownload,
-                        )
                     }
                 }
             } else {
@@ -445,6 +440,7 @@ private fun FirstRunDownloadLine(
             ) {
                 Text(
                     text = stringResource(R.string.setup_failed_stopped),
+                    modifier = Modifier.weight(1f, fill = false),
                     style = Bauspiel.Typography.meta.textStyle(),
                     color = palette.ink,
                 )
@@ -464,7 +460,13 @@ private fun FirstRunDownloadLine(
                 )
             }
         }
-        ModelPhase.Absent, ModelPhase.Checking, ModelPhase.Removing -> Unit
+        // Setup may resume on step two or three after a process restart.
+        // Give the user a way to start again without returning to Welcome.
+        ModelPhase.Absent -> SoftButton(
+            text = stringResource(R.string.action_download),
+            onClick = onRetry,
+        )
+        ModelPhase.Checking, ModelPhase.Removing -> Unit
     }
 }
 
