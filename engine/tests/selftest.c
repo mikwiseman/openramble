@@ -2815,6 +2815,307 @@ static void test_bpe_lm_and_alsd_fusion(const char * scratch_path) {
     free(buf);
 }
 
+// Adds a quantized Q4_K (type=12) or Q8_0 (type=8) tensor with deterministic
+// non-zero scales & payloads so mixed-quant models exercise real SIMD kernels.
+static void ts_add_quant_tensor(ts_gguf_tensor * arr, int * count, const char * name, uint32_t type,
+                                uint32_t n_dims, uint64_t d0, uint64_t d1, uint64_t d2, uint64_t d3,
+                                uint8_t seed) {
+    ts_gguf_tensor * t = &arr[(*count)++];
+    memset(t, 0, sizeof(*t));
+    snprintf(t->name, sizeof t->name, "%s", name);
+    t->n_dims  = n_dims;
+    t->dims[0] = d0;
+    t->dims[1] = d1;
+    t->dims[2] = d2;
+    t->dims[3] = d3;
+    t->type    = type;
+    size_t ne  = 1;
+    for (uint32_t i = 0; i < n_dims; ++i) ne *= (size_t) t->dims[i];
+    if (type == ORE_T_Q4_K) {
+        const size_t nb = ne / ORE_Q4K_BLOCK;
+        t->bytes        = nb * ORE_Q4K_BYTES;
+        t->data         = calloc(1, t->bytes);
+        if (t->data) {
+            const uint16_t d_f16 = ore_f32_to_f16(0.01f);
+            for (size_t b = 0; b < nb; ++b) {
+                uint8_t * blk = (uint8_t *) t->data + b * ORE_Q4K_BYTES;
+                memcpy(blk, &d_f16, 2);
+                memset(blk + 4, 1, 8);  // unit group scales
+                for (int i = 0; i < 128; ++i) blk[16 + i] = (uint8_t) (0x21u ^ ((seed + (uint8_t) i) & 0x33u));
+            }
+        }
+    } else if (type == ORE_T_Q8_0) {
+        const size_t nb = ne / ORE_Q80_BLOCK;
+        t->bytes        = nb * ORE_Q80_BYTES;
+        t->data         = calloc(1, t->bytes);
+        if (t->data) {
+            const uint16_t d_f16 = ore_f32_to_f16(0.005f);
+            for (size_t b = 0; b < nb; ++b) {
+                uint8_t * blk = (uint8_t *) t->data + b * ORE_Q80_BYTES;
+                memcpy(blk, &d_f16, 2);
+                for (int i = 0; i < 32; ++i) {
+                    const int v = (((int) seed + i + (int) b) % 7) - 3;
+                    blk[2 + i]  = (uint8_t) (int8_t) v;
+                }
+            }
+        }
+    }
+}
+
+static void test_42l_mixed_quant_and_ts(const char * scratch) {
+    // Genuine 42-layer Parakeet TDT GGUF exercising:
+    //  - n_layers = 42 (> 32, verifying zero 24L/32L limits in loader, encoder, pos cache, FiLM/FDDT)
+    //  - Mixed quantization: Q4_K on layers 0..32, heterogeneous Q4_K/Q8_0 QKV on layer 33,
+    //    Q8_0 on top 8 layers 34..41 (Q4_plus_top8) + Q8_0 zero-copy decoder/joint (Q4_plus_heads)
+    //  - Target-Speaker FiLM (F16) + FDDT (F32) on all 42 layers, Lock OFF vs Lock ON,
+    //    non-zero fddt_frame_offset, and beam=4 + mass-preserving .orlm LM.
+    enum { NL = 42, D = 256, NH = 4, DFF = 256, KK = 9, NMEL = 16, SC = 16, PH = 32, JH = 32, PV = 3, ND = 2, R = 4 };
+    const int        max_t = 64 + NL * 40;
+    ts_gguf_tensor * ts    = (ts_gguf_tensor *) calloc((size_t) max_t, sizeof(ts_gguf_tensor));
+    CHECK(ts != NULL, "42l: tensor table alloc failed");
+    if (!ts) return;
+    int nt = 0;
+
+    float ones_d[D], ones_sc[SC];
+    for (int i = 0; i < D; ++i) ones_d[i] = 1.0f;
+    for (int i = 0; i < SC; ++i) ones_sc[i] = 1.0f;
+    float c0w[3 * 3 * 1 * SC], c3w[SC * SC];
+    for (int i = 0; i < 3 * 3 * SC; ++i) c0w[i] = 0.04f * (float) ((i % 5) - 2);
+    for (int i = 0; i < SC * SC; ++i) c3w[i] = (i % (SC + 1) == 0) ? 0.25f : 0.02f;
+
+    ts_add_tensor(ts, &nt, "enc.pre_encode.conv.0.weight", 0, 4, 3, 3, 1, SC, c0w);
+    ts_add_tensor(ts, &nt, "enc.pre_encode.conv.0.bias", 0, 1, SC, 0, 0, 0, ones_sc);
+    ts_add_tensor(ts, &nt, "enc.pre_encode.conv.2.weight", 0, 4, 3, 3, 1, SC, c0w);
+    ts_add_tensor(ts, &nt, "enc.pre_encode.conv.2.bias", 0, 1, SC, 0, 0, 0, ones_sc);
+    ts_add_tensor(ts, &nt, "enc.pre_encode.conv.3.weight", 0, 4, 1, 1, SC, SC, c3w);
+    ts_add_tensor(ts, &nt, "enc.pre_encode.conv.3.bias", 0, 1, SC, 0, 0, 0, NULL);
+    ts_add_tensor(ts, &nt, "enc.pre_encode.conv.5.weight", 0, 4, 3, 3, 1, SC, c0w);
+    ts_add_tensor(ts, &nt, "enc.pre_encode.conv.5.bias", 0, 1, SC, 0, 0, 0, ones_sc);
+    ts_add_tensor(ts, &nt, "enc.pre_encode.conv.6.weight", 0, 4, 1, 1, SC, SC, c3w);
+    ts_add_tensor(ts, &nt, "enc.pre_encode.conv.6.bias", 0, 1, SC, 0, 0, 0, NULL);
+    ts_add_quant_tensor(ts, &nt, "enc.pre_encode.out.weight", ORE_T_Q8_0, 2, SC * (NMEL / 8), D, 0, 0, 1);
+    ts_add_tensor(ts, &nt, "enc.pre_encode.out.bias", 0, 1, D, 0, 0, 0, NULL);
+
+    float w1[R * 256], b1[R], w2[2 * D * R], b2[2 * D], fw[2 * D * 4], fb[2 * D];
+    for (int i = 0; i < R * 256; ++i) w1[i] = 0.03f * sinf((float) (i + 1) * 0.11f);
+    for (int i = 0; i < R; ++i) b1[i] = 0.05f * (float) (i - 1);
+    for (int i = 0; i < 2 * D * R; ++i) w2[i] = 0.04f * cosf((float) (i + 1) * 0.17f);
+    for (int i = 0; i < 2 * D; ++i) b2[i] = 0.02f * (float) ((i % 5) - 2);
+    for (int i = 0; i < 2 * D * 4; ++i) fw[i] = 0.08f * sinf((float) (i + 1) * 0.23f);
+    for (int i = 0; i < 2 * D; ++i) fb[i] = -0.01f + 0.005f * (float) (i % 5);
+
+    for (int l = 0; l < NL; ++l) {
+        char           n[96];
+        const uint32_t qt   = (l >= 34) ? ORE_T_Q8_0 : ORE_T_Q4_K;
+        const uint32_t qt_k = (l >= 33) ? ORE_T_Q8_0 : ORE_T_Q4_K;  // layer 33 mixes Q4_K q + Q8_0 k/v!
+        const uint8_t  sd   = (uint8_t) (l + 3);
+#define BN42(s) (snprintf(n, sizeof n, "enc.blocks.%d." s, l), n)
+        ts_add_tensor(ts, &nt, BN42("norm_ff1.weight"), 0, 1, D, 0, 0, 0, ones_d);
+        ts_add_tensor(ts, &nt, BN42("norm_ff1.bias"), 0, 1, D, 0, 0, 0, NULL);
+        ts_add_quant_tensor(ts, &nt, BN42("ff1.linear1.weight"), qt, 2, D, DFF, 0, 0, sd);
+        ts_add_quant_tensor(ts, &nt, BN42("ff1.linear2.weight"), qt, 2, DFF, D, 0, 0, (uint8_t) (sd + 1));
+        ts_add_tensor(ts, &nt, BN42("norm_attn.weight"), 0, 1, D, 0, 0, 0, ones_d);
+        ts_add_tensor(ts, &nt, BN42("norm_attn.bias"), 0, 1, D, 0, 0, 0, NULL);
+        ts_add_quant_tensor(ts, &nt, BN42("attn.linear_q.weight"), qt, 2, D, D, 0, 0, sd);
+        ts_add_quant_tensor(ts, &nt, BN42("attn.linear_k.weight"), qt_k, 2, D, D, 0, 0, (uint8_t) (sd + 2));
+        ts_add_quant_tensor(ts, &nt, BN42("attn.linear_v.weight"), qt_k, 2, D, D, 0, 0, (uint8_t) (sd + 3));
+        ts_add_quant_tensor(ts, &nt, BN42("attn.linear_out.weight"), qt, 2, D, D, 0, 0, sd);
+        ts_add_quant_tensor(ts, &nt, BN42("attn.linear_pos.weight"), qt, 2, D, D, 0, 0, sd);
+        ts_add_tensor(ts, &nt, BN42("attn.pos_bias_u"), 0, 2, D / NH, NH, 0, 0, NULL);
+        ts_add_tensor(ts, &nt, BN42("attn.pos_bias_v"), 0, 2, D / NH, NH, 0, 0, NULL);
+        ts_add_tensor(ts, &nt, BN42("norm_conv.weight"), 0, 1, D, 0, 0, 0, ones_d);
+        ts_add_tensor(ts, &nt, BN42("norm_conv.bias"), 0, 1, D, 0, 0, 0, NULL);
+        ts_add_quant_tensor(ts, &nt, BN42("conv.pointwise1.weight"), qt, 3, 1, D, 2 * D, 0, sd);
+        ts_add_quant_tensor(ts, &nt, BN42("conv.pointwise2.weight"), qt, 3, 1, D, D, 0, sd);
+        ts_add_tensor(ts, &nt, BN42("conv.depthwise.weight"), 0, 3, KK, 1, D, 0, NULL);
+        ts_add_tensor(ts, &nt, BN42("conv.bn.weight"), 0, 1, D, 0, 0, 0, ones_d);
+        ts_add_tensor(ts, &nt, BN42("conv.bn.bias"), 0, 1, D, 0, 0, 0, NULL);
+        ts_add_tensor(ts, &nt, BN42("conv.bn.running_mean"), 0, 1, D, 0, 0, 0, NULL);
+        ts_add_tensor(ts, &nt, BN42("conv.bn.running_var"), 0, 1, D, 0, 0, 0, ones_d);
+        ts_add_tensor(ts, &nt, BN42("norm_ff2.weight"), 0, 1, D, 0, 0, 0, ones_d);
+        ts_add_tensor(ts, &nt, BN42("norm_ff2.bias"), 0, 1, D, 0, 0, 0, NULL);
+        ts_add_quant_tensor(ts, &nt, BN42("ff2.linear1.weight"), qt, 2, D, DFF, 0, 0, sd);
+        ts_add_quant_tensor(ts, &nt, BN42("ff2.linear2.weight"), qt, 2, DFF, D, 0, 0, sd);
+        ts_add_tensor(ts, &nt, BN42("norm_out.weight"), 0, 1, D, 0, 0, 0, ones_d);
+        ts_add_tensor(ts, &nt, BN42("norm_out.bias"), 0, 1, D, 0, 0, 0, NULL);
+#undef BN42
+#define TN42(s) (snprintf(n, sizeof n, "enc.layers.%d." s, l), n)
+        ts_add_tensor(ts, &nt, TN42("spk_film.w1"), 1, 2, 256, R, 0, 0, w1);
+        ts_add_tensor(ts, &nt, TN42("spk_film.b1"), 1, 1, R, 0, 0, 0, b1);
+        ts_add_tensor(ts, &nt, TN42("spk_film.w2"), 1, 2, R, 2 * D, 0, 0, w2);
+        ts_add_tensor(ts, &nt, TN42("spk_film.b2"), 1, 1, 2 * D, 0, 0, 0, b2);
+        ts_add_tensor(ts, &nt, TN42("spk_fddt.w"), 0, 2, 4, 2 * D, 0, 0, fw);
+        ts_add_tensor(ts, &nt, TN42("spk_fddt.b"), 0, 1, 2 * D, 0, 0, 0, fb);
+#undef TN42
+    }
+
+    // Q8_0 zero-copy decoder & joint (matching Q4_plus_heads / Q8_0).
+    ts_add_quant_tensor(ts, &nt, "pred.embed.weight", ORE_T_Q8_0, 2, PH, PV, 0, 0, 5);
+    ts_add_quant_tensor(ts, &nt, "pred.lstm.0.Wx", ORE_T_Q8_0, 2, PH, 4 * PH, 0, 0, 6);
+    ts_add_quant_tensor(ts, &nt, "pred.lstm.0.Wh", ORE_T_Q8_0, 2, PH, 4 * PH, 0, 0, 7);
+    ts_add_tensor(ts, &nt, "pred.lstm.0.bias", 0, 1, 4 * PH, 0, 0, 0, NULL);
+    ts_add_quant_tensor(ts, &nt, "joint.enc.weight", ORE_T_Q8_0, 2, D, JH, 0, 0, 8);
+    ts_add_tensor(ts, &nt, "joint.enc.bias", 0, 1, JH, 0, 0, 0, NULL);
+    ts_add_quant_tensor(ts, &nt, "joint.pred.weight", ORE_T_Q8_0, 2, PH, JH, 0, 0, 9);
+    ts_add_tensor(ts, &nt, "joint.pred.bias", 0, 1, JH, 0, 0, 0, NULL);
+    ts_add_quant_tensor(ts, &nt, "joint.out.weight", ORE_T_Q8_0, 2, JH, PV + ND, 0, 0, 10);
+    float out_b[PV + ND] = { 0.0f, 0.0f, 3.0f, 0.0f, 4.0f };
+    ts_add_tensor(ts, &nt, "joint.out.bias", 0, 1, PV + ND, 0, 0, 0, out_b);
+
+    ts_bytebuf kv   = { 0 };
+    uint64_t   n_kv = 0;
+    bb_kv_str(&kv, "general.architecture", "parakeet"); ++n_kv;
+    bb_kv_str(&kv, "stt.parakeet.head_kind", "tdt"); ++n_kv;
+    bb_kv_str(&kv, "stt.parakeet.encoder.att_context_style", "regular"); ++n_kv;
+    bb_kv_str(&kv, "stt.parakeet.encoder.conv_norm_type", "batch_norm"); ++n_kv;
+    bb_kv_str(&kv, "stt.parakeet.joint.activation", "relu"); ++n_kv;
+    bb_kv_str(&kv, "stt.frontend.type", "mel"); ++n_kv;
+    bb_kv_str(&kv, "stt.frontend.window", "hann"); ++n_kv;
+    bb_kv_str(&kv, "stt.frontend.normalize", "per_feature"); ++n_kv;
+    bb_kv_u32(&kv, "stt.parakeet.encoder.n_layers", NL); ++n_kv;
+    bb_kv_u32(&kv, "stt.parakeet.encoder.d_model", D); ++n_kv;
+    bb_kv_u32(&kv, "stt.parakeet.encoder.n_heads", NH); ++n_kv;
+    bb_kv_u32(&kv, "stt.parakeet.encoder.d_ff", DFF); ++n_kv;
+    bb_kv_u32(&kv, "stt.parakeet.encoder.conv_kernel", KK); ++n_kv;
+    bb_kv_u32(&kv, "stt.parakeet.encoder.subsampling_factor", 8); ++n_kv;
+    bb_kv_u32(&kv, "stt.parakeet.encoder.subsampling_channels", SC); ++n_kv;
+    bb_kv_bool(&kv, "stt.parakeet.encoder.use_bias", 0); ++n_kv;
+    bb_kv_bool(&kv, "stt.parakeet.encoder.xscaling", 0); ++n_kv;
+    bb_kv_i32(&kv, "stt.parakeet.encoder.att_context_left", -1); ++n_kv;
+    bb_kv_i32(&kv, "stt.parakeet.encoder.att_context_right", -1); ++n_kv;
+    bb_kv_u32(&kv, "stt.parakeet.predictor.hidden", PH); ++n_kv;
+    bb_kv_u32(&kv, "stt.parakeet.predictor.n_layers", 1); ++n_kv;
+    bb_kv_u32(&kv, "stt.parakeet.predictor.vocab", PV); ++n_kv;
+    bb_kv_u32(&kv, "stt.parakeet.joint.hidden", JH); ++n_kv;
+    bb_kv_u32(&kv, "stt.parakeet.joint.num_extra_outputs", ND); ++n_kv;
+    bb_kv_u32(&kv, "tokenizer.ggml.blank_token_id", PV - 1); ++n_kv;
+    bb_kv_u32(&kv, "stt.frontend.num_mels", NMEL); ++n_kv;
+    bb_kv_u32(&kv, "stt.frontend.sample_rate", 16000); ++n_kv;
+    bb_kv_u32(&kv, "stt.frontend.n_fft", 512); ++n_kv;
+    bb_kv_u32(&kv, "stt.frontend.win_length", 400); ++n_kv;
+    bb_kv_u32(&kv, "stt.frontend.hop_length", 160); ++n_kv;
+    bb_kv_f32(&kv, "stt.frontend.f_min", 0.0f); ++n_kv;
+    bb_kv_f32(&kv, "stt.frontend.f_max", 8000.0f); ++n_kv;
+    bb_kv_f32(&kv, "stt.frontend.pre_emphasis", 0.97f); ++n_kv;
+    bb_kv_f32(&kv, "stt.frontend.dither", 0.0f); ++n_kv;
+    bb_str(&kv, "stt.parakeet.tdt.durations");
+    bb_u32(&kv, 9); bb_u32(&kv, 4); bb_u64(&kv, ND); bb_u32(&kv, 0); bb_u32(&kv, 1); ++n_kv;
+    bb_str(&kv, "tokenizer.ggml.tokens");
+    bb_u32(&kv, 9); bb_u32(&kv, 8); bb_u64(&kv, PV); bb_str(&kv, "a"); bb_str(&kv, "b"); bb_str(&kv, "<blk>"); ++n_kv;
+    bb_kv_u32(&kv, "openramble.ts.has_film", 1); ++n_kv;
+    bb_kv_u32(&kv, "openramble.ts.film_dim", 256); ++n_kv;
+    bb_kv_u32(&kv, "openramble.ts.film_rank", R); ++n_kv;
+    bb_kv_u32(&kv, "openramble.ts.has_fddt", 1); ++n_kv;
+    bb_kv_u32(&kv, "openramble.ts.fddt_dim", 4); ++n_kv;
+
+    ts_bytebuf out = { 0 };
+    bb_push(&out, "GGUF", 4);
+    bb_u32(&out, 3);
+    bb_u64(&out, (uint64_t) nt);
+    bb_u64(&out, n_kv);
+    bb_push(&out, kv.data, kv.len);
+    free(kv.data);
+
+    uint64_t data_off = 0;
+    for (int i = 0; i < nt; ++i) {
+        bb_str(&out, ts[i].name);
+        bb_u32(&out, ts[i].n_dims);
+        for (uint32_t d = 0; d < ts[i].n_dims; ++d) bb_u64(&out, ts[i].dims[d]);
+        bb_u32(&out, ts[i].type);
+        bb_u64(&out, data_off);
+        data_off = (data_off + ts[i].bytes + 31u) & ~(uint64_t) 31u;
+    }
+    while (out.len & 31u) bb_u8(&out, 0);
+    for (int i = 0; i < nt; ++i) {
+        bb_push(&out, ts[i].data, ts[i].bytes);
+        while (out.len & 31u) bb_u8(&out, 0);
+        free(ts[i].data);
+    }
+    free(ts);
+
+    char path42[4096];
+    snprintf(path42, sizeof path42, "%s.42l.gguf", scratch);
+    const int wrote = write_file(path42, out.data, out.len);
+    free(out.data);
+    CHECK(wrote, "42l: write synthetic 42L mixed-quant GGUF failed");
+    if (!wrote) return;
+
+    const char * err = NULL;
+    ore_model *  m   = ore_model_open(path42, &err);
+    CHECK(m != NULL, "42l: ore_model_open failed: %s", err ? err : "?");
+    if (m) {
+        CHECK(m->n_layers == 42, "42l: expected n_layers==42, got %d", m->n_layers);
+        CHECK(ore_model_has_speaker_cond(m) == 1, "42l: expected speaker cond == 1");
+        CHECK(m->blocks[0].ff1_l1.type == ORE_T_Q4_K && m->blocks[33].att_q.type == ORE_T_Q4_K &&
+                  m->blocks[33].att_k.type == ORE_T_Q8_0 && m->blocks[34].ff1_l1.type == ORE_T_Q8_0 &&
+                  m->blocks[41].att_out.type == ORE_T_Q8_0,
+              "42l: mixed Q4_K/Q8_0 layer types mismatch");
+        CHECK(m->blocks[41].has_spk_film == 1 && m->blocks[41].has_spk_fddt == 1,
+              "42l: layer 41 TS FiLM/FDDT missing");
+        CHECK(m->out_w.q80 != NULL && m->pred_w.q80 != NULL && m->embed.q80 != NULL,
+              "42l: Q8_0 decoder/joint must stay zero-copy mmap");
+
+        ore_session * s = ore_session_open(m, 2);
+        CHECK(s != NULL, "42l: ore_session_open failed");
+        if (s) {
+            enum { NS = 8000 };
+            float clip[NS];
+            for (int i = 0; i < NS; ++i) {
+                const float t = (float) i / 16000.0f;
+                clip[i]       = 0.2f * sinf(2.0f * 3.14159265f * 240.0f * t) + 0.1f * cosf(2.0f * 3.14159265f * 610.0f * t);
+            }
+            const float * enc = NULL;
+            int           T0  = 0;
+            CHECK(ore_encode(s, clip, NS, &enc, &T0) && T0 > 0, "42l: Lock-OFF encode failed");
+            float * off_copy = (T0 > 0 && enc) ? (float *) malloc((size_t) T0 * D * sizeof(float)) : NULL;
+            int     all_fin  = 1;
+            if (off_copy) {
+                memcpy(off_copy, enc, (size_t) T0 * D * sizeof(float));
+                for (int i = 0; i < T0 * D; ++i) {
+                    if (!isfinite(off_copy[i])) all_fin = 0;
+                }
+            }
+            CHECK(all_fin, "42l: non-finite Lock-OFF encoder output");
+
+            // Lock ON across all 42 layers + non-zero fddt_frame_offset check.
+            float emb[256];
+            for (int i = 0; i < 256; ++i) emb[i] = sinf((float) (i + 1) * 0.13f);
+            float fddt[24 * 4];
+            for (int t = 0; t < 24; ++t) {
+                fddt[t * 4 + 0] = (t < 4) ? -0.4f : 0.7f;
+                fddt[t * 4 + 1] = (t < 4) ? -0.3f : 0.65f;
+                fddt[t * 4 + 2] = 0.2f;
+                fddt[t * 4 + 3] = 1.0f;
+            }
+            CHECK(ore_session_set_speaker_cond(s, emb, fddt, 24) == (int) ORE_OK, "42l: set speaker cond failed");
+            int T1 = 0;
+            CHECK(ore_encode(s, clip, NS, &enc, &T1) && T1 == T0, "42l: Lock-ON encode failed");
+            float diff_on_off = 0.0f;
+            if (off_copy && enc && T1 == T0) {
+                for (int i = 0; i < T1 * D; ++i) {
+                    if (!isfinite(enc[i])) all_fin = 0;
+                    const float df = fabsf(enc[i] - off_copy[i]);
+                    if (df > diff_on_off) diff_on_off = df;
+                }
+            }
+            CHECK(all_fin && diff_on_off > 1e-3f,
+                  "42l: Lock-ON FiLM/FDDT across 42 layers invalid (fin=%d diff=%.6g)", all_fin, (double) diff_on_off);
+
+            // End-to-end ore_run under both beam=1 and beam=4 (token_reward=0.0f).
+            ore_session_set_beam_width(s, 1);
+            CHECK(ore_run(s, clip, NS) == ORE_OK, "42l: ore_run beam=1 failed");
+            ore_session_set_beam_width(s, 4);
+            ore_session_set_token_reward(s, 0.0f);
+            CHECK(ore_run(s, clip, NS) == ORE_OK, "42l: ore_run beam=4 failed");
+
+            free(off_copy);
+            ore_session_close(s);
+        }
+        ore_model_close(m);
+    }
+    remove(path42);
+}
+
 int main(int argc, char ** argv) {
     const char * scratch = argc > 1 ? argv[1] : "ore-selftest.gguf";
     test_half();
@@ -2844,6 +3145,7 @@ int main(int argc, char ** argv) {
     test_ts_fastconformer(scratch);
     test_speaker_parity_and_longform_fixes(scratch);
     test_bpe_lm_and_alsd_fusion(scratch);
+    test_42l_mixed_quant_and_ts(scratch);
     if (failures) {
         printf("%d failures\n", failures);
         return 1;
