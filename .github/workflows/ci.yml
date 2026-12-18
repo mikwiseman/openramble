@@ -19,12 +19,79 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
+  # On main, every job runs so release.sh always finds a full green commit.
+  # On pull requests, skip heavy platform jobs whose inputs did not change.
+  changes:
+    name: Changed areas
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      apple: ${{ steps.detect.outputs.apple }}
+      ios: ${{ steps.detect.outputs.ios }}
+      ios_app: ${{ steps.detect.outputs.ios_app }}
+      mac_release: ${{ steps.detect.outputs.mac_release }}
+      rust: ${{ steps.detect.outputs.rust }}
+      desktop: ${{ steps.detect.outputs.desktop }}
+      cli: ${{ steps.detect.outputs.cli }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        if: github.event_name == 'pull_request'
+        with:
+          fetch-depth: 0
+
+      - name: Detect changed paths
+        id: detect
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [[ "$EVENT_NAME" != "pull_request" ]]; then
+            apple=true; ios=true; ios_app=true; mac_release=true; rust=true; desktop=true; cli=true
+          else
+            changed=$(git diff --name-only "$BASE_SHA...HEAD")
+            printf 'Changed files:\n%s\n' "$changed"
+            has() { printf '%s\n' "$changed" | grep -Eq "$1"; }
+
+            if has '^(\.github/workflows/ci\.yml|scripts/check\.sh|scripts/release\.sh)$'; then
+              apple=true; ios=true; ios_app=true; mac_release=true; rust=true; desktop=true; cli=true
+            else
+              apple=$(has '^(Packages/|apps/macos/|core/|engine/|scripts/|design/|plugins/)' && echo true || echo false)
+              ios_app=$(has '^(apps/ios/|scripts/test-ios\.sh|scripts/pinned-xcodegen\.sh)' && echo true || echo false)
+              ios=$(has '^(apps/ios/|Packages/|engine/|core/|design/|scripts/test-ios\.sh|scripts/pinned-xcodegen\.sh)' && echo true || echo false)
+              mac_release=$(has '^(apps/macos/|Packages/|core/|engine/|scripts/|design/|docs/(release|appcast)|LICENSE|NOTICE|THIRD_PARTY)' && echo true || echo false)
+              rust=$(has '^(core/|engine/|Cargo\.|rust-toolchain\.toml|apps/desktop/|apps/cli/)' && echo true || echo false)
+              desktop=$(has '^(apps/desktop/|core/|engine/|Cargo\.|rust-toolchain\.toml|design/|glass/)' && echo true || echo false)
+              cli=$(has '^(apps/cli/|core/|engine/|Cargo\.|rust-toolchain\.toml|scripts/tests/test-server-install\.sh)' && echo true || echo false)
+            fi
+          fi
+
+          {
+            echo "apple=$apple"
+            echo "ios=$ios"
+            echo "ios_app=$ios_app"
+            echo "mac_release=$mac_release"
+            echo "rust=$rust"
+            echo "desktop=$desktop"
+            echo "cli=$cli"
+          } >> "$GITHUB_OUTPUT"
+
   test:
     name: Package tests
+    needs: changes
+    if: github.event_name != 'pull_request' || needs.changes.outputs.apple == 'true'
     runs-on: macos-26
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            Packages/DictationCore/.build
+            Packages/LocalASR/.build
+          key: spm-packages-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Packages/**/Package.swift', 'Packages/**/*.swift', 'engine/**') }}
+          restore-keys: |
+            spm-packages-${{ runner.os }}-${{ runner.arch }}-
 
       - name: Swift version
         run: swift --version
@@ -37,12 +104,12 @@ jobs:
       - name: DictationCore
         run: |
           swift build --package-path Packages/DictationCore --build-tests -Xswiftc -warnings-as-errors
-          swift test --package-path Packages/DictationCore
+          swift test --parallel --skip-build --package-path Packages/DictationCore
 
       - name: LocalASR
         run: |
           swift build --package-path Packages/LocalASR --build-tests -Xswiftc -warnings-as-errors
-          swift test --package-path Packages/LocalASR
+          swift test --parallel --skip-build --package-path Packages/LocalASR
 
       - name: Persistent benchmark protocol
         run: |
@@ -61,6 +128,8 @@ jobs:
 
   app:
     name: Application build
+    needs: changes
+    if: github.event_name != 'pull_request' || needs.changes.outputs.apple == 'true'
     runs-on: macos-26
     # The application target lives in the menu bar and opens a window on first launch.
     # Tests are collected without a host for this reason, but if one day the host
@@ -74,6 +143,13 @@ jobs:
       - uses: Swatinem/rust-cache@98c8021b550208e191a6a3145459bfc9fb29c4c0 # v2
         with:
           workspaces: ". -> target"
+
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: apps/macos/.build/DerivedData
+          key: mac-derived-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('apps/macos/project.yml', 'Packages/**/Package.swift', 'apps/macos/**/*.swift', 'Packages/**/*.swift') }}
+          restore-keys: |
+            mac-derived-${{ runner.os }}-${{ runner.arch }}-
 
       # The project is assembled from project.yml and is not in the repository.
       - name: Check pinned XcodeGen
@@ -95,17 +171,29 @@ jobs:
           XCODEGEN=$(../../scripts/pinned-xcodegen.sh)
           "$XCODEGEN" generate
           xcodebuild -project OpenRamble.xcodeproj -scheme OpenRamble \
-            -destination 'platform=macOS,arch=arm64' CODE_SIGNING_ALLOWED=NO test
+            -destination 'platform=macOS,arch=arm64' \
+            -derivedDataPath .build/DerivedData \
+            -parallel-testing-enabled YES \
+            CODE_SIGNING_ALLOWED=NO test
 
   ios:
     name: iPhone app
+    needs: changes
+    if: github.event_name != 'pull_request' || needs.changes.outputs.ios == 'true'
     runs-on: macos-26
     # The tests run inside the app in the iOS Simulator; a hang ends here,
     # not at GitHub's six-hour limit. A cold runner resolves the packages,
     # boots a simulator and builds everything before the first test.
-    timeout-minutes: 60
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: apps/ios/.build/DerivedData
+          key: ios-derived-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('apps/ios/project.yml', 'Packages/**/Package.swift', 'apps/ios/**/*.swift', 'Packages/**/*.swift') }}
+          restore-keys: |
+            ios-derived-${{ runner.os }}-${{ runner.arch }}-
 
       - name: Check pinned XcodeGen
         run: ./scripts/pinned-xcodegen.sh >/dev/null
@@ -113,10 +201,15 @@ jobs:
       # The app links DictationCore and LocalASR, which now build for iOS: a
       # change that breaks them there fails here, not on someone's iPhone.
       - name: Build and test in the iOS Simulator
+        env:
+          IOS_DERIVED_DATA: ${{ github.workspace }}/apps/ios/.build/DerivedData
+          IOS_PRIMARY_ONLY: ${{ github.event_name == 'pull_request' && needs.changes.outputs.ios_app != 'true' && '1' || '0' }}
         run: ./scripts/test-ios.sh
 
   shared-core:
     name: Shared core
+    needs: changes
+    if: github.event_name != 'pull_request' || needs.changes.outputs.rust == 'true'
     # Three runners because the point of this crate is that it behaves the same
     # everywhere. Building it only on the machine it was written on would test
     # nothing that matters.
@@ -165,6 +258,8 @@ jobs:
 
   linux-server:
     name: Linux server
+    needs: changes
+    if: github.event_name != 'pull_request' || needs.changes.outputs.cli == 'true'
     # The server's target is an Arm VPS with no graphics card, so it is built
     # and tested on Arm Linux, with the ffmpeg it runs in production.
     runs-on: ubuntu-24.04-arm
@@ -215,6 +310,8 @@ jobs:
 
   desktop:
     name: Desktop app
+    needs: changes
+    if: github.event_name != 'pull_request' || needs.changes.outputs.desktop == 'true'
     strategy:
       fail-fast: false
       # Fail fast is off on purpose: when one platform breaks, the others'
@@ -264,6 +361,8 @@ jobs:
 
   bridge:
     name: Swift calls the core
+    needs: changes
+    if: github.event_name != 'pull_request' || needs.changes.outputs.apple == 'true'
     runs-on: macos-26
     timeout-minutes: 40
     steps:
@@ -291,6 +390,8 @@ jobs:
 
   conformance:
     name: Core matches macOS
+    needs: changes
+    if: github.event_name != 'pull_request' || needs.changes.outputs.apple == 'true'
     runs-on: macos-26
     timeout-minutes: 20
     steps:
@@ -301,6 +402,13 @@ jobs:
       - uses: Swatinem/rust-cache@98c8021b550208e191a6a3145459bfc9fb29c4c0 # v2
         with:
           workspaces: ". -> target"
+
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: core/conformance/generator/.build
+          key: conformance-gen-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('core/conformance/generator/**', 'Packages/DictationCore/**') }}
+          restore-keys: |
+            conformance-gen-${{ runner.os }}-${{ runner.arch }}-
 
       # The committed fixtures are recordings of what the shipping Swift
       # pipeline produced. Regenerating them here and finding a diff means one
@@ -331,16 +439,11 @@ jobs:
 
   network-surface:
     name: Network surface
-    runs-on: macos-26
+    # Pure source/graph audit: runs in seconds on Ubuntu without occupying a macOS slot.
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-
-      # Cached on the lockfile, so a dependency change still rebuilds and
-      # everything else does not.
-      - uses: Swatinem/rust-cache@98c8021b550208e191a6a3145459bfc9fb29c4c0 # v2
-        with:
-          workspaces: ". -> target"
 
       # The main promise of the product is verified automatically, not by word of mouth.
       - name: Check that the network is only where it is allowed
@@ -352,16 +455,19 @@ jobs:
 
   universal-build:
     name: Apple Silicon and Intel
+    needs: changes
+    if: github.event_name != 'pull_request' || needs.changes.outputs.mac_release == 'true'
     runs-on: macos-26
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
-      # Cached on the lockfile, so a dependency change still rebuilds and
-      # everything else does not.
-      - uses: Swatinem/rust-cache@98c8021b550208e191a6a3145459bfc9fb29c4c0 # v2
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
-          workspaces: ". -> target"
+          path: Packages/LocalASR/.build
+          key: localasr-universal-${{ runner.os }}-${{ hashFiles('Packages/LocalASR/**', 'engine/**') }}
+          restore-keys: |
+            localasr-universal-${{ runner.os }}-
 
       - name: LocalASR universal
         run: swift build --package-path Packages/LocalASR --arch arm64 --arch x86_64
@@ -376,12 +482,21 @@ jobs:
   # a spoken phrase on the processor. A release requires this job.
   intel:
     name: Intel Mac
+    needs: changes
+    if: github.event_name != 'pull_request' || needs.changes.outputs.mac_release == 'true'
     runs-on: macos-15-intel
     timeout-minutes: 40
     env:
       WAI_MODELS_ROOT: ${{ github.workspace }}/.intel-models
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: Packages/LocalASR/.build
+          key: localasr-intel-${{ runner.os }}-${{ hashFiles('Packages/LocalASR/**', 'engine/**') }}
+          restore-keys: |
+            localasr-intel-${{ runner.os }}-
 
       - name: This is an Intel Mac
         run: |
@@ -412,6 +527,8 @@ jobs:
 
   release-build:
     name: Release build
+    needs: changes
+    if: github.event_name != 'pull_request' || needs.changes.outputs.mac_release == 'true'
     runs-on: macos-26
     timeout-minutes: 40
     steps:
@@ -507,16 +624,19 @@ jobs:
 
   feed:
     name: Update feed
-    runs-on: macos-26
+    # Pure XML + Python check: runs in seconds on Ubuntu without occupying a macOS slot.
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
       # docs/appcast.xml is the only file that the application downloads
-      #self. Broken XML here means that updates will not arrive to anyone and
+      # self. Broken XML here means that updates will not arrive to anyone and
       # You learn about this not from CI, but from people.
       - name: The feed is parsed as XML
-        run: xmllint --noout docs/appcast.xml
+        run: |
+          command -v xmllint >/dev/null || (sudo apt-get update && sudo apt-get install -y libxml2-utils)
+          xmllint --noout docs/appcast.xml
 
       # scripts/update-appcast.py - the only code that writes this feed,
       # and so far not a single line of it has been executed in CI. Checking three
