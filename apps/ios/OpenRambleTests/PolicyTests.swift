@@ -232,6 +232,17 @@ final class IOSOnboardingTests: XCTestCase {
         }
     }
 
+    func testRestoredSetupAlwaysOffersOneWayToRestartAnInterruptedDownload() {
+        for step in IOSOnboardingStep.allCases {
+            let restored = IOSOnboardingStep.restored(savedRawValue: step.rawValue)
+            for model in [IOSModelProgress.absent, .failed, .downloading, .verifying, .ready] {
+                let actions = [restored.downloadsOnContinue(model: model), restored.showsDownloadRecovery(model: model)]
+                XCTAssertEqual(actions.filter { $0 }.count, model == .absent || model == .failed ? 1 : 0,
+                               "\(restored) with \(model)")
+            }
+        }
+    }
+
     func testWelcomeStartsTheDownloadAndSaysItsSize() {
         XCTAssertEqual(IOSOnboardingStep.welcome.primaryTitle(model: .absent, downloadSize: "500 MB"), "Get started")
         XCTAssertEqual(IOSOnboardingStep.welcome.primaryTitle(model: .ready, downloadSize: "500 MB"), "Get started")

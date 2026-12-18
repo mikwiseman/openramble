@@ -54,6 +54,12 @@ enum IOSOnboardingStep: Int, CaseIterable, Sendable {
         self == .welcome && (model == .absent || model == .failed)
     }
 
+    /// A restored step can have neither a model nor a running background transfer.
+    /// Get started already handles this on the first screen.
+    func showsDownloadRecovery(model: IOSModelProgress) -> Bool {
+        self != .welcome && (model == .absent || model == .failed)
+    }
+
     /// Line under "Get started" naming the combined download size.
     func costNote(model: IOSModelProgress, downloadSize: String = "") -> String? {
         guard downloadsOnContinue(model: model) else { return nil }

@@ -216,26 +216,21 @@ struct IOSOnboardingFlowView: View {
                 .padding(.top, 12)
 
                 if !setup.isReady {
-                    VStack(spacing: 12) {
-                        ProgressView()
-                            .tint(Bauspiel.Palette.ink)
-                        Text("Almost ready")
-                            .typeset(Bauspiel.Typography.heading)
-                            .foregroundStyle(Bauspiel.Palette.ink)
-                        if case let .downloading(received, total) = setup.phase, total > 0 {
-                            ProgressView(value: Double(received), total: Double(total))
+                    if !step.showsDownloadRecovery(model: modelProgress) {
+                        VStack(spacing: 12) {
+                            ProgressView()
                                 .tint(Bauspiel.Palette.ink)
-                                .frame(maxWidth: 260)
-                        } else if case let .failed(message, _) = setup.phase {
-                            Text(message)
-                                .typeset(Bauspiel.Typography.note)
+                            Text("Almost ready")
+                                .typeset(Bauspiel.Typography.heading)
                                 .foregroundStyle(Bauspiel.Palette.ink)
-                                .multilineTextAlignment(.center)
-                            Button("Try again") { setup.download() }
-                                .buttonStyle(.soft)
+                            if case let .downloading(received, total) = setup.phase, total > 0 {
+                                ProgressView(value: Double(received), total: Double(total))
+                                    .tint(Bauspiel.Palette.ink)
+                                    .frame(maxWidth: 260)
+                            }
                         }
+                        .padding(.vertical, 28)
                     }
-                    .padding(.vertical, 28)
                 } else {
                     VStack(spacing: 18) {
                         if let live = dictation.live, dictation.isRecording {
@@ -301,17 +296,23 @@ struct IOSOnboardingFlowView: View {
     private var footer: some View {
         VStack(spacing: 10) {
             if let dl = downloadFooterLine {
-                HStack(spacing: 8) {
-                    Text(dl.text)
-                        .typeset(Bauspiel.Typography.meta)
-                        .foregroundStyle(dl.isError ? Bauspiel.Palette.ink : Bauspiel.Palette.grey)
-                        .lineLimit(2)
-                        .multilineTextAlignment(.center)
-                    if dl.isError {
-                        Button("Try again") { setup.download() }
-                            .buttonStyle(.soft)
+                Text(dl.text)
+                    .typeset(Bauspiel.Typography.meta)
+                    .foregroundStyle(dl.isError ? Bauspiel.Palette.ink : Bauspiel.Palette.grey)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.center)
+            }
+            if step.showsDownloadRecovery(model: modelProgress) {
+                Button {
+                    setup.download()
+                } label: {
+                    if modelProgress == .absent {
+                        Text("Download · \(DownloadPace.size(setup.totalDownloadByteCount))")
+                    } else {
+                        Text("Try again")
                     }
                 }
+                .buttonStyle(.soft)
             }
 
             if step == .welcome {
