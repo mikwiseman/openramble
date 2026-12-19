@@ -113,12 +113,18 @@ mod tests {
     fn both_published_quantizations_are_known() {
         let (v52_q8, source_v52_q8) = expected("openramble-voice-v5.2-Q8_0.gguf").unwrap();
         assert_eq!(v52_q8.byte_count, 1165703108);
-        assert_eq!(v52_q8.sha256, "36073af6314986cbdf0e43a77e2978c8d4a4757d863c61ff67f262df362e7009");
+        assert_eq!(
+            v52_q8.sha256,
+            "36073af6314986cbdf0e43a77e2978c8d4a4757d863c61ff67f262df362e7009"
+        );
         assert_eq!(source_v52_q8, "the Voice v5.2 Q8_0 manifest");
         let (v52_q4t8, source_v52_q4t8) =
             expected("openramble-voice-v5.2-Q4_plus_top8.gguf").unwrap();
         assert_eq!(v52_q4t8.byte_count, 735786948);
-        assert_eq!(v52_q4t8.sha256, "f828f8ba2a4036ab4a9a8f9434fed1e58067e37605ac17df050fbc685ae81596");
+        assert_eq!(
+            v52_q4t8.sha256,
+            "f828f8ba2a4036ab4a9a8f9434fed1e58067e37605ac17df050fbc685ae81596"
+        );
         assert_eq!(source_v52_q4t8, "the Voice v5.2 Q4_plus_top8 manifest");
         let (v5_q8, source_v5_q8) = expected("openramble-voice-v5-Q8_0.gguf").unwrap();
         assert_eq!(v5_q8.byte_count, 894238180);

@@ -141,7 +141,9 @@ mod tests {
         let layout = layout();
         assert_eq!(
             layout.installed_directory(),
-            Path::new("/models/openramble-voice-v5-2-gguf/d3ba8890f6c36dd8a49a5481a740137e6cac33af")
+            Path::new(
+                "/models/openramble-voice-v5-2-gguf/d3ba8890f6c36dd8a49a5481a740137e6cac33af"
+            )
         );
         assert_eq!(
             layout.ready_marker(),
