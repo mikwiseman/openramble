@@ -35,7 +35,7 @@ enum TakeSearch {
         let terms = terms(query)
         guard !terms.isEmpty else { return [] }
         return takes.reversed().compactMap { take in
-            guard take.hasWords else { return nil }
+            guard take.hasWords, take.voiceLockSuppressed != true else { return nil }
             var first: Range<String.Index>?
             for term in terms {
                 guard let found = take.text.range(of: term, options: options) else { return nil }
