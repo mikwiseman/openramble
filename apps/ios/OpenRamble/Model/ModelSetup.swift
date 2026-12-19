@@ -41,6 +41,7 @@ final class ModelSetup {
     private let discardArrived: @Sendable () async -> Void
     private var observation: Task<Void, Never>?
     private var install: Task<Void, Never>?
+    var isInstalling: Bool { install != nil }
     private var cancelRequested = false
 
     init(

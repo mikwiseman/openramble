@@ -288,6 +288,118 @@ final class VoiceLockiOSTests: XCTestCase {
         }
     }
 
+    func testIdleMicrophoneDoesNotLoseCompletedTeachingOrTransferItToHeadphones() async throws {
+        let rig = await Rig(voiceLockBackend: Self.pitchBackend())
+        defer { rig.clean() }
+        let app = rig.dictation
+        let owner = Self.voicedSignal(durationSeconds: 4.2)
+        for _ in 0..<3 {
+            _ = try await app.learnSample(owner, deviceUID: "iPhoneBuiltInMic").get()
+        }
+        XCTAssertTrue(app.isVoiceLockActiveForCurrentMicrophone)
+        rig.recorder.activeInputDeviceUID = nil // iOS deactivates AVAudioSession
+        XCTAssertTrue(app.isVoiceLockActiveForCurrentMicrophone)
+        XCTAssertNil(app.voiceLockProfile(forDeviceUID: nil), "Never condition an unknown recording")
+        rig.recorder.activeInputDeviceUID = "AirPods"
+        XCTAssertFalse(app.isVoiceLockActiveForCurrentMicrophone)
+        XCTAssertNil(app.voiceLockProfileForActiveDevice)
+    }
+
+    func testInterruptedTeachingReleasesMicAndResumesTheSavedProgress() async throws {
+        let rig = await Rig(voiceLockBackend: Self.pitchBackend())
+        defer { rig.clean() }
+        let app = rig.dictation
+        defer { app.resetVoiceLockTeachingUI() }
+        let owner = Self.voicedSignal(durationSeconds: 3.6)
+        rig.recorder.heard = [owner, owner]
+        app.startVoiceLockTeaching()
+        for _ in 0..<200 where app.voiceLockProfile?.sampleCount != 2 {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        XCTAssertEqual(app.voiceLockProfile?.sampleCount, 2)
+        rig.recorder.onInterruption?()
+        for _ in 0..<50 where !rig.recorder.discarded { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertTrue(rig.recorder.discarded)
+        if case .listening = app.voiceLockTeachingState { XCTFail("Listening after interruption") }
+        app.startVoiceLockTeaching()
+        for _ in 0..<200 where app.voiceLockTeachingState != .completed {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        XCTAssertEqual(app.voiceLockTeachingState, .completed)
+        XCTAssertTrue(app.isVoiceLockActiveForCurrentMicrophone)
+    }
+
+    func testUnavailableMicrophoneLeavesTeachingRetryable() async throws {
+        let rig = await Rig(voiceLockBackend: Self.pitchBackend())
+        defer { rig.clean() }
+        rig.recorder.failure = RecordingError.couldNotStart("No input")
+        rig.dictation.startVoiceLockTeaching()
+        try await Task.sleep(for: .milliseconds(100))
+        if case .listening = rig.dictation.voiceLockTeachingState { XCTFail("No live audio stream") }
+    }
+
+    func testLeavingDuringTeachingStopsCaptureWithoutAbandoningTheProfile() async throws {
+        let rig = await Rig(voiceLockBackend: Self.pitchBackend())
+        defer { rig.clean() }
+        let app = rig.dictation
+        defer { app.resetVoiceLockTeachingUI() }
+        rig.recorder.heard = [Self.voicedSignal(durationSeconds: 3.6)]
+        app.startVoiceLockTeaching()
+        for _ in 0..<200 where app.voiceLockProfile == nil { try await Task.sleep(for: .milliseconds(10)) }
+        app.handleBackgrounded()
+        for _ in 0..<50 where !rig.recorder.discarded { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertTrue(rig.recorder.discarded)
+        XCTAssertEqual(app.voiceLockProfile?.sampleCount, 1)
+        if case .listening = app.voiceLockTeachingState { XCTFail("Still teaching in the background") }
+    }
+
+    func testTeachingWithNoSpeechOffersRetryAndDoesNotEnroll() async throws {
+        let rig = await Rig(voiceLockBackend: Self.pitchBackend())
+        defer { rig.clean() }
+        let app = rig.dictation
+        defer { app.resetVoiceLockTeachingUI() }
+        rig.recorder.heard = Array(repeating: quiet(seconds: 3.5), count: 6)
+        app.startVoiceLockTeaching()
+        for _ in 0..<200 where !rig.recorder.discarded { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertEqual(app.voiceLockTeachingState, .failed(.silence))
+        XCTAssertNil(app.voiceLockProfile)
+        XCTAssertFalse(app.voiceLockEnabled)
+    }
+
+    func testTeachingCannotStealTheMicrophoneOrBeInterruptedByADictationShortcut() async throws {
+        let rig = await Rig(voiceLockBackend: Self.pitchBackend())
+        defer { rig.clean() }
+        let app = rig.dictation
+        defer { app.resetVoiceLockTeachingUI() }
+        rig.recorder.heard = []
+        app.startVoiceLockTeaching()
+        for _ in 0..<100 where rig.recorder.url == nil { try await Task.sleep(for: .milliseconds(10)) }
+        let url = try XCTUnwrap(rig.recorder.url)
+        app.startVoiceLockTeaching()
+        await app.start()
+        XCTAssertEqual(rig.recorder.url, url)
+        XCTAssertFalse(app.isRecording)
+        rig.recorder.onInterruption?()
+        for _ in 0..<100 where !rig.recorder.discarded { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertTrue(rig.recorder.discarded)
+    }
+
+    func testCancelledRetrainingKeepsWorkingProfile() async throws {
+        let rig = await Rig(voiceLockBackend: Self.pitchBackend())
+        defer { rig.clean() }
+        let app = rig.dictation
+        let owner = Self.voicedSignal(durationSeconds: 4.2)
+        for _ in 0..<3 {
+            _ = try await app.learnSample(owner, deviceUID: "iPhoneBuiltInMic").get()
+        }
+        rig.recorder.heard = [owner]
+        app.startVoiceLockTeaching(fresh: true)
+        try await Task.sleep(for: .milliseconds(200))
+        app.resetVoiceLockTeachingUI()
+        XCTAssertTrue(app.isVoiceLockActiveForCurrentMicrophone)
+        XCTAssertEqual(app.voiceLockProfile?.sampleCount, 3)
+    }
+
     func testActiveVoiceLockTeachingEnrollsAutoEnablesAndReportsRejections() async {
         let rig = await Rig(voiceLockBackend: Self.pitchBackend())
         defer { rig.clean() }
@@ -297,19 +409,33 @@ final class VoiceLockiOSTests: XCTestCase {
         let owner = Self.voicedSignal(durationSeconds: 4.2, amplitude: 0.20, fundamentalHz: 150.0)
         let stranger = Self.voicedSignal(durationSeconds: 4.2, amplitude: 0.20, fundamentalHz: 290.0)
 
-        let quietResult = await rig.dictation.enrollTeachingSamples(quiet, deviceUID: "iPhoneMic")
-        XCTAssertEqual(quietResult, .failure(.tooQuiet))
+        let quietResult = await rig.dictation.learnSample(quiet, deviceUID: "iPhoneMic")
+        if case let .failure(reason) = quietResult {
+            XCTAssertEqual(reason as? VoiceLockEnrollmentRejection, .tooQuiet)
+        } else { XCTFail("Expected rejection") }
 
-        let first = await rig.dictation.enrollTeachingSamples(owner, deviceUID: "iPhoneMic")
+        let first = await rig.dictation.learnSample(owner, deviceUID: "iPhoneMic")
         XCTAssertTrue((try? first.get()) != nil)
         XCTAssertFalse(rig.dictation.voiceLockEnabled)
 
-        let conflict = await rig.dictation.enrollTeachingSamples(stranger, deviceUID: "iPhoneMic")
-        XCTAssertEqual(conflict, .failure(.anotherVoice))
+        let conflict = await rig.dictation.learnSample(stranger, deviceUID: "iPhoneMic")
+        if case let .failure(reason) = conflict {
+            XCTAssertEqual(reason as? VoiceLockEnrollmentRejection, .anotherVoice)
+        } else { XCTFail("Expected rejection") }
 
-        _ = await rig.dictation.enrollTeachingSamples(owner, deviceUID: "iPhoneMic")
-        let finished = await rig.dictation.enrollTeachingSamples(owner, deviceUID: "iPhoneMic")
+        _ = await rig.dictation.learnSample(owner, deviceUID: "iPhoneMic")
+        let finished = await rig.dictation.learnSample(owner, deviceUID: "iPhoneMic")
         XCTAssertEqual((try? finished.get())?.isReady, true)
         XCTAssertTrue(rig.dictation.voiceLockEnabled)
+    }
+}
+
+private extension Dictation {
+    func learnSample(_ samples: [Float], deviceUID: String) async -> Result<VoiceLockProfile, Error> {
+        do {
+            return .success(try await learnVoice(
+                samples, deviceUID: deviceUID, previous: voiceLockProfile(forDeviceUID: deviceUID), replacing: false
+            ))
+        } catch { return .failure(error) }
     }
 }

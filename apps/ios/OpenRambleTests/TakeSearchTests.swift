@@ -10,6 +10,12 @@ final class TakeSearchTests: XCTestCase {
         hit.matches.map { String(hit.snippet[$0]) }
     }
 
+    func testHistorySearchDoesNotRevealWordsFromASuppressedSpeaker() {
+        var excluded = take("a private sentence")
+        excluded.voiceLockSuppressed = true
+        XCTAssertTrue(TakeSearch.hits(for: "private", in: [excluded]).isEmpty)
+    }
+
     func testEveryTypedWordMustBeInTheTakeInAnyOrder() {
         let takes = [
             take("On Monday we met at the café by the river.", at: 1),

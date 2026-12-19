@@ -372,6 +372,7 @@ struct SettingsView: View {
             return String(localized: "Follows your voice and leaves out everyone else.") + " " + keyboardNote
         }
         if dictation.isVoiceLockActiveForCurrentMicrophone {
+            if dictation.activeMicrophoneDisplayName.isEmpty { return keyboardNote }
             return String(localized: "On. Following your voice on \(dictation.activeMicrophoneDisplayName).") + " " + keyboardNote
         }
         let learned = Int(min(
