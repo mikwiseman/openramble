@@ -1197,11 +1197,13 @@ final class Dictation {
             } else if partialFiltered {
                 show(.message(String(localized: "Voice Lock left out another voice.")), for: 2.6)
             }
-            wordsArrived += 1
             if current.hasWords {
+                wordsArrived += 1
                 lastWritten = current.id
                 stageResult = current
                 lastDictationSummary = (current.recordedAt, current.text)
+            } else if capture == voiceLockCaptureNumber, phase == .idle {
+                show(.message(String(localized: "No words were heard in this recording.")), for: 3)
             }
             if keepDictations == .never {
                 store.delete(current.id)
@@ -1219,8 +1221,12 @@ final class Dictation {
                 store.update(current)
                 return
             }
-            current.state = .failed(Self.describe(error))
+            let message = Self.describe(error)
+            current.state = .failed(message)
             store.update(current)
+            if capture == voiceLockCaptureNumber, phase == .idle {
+                show(.message(message), for: 4)
+            }
             liveActivity?.failed(duration: current.duration)
         }
     }
