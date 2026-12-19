@@ -3,6 +3,7 @@ package com.waiwai.openramble.model
 import com.waiwai.openramble.system.ModelDamagedException
 import com.waiwai.openramble.system.ModelDownload
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -11,7 +12,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
+import java.io.FileInputStream
 
 /** Why the speech model is not there after a download, as a kind the app words in its own language. */
 enum class ModelFailure {
@@ -36,8 +42,37 @@ class ModelSetup(
     private val onReadyChanged: suspend (File?) -> Unit,
     val speakerManifest: ModelManifest? = null,
     private val onSpeakerReadyChanged: suspend (Boolean) -> Unit = {},
+    val previousManifests: List<ModelManifest> = emptyList(),
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val downloader: suspend (
+        manifest: ModelManifest,
+        modelsRoot: File,
+        onProgress: (received: Long, total: Long) -> Unit,
+        onVerifying: () -> Unit,
+    ) -> File = { m, root, onProgress, onVerifying ->
+        ModelDownload.downloadAndVerify(m, root, onProgress, onVerifying)
+    },
 ) {
-    private val _phase = MutableStateFlow<ModelPhase>(initialPhase())
+    private val initialInstalled: ModelManifest? = initialInstalledManifest()
+
+    private val _activeManifest = MutableStateFlow(initialInstalled ?: manifest)
+    val activeManifest: StateFlow<ModelManifest> = _activeManifest.asStateFlow()
+
+    private val _upgradeAvailable = MutableStateFlow(
+        initialInstalled != null && !sameRelease(initialInstalled, manifest),
+    )
+    val upgradeAvailable: StateFlow<Boolean> = _upgradeAvailable.asStateFlow()
+
+    private val _upgradePhase = MutableStateFlow<ModelPhase>(ModelPhase.Absent)
+    val upgradePhase: StateFlow<ModelPhase> = _upgradePhase.asStateFlow()
+
+    private val _phase = MutableStateFlow<ModelPhase>(
+        if (initialInstalled != null) {
+            ModelPhase.Ready(initialInstalled.modelFile(modelsRoot))
+        } else {
+            ModelPhase.Checking
+        },
+    )
     val phase: StateFlow<ModelPhase> = _phase.asStateFlow()
 
     private val _speakerReady = MutableStateFlow(
@@ -45,21 +80,13 @@ class ModelSetup(
     )
     val speakerReady: StateFlow<Boolean> = _speakerReady.asStateFlow()
 
-    private fun isMarkerPresent(m: ModelManifest): Boolean {
-        val file = m.modelFile(modelsRoot)
-        val marker = m.readyMarker(modelsRoot)
-        return file.exists() && file.length() == m.primaryFile.byteCount && marker.exists()
-    }
-
-    private fun initialPhase(): ModelPhase =
-        if (isMarkerPresent(manifest)) ModelPhase.Ready(manifest.modelFile(modelsRoot)) else ModelPhase.Checking
-
     private val _speakerDownloading = MutableStateFlow(false)
     val speakerDownloading: StateFlow<Boolean> = _speakerDownloading.asStateFlow()
 
-    val modelName: String get() = manifest.displayName
+    val modelName: String get() = _activeManifest.value.displayName
     val speakerByteCount: Long get() = speakerManifest?.totalBytes ?: 0L
     val byteCount: Long get() = manifest.totalBytes + speakerByteCount
+    val installedByteCount: Long get() = _activeManifest.value.totalBytes + speakerByteCount
 
     val isReady: Boolean
         get() = _phase.value is ModelPhase.Ready
@@ -71,23 +98,84 @@ class ModelSetup(
         get() = (_phase.value as? ModelPhase.Ready)?.modelFile
 
     private var activeJob: Job? = null
+    private var upgradeJob: Job? = null
     private var speakerJob: Job? = null
 
-    private suspend fun isManifestInstalled(m: ModelManifest): Boolean = withContext(Dispatchers.IO) {
-        val file = m.modelFile(modelsRoot)
+    private fun sameRelease(a: ModelManifest, b: ModelManifest): Boolean =
+        a.modelID == b.modelID && a.revision == b.revision
+
+    private fun hasValidGgufMagic(file: File): Boolean {
+        val header = ByteArray(4)
+        val read = runCatching {
+            FileInputStream(file).use { it.read(header) }
+        }.getOrDefault(-1)
+        return read == 4 &&
+            header[0] == 'G'.code.toByte() &&
+            header[1] == 'G'.code.toByte() &&
+            header[2] == 'U'.code.toByte() &&
+            header[3] == 'F'.code.toByte()
+    }
+
+    private fun allFilesValidShape(m: ModelManifest): Boolean =
+        m.files.all { spec ->
+            val file = m.fileFor(modelsRoot, spec)
+            file.isFile &&
+                file.length() == spec.byteCount &&
+                (!spec.path.endsWith(".gguf", ignoreCase = true) || hasValidGgufMagic(file))
+        }
+
+    private fun isValidReadyMarker(marker: File, m: ModelManifest): Boolean {
+        if (!marker.isFile) return false
+        val raw = runCatching { marker.readText().trim() }.getOrNull() ?: return false
+        if (raw == "{}") return true
+        if (!raw.startsWith("{") || !raw.endsWith("}")) return false
+        val obj = runCatching { Json.parseToJsonElement(raw).jsonObject }.getOrNull() ?: return false
+        val markerModelId = obj["modelID"]?.jsonPrimitive?.contentOrNull
+        val markerRevision = obj["revision"]?.jsonPrimitive?.contentOrNull
+        if (markerModelId != null && markerModelId != m.modelID) return false
+        if (markerRevision != null && markerRevision != m.revision) return false
+        return true
+    }
+
+    private fun isMarkerPresent(m: ModelManifest): Boolean =
+        allFilesValidShape(m) && isValidReadyMarker(m.readyMarker(modelsRoot), m)
+
+    private fun initialInstalledManifest(): ModelManifest? {
+        if (isMarkerPresent(manifest)) return manifest
+        return previousManifests.firstOrNull { isMarkerPresent(it) }
+    }
+
+    private suspend fun isManifestInstalled(m: ModelManifest): Boolean = withContext(ioDispatcher) {
+        if (!allFilesValidShape(m)) return@withContext false
         val marker = m.readyMarker(modelsRoot)
-        val expectedBytes = m.primaryFile.byteCount
-        if (file.exists() && file.length() == expectedBytes && marker.exists()) {
+        if (isValidReadyMarker(marker, m)) {
             return@withContext true
         }
-        val validUnmarked = file.exists() && file.length() == expectedBytes &&
-            ModelDownload.verifySha256(file, m.primaryFile.sha256)
-        if (validUnmarked) {
+        val allValidUnmarked = m.files.all { spec ->
+            spec.sha256.isNotBlank() && ModelDownload.verifySha256(m.fileFor(modelsRoot, spec), spec.sha256)
+        }
+        if (allValidUnmarked) {
             marker.parentFile?.mkdirs()
             marker.writeText("""{"modelID":"${m.modelID}","revision":"${m.revision}"}""")
             return@withContext true
         }
         false
+    }
+
+    /**
+     * Deletes superseded model directories once [manifest] is active and open,
+     * never touching [manifest]'s own revision or the speaker weights.
+     */
+    private suspend fun retirePreviousModels() = withContext(ioDispatcher) {
+        for (prev in previousManifests) {
+            if (sameRelease(prev, manifest)) continue
+            if (prev.modelID == manifest.modelID) {
+                File(File(modelsRoot, prev.modelID), prev.revision).deleteRecursively()
+            } else {
+                File(modelsRoot, prev.modelID).deleteRecursively()
+            }
+            prev.stagingDir(modelsRoot).deleteRecursively()
+        }
     }
 
     /** Returns after the engine has opened the file, even with a ready marker on disk. */
@@ -100,17 +188,38 @@ class ModelSetup(
         _speakerReady.value = speakerInstalled
         onSpeakerReadyChanged(speakerInstalled)
 
-        val file = manifest.modelFile(modelsRoot)
         if (isManifestInstalled(manifest)) {
+            val file = manifest.modelFile(modelsRoot)
+            _activeManifest.value = manifest
+            _upgradeAvailable.value = false
+            _upgradePhase.value = ModelPhase.Absent
             _phase.value = ModelPhase.Ready(file)
             onReadyChanged(file)
-        } else {
-            _phase.value = ModelPhase.Absent
-            onReadyChanged(null)
+            retirePreviousModels()
+            return
         }
+
+        val fallback = previousManifests.firstOrNull { isManifestInstalled(it) }
+        if (fallback != null) {
+            val fallbackFile = fallback.modelFile(modelsRoot)
+            _activeManifest.value = fallback
+            _upgradeAvailable.value = !sameRelease(fallback, manifest)
+            _phase.value = ModelPhase.Ready(fallbackFile)
+            onReadyChanged(fallbackFile)
+            return
+        }
+
+        _activeManifest.value = manifest
+        _upgradeAvailable.value = false
+        _phase.value = ModelPhase.Absent
+        onReadyChanged(null)
     }
 
     fun download() {
+        if (_upgradeAvailable.value && _phase.value is ModelPhase.Ready) {
+            downloadUpgrade()
+            return
+        }
         if (activeJob?.isActive == true) return
         activeJob = scope.launch {
             val speaker = speakerManifest
@@ -124,13 +233,13 @@ class ModelSetup(
                 if (needsSpeaker) {
                     _speakerDownloading.value = true
                     try {
-                        ModelDownload.downloadAndVerify(
-                            manifest = speaker,
-                            modelsRoot = modelsRoot,
-                            onProgress = { received, _ ->
+                        downloader(
+                            speaker,
+                            modelsRoot,
+                            { received, _ ->
                                 _phase.value = ModelPhase.Downloading(received, total)
                             },
-                            onVerifying = {
+                            {
                                 _phase.value = ModelPhase.Downloading(speakerBytes, total)
                             },
                         )
@@ -140,18 +249,22 @@ class ModelSetup(
                         _speakerDownloading.value = false
                     }
                 }
-                val installed = ModelDownload.downloadAndVerify(
-                    manifest = manifest,
-                    modelsRoot = modelsRoot,
-                    onProgress = { received, _ ->
+                val installed = downloader(
+                    manifest,
+                    modelsRoot,
+                    { received, _ ->
                         _phase.value = ModelPhase.Downloading(speakerBytes + received, total)
                     },
-                    onVerifying = {
+                    {
                         _phase.value = ModelPhase.Verifying
                     },
                 )
+                _activeManifest.value = manifest
+                _upgradeAvailable.value = false
+                _upgradePhase.value = ModelPhase.Absent
                 _phase.value = ModelPhase.Ready(installed)
                 onReadyChanged(installed)
+                retirePreviousModels()
             } catch (_: CancellationException) {
                 _phase.value = ModelPhase.Absent
             } catch (t: Throwable) {
@@ -162,17 +275,77 @@ class ModelSetup(
         }
     }
 
+    /**
+     * Downloads [manifest] in the background while an already-installed previous
+     * model keeps offline dictation working. Only swaps the engine and retires
+     * the previous files after the new download verifies cleanly.
+     */
+    fun downloadUpgrade() {
+        if (upgradeJob?.isActive == true || activeJob?.isActive == true) return
+        if (_phase.value !is ModelPhase.Ready || !_upgradeAvailable.value) return
+        upgradeJob = scope.launch {
+            val speaker = speakerManifest
+            val needsSpeaker = speaker != null && !isManifestInstalled(speaker)
+            val speakerBytes = if (needsSpeaker) speaker.totalBytes else 0L
+            val total = manifest.totalBytes + speakerBytes
+            _upgradePhase.value = ModelPhase.Downloading(0L, total)
+            try {
+                if (needsSpeaker) {
+                    _speakerDownloading.value = true
+                    try {
+                        downloader(
+                            speaker,
+                            modelsRoot,
+                            { received, _ ->
+                                _upgradePhase.value = ModelPhase.Downloading(received, total)
+                            },
+                            {
+                                _upgradePhase.value = ModelPhase.Downloading(speakerBytes, total)
+                            },
+                        )
+                        _speakerReady.value = true
+                        onSpeakerReadyChanged(true)
+                    } finally {
+                        _speakerDownloading.value = false
+                    }
+                }
+                val installed = downloader(
+                    manifest,
+                    modelsRoot,
+                    { received, _ ->
+                        _upgradePhase.value = ModelPhase.Downloading(speakerBytes + received, total)
+                    },
+                    {
+                        _upgradePhase.value = ModelPhase.Verifying
+                    },
+                )
+                _activeManifest.value = manifest
+                _upgradeAvailable.value = false
+                _phase.value = ModelPhase.Ready(installed)
+                _upgradePhase.value = ModelPhase.Ready(installed)
+                onReadyChanged(installed)
+                retirePreviousModels()
+            } catch (_: CancellationException) {
+                _upgradePhase.value = ModelPhase.Absent
+            } catch (t: Throwable) {
+                _upgradePhase.value = ModelPhase.Failed(
+                    if (t is ModelDamagedException) ModelFailure.DAMAGED else ModelFailure.DOWNLOAD_STOPPED,
+                )
+            }
+        }
+    }
+
     fun downloadSpeakerModel() {
         val speaker = speakerManifest ?: return
-        if (speakerJob?.isActive == true || activeJob?.isActive == true) return
+        if (speakerJob?.isActive == true || activeJob?.isActive == true || upgradeJob?.isActive == true) return
         speakerJob = scope.launch {
             _speakerDownloading.value = true
             try {
-                ModelDownload.downloadAndVerify(
-                    manifest = speaker,
-                    modelsRoot = modelsRoot,
-                    onProgress = { _, _ -> },
-                    onVerifying = {},
+                downloader(
+                    speaker,
+                    modelsRoot,
+                    { _, _ -> },
+                    {},
                 )
                 _speakerReady.value = true
                 onSpeakerReadyChanged(true)
@@ -184,24 +357,44 @@ class ModelSetup(
         }
     }
 
+    fun cancelUpgrade() {
+        upgradeJob?.cancel()
+        upgradeJob = null
+        _upgradePhase.value = ModelPhase.Absent
+    }
+
     fun cancelDownload() {
         activeJob?.cancel()
         activeJob = null
-        _phase.value = ModelPhase.Absent
+        upgradeJob?.cancel()
+        upgradeJob = null
+        _upgradePhase.value = ModelPhase.Absent
+        if (_phase.value !is ModelPhase.Ready) {
+            _phase.value = ModelPhase.Absent
+        }
     }
 
     fun removeModel() {
         activeJob?.cancel()
         activeJob = null
+        upgradeJob?.cancel()
+        upgradeJob = null
         speakerJob?.cancel()
         speakerJob = null
         scope.launch {
             _phase.value = ModelPhase.Removing
             onReadyChanged(null)
-            withContext(Dispatchers.IO) {
+            withContext(ioDispatcher) {
                 File(modelsRoot, manifest.modelID).deleteRecursively()
                 manifest.stagingDir(modelsRoot).deleteRecursively()
+                for (prev in previousManifests) {
+                    File(modelsRoot, prev.modelID).deleteRecursively()
+                    prev.stagingDir(modelsRoot).deleteRecursively()
+                }
             }
+            _activeManifest.value = manifest
+            _upgradeAvailable.value = false
+            _upgradePhase.value = ModelPhase.Absent
             _phase.value = ModelPhase.Absent
         }
     }
