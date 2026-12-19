@@ -21,7 +21,10 @@ const SOURCES: [&str; 15] = [
 fn main() {
     let engine = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../engine");
     println!("cargo:rerun-if-changed={}", engine.join("src").display());
-    println!("cargo:rerun-if-changed={}", engine.join("include").display());
+    println!(
+        "cargo:rerun-if-changed={}",
+        engine.join("include").display()
+    );
 
     let target_os = std::env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
     let target_arch = std::env::var("CARGO_CFG_TARGET_ARCH").unwrap_or_default();

@@ -459,7 +459,9 @@ impl Recognizer {
         weight: f32,
         token_bonus: f32,
     ) {
-        let ptr = lm.as_ref().map_or(std::ptr::null(), |handle| handle.as_ptr());
+        let ptr = lm
+            .as_ref()
+            .map_or(std::ptr::null(), |handle| handle.as_ptr());
         // SAFETY: `self.session` is open and exclusively borrowed; `self.attached_lm`
         // retains the Arc until detached or `Recognizer::drop` closes the session.
         unsafe { ore_session_set_bpe_lm(self.session, ptr, weight, token_bonus) };
