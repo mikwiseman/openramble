@@ -53,7 +53,7 @@ final class ModelSetup {
     private let store: ModelStore?
     private let fallbacks: [FallbackSlot]
     private var activeFallback: FallbackSlot?
-    private var onChange: (@MainActor (Phase) async -> Void)?
+    private var onChange: (@MainActor (Phase) async throws -> Void)?
     private weak var companion: DiarizationSetup?
     /// Whether a download the person started is still with the system, or
     /// has finished, and only needs installing.
@@ -179,7 +179,7 @@ final class ModelSetup {
 
     /// Reads the disk and follows the store from then on, telling `onChange`
     /// about every new phase.
-    func start(onChange: @escaping @MainActor (Phase) async -> Void) {
+    func start(onChange: @escaping @MainActor (Phase) async throws -> Void) {
         guard let store, observation == nil else { return }
         self.onChange = onChange
         let pendingDownload = pendingDownload
@@ -217,48 +217,69 @@ final class ModelSetup {
 
     private func apply(
         storeState: ModelState,
-        onChange: @escaping @MainActor (Phase) async -> Void
+        onChange: @escaping @MainActor (Phase) async throws -> Void
     ) async {
         let previousState: ModelState = activeFallback.map { .ready(directory: $0.installedDirectory) } ?? .notInstalled
         let lineup = ModelLineup(current: storeState, previous: previousState)
 
+        let next = Self.phase(for: storeState, engineDirectory: engineDirectory)
         switch lineup.recognizer {
         case .current:
+            // A verified file is not necessarily loadable. The native open
+            // must succeed before we can retire the last working model.
+            if phase != next {
+                do {
+                    try await onChange(next)
+                } catch {
+                    await useFallback(upgrade: Self.openFailure, reopen: true, onChange: onChange)
+                    return
+                }
+            }
             isUsingPreviousModel = false
             modelName = currentModelName
             byteCount = currentByteCount
             upgradePhase = .absent
-            let nextPhase = Self.phase(for: storeState, engineDirectory: engineDirectory)
-            if nextPhase != phase || nextPhase == .checking {
-                phase = nextPhase
-                await onChange(nextPhase)
-            }
-            if lineup.removesPrevious {
-                await retireFallbacks()
-            }
+            phase = next
+            if lineup.removesPrevious { await retireFallbacks() }
         case .previous:
-            if let fallback = activeFallback {
-                isUsingPreviousModel = true
-                modelName = fallback.manifest.displayName
-                byteCount = fallback.manifest.totalByteCount
-                upgradePhase = Self.phase(for: storeState, engineDirectory: engineDirectory)
-                let nextPhase = Phase.ready(fallback.engineDirectory)
-                if nextPhase != phase {
-                    phase = nextPhase
-                    await onChange(nextPhase)
-                }
-            }
+            await useFallback(upgrade: next, reopen: false, onChange: onChange)
         case .none:
             isUsingPreviousModel = false
             modelName = currentModelName
             byteCount = currentByteCount
             upgradePhase = .absent
-            let nextPhase = Self.phase(for: storeState, engineDirectory: engineDirectory)
-            if nextPhase != phase || nextPhase == .checking {
-                phase = nextPhase
-                await onChange(nextPhase)
+            if next != phase || next == .checking {
+                phase = next
+                try? await onChange(next)
             }
         }
+    }
+
+    private static var openFailure: Phase {
+        .failed(String(localized: "The speech model could not be opened. Delete it in Settings and download it again."))
+    }
+
+    private func useFallback(
+        upgrade: Phase,
+        reopen: Bool,
+        onChange: @escaping @MainActor (Phase) async throws -> Void
+    ) async {
+        if let fallback = activeFallback {
+            let prior = Phase.ready(fallback.engineDirectory)
+            do {
+                if reopen || prior != phase { try await onChange(prior) }
+                isUsingPreviousModel = true
+                modelName = fallback.manifest.displayName
+                byteCount = fallback.manifest.totalByteCount
+                upgradePhase = reopen ? .failed(String(localized: "The model could not be installed. Try again.")) : upgrade
+                phase = prior
+                return
+            } catch {
+                activeFallback = nil
+            }
+        }
+        isUsingPreviousModel = false
+        phase = Self.openFailure
     }
 
     private func deleteFallback(_ slot: FallbackSlot) async {
@@ -339,14 +360,14 @@ final class ModelSetup {
         upgradePhase = .absent
         if hadFallback {
             phase = .removing
-            await onChange?(.removing)
+            try? await onChange?(.removing)
         }
         await store.delete()
         await retireFallbacks()
         await discardArrived()
         if hadFallback, phase != .absent {
             phase = .absent
-            await onChange?(.absent)
+            try? await onChange?(.absent)
         }
         await companion?.remove()
     }

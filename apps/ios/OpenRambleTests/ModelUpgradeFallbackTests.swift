@@ -217,6 +217,57 @@ final class ModelUpgradeFallbackTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: v52Layout.readyMarker.path))
     }
 
+    func testKeyboardCanOpenTheOlderModelWhenTheFirstOneFails() async throws {
+        let broken = root.appending(path: "new")
+        let prior = root.appending(path: "working")
+        let writer = Writer(transcriber: LocalTranscriber(engine: SelectiveEngine(unsupported: broken)))
+        do {
+            try await writer.prepareFirstAvailable([broken])
+            XCTFail("A rejected model must not report ready")
+        } catch Writer.Failure.notReady {}
+        try await writer.prepareFirstAvailable([broken, prior])
+        let ready = await writer.isReady
+        XCTAssertTrue(ready)
+    }
+
+    func testRejectedReplacementKeepsThePreviousVoiceOpenAndOnDisk() async throws {
+        let oldBytes = Data("GGUF working model".utf8)
+        let nextBytes = Data("GGUF verified but unsupported".utf8)
+        let old = makeManifest(
+            modelID: "working", revision: String(repeating: "1", count: 40),
+            fileName: "old.gguf", bytes: oldBytes
+        )
+        let next = makeManifest(
+            modelID: "replacement", revision: String(repeating: "2", count: 40),
+            fileName: "next.gguf", bytes: nextBytes
+        )
+        let (priorStore, prior) = try await installVerified(manifest: old, bytes: oldBytes, into: root)
+        let (newStore, newer) = try await installVerified(manifest: next, bytes: nextBytes, into: root)
+        let setup = ModelSetup(
+            store: newStore, manifest: next, modelName: next.displayName,
+            byteCount: next.totalByteCount, engineDirectory: newer.engineDirectory,
+            fallbacks: [.init(
+                manifest: old, store: priorStore, engineDirectory: prior.engineDirectory,
+                installedDirectory: prior.installedDirectory
+            )]
+        )
+        let engine = SelectiveEngine(unsupported: newer.engineDirectory)
+        let rig = await Rig(modelReady: false, engine: engine)
+        defer { rig.clean() }
+        setup.start { phase in
+            try await AppModel.follow(phase, dictation: rig.dictation)
+        }
+        try await waitUntil {
+            setup.phase == .ready(prior.engineDirectory)
+                || !FileManager.default.fileExists(atPath: prior.readyMarker.path)
+        }
+        XCTAssertTrue(FileManager.default.fileExists(atPath: prior.readyMarker.path))
+        XCTAssertEqual(setup.phase, .ready(prior.engineDirectory))
+        XCTAssertTrue(rig.dictation.isModelOpen)
+        XCTAssertTrue(setup.upgradeAvailable)
+        if case .failed = setup.upgradePhase {} else { XCTFail("Offer retry") }
+    }
+
     func testCorruptedPreviousWeightsAreRejectedNeverLoaded() async throws {
         let v51Bytes = Data("GGUF-ios-v51-weights".utf8)
         let v52Bytes = Data("GGUF-ios-v52-weights-newer".utf8)
@@ -445,5 +496,21 @@ final class ModelUpgradeFallbackTests: XCTestCase {
         let reloaded = profileStore.load(forDeviceUID: "ios-builtin-mic")
         XCTAssertEqual(reloaded?.enrolledDeviceUID, "ios-builtin-mic")
         XCTAssertTrue(reloaded?.isReady == true)
+    }
+}
+
+private actor SelectiveEngine: ASREngineAdapting {
+    let unsupported: URL
+
+    init(unsupported: URL) { self.unsupported = unsupported }
+
+    func loadModels(from directory: URL) async throws {
+        if directory == unsupported { throw CocoaError(.fileReadUnsupportedScheme) }
+    }
+
+    func unload() async {}
+
+    func transcribe(samples: [Float]) async throws -> ASRResult {
+        ASRResult(text: "ready", audioDuration: 1, processingDuration: 0)
     }
 }
