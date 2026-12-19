@@ -178,7 +178,7 @@
   "take.starting": "Włączanie mikrofonu",
   "take.truncated": "Zatrzymano po 10 minutach. Wpisano to, co powiedziałeś.",
   "take.typeAnyway": "Wpisz mimo to",
-  "take.voiceLocked": "To nie był twój głos. Nic nie zostało wpisane.",
+  "take.voiceLocked": "To może być głos innej osoby.",
   "take.writing": "Zapisuję",
   "teach.anotherVoice": "Ramble usłyszał też kogoś innego. Przeczytaj zdanie sam.",
   "teach.body": "Przeczytaj zdanie na głos. Zajmie to około 15 sekund, raz, w cichym miejscu. Potem Voice Lock podąża za Tobą i pomija inne głosy.",

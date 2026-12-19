@@ -178,7 +178,7 @@
   "take.starting": "Käynnistetään mikrofonia",
   "take.truncated": "Pysähtyi 10 minuutissa. Kirjoitti sanomasi.",
   "take.typeAnyway": "Kirjoita silti",
-  "take.voiceLocked": "Se ei ollut äänesi. Mitään ei kirjoitettu.",
+  "take.voiceLocked": "Ääni saattaa olla jonkun muun.",
   "take.writing": "Kirjoitetaan",
   "teach.anotherVoice": "Ramble kuuli myös jonkun muun. Lue rivi yksin.",
   "teach.body": "Lue rivi ääneen. Se vie noin 15 sekuntia, kerran, hiljaisessa paikassa. Sen jälkeen Voice Lock seuraa sinua ja jättää muut äänet pois.",

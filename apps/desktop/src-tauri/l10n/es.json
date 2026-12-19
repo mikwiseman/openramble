@@ -178,7 +178,7 @@
   "take.starting": "Activando el micrófono",
   "take.truncated": "Detenido a los 10 minutos. Se escribió lo que dijiste.",
   "take.typeAnyway": "Escribir de todos modos",
-  "take.voiceLocked": "Esa no era tu voz. No se escribió nada.",
+  "take.voiceLocked": "Podría ser la voz de otra persona.",
   "take.writing": "Escribiendo",
   "teach.anotherVoice": "Ramble escuchó a alguien más. Lee la frase tú solo.",
   "teach.body": "Lee la frase en voz alta. Lleva unos 15 segundos, una sola vez, en un lugar tranquilo. Después, Voice Lock te sigue y deja fuera las demás voces.",

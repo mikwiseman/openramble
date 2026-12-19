@@ -178,7 +178,7 @@
   "take.starting": "Zapínanie mikrofónu",
   "take.truncated": "Zastavené po 10 minútach. Napísalo sa, čo ste povedali.",
   "take.typeAnyway": "Napriek tomu napísať",
-  "take.voiceLocked": "To nebol váš hlas. Nič nebolo napísané.",
+  "take.voiceLocked": "Možno je to hlas niekoho iného.",
   "take.writing": "Zapisujem",
   "teach.anotherVoice": "Ramble počul aj niekoho iného. Prečítajte riadok sami.",
   "teach.body": "Prečítajte riadok nahlas. Zaberie to asi 15 sekúnd, raz, na tichom mieste. Potom Voice Lock sleduje vás a ostatné hlasy vynechá.",

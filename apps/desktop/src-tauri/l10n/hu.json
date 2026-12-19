@@ -178,7 +178,7 @@
   "take.starting": "Mikrofon bekapcsolása",
   "take.truncated": "10 percnél megállt. Beírta, amit mondtál.",
   "take.typeAnyway": "Beírás mégis",
-  "take.voiceLocked": "Ez nem a te hangod volt. Semmi nem került beírásra.",
+  "take.voiceLocked": "Lehet, hogy valaki más hangja.",
   "take.writing": "Leírom",
   "teach.anotherVoice": "A Ramble mást is hallott. Olvasd fel egyedül a sort.",
   "teach.body": "Olvasd fel hangosan a sort. Körülbelül 15 másodperc, egyszer, csendes helyen. Utána a Voice Lock téged követ, mások hangját pedig kihagyja.",

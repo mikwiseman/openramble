@@ -178,7 +178,7 @@
   "take.starting": "Mikrofona ieslēgšana",
   "take.truncated": "Apstājās pie 10 minūtēm. Ierakstīja jūsu teikto.",
   "take.typeAnyway": "Ierakstīt tik un tā",
-  "take.voiceLocked": "Tā nebija jūsu balss. Nekas netika ierakstīts.",
+  "take.voiceLocked": "Iespējams, tā ir cita cilvēka balss.",
   "take.writing": "Pierakstu",
   "teach.anotherVoice": "Ramble dzirdēja arī kādu citu. Nolasi rindu viens pats.",
   "teach.body": "Nolasi rindu skaļi. Tas aizņem apmēram 15 sekundes, vienu reizi, klusā vietā. Pēc tam Voice Lock seko tev un atstāj citas balsis ārpus teksta.",

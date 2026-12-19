@@ -178,7 +178,7 @@
   "take.starting": "Įjungiamas mikrofonas",
   "take.truncated": "Sustabdyta ties 10 minučių. Įrašyta, ką pasakėte.",
   "take.typeAnyway": "Vis tiek įvesti",
-  "take.voiceLocked": "Tai nebuvo jūsų balsas. Nieko neįvesta.",
+  "take.voiceLocked": "Tai gali būti kito žmogaus balsas.",
   "take.writing": "Užrašau",
   "teach.anotherVoice": "Ramble išgirdo ir kažką kitą. Perskaityk eilutę vienas.",
   "teach.body": "Perskaityk eilutę garsiai. Tai trunka apie 15 sekundžių, vieną kartą, ramioje vietoje. Po to Voice Lock seka tave ir palieka kitus balsus nuošalyje.",

@@ -178,7 +178,7 @@
   "take.starting": "Mikrofon wird eingeschaltet",
   "take.truncated": "Nach 10 Minuten gestoppt. Gesagtes wurde getippt.",
   "take.typeAnyway": "Trotzdem tippen",
-  "take.voiceLocked": "Das war nicht deine Stimme. Nichts wurde getippt.",
+  "take.voiceLocked": "Das könnte eine andere Stimme sein.",
   "take.writing": "Schreibt auf",
   "teach.anotherVoice": "Ramble hat noch jemanden gehört. Lies die Zeile allein vor.",
   "teach.body": "Lies die Zeile laut vor. Das dauert einmalig etwa 15 Sekunden an einem ruhigen Ort. Danach folgt Voice Lock dir und lässt andere Stimmen weg.",
