@@ -265,7 +265,7 @@
 "Opens the folder holding the kept audio" = "Jiftaħ il-folder bl-awdjo miżmum";
 "Opens the folder with downloaded models and any recordings kept after a failure" = "Jiftaħ il-folder bil-mudelli mniżżla u kull reġistrazzjoni miżmuma wara falliment";
 "Others" = "Oħrajn";
-"OpenRamble Voice v5.2, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY 4.0." = "OpenRamble Voice v5.2, imħarreġ fuq il-bażi ta' Parakeet Ultra © Moondream u Parakeet TDT 0.6B v3 © NVIDIA, liċenzjat taħt CC BY 4.0.";
+"OpenRamble Voice v5, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY 4.0." = "OpenRamble Voice v5, imħarreġ fuq il-bażi ta' Parakeet Ultra © Moondream u Parakeet TDT 0.6B v3 © NVIDIA, liċenzjat taħt CC BY 4.0.";
 "Pause" = "Pawża";
 "Pause Recording" = "Ippawża r-reġistrazzjoni";
 "Pause recording" = "Ippawża r-reġistrazzjoni";

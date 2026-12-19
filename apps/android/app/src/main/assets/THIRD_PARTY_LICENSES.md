@@ -41,18 +41,15 @@ Training data sources and licenses:
   CC BY subset only), MUSAN (CC BY 4.0 speech, noise, and license-filtered
   music), and Free Music Archive (FMA, CC BY and CC0 vocal music subset only).
 
-On macOS, Windows, and Linux OpenRamble uses the `Q8_0` quantization, one file
-of `1165703108` bytes (`openramble-voice-v5.2-Q8_0.gguf`). On iOS and
-Android OpenRamble uses `Q4_plus_top8`, one file of `735786948`
-bytes (`openramble-voice-v5.2-Q4_plus_top8.gguf`). Each file is verified against
-its SHA-256 checksum. The app downloads from Hugging Face first and keeps a
-byte-identical mirror in this repository's GitHub Releases (`models-36073af6`)
-as a fallback.
+The desktop test used `Q8_0` (`openramble-voice-v5.2-Q8_0.gguf`,
+1165703108 bytes). The mobile test used `Q4_plus_top8`
+(`openramble-voice-v5.2-Q4_plus_top8.gguf`, 735786948 bytes).
+Windows and Linux 0.58.0 offered the desktop model. The files remain
+available on Hugging Face and GitHub Releases (`models-36073af6`).
 
 ### OpenRamble Voice v5, GGUF conversion
 
-Earlier versions of OpenRamble downloaded this model. An existing install keeps
-using it until OpenRamble Voice v5.2 is downloaded and verified, and then removes it.
+The default model on all platforms is Voice 5.1, labeled v5 in the file names.
 
 Fine-tuned by WaiWai, LLC from Moondream's Parakeet Ultra, a post-trained
 version of NVIDIA's Parakeet TDT 0.6B v3, with in-encoder target-speaker

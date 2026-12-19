@@ -19,15 +19,9 @@ import ORE
 public actor OreAdapter: BatchASREngineAdapting {
     public static var engineVersion: String { String(cString: ore_version()) }
     public static let requiredSampleRate = ParakeetInput.sampleRate
-    #if os(macOS)
-    /// Sealed desktop default: TDT beam width 4 (`token_reward = 0.0`, no
-    /// external LM). Mobile keeps greedy (`1`) for latency and battery.
-    public static let defaultBeamWidth = 4
-    #else
-    /// Mobile keeps greedy (`1`) decoding for latency and battery while
-    /// preserving the desktop beam-4 path on macOS.
+    /// Keep Voice 5.1 on the same greedy path as the released Apple apps.
+    /// Beam search remains available for explicit model comparisons.
     public static let defaultBeamWidth = 1
-    #endif
 
     /// Synchronizes immediate cross-thread control calls (GPU toggle for iOS
     /// background transitions and dynamic CPU thread capping) with the active
@@ -220,7 +214,7 @@ public actor OreAdapter: BatchASREngineAdapting {
     }
 
     /// Configures TDT beam width (`1` = greedy, `2...8` = beam search; default
-    /// `OreAdapter.defaultBeamWidth`, which is `4` on macOS and `1` on iOS)
+    /// `OreAdapter.defaultBeamWidth`, which is `1` on macOS and iOS)
     /// and optional decoder bias/reward tuning (default `0.0`). Persists across
     /// model reloads on this adapter.
     public func setDecoderTuning(beamWidth: Int, blankBias: Float = 0, tokenReward: Float = 0) async {

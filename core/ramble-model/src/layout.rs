@@ -141,9 +141,7 @@ mod tests {
         let layout = layout();
         assert_eq!(
             layout.installed_directory(),
-            Path::new(
-                "/models/openramble-voice-v5-2-gguf/d3ba8890f6c36dd8a49a5481a740137e6cac33af"
-            )
+            Path::new("/models/openramble-voice-v5-gguf/69945daa93523cc4b9fef3c1ef3be64fad6e7467")
         );
         assert_eq!(
             layout.ready_marker(),
@@ -158,7 +156,7 @@ mod tests {
         assert_eq!(
             layout.backup_directory(),
             Path::new(
-                "/models/openramble-voice-v5-2-gguf/.backup-d3ba8890f6c36dd8a49a5481a740137e6cac33af"
+                "/models/openramble-voice-v5-gguf/.backup-69945daa93523cc4b9fef3c1ef3be64fad6e7467"
             )
         );
     }
@@ -201,7 +199,7 @@ mod tests {
     fn the_model_files_live_one_level_down_inside_the_engine_folder() {
         let layout = layout();
         let file = crate::manifest::ManifestFile {
-            path: "openramble-voice-v5.2-Q8_0.gguf".into(),
+            path: "openramble-voice-v5-Q8_0.gguf".into(),
             byte_count: 1,
             sha256: "a".repeat(64),
         };
@@ -210,8 +208,8 @@ mod tests {
                 .destination(&file, &layout.engine_directory())
                 .unwrap(),
             Path::new(
-                "/models/openramble-voice-v5-2-gguf/d3ba8890f6c36dd8a49a5481a740137e6cac33af\
-/openramble-voice-v5-gguf/openramble-voice-v5.2-Q8_0.gguf"
+                "/models/openramble-voice-v5-gguf/69945daa93523cc4b9fef3c1ef3be64fad6e7467\
+/openramble-voice-v5-gguf/openramble-voice-v5-Q8_0.gguf"
             )
         );
     }

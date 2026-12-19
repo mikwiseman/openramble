@@ -1,10 +1,7 @@
 //! Which model is being served, and whether its bytes are the published ones.
 //!
-//! Desktop apps ship OpenRamble Voice v5.2 in Q8_0, mobile apps ship Voice
-//! v5.2 in Q4_plus_top8, and a server may also run an existing Voice v5, Voice
-//! v4, or Voice v3 install. All published manifests are compiled in, and a
-//! model file is checked against the entry with its file name: its size first,
-//! then its SHA-256.
+//! Apps use Voice v5.1. The CLI also verifies published 5.2 and older
+//! weights by file name, size and SHA-256.
 
 use std::path::Path;
 
@@ -12,24 +9,22 @@ use ramble_model::{Manifest, ManifestFile};
 
 const MANIFESTS: [(&str, &str); 10] = [
     (
-        "the Voice v5.2 Q8_0 manifest",
+        "the Voice v5 Q8_0 manifest",
         include_str!("../../../Packages/LocalASR/Sources/LocalASR/Resources/model-manifest.json"),
     ),
     (
-        "the Voice v5.2 Q4_plus_top8 manifest",
+        "the Voice v5 Q4_plus_heads manifest",
         include_str!(
             "../../../Packages/LocalASR/Sources/LocalASR/Resources/model-manifest-ios.json"
         ),
     ),
     (
-        "the previous Voice v5 Q8_0 manifest",
-        include_str!(
-            "../../../Packages/LocalASR/Sources/LocalASR/Resources/previous-model-manifest.json"
-        ),
+        "the Voice v5.2 Q8_0 manifest",
+        include_str!("../../desktop/src-tauri/previous-model-manifest.json"),
     ),
     (
-        "the Voice v5 Q4_plus_heads manifest",
-        r#"{"modelID":"openramble-voice-v5-gguf","repository":"mikwiseman/openramble-voice-v5-gguf","revision":"69945daa93523cc4b9fef3c1ef3be64fad6e7467","runtimeVersion":"ore 1.0","quantization":"Q4_plus_heads","license":"CC-BY-4.0","files":[{"path":"openramble-voice-v5-Q4_plus_heads.gguf","byteCount":489487844,"sha256":"c1e8dc0924f70dc02f5415dea425768e016f6bb84c35df73585b6d7382cba0c4"}],"mirror":{"repository":"mikwiseman/openramble","releaseTag":"models-2e016d73"}}"#,
+        "the Voice v5.2 Q4_plus_top8 manifest",
+        r#"{"modelID":"openramble-voice-v5-2-gguf","repository":"mikwiseman/openramble-voice-v5-gguf","revision":"d3ba8890f6c36dd8a49a5481a740137e6cac33af","runtimeVersion":"ore 1.0","quantization":"Q4_plus_top8","license":"CC-BY-4.0","files":[{"path":"openramble-voice-v5.2-Q4_plus_top8.gguf","byteCount":735786948,"sha256":"f828f8ba2a4036ab4a9a8f9434fed1e58067e37605ac17df050fbc685ae81596"}],"mirror":{"repository":"mikwiseman/openramble","releaseTag":"models-36073af6"}}"#,
     ),
     (
         "the Voice v4 Q4_K_M manifest",
@@ -132,7 +127,7 @@ mod tests {
             v5_q8.sha256,
             "2e016d73aa546beb3577ef8787ddc6978ded961026af7a9e913e9f6b705d05ac"
         );
-        assert_eq!(source_v5_q8, "the previous Voice v5 Q8_0 manifest");
+        assert_eq!(source_v5_q8, "the Voice v5 Q8_0 manifest");
         let (v5_q4h, source_v5_q4h) = expected("openramble-voice-v5-Q4_plus_heads.gguf").unwrap();
         assert_eq!(v5_q4h.byte_count, 489487844);
         assert_eq!(
