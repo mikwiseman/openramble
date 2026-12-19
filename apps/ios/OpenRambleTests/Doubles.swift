@@ -19,6 +19,7 @@ final class FakeRecorder: VoiceRecording {
     var heard: [[Float]]?
     private(set) var url: URL?
     private(set) var discarded = false
+    var onDiscard: (() -> Void)?
     private var continuation: AsyncStream<[Float]>.Continuation?
 
     func start(to url: URL) async throws -> AsyncStream<[Float]> {
@@ -44,6 +45,7 @@ final class FakeRecorder: VoiceRecording {
         discarded = true
         continuation?.finish()
         if let url { try? FileManager.default.removeItem(at: url) }
+        onDiscard?()
     }
 
     func level() -> Float { 0.5 }
