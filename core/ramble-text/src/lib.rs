@@ -7,7 +7,8 @@
 
 pub mod clean;
 pub mod context_gate;
-mod cyrillic;
+pub mod correction_learning;
+pub mod cyrillic;
 pub mod dev_pack;
 pub mod dictionary;
 pub mod lists;
@@ -30,6 +31,9 @@ pub use context_gate::{
     requires_second_sign_for_short_name, AcousticSpanScorer, AcousticVerificationConfig,
     ContextAppCategory, DictationContext, TimedWordSpan, CROSS_SCRIPT_ACOUSTIC_MARGIN,
     MAX_ACOUSTIC_CHECKS_PER_TAKE, SAME_SCRIPT_ACOUSTIC_MARGIN,
+};
+pub use correction_learning::{
+    propose as propose_corrections, MAXIMUM_PROPOSALS_PER_CORRECTION, MAXIMUM_WORDS_PER_CORRECTION,
 };
 pub use dev_pack::{english_phonetic, DevTermPack, TermPackEntry};
 pub use pipeline::{Output, Provenance, Run, TextPipeline, TrailingCommand};

@@ -6,6 +6,7 @@
 // No raw system calls: a socket can only be the listener in listen.rs.
 #![forbid(unsafe_code)]
 
+pub mod bench;
 pub mod decode;
 pub mod engines;
 pub mod http;

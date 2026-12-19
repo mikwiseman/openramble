@@ -8,7 +8,7 @@
 //! does not have ("това", "ще", "още").
 
 /// Whether `text` is written in a Cyrillic language other than Russian.
-pub(crate) fn is_not_russian(text: &str) -> bool {
+pub fn is_not_russian(text: &str) -> bool {
     let mut previous: Option<char> = None;
     for c in text.chars() {
         if is_other_letter(c) {
