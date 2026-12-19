@@ -431,7 +431,11 @@ impl Engine {
             .recognizer
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
-        recognizer.set_bpe_lm(lm.map(|handle| Arc::clone(&handle.inner)), weight, token_bonus);
+        recognizer.set_bpe_lm(
+            lm.map(|handle| Arc::clone(&handle.inner)),
+            weight,
+            token_bonus,
+        );
     }
 
     /// Forced-align `text` against the encoder frames of the last
