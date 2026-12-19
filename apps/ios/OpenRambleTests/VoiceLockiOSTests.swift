@@ -359,8 +359,13 @@ final class VoiceLockiOSTests: XCTestCase {
         let app = rig.dictation
         defer { app.resetVoiceLockTeachingUI() }
         rig.recorder.heard = Array(repeating: quiet(seconds: 3.5), count: 6)
+        // The fake delivers 21 seconds at once. Wait for all three speech
+        // checks to release the microphone, even on a slow debug simulator.
+        let stopped = expectation(description: "Voice Lock released the microphone")
+        rig.recorder.onDiscard = { stopped.fulfill() }
         app.startVoiceLockTeaching()
-        for _ in 0..<200 where !rig.recorder.discarded { try await Task.sleep(for: .milliseconds(10)) }
+        let result = await XCTWaiter.fulfillment(of: [stopped], timeout: 15)
+        XCTAssertEqual(result, .completed)
         XCTAssertEqual(app.voiceLockTeachingState, .failed(.silence))
         XCTAssertNil(app.voiceLockProfile)
         XCTAssertFalse(app.voiceLockEnabled)
