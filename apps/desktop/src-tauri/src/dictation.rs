@@ -79,9 +79,8 @@ enum VoiceRoute {
 const MAC_MANIFEST: &str =
     include_str!("../../../../Packages/LocalASR/Sources/LocalASR/Resources/model-manifest.json");
 
-/// Unified OpenRamble Voice v5.2 in Q8_0 for Windows and Linux desktop as well.
-/// Desktop ships 42L Q8_0 to preserve full in-encoder speaker-conditioning
-/// accuracy in crowded rooms, while mobile (iOS and Android) ships Q4_plus_top8.
+/// Download Voice 5.1 on Windows and Linux. Version 0.58.0 shipped 5.2,
+/// which must keep working offline until 5.1 is verified on disk.
 const CPU_MANIFEST: &str = include_str!("../model-manifest.json");
 const PREVIOUS_CPU_MANIFEST: &str = include_str!("../previous-model-manifest.json");
 const SPEAKER_MANIFEST: &str = include_str!("../speaker-model-manifest.json");
@@ -557,7 +556,7 @@ impl Dictation {
         }
         accepted();
 
-        let engine_dir = self.active_engine_directory();
+        let engine_dir = self.active_store().engine_directory();
         let engine_ref = Arc::clone(&self.engine);
         let vocab_ref = Arc::clone(&self.vocabulary);
         let voice_lock_ref = Arc::clone(&self.voice_lock);
@@ -1087,8 +1086,8 @@ impl Dictation {
         Ok(())
     }
 
-    fn active_engine_directory(&self) -> PathBuf {
-        let store = if self.store.state() == ModelState::Ready {
+    fn active_store(&self) -> &ModelStore {
+        if self.store.state() == ModelState::Ready {
             &self.store
         } else if let Some(previous) = self
             .previous_store
@@ -1098,8 +1097,7 @@ impl Dictation {
             previous
         } else {
             &self.store
-        };
-        store.engine_directory()
+        }
     }
 
     fn recognize_slot(
@@ -1167,7 +1165,7 @@ impl Dictation {
     }
 
     fn recognize(&self, samples: &[f32]) -> Result<Recognized, String> {
-        let directory = self.active_engine_directory();
+        let directory = self.active_store().engine_directory();
         Self::recognize_slot(
             &self.engine,
             &self.vocabulary,
@@ -1185,10 +1183,9 @@ impl Dictation {
         device_uid: Option<&str>,
         whole: bool,
     ) -> Result<(Recognized, bool), String> {
-        let directory = self.active_engine_directory();
-        let check_pause = whole
-            && self.store.manifest.model_id == "openramble-voice-v5-2-gguf"
-            && directory == self.store.engine_directory();
+        let active = self.active_store();
+        let directory = active.engine_directory();
+        let check_pause = whole && active.manifest.model_id == "openramble-voice-v5-2-gguf";
         Self::recognize_slot(
             &self.engine,
             &self.vocabulary,
@@ -1244,27 +1241,26 @@ impl Dictation {
 mod tests {
     use super::*;
 
-    /// Windows and Linux ship the same Voice v5.2 Q8_0 manifest as Mac,
-    /// keeping a mirror like every shipped manifest.
+    /// The 0.58.0 checkpoint picks up other speakers during pauses. Keep
+    /// it available to existing users offline, outside the download path.
     #[test]
-    fn the_cpu_manifest_matches_the_mac_manifest_in_q8() {
-        let mac = Manifest::parse(MAC_MANIFEST).expect("the Mac manifest must parse");
-        let cpu = Manifest::parse(CPU_MANIFEST).expect("the CPU manifest must parse");
-        assert_eq!(cpu.model_id, mac.model_id);
-        assert_eq!(cpu.model_id, "openramble-voice-v5-2-gguf");
-        assert_eq!(cpu.revision, mac.revision);
-        assert_eq!(cpu.mirror, mac.mirror);
+    fn desktop_downloads_51_and_recognizes_an_existing_52_install() {
+        let cpu = Manifest::parse(CPU_MANIFEST).unwrap();
+        let fallback = Manifest::parse(PREVIOUS_CPU_MANIFEST).unwrap();
+        assert_eq!(cpu.model_id, "openramble-voice-v5-gguf");
         assert_eq!(cpu.quantization, "Q8_0");
         assert_eq!(cpu.files.len(), 1);
-        assert_eq!(cpu.files[0].path, "openramble-voice-v5.2-Q8_0.gguf");
-        assert_eq!(cpu.total_byte_count(), 1_165_703_108);
-
-        let previous =
-            Manifest::parse(PREVIOUS_CPU_MANIFEST).expect("the previous CPU manifest must parse");
-        assert_eq!(previous.model_id, "openramble-voice-v5-gguf");
-        assert_eq!(previous.quantization, "Q8_0");
-        assert_eq!(previous.files[0].path, "openramble-voice-v5-Q8_0.gguf");
-        assert_eq!(previous.total_byte_count(), 894_238_180);
+        assert_eq!(cpu.files[0].path, "openramble-voice-v5-Q8_0.gguf");
+        assert_eq!(
+            cpu.files[0].sha256,
+            "2e016d73aa546beb3577ef8787ddc6978ded961026af7a9e913e9f6b705d05ac"
+        );
+        assert_eq!(cpu.total_byte_count(), 894_238_180);
+        assert!(cpu.mirror.is_some());
+        assert_eq!(fallback.model_id, "openramble-voice-v5-2-gguf");
+        assert_eq!(fallback.quantization, "Q8_0");
+        assert_eq!(fallback.files[0].path, "openramble-voice-v5.2-Q8_0.gguf");
+        assert_eq!(fallback.total_byte_count(), 1_165_703_108);
     }
 
     /// Quitting calls this from the tray menu, and the exit handler calls it
@@ -1457,13 +1453,29 @@ mod tests {
 
         assert_eq!(dictation.model_state(), ModelState::NotInstalled);
         assert!(dictation.model_is_ready());
-        assert_eq!(dictation.active_engine_directory(), previous_engine);
+        assert_eq!(
+            dictation.active_store().manifest.model_id,
+            "openramble-voice-v5-2-gguf"
+        );
+        assert_eq!(dictation.active_store().engine_directory(), previous_engine);
         dictation.retire_previous_model();
         assert!(previous_directory.exists());
 
+        // A failed replacement must leave the existing voice usable.
+        let bad = dictation.store().layout.staging_directory("broken");
+        std::fs::create_dir_all(&bad).unwrap();
+        assert!(dictation.store().promote(&bad).is_err());
+        dictation.retire_previous_model();
+        assert_eq!(dictation.active_store().engine_directory(), previous_engine);
+        assert!(dictation.model_is_ready());
+
         install(dictation.store());
         assert_eq!(
-            dictation.active_engine_directory(),
+            dictation.active_store().manifest.model_id,
+            "openramble-voice-v5-gguf"
+        );
+        assert_eq!(
+            dictation.active_store().engine_directory(),
             dictation.store().engine_directory()
         );
         dictation.retire_previous_model();
