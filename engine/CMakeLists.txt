@@ -122,6 +122,13 @@ if(UNIX AND NOT APPLE)
 endif()
 add_test(NAME selftest COMMAND selftest ${CMAKE_CURRENT_BINARY_DIR}/selftest.gguf)
 
+add_executable(test_speaker_multi tests/test_speaker_multi.c)
+target_link_libraries(test_speaker_multi PRIVATE ore)
+if(UNIX AND NOT APPLE)
+    target_compile_definitions(test_speaker_multi PRIVATE _POSIX_C_SOURCE=200809L _DEFAULT_SOURCE)
+endif()
+add_test(NAME test_speaker_multi COMMAND test_speaker_multi)
+
 # Comparison tools need an installed transcribe.cpp (cmake --install with
 # TRANSCRIBE_INSTALL=ON); they are not part of the library.
 set(ORE_TCPP_PREFIX "" CACHE PATH "Install prefix of transcribe.cpp for the comparison tools")

@@ -6547,16 +6547,12 @@ public final class AppState: ObservableObject {
               profile.enrolledDeviceUID == deviceUID else {
             return nil
         }
-        let embedding = profile.embedding
         let diarizer = speakerDiarizer
-        guard let fddt = await diarizer.voiceFDDT(
+        return await diarizer.speakerConditioning(
             samples: samples,
-            against: embedding,
+            profile: profile,
             modelDirectory: modelDir
-        ) else {
-            return nil
-        }
-        return SpeakerConditioning(ownerEmbedding: embedding, fddt: fddt)
+        )
     }
 
     private func evaluateVoiceLockWordsForCurrentTake(

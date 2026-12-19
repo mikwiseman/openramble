@@ -1,29 +1,113 @@
 import Foundation
 
-/// Locally learned on-device voiceprint for pause-only Voice Lock.
+/// Acoustic regime slot inside a `K=4` multi-prototype Voice Lock profile.
+public enum VoiceLockPrototypeSlot: String, Codable, Sendable, Equatable {
+    /// Slot 0: immutable clean anchor learned during onboarding.
+    case anchorClean
+    /// Slot 1: quiet close-mic speech (`rmsDBFS < -30.0`).
+    case quietClose
+    /// Slot 2: noisy / café room speech (`snrDB < 12.0`).
+    case noisyRoom
+    /// Slot 3: normal-level alternate speaking style or cadence.
+    case altStyle
+}
+
+/// One L2-normalized 256-dim prototype inside a `version: 2` Voice Lock profile.
+public struct VoiceLockPrototype: Codable, Sendable, Equatable {
+    public var slot: VoiceLockPrototypeSlot
+    public var embedding: [Float]
+    public var voicedSeconds: Double
+    public var rmsDBFS: Double
+    public var snrDB: Double?
+    public var immutable: Bool
+    public var updatedAt: Date
+
+    public init(
+        slot: VoiceLockPrototypeSlot,
+        embedding: [Float],
+        voicedSeconds: Double,
+        rmsDBFS: Double,
+        snrDB: Double? = nil,
+        immutable: Bool,
+        updatedAt: Date = Date()
+    ) {
+        self.slot = slot
+        self.embedding = embedding
+        self.voicedSeconds = voicedSeconds
+        self.rmsDBFS = rmsDBFS
+        self.snrDB = snrDB
+        self.immutable = immutable
+        self.updatedAt = updatedAt
+    }
+
+    public var isValid: Bool {
+        embedding.count == VoiceLockGate.embeddingDimension
+            && embedding.allSatisfy(\.isFinite)
+            && voicedSeconds.isFinite
+            && rmsDBFS.isFinite
+    }
+}
+
+/// Locally learned on-device voiceprint for Voice Lock (`version: 2` schema,
+/// backward compatible with `version: 1` JSON lacking `prototypes`).
 ///
-/// Holds a single 256-float L2-normalized WeSpeaker embedding (~1 KB) plus
-/// enrollment progress and the microphone UID it was learned on. Stored only
-/// on this Mac, excluded from backups, and removable in one click.
+/// `embedding` holds the 256-float L2-normalized centroid (~1 KB, used for
+/// global FiLM and `v1` fallback). `prototypes` holds up to `K = 4` regime
+/// prototypes with an immutable Slot 0 (`anchorClean`). Stored only on this
+/// device, excluded from backups, and removable in one click.
 public struct VoiceLockProfile: Codable, Sendable, Equatable {
     public var embedding: [Float]
     public var enrolledSeconds: Double
     public var sampleCount: Int
     public var enrolledDeviceUID: String?
     public var updatedAt: Date
+    public var prototypes: [VoiceLockPrototype]
+
+    private enum CodingKeys: String, CodingKey {
+        case embedding
+        case enrolledSeconds
+        case sampleCount
+        case enrolledDeviceUID
+        case updatedAt
+        case prototypes
+    }
 
     public init(
         embedding: [Float],
         enrolledSeconds: Double,
         sampleCount: Int,
         enrolledDeviceUID: String?,
-        updatedAt: Date = Date()
+        updatedAt: Date = Date(),
+        prototypes: [VoiceLockPrototype] = []
     ) {
         self.embedding = embedding
         self.enrolledSeconds = enrolledSeconds
         self.sampleCount = sampleCount
         self.enrolledDeviceUID = enrolledDeviceUID
         self.updatedAt = updatedAt
+        self.prototypes = prototypes
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        embedding = try container.decode([Float].self, forKey: .embedding)
+        enrolledSeconds = try container.decode(Double.self, forKey: .enrolledSeconds)
+        sampleCount = try container.decode(Int.self, forKey: .sampleCount)
+        enrolledDeviceUID = try container.decodeIfPresent(String.self, forKey: .enrolledDeviceUID)
+        updatedAt = try container.decode(Date.self, forKey: .updatedAt)
+        prototypes = try container.decodeIfPresent([VoiceLockPrototype].self, forKey: .prototypes) ?? []
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(embedding, forKey: .embedding)
+        try container.encode(enrolledSeconds, forKey: .enrolledSeconds)
+        try container.encode(sampleCount, forKey: .sampleCount)
+        try container.encodeIfPresent(enrolledDeviceUID, forKey: .enrolledDeviceUID)
+        try container.encode(updatedAt, forKey: .updatedAt)
+        if !prototypes.isEmpty {
+            try container.encode(prototypes, forKey: .prototypes)
+        }
     }
 
     public var isReady: Bool {
@@ -35,6 +119,126 @@ public struct VoiceLockProfile: Codable, Sendable, Equatable {
             && enrolledSeconds >= requiredSeconds
             && embedding.count == VoiceLockGate.embeddingDimension
             && embedding.allSatisfy(\.isFinite)
+    }
+
+    /// Returns active normalized prototypes (up to `VoiceLockGate.maxPrototypes`),
+    /// upgrading legacy `version: 1` profiles (`prototypes.isEmpty`) in memory to
+    /// a single immutable `anchorClean` entry.
+    public var effectivePrototypes: [VoiceLockPrototype] {
+        let valid = Array(prototypes.filter(\.isValid).prefix(VoiceLockGate.maxPrototypes))
+        if !valid.isEmpty {
+            return valid
+        }
+        guard embedding.count == VoiceLockGate.embeddingDimension,
+              embedding.allSatisfy(\.isFinite) else {
+            return []
+        }
+        return [
+            VoiceLockPrototype(
+                slot: .anchorClean,
+                embedding: embedding,
+                voicedSeconds: enrolledSeconds,
+                rmsDBFS: -24.0,
+                snrDB: nil,
+                immutable: true,
+                updatedAt: updatedAt
+            )
+        ]
+    }
+
+    /// All active 256-dim prototype embeddings for multi-prototype FDDT/scan.
+    public var prototypeEmbeddings: [[Float]] {
+        effectivePrototypes.map(\.embedding)
+    }
+
+    /// Immutable Slot 0 (`anchorClean`) embedding, falling back to `embedding`
+    /// for legacy `version: 1` profiles.
+    public var anchorEmbedding: [Float]? {
+        if let anchor = prototypes.first(where: { $0.slot == .anchorClean && $0.isValid }) {
+            return anchor.embedding
+        }
+        guard embedding.count == VoiceLockGate.embeddingDimension,
+              embedding.allSatisfy(\.isFinite) else {
+            return nil
+        }
+        return embedding
+    }
+}
+
+/// How an adaptive prototype candidate was triggered.
+public enum VoiceLockAdaptationTrigger: String, Codable, Sendable, Equatable {
+    case automatic
+    case manualUserConfirmed
+}
+
+/// Pure inputs to the 5-rule Split-Half Anti-Poisoning Gate.
+public struct VoiceLockAdaptationCandidate: Sendable, Equatable {
+    public let embedding: [Float]
+    public let firstHalfEmbedding: [Float]
+    public let secondHalfEmbedding: [Float]
+    public let stepSelfSimilarities: [Float]
+    public let stats: VoiceLockAudioStats
+    public let snrDB: Double?
+    public let trigger: VoiceLockAdaptationTrigger
+
+    public init(
+        embedding: [Float],
+        firstHalfEmbedding: [Float],
+        secondHalfEmbedding: [Float],
+        stepSelfSimilarities: [Float],
+        stats: VoiceLockAudioStats,
+        snrDB: Double? = nil,
+        trigger: VoiceLockAdaptationTrigger = .automatic
+    ) {
+        self.embedding = embedding
+        self.firstHalfEmbedding = firstHalfEmbedding
+        self.secondHalfEmbedding = secondHalfEmbedding
+        self.stepSelfSimilarities = stepSelfSimilarities
+        self.stats = stats
+        self.snrDB = snrDB
+        self.trigger = trigger
+    }
+}
+
+/// Why the 5-rule Split-Half Anti-Poisoning Gate rejected a candidate sample.
+public enum VoiceLockAdaptationRejection: String, Error, Codable, Sendable, Equatable {
+    case profileNotReady
+    case microphoneChanged
+    case tooShort
+    case tooQuiet
+    case tooNoisy
+    case inconsistentSplitHalf
+    case midClipIntrusion
+    case anchorMismatch
+    case redundantPrototype
+}
+
+/// Pure outcome when a candidate passes all 5 Split-Half Anti-Poisoning rules.
+public struct VoiceLockAdaptationOutcome: Sendable, Equatable {
+    public let profile: VoiceLockProfile
+    public let slot: VoiceLockPrototypeSlot
+    public let replacedExisting: Bool
+    public let splitHalfSimilarity: Float
+    public let stepSelfP10: Float
+    public let anchorSimilarity: Float
+    public let maxExistingSimilarity: Float
+
+    public init(
+        profile: VoiceLockProfile,
+        slot: VoiceLockPrototypeSlot,
+        replacedExisting: Bool,
+        splitHalfSimilarity: Float,
+        stepSelfP10: Float,
+        anchorSimilarity: Float,
+        maxExistingSimilarity: Float
+    ) {
+        self.profile = profile
+        self.slot = slot
+        self.replacedExisting = replacedExisting
+        self.splitHalfSimilarity = splitHalfSimilarity
+        self.stepSelfP10 = stepSelfP10
+        self.anchorSimilarity = anchorSimilarity
+        self.maxExistingSimilarity = maxExistingSimilarity
     }
 }
 
@@ -218,6 +422,7 @@ public enum VoiceLockEnrollmentRejection: String, Error, Sendable, Equatable {
 /// whispered speech, microphone switch, or unavailable similarity).
 public struct VoiceLockGate: Sendable, Equatable {
     public static let embeddingDimension = 256
+    public static let maxPrototypes = 4
     public static let defaultTheta: Float = 0.20
     public static let defaultRequiredEnrolledSeconds: Double = 12.0
     public static let defaultMinVoicedSeconds: Double = 0.45
@@ -228,6 +433,17 @@ public struct VoiceLockGate: Sendable, Equatable {
     public static let defaultMinEnrollmentRMSDBFS: Double = -48.0
     public static let defaultMaxEnrollmentSpectralFlatness: Double = 0.25
     public static let defaultMinEnrollmentConsistency: Float = 0.40
+    public static let defaultMinAdaptationVoicedSeconds: Double = 2.0
+    public static let defaultMaxAdaptationSpectralFlatness: Double = 0.25
+    public static let defaultMinAdaptationAutoRMSDBFS: Double = -44.0
+    public static let defaultMinAdaptationManualRMSDBFS: Double = -52.0
+    public static let defaultMinSplitHalfConsistency: Float = 0.65
+    public static let defaultMinStepSelfP10: Float = 0.45
+    public static let defaultMinAnchorAutoConsistency: Float = 0.48
+    public static let defaultMinAnchorManualConsistency: Float = 0.35
+    public static let defaultQuietSlotRMSCeilingDBFS: Double = -30.0
+    public static let defaultNoisySlotSNRCeilingDB: Double = 12.0
+    public static let defaultMaxRedundancySimilarity: Float = 0.85
 
     public let theta: Float
     public let requiredEnrolledSeconds: Double
@@ -330,21 +546,230 @@ public struct VoiceLockGate: Sendable, Equatable {
             guard let updatedEmbedding = SpeakerClustering.l2Normalize(blended) else {
                 return .failure(.tooQuiet)
             }
+            let newEnrolledSeconds = existing.enrolledSeconds + stats.voicedSeconds
+            let prototypes: [VoiceLockPrototype] = newEnrolledSeconds >= requiredEnrolledSeconds
+                ? [
+                    VoiceLockPrototype(
+                        slot: .anchorClean,
+                        embedding: updatedEmbedding,
+                        voicedSeconds: newEnrolledSeconds,
+                        rmsDBFS: stats.rmsDBFS,
+                        snrDB: nil,
+                        immutable: true,
+                        updatedAt: now
+                    )
+                ]
+                : []
             return .success(VoiceLockProfile(
                 embedding: updatedEmbedding,
-                enrolledSeconds: existing.enrolledSeconds + stats.voicedSeconds,
+                enrolledSeconds: newEnrolledSeconds,
                 sampleCount: existing.sampleCount + 1,
                 enrolledDeviceUID: activeDeviceUID,
-                updatedAt: now
+                updatedAt: now,
+                prototypes: prototypes
             ))
         }
 
+        let prototypes: [VoiceLockPrototype] = stats.voicedSeconds >= requiredEnrolledSeconds
+            ? [
+                VoiceLockPrototype(
+                    slot: .anchorClean,
+                    embedding: normalized,
+                    voicedSeconds: stats.voicedSeconds,
+                    rmsDBFS: stats.rmsDBFS,
+                    snrDB: nil,
+                    immutable: true,
+                    updatedAt: now
+                )
+            ]
+            : []
         return .success(VoiceLockProfile(
             embedding: normalized,
             enrolledSeconds: stats.voicedSeconds,
             sampleCount: 1,
             enrolledDeviceUID: activeDeviceUID,
+            updatedAt: now,
+            prototypes: prototypes
+        ))
+    }
+
+    /// Linearly interpolated percentile `q` in `[0, 1]` over finite `Float` values.
+    /// Mirrors `ramble_core::voice_lock::percentile_f32` bit-for-bit.
+    public static func percentile(_ values: [Float], q: Double) -> Float? {
+        guard !values.isEmpty, q.isFinite, values.allSatisfy(\.isFinite) else { return nil }
+        let sorted = values.sorted()
+        let clampedQ = min(1.0, max(0.0, q))
+        let pos = clampedQ * Double(sorted.count - 1)
+        let lo = Int(floor(pos))
+        let hi = min(sorted.count - 1, lo + 1)
+        let frac = Float(pos - Double(lo))
+        return sorted[lo] + frac * (sorted[hi] - sorted[lo])
+    }
+
+    /// Evaluates the deterministic 5-rule Split-Half Anti-Poisoning Gate and, if
+    /// admitted, inserts or updates the matching non-anchor acoustic regime
+    /// prototype while keeping Slot 0 (`anchorClean`) strictly immutable.
+    /// Mirrors `ramble_core::voice_lock::VoiceLockGate::admit_prototype`.
+    public func admitPrototype(
+        profile: VoiceLockProfile?,
+        candidate: VoiceLockAdaptationCandidate,
+        activeDeviceUID: String?,
+        now: Date = Date()
+    ) -> Result<VoiceLockAdaptationOutcome, VoiceLockAdaptationRejection> {
+        guard let profile, profile.isReady(requiredSeconds: requiredEnrolledSeconds) else {
+            return .failure(.profileNotReady)
+        }
+        guard activeDeviceUID == profile.enrolledDeviceUID else {
+            return .failure(.microphoneChanged)
+        }
+        guard let anchorRaw = profile.anchorEmbedding,
+              let normAnchor = SpeakerClustering.l2Normalize(anchorRaw) else {
+            return .failure(.profileNotReady)
+        }
+
+        // Rule 1: Acoustic hygiene.
+        let stats = candidate.stats
+        guard stats.voicedSeconds.isFinite,
+              stats.voicedSeconds >= Self.defaultMinAdaptationVoicedSeconds else {
+            return .failure(.tooShort)
+        }
+        let minRMS: Double = candidate.trigger == .manualUserConfirmed
+            ? Self.defaultMinAdaptationManualRMSDBFS
+            : Self.defaultMinAdaptationAutoRMSDBFS
+        guard stats.rmsDBFS.isFinite, stats.rmsDBFS >= minRMS else {
+            return .failure(.tooQuiet)
+        }
+        guard stats.spectralFlatness.isFinite,
+              stats.spectralFlatness <= Self.defaultMaxAdaptationSpectralFlatness else {
+            return .failure(.tooNoisy)
+        }
+        guard candidate.embedding.count == Self.embeddingDimension,
+              candidate.firstHalfEmbedding.count == Self.embeddingDimension,
+              candidate.secondHalfEmbedding.count == Self.embeddingDimension else {
+            return .failure(.tooShort)
+        }
+        guard let normCand = SpeakerClustering.l2Normalize(candidate.embedding),
+              let normFirst = SpeakerClustering.l2Normalize(candidate.firstHalfEmbedding),
+              let normSecond = SpeakerClustering.l2Normalize(candidate.secondHalfEmbedding) else {
+            return .failure(.tooQuiet)
+        }
+
+        // Rule 2: Split-half self-consistency (blocks owner+bystander mixed clips).
+        let splitHalfSim = SpeakerClustering.cosineSimilarity(normFirst, normSecond)
+        guard splitHalfSim.isFinite, splitHalfSim >= Self.defaultMinSplitHalfConsistency else {
+            return .failure(.inconsistentSplitHalf)
+        }
+
+        // Rule 3: Dense 80 ms floor vs self (p10 >= 0.45 blocks mid-clip bystander bursts).
+        guard let stepSelfP10 = Self.percentile(candidate.stepSelfSimilarities, q: 0.10),
+              stepSelfP10.isFinite,
+              stepSelfP10 >= Self.defaultMinStepSelfP10 else {
+            return .failure(.midClipIntrusion)
+        }
+
+        // Rule 4: Immutable clean anchor consistency (Slot 0 never drifts).
+        let anchorSim = SpeakerClustering.cosineSimilarity(normCand, normAnchor)
+        let minAnchor: Float = candidate.trigger == .manualUserConfirmed
+            ? Self.defaultMinAnchorManualConsistency
+            : Self.defaultMinAnchorAutoConsistency
+        guard anchorSim.isFinite, anchorSim >= minAnchor else {
+            return .failure(.anchorMismatch)
+        }
+
+        // Rule 5: Acoustic regime slot routing + diversity admission.
+        let targetSlot: VoiceLockPrototypeSlot
+        if stats.rmsDBFS < Self.defaultQuietSlotRMSCeilingDBFS {
+            targetSlot = .quietClose
+        } else if let snr = candidate.snrDB, snr.isFinite, snr < Self.defaultNoisySlotSNRCeilingDB {
+            targetSlot = .noisyRoom
+        } else {
+            targetSlot = .altStyle
+        }
+
+        // Preserve immutable Slot 0 (`anchorClean`) at index 0, upgrading legacy v1 cleanly.
+        var protos = profile.effectivePrototypes
+        if let pos = protos.firstIndex(where: { $0.slot == .anchorClean }) {
+            if pos != 0 {
+                let anchor = protos.remove(at: pos)
+                protos.insert(anchor, at: 0)
+            }
+            protos[0].immutable = true
+            protos[0].embedding = normAnchor
+        } else {
+            protos.insert(
+                VoiceLockPrototype(
+                    slot: .anchorClean,
+                    embedding: normAnchor,
+                    voicedSeconds: profile.enrolledSeconds,
+                    rmsDBFS: -24.0,
+                    snrDB: nil,
+                    immutable: true,
+                    updatedAt: profile.updatedAt
+                ),
+                at: 0
+            )
+            if protos.count > Self.maxPrototypes {
+                protos = Array(protos.prefix(Self.maxPrototypes))
+            }
+        }
+
+        let maxExistingSim = protos.reduce(-Float.infinity) { best, proto in
+            max(best, SpeakerClustering.cosineSimilarity(normCand, proto.embedding))
+        }
+
+        let existingIdx = protos.firstIndex(where: { $0.slot == targetSlot && !$0.immutable })
+        if existingIdx != nil, maxExistingSim >= Self.defaultMaxRedundancySimilarity {
+            return .failure(.redundantPrototype)
+        }
+
+        let entry = VoiceLockPrototype(
+            slot: targetSlot,
+            embedding: normCand,
+            voicedSeconds: stats.voicedSeconds,
+            rmsDBFS: stats.rmsDBFS,
+            snrDB: candidate.snrDB.flatMap { $0.isFinite ? $0 : nil },
+            immutable: false,
             updatedAt: now
+        )
+
+        let replacedExisting: Bool
+        if let idx = existingIdx {
+            protos[idx] = entry
+            replacedExisting = true
+        } else {
+            if protos.count >= Self.maxPrototypes {
+                protos = Array(protos.prefix(Self.maxPrototypes - 1))
+            }
+            protos.append(entry)
+            replacedExisting = false
+        }
+
+        // Recompute L2-normalized centroid for global FiLM and v1 fallback.
+        var sum = [Float](repeating: 0, count: Self.embeddingDimension)
+        for proto in protos {
+            for i in 0..<Self.embeddingDimension {
+                sum[i] += proto.embedding[i]
+            }
+        }
+        let centroid = SpeakerClustering.l2Normalize(sum) ?? normAnchor
+
+        let updatedProfile = VoiceLockProfile(
+            embedding: centroid,
+            enrolledSeconds: profile.enrolledSeconds,
+            sampleCount: profile.sampleCount + 1,
+            enrolledDeviceUID: profile.enrolledDeviceUID,
+            updatedAt: now,
+            prototypes: protos
+        )
+
+        return .success(VoiceLockAdaptationOutcome(
+            profile: updatedProfile,
+            slot: targetSlot,
+            replacedExisting: replacedExisting,
+            splitHalfSimilarity: splitHalfSim,
+            stepSelfP10: stepSelfP10,
+            anchorSimilarity: anchorSim,
+            maxExistingSimilarity: maxExistingSim
         ))
     }
 

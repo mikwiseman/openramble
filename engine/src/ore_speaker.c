@@ -893,6 +893,23 @@ static float dot256_clamped(const float a[SPK_DIM], const float b[SPK_DIM]) {
     return s;
 }
 
+static int normalize_protos(const float * protos, int n_protos, float out[ORE_SPEAKER_MAX_PROTOS][SPK_DIM]) {
+    if (!protos || n_protos < 1 || n_protos > ORE_SPEAKER_MAX_PROTOS) return 0;
+    for (int k = 0; k < n_protos; ++k) {
+        if (!normalize_256(protos + (size_t) k * SPK_DIM, out[k])) return 0;
+    }
+    return 1;
+}
+
+static float dot256_max_clamped(const float a[SPK_DIM], const float protos[][SPK_DIM], int n_protos) {
+    float best = dot256_clamped(a, protos[0]);
+    for (int k = 1; k < n_protos; ++k) {
+        const float s = dot256_clamped(a, protos[k]);
+        if (s > best) best = s;
+    }
+    return best;
+}
+
 // ---- public inference API ---------------------------------------------------
 
 ore_status ore_speaker_embed(ore_speaker * spk, const float * samples, int n_samples,
@@ -974,14 +991,15 @@ typedef struct {
     const float *       b;
     int                 t_out;
     int                 win_steps;
-    const float *       owner;
+    const float      (* protos)[SPK_DIM];
+    int                 n_protos;
     const float *       weights;
     float *             out_curve;
 } scan_curve_ctx;
 
-static float pool_centered_sim_weighted(const ore_speaker * m, const float * b, int t_out,
-                                        int t, int win_steps, const float owner[SPK_DIM],
-                                        const float * weights) {
+static float pool_centered_sim_multi_weighted(const ore_speaker * m, const float * b, int t_out,
+                                              int t, int win_steps, const float protos[][SPK_DIM],
+                                              int n_protos, const float * weights) {
     int lo = t - win_steps / 2;
     int hi = lo + win_steps;
     if (lo < 0) {
@@ -995,29 +1013,31 @@ static float pool_centered_sim_weighted(const ore_speaker * m, const float * b, 
     }
     float emb[SPK_DIM];
     if (pool_and_project_weighted(m, b, t_out, lo, hi, weights, emb)) {
-        return dot256_clamped(emb, owner);
+        return dot256_max_clamped(emb, protos, n_protos);
     }
     return 0.0f;
 }
 
 static float pool_centered_sim(const ore_speaker * m, const float * b, int t_out,
                                int t, int win_steps, const float owner[SPK_DIM]) {
-    return pool_centered_sim_weighted(m, b, t_out, t, win_steps, owner, NULL);
+    const float (*single)[SPK_DIM] = (const float (*)[SPK_DIM]) owner;
+    return pool_centered_sim_multi_weighted(m, b, t_out, t, win_steps, single, 1, NULL);
 }
 
 static void job_scan_curve(void * v, int begin, int end, int thread) {
     const scan_curve_ctx * c = (const scan_curve_ctx *) v;
     (void) thread;
     for (int t = begin; t < end; ++t) {
-        c->out_curve[t] = pool_centered_sim_weighted(c->m, c->b, c->t_out, t, c->win_steps, c->owner, c->weights);
+        c->out_curve[t] = pool_centered_sim_multi_weighted(
+            c->m, c->b, c->t_out, t, c->win_steps, c->protos, c->n_protos, c->weights);
     }
 }
 
-ore_status ore_speaker_scan(ore_speaker * spk, const float * samples, int n_samples,
-                            const float * owner_embedding, int cmvn_frames, int win_steps,
-                            float * out_whole_sim, float * out_curve, int max_steps, int * out_n_steps) {
-    float owner[SPK_DIM];
-    if (!spk || !validate_pcm(samples, n_samples) || !normalize_256(owner_embedding, owner)) {
+ore_status ore_speaker_scan_multi(ore_speaker * spk, const float * samples, int n_samples,
+                                  const float * protos, int n_protos, int cmvn_frames, int win_steps,
+                                  float * out_whole_sim, float * out_curve, int max_steps, int * out_n_steps) {
+    float norm_protos[ORE_SPEAKER_MAX_PROTOS][SPK_DIM];
+    if (!spk || !validate_pcm(samples, n_samples) || !normalize_protos(protos, n_protos, norm_protos)) {
         return ORE_ERR_INVALID;
     }
     if (max_steps < 0 || (max_steps > 0 && !out_curve)) return ORE_ERR_INVALID;
@@ -1068,12 +1088,12 @@ ore_status ore_speaker_scan(ore_speaker * spk, const float * samples, int n_samp
             release_oversized_planes(spk);
             return ORE_ERR_INVALID;
         }
-        *out_whole_sim = dot256_clamped(emb, owner);
+        *out_whole_sim = dot256_max_clamped(emb, norm_protos, n_protos);
     }
 
     if (out_curve && max_steps > 0) {
         int n_write = ORE_MIN(t_out, max_steps);
-        scan_curve_ctx ctx = { spk, spk->plane_b, t_out, win, owner, weights, out_curve };
+        scan_curve_ctx ctx = { spk, spk->plane_b, t_out, win, norm_protos, n_protos, weights, out_curve };
         ore_parallel_for(spk->pool, n_write, 4, job_scan_curve, &ctx);
     }
     free(rms);
@@ -1083,11 +1103,19 @@ ore_status ore_speaker_scan(ore_speaker * spk, const float * samples, int n_samp
     return ORE_OK;
 }
 
+ore_status ore_speaker_scan(ore_speaker * spk, const float * samples, int n_samples,
+                            const float * owner_embedding, int cmvn_frames, int win_steps,
+                            float * out_whole_sim, float * out_curve, int max_steps, int * out_n_steps) {
+    return ore_speaker_scan_multi(spk, samples, n_samples, owner_embedding, 1, cmvn_frames, win_steps,
+                                  out_whole_sim, out_curve, max_steps, out_n_steps);
+}
+
 typedef struct {
     const ore_speaker * m;
     const float *       b;
     int                 t_out;
-    const float *       owner;
+    const float      (* protos)[SPK_DIM];
+    int                 n_protos;
     const float *       rms;
     const float *       log_rms;
     float               median_log;
@@ -1106,8 +1134,10 @@ static void job_build_fddt(void * v, int begin, int end, int thread) {
         float       sim_s  = 0.0f;
         float       sim_l  = 0.0f;
         if (voiced) {
-            sim_s = pool_centered_sim(c->m, c->b, c->t_out, t, ORE_SPEAKER_FDDT_WIN_SHORT, c->owner);
-            sim_l = pool_centered_sim(c->m, c->b, c->t_out, t, ORE_SPEAKER_FDDT_WIN_LONG, c->owner);
+            sim_s = pool_centered_sim_multi_weighted(
+                c->m, c->b, c->t_out, t, ORE_SPEAKER_FDDT_WIN_SHORT, c->protos, c->n_protos, NULL);
+            sim_l = pool_centered_sim_multi_weighted(
+                c->m, c->b, c->t_out, t, ORE_SPEAKER_FDDT_WIN_LONG, c->protos, c->n_protos, NULL);
         }
         float * row = c->out_fddt + (size_t) t * (size_t) ORE_SPEAKER_FDDT_DIM;
         row[0]      = sim_s;
@@ -1117,9 +1147,9 @@ static void job_build_fddt(void * v, int begin, int end, int thread) {
     }
 }
 
-ore_status ore_speaker_build_fddt(ore_speaker * spk, const float * samples, int n_samples,
-                                  const float * owner_embedding, float * out_fddt, int max_steps,
-                                  int * out_n_steps) {
+ore_status ore_speaker_build_fddt_multi(ore_speaker * spk, const float * samples, int n_samples,
+                                        const float * protos, int n_protos, float * out_fddt,
+                                        int max_steps, int * out_n_steps) {
     if (out_n_steps) *out_n_steps = 0;
     if (!spk || n_samples < 0 || n_samples > ORE_SPEAKER_MAX_SAMPLES || max_steps < 0 ||
         (n_samples > 0 && !samples) || (max_steps > 0 && !out_fddt)) {
@@ -1145,8 +1175,8 @@ ore_status ore_speaker_build_fddt(ore_speaker * spk, const float * samples, int 
         t_out = (n_samples + ORE_SPEAKER_STEP_SAMPLES - 1) / ORE_SPEAKER_STEP_SAMPLES;
     }
 
-    // Lock OFF (`owner_embedding == NULL`): return all-zero [T][4].
-    if (!owner_embedding) {
+    // Lock OFF (`protos == NULL && n_protos == 0`): return all-zero [T][4].
+    if (!protos && n_protos == 0) {
         if (out_n_steps) *out_n_steps = t_out;
         if (out_fddt && max_steps > 0 && t_out > 0) {
             const int n_write = ORE_MIN(t_out, max_steps);
@@ -1155,8 +1185,8 @@ ore_status ore_speaker_build_fddt(ore_speaker * spk, const float * samples, int 
         return ORE_OK;
     }
 
-    float owner[SPK_DIM];
-    if (!normalize_256(owner_embedding, owner)) return ORE_ERR_INVALID;
+    float norm_protos[ORE_SPEAKER_MAX_PROTOS][SPK_DIM];
+    if (!normalize_protos(protos, n_protos, norm_protos)) return ORE_ERR_INVALID;
 
     // Digital silence or clips shorter than WeSpeaker minimum: return all-zero unvoiced [T][4].
     if (!nonzero || n_samples < ORE_SPEAKER_MIN_SAMPLES) {
@@ -1207,7 +1237,7 @@ ore_status ore_speaker_build_fddt(ore_speaker * spk, const float * samples, int 
     const float voiced_thresh = spk_voiced_threshold(sorted_rms, t_out, NULL);
 
     const int n_write = ORE_MIN(t_out, max_steps);
-    fddt_ctx  ctx     = { spk, spk->plane_b, t_out, owner, rms, log_rms, median_log, voiced_thresh, out_fddt };
+    fddt_ctx  ctx     = { spk, spk->plane_b, t_out, norm_protos, n_protos, rms, log_rms, median_log, voiced_thresh, out_fddt };
     ore_parallel_for(spk->pool, n_write, 4, job_build_fddt, &ctx);
 
     free(rms);
@@ -1216,6 +1246,13 @@ ore_status ore_speaker_build_fddt(ore_speaker * spk, const float * samples, int 
     free(sorted_log);
     release_oversized_planes(spk);
     return ORE_OK;
+}
+
+ore_status ore_speaker_build_fddt(ore_speaker * spk, const float * samples, int n_samples,
+                                  const float * owner_embedding, float * out_fddt, int max_steps,
+                                  int * out_n_steps) {
+    return ore_speaker_build_fddt_multi(spk, samples, n_samples, owner_embedding,
+                                        owner_embedding ? 1 : 0, out_fddt, max_steps, out_n_steps);
 }
 
 // ---- internal self-test helpers (linked into selftest, never production I/O) -
@@ -1768,4 +1805,10 @@ int ore_speaker_test_v52_fixes(void) {
     free(spk_a);
     ore_speaker_close(m);
     return fail;
+}
+
+// Exposes a deterministic synthetic ResNet34-LM handle for unit tests that run
+// without shipping the 7.2 MB weight.bin fixture in git.
+ore_speaker * ore_speaker_test_synthetic_open(int threads) {
+    return make_synthetic_speaker(threads);
 }

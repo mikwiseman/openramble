@@ -34,6 +34,7 @@ extern "C" {
 #define ORE_SPEAKER_FDDT_DIM        4        /* [sim_short, sim_long, rel_energy, voiced] */
 #define ORE_SPEAKER_FDDT_WIN_SHORT  8        /* 0.64 s short FDDT window (8 * 80 ms) */
 #define ORE_SPEAKER_FDDT_WIN_LONG   20       /* 1.60 s long FDDT window (20 * 80 ms) */
+#define ORE_SPEAKER_MAX_PROTOS      8        /* maximum owner prototypes per multi-proto call */
 
 typedef struct ore_speaker ore_speaker;
 
@@ -96,6 +97,27 @@ ore_status ore_speaker_scan(
     int           max_steps,
     int *         out_n_steps);
 
+// Multi-prototype dense scan: runs ONE variable-length ResNet34-LM pass over
+// `samples` and scores the whole clip and each 80 ms sliding window as
+// `max_{k in 0..n_protos-1} cos(e, protos[k])`.
+//
+// - `protos`: row-major `[n_protos][ORE_SPEAKER_DIM]` (each row is L2-normalized
+//   internally; non-finite or near-zero rows return ORE_ERR_INVALID).
+// - `n_protos`: must be in `[1, ORE_SPEAKER_MAX_PROTOS]`.
+// - Passing `n_protos == 1` is bit-identical to `ore_speaker_scan`.
+ore_status ore_speaker_scan_multi(
+    ore_speaker * spk,
+    const float * samples,
+    int           n_samples,
+    const float * protos,
+    int           n_protos,
+    int           cmvn_frames,
+    int           win_steps,
+    float *       out_whole_sim,
+    float *       out_curve,
+    int           max_steps,
+    int *         out_n_steps);
+
 // Computes 80 ms frame-aligned Target-Speaker FDDT features `[T][4]` on the
 // exact `ORE_SPEAKER_STEP_SAMPLES = 1280` (80 ms at 16 kHz) grid in ONE
 // variable-length ResNet34-LM pass (2.0 s sliding-window CMVN):
@@ -117,6 +139,25 @@ ore_status ore_speaker_build_fddt(
     const float * samples,
     int           n_samples,
     const float * owner_embedding,
+    float *       out_fddt,
+    int           max_steps,
+    int *         out_n_steps);
+
+// Multi-prototype 80 ms FDDT builder: runs ONE variable-length ResNet34-LM pass
+// and computes `sim_short(t)` and `sim_long(t)` as
+// `max_{k in 0..n_protos-1} cos(e_win(t), protos[k])` while preserving exact
+// `rel_energy(t)` and `voiced(t)`.
+//
+// - Passing `protos == NULL` with `n_protos == 0` writes all zeros (Lock OFF).
+// - Otherwise `protos` must be non-NULL and `n_protos` in `[1, ORE_SPEAKER_MAX_PROTOS]`,
+//   holding row-major `[n_protos][ORE_SPEAKER_DIM]` floats (each normalized internally).
+// - Passing `n_protos == 1` is bit-identical to `ore_speaker_build_fddt`.
+ore_status ore_speaker_build_fddt_multi(
+    ore_speaker * spk,
+    const float * samples,
+    int           n_samples,
+    const float * protos,
+    int           n_protos,
     float *       out_fddt,
     int           max_steps,
     int *         out_n_steps);
