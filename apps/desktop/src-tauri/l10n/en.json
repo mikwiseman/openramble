@@ -187,7 +187,7 @@
   "take.starting": "Turning on the microphone",
   "take.truncated": "Stopped at 10 minutes. Typed what you said.",
   "take.typeAnyway": "Type it anyway",
-  "take.voiceLocked": "That was not your voice. Nothing was typed.",
+  "take.voiceLocked": "This might be someone else’s voice.",
   "take.writing": "Writing",
   "teach.anotherVoice": "Ramble heard someone else too. Read the line on your own.",
   "teach.body": "Read the line aloud. It takes about 15 seconds, once, somewhere quiet. After that Voice Lock follows you and leaves out other voices.",

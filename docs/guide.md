@@ -50,9 +50,11 @@ The universal AI workspace plugin in [`plugins/openramble`](../plugins/openrambl
 
 ## Languages
 
-OpenRamble Voice v5.2 detects 25 European languages automatically with no language switch: Bulgarian, Croatian, Czech, Danish, Dutch, English, Estonian, Finnish, French, German, Greek, Hungarian, Italian, Latvian, Lithuanian, Maltese, Polish, Portuguese, Romanian, Russian, Slovak, Slovenian, Spanish, Swedish, and Ukrainian.
+OpenRamble Voice detects 25 European languages automatically with no language switch: Bulgarian, Croatian, Czech, Danish, Dutch, English, Estonian, Finnish, French, German, Greek, Hungarian, Italian, Latvian, Lithuanian, Maltese, Polish, Portuguese, Romanian, Russian, Slovak, Slovenian, Spanish, Swedish, and Ukrainian.
 
 An optional standalone Hebrew model ([`vladkens/parakeet-tdt-0.6b-v3-he-gguf`](https://huggingface.co/vladkens/parakeet-tdt-0.6b-v3-he-gguf), trained by Yakov Kolani on [ivrit.ai](https://www.ivrit.ai), CC BY 4.0) is available in Settings on Mac. Switching your macOS keyboard to Hebrew automatically switches dictation to the Hebrew model, and `openramble file.m4a --hebrew` selects it from the CLI.
+
+Windows and Linux 0.58.1 use Voice 5.1 by default. If you installed 5.2 with 0.58.0, choose **Download update** under **Speech model** in Settings. Your current model remains usable until the new download is verified. Voice 5.2 can pick up more background words during pauses.
 
 ## Use OpenRamble Voice v5.2 in `ore` and other tools
 
@@ -62,7 +64,7 @@ To download OpenRamble Voice v5.2 directly from Hugging Face:
 hf download mikwiseman/openramble-voice-v5-gguf openramble-voice-v5.2-Q8_0.gguf
 ```
 
-Desktop installs use `openramble-voice-v5.2-Q8_0.gguf` (1166 MB, 42-layer encoder), and mobile installs use `openramble-voice-v5.2-Q4_plus_top8.gguf` (736 MB). Voice v5.2 includes in-encoder speaker-conditioning weights (`TS-FastConformer`) supported natively by OpenRamble's [`ore`](../engine/README.md) engine. For tools that require standard Parakeet GGUF weights without speaker-conditioning tensors (such as [Handy](https://github.com/cjpais/Handy) or [`transcribe.cpp`](https://github.com/handy-computer/transcribe.cpp)), OpenRamble Voice v4 remains available at [`mikwiseman/openramble-voice-v4-gguf`](https://huggingface.co/mikwiseman/openramble-voice-v4-gguf) (`openramble-voice-v4-Q4_K_M.gguf`, 486 MB).
+The 5.2 desktop test used `openramble-voice-v5.2-Q8_0.gguf` (1166 MB, 42-layer encoder). The mobile test used `openramble-voice-v5.2-Q4_plus_top8.gguf` (736 MB). Voice v5.2 includes in-encoder speaker-conditioning weights (`TS-FastConformer`) supported natively by OpenRamble's [`ore`](../engine/README.md) engine. For tools that require standard Parakeet GGUF weights without speaker-conditioning tensors (such as [Handy](https://github.com/cjpais/Handy) or [`transcribe.cpp`](https://github.com/handy-computer/transcribe.cpp)), OpenRamble Voice v4 remains available at [`mikwiseman/openramble-voice-v4-gguf`](https://huggingface.co/mikwiseman/openramble-voice-v4-gguf) (`openramble-voice-v4-Q4_K_M.gguf`, 486 MB).
 
 ## Build from source
 

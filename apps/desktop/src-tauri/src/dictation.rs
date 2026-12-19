@@ -20,13 +20,67 @@ use ramble_text::TimedWordSpan;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 
+/// Voice 5.2 can emit a full sentence from continuous babble with the owner
+/// silent. Only hold a *whole* take for review. Never remove individual words.
+/// The speaker features are already computed for the recognizer, one row per
+/// 80 ms (short and long similarity, relative log10 RMS, voiced).
+fn crowd_pause(fddt: &[f32], span_ms: u32, vad: impl FnOnce() -> Option<Vec<f32>>) -> bool {
+    let n = fddt.len() / 4;
+    // At least four seconds, with words spanning 80% of the take. A short
+    // reply in the middle or at the end of a noisy recording is not a pause.
+    if !(50..=375).contains(&n) || fddt.len() != n * 4 || (span_ms as usize) < n * 64 {
+        return false;
+    }
+    let mut voiced = 0;
+    let (mut similarity, mut level, mut power) = (0.0, 0.0, 0.0);
+    for row in fddt.chunks_exact(4) {
+        if !row.iter().all(|v| v.is_finite()) {
+            return false;
+        }
+        if row[3] >= 0.5 {
+            voiced += 1;
+            similarity += row[1];
+        }
+        level += row[2];
+        power += row[2] * row[2];
+    }
+    // Steady level (under 4 dB standard deviation) and weak owner evidence.
+    let mean = level / n as f32;
+    if voiced * 100 < 98 * n
+        || similarity >= 0.10 * voiced as f32
+        || power / n as f32 - mean * mean >= 0.04
+    {
+        return false;
+    }
+    // Preserve even a single 640 ms owner turn on either time scale.
+    for window in fddt.windows(8 * 4).step_by(4) {
+        if (0..2).any(|k| window.chunks_exact(4).map(|row| row[k]).sum::<f32>() >= 8.0 * 0.25) {
+            return false;
+        }
+    }
+    // Only pay for the speech detector on ambiguous takes. Crowd mixtures
+    // have continuous activity with intermittent high-confidence speech.
+    let Some(p) = vad() else { return false };
+    if p.len().abs_diff(n) > 1 || p.iter().any(|v| !(0.0..=1.0).contains(v)) {
+        return false;
+    }
+    let strong = p.iter().filter(|&&v| v > 0.99).count();
+    p.iter().sum::<f32>() > 0.85 * p.len() as f32 && strong * 8 >= p.len() && strong * 2 < p.len()
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum VoiceRoute {
+    WordFilter,
+    Conditioned,
+    Review,
+}
+
 /// The model the Mac ships, OpenRamble Voice v5 in Q8_0.
 const MAC_MANIFEST: &str =
     include_str!("../../../../Packages/LocalASR/Sources/LocalASR/Resources/model-manifest.json");
 
-/// Unified OpenRamble Voice v5.2 in Q8_0 for Windows and Linux desktop as well.
-/// Desktop ships 42L Q8_0 to preserve full in-encoder speaker-conditioning
-/// accuracy in crowded rooms, while mobile (iOS and Android) ships Q4_plus_top8.
+/// Download Voice 5.1 on Windows and Linux. Version 0.58.0 shipped 5.2,
+/// which must keep working offline until 5.1 is verified on disk.
 const CPU_MANIFEST: &str = include_str!("../model-manifest.json");
 const PREVIOUS_CPU_MANIFEST: &str = include_str!("../previous-model-manifest.json");
 const SPEAKER_MANIFEST: &str = include_str!("../speaker-model-manifest.json");
@@ -502,7 +556,7 @@ impl Dictation {
         }
         accepted();
 
-        let engine_dir = self.active_engine_directory();
+        let engine_dir = self.active_store().engine_directory();
         let engine_ref = Arc::clone(&self.engine);
         let vocab_ref = Arc::clone(&self.vocabulary);
         let voice_lock_ref = Arc::clone(&self.voice_lock);
@@ -518,7 +572,9 @@ impl Dictation {
                     &engine_dir,
                     &resampled,
                     Some((&voice_lock_ref, device_uid.as_deref())),
+                    false,
                 )
+                .map(|(recognized, _)| recognized)
             });
             started_stream = Some(stream);
             sink
@@ -614,7 +670,8 @@ impl Dictation {
             let outcome = stream.finish();
             finish_streamed(outcome, &raw_samples, rate, |tail| {
                 let resampled = ramble_audio::resample(tail, rate).map_err(|e| e.to_string())?;
-                self.recognize_for_dictation(&resampled, device_uid.as_deref())
+                self.recognize_for_dictation(&resampled, device_uid.as_deref(), false)
+                    .map(|(recognized, _)| recognized)
             })
             .ok()
             .flatten()
@@ -624,14 +681,21 @@ impl Dictation {
             Ok(samples) => samples,
             Err(error) => return self.failed(error.to_string()),
         };
-        let (recognized, used_streamed) = match streamed_recognized {
-            Some(recognized) => (recognized, true),
-            None => match self.recognize_for_dictation(&samples, device_uid.as_deref()) {
-                Ok(recognized) => (recognized, false),
+        let (recognized, used_streamed, review) = match streamed_recognized {
+            Some(recognized) => (recognized, true, false),
+            None => match self.recognize_for_dictation(&samples, device_uid.as_deref(), !truncated)
+            {
+                Ok((recognized, review)) => (recognized, false, review),
                 Err(error) => return self.failed(error),
             },
         };
-        let used_speaker_conditioning = recognized.used_speaker_conditioning;
+        let route = if review {
+            VoiceRoute::Review
+        } else if recognized.used_speaker_conditioning {
+            VoiceRoute::Conditioned
+        } else {
+            VoiceRoute::WordFilter
+        };
         let timed_words: Vec<TimedWordSpan> = recognized
             .words
             .into_iter()
@@ -645,7 +709,7 @@ impl Dictation {
             recognized.text,
             timed_words,
             !used_streamed,
-            used_speaker_conditioning,
+            route,
             &samples,
             device_uid.as_deref(),
             truncated,
@@ -658,7 +722,7 @@ impl Dictation {
         raw_text: String,
         timed_words: Vec<TimedWordSpan>,
         allow_acoustic_rescore: bool,
-        used_speaker_conditioning: bool,
+        route: VoiceRoute,
         samples: &[f32],
         device_uid: Option<&str>,
         truncated: bool,
@@ -668,8 +732,8 @@ impl Dictation {
         // speech is preserved intact. Legacy v3/v4 models keep post-hoc Voice
         // Lock verbatim (and unenrolled v5 takes still enroll here).
         let (effective_text, effective_words, suppressed_all) =
-            if used_speaker_conditioning || raw_text.trim().is_empty() {
-                (raw_text, timed_words, false)
+            if route != VoiceRoute::WordFilter || raw_text.trim().is_empty() {
+                (raw_text, timed_words, route == VoiceRoute::Review)
             } else {
                 let viterbi_words: Vec<TimedWord> = timed_words
                     .iter()
@@ -1022,8 +1086,8 @@ impl Dictation {
         Ok(())
     }
 
-    fn active_engine_directory(&self) -> PathBuf {
-        let store = if self.store.state() == ModelState::Ready {
+    fn active_store(&self) -> &ModelStore {
+        if self.store.state() == ModelState::Ready {
             &self.store
         } else if let Some(previous) = self
             .previous_store
@@ -1033,8 +1097,7 @@ impl Dictation {
             previous
         } else {
             &self.store
-        };
-        store.engine_directory()
+        }
     }
 
     fn recognize_slot(
@@ -1043,7 +1106,8 @@ impl Dictation {
         directory: &Path,
         samples: &[f32],
         voice_lock: Option<(&VoiceLockService, Option<&str>)>,
-    ) -> Result<Recognized, String> {
+        check_pause: bool,
+    ) -> Result<(Recognized, bool), String> {
         let vocab = vocabulary
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
@@ -1081,28 +1145,54 @@ impl Dictation {
             fddt: (!p.fddt.is_empty()).then_some(p.fddt.as_slice()),
             fddt_steps: p.steps,
         });
-        loaded
+        let heard = loaded
             .recognize_with_speaker_cond(samples, cond)
-            .map_err(|error| error.to_string())
+            .map_err(|error| error.to_string())?;
+        let review = check_pause
+            && heard.used_speaker_conditioning
+            && !heard.text.trim().is_empty()
+            && prepared_cond.as_ref().is_some_and(|features| {
+                let (Some(first), Some(last)) = (heard.words.first(), heard.words.last()) else {
+                    return false;
+                };
+                let span = last.start_ms.saturating_sub(first.start_ms);
+                crowd_pause(&features.fddt, span, || {
+                    loaded.vad_probs(samples).ok().flatten()
+                })
+            })
+            && voice_lock.is_some_and(|(vl, uid)| vl.can_hold_take(samples, uid));
+        Ok((heard, review))
     }
 
     fn recognize(&self, samples: &[f32]) -> Result<Recognized, String> {
-        let directory = self.active_engine_directory();
-        Self::recognize_slot(&self.engine, &self.vocabulary, &directory, samples, None)
+        let directory = self.active_store().engine_directory();
+        Self::recognize_slot(
+            &self.engine,
+            &self.vocabulary,
+            &directory,
+            samples,
+            None,
+            false,
+        )
+        .map(|(recognized, _)| recognized)
     }
 
     fn recognize_for_dictation(
         &self,
         samples: &[f32],
         device_uid: Option<&str>,
-    ) -> Result<Recognized, String> {
-        let directory = self.active_engine_directory();
+        whole: bool,
+    ) -> Result<(Recognized, bool), String> {
+        let active = self.active_store();
+        let directory = active.engine_directory();
+        let check_pause = whole && active.manifest.model_id == "openramble-voice-v5-2-gguf";
         Self::recognize_slot(
             &self.engine,
             &self.vocabulary,
             &directory,
             samples,
             Some((&self.voice_lock, device_uid)),
+            check_pause,
         )
     }
 
@@ -1151,27 +1241,26 @@ impl Dictation {
 mod tests {
     use super::*;
 
-    /// Windows and Linux ship the same Voice v5.2 Q8_0 manifest as Mac,
-    /// keeping a mirror like every shipped manifest.
+    /// The 0.58.0 checkpoint picks up other speakers during pauses. Keep
+    /// it available to existing users offline, outside the download path.
     #[test]
-    fn the_cpu_manifest_matches_the_mac_manifest_in_q8() {
-        let mac = Manifest::parse(MAC_MANIFEST).expect("the Mac manifest must parse");
-        let cpu = Manifest::parse(CPU_MANIFEST).expect("the CPU manifest must parse");
-        assert_eq!(cpu.model_id, mac.model_id);
-        assert_eq!(cpu.model_id, "openramble-voice-v5-2-gguf");
-        assert_eq!(cpu.revision, mac.revision);
-        assert_eq!(cpu.mirror, mac.mirror);
+    fn desktop_downloads_51_and_recognizes_an_existing_52_install() {
+        let cpu = Manifest::parse(CPU_MANIFEST).unwrap();
+        let fallback = Manifest::parse(PREVIOUS_CPU_MANIFEST).unwrap();
+        assert_eq!(cpu.model_id, "openramble-voice-v5-gguf");
         assert_eq!(cpu.quantization, "Q8_0");
         assert_eq!(cpu.files.len(), 1);
-        assert_eq!(cpu.files[0].path, "openramble-voice-v5.2-Q8_0.gguf");
-        assert_eq!(cpu.total_byte_count(), 1_165_703_108);
-
-        let previous =
-            Manifest::parse(PREVIOUS_CPU_MANIFEST).expect("the previous CPU manifest must parse");
-        assert_eq!(previous.model_id, "openramble-voice-v5-gguf");
-        assert_eq!(previous.quantization, "Q8_0");
-        assert_eq!(previous.files[0].path, "openramble-voice-v5-Q8_0.gguf");
-        assert_eq!(previous.total_byte_count(), 894_238_180);
+        assert_eq!(cpu.files[0].path, "openramble-voice-v5-Q8_0.gguf");
+        assert_eq!(
+            cpu.files[0].sha256,
+            "2e016d73aa546beb3577ef8787ddc6978ded961026af7a9e913e9f6b705d05ac"
+        );
+        assert_eq!(cpu.total_byte_count(), 894_238_180);
+        assert!(cpu.mirror.is_some());
+        assert_eq!(fallback.model_id, "openramble-voice-v5-2-gguf");
+        assert_eq!(fallback.quantization, "Q8_0");
+        assert_eq!(fallback.files[0].path, "openramble-voice-v5.2-Q8_0.gguf");
+        assert_eq!(fallback.total_byte_count(), 1_165_703_108);
     }
 
     /// Quitting calls this from the tray menu, and the exit handler calls it
@@ -1364,13 +1453,29 @@ mod tests {
 
         assert_eq!(dictation.model_state(), ModelState::NotInstalled);
         assert!(dictation.model_is_ready());
-        assert_eq!(dictation.active_engine_directory(), previous_engine);
+        assert_eq!(
+            dictation.active_store().manifest.model_id,
+            "openramble-voice-v5-2-gguf"
+        );
+        assert_eq!(dictation.active_store().engine_directory(), previous_engine);
         dictation.retire_previous_model();
         assert!(previous_directory.exists());
 
+        // A failed replacement must leave the existing voice usable.
+        let bad = dictation.store().layout.staging_directory("broken");
+        std::fs::create_dir_all(&bad).unwrap();
+        assert!(dictation.store().promote(&bad).is_err());
+        dictation.retire_previous_model();
+        assert_eq!(dictation.active_store().engine_directory(), previous_engine);
+        assert!(dictation.model_is_ready());
+
         install(dictation.store());
         assert_eq!(
-            dictation.active_engine_directory(),
+            dictation.active_store().manifest.model_id,
+            "openramble-voice-v5-gguf"
+        );
+        assert_eq!(
+            dictation.active_store().engine_directory(),
             dictation.store().engine_directory()
         );
         dictation.retire_previous_model();
@@ -1512,6 +1617,39 @@ mod tests {
     }
 
     #[test]
+    fn crowd_pause_requires_continuous_speech_and_no_owner_turn() {
+        let features = [0.06, 0.04, -0.1, 1.0].repeat(100);
+        let speech = || {
+            let mut p = vec![0.86; 100];
+            p[..25].fill(0.999);
+            Some(p)
+        };
+        assert!(crowd_pause(&features, 7200, speech));
+        assert!(!crowd_pause(&features, 3200, || panic!("brief turn")));
+        assert!(!crowd_pause(&features[..120], 2300, || panic!(
+            "short reply"
+        )));
+        assert!(!crowd_pause(&features, 7200, || None));
+        assert!(!crowd_pause(&features, 7200, || Some(vec![0.999; 100])));
+        assert!(!crowd_pause(&features, 7200, || Some(vec![0.65; 100])));
+        assert!(!crowd_pause(&features, 7200, || Some(vec![0.94; 30])));
+        for k in [0, 1] {
+            for start in [0, 45, 92] {
+                let mut owner = features.clone();
+                for t in start..start + 8 {
+                    owner[4 * t + k] = 0.38;
+                }
+                assert!(!crowd_pause(&owner, 7200, || panic!("owner turn")));
+            }
+        }
+        let mut dynamic = features.clone();
+        for t in 0..50 {
+            dynamic[4 * t + 2] = -0.8;
+        }
+        assert!(!crowd_pause(&dynamic, 7200, speech));
+    }
+
+    #[test]
     fn voice_lock_suppresses_stranger_without_pasting_and_keeps_in_history() {
         use ramble_core::voice_lock::{VoiceEmbedder, EMBEDDING_DIMENSION, SAMPLE_RATE};
 
@@ -1645,12 +1783,39 @@ mod tests {
                 end_ms: 500,
             }],
             false,
-            true,
+            VoiceRoute::Conditioned,
             &stranger_audio,
             Some("mic-A"),
             false,
         );
         assert_eq!(bypassed, Outcome::Inserted);
+
+        // A whole-take hold bypasses deletion too. Nothing is pasted or copied
+        // automatically, and the user can recover every word exactly once.
+        let mut review = dictation_keeping_history_in(root.join("Review"), &root);
+        review.delivery = Delivery {
+            paste: must_not_paste,
+            copy: must_not_paste,
+            types_for_you: true,
+        };
+        let held = review.process_and_deliver_recognized(
+            "Keep the middle and the end.".into(),
+            vec![],
+            true,
+            VoiceRoute::Review,
+            &stranger_audio,
+            Some("mic-A"),
+            false,
+        );
+        assert_eq!(held, Outcome::VoiceLocked);
+        assert_eq!(
+            review.history().load()[0].text,
+            "Keep the middle and the end."
+        );
+        assert!(review.history().load()[0].voice_lock_suppressed);
+        review.delivery = typing(pastes);
+        assert_eq!(review.type_suppressed_anyway(), Some(Ending::Pasted));
+        assert_eq!(review.type_suppressed_anyway(), None);
 
         // Without in-encoder conditioning (`used_speaker_conditioning == false`),
         // legacy post-hoc Voice Lock still suppresses the stranger take.
@@ -1670,7 +1835,7 @@ mod tests {
                 end_ms: 500,
             }],
             false,
-            false,
+            VoiceRoute::WordFilter,
             &stranger_audio,
             Some("mic-A"),
             false,

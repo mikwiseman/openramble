@@ -178,7 +178,7 @@
   "take.starting": "Slår på mikrofonen",
   "take.truncated": "Stoppades vid 10 minuter. Skrev det du sa.",
   "take.typeAnyway": "Skriv ändå",
-  "take.voiceLocked": "Det var inte din röst. Inget skrevs.",
+  "take.voiceLocked": "Det kan vara någon annans röst.",
   "take.writing": "Skriver ner",
   "teach.anotherVoice": "Ramble hörde någon annan också. Läs raden på egen hand.",
   "teach.body": "Läs raden högt. Det tar ungefär 15 sekunder, en gång, på en lugn plats. Sedan följer Voice Lock dig och lämnar andra röster utanför.",

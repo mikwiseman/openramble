@@ -178,7 +178,7 @@
   "take.starting": "Vklop mikrofona",
   "take.truncated": "Ustavljeno po 10 minutah. Zapisano, kar ste rekli.",
   "take.typeAnyway": "Vseeno vnesi",
-  "take.voiceLocked": "To ni bil vaš glas. Nič ni bilo vneseno.",
+  "take.voiceLocked": "Morda je to glas nekoga drugega.",
   "take.writing": "Zapisujem",
   "teach.anotherVoice": "Ramble je slišal še nekoga. Preberi vrstico sam.",
   "teach.body": "Preberi vrstico na glas. Traja približno 15 sekund, enkrat, v mirnem prostoru. Nato Voice Lock sledi tebi in izpusti druge glasove.",

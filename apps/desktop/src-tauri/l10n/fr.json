@@ -178,7 +178,7 @@
   "take.starting": "Activation du microphone",
   "take.truncated": "Arrêté à 10 minutes. Ce que vous avez dit a été saisi.",
   "take.typeAnyway": "Saisir quand même",
-  "take.voiceLocked": "Ce n’était pas votre voix. Rien n’a été saisi.",
+  "take.voiceLocked": "C’est peut-être la voix de quelqu’un d’autre.",
   "take.writing": "Transcription",
   "teach.anotherVoice": "Ramble a entendu quelqu’un d’autre. Lisez la ligne seul.",
   "teach.body": "Lisez la ligne à voix haute. Cela prend environ 15 secondes, une fois, dans un endroit calme. Ensuite, Voice Lock vous suit et ignore les autres voix.",

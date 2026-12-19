@@ -178,7 +178,7 @@
   "take.starting": "Tænder mikrofonen",
   "take.truncated": "Stoppet ved 10 minutter. Skrev det, du sagde.",
   "take.typeAnyway": "Skriv det alligevel",
-  "take.voiceLocked": "Det var ikke din stemme. Intet blev skrevet.",
+  "take.voiceLocked": "Det kan være en andens stemme.",
   "take.writing": "Skriver ned",
   "teach.anotherVoice": "Ramble hørte også en anden. Læs linjen alene.",
   "teach.body": "Læs linjen højt. Det tager cirka 15 sekunder, én gang, et roligt sted. Derefter følger Voice Lock dig og udelader andre stemmer.",

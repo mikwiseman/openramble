@@ -19,7 +19,7 @@ Add names and technical terms to your dictionary. In writing apps, pause after a
 
 Read a short passage in a quiet spot to teach **Voice Lock** your voice. It takes about 15 seconds. Your voice profile stays on your device and helps Ramble follow you when the person at the next table starts talking.
 
-We mixed two voices in 500 English and 500 Russian clips. The other speaker was as loud as you or louder. Here’s the **word error rate** for Voice v5.2 on desktop. Lower is better.
+We mixed two voices in 500 English and 500 Russian clips. The other speaker was as loud as you or louder. These **word error rates** are from the Voice 5.2 experiment. Lower is better.
 
 <picture>
   <source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="docs/images/talk-over-small-night.svg">
@@ -28,7 +28,7 @@ We mixed two voices in 500 English and 500 Russian clips. The other speaker was 
   <img alt="English word error fell from 72.38% to 11.50% with a voice profile. Russian fell from 78.01% to 22.46%." src="docs/images/talk-over.svg" width="100%">
 </picture>
 
-Overlapping speech saw the largest drops in error. Compared with Voice v5.1, Voice v5.2 also cut Russian cafe error from 29.05% to 23.92%, Greek quiet error from 18.81% to 6.90%, and English-Russian code switching error from 7.60% to 3.53%, while leaking more words during pure cafe pauses (28.47 wpm in English and 12.30 wpm in Russian with a voice profile).
+**Why Ramble defaults to 5.1.** Voice 5.2 follows you better when people talk over you. When you stop talking, it can pick up their words. On English café recordings with only background voices, that rose from 3.37 to 28.47 words per minute.
 
 [Try the two-voice demo](research/crowded-rooms-2026-12/DEMO_TWO_VOICES.md) · [Compare all results](research/crowded-rooms-2026-12/results/voice-v5.2.md)
 

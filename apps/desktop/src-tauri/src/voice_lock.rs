@@ -743,6 +743,18 @@ impl VoiceLockService {
         })
     }
 
+    /// Recheck the active profile and quiet/whisper safeguards at delivery.
+    /// This check never enrolls audio that may belong to a stranger.
+    pub fn can_hold_take(&self, samples: &[f32], uid: Option<&str>) -> bool {
+        let stats = VoiceLockGate::analyze_audio(samples, SAMPLE_RATE);
+        let state = self.state();
+        state.enabled
+            && self
+                .gate
+                .precheck_fail_open(&stats, uid, state.profiles.get(&device_key(uid)))
+                .is_none()
+    }
+
     /// Deterministic synchronous variant for unit/integration tests.
     #[cfg(test)]
     pub(crate) fn evaluate_take_sync(
@@ -1341,6 +1353,9 @@ mod tests {
         assert_eq!(prepared.owner_embedding.len(), EMBEDDING_DIMENSION);
         assert!(prepared.steps > 0);
         assert_eq!(prepared.fddt.len(), prepared.steps * 4);
+        assert!(service.can_hold_take(&clip, Some("mic-A")));
+        assert!(!service.can_hold_take(&clip, Some("mic-B")));
+        assert!(!service.can_hold_take(&vec![0.0; clip.len()], Some("mic-A")));
 
         // Different mic -> None (fails open so re-adaptation triggers).
         assert!(service
@@ -1349,6 +1364,7 @@ mod tests {
 
         // Turning off immediately clears conditioning.
         service.set_enabled(false).unwrap();
+        assert!(!service.can_hold_take(&clip, Some("mic-A")));
         assert!(service
             .prepare_speaker_conditioning(&clip, Some("mic-A"))
             .is_none());

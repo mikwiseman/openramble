@@ -178,7 +178,7 @@
   "take.starting": "Mikrofoni sisselülitamine",
   "take.truncated": "Peatus 10 minuti juures. Kirjutas öeldu.",
   "take.typeAnyway": "Sisesta ikkagi",
-  "take.voiceLocked": "See ei olnud sinu hääl. Midagi ei sisestatud.",
+  "take.voiceLocked": "See võib olla kellegi teise hääl.",
   "take.writing": "Kirjutan",
   "teach.anotherVoice": "Ramble kuulis veel kedagi. Loe rida üksi.",
   "teach.body": "Loe rida valjusti ette. See võtab umbes 15 sekundit, ühe korra, vaikses kohas. Pärast seda jälgib Voice Lock sind ja jätab teised hääled välja.",

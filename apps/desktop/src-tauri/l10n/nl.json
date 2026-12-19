@@ -178,7 +178,7 @@
   "take.starting": "Microfoon inschakelen",
   "take.truncated": "Gestopt na 10 minuten. Getypt wat je zei.",
   "take.typeAnyway": "Toch typen",
-  "take.voiceLocked": "Dat was niet jouw stem. Er is niets getypt.",
+  "take.voiceLocked": "Dit is misschien de stem van iemand anders.",
   "take.writing": "Schrijft het op",
   "teach.anotherVoice": "Ramble hoorde ook iemand anders. Lees de regel alleen.",
   "teach.body": "Lees de regel hardop. Dit duurt ongeveer 15 seconden, één keer, op een rustige plek. Daarna volgt Voice Lock jou en laat andere stemmen weg.",
