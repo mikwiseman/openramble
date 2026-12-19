@@ -663,9 +663,9 @@ public final class AppState: ObservableObject {
     @Published public private(set) var diarizationModelState: ModelState = .notInstalled
     public var isDiarizationModelAvailable: Bool { diarizationStore != nil }
     public private(set) var diarizationModelMegabytes = 0
-    @Published public private(set) var currentModelID = (try? ModelManifest.bundled().modelID) ?? "openramble-voice-v5-gguf"
+    @Published public private(set) var currentModelID = (try? ModelManifest.bundled().modelID) ?? "openramble-voice-v5-2-gguf"
     @Published public private(set) var activeModelName = ""
-    @Published public private(set) var availableUpgradeName = (try? ModelManifest.bundled().displayName) ?? "OpenRamble Voice v5"
+    @Published public private(set) var availableUpgradeName = (try? ModelManifest.bundled().displayName) ?? "OpenRamble Voice v5.2"
     @Published public private(set) var isUsingPreviousModel = false
     @Published public private(set) var isVoiceUpgradeOfferPresented = false
     @Published var requestedSettingsPane: SettingsView.Pane?
@@ -1488,7 +1488,7 @@ public final class AppState: ObservableObject {
     private var diarizationModelDirectory: URL?
     private var diarizationModelBytes: Int64 = 0
     private var diarizationModelFileCount = 0
-    private var currentModelName = (try? ModelManifest.bundled().displayName) ?? "OpenRamble Voice v5"
+    private var currentModelName = (try? ModelManifest.bundled().displayName) ?? "OpenRamble Voice v5.2"
     private var previousModelName = ""
     private var installCancelRequested = false
     private var isDiarizationStoreBusy = false

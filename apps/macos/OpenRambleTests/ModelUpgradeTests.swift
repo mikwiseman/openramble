@@ -27,7 +27,7 @@ final class ModelUpgradeTests: XCTestCase {
 
         XCTAssertTrue(state.modelState.isReady, "the model already on disk keeps dictation working")
         XCTAssertEqual(state.upgradeState, .notInstalled, "the new model is offered, not imposed")
-        XCTAssertEqual(state.remainingDownloadMegabytes, 908, "the offer names the unified Voice + Speaker ID download size")
+        XCTAssertEqual(state.remainingDownloadMegabytes, 1179, "the offer names the unified Voice + Speaker ID download size")
     }
 
     func testAFreshMacIsAskedForUltraAndNoUpgradeIsShown() async throws {
@@ -53,13 +53,13 @@ final class ModelUpgradeTests: XCTestCase {
         XCTAssertTrue(state.isEngineReady)
         XCTAssertNil(state.upgradeState)
         let loaded = engine.loadedDirectories
-        XCTAssertTrue(loaded.allSatisfy { $0.path.contains("openramble-voice-v5") }, "only Voice v5 was loaded: \(loaded)")
+        XCTAssertTrue(loaded.allSatisfy { $0.path.contains("openramble-voice-v5-2") }, "only Voice v5.2 was loaded: \(loaded)")
 
         let previous = try harness.previousModelDirectory()
         for _ in 0..<500 where FileManager.default.fileExists(atPath: previous.path) {
             try await Task.sleep(for: .milliseconds(2))
         }
-        XCTAssertFalse(FileManager.default.fileExists(atPath: previous.path), "the replaced model is removed after Voice v5 loads")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: previous.path), "the replaced model is removed after Voice v5.2 loads")
     }
 
     func testTheOldModelServesWhileUltraIsOnOfferAndIsKeptUntilThen() async throws {
@@ -74,7 +74,7 @@ final class ModelUpgradeTests: XCTestCase {
         }
         XCTAssertTrue(state.isEngineReady)
         let loaded = engine.loadedDirectories
-        XCTAssertTrue(loaded.allSatisfy { $0.path.contains("openramble-voice-v4") }, "Voice v4 serves until Voice v5 is ready: \(loaded)")
+        XCTAssertTrue(loaded.allSatisfy { $0.path.contains("openramble-voice-v5-gguf") && !$0.path.contains("openramble-voice-v5-2-gguf") }, "Voice v5 serves until Voice v5.2 is ready: \(loaded)")
         XCTAssertTrue(FileManager.default.fileExists(atPath: try harness.previousModelDirectory().path))
     }
 
@@ -99,8 +99,8 @@ final class ModelUpgradeTests: XCTestCase {
         let state = harness.makeState()
         await state.refreshModelState()
 
-        XCTAssertEqual(state.fullModelDownloadMegabytes, 908)
-        XCTAssertEqual(state.remainingDownloadMegabytes, 908)
+        XCTAssertEqual(state.fullModelDownloadMegabytes, 1179)
+        XCTAssertEqual(state.remainingDownloadMegabytes, 1179)
     }
 
     func testExistingVoiceV2WithoutSpeakerIDKeepsDictationReadyAndOffers14MB() async throws {
@@ -124,7 +124,7 @@ final class ModelUpgradeTests: XCTestCase {
         }
     }
 
-    func testVoiceV5HasNoLegacyEquivalentPackagingAndHonorsVoiceV4UntilUpgraded() async throws {
+    func testVoiceV5_2HasNoLegacyEquivalentPackagingAndHonorsVoiceV5UntilUpgraded() async throws {
         XCTAssertNil(try ModelManifest.bundledEquivalentCurrent())
 
         try harness.installPreviousModelMarker()
@@ -137,18 +137,18 @@ final class ModelUpgradeTests: XCTestCase {
             try await Task.sleep(for: .milliseconds(2))
         }
 
-        XCTAssertTrue(state.modelState.isReady, "existing Voice v4 stays ready while Voice v5 is offered")
+        XCTAssertTrue(state.modelState.isReady, "existing Voice v5 stays ready while Voice v5.2 is offered")
         XCTAssertEqual(state.upgradeState, .notInstalled)
         XCTAssertTrue(state.isUsingPreviousModel)
-        XCTAssertEqual(state.activeModelName, "OpenRamble Voice v4")
-        XCTAssertEqual(state.availableUpgradeName, "OpenRamble Voice v5")
+        XCTAssertEqual(state.activeModelName, "OpenRamble Voice v5")
+        XCTAssertEqual(state.availableUpgradeName, "OpenRamble Voice v5.2")
         let loaded = engine.loadedDirectories
         XCTAssertTrue(
             loaded.allSatisfy {
-                $0.path.contains("openramble-voice-v4-gguf") &&
-                    $0.path.contains("06d480a594c22ec6234c2b89b4ba62a7862016c7")
+                $0.path.contains("openramble-voice-v5-gguf") &&
+                    $0.path.contains("69945daa93523cc4b9fef3c1ef3be64fad6e7467")
             },
-            "engine should load the installed Voice v4 copy: \(loaded)"
+            "engine should load the installed Voice v5 copy: \(loaded)"
         )
     }
 

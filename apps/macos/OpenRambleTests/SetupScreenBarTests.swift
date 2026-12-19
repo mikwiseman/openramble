@@ -197,7 +197,7 @@ final class SetupScreenBarTests: XCTestCase {
         XCTAssertEqual(screen.card.actions, [.repair], "one control, and it is the way out")
         XCTAssertEqual(
             screen.card.title(for: .repair),
-            "Download again · 908 MB",
+            "Download again · 1179 MB",
             "the repair fetches the model again, and the button says how much that is"
         )
     }

@@ -4,7 +4,55 @@ OpenRamble distributes or downloads the following third-party components.
 
 ## Speech-recognition models
 
+### OpenRamble Voice v5.2, GGUF conversion
+
+Fine-tuned by WaiWai, LLC from Moondream's Parakeet Ultra, a post-trained
+version of NVIDIA's Parakeet TDT 0.6B v3, expanded to a 42-layer encoder with
+in-encoder target-speaker conditioning (`TS-FastConformer`).
+Weights are published under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+We distribute model weights only and do not distribute or republish any
+training audio, including Golos and Dusha audio.
+
+- Published GGUF weights: https://huggingface.co/mikwiseman/openramble-voice-v5-gguf
+- Base model: https://huggingface.co/moondream/parakeet-ultra (CC BY 4.0)
+- Upstream model: https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3 (CC BY 4.0)
+- Speaker encoder: WeSpeaker ResNet34-LM (CC BY 4.0)
+- Transcript teachers: GigaAM-v4 (MIT), GigaAM-Multilingual-v2 (MIT), and
+  Cohere Transcribe 2.0 (`CohereLabs/cohere-transcribe-2.0`, Apache 2.0)
+- Pinned revision: `d3ba8890f6c36dd8a49a5481a740137e6cac33af`
+
+Training data sources and licenses:
+
+- Speech corpora: YODAS, YODAS2, and YODAS-Granary (CC BY 3.0 / 4.0), Mozilla
+  Common Voice 22 (CC0 1.0), LibriHeavy (CC BY 4.0), VoxPopuli (CC0 1.0),
+  People's Speech (CC BY 4.0 subset only), NOTSOFAR-1 v1.5 (CC BY 4.0),
+  `thelarryproject/scotus` (US Public Domain), Russian LibriSpeech OpenSLR 96
+  (RuLS, US Public Domain), SOVA RuDevices (CC BY 4.0), Sber Golos (Public
+  license with attribution and conditions reserved,
+  https://github.com/salute-developers/golos/blob/master/license/en_us.pdf;
+  weights only, zero Golos audio redistributed), and Sber Dusha (Public license
+  with attribution and conditions reserved,
+  https://github.com/salute-developers/golos/tree/master/dusha and
+  https://github.com/salute-developers/golos/blob/master/license/en_us.pdf;
+  weights only, zero Dusha audio redistributed).
+- Noise, music, and room corpora: OpenSLR 28 `pointsource_noises` and
+  `simulated_rirs` (Apache 2.0), BUT ReverbDB (CC BY 4.0), RealMAN (CC BY 4.0),
+  CHiME-3 background noise (CC BY 4.0), SONYC-UST (CC BY 4.0), FSD50K (CC0 and
+  CC BY subset only), MUSAN (CC BY 4.0 speech, noise, and license-filtered
+  music), and Free Music Archive (FMA, CC BY and CC0 vocal music subset only).
+
+On macOS, Windows, and Linux OpenRamble uses the `Q8_0` quantization, one file
+of `1165703108` bytes (`openramble-voice-v5.2-Q8_0.gguf`). On iOS and
+Android OpenRamble uses `Q4_plus_top8`, one file of `735786948`
+bytes (`openramble-voice-v5.2-Q4_plus_top8.gguf`). Each file is verified against
+its SHA-256 checksum. The app downloads from Hugging Face first and keeps a
+byte-identical mirror in this repository's GitHub Releases (`models-36073af6`)
+as a fallback.
+
 ### OpenRamble Voice v5, GGUF conversion
+
+Earlier versions of OpenRamble downloaded this model. An existing install keeps
+using it until OpenRamble Voice v5.2 is downloaded and verified, and then removes it.
 
 Fine-tuned by WaiWai, LLC from Moondream's Parakeet Ultra, a post-trained
 version of NVIDIA's Parakeet TDT 0.6B v3, with in-encoder target-speaker
@@ -205,6 +253,20 @@ The DMG includes the complete license texts as `ore-NOTICE.txt` and
 
 The CC BY 4.0 text for the model weights is included as
 `Parakeet-CC-BY-4.0.txt`.
+
+## Data bundled with the applications
+
+| Component | Version | License | Purpose |
+|---|---|---|---|
+| [eyo-kernel](https://github.com/hcodes/eyo-kernel) safe dictionary | 4.1.3 | MIT | Writing ё back in Russian words that are never spelled with е |
+
+Copyright (c) 2026 Denis Seleznev. Every app carries the dictionary's
+`safe.txt`, unchanged, as `yo-safe.txt`
+(`Packages/DictationCore/Sources/DictationCore/Resources/`); the Mac and iPhone
+apps read it from the DictationCore resources and the Windows, Linux and
+Android apps embed the same file through `core/ramble-text`. The license text
+travels with it in `YO-ATTRIBUTION.md` and is kept as
+`licenses/eyo-kernel-MIT.txt`.
 
 ## Fonts bundled with the applications
 

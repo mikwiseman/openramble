@@ -1,31 +1,39 @@
 //! Which model is being served, and whether its bytes are the published ones.
 //!
-//! Desktop apps ship OpenRamble Voice v5 in Q8_0, mobile apps ship Voice v5 in
-//! Q4_plus_heads, and a server may also run an existing Voice v4 or Voice v3
-//! install. All published manifests are compiled in, and a model file is
-//! checked against the entry with its file name: its size first, then its
-//! SHA-256.
+//! Desktop apps ship OpenRamble Voice v5.2 in Q8_0, mobile apps ship Voice
+//! v5.2 in Q4_plus_top8, and a server may also run an existing Voice v5, Voice
+//! v4, or Voice v3 install. All published manifests are compiled in, and a
+//! model file is checked against the entry with its file name: its size first,
+//! then its SHA-256.
 
 use std::path::Path;
 
 use ramble_model::{Manifest, ManifestFile};
 
-const MANIFESTS: [(&str, &str); 8] = [
+const MANIFESTS: [(&str, &str); 10] = [
     (
-        "the Voice v5 Q8_0 manifest",
+        "the Voice v5.2 Q8_0 manifest",
         include_str!("../../../Packages/LocalASR/Sources/LocalASR/Resources/model-manifest.json"),
     ),
     (
-        "the Voice v5 Q4_plus_heads manifest",
+        "the Voice v5.2 Q4_plus_top8 manifest",
         include_str!(
             "../../../Packages/LocalASR/Sources/LocalASR/Resources/model-manifest-ios.json"
         ),
     ),
     (
-        "the previous Voice v4 Q4_K_M manifest",
+        "the previous Voice v5 Q8_0 manifest",
         include_str!(
             "../../../Packages/LocalASR/Sources/LocalASR/Resources/previous-model-manifest.json"
         ),
+    ),
+    (
+        "the Voice v5 Q4_plus_heads manifest",
+        r#"{"modelID":"openramble-voice-v5-gguf","repository":"mikwiseman/openramble-voice-v5-gguf","revision":"69945daa93523cc4b9fef3c1ef3be64fad6e7467","runtimeVersion":"ore 1.0","quantization":"Q4_plus_heads","license":"CC-BY-4.0","files":[{"path":"openramble-voice-v5-Q4_plus_heads.gguf","byteCount":489487844,"sha256":"c1e8dc0924f70dc02f5415dea425768e016f6bb84c35df73585b6d7382cba0c4"}],"mirror":{"repository":"mikwiseman/openramble","releaseTag":"models-2e016d73"}}"#,
+    ),
+    (
+        "the Voice v4 Q4_K_M manifest",
+        r#"{"modelID":"openramble-voice-v4-gguf","repository":"mikwiseman/openramble-voice-v4-gguf","revision":"06d480a594c22ec6234c2b89b4ba62a7862016c7","runtimeVersion":"transcribe.cpp 0.4.1","quantization":"Q4_K_M","license":"CC-BY-4.0","files":[{"path":"openramble-voice-v4-Q4_K_M.gguf","byteCount":486280128,"sha256":"3240900aabc788f2bce0fa789c3719141a5fc238bc999eb5b89c00d5528e728d"}],"mirror":{"repository":"mikwiseman/openramble","releaseTag":"models-3240900a"}}"#,
     ),
     (
         "the Voice v4 Q8_0 manifest",
@@ -103,13 +111,22 @@ mod tests {
 
     #[test]
     fn both_published_quantizations_are_known() {
+        let (v52_q8, source_v52_q8) = expected("openramble-voice-v5.2-Q8_0.gguf").unwrap();
+        assert_eq!(v52_q8.byte_count, 1165703108);
+        assert_eq!(v52_q8.sha256, "36073af6314986cbdf0e43a77e2978c8d4a4757d863c61ff67f262df362e7009");
+        assert_eq!(source_v52_q8, "the Voice v5.2 Q8_0 manifest");
+        let (v52_q4t8, source_v52_q4t8) =
+            expected("openramble-voice-v5.2-Q4_plus_top8.gguf").unwrap();
+        assert_eq!(v52_q4t8.byte_count, 735786948);
+        assert_eq!(v52_q4t8.sha256, "f828f8ba2a4036ab4a9a8f9434fed1e58067e37605ac17df050fbc685ae81596");
+        assert_eq!(source_v52_q4t8, "the Voice v5.2 Q4_plus_top8 manifest");
         let (v5_q8, source_v5_q8) = expected("openramble-voice-v5-Q8_0.gguf").unwrap();
         assert_eq!(v5_q8.byte_count, 894238180);
         assert_eq!(
             v5_q8.sha256,
             "2e016d73aa546beb3577ef8787ddc6978ded961026af7a9e913e9f6b705d05ac"
         );
-        assert_eq!(source_v5_q8, "the Voice v5 Q8_0 manifest");
+        assert_eq!(source_v5_q8, "the previous Voice v5 Q8_0 manifest");
         let (v5_q4h, source_v5_q4h) = expected("openramble-voice-v5-Q4_plus_heads.gguf").unwrap();
         assert_eq!(v5_q4h.byte_count, 489487844);
         assert_eq!(
@@ -123,7 +140,7 @@ mod tests {
             v4_q4.sha256,
             "3240900aabc788f2bce0fa789c3719141a5fc238bc999eb5b89c00d5528e728d"
         );
-        assert_eq!(source_v4_q4, "the previous Voice v4 Q4_K_M manifest");
+        assert_eq!(source_v4_q4, "the Voice v4 Q4_K_M manifest");
         let (v4_q8, source_v4_q8) = expected("openramble-voice-v4-Q8_0.gguf").unwrap();
         assert_eq!(v4_q8.byte_count, 740_363_200);
         assert_eq!(

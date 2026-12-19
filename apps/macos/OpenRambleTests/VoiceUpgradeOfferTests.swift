@@ -39,8 +39,8 @@ final class VoiceUpgradeOfferTests: XCTestCase {
             VoiceUpgradePolicy.shouldPresentLaunchOffer(
                 onboardingCompleted: true,
                 upgradeState: .notInstalled,
-                availableModelID: "openramble-voice-v5-gguf",
-                lastSeenModelID: "openramble-voice-v4-gguf",
+                availableModelID: "openramble-voice-v5-2-gguf",
+                lastSeenModelID: "openramble-voice-v5-gguf",
                 isRecognitionInProgress: false,
                 isAlreadyPresented: false
             )
@@ -129,11 +129,11 @@ final class VoiceUpgradeOfferTests: XCTestCase {
         await state.refreshModelState()
 
         XCTAssertTrue(state.isUsingPreviousModel)
-        XCTAssertEqual(state.activeModelName, "OpenRamble Voice v4")
+        XCTAssertEqual(state.activeModelName, "OpenRamble Voice v5")
         XCTAssertTrue(state.isVoiceUpgradeOfferPresented)
         XCTAssertEqual(
             state.voiceUpgradeMenuCue,
-            .available(title: "Update to OpenRamble Voice v5…")
+            .available(title: "Update to OpenRamble Voice v5.2…")
         )
 
         let settingsCard = ModelStatus.make(
@@ -145,7 +145,7 @@ final class VoiceUpgradeOfferTests: XCTestCase {
             speakerState: state.diarizationModelState,
             speakerMegabytes: state.diarizationModelMegabytes
         )
-        XCTAssertEqual(settingsCard.title, "OpenRamble Voice v4")
+        XCTAssertEqual(settingsCard.title, "OpenRamble Voice v5")
         XCTAssertEqual(settingsCard.badge, ModelStatus.Badge(title: "Previous", role: .previous))
 
         state.dismissVoiceUpgradeOffer()
@@ -194,7 +194,7 @@ final class VoiceUpgradeOfferTests: XCTestCase {
 
         XCTAssertTrue(state.isUsingPreviousModel)
         XCTAssertTrue(state.diarizationModelState.isReady)
-        XCTAssertEqual(state.remainingDownloadMegabytes, 894)
-        XCTAssertEqual(state.fullModelDownloadMegabytes, 908)
+        XCTAssertEqual(state.remainingDownloadMegabytes, 1166)
+        XCTAssertEqual(state.fullModelDownloadMegabytes, 1179)
     }
 }

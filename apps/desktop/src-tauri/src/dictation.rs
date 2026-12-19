@@ -24,9 +24,9 @@ use std::sync::{Arc, Mutex, MutexGuard};
 const MAC_MANIFEST: &str =
     include_str!("../../../../Packages/LocalASR/Sources/LocalASR/Resources/model-manifest.json");
 
-/// Unified OpenRamble Voice v5 in Q8_0 for Windows and Linux desktop as well.
-/// Desktop ships Q8_0 to preserve full in-encoder speaker-conditioning accuracy
-/// in crowded rooms, while mobile (iOS and Android) ships Q4_plus_heads.
+/// Unified OpenRamble Voice v5.2 in Q8_0 for Windows and Linux desktop as well.
+/// Desktop ships 42L Q8_0 to preserve full in-encoder speaker-conditioning
+/// accuracy in crowded rooms, while mobile (iOS and Android) ships Q4_plus_top8.
 const CPU_MANIFEST: &str = include_str!("../model-manifest.json");
 const PREVIOUS_CPU_MANIFEST: &str = include_str!("../previous-model-manifest.json");
 const SPEAKER_MANIFEST: &str = include_str!("../speaker-model-manifest.json");
