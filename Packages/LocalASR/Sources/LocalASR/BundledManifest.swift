@@ -25,14 +25,37 @@ extension ModelManifest {
         return try decode(from: LocalFile.read(url))
     }
 
-    /// The model the current one replaced, kept in use on Macs that still
+    /// The model the current one replaced, kept in use on devices that still
     /// hold it until the current model verifies. `nil` when a release has no
     /// predecessor to honor.
     public static func bundledPrevious() throws -> ModelManifest? {
+        #if os(iOS)
+        return try bundledPreviousIOS().first
+        #else
         guard let url = Bundle.module.url(forResource: "previous-model-manifest", withExtension: "json") else {
             return nil
         }
         return try decode(from: LocalFile.read(url))
+        #endif
+    }
+
+    /// Prior shipped mobile manifests (`v5.1 Q4_plus_heads`, `v4`, `v3`), ordered
+    /// newest-first so an iPhone or iPad that holds an earlier verified model keeps
+    /// dictating offline after an update until the current model verifies.
+    public static func bundledPreviousIOS() throws -> [ModelManifest] {
+        guard let url = Bundle.module.url(forResource: "previous-model-manifest-ios", withExtension: "json") else {
+            return []
+        }
+        return try decodeList(from: LocalFile.read(url))
+    }
+
+    /// All predecessor manifests for the current platform, ordered newest-first.
+    public static func bundledPreviousList() throws -> [ModelManifest] {
+        #if os(iOS)
+        return try bundledPreviousIOS()
+        #else
+        return try bundledPrevious().map { [$0] } ?? []
+        #endif
     }
 
     /// Earlier packaging of OpenRamble Voice v3 (bit-for-bit identical tensor

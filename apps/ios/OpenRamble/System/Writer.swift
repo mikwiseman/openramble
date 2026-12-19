@@ -107,6 +107,23 @@ actor Writer {
         isReady = true
     }
 
+    /// A ready marker can outlive native support for its model. The keyboard
+    /// opens the first usable voice without changing the app's files.
+    func prepareFirstAvailable(_ directories: [URL]) async throws {
+        for directory in directories {
+            try Task.checkCancellation()
+            do {
+                try await prepare(modelDirectory: directory)
+                return
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch {
+                await unload()
+            }
+        }
+        throw Failure.notReady
+    }
+
     /// Runs one second of silence through the engine so its pages are in
     /// memory before the person stops speaking. Called when a take starts.
     func warmUp() async {

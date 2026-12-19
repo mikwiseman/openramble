@@ -83,7 +83,7 @@ final class InPlaceDictation {
     }
 
     /// Whether the voice model is on this iPhone, where the keyboard can open it.
-    static var hasVoice: Bool { model() != nil }
+    static var hasVoice: Bool { !models().isEmpty }
 
     /// The keyboard came up in `view`. The model is opened now, while the
     /// keyboard slides in, so the first take of a visit shows its words as
@@ -96,8 +96,9 @@ final class InPlaceDictation {
         microphone.replay = KeyboardBridge.bridgeDirectory()
             .flatMap { FileManager.default.contents(atPath: $0.appending(path: "replay.wav").path) }
         #endif
-        if let model = Self.model(), KeyboardMemory.fits(headroom: Int(os_proc_available_memory())) {
-            _ = open(model)
+        let models = Self.models()
+        if !models.isEmpty, KeyboardMemory.fits(headroom: Int(os_proc_available_memory())) {
+            _ = open(models)
         }
     }
 
@@ -114,7 +115,8 @@ final class InPlaceDictation {
     func start() async -> Bool {
         // A take is on already, or the keyboard has left.
         guard phase == .idle, !isAway else { return true }
-        guard let folder = KeyboardTakes.folder(), let model = Self.model(),
+        let models = Self.models()
+        guard let folder = KeyboardTakes.folder(), !models.isEmpty,
               opening != nil || KeyboardMemory.fits(headroom: Int(os_proc_available_memory()))
         else { return false }
         let id = UUID()
@@ -123,7 +125,7 @@ final class InPlaceDictation {
         guard let sink = try? AudioSink(url: audio, continuation: continuation) else { return false }
         phase = .starting
         letGo = false
-        let ready = open(model)
+        let ready = open(models)
         microphone.onSound = { samples, rate in try? sink.receive(samples, rate: rate) }
         var failure: (any Error)?
         do {
@@ -240,12 +242,16 @@ final class InPlaceDictation {
     // MARK: - The model
 
     /// The installed model's folder, in the container the app shares.
-    private static func model() -> URL? {
-        guard let manifest = try? ModelManifest.bundled(), let root = SharedModel.root(),
-              let layout = try? ModelInstallLayout(manifest: manifest, root: root),
-              FileManager.default.fileExists(atPath: layout.readyMarker.path)
-        else { return nil }
-        return layout.engineDirectory
+    /// Prefers the current manifest and falls back to any verified previous
+    /// mobile model so offline keyboard dictation survives an app upgrade.
+    private static func models() -> [URL] {
+        guard let current = try? ModelManifest.bundled(),
+              let root = SharedModel.root()
+        else { return [] }
+        let previous = (try? ModelManifest.bundledPreviousList()) ?? []
+        return ([current] + previous).compactMap {
+            ModelInstallLayout.readyEngineDirectory(manifests: [$0], root: root)
+        }
     }
 
     /// The person's dictionary and snippets, as the app last saved them.
@@ -257,12 +263,12 @@ final class InPlaceDictation {
     }
 
     /// Opens the model while the microphone opens, so neither waits for the other.
-    private func open(_ model: URL) -> Task<Void, any Error> {
+    private func open(_ models: [URL]) -> Task<Void, any Error> {
         if let opening { return opening }
         let writer = writer
         let terms = polish.vocabulary
         let task = Task {
-            try await writer.prepare(modelDirectory: model)
+            try await writer.prepareFirstAvailable(models)
             await writer.setActiveCPUThreads(Self.threads)
             await writer.know(terms)
             await writer.warmUp()

@@ -172,7 +172,30 @@ extension ModelManifest {
         } catch {
             throw ModelManifestError.malformed(String(describing: error))
         }
+        return try validate(manifest)
+    }
 
+    /// Parses one or more fallback manifests from a bundled JSON resource
+    /// (either a JSON array ordered newest-first or a single manifest object).
+    public static func decodeList(from data: Data) throws -> [ModelManifest] {
+        let firstNonWhitespace = data.first { byte in
+            byte != 0x20 && byte != 0x09 && byte != 0x0A && byte != 0x0D
+        }
+        guard let firstNonWhitespace else { return [] }
+        let manifests: [ModelManifest]
+        do {
+            if firstNonWhitespace == UInt8(ascii: "[") {
+                manifests = try JSONDecoder().decode([ModelManifest].self, from: data)
+            } else {
+                manifests = [try JSONDecoder().decode(ModelManifest.self, from: data)]
+            }
+        } catch {
+            throw ModelManifestError.malformed(String(describing: error))
+        }
+        return try manifests.map(validate)
+    }
+
+    private static func validate(_ manifest: ModelManifest) throws -> ModelManifest {
         guard !manifest.files.isEmpty else {
             throw ModelManifestError.invalid("the manifest lists no files")
         }

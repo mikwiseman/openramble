@@ -208,6 +208,9 @@ struct SettingsView: View {
                         row("Speech model", tool: "il-voice")
                     }
                     .accessibilityElement(children: .combine)
+                    if setup.upgradeAvailable {
+                        speechUpgrade
+                    }
                     Button { confirmsRemoval = true } label: {
                         row("Delete speech model…", tool: "il-delete")
                     }
@@ -293,6 +296,54 @@ struct SettingsView: View {
         .tint(Bauspiel.Palette.ink)
         .presentationSizing(.form)
         .presentationDetents([.large])
+    }
+
+    /// Optional upgrade to the shipping speech model while an earlier verified
+    /// model keeps offline dictation working.
+    @ViewBuilder private var speechUpgrade: some View {
+        switch setup.upgradePhase {
+        case .ready, .checking, .removing:
+            EmptyView()
+        case .verifying:
+            HStack(spacing: 8) {
+                SignView(sign: .writing, size: 16)
+                Text("Getting ready")
+                    .typeset(Bauspiel.Typography.smallLabel)
+            }
+            .accessibilityElement(children: .combine)
+        case let .downloading(received, total):
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 12) {
+                    ProgressBlocks(fraction: total > 0 ? Double(received) / Double(total) : 0)
+                    Spacer(minLength: 0)
+                    Button("Cancel") { setup.cancel() }
+                        .buttonStyle(.quiet)
+                }
+                Text(verbatim: DownloadPace.sizes(received: received, total: total))
+                    .typeset(Bauspiel.Typography.meta)
+                    .foregroundStyle(Bauspiel.Palette.grey)
+            }
+        case .absent, .failed:
+            VStack(alignment: .leading, spacing: 8) {
+                Button { setup.download() } label: {
+                    LabeledContent {
+                        Text("\(Self.modelVersion(from: setup.currentModelName)) · \(DownloadPace.size(setup.currentByteCount))")
+                            .monospacedDigit()
+                    } label: {
+                        row("Download", tool: "il-download")
+                    }
+                }
+                .accessibilityLabel("Download, \(DownloadPace.size(setup.currentByteCount))")
+                if case let .failed(reason, _) = setup.upgradePhase {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        SignView(sign: .needsYou, size: 16)
+                        noteText(Text(verbatim: reason))
+                    }
+                    Button("Try again") { setup.download() }
+                        .buttonStyle(.quiet)
+                }
+            }
+        }
     }
 
     /// Companion speaker model download when Voice Lock is turned on before it is installed.
