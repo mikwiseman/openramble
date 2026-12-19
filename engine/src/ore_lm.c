@@ -46,6 +46,7 @@ struct ore_bpe_lm {
     uint32_t        n1;
     uint32_t        n2;
     uint32_t        n3;
+    uint32_t        flags;
     const uint8_t * uni;
     const uint8_t * bi;
     const uint8_t * tri;
@@ -117,6 +118,7 @@ static int lm_parse_and_validate(struct ore_bpe_lm * lm, const char ** error) {
     const uint32_t n1        = lm_rd32(b + 12);
     const uint32_t n2        = lm_rd32(b + 16);
     const uint32_t n3        = lm_rd32(b + 20);
+    const uint32_t flags     = lm_rd32(b + 24);
     if (version != 1) {
         if (error) *error = "unsupported orlm version";
         return 0;
@@ -163,6 +165,7 @@ static int lm_parse_and_validate(struct ore_bpe_lm * lm, const char ** error) {
     lm->n1             = n1;
     lm->n2             = n2;
     lm->n3             = n3;
+    lm->flags          = flags;
     lm->uni            = uni;
     lm->bi             = bi;
     lm->tri            = tri;
@@ -243,6 +246,11 @@ int      ore_bpe_lm_eos_id(const ore_bpe_lm * lm) { return lm ? (int) lm->vocab_
 uint32_t ore_bpe_lm_unigram_count(const ore_bpe_lm * lm) { return lm ? lm->n1 : 0u; }
 uint32_t ore_bpe_lm_bigram_count(const ore_bpe_lm * lm) { return lm ? lm->n2 : 0u; }
 uint32_t ore_bpe_lm_trigram_count(const ore_bpe_lm * lm) { return lm ? lm->n3 : 0u; }
+uint32_t ore_bpe_lm_script_mask(const ore_bpe_lm * lm) {
+    if (!lm) return 0u;
+    const uint32_t mask = lm->flags & 0x0Fu;
+    return mask ? mask : 0x07u;  // default: EN (bit 0) | RU (bit 1) | EL (bit 2)
+}
 
 static int32_t find_bi(const struct ore_bpe_lm * lm, int w1, int w2) {
     if (w1 < 0 || (uint32_t) w1 >= lm->n1 || w2 < 0 || w2 > 0xffff) return -1;

@@ -930,10 +930,97 @@ static void gemv_q80_neon(const uint8_t * w, int rows, int cols, const int8_t * 
     }
 }
 
+ORE_DOTPROD
+static void gemv_q80_nvec_neon(const uint8_t * w, int rows, int cols, int n_vec, const int8_t * const * xq,
+                               const float * const * xd, float * const * y) {
+    if (n_vec <= 0 || rows <= 0) return;
+    if (n_vec == 1) {
+        gemv_q80_neon(w, rows, cols, xq[0], xd[0], y[0]);
+        return;
+    }
+    const int    nb      = cols / ORE_Q80_BLOCK;
+    const size_t rstride = (size_t) nb * ORE_Q80_BYTES;
+    for (int v0 = 0; v0 < n_vec; v0 += 4) {
+        const int nv = ORE_MIN(4, n_vec - v0);
+        if (nv == 1) {
+            gemv_q80_neon(w, rows, cols, xq[v0], xd[v0], y[v0]);
+            continue;
+        }
+        const int8_t * xq0 = xq[v0];
+        const int8_t * xq1 = xq[v0 + 1];
+        const int8_t * xq2 = nv > 2 ? xq[v0 + 2] : xq0;
+        const int8_t * xq3 = nv > 3 ? xq[v0 + 3] : xq0;
+        const float *  xd0 = xd[v0];
+        const float *  xd1 = xd[v0 + 1];
+        const float *  xd2 = nv > 2 ? xd[v0 + 2] : xd0;
+        const float *  xd3 = nv > 3 ? xd[v0 + 3] : xd0;
+        float *        y0  = y[v0];
+        float *        y1  = y[v0 + 1];
+        float *        y2  = nv > 2 ? y[v0 + 2] : NULL;
+        float *        y3  = nv > 3 ? y[v0 + 3] : NULL;
+        for (int r = 0; r < rows; r += 4) {
+            const int       nr   = ORE_MIN(4, rows - r);
+            const uint8_t * w0   = w + (size_t) r * rstride;
+            const uint8_t * w1   = w + (size_t) (r + ORE_MIN(1, nr - 1)) * rstride;
+            const uint8_t * w2   = w + (size_t) (r + ORE_MIN(2, nr - 1)) * rstride;
+            const uint8_t * w3   = w + (size_t) (r + ORE_MIN(3, nr - 1)) * rstride;
+            float32x4_t     acc0 = vdupq_n_f32(0.0f);
+            float32x4_t     acc1 = vdupq_n_f32(0.0f);
+            float32x4_t     acc2 = vdupq_n_f32(0.0f);
+            float32x4_t     acc3 = vdupq_n_f32(0.0f);
+            const int32x4_t z0   = vdupq_n_s32(0);
+            for (int b = 0; b < nb; ++b) {
+                const size_t    xo    = (size_t) b * 32;
+                const size_t    bo    = (size_t) b * ORE_Q80_BYTES;
+                const int8x16_t x0_lo = vld1q_s8(xq0 + xo);
+                const int8x16_t x0_hi = vld1q_s8(xq0 + xo + 16);
+                const int8x16_t x1_lo = vld1q_s8(xq1 + xo);
+                const int8x16_t x1_hi = vld1q_s8(xq1 + xo + 16);
+                const int8x16_t x2_lo = vld1q_s8(xq2 + xo);
+                const int8x16_t x2_hi = vld1q_s8(xq2 + xo + 16);
+                const int8x16_t x3_lo = vld1q_s8(xq3 + xo);
+                const int8x16_t x3_hi = vld1q_s8(xq3 + xo + 16);
+                const float     dxa[4] = { xd0[b], xd1[b], xd2[b], xd3[b] };
+                const float32x4_t dx4  = vld1q_f32(dxa);
+#define ORE_SDOT_ROW4(W, ACC)                                                        \
+    do {                                                                             \
+        const uint8_t * blk = (W) + bo;                                              \
+        const float     dw  = ore_f16_to_f32(ore_rd16(blk));                         \
+        const int8x16_t wlo = vld1q_s8((const int8_t *) (blk + 2));                  \
+        const int8x16_t whi = vld1q_s8((const int8_t *) (blk + 18));                 \
+        int32x4_t       s0  = vdotq_s32(vdotq_s32(z0, wlo, x0_lo), whi, x0_hi);      \
+        int32x4_t       s1  = vdotq_s32(vdotq_s32(z0, wlo, x1_lo), whi, x1_hi);      \
+        int32x4_t       s2  = vdotq_s32(vdotq_s32(z0, wlo, x2_lo), whi, x2_hi);      \
+        int32x4_t       s3  = vdotq_s32(vdotq_s32(z0, wlo, x3_lo), whi, x3_hi);      \
+        const int32x4_t s4  = vpaddq_s32(vpaddq_s32(s0, s1), vpaddq_s32(s2, s3));    \
+        const float32x4_t d4 = vmulq_n_f32(dx4, dw);                                 \
+        (ACC)               = vfmaq_f32((ACC), d4, vcvtq_f32_s32(s4));               \
+    } while (0)
+                ORE_SDOT_ROW4(w0, acc0);
+                ORE_SDOT_ROW4(w1, acc1);
+                ORE_SDOT_ROW4(w2, acc2);
+                ORE_SDOT_ROW4(w3, acc3);
+#undef ORE_SDOT_ROW4
+            }
+            float o[4][4];
+            vst1q_f32(o[0], acc0);
+            vst1q_f32(o[1], acc1);
+            vst1q_f32(o[2], acc2);
+            vst1q_f32(o[3], acc3);
+            for (int i = 0; i < nr; ++i) {
+                y0[r + i] = o[i][0];
+                y1[r + i] = o[i][1];
+                if (y2) y2[r + i] = o[i][2];
+                if (y3) y3[r + i] = o[i][3];
+            }
+        }
+    }
+}
+
 const ore_kernels ore_kernels_neon = {
     "neon",        quantize_q8k_neon, quantize_q80_neon, gemm_q4k_neon, gemm_q80_neon, gemm_f32_neon,
     layer_norm_neon, silu_neon,       glu_neon,          softmax_neon,  dwconv_bn_silu_neon, dwconv_bias_neon,
-    gemv_f32_neon, gemv_q80_neon,
+    gemv_f32_neon, gemv_q80_neon,     gemv_q80_nvec_neon,
 };
 
 #endif  // ORE_ARM64

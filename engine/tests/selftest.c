@@ -205,6 +205,40 @@ static void test_kernels(const ore_kernels * k) {
         }
     }
     CHECK(same(k, r, o, (size_t) N * 5), "%s: an element-wise step differs from the reference", k->name);
+    // Bit-parity verification of fused multi-vector gemv_q80_nvec (n_vec = 1..5, ragged row counts)
+    // against single-vector scalar reference gemv_q80.
+    {
+        int8_t        xqs[5][NIN];
+        float         xds[5][NIN / 32];
+        const int8_t * xqp[5];
+        const float *  xdp[5];
+        for (int vi = 0; vi < 5; ++vi) {
+            xqp[vi] = xqs[vi];
+            xdp[vi] = xds[vi];
+            for (int b = 0; b < NIN / 32; ++b) {
+                xds[vi][b] = 0.007f * (float) (b + 1 + vi * 3);
+                for (int j = 0; j < 32; ++j) {
+                    xqs[vi][b * 32 + j] = (int8_t) (((b * 11 + j * 17 + vi * 31) % 255) - 127);
+                }
+            }
+        }
+        const int test_rows[] = { 1, 3, 5, NOUT };
+        float     y_ref[5][NOUT];
+        float     y_got[5][NOUT];
+        float *   yp[5] = { y_got[0], y_got[1], y_got[2], y_got[3], y_got[4] };
+        for (int vi = 0; vi < 5; ++vi) ref->gemv_q80(q8, NOUT, NIN, xqp[vi], xdp[vi], y_ref[vi]);
+        for (size_t ri = 0; ri < sizeof(test_rows) / sizeof(test_rows[0]); ++ri) {
+            const int nr = test_rows[ri];
+            for (int nv = 1; nv <= 5; ++nv) {
+                memset(y_got, 0, sizeof(y_got));
+                k->gemv_q80_nvec(q8, nr, NIN, nv, xqp, xdp, yp);
+                for (int vi = 0; vi < nv; ++vi) {
+                    CHECK(same(k, y_ref[vi], y_got[vi], (size_t) nr),
+                          "%s: gemv_q80_nvec(rows=%d, n_vec=%d, vi=%d) differs from gemv_q80", k->name, nr, nv, vi);
+                }
+            }
+        }
+    }
     float sum = 0;
     for (int i = 0; i < 137; ++i) sum += r[3 * N + i];
     CHECK(fabsf(sum - 1.0f) < 1e-5f, "softmax does not sum to one (%g)", (double) sum);
@@ -3139,6 +3173,367 @@ static void test_42l_mixed_quant_and_ts(const char * scratch) {
     remove(path42);
 }
 
+static void test_fast_beam_and_dynamic_lm_gate(void) {
+    // 1. Unit-test UTF-8 script classification across EN, RU, EL, diacritic EU, non-RU Cyrillic, and neutral pieces.
+    {
+        const char * pieces[] = {
+            "\xE2\x96\x81hello",                                // 0: ASCII EN
+            "don't",                                            // 1: ASCII EN + apostrophe
+            "\xE2\x96\x81\xD0\xBF\xD1\x80\xD0\xB8\xD0\xB2\xD0\xB5\xD1\x82",  // 2: "▁привет" RU
+            "\xD1\x91\xD0\xB6\xD0\xB8\xD0\xBA",                 // 3: "ёжик" RU
+            "\xE2\x96\x81\xCE\xBA\xCE\xB1\xCE\xBB\xCE\xB7\xCE\xBC\xCE\xAD\xCF\x81\xCE\xB1",  // 4: "▁καλημέρα" EL
+            "\xCE\xBB\xCF\x8C\xCE\xB3\xCE\xBF\xCF\x82",         // 5: "λόγος" EL with final sigma
+            "\xE2\x96\x81""f\xC3\xBCr",                         // 6: "▁für" DE
+            "\xE2\x96\x81hyv\xC3\xA4",                          // 7: "▁hyvä" FI
+            "\xE2\x96\x81""caf\xC3\xA9",                        // 8: "▁café" FR
+            "\xE2\x96\x81\xC5\x82\xC3\xB3""d\xC5\xBA",          // 9: "▁łódź" PL
+            "\xE2\x96\x81\xD0\xBF\xD1\x80\xD0\xB8\xD0\xB2\xD1\x96\xD1\x82",  // 10: "▁привіт" UK
+            "\xD1\x9E",                                         // 11: "ў" BE
+            "\xE2\x96\x81",                                     // 12: "▁" neutral
+            "123.45",                                           // 13: digits neutral
+            "<0x0A>",                                           // 14: byte fallback neutral
+            "<blk>",                                            // 15: special neutral
+        };
+        const uint8_t want[] = {
+            ORE_SCRIPT_LATIN_ASCII,  ORE_SCRIPT_LATIN_ASCII,  ORE_SCRIPT_CYR_RU,       ORE_SCRIPT_CYR_RU,
+            ORE_SCRIPT_GREEK,        ORE_SCRIPT_GREEK,        ORE_SCRIPT_OTHER_NON_LM, ORE_SCRIPT_OTHER_NON_LM,
+            ORE_SCRIPT_OTHER_NON_LM, ORE_SCRIPT_OTHER_NON_LM, ORE_SCRIPT_OTHER_NON_LM, ORE_SCRIPT_OTHER_NON_LM,
+            ORE_SCRIPT_NEUTRAL,      ORE_SCRIPT_NEUTRAL,      ORE_SCRIPT_NEUTRAL,      ORE_SCRIPT_NEUTRAL,
+        };
+        const int n = (int) (sizeof(pieces) / sizeof(pieces[0]));
+        uint32_t  lens[16];
+        uint8_t   types[16];
+        for (int i = 0; i < n; ++i) {
+            lens[i]  = (uint32_t) strlen(pieces[i]);
+            types[i] = (i == 15) ? 3 : 1;
+        }
+        ore_vocab v;
+        memset(&v, 0, sizeof(v));
+        v.n_tokens  = n;
+        v.piece     = pieces;
+        v.piece_len = lens;
+        v.type      = types;
+        CHECK(ore_vocab_classify_scripts(&v) == 1 && v.tok_script != NULL, "lm_gate: classify_scripts failed");
+        if (v.tok_script) {
+            for (int i = 0; i < n; ++i) {
+                CHECK(v.tok_script[i] == want[i], "lm_gate: piece[%d]='%s' script=%u want=%u", i, pieces[i],
+                      (unsigned) v.tok_script[i], (unsigned) want[i]);
+            }
+        }
+        free(v.tok_script);
+    }
+
+    // 2. End-to-end dynamic .orlm script + perplexity gate inside ore_decode_beam().
+    enum { NT = 12, BLANK = 11, ND = 2, JN = NT + ND, JH = JN, H = 4, L = 1 };
+    const char * pieces[NT] = {
+        "\xE2\x96\x81hyv\xC3\xA4",                                           // 0: FI diacritic (OTHER_NON_LM)
+        "\xE2\x96\x81on",                                                    // 1: ASCII FI word
+        "\xE2\x96\x81in",                                                    // 2: ASCII EN competitor (high LM prob)
+        "\xE2\x96\x81\xD0\xBF\xD1\x80\xD0\xB8\xD0\xB2\xD0\xB5\xD1\x82",      // 3: "▁привет" RU
+        "\xE2\x96\x81\xD0\xBC\xD0\xB8\xD1\x80",                              // 4: "▁мир" RU (high LM prob after 3)
+        "\xE2\x96\x81\xD0\xBC\xD1\x8B\xD1\x80",                              // 5: "▁мыр" RU (low LM prob)
+        "\xE2\x96\x81tama",                                                  // 6: ASCII OOD 1 (low LM prob)
+        "\xE2\x96\x81koti",                                                  // 7: ASCII OOD 2 (low LM prob)
+        "\xE2\x96\x81pieni",                                                 // 8: ASCII OOD 3 (low LM prob)
+        "\xE2\x96\x81talo",                                                  // 9: ASCII OOD 4 (low LM prob)
+        "\xE2\x96\x81\xCE\xBA\xCE\xB1\xCE\xBB\xCF\x8E\xCF\x82",              // 10: "▁καλώς" EL
+        "<blk>",                                                             // 11: blank
+    };
+    uint32_t lens[NT];
+    uint8_t  types[NT];
+    for (int i = 0; i < NT; ++i) {
+        lens[i]  = (uint32_t) strlen(pieces[i]);
+        types[i] = (i == BLANK) ? 3 : 1;
+    }
+
+    // Build synthetic .orlm v1: vocab_size=11, ext_vocab=13 (BOS=11, EOS=12), n1=13, n2=1 (3->4), n3=0.
+    // Unigram log10_p: tok 2 ("▁in") = -0.2, tok 4 ("▁мир") = -0.5, all OOD/FI tokens = -5.5.
+    const uint16_t vocab = 11, ext = 13;
+    const uint32_t n1 = 13, n2 = 1, n3 = 0;
+    const size_t   sz  = 28u + (size_t) n1 * 8u + (size_t) n2 * 10u;
+    uint8_t *      buf = (uint8_t *) calloc(1, sz);
+    CHECK(buf != NULL, "lm_gate: alloc failed");
+    if (!buf) return;
+    memcpy(buf, "ORLM", 4);
+    const uint16_t hdr16[4] = { 1, 3, vocab, ext };
+    for (int i = 0; i < 4; ++i) memcpy(buf + 4 + i * 2, &hdr16[i], 2);
+    const uint32_t hdr32[4] = { n1, n2, n3, 0u };
+    for (int i = 0; i < 4; ++i) memcpy(buf + 12 + i * 4, &hdr32[i], 4);
+    const float uni_lp[13] = {
+        -5.5f, -5.5f, -0.2f, -1.5f, -0.5f, -5.0f, -5.5f, -5.5f, -5.5f, -5.5f, -1.5f, -1.0f, -1.0f
+    };
+    uint8_t * uni = buf + 28u;
+    for (uint32_t i = 0; i < n1; ++i) {
+        const uint16_t lp  = ore_f32_to_f16(uni_lp[i]);
+        const uint16_t bow = ore_f32_to_f16(0.0f);
+        const uint32_t end = (i >= 3) ? 1u : 0u;  // bigram (3 -> 4) belongs to w1=3
+        memcpy(uni + i * 8u + 0u, &lp, 2);
+        memcpy(uni + i * 8u + 2u, &bow, 2);
+        memcpy(uni + i * 8u + 4u, &end, 4);
+    }
+    uint8_t * bi = uni + (size_t) n1 * 8u;
+    {
+        const uint16_t tok = 4;
+        const uint16_t lp  = ore_f32_to_f16(-0.15f);
+        const uint16_t bow = ore_f32_to_f16(0.0f);
+        const uint32_t end = 0u;
+        memcpy(bi + 0u, &tok, 2);
+        memcpy(bi + 2u, &lp, 2);
+        memcpy(bi + 4u, &bow, 2);
+        memcpy(bi + 6u, &end, 4);
+    }
+
+    const char * err = NULL;
+    ore_bpe_lm * lm  = ore_bpe_lm_open_bytes(buf, sz, &err);
+    CHECK(lm != NULL, "lm_gate: open_bytes failed: %s", err ? err : "?");
+    CHECK(lm && ore_bpe_lm_script_mask(lm) == 0x07u, "lm_gate: flags=0 must default to 0x07 (EN|RU|EL)");
+
+    // Build a second LM with flags=0x0F (explicitly covering OTHER_NON_LM).
+    const uint32_t flags_all = 0x0Fu;
+    memcpy(buf + 24, &flags_all, 4);
+    ore_bpe_lm * lm_all = ore_bpe_lm_open_bytes(buf, sz, &err);
+    CHECK(lm_all != NULL && ore_bpe_lm_script_mask(lm_all) == 0x0Fu, "lm_gate: flags=0x0F mask mismatch");
+
+    if (lm && lm_all) {
+        struct ore_model   m;
+        struct ore_session s;
+        memset(&m, 0, sizeof(m));
+        memset(&s, 0, sizeof(s));
+        m.pred_hidden  = H;
+        m.pred_layers  = L;
+        m.joint_hidden = JH;
+        m.joint_n      = JN;
+        m.n_token_cls  = NT;
+        m.blank_id     = BLANK;
+        m.n_dur        = ND;
+        m.durations[0] = 0;
+        m.durations[1] = 1;
+        m.max_symbols  = 4;
+        m.vocab.n_tokens  = NT;
+        m.vocab.piece     = pieces;
+        m.vocab.piece_len = lens;
+        m.vocab.type      = types;
+        CHECK(ore_vocab_classify_scripts(&m.vocab) == 1, "lm_gate: model script classify failed");
+
+        float * z_embed = (float *) calloc((size_t) NT * H, sizeof(float));
+        float * z_wx    = (float *) calloc((size_t) 4 * H * H, sizeof(float));
+        float * z_wh    = (float *) calloc((size_t) 4 * H * H, sizeof(float));
+        float * z_lb    = (float *) calloc((size_t) 4 * H, sizeof(float));
+        float * z_pw    = (float *) calloc((size_t) JH * H, sizeof(float));
+        float * z_pb    = (float *) calloc((size_t) JH, sizeof(float));
+        float * eye_ow  = (float *) calloc((size_t) JN * JH, sizeof(float));
+        float * z_ob    = (float *) calloc((size_t) JN, sizeof(float));
+        for (int i = 0; i < JN; ++i) eye_ow[(size_t) i * JH + i] = 1.0f;
+        m.embed.f32      = z_embed;
+        m.lstm_wx[0].f32 = z_wx;
+        m.lstm_wh[0].f32 = z_wh;
+        m.lstm_b         = z_lb;
+        m.pred_w.f32     = z_pw;
+        m.pred_b         = z_pb;
+        m.out_w.f32      = eye_ow;
+        m.out_b          = z_ob;
+
+        s.m          = &m;
+        s.k          = &ore_kernels_generic;
+        s.n_threads  = 1;
+        s.beam_width = 4;
+        ore_session_set_bpe_lm(&s, lm, 0.25f, 0.0f);
+
+        float proj[4 * JH];
+
+        // Case A: Diacritic token 0 ("▁hyvä") triggers TTL=6 muting so frame 1 keeps acoustic winner 1 ("▁on")
+        // instead of letting the EN LM overwrite it with 2 ("▁in").
+        memset(proj, 0, sizeof(proj));
+        proj[0 * JH + 0]      = 10.0f;
+        proj[0 * JH + NT + 1] = 10.0f;
+        proj[1 * JH + 1]      = 8.20f;  // acoustic winner: Finnish "on"
+        proj[1 * JH + 2]      = 8.00f;  // EN LM trap: "in"
+        proj[1 * JH + NT + 1] = 10.0f;
+        s.dec.ext_enc_proj    = proj;
+        CHECK(ore_decode(&s, NULL, 2, ORE_SCAN_NONE), "lm_gate: Case A decode failed");
+        CHECK(s.dec.n_raw == 2 && s.dec.raw[0].id == 0 && s.dec.raw[1].id == 1,
+              "lm_gate: Case A diacritic TTL must mute EN LM on following FI token; expected [0,1], got n=%d [%d,%d]",
+              s.dec.n_raw, s.dec.n_raw > 0 ? s.dec.raw[0].id : -1, s.dec.n_raw > 1 ? s.dec.raw[1].id : -1);
+
+        // Case B: Mid-sentence switch from Finnish ("▁hyvä") to Russian ("▁привет") must INSTANTLY re-arm LM
+        // so frame 2 corrects acoustic typo 5 ("▁мыр", 8.20) to 4 ("▁мир", 8.00).
+        memset(proj, 0, sizeof(proj));
+        proj[0 * JH + 0]      = 10.0f;
+        proj[0 * JH + NT + 1] = 10.0f;
+        proj[1 * JH + 3]      = 10.0f;  // RU re-arms immediately
+        proj[1 * JH + NT + 1] = 10.0f;
+        proj[2 * JH + 5]      = 8.20f;  // RU typo
+        proj[2 * JH + 4]      = 8.00f;  // RU bigram winner
+        proj[2 * JH + NT + 1] = 10.0f;
+        CHECK(ore_decode(&s, NULL, 3, ORE_SCAN_NONE), "lm_gate: Case B decode failed");
+        CHECK(s.dec.n_raw == 3 && s.dec.raw[0].id == 0 && s.dec.raw[1].id == 3 && s.dec.raw[2].id == 4,
+              "lm_gate: Case B RU code-switch must instantly re-arm LM; expected [0,3,4], got n=%d [%d,%d,%d]",
+              s.dec.n_raw, s.dec.n_raw > 0 ? s.dec.raw[0].id : -1, s.dec.n_raw > 1 ? s.dec.raw[1].id : -1,
+              s.dec.n_raw > 2 ? s.dec.raw[2].id : -1);
+
+        // Case C: Diacritic-free OOD Latin (3 consecutive ASCII tokens 6,7,8 with log10 p_LM = -5.5 => EMA = -4.47 < -4.2)
+        // must mute EN LM on frame 3 so acoustic winner 9 ("▁talo", 8.20) is NOT overwritten by 2 ("▁in", 8.00).
+        memset(proj, 0, sizeof(proj));
+        proj[0 * JH + 6]      = 10.0f;
+        proj[0 * JH + NT + 1] = 10.0f;
+        proj[1 * JH + 7]      = 10.0f;
+        proj[1 * JH + NT + 1] = 10.0f;
+        proj[2 * JH + 8]      = 10.0f;
+        proj[2 * JH + NT + 1] = 10.0f;
+        proj[3 * JH + 9]      = 8.20f;  // OOD winner
+        proj[3 * JH + 2]      = 8.00f;  // EN LM trap
+        proj[3 * JH + NT + 1] = 10.0f;
+        CHECK(ore_decode(&s, NULL, 4, ORE_SCAN_NONE), "lm_gate: Case C decode failed");
+        CHECK(s.dec.n_raw == 4 && s.dec.raw[3].id == 9,
+              "lm_gate: Case C ASCII perplexity EMA must mute EN LM on diacritic-free OOD; expected tok 9, got %d",
+              s.dec.n_raw > 3 ? s.dec.raw[3].id : -1);
+
+        // Case D: An LM declaring flags=0x0F (includes OTHER_NON_LM) stays active on token 0 ("▁hyvä").
+        ore_session_set_bpe_lm(&s, lm_all, 0.25f, 0.0f);
+        memset(proj, 0, sizeof(proj));
+        proj[0 * JH + 0]      = 8.20f;  // low LM prob (-5.5)
+        proj[0 * JH + 2]      = 8.00f;  // high LM prob (-0.2)
+        proj[0 * JH + NT + 1] = 10.0f;
+        CHECK(ore_decode(&s, NULL, 1, ORE_SCAN_NONE), "lm_gate: Case D decode failed");
+        CHECK(s.dec.n_raw == 1 && s.dec.raw[0].id == 2,
+              "lm_gate: Case D flags=0x0F LM must remain active on OTHER_NON_LM; expected 2, got %d",
+              s.dec.n_raw > 0 ? s.dec.raw[0].id : -1);
+
+        ore_session_set_bpe_lm(&s, NULL, 0.0f, 0.0f);
+        free(m.vocab.tok_script);
+        free(s.dec.pm_slot);
+        ore_qact_free(&s.dec.span_qact);
+        ore_buf * dbuf[] = { &s.dec.enc_proj, &s.dec.pred_proj, &s.dec.state,       &s.dec.logits,     &s.dec.probs,
+                             &s.dec.boosted,  &s.dec.gates,     &s.dec.recur,       &s.dec.act,        &s.dec.x,
+                             &s.dec.span_act, &s.dec.span_log,  &s.dec.span_pre_hc, &s.dec.span_pre_p0 };
+        for (size_t i = 0; i < sizeof(dbuf) / sizeof(dbuf[0]); ++i) ore_free(dbuf[i]->p);
+        free(s.dec.raw);
+        free(z_embed); free(z_wx); free(z_wh); free(z_lb);
+        free(z_pw); free(z_pb); free(eye_ow); free(z_ob);
+    }
+
+    ore_bpe_lm_close(lm_all);
+    ore_bpe_lm_close(lm);
+    free(buf);
+
+    // 3. Verify lazy batched Q8_0 2-layer LSTM predictor + 16-entry transition cache +
+    //    multi-duration forks ({0,1,2,4}) + TurboBias give bit-identical tokens across
+    //    1 thread vs 4 threads and generic vs chosen SIMD kernels.
+    {
+        enum { NT3 = 16, BLK3 = 15, ND3 = 4, JN3 = NT3 + ND3, H3 = 32, L3 = 2, JH3 = 32, T3 = 12 };
+        const char * pieces3[NT3] = {
+            "\xE2\x96\x81""alpha", "\xE2\x96\x81""beta", "\xE2\x96\x81""gamma", "\xE2\x96\x81""delta",
+            "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "zero", "<blk>"
+        };
+        uint32_t lens3[NT3];
+        uint8_t  types3[NT3];
+        for (int i = 0; i < NT3; ++i) {
+            lens3[i]  = (uint32_t) strlen(pieces3[i]);
+            types3[i] = (i == BLK3) ? 3 : 1;
+        }
+        // Build deterministic Q8_0 matrices for embed, lstm_wx[0..1], lstm_wh[0..1], pred_w, out_w.
+        ts_gguf_tensor qt[8];
+        int            qcnt = 0;
+        ts_add_quant_tensor(qt, &qcnt, "embed", ORE_T_Q8_0, 2, H3, NT3, 0, 0, 11);
+        ts_add_quant_tensor(qt, &qcnt, "wx0", ORE_T_Q8_0, 2, H3, 4 * H3, 0, 0, 12);
+        ts_add_quant_tensor(qt, &qcnt, "wh0", ORE_T_Q8_0, 2, H3, 4 * H3, 0, 0, 13);
+        ts_add_quant_tensor(qt, &qcnt, "wx1", ORE_T_Q8_0, 2, H3, 4 * H3, 0, 0, 14);
+        ts_add_quant_tensor(qt, &qcnt, "wh1", ORE_T_Q8_0, 2, H3, 4 * H3, 0, 0, 15);
+        ts_add_quant_tensor(qt, &qcnt, "pw", ORE_T_Q8_0, 2, H3, JH3, 0, 0, 16);
+        ts_add_quant_tensor(qt, &qcnt, "ow", ORE_T_Q8_0, 2, JH3, JN3, 0, 0, 17);
+
+        struct ore_model m3;
+        memset(&m3, 0, sizeof(m3));
+        m3.pred_hidden     = H3;
+        m3.pred_layers     = L3;
+        m3.joint_hidden    = JH3;
+        m3.joint_n         = JN3;
+        m3.n_token_cls     = NT3;
+        m3.blank_id        = BLK3;
+        m3.n_dur           = ND3;
+        m3.durations[0]    = 0;
+        m3.durations[1]    = 1;
+        m3.durations[2]    = 2;
+        m3.durations[3]    = 4;
+        m3.max_symbols     = 4;
+        m3.vocab.n_tokens  = NT3;
+        m3.vocab.piece     = pieces3;
+        m3.vocab.piece_len = lens3;
+        m3.vocab.type      = types3;
+        CHECK(ore_vocab_classify_scripts(&m3.vocab) == 1, "fast_beam: classify failed");
+
+        float * lb3 = (float *) calloc((size_t) L3 * 4 * H3, sizeof(float));
+        float * pb3 = (float *) calloc(JH3, sizeof(float));
+        float * ob3 = (float *) calloc(JN3, sizeof(float));
+        // Close logits across tokens 0..4 and durations 0..2 force active beam=4 branching + cache reuse.
+        ob3[0] = 2.0f; ob3[1] = 1.95f; ob3[2] = 1.90f; ob3[3] = 1.85f; ob3[4] = 1.80f; ob3[BLK3] = 1.75f;
+        ob3[NT3 + 0] = 1.0f; ob3[NT3 + 1] = 1.2f; ob3[NT3 + 2] = 1.1f; ob3[NT3 + 3] = 0.2f;
+        m3.embed.q80      = (const uint8_t *) qt[0].data;
+        m3.lstm_wx[0].q80 = (const uint8_t *) qt[1].data;
+        m3.lstm_wh[0].q80 = (const uint8_t *) qt[2].data;
+        m3.lstm_wx[1].q80 = (const uint8_t *) qt[3].data;
+        m3.lstm_wh[1].q80 = (const uint8_t *) qt[4].data;
+        m3.pred_w.q80     = (const uint8_t *) qt[5].data;
+        m3.out_w.q80      = (const uint8_t *) qt[6].data;
+        m3.lstm_b         = lb3;
+        m3.pred_b         = pb3;
+        m3.out_b          = ob3;
+
+        float proj3[T3 * JH3];
+        for (int t = 0; t < T3; ++t) {
+            for (int i = 0; i < JH3; ++i) proj3[t * JH3 + i] = 0.8f * sinf((float) (t * 7 + i * 3) * 0.23f);
+        }
+
+        int   ref_n = -1;
+        int   ref_ids[64];
+        float ref_conf[64];
+        const ore_kernels * kt[2] = { &ore_kernels_generic, ore_kernels_pick() };
+        const int           th[2] = { 1, 4 };
+        for (int pass = 0; pass < 2; ++pass) {
+            struct ore_session s3;
+            memset(&s3, 0, sizeof(s3));
+            s3.m                = &m3;
+            s3.k                = kt[pass];
+            s3.n_threads        = th[pass];
+            s3.pool             = th[pass] > 1 ? ore_pool_new(th[pass]) : NULL;
+            s3.beam_width       = 4;
+            s3.dec.ext_enc_proj = proj3;
+            const char * vocab3[] = { "alpha", "gamma" };
+            CHECK(ore_boost_set(&s3, vocab3, 2) == 1, "fast_beam: boost_set failed");
+            CHECK(ore_decode(&s3, NULL, T3, ORE_SCAN_NONE) == 1, "fast_beam: Q8_0 beam=4 decode failed");
+            CHECK(s3.dec.n_raw > 0 && s3.dec.n_raw <= 64, "fast_beam: expected emitted tokens, got %d", s3.dec.n_raw);
+            if (pass == 0) {
+                ref_n = s3.dec.n_raw;
+                for (int i = 0; i < ref_n; ++i) {
+                    ref_ids[i]  = s3.dec.raw[i].id;
+                    ref_conf[i] = s3.dec.raw[i].p;
+                }
+            } else {
+                CHECK(s3.dec.n_raw == ref_n, "fast_beam: SIMD/4t token count %d != generic/1t %d", s3.dec.n_raw, ref_n);
+                for (int i = 0; i < ORE_MIN(s3.dec.n_raw, ref_n); ++i) {
+                    CHECK(s3.dec.raw[i].id == ref_ids[i], "fast_beam: tok[%d] id %d != %d", i, s3.dec.raw[i].id,
+                          ref_ids[i]);
+                    CHECK(fabsf(s3.dec.raw[i].p - ref_conf[i]) < 1e-4f, "fast_beam: tok[%d] conf %g != %g", i,
+                          (double) s3.dec.raw[i].p, (double) ref_conf[i]);
+                }
+            }
+            ore_boost_free(s3.dec.boost);
+            free(s3.dec.pm_slot);
+            ore_qact_free(&s3.dec.span_qact);
+            ore_buf * dbuf[] = { &s3.dec.enc_proj, &s3.dec.pred_proj, &s3.dec.state,       &s3.dec.logits,
+                                 &s3.dec.probs,    &s3.dec.boosted,   &s3.dec.gates,       &s3.dec.recur,
+                                 &s3.dec.act,      &s3.dec.x,         &s3.dec.span_act,    &s3.dec.span_log,
+                                 &s3.dec.span_pre_hc, &s3.dec.span_pre_p0 };
+            for (size_t i = 0; i < sizeof(dbuf) / sizeof(dbuf[0]); ++i) ore_free(dbuf[i]->p);
+            free(s3.dec.raw);
+            if (s3.pool) ore_pool_free(s3.pool);
+        }
+        free(m3.vocab.tok_script);
+        free(lb3); free(pb3); free(ob3);
+        for (int i = 0; i < qcnt; ++i) free(qt[i].data);
+    }
+}
+
 int main(int argc, char ** argv) {
     const char * scratch = argc > 1 ? argv[1] : "ore-selftest.gguf";
     test_half();
@@ -3168,6 +3563,7 @@ int main(int argc, char ** argv) {
     test_ts_fastconformer(scratch);
     test_speaker_parity_and_longform_fixes(scratch);
     test_bpe_lm_and_alsd_fusion(scratch);
+    test_fast_beam_and_dynamic_lm_gate();
     test_42l_mixed_quant_and_ts(scratch);
     if (failures) {
         printf("%d failures\n", failures);

@@ -715,10 +715,95 @@ static void gemv_q80_avx2(const uint8_t * w, int rows, int cols, const int8_t * 
     }
 }
 
+ORE_AVX2
+static void gemv_q80_nvec_avx2(const uint8_t * w, int rows, int cols, int n_vec, const int8_t * const * xq,
+                               const float * const * xd, float * const * y) {
+    if (n_vec <= 0 || rows <= 0) return;
+    if (n_vec == 1) {
+        gemv_q80_avx2(w, rows, cols, xq[0], xd[0], y[0]);
+        return;
+    }
+    const int     nb      = cols / ORE_Q80_BLOCK;
+    const size_t  rstride = (size_t) nb * ORE_Q80_BYTES;
+    const __m256i ones    = _mm256_set1_epi16(1);
+    for (int v0 = 0; v0 < n_vec; v0 += 4) {
+        const int nv = ORE_MIN(4, n_vec - v0);
+        if (nv == 1) {
+            gemv_q80_avx2(w, rows, cols, xq[v0], xd[v0], y[v0]);
+            continue;
+        }
+        const int8_t * xq0 = xq[v0];
+        const int8_t * xq1 = xq[v0 + 1];
+        const int8_t * xq2 = nv > 2 ? xq[v0 + 2] : xq0;
+        const int8_t * xq3 = nv > 3 ? xq[v0 + 3] : xq0;
+        const float *  xd0 = xd[v0];
+        const float *  xd1 = xd[v0 + 1];
+        const float *  xd2 = nv > 2 ? xd[v0 + 2] : xd0;
+        const float *  xd3 = nv > 3 ? xd[v0 + 3] : xd0;
+        float *        y0  = y[v0];
+        float *        y1  = y[v0 + 1];
+        float *        y2  = nv > 2 ? y[v0 + 2] : NULL;
+        float *        y3  = nv > 3 ? y[v0 + 3] : NULL;
+        for (int r = 0; r < rows; r += 4) {
+            const int       nr   = ORE_MIN(4, rows - r);
+            const uint8_t * w0   = w + (size_t) r * rstride;
+            const uint8_t * w1   = w + (size_t) (r + ORE_MIN(1, nr - 1)) * rstride;
+            const uint8_t * w2   = w + (size_t) (r + ORE_MIN(2, nr - 1)) * rstride;
+            const uint8_t * w3   = w + (size_t) (r + ORE_MIN(3, nr - 1)) * rstride;
+            __m128          acc0 = _mm_setzero_ps();
+            __m128          acc1 = _mm_setzero_ps();
+            __m128          acc2 = _mm_setzero_ps();
+            __m128          acc3 = _mm_setzero_ps();
+            for (int b = 0; b < nb; ++b) {
+                const size_t  xo  = (size_t) b * 32;
+                const size_t  bo  = (size_t) b * ORE_Q80_BYTES;
+                const __m256i xv0 = _mm256_loadu_si256((const __m256i *) (xq0 + xo));
+                const __m256i xv1 = _mm256_loadu_si256((const __m256i *) (xq1 + xo));
+                const __m256i xv2 = _mm256_loadu_si256((const __m256i *) (xq2 + xo));
+                const __m256i xv3 = _mm256_loadu_si256((const __m256i *) (xq3 + xo));
+                const __m128  dx4 = _mm_set_ps(xd3[b], xd2[b], xd1[b], xd0[b]);
+#define ORE_AVX2_Q80_ROW4(W, ACC)                                                                           \
+    do {                                                                                                    \
+        const uint8_t * blk  = (W) + bo;                                                                    \
+        const float     dw   = ore_f16_to_f32(ore_rd16(blk));                                               \
+        const __m256i   wv   = _mm256_loadu_si256((const __m256i *) (blk + 2));                             \
+        const __m256i   aw   = _mm256_sign_epi8(wv, wv);                                                    \
+        const __m256i   p0   = _mm256_madd_epi16(_mm256_maddubs_epi16(aw, _mm256_sign_epi8(xv0, wv)), ones); \
+        const __m256i   p1   = _mm256_madd_epi16(_mm256_maddubs_epi16(aw, _mm256_sign_epi8(xv1, wv)), ones); \
+        const __m256i   p2   = _mm256_madd_epi16(_mm256_maddubs_epi16(aw, _mm256_sign_epi8(xv2, wv)), ones); \
+        const __m256i   p3   = _mm256_madd_epi16(_mm256_maddubs_epi16(aw, _mm256_sign_epi8(xv3, wv)), ones); \
+        const __m256i   p01  = _mm256_hadd_epi32(p0, p1);                                                   \
+        const __m256i   p23  = _mm256_hadd_epi32(p2, p3);                                                   \
+        const __m256i   s0123 = _mm256_hadd_epi32(p01, p23);                                                \
+        const __m128i   s4   = _mm_add_epi32(_mm256_castsi256_si128(s0123), _mm256_extracti128_si256(s0123, 1)); \
+        const __m128    d4   = _mm_mul_ps(_mm_set1_ps(dw), dx4);                                            \
+        (ACC)                = _mm_fmadd_ps(d4, _mm_cvtepi32_ps(s4), (ACC));                                \
+    } while (0)
+                ORE_AVX2_Q80_ROW4(w0, acc0);
+                ORE_AVX2_Q80_ROW4(w1, acc1);
+                ORE_AVX2_Q80_ROW4(w2, acc2);
+                ORE_AVX2_Q80_ROW4(w3, acc3);
+#undef ORE_AVX2_Q80_ROW4
+            }
+            float o[4][4];
+            _mm_storeu_ps(o[0], acc0);
+            _mm_storeu_ps(o[1], acc1);
+            _mm_storeu_ps(o[2], acc2);
+            _mm_storeu_ps(o[3], acc3);
+            for (int i = 0; i < nr; ++i) {
+                y0[r + i] = o[i][0];
+                y1[r + i] = o[i][1];
+                if (y2) y2[r + i] = o[i][2];
+                if (y3) y3[r + i] = o[i][3];
+            }
+        }
+    }
+}
+
 const ore_kernels ore_kernels_avx2 = {
     "avx2",          quantize_q8k_avx2, quantize_q80_avx2, gemm_q4k_avx2, gemm_q80_avx2, gemm_f32_avx2,
     layer_norm_avx2, silu_avx2,         glu_avx2,          softmax_avx2,  dwconv_bn_silu_avx2, dwconv_bias_avx2,
-    gemv_f32_avx2,   gemv_q80_avx2,
+    gemv_f32_avx2,   gemv_q80_avx2,     gemv_q80_nvec_avx2,
 };
 
 // ---- AVX-512 with VNNI ------------------------------------------------------
@@ -1003,10 +1088,96 @@ static void gemm_f32_avx512(const void * w, int w_is_f16, size_t wstride, int n_
     }
 }
 
+ORE_AVX512
+static void gemv_q80_nvec_avx512(const uint8_t * w, int rows, int cols, int n_vec, const int8_t * const * xq,
+                                 const float * const * xd, float * const * y) {
+    if (n_vec <= 0 || rows <= 0) return;
+    if (n_vec == 1) {
+        gemv_q80_avx2(w, rows, cols, xq[0], xd[0], y[0]);
+        return;
+    }
+    const int     nb      = cols / ORE_Q80_BLOCK;
+    const size_t  rstride = (size_t) nb * ORE_Q80_BYTES;
+    const __m256i zero256 = _mm256_setzero_si256();
+    for (int v0 = 0; v0 < n_vec; v0 += 4) {
+        const int nv = ORE_MIN(4, n_vec - v0);
+        if (nv == 1) {
+            gemv_q80_avx2(w, rows, cols, xq[v0], xd[v0], y[v0]);
+            continue;
+        }
+        const int8_t * xq0 = xq[v0];
+        const int8_t * xq1 = xq[v0 + 1];
+        const int8_t * xq2 = nv > 2 ? xq[v0 + 2] : xq0;
+        const int8_t * xq3 = nv > 3 ? xq[v0 + 3] : xq0;
+        const float *  xd0 = xd[v0];
+        const float *  xd1 = xd[v0 + 1];
+        const float *  xd2 = nv > 2 ? xd[v0 + 2] : xd0;
+        const float *  xd3 = nv > 3 ? xd[v0 + 3] : xd0;
+        float *        y0  = y[v0];
+        float *        y1  = y[v0 + 1];
+        float *        y2  = nv > 2 ? y[v0 + 2] : NULL;
+        float *        y3  = nv > 3 ? y[v0 + 3] : NULL;
+        for (int r = 0; r < rows; r += 4) {
+            const int       nr   = ORE_MIN(4, rows - r);
+            const uint8_t * w0   = w + (size_t) r * rstride;
+            const uint8_t * w1   = w + (size_t) (r + ORE_MIN(1, nr - 1)) * rstride;
+            const uint8_t * w2   = w + (size_t) (r + ORE_MIN(2, nr - 1)) * rstride;
+            const uint8_t * w3   = w + (size_t) (r + ORE_MIN(3, nr - 1)) * rstride;
+            __m128          acc0 = _mm_setzero_ps();
+            __m128          acc1 = _mm_setzero_ps();
+            __m128          acc2 = _mm_setzero_ps();
+            __m128          acc3 = _mm_setzero_ps();
+            for (int b = 0; b < nb; ++b) {
+                const size_t  xo  = (size_t) b * 32;
+                const size_t  bo  = (size_t) b * ORE_Q80_BYTES;
+                const __m256i xv0 = _mm256_loadu_si256((const __m256i *) (xq0 + xo));
+                const __m256i xv1 = _mm256_loadu_si256((const __m256i *) (xq1 + xo));
+                const __m256i xv2 = _mm256_loadu_si256((const __m256i *) (xq2 + xo));
+                const __m256i xv3 = _mm256_loadu_si256((const __m256i *) (xq3 + xo));
+                const __m128  dx4 = _mm_set_ps(xd3[b], xd2[b], xd1[b], xd0[b]);
+#define ORE_AVX512_Q80_ROW4(W, ACC)                                                                           \
+    do {                                                                                                      \
+        const uint8_t * blk   = (W) + bo;                                                                     \
+        const float     dw    = ore_f16_to_f32(ore_rd16(blk));                                                \
+        const __m256i   wv    = _mm256_loadu_si256((const __m256i *) (blk + 2));                              \
+        const __m256i   aw    = _mm256_abs_epi8(wv);                                                          \
+        const __mmask32 wneg  = _mm256_movepi8_mask(wv);                                                      \
+        const __m256i   p0    = _mm256_dpbusd_epi32(zero256, aw, _mm256_mask_sub_epi8(xv0, wneg, zero256, xv0)); \
+        const __m256i   p1    = _mm256_dpbusd_epi32(zero256, aw, _mm256_mask_sub_epi8(xv1, wneg, zero256, xv1)); \
+        const __m256i   p2    = _mm256_dpbusd_epi32(zero256, aw, _mm256_mask_sub_epi8(xv2, wneg, zero256, xv2)); \
+        const __m256i   p3    = _mm256_dpbusd_epi32(zero256, aw, _mm256_mask_sub_epi8(xv3, wneg, zero256, xv3)); \
+        const __m256i   p01   = _mm256_hadd_epi32(p0, p1);                                                    \
+        const __m256i   p23   = _mm256_hadd_epi32(p2, p3);                                                    \
+        const __m256i   s0123 = _mm256_hadd_epi32(p01, p23);                                                  \
+        const __m128i   s4    = _mm_add_epi32(_mm256_castsi256_si128(s0123), _mm256_extracti128_si256(s0123, 1)); \
+        const __m128    d4    = _mm_mul_ps(_mm_set1_ps(dw), dx4);                                             \
+        (ACC)                 = _mm_fmadd_ps(d4, _mm_cvtepi32_ps(s4), (ACC));                                 \
+    } while (0)
+                ORE_AVX512_Q80_ROW4(w0, acc0);
+                ORE_AVX512_Q80_ROW4(w1, acc1);
+                ORE_AVX512_Q80_ROW4(w2, acc2);
+                ORE_AVX512_Q80_ROW4(w3, acc3);
+#undef ORE_AVX512_Q80_ROW4
+            }
+            float o[4][4];
+            _mm_storeu_ps(o[0], acc0);
+            _mm_storeu_ps(o[1], acc1);
+            _mm_storeu_ps(o[2], acc2);
+            _mm_storeu_ps(o[3], acc3);
+            for (int i = 0; i < nr; ++i) {
+                y0[r + i] = o[i][0];
+                y1[r + i] = o[i][1];
+                if (y2) y2[r + i] = o[i][2];
+                if (y3) y3[r + i] = o[i][3];
+            }
+        }
+    }
+}
+
 const ore_kernels ore_kernels_avx512 = {
     "avx512",        quantize_q8k_avx2, quantize_q80_avx2, gemm_q4k_avx512, gemm_q80_avx512,     gemm_f32_avx512,
     layer_norm_avx2, silu_avx2,         glu_avx2,          softmax_avx2,    dwconv_bn_silu_avx2, dwconv_bias_avx2,
-    gemv_f32_avx2,   gemv_q80_avx2,
+    gemv_f32_avx2,   gemv_q80_avx2,     gemv_q80_nvec_avx512,
 };
 
 // The same table with the 256-bit float product, for processors that run a
@@ -1016,7 +1187,7 @@ const ore_kernels ore_kernels_avx512 = {
 const ore_kernels ore_kernels_avx512_f256 = {
     "avx512+avx2",   quantize_q8k_avx2, quantize_q80_avx2, gemm_q4k_avx512, gemm_q80_avx512,     gemm_f32_avx2,
     layer_norm_avx2, silu_avx2,         glu_avx2,          softmax_avx2,    dwconv_bn_silu_avx2, dwconv_bias_avx2,
-    gemv_f32_avx2,   gemv_q80_avx2,
+    gemv_f32_avx2,   gemv_q80_avx2,     gemv_q80_nvec_avx512,
 };
 
 #endif  // ORE_X86
