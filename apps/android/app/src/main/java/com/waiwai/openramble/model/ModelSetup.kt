@@ -7,15 +7,18 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
 import java.io.FileInputStream
 
@@ -130,11 +133,11 @@ class ModelSetup(
         if (raw == "{}") return true
         if (!raw.startsWith("{") || !raw.endsWith("}")) return false
         val obj = runCatching { Json.parseToJsonElement(raw).jsonObject }.getOrNull() ?: return false
-        val markerModelId = obj["modelID"]?.jsonPrimitive?.contentOrNull
-        val markerRevision = obj["revision"]?.jsonPrimitive?.contentOrNull
-        if (markerModelId != null && markerModelId != m.modelID) return false
-        if (markerRevision != null && markerRevision != m.revision) return false
-        return true
+        fun matches(key: String, expected: String): Boolean {
+            val value = obj[key] ?: return true
+            return (value as? JsonPrimitive)?.contentOrNull == expected
+        }
+        return matches("modelID", m.modelID) && matches("revision", m.revision)
     }
 
     private fun isMarkerPresent(m: ModelManifest): Boolean =
@@ -180,7 +183,7 @@ class ModelSetup(
 
     /** Returns after the engine has opened the file, even with a ready marker on disk. */
     suspend fun refresh() {
-        if (activeJob?.isActive == true) return
+        if (activeJob?.isActive == true || upgradeJob?.isCompleted == false) return
         if (_phase.value !is ModelPhase.Ready) {
             _phase.value = ModelPhase.Checking
         }
@@ -188,30 +191,52 @@ class ModelSetup(
         _speakerReady.value = speakerInstalled
         onSpeakerReadyChanged(speakerInstalled)
 
-        if (isManifestInstalled(manifest)) {
-            val file = manifest.modelFile(modelsRoot)
+        val current = if (isManifestInstalled(manifest)) manifest.modelFile(modelsRoot) else null
+        openInstalled(current)
+    }
+
+    // Verification proves the bytes are intact. The native engine can still
+    // reject the model, after closing its old handle. Reopen a working voice
+    // before reporting success and only retire the fallback after a good swap.
+    private suspend fun openInstalled(current: File?, upgrade: Boolean = false) {
+        var rejected = false
+        suspend fun tryOpen(file: File): Boolean {
+            currentCoroutineContext().ensureActive()
+            return try {
+                onReadyChanged(file)
+                true
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                rejected = true
+                false
+            }
+        }
+
+        if (current != null && tryOpen(current)) {
             _activeManifest.value = manifest
             _upgradeAvailable.value = false
-            _upgradePhase.value = ModelPhase.Absent
-            _phase.value = ModelPhase.Ready(file)
-            onReadyChanged(file)
+            _phase.value = ModelPhase.Ready(current)
+            _upgradePhase.value = if (upgrade) ModelPhase.Ready(current) else ModelPhase.Absent
             retirePreviousModels()
             return
         }
 
-        val fallback = previousManifests.firstOrNull { isManifestInstalled(it) }
-        if (fallback != null) {
-            val fallbackFile = fallback.modelFile(modelsRoot)
+        for (fallback in previousManifests) {
+            if (sameRelease(fallback, manifest) || !isManifestInstalled(fallback)) continue
+            val file = fallback.modelFile(modelsRoot)
+            if (!tryOpen(file)) continue
             _activeManifest.value = fallback
-            _upgradeAvailable.value = !sameRelease(fallback, manifest)
-            _phase.value = ModelPhase.Ready(fallbackFile)
-            onReadyChanged(fallbackFile)
+            _upgradeAvailable.value = true
+            _phase.value = ModelPhase.Ready(file)
+            _upgradePhase.value = if (rejected) ModelPhase.Failed(ModelFailure.DAMAGED) else ModelPhase.Absent
             return
         }
 
         _activeManifest.value = manifest
         _upgradeAvailable.value = false
-        _phase.value = ModelPhase.Absent
+        _upgradePhase.value = ModelPhase.Absent
+        _phase.value = if (rejected) ModelPhase.Failed(ModelFailure.DAMAGED) else ModelPhase.Absent
         onReadyChanged(null)
     }
 
@@ -220,7 +245,7 @@ class ModelSetup(
             downloadUpgrade()
             return
         }
-        if (activeJob?.isActive == true) return
+        if (activeJob?.isActive == true || upgradeJob?.isCompleted == false) return
         activeJob = scope.launch {
             val speaker = speakerManifest
             val needsSpeaker = speaker != null && !isManifestInstalled(speaker)
@@ -259,12 +284,7 @@ class ModelSetup(
                         _phase.value = ModelPhase.Verifying
                     },
                 )
-                _activeManifest.value = manifest
-                _upgradeAvailable.value = false
-                _upgradePhase.value = ModelPhase.Absent
-                _phase.value = ModelPhase.Ready(installed)
-                onReadyChanged(installed)
-                retirePreviousModels()
+                openInstalled(installed)
             } catch (_: CancellationException) {
                 _phase.value = ModelPhase.Absent
             } catch (t: Throwable) {
@@ -281,7 +301,7 @@ class ModelSetup(
      * the previous files after the new download verifies cleanly.
      */
     fun downloadUpgrade() {
-        if (upgradeJob?.isActive == true || activeJob?.isActive == true) return
+        if (upgradeJob?.isCompleted == false || activeJob?.isActive == true) return
         if (_phase.value !is ModelPhase.Ready || !_upgradeAvailable.value) return
         upgradeJob = scope.launch {
             val speaker = speakerManifest
@@ -319,12 +339,10 @@ class ModelSetup(
                         _upgradePhase.value = ModelPhase.Verifying
                     },
                 )
-                _activeManifest.value = manifest
-                _upgradeAvailable.value = false
-                _phase.value = ModelPhase.Ready(installed)
-                _upgradePhase.value = ModelPhase.Ready(installed)
-                onReadyChanged(installed)
-                retirePreviousModels()
+                currentCoroutineContext().ensureActive()
+                // Once a verified replacement starts opening, finish the swap
+                // even if the download task is cancelled during native I/O.
+                withContext(NonCancellable) { openInstalled(installed, upgrade = true) }
             } catch (_: CancellationException) {
                 _upgradePhase.value = ModelPhase.Absent
             } catch (t: Throwable) {
@@ -359,7 +377,6 @@ class ModelSetup(
 
     fun cancelUpgrade() {
         upgradeJob?.cancel()
-        upgradeJob = null
         _upgradePhase.value = ModelPhase.Absent
     }
 
@@ -367,7 +384,6 @@ class ModelSetup(
         activeJob?.cancel()
         activeJob = null
         upgradeJob?.cancel()
-        upgradeJob = null
         _upgradePhase.value = ModelPhase.Absent
         if (_phase.value !is ModelPhase.Ready) {
             _phase.value = ModelPhase.Absent
@@ -375,14 +391,13 @@ class ModelSetup(
     }
 
     fun removeModel() {
-        activeJob?.cancel()
-        activeJob = null
-        upgradeJob?.cancel()
-        upgradeJob = null
-        speakerJob?.cancel()
-        speakerJob = null
-        scope.launch {
-            _phase.value = ModelPhase.Removing
+        val pending = listOfNotNull(activeJob, upgradeJob, speakerJob)
+        pending.forEach { it.cancel() }
+        _phase.value = ModelPhase.Removing
+        activeJob = scope.launch {
+            // A native open may still be in flight. Do not let it republish a
+            // ready file after the user has removed it.
+            pending.forEach { it.join() }
             onReadyChanged(null)
             withContext(ioDispatcher) {
                 File(modelsRoot, manifest.modelID).deleteRecursively()
