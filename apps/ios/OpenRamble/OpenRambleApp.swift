@@ -132,7 +132,7 @@ final class AppModel {
         refreshComputePolicy()
         // Not tied to a view: an intent can launch the app with no window.
         setup.start { [dictation] phase in
-            await Self.follow(phase, dictation: dictation)
+            try await Self.follow(phase, dictation: dictation)
         }
         #if DEBUG
         setup.importFromLaunchArguments()
@@ -242,10 +242,10 @@ final class AppModel {
     }
 
     /// The model is opened whenever it becomes ready and closed when removed.
-    private static func follow(_ phase: ModelSetup.Phase, dictation: Dictation) async {
+    static func follow(_ phase: ModelSetup.Phase, dictation: Dictation) async throws {
         switch phase {
         case let .ready(directory):
-            await dictation.modelBecameReady(at: directory)
+            guard await dictation.modelBecameReady(at: directory) else { throw Writer.Failure.notReady }
         case .absent, .removing:
             if dictation.isModelOpen { await dictation.modelWasRemoved() }
         default:

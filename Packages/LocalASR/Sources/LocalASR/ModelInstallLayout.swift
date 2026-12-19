@@ -1,3 +1,4 @@
+import DictationCore
 import Foundation
 
 /// Layout of model files on disk.
@@ -118,6 +119,47 @@ public struct ModelInstallLayout: Sendable {
         return components.reduce(directory) { partial, component in
             partial.appending(path: component, directoryHint: .notDirectory)
         }
+    }
+
+    /// Returns the `engineDirectory` of the first verified installed manifest in
+    /// preference order (typically `[current] + previousManifests`) under `root`,
+    /// without modifying disk. Rejects missing, truncated, symlinked, or
+    /// marker-mismatched installs, and checks the 4-byte `GGUF` header on `.gguf`
+    /// files so corrupt weights are never opened.
+    public static func readyEngineDirectory(
+        manifests: [ModelManifest],
+        root: URL
+    ) -> URL? {
+        for manifest in manifests {
+            guard let layout = try? ModelInstallLayout(manifest: manifest, root: root),
+                  let data = try? LocalFile.read(layout.readyMarker),
+                  let marker = try? JSONDecoder().decode(ModelReadyMarker.self, from: data),
+                  marker.describesSameFiles(manifest)
+            else { continue }
+            let filesValid = manifest.files.allSatisfy { file in
+                guard let url = try? layout.destination(for: file, inside: layout.engineDirectory),
+                      let values = try? url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey]),
+                      values.isRegularFile == true,
+                      values.isSymbolicLink != true,
+                      Int64(values.fileSize ?? -1) == file.byteCount
+                else { return false }
+                if file.path.lowercased().hasSuffix(".gguf") {
+                    return Self.hasValidGgufMagic(at: url)
+                }
+                return true
+            }
+            if filesValid {
+                return layout.engineDirectory
+            }
+        }
+        return nil
+    }
+
+    private static func hasValidGgufMagic(at url: URL) -> Bool {
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return false }
+        defer { try? handle.close() }
+        guard let header = try? handle.read(upToCount: 4), header.count == 4 else { return false }
+        return header == Data("GGUF".utf8)
     }
 }
 

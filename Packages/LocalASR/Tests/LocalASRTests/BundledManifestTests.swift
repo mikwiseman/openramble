@@ -1,3 +1,5 @@
+import CryptoKit
+import Foundation
 import XCTest
 @testable import LocalASR
 
@@ -99,6 +101,118 @@ final class BundledManifestTests: XCTestCase {
             XCTAssertEqual(url.scheme, "https")
             XCTAssertEqual(url.host, "huggingface.co")
         }
+    }
+
+    func testBundledPreviousIOSManifestsAreValid() throws {
+        let previous = try ModelManifest.bundledPreviousIOS()
+        XCTAssertGreaterThanOrEqual(previous.count, 3, "expected v5.1, v4, and v3 mobile fallback manifests")
+
+        let v51 = previous[0]
+        XCTAssertEqual(v51.modelID, "openramble-voice-v5-gguf")
+        XCTAssertEqual(v51.revision, "69945daa93523cc4b9fef3c1ef3be64fad6e7467")
+        XCTAssertEqual(v51.quantization, "Q4_plus_heads")
+        XCTAssertEqual(v51.files.map(\.path), ["openramble-voice-v5-Q4_plus_heads.gguf"])
+        XCTAssertEqual(v51.totalByteCount, 489_487_844)
+        XCTAssertEqual(
+            v51.files.first?.sha256,
+            "c1e8dc0924f70dc02f5415dea425768e016f6bb84c35df73585b6d7382cba0c4"
+        )
+
+        let v4 = try XCTUnwrap(previous.first { $0.modelID == "openramble-voice-v4-gguf" })
+        XCTAssertEqual(v4.files.map(\.path), ["openramble-voice-v4-Q4_K_M.gguf"])
+        XCTAssertEqual(v4.totalByteCount, 486_280_128)
+        XCTAssertEqual(
+            v4.files.first?.sha256,
+            "3240900aabc788f2bce0fa789c3719141a5fc238bc999eb5b89c00d5528e728d"
+        )
+
+        // decodeList also accepts a single manifest object cleanly.
+        let singleData = try JSONEncoder().encode(v51)
+        XCTAssertEqual(try ModelManifest.decodeList(from: singleData), [v51])
+
+        // macOS bundledPrevious() must continue returning desktop Q8_0 unchanged.
+        #if !os(iOS)
+        let desktopPrevious = try XCTUnwrap(try ModelManifest.bundledPrevious())
+        XCTAssertEqual(desktopPrevious.quantization, "Q8_0")
+        XCTAssertEqual(desktopPrevious.files.map(\.path), ["openramble-voice-v5-Q8_0.gguf"])
+        XCTAssertEqual(desktopPrevious.totalByteCount, 894_238_180)
+        #endif
+    }
+
+    func testReadyEngineDirectoryPrefersCurrentAndFallsBackToVerifiedPrevious() throws {
+        let root = URL(fileURLWithPath: NSTemporaryDirectory())
+            .appending(path: "ready-dir-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let v51Bytes = Data("GGUF-v51-mobile-weights".utf8)
+        let v52Bytes = Data("GGUF-v52-mobile-weights-newer".utf8)
+        let v51Sha = SHA256.hash(data: v51Bytes).map { String(format: "%02x", $0) }.joined()
+        let v52Sha = SHA256.hash(data: v52Bytes).map { String(format: "%02x", $0) }.joined()
+
+        let v51 = ModelManifest(
+            modelID: "openramble-voice-v5-gguf",
+            repository: "mikwiseman/openramble-voice-v5-gguf",
+            revision: String(repeating: "1", count: 40),
+            runtimeVersion: "ore 1.0",
+            quantization: "Q4_plus_heads",
+            license: "CC-BY-4.0",
+            files: [.init(path: "openramble-voice-v5-Q4_plus_heads.gguf", byteCount: Int64(v51Bytes.count), sha256: v51Sha)]
+        )
+        let v52 = ModelManifest(
+            modelID: "openramble-voice-v5-2-gguf",
+            repository: "mikwiseman/openramble-voice-v5-gguf",
+            revision: String(repeating: "2", count: 40),
+            runtimeVersion: "ore 1.0",
+            quantization: "Q4_plus_top8",
+            license: "CC-BY-4.0",
+            files: [.init(path: "openramble-voice-v5.2-Q4_plus_top8.gguf", byteCount: Int64(v52Bytes.count), sha256: v52Sha)]
+        )
+
+        func install(_ manifest: ModelManifest, bytes: Data, markerRevision: String? = nil) throws -> ModelInstallLayout {
+            let layout = try ModelInstallLayout(manifest: manifest, root: root)
+            try FileManager.default.createDirectory(at: layout.engineDirectory, withIntermediateDirectories: true)
+            let target = try layout.destination(for: manifest.files[0], inside: layout.engineDirectory)
+            try bytes.write(to: target)
+            let marker = ModelReadyMarker(
+                revision: markerRevision ?? manifest.revision,
+                runtimeVersion: manifest.runtimeVersion,
+                fileCount: manifest.files.count,
+                totalByteCount: manifest.totalByteCount,
+                verifiedAt: Date()
+            )
+            try JSONEncoder().encode(marker).write(to: layout.readyMarker)
+            return layout
+        }
+
+        // 1. Nothing installed -> nil.
+        XCTAssertNil(ModelInstallLayout.readyEngineDirectory(manifests: [v52, v51], root: root))
+
+        // 2. Truncated v5.1 -> rejected.
+        _ = try install(v51, bytes: Data("GGUF-short".utf8))
+        XCTAssertNil(ModelInstallLayout.readyEngineDirectory(manifests: [v52, v51], root: root))
+
+        // 3. Same-size zeroed/corrupt GGUF header -> rejected.
+        _ = try install(v51, bytes: Data(repeating: 0, count: v51Bytes.count))
+        XCTAssertNil(ModelInstallLayout.readyEngineDirectory(manifests: [v52, v51], root: root))
+
+        // 4. Mismatched marker revision -> rejected.
+        _ = try install(v51, bytes: v51Bytes, markerRevision: String(repeating: "f", count: 40))
+        XCTAssertNil(ModelInstallLayout.readyEngineDirectory(manifests: [v52, v51], root: root))
+
+        // 5. Valid v5.1 installed -> falls back offline to v5.1.
+        let v51Layout = try install(v51, bytes: v51Bytes)
+        XCTAssertEqual(
+            ModelInstallLayout.readyEngineDirectory(manifests: [v52, v51], root: root),
+            v51Layout.engineDirectory
+        )
+
+        // 6. Both v5.1 and v5.2 installed -> prefers v5.2.
+        let v52Layout = try install(v52, bytes: v52Bytes)
+        XCTAssertEqual(
+            ModelInstallLayout.readyEngineDirectory(manifests: [v52, v51], root: root),
+            v52Layout.engineDirectory
+        )
     }
 
     func testBundledDiarizationManifestIsValid() throws {

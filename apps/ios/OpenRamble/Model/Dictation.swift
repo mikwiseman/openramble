@@ -584,14 +584,21 @@ final class Dictation {
 
     // MARK: - The model
 
-    func modelBecameReady(at directory: URL) async {
+    @discardableResult
+    func modelBecameReady(at directory: URL) async -> Bool {
         do {
             try await writer.prepare(modelDirectory: directory)
             isModelOpen = true
             syncKeyboardSnapshot()
             await writeUnfinished()
+            return true
         } catch {
-            show(.message(String(localized: "The speech model could not be opened. Delete it in Settings and download it again.")))
+            // An engine can reject the replacement after dropping its old
+            // handle. Invalidate the cached directory before reopening it.
+            isModelOpen = false
+            syncKeyboardSnapshot()
+            await writer.unload()
+            return false
         }
     }
 
