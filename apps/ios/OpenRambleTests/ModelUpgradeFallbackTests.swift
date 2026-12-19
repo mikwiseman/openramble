@@ -45,10 +45,13 @@ private actor ControlledModelDownloader: ModelDownloading {
 
 @MainActor
 final class ModelUpgradeFallbackTests: XCTestCase {
-    private var root: URL!
+    // XCTest creates a fresh case per method. The synchronous setup and
+    // teardown hooks can both use this immutable path off the main actor.
+    nonisolated private let root = URL.temporaryDirectory.appending(
+        path: "ios-fallback-\(UUID().uuidString)", directoryHint: .isDirectory
+    )
 
     override func setUpWithError() throws {
-        root = URL.temporaryDirectory.appending(path: "ios-fallback-\(UUID().uuidString)", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
     }
 
