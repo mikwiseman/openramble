@@ -88,6 +88,22 @@ data class ModelManifest(
             return parsed
         }
 
+        /**
+         * Parses one or more fallback manifests from a bundled JSON asset
+         * (either a JSON array ordered newest-first or a single manifest object).
+         */
+        fun parseList(rawJson: String): List<ModelManifest> {
+            val trimmed = rawJson.trim()
+            if (trimmed.isEmpty()) return emptyList()
+            val list = if (trimmed.startsWith("[")) {
+                json.decodeFromString<List<ModelManifest>>(trimmed)
+            } else {
+                listOf(json.decodeFromString<ModelManifest>(trimmed))
+            }
+            list.forEach { it.validate() }
+            return list
+        }
+
         fun isSafeRelativePath(path: String): Boolean {
             if (path.isBlank() || path.startsWith("/") || path.startsWith("\\") || path.contains("\\")) {
                 return false

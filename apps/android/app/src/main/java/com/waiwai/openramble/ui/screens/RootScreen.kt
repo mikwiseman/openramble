@@ -97,6 +97,7 @@ fun RootScreen(
     onChooseLanguage: (String) -> Unit,
 ) {
     val modelPhase by container.modelSetup.phase.collectAsState()
+    val activeManifest by container.modelSetup.activeManifest.collectAsState()
     val settingsState by container.settings.state.collectAsState()
     val takes by container.takeStore.takes.collectAsState()
     val ui by container.dictation.ui.collectAsState()
@@ -106,8 +107,8 @@ fun RootScreen(
     var activeTab by rememberSaveable { mutableStateOf(HomeTab.DICTATE) }
     var setupGuideOpen by rememberSaveable { mutableStateOf(false) }
     var requestedFirstRunStep by remember { mutableStateOf<FirstRunStep?>(null) }
-    val modelName = container.modelSetup.modelName
-    val modelMegabytes = DownloadPace.megabytes(container.modelSetup.byteCount)
+    val modelName = activeManifest.displayName
+    val modelMegabytes = DownloadPace.megabytes(activeManifest.totalBytes + container.modelSetup.speakerByteCount)
 
     val modelReady = modelPhase is ModelPhase.Ready
     val savedFirstRunStep = FirstRunStep.parse(settingsState.firstRunStep)

@@ -54,6 +54,7 @@ import com.waiwai.openramble.model.AppSettings
 import com.waiwai.openramble.model.DictationController
 import com.waiwai.openramble.model.DownloadPace
 import com.waiwai.openramble.model.KeepDictations
+import com.waiwai.openramble.model.ModelPhase
 import com.waiwai.openramble.model.ModelSetup
 import com.waiwai.openramble.system.AppLanguage
 import com.waiwai.openramble.ui.components.BauspielSign
@@ -92,11 +93,17 @@ fun SettingsScreen(
     val voiceLockProfile by dictation.voiceLockProfile.collectAsState()
     val voiceLockProfiles by dictation.voiceLockProfiles.collectAsState()
     val speakerDownloading by modelSetup.speakerDownloading.collectAsState()
+    val activeManifest by modelSetup.activeManifest.collectAsState()
+    val upgradeAvailable by modelSetup.upgradeAvailable.collectAsState()
+    val upgradePhase by modelSetup.upgradePhase.collectAsState()
 
     var confirmClearTakes by rememberSaveable { mutableStateOf(false) }
     var confirmRemoveModel by rememberSaveable { mutableStateOf(false) }
     var confirmResetVoiceLock by rememberSaveable { mutableStateOf(false) }
-    val megabytes = DownloadPace.megabytes(modelSetup.byteCount)
+    val megabytes = DownloadPace.megabytes(activeManifest.totalBytes + modelSetup.speakerByteCount)
+    val upgradeMegabytes = DownloadPace.megabytes(modelSetup.manifest.totalBytes)
+
+    KeepScreenOn(upgradePhase is ModelPhase.Downloading || upgradePhase is ModelPhase.Verifying)
 
     val imm = remember { context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager }
     var imeEnabled by remember {
@@ -353,7 +360,7 @@ fun SettingsScreen(
                 Text(
                     text = stringResource(
                         R.string.model_name_and_size,
-                        isolated(modelSetup.modelName),
+                        isolated(activeManifest.displayName),
                         megabytes,
                     ),
                     style = Bauspiel.Typography.body.textStyle(),
@@ -364,6 +371,37 @@ fun SettingsScreen(
                     style = Bauspiel.Typography.meta.textStyle(),
                     color = palette.grey,
                 )
+                if (upgradeAvailable) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = stringResource(
+                            R.string.model_name_and_size,
+                            isolated(modelSetup.manifest.displayName),
+                            upgradeMegabytes,
+                        ),
+                        style = Bauspiel.Typography.body.textStyle(),
+                        color = palette.ink,
+                    )
+                    ModelProgress(
+                        phase = upgradePhase,
+                        horizontalAlignment = Alignment.Start,
+                    )
+                    when (upgradePhase) {
+                        ModelPhase.Absent -> SoftButton(
+                            text = stringResource(R.string.setup_download, upgradeMegabytes),
+                            onClick = { modelSetup.downloadUpgrade() },
+                        )
+                        is ModelPhase.Downloading -> QuietButton(
+                            text = stringResource(R.string.action_cancel),
+                            onClick = { modelSetup.cancelUpgrade() },
+                        )
+                        is ModelPhase.Failed -> SoftButton(
+                            text = stringResource(R.string.action_try_again),
+                            onClick = { modelSetup.downloadUpgrade() },
+                        )
+                        ModelPhase.Checking, ModelPhase.Removing, ModelPhase.Verifying, is ModelPhase.Ready -> Unit
+                    }
+                }
                 Spacer(Modifier.height(4.dp))
                 QuietButton(
                     text = stringResource(R.string.settings_remove_model),

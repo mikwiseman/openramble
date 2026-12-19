@@ -36,6 +36,12 @@ class AppContainer(app: Application) {
         ModelManifest.parse(it.readText())
     }
 
+    val previousManifests: List<ModelManifest> = runCatching {
+        app.assets.open("previous-model-manifest.json").bufferedReader().use {
+            ModelManifest.parseList(it.readText())
+        }
+    }.getOrDefault(emptyList())
+
     val speakerManifest: ModelManifest = app.assets.open("speaker-model-manifest.json").bufferedReader().use {
         ModelManifest.parse(it.readText())
     }
@@ -58,6 +64,7 @@ class AppContainer(app: Application) {
             scope = scope,
             onReadyChanged = { file -> dictation.onModelReady(file) },
             speakerManifest = speakerManifest,
+            previousManifests = previousManifests,
         )
         startup = scope.launch { modelSetup.refresh() }
     }
