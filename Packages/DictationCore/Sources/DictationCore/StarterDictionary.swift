@@ -171,6 +171,7 @@ public enum StarterDictionary {
     private static let postprocessingOnly: [(String, String)] = [
         ("pull реквест", "pull request"),
         ("экс-коуд", "Xcode"),
+        ("экскоуд", "Xcode"),
         ("\u{0444}\u{0438}\u{0447}\u{0435}\u{0440} \u{0444}\u{043B}\u{044D}\u{043A}", "feature flag"),
         ("\u{043A}\u{043E}\u{043C}\u{0438}\u{0442}", "commit"),
         // The model hears “commit в branch” as “эмит в branch”. A bare
