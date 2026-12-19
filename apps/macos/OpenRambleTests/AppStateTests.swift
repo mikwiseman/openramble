@@ -768,7 +768,7 @@ final class AppStateTests: XCTestCase {
         await state.refreshModelState()
 
         XCTAssertEqual(state.remainingDownloadMegabytes, 0, "nothing is missing from disk")
-        XCTAssertEqual(state.fullModelDownloadMegabytes, 908)
+        XCTAssertEqual(state.fullModelDownloadMegabytes, 1179)
     }
 
     /// The download button is drawn before the disk has been read. Its first
@@ -777,7 +777,7 @@ final class AppStateTests: XCTestCase {
     func testTheFirstDownloadSizeShownIsTheManifests() {
         let state = makeState()
 
-        XCTAssertEqual(state.remainingDownloadMegabytes, 908)
+        XCTAssertEqual(state.remainingDownloadMegabytes, 1179)
     }
 
     // MARK: - Failure journal

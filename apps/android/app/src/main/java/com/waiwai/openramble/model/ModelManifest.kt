@@ -30,6 +30,7 @@ data class ModelManifest(
 ) {
     val displayName: String
         get() = when {
+            modelID.contains("v5-2", ignoreCase = true) || modelID.contains("v5.2", ignoreCase = true) -> "Speech model v5.2"
             modelID.contains("v5", ignoreCase = true) -> "Speech model v5"
             modelID.contains("v4", ignoreCase = true) -> "Speech model v4"
             modelID.contains("v3", ignoreCase = true) -> "Speech model v3"
