@@ -39,8 +39,8 @@ final class FileQualityTests: XCTestCase {
         let reference = try await oneShotReference(transcriber, url: url)
         let expected = Self.words(Phrase.veryLong)
         let referenceErrors = Self.distance(expected, Self.words(reference.text))
-        // Exercise both live (20 s) and desktop import (37 s) caps.
-        for length in [15, 20, 37, 60] {
+        // Exercise the live and import caps, including the old 37 s setting.
+        for length in [15, 20, 30, 37, 60] {
             let result = Capture()
             try await FileTranscriber(transcriber: transcriber, segmentSeconds: length).transcribe(files: [url]) {
                 _, outcome in await result.store(outcome)
@@ -48,7 +48,7 @@ final class FileQualityTests: XCTestCase {
             let transcript = try await result.get()
             let errors = Self.distance(expected, Self.words(transcript.text))
             print("[file-quality] chunk=\(length)s referenceErrors=\(referenceErrors) chunkErrors=\(errors) referenceWords=\(expected.count)")
-            if length == 20 || length == 37 {
+            if length == 20 || length == 30 || length == 37 {
                 XCTAssertLessThanOrEqual(errors, referenceErrors,
                                          "the shipping split must not lose quality versus whole-file decoding")
                 XCTAssertEqual(transcript.text.occurrences(of: "Вечером мы собираем сборку"), 5)

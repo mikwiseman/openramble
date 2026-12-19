@@ -63,11 +63,11 @@ final class ModelLineupTests: XCTestCase {
         XCTAssertFalse(lineup.removesPrevious)
     }
 
-    func testTheShippedLineupReplacesVoiceV5WithVoiceV5_2() throws {
+    func testTheShippedLineupReplacesVoiceV4WithVoiceV5() throws {
         let current = try ModelManifest.bundled()
         let previous = try XCTUnwrap(try ModelManifest.bundledPrevious())
-        XCTAssertEqual(current.modelID, "openramble-voice-v5-2-gguf")
-        XCTAssertEqual(previous.modelID, "openramble-voice-v5-gguf")
+        XCTAssertEqual(current.modelID, "openramble-voice-v5-gguf")
+        XCTAssertEqual(previous.modelID, "openramble-voice-v4-gguf")
         XCTAssertNotEqual(current.modelID, previous.modelID, "the two must install into different folders")
     }
 }

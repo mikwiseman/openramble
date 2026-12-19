@@ -56,12 +56,9 @@ final class OreAdapterTests: XCTestCase {
         XCTAssertEqual(OreAdapter.requiredSampleRate, 16_000)
     }
 
-    func testDefaultBeamWidthMatchesPlatform() {
-        #if os(macOS)
-        XCTAssertEqual(OreAdapter.defaultBeamWidth, 4)
-        #else
+    func testShippingVoice51KeepsTheReleasedAppleDecoder() throws {
+        XCTAssertEqual(try ModelManifest.bundled().modelID, "openramble-voice-v5-gguf")
         XCTAssertEqual(OreAdapter.defaultBeamWidth, 1)
-        #endif
     }
 
     func testRecognizingBeforeAModelIsLoadedSaysSo() async {

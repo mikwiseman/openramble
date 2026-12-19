@@ -33,11 +33,11 @@ import kotlin.math.sin
 class ModelUpgradeFallbackTest {
     @get:Rule val folder = TemporaryFolder()
 
-    private val shippingV52 = ModelManifest.parse(
+    private val v51Manifest = ModelManifest.parse(
         File("src/main/assets/model-manifest.json").readText(),
     )
 
-    private val shippingPrevious = ModelManifest.parseList(
+    private val bundledFallbacks = ModelManifest.parseList(
         File("src/main/assets/previous-model-manifest.json").readText(),
     )
 
@@ -45,11 +45,12 @@ class ModelUpgradeFallbackTest {
         File("src/main/assets/speaker-model-manifest.json").readText(),
     )
 
-    private val v51Manifest: ModelManifest
-        get() = shippingPrevious.first { it.modelID == "openramble-voice-v5-gguf" }
+    // Exercise the forward upgrade independently of which model is the default.
+    private val candidateV52 = bundledFallbacks.single { it.modelID == "openramble-voice-v5-2-gguf" }
+    private val candidateFallbacks = listOf(v51Manifest) + (bundledFallbacks - candidateV52)
 
     private val v4Manifest: ModelManifest
-        get() = shippingPrevious.first {
+        get() = candidateFallbacks.first {
             it.modelID == "openramble-voice-v4-gguf" &&
                 it.primaryFile.sha256 == "3240900aabc788f2bce0fa789c3719141a5fc238bc999eb5b89c00d5528e728d"
         }
@@ -95,9 +96,11 @@ class ModelUpgradeFallbackTest {
     fun shippingAssetsBundlePreviousMobileManifestsForOfflineUpgrade() {
         val rawArray = File("src/main/assets/previous-model-manifest.json").readText()
         val parsed = ModelManifest.parseList(rawArray)
-        assertTrue("Expected v5.1, v4, and v3 fallback manifests", parsed.size >= 3)
+        assertTrue("Expected v5.2, v4, and v3 fallback manifests", parsed.size >= 3)
 
-        val v51 = parsed[0]
+        assertFalse(parsed.any { it.modelID == v51Manifest.modelID })
+        assertEquals(735_786_948L, candidateV52.primaryFile.byteCount)
+        val v51 = v51Manifest
         assertEquals("openramble-voice-v5-gguf", v51.modelID)
         assertEquals("openramble-voice-v5-Q4_plus_heads.gguf", v51.primaryFile.path)
         assertEquals(489_487_844L, v51.primaryFile.byteCount)
@@ -116,7 +119,29 @@ class ModelUpgradeFallbackTest {
 
         // parseList also accepts a single manifest object cleanly.
         val single = ModelManifest.parseList(File("src/main/assets/model-manifest.json").readText())
-        assertEquals(listOf(shippingV52), single)
+        assertEquals(listOf(v51Manifest), single)
+    }
+
+    @Test
+    fun stableBuildCanUseAnOfflineCandidateUntilTheDefaultOpens() = runTest {
+        val previous = installSparseModel(folder.root, candidateV52)
+        val opened = mutableListOf<File?>()
+        val setup = ModelSetup(
+            manifest = v51Manifest, modelsRoot = folder.root, scope = this,
+            onReadyChanged = { opened += it },
+            previousManifests = bundledFallbacks,
+            downloader = { _, _, _, _ -> error("Offline startup must not download anything") },
+        )
+        setup.refresh()
+        assertEquals(listOf<File?>(previous), opened)
+        assertTrue(previous.exists())
+        assertTrue(setup.upgradeAvailable.value)
+
+        val stable = installSparseModel(folder.root, v51Manifest)
+        setup.refresh()
+        assertEquals(listOf<File?>(previous, stable), opened)
+        assertEquals(v51Manifest, setup.activeManifest.value)
+        assertFalse(setup.upgradeAvailable.value)
     }
 
     @Test
@@ -125,11 +150,11 @@ class ModelUpgradeFallbackTest {
 
         val opened = mutableListOf<File?>()
         val setup = ModelSetup(
-            manifest = shippingV52,
+            manifest = candidateV52,
             modelsRoot = folder.root,
             scope = this,
             onReadyChanged = { opened += it },
-            previousManifests = shippingPrevious,
+            previousManifests = candidateFallbacks,
             downloader = { _, _, _, _ -> error("Offline startup must not download anything") },
         )
 
@@ -153,11 +178,11 @@ class ModelUpgradeFallbackTest {
 
         val opened = mutableListOf<File?>()
         val setup = ModelSetup(
-            manifest = shippingV52,
+            manifest = candidateV52,
             modelsRoot = folder.root,
             scope = this,
             onReadyChanged = { opened += it },
-            previousManifests = shippingPrevious,
+            previousManifests = candidateFallbacks,
             downloader = { _, _, _, _ -> error("Offline startup must not download anything") },
         )
 
@@ -175,12 +200,12 @@ class ModelUpgradeFallbackTest {
     @Test
     fun prefersV52WhenBothV51AndV52AreInstalledAndRetiresV51AfterEngineOpens() = runTest {
         val v51File = installSparseModel(folder.root, v51Manifest)
-        val v52File = installSparseModel(folder.root, shippingV52)
+        val v52File = installSparseModel(folder.root, candidateV52)
 
         var v51ExistedWhenV52Opened = false
         val opened = mutableListOf<File?>()
         val setup = ModelSetup(
-            manifest = shippingV52,
+            manifest = candidateV52,
             modelsRoot = folder.root,
             scope = this,
             onReadyChanged = { file ->
@@ -189,11 +214,11 @@ class ModelUpgradeFallbackTest {
                     v51ExistedWhenV52Opened = v51File.exists()
                 }
             },
-            previousManifests = shippingPrevious,
+            previousManifests = candidateFallbacks,
         )
 
         assertEquals(ModelPhase.Ready(v52File), setup.phase.value)
-        assertEquals(shippingV52, setup.activeManifest.value)
+        assertEquals(candidateV52, setup.activeManifest.value)
         assertFalse(setup.upgradeAvailable.value)
 
         setup.refresh()
@@ -216,11 +241,11 @@ class ModelUpgradeFallbackTest {
         )
         val truncatedOpened = mutableListOf<File?>()
         val truncatedSetup = ModelSetup(
-            manifest = shippingV52,
+            manifest = candidateV52,
             modelsRoot = truncatedRoot,
             scope = this,
             onReadyChanged = { truncatedOpened += it },
-            previousManifests = shippingPrevious,
+            previousManifests = candidateFallbacks,
         )
         assertFalse(truncatedSetup.isReady)
         truncatedSetup.refresh()
@@ -232,11 +257,11 @@ class ModelUpgradeFallbackTest {
         installSparseModel(zeroedRoot, v51Manifest, writeMagic = false)
         val zeroedOpened = mutableListOf<File?>()
         val zeroedSetup = ModelSetup(
-            manifest = shippingV52,
+            manifest = candidateV52,
             modelsRoot = zeroedRoot,
             scope = this,
             onReadyChanged = { zeroedOpened += it },
-            previousManifests = shippingPrevious,
+            previousManifests = candidateFallbacks,
         )
         assertFalse(zeroedSetup.isReady)
         zeroedSetup.refresh()
@@ -307,16 +332,16 @@ class ModelUpgradeFallbackTest {
         var v51PresentDuringV52Open = false
 
         val setup = ModelSetup(
-            manifest = shippingV52,
+            manifest = candidateV52,
             modelsRoot = folder.root,
             scope = this,
             onReadyChanged = { file ->
                 opened += file
-                if (file == shippingV52.modelFile(folder.root)) {
+                if (file == candidateV52.modelFile(folder.root)) {
                     v51PresentDuringV52Open = v51File.exists()
                 }
             },
-            previousManifests = shippingPrevious,
+            previousManifests = candidateFallbacks,
             ioDispatcher = StandardTestDispatcher(testScheduler),
             downloader = { target, root, onProgress, onVerifying ->
                 when (mode) {
@@ -361,9 +386,9 @@ class ModelUpgradeFallbackTest {
         mode = "succeed"
         setup.downloadUpgrade()
         advanceUntilIdle()
-        val v52File = shippingV52.modelFile(folder.root)
+        val v52File = candidateV52.modelFile(folder.root)
         assertEquals(ModelPhase.Ready(v52File), setup.phase.value)
-        assertEquals(shippingV52, setup.activeManifest.value)
+        assertEquals(candidateV52, setup.activeManifest.value)
         assertFalse(setup.upgradeAvailable.value)
         assertEquals(listOf<File?>(v51File, v52File), opened)
         assertTrue("Old v5.1 must still exist until onReadyChanged closes its handle", v51PresentDuringV52Open)
@@ -395,12 +420,12 @@ class ModelUpgradeFallbackTest {
         assertTrue(voiceLock.isProfileReady("builtin:1:"))
 
         val setup = ModelSetup(
-            manifest = shippingV52,
+            manifest = candidateV52,
             modelsRoot = modelsRoot,
             scope = this,
             onReadyChanged = {},
             speakerManifest = shippingSpeaker,
-            previousManifests = shippingPrevious,
+            previousManifests = candidateFallbacks,
             ioDispatcher = StandardTestDispatcher(testScheduler),
             downloader = { target, root, _, _ -> installSparseModel(root, target) },
         )
@@ -415,7 +440,7 @@ class ModelUpgradeFallbackTest {
         // Upgrading v5.1 -> v5.2 and retiring v5.1 preserves speaker weights & Voice Lock profile.
         setup.downloadUpgrade()
         advanceUntilIdle()
-        assertEquals(ModelPhase.Ready(shippingV52.modelFile(modelsRoot)), setup.phase.value)
+        assertEquals(ModelPhase.Ready(candidateV52.modelFile(modelsRoot)), setup.phase.value)
         assertTrue(speakerFile.exists())
         assertTrue(NativeSpeakerEmbedder(modelsRoot).isAvailable)
         assertTrue(VoiceLockController(VoiceLockProfileStore(profileFile), fixedEmbedder).isProfileReady("builtin:1:"))
@@ -424,7 +449,7 @@ class ModelUpgradeFallbackTest {
         setup.removeModel()
         advanceUntilIdle()
         assertEquals(ModelPhase.Absent, setup.phase.value)
-        assertFalse(File(modelsRoot, shippingV52.modelID).exists())
+        assertFalse(File(modelsRoot, candidateV52.modelID).exists())
         assertFalse(File(modelsRoot, v51Manifest.modelID).exists())
         assertTrue(speakerFile.exists())
         assertTrue(profileFile.exists())
@@ -459,15 +484,15 @@ class ModelUpgradeFallbackTest {
     @Test
     fun engineFailureAtStartupReopensTheLastWorkingVoice() = runTest {
         val old = installSparseModel(folder.root, v51Manifest)
-        val next = installSparseModel(folder.root, shippingV52)
+        val next = installSparseModel(folder.root, candidateV52)
         val opened = mutableListOf<File?>()
         val setup = ModelSetup(
-            shippingV52, folder.root, this,
+            candidateV52, folder.root, this,
             onReadyChanged = { file ->
                 opened += file
                 if (file == next) error("Native engine rejected the new model")
             },
-            previousManifests = shippingPrevious,
+            previousManifests = candidateFallbacks,
         )
 
         setup.refresh()
@@ -484,12 +509,12 @@ class ModelUpgradeFallbackTest {
         val old = installSparseModel(folder.root, v51Manifest)
         val opened = mutableListOf<File?>()
         val setup = ModelSetup(
-            shippingV52, folder.root, this,
+            candidateV52, folder.root, this,
             onReadyChanged = { file ->
                 opened += file
                 if (file != old) error("Cannot open new GGUF")
             },
-            previousManifests = shippingPrevious,
+            previousManifests = candidateFallbacks,
             ioDispatcher = StandardTestDispatcher(testScheduler),
             downloader = { target, root, _, _ -> installSparseModel(root, target) },
         )
@@ -497,7 +522,7 @@ class ModelUpgradeFallbackTest {
         setup.downloadUpgrade()
         advanceUntilIdle()
 
-        assertEquals(listOf<File?>(old, shippingV52.modelFile(folder.root), old), opened)
+        assertEquals(listOf<File?>(old, candidateV52.modelFile(folder.root), old), opened)
         assertTrue(old.exists())
         assertEquals(old, setup.readyFile)
         assertEquals(v51Manifest, setup.activeManifest.value)
@@ -508,20 +533,20 @@ class ModelUpgradeFallbackTest {
     @Test
     fun malformedMarkerCannotCrashOfflineStartup() = runTest {
         val old = installSparseModel(folder.root, v51Manifest)
-        installSparseModel(folder.root, shippingV52, markerJson = """{"revision":[]}""")
+        installSparseModel(folder.root, candidateV52, markerJson = """{"revision":[]}""")
         val setup = ModelSetup(
-            shippingV52, folder.root, this,
+            candidateV52, folder.root, this,
             onReadyChanged = {},
-            previousManifests = shippingPrevious,
+            previousManifests = candidateFallbacks,
         )
         assertEquals(old, setup.readyFile)
     }
 
     @Test
     fun noOpenableModelLeavesTheMicrophoneUnavailable() = runTest {
-        installSparseModel(folder.root, shippingV52)
+        installSparseModel(folder.root, candidateV52)
         val setup = ModelSetup(
-            shippingV52, folder.root, this,
+            candidateV52, folder.root, this,
             onReadyChanged = { if (it != null) error("Cannot open model") },
         )
         setup.refresh()
@@ -532,12 +557,12 @@ class ModelUpgradeFallbackTest {
     @Test
     fun removalDuringAnEngineSwapCannotResurrectADeletedModel() = runTest {
         installSparseModel(folder.root, v51Manifest)
-        val next = shippingV52.modelFile(folder.root)
+        val next = candidateV52.modelFile(folder.root)
         val release = CompletableDeferred<Unit>()
         val setup = ModelSetup(
-            shippingV52, folder.root, this,
+            candidateV52, folder.root, this,
             onReadyChanged = { if (it == next) release.await() },
-            previousManifests = shippingPrevious,
+            previousManifests = candidateFallbacks,
             ioDispatcher = StandardTestDispatcher(testScheduler),
             downloader = { target, root, _, _ -> installSparseModel(root, target) },
         )

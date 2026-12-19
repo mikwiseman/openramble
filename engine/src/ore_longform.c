@@ -298,6 +298,10 @@ int ore_segments(struct ore_session * s, const float * pcm, int64_t n_samples, o
                 int64_t       seg_a  = prev_forced ? (core_a > overlap_half ? core_a - overlap_half : 0) : core_a;
                 int64_t       seg_b  = this_forced ? (core_b + overlap_half < n_samples ? core_b + overlap_half : n_samples)
                                                    : core_b;
+                // Left context from a forced cut must never push this
+                // segment's last words past the model limit. The next
+                // segment only owns samples starting at core_b.
+                if (core_b - seg_a > cap_samples) seg_a = core_b - cap_samples;
                 if (seg_b - seg_a > cap_samples) seg_b = seg_a + cap_samples;
                 ok = segment_push(out, n_out, &cap, seg_a, seg_b - seg_a, core_a, core_b);
             }

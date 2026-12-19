@@ -2509,6 +2509,29 @@ static void test_speaker_parity_and_longform_fixes(const char * scratch) {
             free(segs);
             free(long_p);
 
+            // A cut near the model limit after a forced split leaves too
+            // little room for a second of left context. Force long windows
+            // so this exercises the same cap without depending on VAD noise.
+            m.seg_min = 29.75;
+            const int dense_len = 64 * sr;
+            float *   dense     = (float *) calloc((size_t) dense_len, sizeof(float));
+            segs = NULL;
+            CHECK(ore_segments(s, dense, dense_len, &segs, &n_seg) && n_seg >= 3,
+                  "dense speech: expected at least two boundaries");
+            int64_t covered = 0;
+            for (int i = 0; i < n_seg; ++i) {
+                const ore_segment part = segs[i];
+                CHECK(part.core_start == covered && part.start <= part.core_start &&
+                          part.start + part.n_samples >= part.core_end && part.n_samples <= 30 * sr,
+                      "dense speech: segment %d missed %lld owned samples", i,
+                      (long long) (part.core_end - part.start - part.n_samples));
+                covered = part.core_end;
+            }
+            CHECK(covered == dense_len, "dense speech: missing ending");
+            free(segs);
+            free(dense);
+            m.seg_min = 12.0;
+
             // --- Bug #11b: Overlap-and-merge word-timestamp stitching & boundary dedup ---
             {
                 const char * pieces[4] = { "\xE2\x96\x81hello", "\xE2\x96\x81world", "\xE2\x96\x81""again", "<blk>" };
