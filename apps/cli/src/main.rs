@@ -23,7 +23,7 @@ use std::time::Instant;
 
 use openramble_cli::pool::Pool;
 use openramble_cli::serve::{Config, Keys, Log, Server, DRAIN_GRACE};
-use openramble_cli::{decode, engines, model, output, plan, pool};
+use openramble_cli::{bench, decode, engines, model, output, plan, pool};
 use ramble_engine::Engine;
 
 struct Options {
@@ -42,6 +42,8 @@ struct Options {
 fn usage() -> &'static str {
     "usage: openramble [options] <audio>...\n\
             openramble serve --keys FILE [--listen HOST:PORT] [--engines N] [--model-dir DIR]\n\
+            openramble bench speed [--model PATH] [--clips DIR | --seconds 10] [--runs 5] [--json]\n\
+            openramble bench two-voices --audio PATH --enroll-a PATH --enroll-b PATH [options]\n\
      \n\
      options:\n\
        --format text|json|srt   output format (default text)\n\
@@ -61,7 +63,10 @@ fn usage() -> &'static str {
        --listen HOST:PORT       where to listen (default 127.0.0.1:8080)\n\
        --engines N              parallel engines (default: one per core)\n\
        --vocabulary FILE        words and names to favour, one per line\n\
-       --model-dir DIR          as above\n"
+       --model-dir DIR          as above\n\
+     \n\
+     bench: reproducible speed and byte-identical two-voice verification\n\
+       run `openramble bench --help` for full speed and two-voices options\n"
 }
 
 fn default_model_dir() -> PathBuf {
@@ -389,6 +394,16 @@ fn serve(args: Vec<String>) -> Result<(), String> {
 
 fn main() -> ExitCode {
     let mut args: Vec<String> = std::env::args().skip(1).collect();
+    if args.first().map(String::as_str) == Some("bench") {
+        args.remove(0);
+        return match bench::run(&args) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(message) => {
+                eprintln!("openramble bench: {message}\n\n{}", bench::usage());
+                ExitCode::FAILURE
+            }
+        };
+    }
     let outcome = if args.first().map(String::as_str) == Some("serve") {
         args.remove(0);
         serve(args)
