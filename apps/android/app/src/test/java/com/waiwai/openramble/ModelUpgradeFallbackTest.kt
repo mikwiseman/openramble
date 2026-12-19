@@ -455,4 +455,103 @@ class ModelUpgradeFallbackTest {
         assertFalse("Superseded revision should be retired", oldFile.parentFile!!.exists())
         assertTrue("Active revision must never be deleted", newFile.exists())
     }
+
+    @Test
+    fun engineFailureAtStartupReopensTheLastWorkingVoice() = runTest {
+        val old = installSparseModel(folder.root, v51Manifest)
+        val next = installSparseModel(folder.root, shippingV52)
+        val opened = mutableListOf<File?>()
+        val setup = ModelSetup(
+            shippingV52, folder.root, this,
+            onReadyChanged = { file ->
+                opened += file
+                if (file == next) error("Native engine rejected the new model")
+            },
+            previousManifests = shippingPrevious,
+        )
+
+        setup.refresh()
+
+        assertEquals(listOf<File?>(next, old), opened)
+        assertTrue(old.exists())
+        assertEquals(old, setup.readyFile)
+        assertTrue(setup.upgradeAvailable.value)
+        assertEquals(ModelPhase.Failed(ModelFailure.DAMAGED), setup.upgradePhase.value)
+    }
+
+    @Test
+    fun rejectedUpgradeDoesNotClaimReadyAndReopensThePriorModel() = runTest {
+        val old = installSparseModel(folder.root, v51Manifest)
+        val opened = mutableListOf<File?>()
+        val setup = ModelSetup(
+            shippingV52, folder.root, this,
+            onReadyChanged = { file ->
+                opened += file
+                if (file != old) error("Cannot open new GGUF")
+            },
+            previousManifests = shippingPrevious,
+            ioDispatcher = StandardTestDispatcher(testScheduler),
+            downloader = { target, root, _, _ -> installSparseModel(root, target) },
+        )
+        setup.refresh()
+        setup.downloadUpgrade()
+        advanceUntilIdle()
+
+        assertEquals(listOf<File?>(old, shippingV52.modelFile(folder.root), old), opened)
+        assertTrue(old.exists())
+        assertEquals(old, setup.readyFile)
+        assertEquals(v51Manifest, setup.activeManifest.value)
+        assertTrue(setup.upgradeAvailable.value)
+        assertEquals(ModelPhase.Failed(ModelFailure.DAMAGED), setup.upgradePhase.value)
+    }
+
+    @Test
+    fun malformedMarkerCannotCrashOfflineStartup() = runTest {
+        val old = installSparseModel(folder.root, v51Manifest)
+        installSparseModel(folder.root, shippingV52, markerJson = """{"revision":[]}""")
+        val setup = ModelSetup(
+            shippingV52, folder.root, this,
+            onReadyChanged = {},
+            previousManifests = shippingPrevious,
+        )
+        assertEquals(old, setup.readyFile)
+    }
+
+    @Test
+    fun noOpenableModelLeavesTheMicrophoneUnavailable() = runTest {
+        installSparseModel(folder.root, shippingV52)
+        val setup = ModelSetup(
+            shippingV52, folder.root, this,
+            onReadyChanged = { if (it != null) error("Cannot open model") },
+        )
+        setup.refresh()
+        assertFalse(setup.isReady)
+        assertEquals(ModelPhase.Failed(ModelFailure.DAMAGED), setup.phase.value)
+    }
+
+    @Test
+    fun removalDuringAnEngineSwapCannotResurrectADeletedModel() = runTest {
+        installSparseModel(folder.root, v51Manifest)
+        val next = shippingV52.modelFile(folder.root)
+        val release = CompletableDeferred<Unit>()
+        val setup = ModelSetup(
+            shippingV52, folder.root, this,
+            onReadyChanged = { if (it == next) release.await() },
+            previousManifests = shippingPrevious,
+            ioDispatcher = StandardTestDispatcher(testScheduler),
+            downloader = { target, root, _, _ -> installSparseModel(root, target) },
+        )
+        setup.refresh()
+        setup.downloadUpgrade()
+        advanceUntilIdle()
+        assertTrue(next.exists())
+        setup.removeModel()
+        advanceUntilIdle()
+        release.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(ModelPhase.Absent, setup.phase.value)
+        assertFalse(next.exists())
+        assertFalse(setup.upgradeAvailable.value)
+    }
 }

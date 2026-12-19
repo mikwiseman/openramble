@@ -476,7 +476,7 @@ class DictationController(
             _ui.value = _ui.value.copy(kernels = engine.lastKernels.ifEmpty { NativeBridge.processorKernels() })
         }.onFailure {
             showNotice(Notice.Error(text(R.string.notice_model_not_opened)), 4000L)
-        }
+        }.getOrThrow()
     }
 
     fun syncVocabulary() {
