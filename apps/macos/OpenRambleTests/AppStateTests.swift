@@ -1933,18 +1933,7 @@ final class AppStateTests: XCTestCase {
 
         XCTAssertEqual(state.recoveredRecordingCount, 1)
         XCTAssertFalse(FileManager.default.fileExists(atPath: orphan.path))
-        // The count and the notice do not arrive together: the notice is
-        // dispatched to the panel asynchronously, so asserting on it the
-        // instant the count changes passes on a fast machine and fails on a
-        // loaded one. Wait for the thing being asserted.
-        var notices = await overlay.notices
-        for _ in 0..<500
-        where !notices.contains(where: { $0.message.contains("recovered 1 unfinished recording") }) {
-            await Task.yield()
-            try? await Task.sleep(for: .milliseconds(2))
-            notices = await overlay.notices
-        }
-        XCTAssertTrue(notices.contains { $0.message.contains("recovered 1 unfinished recording") })
+        try await waitForNotice(containing: "recovered 1 unfinished recording")
     }
 
     /// If the bounded deletion-intent lane loses exact identities, recovery
@@ -1969,6 +1958,8 @@ final class AppStateTests: XCTestCase {
             FileManager.default.fileExists(atPath: ambiguous.path),
             "an ambiguous take is neither imported nor deleted"
         )
+        // The state changes before notify dispatches to the overlay.
+        try await waitForNotice(containing: "Automatic audio recovery was disabled")
         let notices = await overlay.notices
         XCTAssertEqual(
             notices.filter { $0.message.contains("Automatic audio recovery was disabled") }.count,
