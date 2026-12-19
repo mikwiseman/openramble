@@ -158,12 +158,17 @@ final class Dictation {
         case tooNoisy
         case anotherVoice
         case silence
+        case interrupted
         case microphoneMissing
+        case modelUnavailable
+        case saveFailed
     }
 
     /// Active Voice Lock teaching session state (used in Settings and First Run).
     enum VoiceLockTeachingState: Sendable, Equatable {
         case idle
+        case starting
+        case failed(VoiceLockTeachingFeedback)
         case listening(
             enrolledSeconds: Double,
             requiredSeconds: Double,
@@ -188,7 +193,11 @@ final class Dictation {
 
     /// Active Voice Lock profile for the current input microphone, if any.
     var voiceLockProfileForActiveDevice: VoiceLockProfile? {
-        voiceLockProfile(forDeviceUID: recorder.activeInputDeviceUID)
+        // AVAudioSession can expose no route between recordings. Use the
+        // last learned profile for idle UI only. Actual recognition always
+        // looks up the exact microphone captured with the take.
+        if recorder.activeInputDeviceUID == nil, phase == .idle, voiceLockTeachingTask == nil { return voiceLockProfile }
+        return voiceLockProfile(forDeviceUID: recorder.activeInputDeviceUID)
     }
 
     /// True when Voice Lock is enabled, speaker weights are ready, and the current
@@ -204,6 +213,7 @@ final class Dictation {
 
     /// Friendly display name of the active microphone.
     var activeMicrophoneDisplayName: String {
+        if recorder.activeInputDeviceUID == nil, voiceLockProfile != nil { return "" }
         if let portName = AVAudioSession.sharedInstance().currentRoute.inputs.first?.portName,
            !portName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             return portName
@@ -338,7 +348,11 @@ final class Dictation {
         voiceLockProfile = resolvedStore.load()
         spotlightIndexingEnabled = defaults.bool(forKey: Self.spotlightKey)
         self.recorder.onInterruption = { [weak self] in
-            Task { await self?.finish() }
+            if let self, self.voiceLockTeachingTask != nil {
+                self.interruptTeaching()
+            } else {
+                Task { await self?.finish() }
+            }
         }
         applyRetention()
     }
@@ -379,168 +393,147 @@ final class Dictation {
         voiceLockProfile = nil
     }
 
-    func stopVoiceLockTeaching() {
-        voiceLockTeachingTask?.cancel()
-        voiceLockTeachingTask = nil
-        if case .completed = voiceLockTeachingState {
-            // Keep completion visible until the view dismisses.
-        } else {
-            voiceLockTeachingState = .idle
-        }
+    private func interruptTeaching() {
+        guard let task = voiceLockTeachingTask, !task.isCancelled else { return }
+        task.cancel()
+        voiceLockTeachingState = .failed(.interrupted)
     }
 
-    func resetVoiceLockTeachingUI() {
+    func stopVoiceLockTeaching() {
         voiceLockTeachingTask?.cancel()
-        voiceLockTeachingTask = nil
         voiceLockTeachingState = .idle
     }
 
-    /// Actively enrolls one 16 kHz mono teaching sample without requiring the
-    /// speech model. Turns Voice Lock on automatically when 12 s are learned.
-    @discardableResult
-    func enrollTeachingSamples(
-        _ samples: [Float],
-        deviceUID: String?,
-        fresh: Bool = false
-    ) async -> Result<VoiceLockProfile, VoiceLockEnrollmentRejection> {
-        guard !samples.isEmpty, let backend = voiceLockBackend, backend.isModelReady() else {
-            return .failure(.tooShort)
-        }
-        let key = VoiceLockProfileStore.deviceKey(for: deviceUID)
-        if fresh {
-            try? voiceLockStore.clear(deviceUID: deviceUID)
-            voiceLockProfiles.removeValue(forKey: key)
-            voiceLockProfile = voiceLockStore.load()
-        }
-        let gate = voiceLockGate
+    func resetVoiceLockTeachingUI() {
+        stopVoiceLockTeaching()
+    }
+
+    private enum TeachingError: Error {
+        case unavailable
+        case saveFailed
+    }
+
+    /// Save progress between visits. A replacement stays in memory until it
+    /// qualifies, so closing "Teach again" cannot destroy a working profile.
+    func learnVoice(
+        _ samples: [Float], deviceUID: String?, previous: VoiceLockProfile?, replacing: Bool
+    ) async throws -> VoiceLockProfile {
+        guard let backend = voiceLockBackend, backend.isModelReady() else { throw TeachingError.unavailable }
         let stats = await Task.detached(priority: .userInitiated) {
             VoiceLockGate.analyzeAudio(samples: samples)
         }.value
-        if let reason = gate.diagnoseEnrollmentCandidate(stats: stats) {
-            return .failure(reason)
+        try Task.checkCancellation()
+        if let reason = voiceLockGate.diagnoseEnrollmentCandidate(stats: stats) { throw reason }
+        guard let embedding = await backend.voiceEmbedding(samples) else { throw TeachingError.unavailable }
+        try Task.checkCancellation()
+        let updated = try voiceLockGate.enrollChecked(
+            profile: previous, embedding: embedding, stats: stats, activeDeviceUID: deviceUID
+        ).get()
+        let ready = updated.isReady(requiredSeconds: voiceLockGate.requiredEnrolledSeconds)
+        if ready || !replacing {
+            do { try voiceLockStore.save(updated) } catch { throw TeachingError.saveFailed }
+            voiceLockProfiles[VoiceLockProfileStore.deviceKey(for: deviceUID)] = updated
+            voiceLockProfile = updated
+            if ready { voiceLockEnabled = true }
         }
-        guard let embedding = await backend.voiceEmbedding(samples) else {
-            return .failure(.tooShort)
-        }
-        let existing = voiceLockProfiles[key]
-        switch gate.enrollChecked(
-            profile: existing,
-            embedding: embedding,
-            stats: stats,
-            activeDeviceUID: deviceUID
-        ) {
-        case let .success(updated):
-            if (try? voiceLockStore.save(updated)) != nil {
-                voiceLockProfiles[key] = updated
-                voiceLockProfile = updated
+        return updated
+    }
+
+    func startVoiceLockTeaching(fresh: Bool = false) {
+        guard phase == .idle, voiceLockTeachingTask == nil else { return }
+        invalidateVoiceLockEnrollment()
+        voiceLockTeachingState = .starting
+        voiceLockTeachingTask = Task { @MainActor [weak self] in
+            guard let self else { return }
+            // Own the recorder through discard, including cancellation while
+            // waiting for permission. A second capture must never reuse its tap.
+            defer { self.voiceLockTeachingTask = nil }
+            guard !Task.isCancelled else { return }
+            let url = FileManager.default.temporaryDirectory
+                .appending(path: "openramble-teach-\(UUID().uuidString).wav")
+            defer { try? FileManager.default.removeItem(at: url) }
+            do {
+                let stream = try await self.recorder.start(to: url)
+                defer { self.recorder.discard() }
+                try Task.checkCancellation()
+                try await self.teach(from: stream, fresh: fresh)
+            } catch {
+                guard !Task.isCancelled else { return }
+                switch error {
+                case RecordingError.microphoneDenied: self.voiceLockTeachingState = .microphoneDenied
+                case TeachingError.unavailable: self.voiceLockTeachingState = .failed(.modelUnavailable)
+                case TeachingError.saveFailed: self.voiceLockTeachingState = .failed(.saveFailed)
+                default: self.voiceLockTeachingState = .failed(.microphoneMissing)
+                }
             }
-            if updated.isReady(requiredSeconds: gate.requiredEnrolledSeconds) {
-                voiceLockEnabled = true
-            }
-            return .success(updated)
-        case let .failure(reason):
-            return .failure(reason)
         }
     }
 
-    /// Starts live Voice Lock teaching on the current microphone without needing
-    /// the speech model. Captures 16 kHz PCM into a temporary file that is
-    /// discarded as soon as teaching finishes or stops.
-    func startVoiceLockTeaching(fresh: Bool = false) {
-        guard !isRecording else { return }
-        stopVoiceLockTeaching()
-        voiceLockTeachingTask = Task { @MainActor [weak self] in
-            guard let self else { return }
-            let tempURL = FileManager.default.temporaryDirectory
-                .appending(path: "openramble-teach-\(UUID().uuidString).wav")
-            let stream: AsyncStream<[Float]>
-            do {
-                stream = try await self.recorder.start(to: tempURL)
-            } catch RecordingError.microphoneDenied {
-                self.voiceLockTeachingState = .microphoneDenied
-                return
-            } catch {
-                self.voiceLockTeachingState = .listening(
-                    enrolledSeconds: 0,
-                    requiredSeconds: self.voiceLockGate.requiredEnrolledSeconds,
-                    level: 0,
-                    promptIndex: 0,
-                    feedback: .microphoneMissing
-                )
-                return
-            }
-            defer {
-                self.recorder.discard()
-                try? FileManager.default.removeItem(at: tempURL)
-            }
-
-            let deviceUID = self.recorder.activeInputDeviceUID
-            let key = VoiceLockProfileStore.deviceKey(for: deviceUID)
-            if fresh {
-                try? self.voiceLockStore.clear(deviceUID: deviceUID)
-                self.voiceLockProfiles.removeValue(forKey: key)
-                self.voiceLockProfile = self.voiceLockStore.load()
-            }
-
-            let required = self.voiceLockGate.requiredEnrolledSeconds
-            var enrolled = self.voiceLockProfiles[key]?.enrolledSeconds ?? 0
-            var promptIndex = 0
-            var feedback: VoiceLockTeachingFeedback?
-            var pending: [Float] = []
-            let chunkSampleCount = Int(3.5 * 16_000)
-            var lastVoicedAt = Date()
-
-            self.voiceLockTeachingState = .listening(
-                enrolledSeconds: min(required, enrolled),
-                requiredSeconds: required,
-                level: 0,
-                promptIndex: promptIndex,
-                feedback: nil
-            )
-
-            for await buffer in stream {
-                guard !Task.isCancelled else { break }
-                let level = self.recorder.level()
-                if level > 0.08 {
-                    lastVoicedAt = Date()
-                    if feedback == .silence { feedback = nil }
-                } else if Date().timeIntervalSince(lastVoicedAt) >= 6.0 {
-                    feedback = .silence
-                    pending.removeAll(keepingCapacity: true)
-                }
-
-                pending.append(contentsOf: buffer)
-                self.voiceLockTeachingState = .listening(
-                    enrolledSeconds: min(required, enrolled),
-                    requiredSeconds: required,
-                    level: level,
-                    promptIndex: promptIndex,
-                    feedback: feedback
-                )
-
-                guard pending.count >= chunkSampleCount else { continue }
-                let chunk = pending
-                pending.removeAll(keepingCapacity: true)
-
-                switch await self.enrollTeachingSamples(chunk, deviceUID: deviceUID, fresh: false) {
-                case let .success(updated):
-                    enrolled = updated.enrolledSeconds
-                    feedback = nil
-                    promptIndex = (promptIndex + 1) % 4
-                    if updated.isReady(requiredSeconds: required) {
-                        self.voiceLockTeachingState = .completed
-                        return
-                    }
-                case let .failure(reason):
-                    switch reason {
-                    case .tooShort: break
-                    case .tooQuiet: feedback = .tooQuiet
-                    case .tooNoisy: feedback = .tooNoisy
-                    case .anotherVoice: feedback = .anotherVoice
-                    }
-                }
-            }
+    private func teach(from stream: AsyncStream<[Float]>, fresh: Bool) async throws {
+        let uid = recorder.activeInputDeviceUID
+        let required = voiceLockGate.requiredEnrolledSeconds
+        var profile = fresh ? nil : voiceLockProfile(forDeviceUID: uid)
+        if let profile, profile.isReady(requiredSeconds: required) {
+            voiceLockEnabled = true
+            voiceLockTeachingState = .completed
+            return
         }
+        var prompt = profile?.sampleCount ?? 0
+        var feedback: VoiceLockTeachingFeedback?
+        var pending: [Float] = []
+        let window = 56_000 // 3.5 s of mono 16 kHz audio
+        var nextCheck = window
+        var rejected = 0
+        func update() {
+            voiceLockTeachingState = .listening(
+                enrolledSeconds: min(required, profile?.enrolledSeconds ?? 0),
+                requiredSeconds: required, level: recorder.level(), promptIndex: prompt % 4, feedback: feedback
+            )
+        }
+        update()
+        for await buffer in stream {
+            try Task.checkCancellation()
+            guard recorder.activeInputDeviceUID == uid else {
+                voiceLockTeachingState = .failed(.interrupted)
+                return
+            }
+            pending.append(contentsOf: buffer)
+            update()
+            guard pending.count >= nextCheck else { continue }
+            prompt += 1
+            do {
+                profile = try await learnVoice(pending, deviceUID: uid, previous: profile, replacing: fresh)
+                if profile?.isReady(requiredSeconds: required) == true {
+                    voiceLockTeachingState = .completed
+                    return
+                }
+                rejected = 0
+                feedback = nil
+            } catch let reason as VoiceLockEnrollmentRejection {
+                switch reason {
+                case .tooShort:
+                    // A pause between lines must not throw away either half.
+                    if nextCheck == window {
+                        nextCheck += window
+                        update()
+                        continue
+                    }
+                    feedback = .silence
+                case .tooQuiet: feedback = .tooQuiet
+                case .tooNoisy: feedback = .tooNoisy
+                case .anotherVoice: feedback = .anotherVoice
+                }
+                rejected += 1
+                if rejected >= 3, let feedback {
+                    voiceLockTeachingState = .failed(feedback)
+                    return
+                }
+            }
+            nextCheck = window
+            pending.removeAll(keepingCapacity: true)
+            update()
+        }
+        if !Task.isCancelled { voiceLockTeachingState = .failed(.interrupted) }
     }
 
     // Only the first write of a newly started recording may teach Voice Lock.
@@ -620,6 +613,7 @@ final class Dictation {
     /// under a background task assertion, and releases temporary scratch
     /// buffers before iOS suspends the process.
     func handleBackgrounded() {
+        interruptTeaching()
         writer.setGPUEnabledImmediately(false)
         let allowance = BackgroundAllowance(name: "Release recognizer memory") {}
         Task { [writer] in
@@ -704,7 +698,7 @@ final class Dictation {
     }
 
     func start() async {
-        guard phase == .idle else { return }
+        guard phase == .idle, voiceLockTeachingTask == nil else { return }
         beginVoiceLockCapture()
         phase = .starting
         let draft = Take(duration: 0, state: .writing)
@@ -767,7 +761,7 @@ final class Dictation {
     /// audio stay untouched until the new part finishes, so discarding or
     /// cancelling leaves the original take intact.
     func continueRecording(_ id: Take.ID) async {
-        guard phase == .idle, let existing = store.take(id), canContinue(existing) else { return }
+        guard phase == .idle, voiceLockTeachingTask == nil, let existing = store.take(id), canContinue(existing) else { return }
         beginVoiceLockCapture()
         phase = .starting
         let partName = "\(id.uuidString)-part-\(UUID().uuidString).wav"
@@ -1203,11 +1197,13 @@ final class Dictation {
             } else if partialFiltered {
                 show(.message(String(localized: "Voice Lock left out another voice.")), for: 2.6)
             }
-            wordsArrived += 1
             if current.hasWords {
+                wordsArrived += 1
                 lastWritten = current.id
                 stageResult = current
                 lastDictationSummary = (current.recordedAt, current.text)
+            } else if capture == voiceLockCaptureNumber, phase == .idle {
+                show(.message(String(localized: "No words were heard in this recording.")), for: 3)
             }
             if keepDictations == .never {
                 store.delete(current.id)
@@ -1225,8 +1221,12 @@ final class Dictation {
                 store.update(current)
                 return
             }
-            current.state = .failed(Self.describe(error))
+            let message = Self.describe(error)
+            current.state = .failed(message)
             store.update(current)
+            if capture == voiceLockCaptureNumber, phase == .idle {
+                show(.message(message), for: 4)
+            }
             liveActivity?.failed(duration: current.duration)
         }
     }

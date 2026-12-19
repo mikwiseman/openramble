@@ -93,6 +93,7 @@ final class DictationTests: XCTestCase {
         let failed = try XCTUnwrap(rig.store.takes.last)
         guard case .failed = failed.state else { return XCTFail("expected a failure, got \(failed.state)") }
         XCTAssertNotNil(rig.store.audioURL(for: failed), "never silently drop a recording")
+        guard case .message = rig.dictation.notice else { return XCTFail("Home gave no feedback for a failed recording") }
 
         await rig.engine.fail(nil)
         await rig.dictation.write(failed.id)
@@ -109,7 +110,8 @@ final class DictationTests: XCTestCase {
         await rig.dictation.finish()
 
         XCTAssertEqual(rig.store.takes.last?.state, .silent)
-        XCTAssertNotEqual(rig.dictation.notice, .copied)
+        XCTAssertEqual(rig.dictation.notice, .message(String(localized: "No words were heard in this recording.")))
+        XCTAssertEqual(rig.dictation.wordsArrived, 0, "Silent recordings must not trigger a success haptic")
     }
 
     func testATapIsNotATake() async throws {

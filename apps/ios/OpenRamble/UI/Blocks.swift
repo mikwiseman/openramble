@@ -212,6 +212,7 @@ private struct ProminentGlassActionModifier: ViewModifier {
     func body(content: Content) -> some View {
         if #available(iOS 26.0, *), !reduceTransparency, contrast != .increased {
             content
+                .foregroundStyle(Palette.onInk)
                 .buttonStyle(.glassProminent)
                 .tint(Palette.ink)
                 .controlSize(.large)

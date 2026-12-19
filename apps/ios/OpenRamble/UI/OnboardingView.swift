@@ -86,6 +86,7 @@ struct IOSOnboardingFlowView: View {
     }
 
     private var modelProgress: IOSModelProgress {
+        if setup.isInstalling, setup.phase == .absent { return .downloading }
         switch setup.phase {
         case .absent: return .absent
         case .downloading: return .downloading
@@ -677,7 +678,7 @@ struct IOSFeatureGuideContent: View {
                 )
                 IOSGuideRow(
                     title: "Search History and Spotlight",
-                    detail: "Press search beside the record control to find any word you said. In Settings, you can also show your dictations in Spotlight."
+                    detail: "Search every dictation for a word you said. Your dictations can show up in Spotlight too."
                 )
             }
 
