@@ -85,6 +85,16 @@ class PresentationAndStoreTest {
     }
 
     @Test
+    fun historySearchDoesNotMatchSpeechLeftOutByVoiceLock() {
+        val spoken = Take(text = "Blue notebook", state = TakeState.WRITTEN)
+        val hidden = spoken.copy(text = "Green notebook", voiceLockSuppressed = true)
+        val history = listOf(spoken, hidden)
+        assertEquals(history, TakeGrouping.filter(history, " "))
+        assertEquals(listOf(spoken), TakeGrouping.filter(history, "notebook"))
+        assertTrue(TakeGrouping.filter(history, "green").isEmpty())
+    }
+
+    @Test
     fun takeGroupingAndSearch() {
         val zone = ZoneOffset.UTC
         val today = LocalDate.of(2026, 12, 4)

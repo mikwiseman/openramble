@@ -633,6 +633,13 @@
     "allowsPhoneticMatching" : false,
     "inflects" : false,
     "noAcousticBoost" : true,
+    "spoken" : "экскоуд",
+    "written" : "Xcode"
+  },
+  {
+    "allowsPhoneticMatching" : false,
+    "inflects" : false,
+    "noAcousticBoost" : true,
     "spoken" : "фичер флэк",
     "written" : "feature flag"
   },

@@ -776,7 +776,7 @@ private fun HistoryPane(
                     contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 112.dp + navBottom),
                     modifier = Modifier.fillMaxSize(),
                 ) {
-                    if (settingsState.coverHistoryText && !settingsState.historyCoverNoteDismissed) {
+                    if (settingsState.coverHistoryText && !showCoveredText && !settingsState.historyCoverNoteDismissed) {
                         item(key = "cover-note") {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,

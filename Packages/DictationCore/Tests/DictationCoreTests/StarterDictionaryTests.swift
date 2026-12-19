@@ -12,6 +12,7 @@ final class StarterDictionaryTests: XCTestCase {
         let pipeline = TextPipeline(replacements: StarterDictionary.developer)
         XCTAssertEqual(pipeline.process("Я открыл pull реквест в GitHub.").text, "Я открыл pull request в GitHub.")
         XCTAssertEqual(pipeline.process("Открой экс-коуд и собери проект.").text, "Открой Xcode и собери проект.")
+        XCTAssertEqual(pipeline.process("Открой экскоуд и собери проект.").text, "Открой Xcode и собери проект.")
         XCTAssertEqual(pipeline.process("Пришли реквест.").text, "Пришли реквест.")
     }
 
