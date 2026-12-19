@@ -128,6 +128,83 @@ static void load_req_f32_or_f16(const ore_gguf * g, const char * name, uint64_t 
                                 int * bad, int * oom) {
     if (!load_opt_f32_or_f16(g, name, d0, d1, out, bad, oom) && !*oom) *bad = 1;
 }
+static uint8_t classify_piece_script(const char * p, size_t len, uint8_t type) {
+    if (!p || len == 0 || type == 2 || type == 3) return ORE_SCRIPT_NEUTRAL;
+    if (len == 6 && p[0] == '<' && p[1] == '0' && p[2] == 'x' && p[5] == '>') return ORE_SCRIPT_NEUTRAL;
+    if (len >= 2 && p[0] == '<' && p[len - 1] == '>') return ORE_SCRIPT_NEUTRAL;
+
+    int has_ascii = 0, has_ru = 0, has_el = 0, has_other = 0;
+    for (size_t i = 0; i < len;) {
+        const unsigned char c0 = (unsigned char) p[i];
+        uint32_t            cp = 0;
+        if (c0 < 0x80u) {
+            cp = c0;
+            ++i;
+        } else if ((c0 & 0xE0u) == 0xC0u && i + 1 < len) {
+            cp = ((uint32_t) (c0 & 0x1Fu) << 6) | ((uint32_t) ((unsigned char) p[i + 1] & 0x3Fu));
+            i += 2;
+        } else if ((c0 & 0xF0u) == 0xE0u && i + 2 < len) {
+            cp = ((uint32_t) (c0 & 0x0Fu) << 12) | ((uint32_t) ((unsigned char) p[i + 1] & 0x3Fu) << 6) |
+                 ((uint32_t) ((unsigned char) p[i + 2] & 0x3Fu));
+            i += 3;
+        } else if ((c0 & 0xF8u) == 0xF0u && i + 3 < len) {
+            cp = ((uint32_t) (c0 & 0x07u) << 18) | ((uint32_t) ((unsigned char) p[i + 1] & 0x3Fu) << 12) |
+                 ((uint32_t) ((unsigned char) p[i + 2] & 0x3Fu) << 6) |
+                 ((uint32_t) ((unsigned char) p[i + 3] & 0x3Fu));
+            i += 4;
+        } else {
+            ++i;
+            continue;
+        }
+
+        // Ignore SentencePiece word marker, spaces, digits, and common punctuation/symbols.
+        if (cp == 0x2581u || cp == 0x00A0u || cp == 0x00ABu || cp == 0x00BBu || cp == 0x20ACu ||
+            (cp >= 0x2000u && cp <= 0x206Fu)) {
+            continue;
+        }
+        if (cp < 0x80u) {
+            if ((cp >= 'A' && cp <= 'Z') || (cp >= 'a' && cp <= 'z')) has_ascii = 1;
+            continue;
+        }
+        // Russian Cyrillic: А-Я, а-я, Ё, ё.
+        if ((cp >= 0x0410u && cp <= 0x044Fu) || cp == 0x0401u || cp == 0x0451u) {
+            has_ru = 1;
+            continue;
+        }
+        // Greek (modern + polytonic letters, excluding punctuation 0x037E/0x0387).
+        if (((cp >= 0x0386u && cp <= 0x03CEu) && cp != 0x0387u && cp != 0x038Bu && cp != 0x038Du && cp != 0x03A2u) ||
+            (cp >= 0x1F00u && cp <= 0x1FFFu)) {
+            has_el = 1;
+            continue;
+        }
+        // Non-English Latin diacritics (FI/DE/FR/ES/PL/CS/HU/RO/TR/Baltic/...),
+        // non-Russian Cyrillic (UK/BE/SR: іїєґўђјљњћџ...), or any other script letters.
+        if ((cp >= 0x00C0u && cp <= 0x00FFu && cp != 0x00D7u && cp != 0x00F7u) ||
+            (cp >= 0x0100u && cp <= 0x024Fu) || (cp >= 0x1E00u && cp <= 0x1EFFu) ||
+            (cp >= 0x0400u && cp <= 0x052Fu) || (cp >= 0x0530u && cp <= 0x1DFFu) ||
+            (cp >= 0x2C00u && cp <= 0x2DFFu) || (cp >= 0x3040u && cp <= 0xD7AFu)) {
+            has_other = 1;
+        }
+    }
+    if (has_other) return ORE_SCRIPT_OTHER_NON_LM;
+    if (has_ru) return ORE_SCRIPT_CYR_RU;
+    if (has_el) return ORE_SCRIPT_GREEK;
+    if (has_ascii) return ORE_SCRIPT_LATIN_ASCII;
+    return ORE_SCRIPT_NEUTRAL;
+}
+
+int ore_vocab_classify_scripts(ore_vocab * v) {
+    if (!v || v->n_tokens <= 0) return 0;
+    free(v->tok_script);
+    v->tok_script = (uint8_t *) calloc((size_t) v->n_tokens, 1);
+    if (!v->tok_script) return 0;
+    for (int i = 0; i < v->n_tokens; ++i) {
+        const uint8_t ty = v->type ? v->type[i] : 1;
+        v->tok_script[i] = classify_piece_script(v->piece[i], v->piece_len[i], ty);
+    }
+    return 1;
+}
+
 static int load_vocab(struct ore_model * m) {
     ore_vocab * v = &m->vocab;
     uint64_t    n = 0;
@@ -156,6 +233,7 @@ static int load_vocab(struct ore_model * m) {
     free(types);
     v->unk_id = -1;
     get_int(m->g, "tokenizer.ggml.unknown_token_id", &v->unk_id);
+    if (!ore_vocab_classify_scripts(v)) return 0;
     return 1;
 }
 
@@ -208,6 +286,7 @@ void ore_model_close_internal(struct ore_model * m) {
     free(m->vocab.piece_len);
     free(m->vocab.score);
     free(m->vocab.type);
+    free(m->vocab.tok_script);
     free(m->vocab.sorted);
     ore_mel_free(&m->mel);
     ore_gguf_close(m->g);

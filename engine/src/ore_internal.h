@@ -45,12 +45,23 @@ typedef struct {
     float *    spk_fddt_b;   // [2 * d_model]
 } ore_block;
 
+// Per-token script class for dynamic `.orlm` language gating (computed once at
+// model open from UTF-8 piece bytes).
+enum {
+    ORE_SCRIPT_NEUTRAL      = 0,  // whitespace ▁, digits, punctuation, specials
+    ORE_SCRIPT_LATIN_ASCII  = 1,  // pure [A-Za-z]
+    ORE_SCRIPT_CYR_RU       = 2,  // Russian Cyrillic А-Яа-яЁё
+    ORE_SCRIPT_GREEK        = 3,  // Greek Α-Ωα-ω (incl. tonos / final sigma)
+    ORE_SCRIPT_OTHER_NON_LM = 4,  // non-EN Latin diacritics, UK/BE/SR Cyrillic, other scripts
+};
+
 typedef struct {
     int          n_tokens;      // vocabulary size including blank
     const char ** piece;        // into the model file, not NUL-terminated
     uint32_t *   piece_len;
     float *      score;
     uint8_t *    type;          // 1 normal, 2 unknown, 3 control, ...
+    uint8_t *    tok_script;    // [n_tokens] ORE_SCRIPT_* class for dynamic LM gating
     int          unk_id;
     // lookup for encoding terms: pieces sorted by bytes
     int *        sorted;
@@ -302,6 +313,7 @@ int ore_piece_starts_word(const struct ore_model * m, int id);
 
 struct ore_model * ore_model_open_internal(const char * path, const char ** err);
 void               ore_model_close_internal(struct ore_model * m);
+int                ore_vocab_classify_scripts(ore_vocab * v);
 
 // Runs the mel front end and the encoder. On success *enc points at
 // [*T][d_model] floats owned by the session. Returns 0 on failure

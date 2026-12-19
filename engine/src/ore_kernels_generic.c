@@ -354,8 +354,39 @@ static void gemv_q80_generic(const uint8_t * w, int rows, int cols, const int8_t
     }
 }
 
+static void gemv_q80_nvec_generic(const uint8_t * w, int rows, int cols, int n_vec, const int8_t * const * xq,
+                                  const float * const * xd, float * const * y) {
+    if (n_vec <= 0 || rows <= 0) return;
+    if (n_vec == 1) {
+        gemv_q80_generic(w, rows, cols, xq[0], xd[0], y[0]);
+        return;
+    }
+    const int    nb      = cols / ORE_Q80_BLOCK;
+    const size_t rstride = (size_t) nb * ORE_Q80_BYTES;
+    for (int v0 = 0; v0 < n_vec; v0 += 4) {
+        const int nv = ORE_MIN(4, n_vec - v0);
+        for (int r = 0; r < rows; ++r) {
+            const uint8_t * wr     = w + (size_t) r * rstride;
+            float           acc[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
+            for (int b = 0; b < nb; ++b) {
+                const uint8_t * blk = wr + (size_t) b * ORE_Q80_BYTES;
+                const float     dw  = ore_f16_to_f32(ore_rd16(blk));
+                const int8_t *  qs  = (const int8_t *) (blk + 2);
+                for (int vi = 0; vi < nv; ++vi) {
+                    const float    d    = dw * xd[v0 + vi][b];
+                    const int8_t * xb   = xq[v0 + vi] + (size_t) b * 32;
+                    int32_t        isum = 0;
+                    for (int k = 0; k < 32; ++k) isum += (int32_t) qs[k] * (int32_t) xb[k];
+                    acc[vi] = fmaf(d, (float) isum, acc[vi]);
+                }
+            }
+            for (int vi = 0; vi < nv; ++vi) y[v0 + vi][r] = acc[vi];
+        }
+    }
+}
+
 const ore_kernels ore_kernels_generic = {
     "generic",          quantize_q8k_generic, quantize_q80_generic, gemm_q4k_generic, gemm_q80_generic,
     gemm_f32_generic,   layer_norm_generic,   silu_generic,         glu_generic,      softmax_generic,
-    dwconv_bn_silu_generic, dwconv_bias_generic, gemv_f32_generic, gemv_q80_generic,
+    dwconv_bn_silu_generic, dwconv_bias_generic, gemv_f32_generic, gemv_q80_generic, gemv_q80_nvec_generic,
 };

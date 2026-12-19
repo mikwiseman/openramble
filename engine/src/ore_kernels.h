@@ -94,6 +94,12 @@ typedef struct ore_kernels {
     // Same for Q8_0 weights (cols a multiple of 32) against an activation
     // vector already quantized to Q8_0 (xq[cols], xd[cols/32]).
     void (*gemv_q80)(const uint8_t * w, int rows, int cols, const int8_t * xq, const float * xd, float * y);
+    // Multi-vector Q8_0 GEMV for 1..N quantized activation vectors against the
+    // same weight matrix `w` (rows x cols, cols a multiple of 32). Loads each
+    // 32-byte weight block and f16 scale once and dots against up to 4 vectors
+    // in registers. Matches `gemv_q80` bit-for-bit on FMA tables.
+    void (*gemv_q80_nvec)(const uint8_t * w, int rows, int cols, int n_vec, const int8_t * const * xq,
+                          const float * const * xd, float * const * y);
 } ore_kernels;
 
 // xp[(tb * n + k) * 16 + f] = x[(tb * 16 + f) * xstride + k], zero past `rows`.
