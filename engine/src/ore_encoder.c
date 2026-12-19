@@ -1,4 +1,4 @@
-// ore_encoder.c - the FastConformer encoder: subsampling, then 24 blocks of
+// ore_encoder.c - the FastConformer encoder: subsampling, then N blocks of
 // feed-forward, relative-position attention, convolution and feed-forward.
 //
 // The arithmetic follows NeMo's model as transcribe.cpp runs it on the CPU:

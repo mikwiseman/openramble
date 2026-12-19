@@ -37,6 +37,11 @@ struct RawSpeaker {
 }
 
 #[repr(C)]
+struct RawBpeLm {
+    _opaque: [u8; 0],
+}
+
+#[repr(C)]
 struct RawWord {
     text: *const c_char,
     t0_ms: i64,
@@ -77,6 +82,17 @@ extern "C" {
         fddt_4x_t: *const f32,
         t: c_int,
     ) -> c_int;
+    fn ore_session_set_beam_width(session: *mut RawSession, width: c_int);
+    fn ore_session_set_blank_bias(session: *mut RawSession, bias: f32);
+    fn ore_session_set_token_reward(session: *mut RawSession, reward: f32);
+    fn ore_bpe_lm_open(path: *const c_char, error: *mut *const c_char) -> *mut RawBpeLm;
+    fn ore_bpe_lm_close(lm: *mut RawBpeLm);
+    fn ore_session_set_bpe_lm(
+        session: *mut RawSession,
+        lm: *const RawBpeLm,
+        weight: f32,
+        token_bonus: f32,
+    );
     fn ore_session_set_abort(
         session: *mut RawSession,
         callback: Option<extern "C" fn(*mut c_void) -> c_int>,
@@ -159,6 +175,7 @@ unsafe fn owned_cstr(ptr: *const c_char) -> String {
 struct SessionInner {
     model: *mut RawModel,
     session: *mut RawSession,
+    bpe_lm: *mut RawBpeLm,
 }
 
 unsafe impl Send for SessionInner {}
@@ -196,9 +213,14 @@ impl Drop for EngineHandle {
         if let Ok(mut guard) = self.inner.lock() {
             unsafe {
                 if !guard.session.is_null() {
+                    ore_session_set_bpe_lm(guard.session, std::ptr::null(), 0.0, 0.0);
                     ore_session_set_abort(guard.session, None, std::ptr::null_mut());
                     ore_session_close(guard.session);
                     guard.session = std::ptr::null_mut();
+                }
+                if !guard.bpe_lm.is_null() {
+                    ore_bpe_lm_close(guard.bpe_lm);
+                    guard.bpe_lm = std::ptr::null_mut();
                 }
                 if !guard.model.is_null() {
                     ore_model_close(guard.model);
@@ -522,7 +544,11 @@ pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeOpen
     }
 
     let handle = Box::new(EngineHandle {
-        inner: Mutex::new(SessionInner { model, session }),
+        inner: Mutex::new(SessionInner {
+            model,
+            session,
+            bpe_lm: std::ptr::null_mut(),
+        }),
         abort_flag,
     });
     Box::into_raw(handle) as jlong
@@ -623,6 +649,87 @@ pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeSetA
             ore_session_set_active_threads(guard.session, threads as c_int);
         }
     }
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeSetDecoderTuning(
+    _env: JNIEnv,
+    _class: JClass,
+    handle: jlong,
+    beam_width: jint,
+    blank_bias: jfloat,
+    token_reward: jfloat,
+) {
+    if handle == 0 {
+        return;
+    }
+    let engine = unsafe { &*(handle as *const EngineHandle) };
+    if let Ok(guard) = engine.inner.lock() {
+        unsafe {
+            ore_session_set_beam_width(guard.session, beam_width as c_int);
+            ore_session_set_blank_bias(guard.session, blank_bias);
+            ore_session_set_token_reward(guard.session, token_reward);
+        }
+    }
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeSetBpeLm(
+    mut env: JNIEnv,
+    _class: JClass,
+    handle: jlong,
+    lm_path: JString,
+    weight: jfloat,
+    token_bonus: jfloat,
+) -> jboolean {
+    if handle == 0 {
+        return JNI_FALSE;
+    }
+    let path_opt: Option<String> = if lm_path.is_null() {
+        None
+    } else {
+        match env.get_string(&lm_path) {
+            Ok(s) => {
+                let text: String = s.into();
+                if text.is_empty() {
+                    None
+                } else {
+                    Some(text)
+                }
+            }
+            Err(_) => return JNI_FALSE,
+        }
+    };
+    let engine = unsafe { &*(handle as *const EngineHandle) };
+    let Ok(mut guard) = engine.inner.lock() else {
+        return JNI_FALSE;
+    };
+    unsafe {
+        ore_session_set_bpe_lm(guard.session, std::ptr::null(), 0.0, 0.0);
+        if !guard.bpe_lm.is_null() {
+            ore_bpe_lm_close(guard.bpe_lm);
+            guard.bpe_lm = std::ptr::null_mut();
+        }
+    }
+    let Some(path) = path_opt else {
+        return JNI_TRUE;
+    };
+    if weight <= 0.0 {
+        return JNI_TRUE;
+    }
+    let Ok(c_path) = CString::new(path) else {
+        return JNI_FALSE;
+    };
+    let mut err: *const c_char = std::ptr::null();
+    let lm = unsafe { ore_bpe_lm_open(c_path.as_ptr(), &mut err) };
+    if lm.is_null() {
+        return JNI_FALSE;
+    }
+    guard.bpe_lm = lm;
+    unsafe {
+        ore_session_set_bpe_lm(guard.session, lm, weight, token_bonus);
+    }
+    JNI_TRUE
 }
 
 #[no_mangle]

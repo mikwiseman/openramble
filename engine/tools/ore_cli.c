@@ -81,13 +81,24 @@ static int apply_clip_speaker_cond(ore_session * s, ore_speaker * spk, const flo
 }
 
 int main(int argc, char ** argv) {
-    const char * owner_wav       = getenv("ORE_OWNER_WAV");
-    const char * speaker_weights = getenv("ORE_SPEAKER_WEIGHTS");
+    const char * owner_wav        = getenv("ORE_OWNER_WAV");
+    const char * speaker_weights  = getenv("ORE_SPEAKER_WEIGHTS");
+    const char * beam_arg         = getenv("ORE_BEAM");
+    const char * blank_bias_arg   = getenv("ORE_BLANK_BIAS");
+    const char * token_reward_arg = getenv("ORE_TOKEN_REWARD");
+    const char * lm_path          = getenv("ORE_LM");
+    const char * lm_weight_arg    = getenv("ORE_LM_WEIGHT");
+    const char * lm_bonus_arg     = getenv("ORE_LM_BONUS");
     if (owner_wav && !*owner_wav) owner_wav = NULL;
     if (speaker_weights && !*speaker_weights) speaker_weights = NULL;
+    if (beam_arg && !*beam_arg) beam_arg = NULL;
+    if (blank_bias_arg && !*blank_bias_arg) blank_bias_arg = NULL;
+    if (token_reward_arg && !*token_reward_arg) token_reward_arg = NULL;
+    if (lm_path && !*lm_path) lm_path = NULL;
+    if (lm_weight_arg && !*lm_weight_arg) lm_weight_arg = NULL;
+    if (lm_bonus_arg && !*lm_bonus_arg) lm_bonus_arg = NULL;
 
-    // Extract optional `--owner-wav` / `--speaker-weights` flags while keeping
-    // all positional arguments 100% backward-compatible.
+    // Extract optional CLI flags while keeping all positional arguments 100% backward-compatible.
     char ** pos  = (char **) malloc((size_t) (argc + 1) * sizeof(char *));
     int     npos = 0;
     if (!pos) return 1;
@@ -97,6 +108,18 @@ int main(int argc, char ** argv) {
             owner_wav = argv[++i];
         } else if (strcmp(argv[i], "--speaker-weights") == 0 && i + 1 < argc) {
             speaker_weights = argv[++i];
+        } else if (strcmp(argv[i], "--beam") == 0 && i + 1 < argc) {
+            beam_arg = argv[++i];
+        } else if (strcmp(argv[i], "--blank-bias") == 0 && i + 1 < argc) {
+            blank_bias_arg = argv[++i];
+        } else if (strcmp(argv[i], "--token-reward") == 0 && i + 1 < argc) {
+            token_reward_arg = argv[++i];
+        } else if (strcmp(argv[i], "--lm") == 0 && i + 1 < argc) {
+            lm_path = argv[++i];
+        } else if (strcmp(argv[i], "--lm-weight") == 0 && i + 1 < argc) {
+            lm_weight_arg = argv[++i];
+        } else if (strcmp(argv[i], "--lm-bonus") == 0 && i + 1 < argc) {
+            lm_bonus_arg = argv[++i];
         } else {
             pos[npos++] = argv[i];
         }
@@ -106,6 +129,7 @@ int main(int argc, char ** argv) {
     if (npos < 4) {
         fprintf(stderr,
                 "usage: ore-cli run|time|dump MODEL.gguf CLIP.wav|LIST.txt [THREADS] [REPS] [SECONDS...] "
+                "[--beam N] [--blank-bias F] [--token-reward F] [--lm PATH] [--lm-weight F] [--lm-bonus F] "
                 "[--owner-wav PATH] [--speaker-weights PATH]\n");
         free(pos);
         return 2;
@@ -139,14 +163,32 @@ int main(int argc, char ** argv) {
     }
     const char * dd = getenv("ORE_DUMP_DIR");
     if (dd && *dd) ore_session_set_dump(s, dump_tensor, (void *) dd);
-    const char * bw = getenv("ORE_BEAM");
-    if (bw && *bw) ore_session_set_beam_width(s, atoi(bw));
+    if (beam_arg && *beam_arg) ore_session_set_beam_width(s, atoi(beam_arg));
+    if (blank_bias_arg && *blank_bias_arg) ore_session_set_blank_bias(s, (float) atof(blank_bias_arg));
+    if (token_reward_arg && *token_reward_arg) ore_session_set_token_reward(s, (float) atof(token_reward_arg));
+
+    ore_bpe_lm * bpe_lm = NULL;
+    if (lm_path) {
+        const char * lm_err = NULL;
+        bpe_lm              = ore_bpe_lm_open(lm_path, &lm_err);
+        if (!bpe_lm) {
+            fprintf(stderr, "cannot open BPE LM %s: %s\n", lm_path, lm_err ? lm_err : "error");
+            ore_session_close(s);
+            ore_model_close(m);
+            free(pos);
+            return 1;
+        }
+        const float lm_w = (lm_weight_arg && *lm_weight_arg) ? (float) atof(lm_weight_arg) : 0.20f;
+        const float lm_b = (lm_bonus_arg && *lm_bonus_arg) ? (float) atof(lm_bonus_arg) : 0.0f;
+        ore_session_set_bpe_lm(s, bpe_lm, lm_w, lm_b);
+    }
 
     ore_speaker * spk             = NULL;
     float         global_emb[ORE_SPEAKER_DIM];
     int           has_global_emb  = 0;
     if (owner_wav && !speaker_weights) {
         fprintf(stderr, "--owner-wav requires --speaker-weights (or ORE_SPEAKER_WEIGHTS)\n");
+        ore_bpe_lm_close(bpe_lm);
         ore_session_close(s);
         ore_model_close(m);
         free(pos);
@@ -157,6 +199,7 @@ int main(int argc, char ** argv) {
         spk                  = ore_speaker_open(speaker_weights, threads, &spk_err);
         if (!spk) {
             fprintf(stderr, "cannot open speaker weights %s: %s\n", speaker_weights, spk_err ? spk_err : "error");
+            ore_bpe_lm_close(bpe_lm);
             ore_session_close(s);
             ore_model_close(m);
             free(pos);
@@ -166,6 +209,7 @@ int main(int argc, char ** argv) {
             if (!enroll_owner_wav(spk, owner_wav, global_emb)) {
                 fprintf(stderr, "cannot enroll owner wav %s\n", owner_wav);
                 ore_speaker_close(spk);
+                ore_bpe_lm_close(bpe_lm);
                 ore_session_close(s);
                 ore_model_close(m);
                 free(pos);
@@ -180,6 +224,7 @@ int main(int argc, char ** argv) {
         if (!list) {
             fprintf(stderr, "cannot read %s\n", pos[3]);
             ore_speaker_close(spk);
+            ore_bpe_lm_close(bpe_lm);
             ore_session_close(s);
             ore_model_close(m);
             free(pos);
@@ -269,6 +314,7 @@ int main(int argc, char ** argv) {
             fprintf(stderr, "cannot read %s\n", pos[3]);
             free(pcm);
             ore_speaker_close(spk);
+            ore_bpe_lm_close(bpe_lm);
             ore_session_close(s);
             ore_model_close(m);
             free(pos);
@@ -279,6 +325,7 @@ int main(int argc, char ** argv) {
                 fprintf(stderr, "failed to set speaker conditioning\n");
                 free(pcm);
                 ore_speaker_close(spk);
+                ore_bpe_lm_close(bpe_lm);
                 ore_session_close(s);
                 ore_model_close(m);
                 free(pos);
@@ -289,6 +336,7 @@ int main(int argc, char ** argv) {
                 fprintf(stderr, "run failed (%d)\n", (int) st);
                 free(pcm);
                 ore_speaker_close(spk);
+                ore_bpe_lm_close(bpe_lm);
                 ore_session_close(s);
                 ore_model_close(m);
                 free(pos);
@@ -316,6 +364,7 @@ int main(int argc, char ** argv) {
                     free(clip);
                     free(pcm);
                     ore_speaker_close(spk);
+                    ore_bpe_lm_close(bpe_lm);
                     ore_session_close(s);
                     ore_model_close(m);
                     free(pos);
@@ -333,6 +382,7 @@ int main(int argc, char ** argv) {
                         free(clip);
                         free(pcm);
                         ore_speaker_close(spk);
+                        ore_bpe_lm_close(bpe_lm);
                         ore_session_close(s);
                         ore_model_close(m);
                         free(pos);
@@ -354,6 +404,7 @@ int main(int argc, char ** argv) {
         free(pcm);
     }
     ore_speaker_close(spk);
+    ore_bpe_lm_close(bpe_lm);
     ore_session_close(s);
     ore_model_close(m);
     free(pos);

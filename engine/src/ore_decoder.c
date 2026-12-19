@@ -949,11 +949,12 @@ static void predictor_step(struct ore_session * s, const float * prev_hc, int to
 // ---- frame-synchronous TDT beam search -----------------------------------------
 
 typedef struct {
-    int   parent;
-    int   id;
-    float conf;
-    int   step;
-    int   duration;
+    int     parent;
+    int     id;
+    float   conf;
+    int     step;
+    int     duration;
+    uint8_t did_override;
 } beam_tok_node;
 
 typedef struct {
@@ -1059,24 +1060,23 @@ static int tok_seq_equal(const beam_tok_node * nodes, int a, int b) {
     return a == b;
 }
 
-// Standard transducer per-token reward (+0.35 nats/token): preserves total
-// log-prob units for prune_margin while offsetting TDT's bias toward shorter
-// blank-heavy deletions without letting a losing blank jump past frame 0.
-static float beam_norm_score(const beam_hyp * h) {
-    return h->score + 0.35f * (float) h->n_toks;
+// Beam ranking score in total log-prob units plus optional per-token reward
+// (default 0.0f: unbiased pure log-probability without bribing blank frames).
+static float beam_norm_score(const beam_hyp * h, float token_reward) {
+    return h->score + token_reward * (float) h->n_toks;
 }
 
-// Sort descending by length-normalized score, merge identical token sequences
+// Sort descending by beam ranking score, merge identical token sequences
 // via logaddexp, and prune to top `beam_width` within `prune_margin` of the leader.
 static void beam_prune(beam_list * bl, const beam_tok_node * nodes, beam_pred_pool * pp, int beam_width,
-                       float prune_margin) {
+                       float prune_margin, float token_reward) {
     if (bl->n <= 1) return;
-    // Insertion sort descending by length-normalized score (lists are small: <= ~40 items).
+    // Insertion sort descending by beam ranking score (lists are small: <= ~40 items).
     for (int i = 1; i < bl->n; ++i) {
         const beam_hyp key    = bl->a[i];
-        const float    key_ns = beam_norm_score(&key);
+        const float    key_ns = beam_norm_score(&key, token_reward);
         int            j      = i - 1;
-        while (j >= 0 && beam_norm_score(&bl->a[j]) < key_ns) {
+        while (j >= 0 && beam_norm_score(&bl->a[j], token_reward) < key_ns) {
             bl->a[j + 1] = bl->a[j];
             --j;
         }
@@ -1101,19 +1101,18 @@ static void beam_prune(beam_list * bl, const beam_tok_node * nodes, beam_pred_po
     // Re-sort after merging (a merged runner-up can overtake the leader).
     for (int i = 1; i < bl->n; ++i) {
         const beam_hyp key    = bl->a[i];
-        const float    key_ns = beam_norm_score(&key);
+        const float    key_ns = beam_norm_score(&key, token_reward);
         int            j      = i - 1;
-        while (j >= 0 && beam_norm_score(&bl->a[j]) < key_ns) {
+        while (j >= 0 && beam_norm_score(&bl->a[j], token_reward) < key_ns) {
             bl->a[j + 1] = bl->a[j];
             --j;
         }
         bl->a[j + 1] = key;
     }
-    const float leader_ns   = beam_norm_score(&bl->a[0]);
-    const float norm_margin = prune_margin >= 1e20f ? prune_margin : prune_margin / (float) (bl->a[0].n_toks + 1);
-    const float cutoff      = leader_ns - norm_margin;
+    const float leader_ns = beam_norm_score(&bl->a[0], token_reward);
+    const float cutoff    = leader_ns - prune_margin;
     int         keep        = 0;
-    while (keep < bl->n && keep < beam_width && beam_norm_score(&bl->a[keep]) >= cutoff) ++keep;
+    while (keep < bl->n && keep < beam_width && beam_norm_score(&bl->a[keep], token_reward) >= cutoff) ++keep;
     if (keep < 1) keep = 1;
     for (int i = keep; i < bl->n; ++i) pred_pool_release(pp, bl->a[i].pred_slot);
     bl->n = keep;
@@ -1198,20 +1197,32 @@ static void gemv_mat_batch(struct ore_session * s, const ore_dec_mat * w, int ro
     free(hxd);
 }
 
-static int ore_decode_beam(struct ore_session * s, const float * proj, int T, int beam_width) {
+typedef struct {
+    int bi0;
+    int bi1;
+} boost_span;
+
+static int ore_decode_beam(struct ore_session * s, const float * proj, int T, int beam_width,
+                           const struct ore_boost * bo, int step1_before_first, float first_blank_bias,
+                           int * out_overrides, boost_span * out_spans, int max_spans, int * out_n_spans) {
     const struct ore_model * m     = s->m;
     ore_dec *                d     = &s->dec;
     const int                H     = m->pred_hidden, L = m->pred_layers, JH = m->joint_hidden;
     const int                NT    = m->n_token_cls, blank = m->blank_id, ND = m->n_dur;
-    const struct ore_boost * bo     = d->boost;
-    float *                  boost  = d->boosted.p;
-    float *                  ga     = d->gates.p;
-    float *                  re     = d->recur.p;
-    float *                  xin    = d->x.p;
+    float *                  boost = d->boosted.p;
+    float *                  ga    = d->gates.p;
+    float *                  re    = d->recur.p;
+    float *                  xin   = d->x.p;
 
-    int max_dur = 1;
+    d->n_raw = 0;
+    if (out_overrides) *out_overrides = 0;
+    if (out_n_spans) *out_n_spans = 0;
+
+    int max_dur  = 1;
+    int dur1_idx = -1;
     for (int i = 0; i < ND; ++i) {
         if (m->durations[i] > max_dur) max_dur = m->durations[i];
+        if (m->durations[i] == 1 && dur1_idx < 0) dur1_idx = i;
     }
     const int ring = max_dur + 1;
 
@@ -1242,10 +1253,15 @@ static int ore_decode_beam(struct ore_session * s, const float * proj, int T, in
         }
     }
 
-    const int   max_sym      = m->max_symbols > 0 ? m->max_symbols : 10;
-    const float beam_prune_m = 6.5f;
-    const float tok_prune_m  = 5.5f;
-    const float dur_prune_m  = 1.8f;
+    const int          max_sym      = m->max_symbols > 0 ? m->max_symbols : 10;
+    const float        beam_prune_m = 6.5f;
+    const float        tok_prune_m  = 5.5f;
+    const float        dur_prune_m  = 1.8f;
+    const ore_bpe_lm * lm           = s->bpe_lm;
+    const float        lm_lam       = (lm != NULL && s->lm_weight > 0.0f) ? s->lm_weight : 0.0f;
+    const float        lm_bonus     = s->lm_token_bonus;
+    const int          use_lm       = (lm_lam > 0.0f);
+    const int          lm_bos       = use_lm ? ore_bpe_lm_bos_id(lm) : -1;
 
     for (int step = 0; ok && step < T; ++step) {
         if ((step & 7) == 0 && s->abort_fn && s->abort_fn(s->abort_user)) {
@@ -1262,7 +1278,7 @@ static int ore_decode_beam(struct ore_session * s, const float * proj, int T, in
         const float * ep = proj + (size_t) step * JH;
 
         for (int round = 0; ok && active.n > 0 && round <= max_sym; ++round) {
-            beam_prune(&active, nodes, &pp, beam_width, beam_prune_m);
+            beam_prune(&active, nodes, &pp, beam_width, beam_prune_m, s->token_reward);
             nxt_sf.n = 0;
 
             // Batch out_w over unique pred_slots in active (1 L1-tiled pass).
@@ -1302,7 +1318,10 @@ static int ore_decode_beam(struct ore_session * s, const float * proj, int T, in
 
             for (int hi = 0; ok && hi < active.n; ++hi) {
                 const beam_hyp h     = active.a[hi];
-                const float *  hlog  = log_ptrs[hyp_to_uniq[hi]];
+                float *        hlog  = log_ptrs[hyp_to_uniq[hi]];
+                const float    blank_orig = hlog[blank];
+                const float    eff_bias   = s->blank_bias + (h.n_toks == 0 ? first_blank_bias : 0.0f);
+                if (eff_bias != 0.0f) hlog[blank] = blank_orig - eff_bias;
 
                 const float lse_tok = log_sum_exp(hlog, NT);
                 const float lse_dur = log_sum_exp(hlog + NT, ND);
@@ -1326,26 +1345,38 @@ static int ore_decode_beam(struct ore_session * s, const float * proj, int T, in
 
                 float best_raw    = hlog[0];
                 float best_nb_raw = -1e30f;
+                int   raw_best_nb = -1;
                 for (int k = 0; k < NT; ++k) {
                     if (hlog[k] > best_raw) best_raw = hlog[k];
-                    if (k != blank && hlog[k] > best_nb_raw) best_nb_raw = hlog[k];
+                    if (k != blank && hlog[k] > best_nb_raw) {
+                        best_nb_raw = hlog[k];
+                        raw_best_nb = k;
+                    }
                 }
                 const float raw_floor = best_raw - tok_prune_m;
 
                 // 1. Blank transitions (advance at least 1 frame, reuse pred_slot).
-                // When a non-blank token wins the frame, the duration head is
-                // predicting that token's span — never let a losing blank borrow
-                // a multi-frame jump to teleport past an entire spoken word.
-                const float blank_lp  = hlog[blank] - lse_tok;
-                const int   blank_won = (hlog[blank] >= best_nb_raw);
-                const int   b_dkeep   = blank_won ? n_dkeep : 1;
-                for (int di_k = 0; di_k < b_dkeep; ++di_k) {
-                    const int   di  = d_idx[di_k];
-                    const int   dur = (!blank_won || m->durations[di] == 0) ? 1 : m->durations[di];
-                    const float sc  = h.score + blank_lp + (d_val[di_k] - lse_dur);
-                    beam_hyp    nh  = h;
-                    nh.score        = sc;
-                    nh.same_frame   = 0;
+                // Use the single best duration on blank (matching NeMo TDT ALSD++):
+                // forking blanks across multiple durations floods every ring frame
+                // (4x decode slowdown) and lets blank paths harvest spurious
+                // logaddexp merges across silence that suppress short 1-word replies.
+                // When a non-blank token wins the frame, force dur = 1 and score it
+                // with dur=1's actual duration log-prob.
+                const float blank_lp    = hlog[blank] - lse_tok;
+                const int   blank_won   = (hlog[blank] >= best_nb_raw);
+                const int   force_step1 = (step1_before_first && h.n_toks == 0);
+                {
+                    const int   di      = d_idx[0];
+                    const int   raw_dur = m->durations[di];
+                    const int   clamped = (!blank_won || force_step1 || raw_dur == 0);
+                    const int   dur     = clamped ? 1 : raw_dur;
+                    const float dur_lp  = (clamped && !force_step1 && dur1_idx >= 0)
+                                              ? (hlog[NT + dur1_idx] - lse_dur)
+                                              : (d_val[0] - lse_dur);
+                    const float sc      = h.score + blank_lp + dur_lp;
+                    beam_hyp    nh      = h;
+                    nh.score            = sc;
+                    nh.same_frame       = 0;
                     if (step + dur >= T) {
                         nh.pred_slot = -1;
                         if (!beam_list_push(&done, &nh)) ok = 0;
@@ -1359,7 +1390,13 @@ static int ore_decode_beam(struct ore_session * s, const float * proj, int T, in
                 }
 
                 // 2. Non-blank top-K token transitions (only if acoustically plausible).
-                if (!ok || h.same_frame >= max_sym) continue;
+                // Skip non-blank expansion entirely on high-confidence silence frames
+                // (blank > best_nb + 4.0 nats => p(blank) > 98.2%) to avoid running
+                // wasted 2-layer LSTM predictor steps across silence.
+                if (!ok || h.same_frame >= max_sym || (blank_won && hlog[blank] - best_nb_raw > 4.0f)) {
+                    hlog[blank] = blank_orig;
+                    continue;
+                }
 
                 // Only let vocabulary boosting steer non-blank tokens when the
                 // model is already willing to emit a token (never override blank
@@ -1375,29 +1412,76 @@ static int ore_decode_beam(struct ore_session * s, const float * proj, int T, in
                 // log-probabilities stay <= 0 under length normalization.
                 const float lse_rank = apply_boost ? log_sum_exp(rank_logits, NT) : lse_tok;
 
-                int   top_id[8];
-                float top_sc[8];
-                int   n_top = 0;
+                const int k_cand = use_lm ? ORE_MIN(ORE_MAX(beam_width * 2, 8), 16) : beam_width;
+                int       cand_id[16];
+                float     cand_sc[16];
+                float     cand_lp[16];
+                int       n_cand = 0;
                 for (int k = 0; k < NT; ++k) {
-                    if (k == blank || hlog[k] < raw_floor) continue;
+                    if (k == blank) continue;
                     const float v = rank_logits[k];
-                    if (n_top < beam_width || v > top_sc[n_top - 1]) {
-                        int pos = n_top < beam_width ? n_top++ : beam_width - 1;
-                        while (pos > 0 && top_sc[pos - 1] < v) {
-                            top_sc[pos] = top_sc[pos - 1];
-                            top_id[pos] = top_id[pos - 1];
+                    if (hlog[k] < raw_floor && v < raw_floor) continue;
+                    if (n_cand < k_cand || v > cand_sc[n_cand - 1]) {
+                        int pos = n_cand < k_cand ? n_cand++ : k_cand - 1;
+                        while (pos > 0 && cand_sc[pos - 1] < v) {
+                            cand_sc[pos] = cand_sc[pos - 1];
+                            cand_id[pos] = cand_id[pos - 1];
                             --pos;
                         }
-                        top_sc[pos] = v;
-                        top_id[pos] = k;
+                        cand_sc[pos] = v;
+                        cand_id[pos] = k;
                     }
                 }
 
+                // Mass-preserving non-blank LM re-ranking when a BPE LM is attached:
+                //   s[k]          = tok_lp[k] + lambda * ln p_LM(k | h1, h2)
+                //   tok_lp_new[k] = s[k] - logsumexp(s) + logsumexp(tok_lp) + lm_bonus
+                // Preserves exact shortlist probability mass sum_k p(k) vs p(blank),
+                // re-ordering competing non-blank hypotheses without blank deletions.
+                int n_top = n_cand;
+                for (int ci = 0; ci < n_cand; ++ci) cand_lp[ci] = cand_sc[ci] - lse_rank;
+                if (use_lm && n_cand > 0) {
+                    int h1 = -1;
+                    int h2 = lm_bos;
+                    if (h.tail >= 0) {
+                        h2 = nodes[h.tail].id;
+                        h1 = nodes[h.tail].parent >= 0 ? nodes[nodes[h.tail].parent].id : lm_bos;
+                    }
+                    const float lse_raw = log_sum_exp(cand_lp, n_cand);
+                    for (int ci = 0; ci < n_cand; ++ci) {
+                        cand_lp[ci] += lm_lam * ore_bpe_lm_ln_prob(lm, h1, h2, cand_id[ci]);
+                    }
+                    const float lse_fused = log_sum_exp(cand_lp, n_cand);
+                    const float shift     = lse_raw - lse_fused + lm_bonus;
+                    for (int ci = 0; ci < n_cand; ++ci) cand_lp[ci] += shift;
+                    for (int i = 1; i < n_cand; ++i) {
+                        const float klp = cand_lp[i];
+                        const float ksc = cand_sc[i];
+                        const int   kid = cand_id[i];
+                        int         j   = i - 1;
+                        while (j >= 0 && cand_lp[j] < klp) {
+                            cand_lp[j + 1] = cand_lp[j];
+                            cand_sc[j + 1] = cand_sc[j];
+                            cand_id[j + 1] = cand_id[j];
+                            --j;
+                        }
+                        cand_lp[j + 1] = klp;
+                        cand_sc[j + 1] = ksc;
+                        cand_id[j + 1] = kid;
+                    }
+                    if (n_top > beam_width) n_top = beam_width;
+                }
+
+                // Compute un-biased raw log-sum-exp for reported token confidence.
+                const float lse_conf = (eff_bias != 0.0f) ? (hlog[blank] = blank_orig, log_sum_exp(hlog, NT)) : lse_tok;
+                hlog[blank]          = blank_orig;
+
                 for (int ti = 0; ok && ti < n_top; ++ti) {
-                    const int   tok      = top_id[ti];
-                    const float tok_lp   = top_sc[ti] - lse_rank;
-                    const float raw_conf = ore_expf(hlog[tok] - lse_tok);
+                    const int   tok      = cand_id[ti];
+                    const float tok_lp   = cand_lp[ti];
+                    const float raw_conf = ore_expf(hlog[tok] - lse_conf);
                     const int   nbstate  = bo ? boost_next(bo, h.bstate, tok) : 0;
+                    const uint8_t did_ov = (uint8_t) (apply_boost && tok != raw_best_nb && cand_sc[ti] > hlog[tok]);
                     const uint64_t nhash = (h.seq_hash ^ (uint64_t) (tok + 1)) * 1099511628211ULL;
 
                     // Only advance LSTM once for this (h, tok), and only if any duration stays < T.
@@ -1433,12 +1517,13 @@ static int ore_decode_beam(struct ore_session * s, const float * proj, int T, in
                             nodes  = nn;
                             tn_cap = ncap;
                         }
-                        const int nid       = tn_n++;
-                        nodes[nid].parent   = h.tail;
-                        nodes[nid].id       = tok;
-                        nodes[nid].conf     = raw_conf;
-                        nodes[nid].step     = step;
-                        nodes[nid].duration = dur;
+                        const int nid           = tn_n++;
+                        nodes[nid].parent       = h.tail;
+                        nodes[nid].id           = tok;
+                        nodes[nid].conf         = raw_conf;
+                        nodes[nid].step         = step;
+                        nodes[nid].duration     = dur;
+                        nodes[nid].did_override = did_ov;
 
                         beam_hyp nh = { sc, nhash, nid, h.n_toks + 1, -1, nbstate, 0 };
                         if (dur == 0) {
@@ -1475,7 +1560,7 @@ static int ore_decode_beam(struct ore_session * s, const float * proj, int T, in
     if (ok) {
         // Any remaining hypotheses in future ring slots (none should remain for step < T,
         // except T itself if mapped) are already in `done`. Pick the best finished path.
-        beam_prune(&done, nodes, &pp, beam_width, 1e30f);
+        beam_prune(&done, nodes, &pp, beam_width, 1e30f, s->token_reward);
         if (done.n > 0) {
             const beam_hyp best = done.a[0];
             if (best.n_toks > 0) {
@@ -1485,9 +1570,35 @@ static int ore_decode_beam(struct ore_session * s, const float * proj, int T, in
                 } else {
                     int k = best.n_toks - 1;
                     for (int cur = best.tail; cur >= 0 && k >= 0; cur = nodes[cur].parent) seq[k--] = cur;
+                    int bstate      = 0;
+                    int override_in = 0;
                     for (int i = 0; ok && i < best.n_toks; ++i) {
                         const beam_tok_node * tn = &nodes[seq[i]];
-                        if (!push_token(d, tn->id, tn->conf, tn->step, tn->duration)) ok = 0;
+                        if (!push_token(d, tn->id, tn->conf, tn->step, tn->duration)) {
+                            ok = 0;
+                            break;
+                        }
+                        if (tn->did_override && out_overrides) ++(*out_overrides);
+                        if (bo) {
+                            const int next_bs = boost_next(bo, bstate, tn->id);
+                            if (next_bs == 0) {
+                                override_in = 0;
+                            } else {
+                                if (bstate == 0 || bo->node[next_bs].depth <= bo->node[bstate].depth) {
+                                    override_in = tn->did_override;
+                                } else if (tn->did_override) {
+                                    override_in = 1;
+                                }
+                                if (bo->node[next_bs].end && override_in && out_spans && out_n_spans &&
+                                    *out_n_spans < max_spans) {
+                                    const int depth = bo->node[next_bs].depth;
+                                    const int bi1   = d->n_raw;
+                                    const int bi0   = bi1 >= depth ? bi1 - depth : 0;
+                                    out_spans[(*out_n_spans)++] = (boost_span) { bi0, bi1 };
+                                }
+                            }
+                            bstate = next_bs;
+                        }
                     }
                     free(seq);
                 }
@@ -1806,11 +1917,6 @@ int ore_score_span_internal(struct ore_session * s, const char * text, int64_t t
     return ORE_OK;
 }
 
-typedef struct {
-    int bi0;
-    int bi1;
-} boost_span;
-
 static int raw_spans_equal_ignore_case(const struct ore_model * m, const ore_raw_token * a, int na,
                                        const ore_raw_token * b, int nb) {
     char ba[512], bb[512], la[512], lb[512];
@@ -1893,7 +1999,8 @@ static int decode_greedy(struct ore_session * s, const float * proj, int T, cons
         for (int i = 0; i < m->joint_n; ++i) logits[i] = logits[i] + m->out_b[i];
 
         const float blank_raw = logits[blank];
-        if (last_token < 0 && first_blank_bias != 0.0f) logits[blank] = blank_raw - first_blank_bias;
+        const float eff_bias  = s->blank_bias + (last_token < 0 ? first_blank_bias : 0.0f);
+        if (eff_bias != 0.0f) logits[blank] = blank_raw - eff_bias;
 
         // The model alone decides whether to write; taught words only choose
         // among tokens once it has (never overrides blank).
@@ -1974,7 +2081,19 @@ static int decode_greedy(struct ore_session * s, const float * proj, int T, cons
     return 1;
 }
 
-// Verifies boosted overrides against the unboosted greedy decode using TDT
+// Runs the session's active decoder (greedy or beam) with optional boost/onset params.
+static int decode_active(struct ore_session * s, const float * proj, int T, const struct ore_boost * bo,
+                         int step1_before_first, float first_blank_bias, int * out_overrides,
+                         boost_span * out_spans, int max_spans, int * out_n_spans) {
+    if (s->beam_width > 1) {
+        return ore_decode_beam(s, proj, T, s->beam_width, bo, step1_before_first, first_blank_bias, out_overrides,
+                               out_spans, max_spans, out_n_spans);
+    }
+    return decode_greedy(s, proj, T, bo, step1_before_first, first_blank_bias, out_overrides, out_spans, max_spans,
+                         out_n_spans);
+}
+
+// Verifies boosted overrides against the unboosted decode using TDT
 // forced alignment, keeping only acoustically supported boosted terms and
 // reverting abandoned first-piece prefixes or false triggers cleanly.
 static int verify_boosted_decode(struct ore_session * s, const float * proj, int T, const boost_span * spans,
@@ -1984,7 +2103,7 @@ static int verify_boosted_decode(struct ore_session * s, const float * proj, int
 
     if (n_spans <= 0) {
         // First-piece boost nudged a token without completing any term: revert.
-        return decode_greedy(s, proj, T, NULL, 0, 0.0f, NULL, NULL, 0, NULL);
+        return decode_active(s, proj, T, NULL, 0, 0.0f, NULL, NULL, 0, NULL);
     }
 
     const int       n_boost   = d->n_raw;
@@ -1992,8 +2111,8 @@ static int verify_boosted_decode(struct ore_session * s, const float * proj, int
     if (!boost_raw) return 0;
     if (n_boost > 0) memcpy(boost_raw, d->raw, sizeof(ore_raw_token) * (size_t) n_boost);
 
-    // Run plain greedy decode once to obtain the unboosted reference sequence.
-    if (!decode_greedy(s, proj, T, NULL, 0, 0.0f, NULL, NULL, 0, NULL)) {
+    // Run plain unboosted decode once to obtain the reference sequence.
+    if (!decode_active(s, proj, T, NULL, 0, 0.0f, NULL, NULL, 0, NULL)) {
         free(boost_raw);
         return 0;
     }
@@ -2167,13 +2286,9 @@ int ore_decode(struct ore_session * s, const float * enc, int T, ore_scan scan) 
     d->last_proj = proj;
     d->last_T    = T;
 
-    if (s->beam_width > 1) {
-        return ore_decode_beam(s, proj, T, s->beam_width);
-    }
-
     boost_span spans[64];
     int        n_overrides = 0, n_spans = 0;
-    if (!decode_greedy(s, proj, T, d->boost, 0, 0.0f, &n_overrides, spans, 64, &n_spans)) return 0;
+    if (!decode_active(s, proj, T, d->boost, 0, 0.0f, &n_overrides, spans, 64, &n_spans)) return 0;
     if (d->boost && n_overrides > 0) {
         if (!verify_boosted_decode(s, proj, T, spans, n_spans)) return 0;
     }
@@ -2183,7 +2298,7 @@ int ore_decode(struct ore_session * s, const float * enc, int T, ore_scan scan) 
     if (d->n_raw == 0 && scan != ORE_SCAN_NONE) {
         n_overrides = 0;
         n_spans     = 0;
-        if (!decode_greedy(s, proj, T, d->boost, 1, 0.0f, &n_overrides, spans, 64, &n_spans)) {
+        if (!decode_active(s, proj, T, d->boost, 1, 0.0f, &n_overrides, spans, 64, &n_spans)) {
             return 0;
         }
         if (d->boost && n_overrides > 0) {
@@ -2203,7 +2318,7 @@ int ore_decode_onset_rescue(struct ore_session * s, const float * enc, int T, fl
     d->last_T    = T;
     boost_span spans[64];
     int        n_overrides = 0, n_spans = 0;
-    if (!decode_greedy(s, proj, T, d->boost, 1, first_blank_bias, &n_overrides, spans, 64, &n_spans)) return 0;
+    if (!decode_active(s, proj, T, d->boost, 1, first_blank_bias, &n_overrides, spans, 64, &n_spans)) return 0;
     if (d->boost && n_overrides > 0) {
         if (!verify_boosted_decode(s, proj, T, spans, n_spans)) return 0;
     }

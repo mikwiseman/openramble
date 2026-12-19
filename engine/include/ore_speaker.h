@@ -26,7 +26,7 @@ extern "C" {
 #define ORE_SPEAKER_DIM             256
 #define ORE_SPEAKER_WEIGHT_BYTES    7243904
 #define ORE_SPEAKER_SAMPLE_RATE     16000
-#define ORE_SPEAKER_MIN_SAMPLES     5600     /* 0.35 s at 16 kHz */
+#define ORE_SPEAKER_MIN_SAMPLES     3200     /* 0.20 s at 16 kHz */
 #define ORE_SPEAKER_MAX_SAMPLES     1920000  /* 120.0 s at 16 kHz */
 #define ORE_SPEAKER_STEP_SAMPLES    1280     /* 80 ms per ResNet output step */
 #define ORE_SPEAKER_DEFAULT_CMVN    200      /* 2.0 s sliding-window CMVN (10 ms frames) */
