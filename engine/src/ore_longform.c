@@ -104,8 +104,9 @@ static int pauses_from_speech(const struct ore_model * m, const regions * speech
 }
 
 // The last pause that lies wholly inside (min_segment, max_segment), else any
-// pause whose middle does, else the limit itself.
-static double next_cut(const struct ore_model * m, const regions * pauses) {
+// pause whose middle does. Sets *found_pause = 1 when a genuine pause was found,
+// or 0 when no pause exists in the window (requiring a valley cut + overlap).
+static double next_cut(const struct ore_model * m, const regions * pauses, int * found_pause) {
     const region * last = NULL;
     for (int i = 0; i < pauses->n; ++i) {
         if (pauses->r[i].a >= m->seg_min && pauses->r[i].b <= m->seg_max) last = &pauses->r[i];
@@ -116,8 +117,80 @@ static double next_cut(const struct ore_model * m, const regions * pauses) {
             if (m->seg_min <= mid && mid <= m->seg_max) last = &pauses->r[i];
         }
     }
-    if (!last) return m->seg_max;
+    if (!last) {
+        if (found_pause) *found_pause = 0;
+        return m->seg_max;
+    }
+    if (found_pause) *found_pause = 1;
     return (last->a + last->b) / 2;
+}
+
+// When continuous speech or loud café music prevents any VAD pause, find the
+// lowest-energy / lowest-VAD valley inside [18 s, 28 s] (clamped to the model's
+// segment bounds) so adjacent segments can overlap by 2.0 s (+-1.0 s) without
+// exceeding seg_max (30 s) or hard-chopping mid-word at 30.000 s.
+static double valley_cut(struct ore_session * s, const float * pcm, int64_t consumed, int64_t avail) {
+    const struct ore_model * m    = s->m;
+    const int                sr   = m->mel.sample_rate;
+    const double             rate = (double) sr;
+    double                   lo_s = 18.0;
+    double                   hi_s = 28.0;
+    if (hi_s > m->seg_max - 2.0) hi_s = m->seg_max - 2.0;
+    if (hi_s < m->seg_min) hi_s = m->seg_max;
+    if (lo_s < m->seg_min) lo_s = m->seg_min;
+    if (lo_s > hi_s) lo_s = hi_s;
+
+    const int64_t scan_len = avail < samples_for(hi_s + 1.0, sr) ? avail : samples_for(hi_s + 1.0, sr);
+    if (scan_len < k_min_feature) return hi_s;
+    const float * probs = NULL;
+    int           n     = 0;
+    if (!ore_speech_probs(s, pcm + consumed, (int) scan_len, &probs, &n) || n <= 0) return hi_s;
+
+    const int    step_samps = 8 * m->mel.hop_length;
+    const double frame_s    = (double) step_samps / rate;
+    int          f_lo       = (int) floor(lo_s / frame_s);
+    int          f_hi       = (int) ceil(hi_s / frame_s);
+    if (f_lo < 0) f_lo = 0;
+    if (f_hi >= n) f_hi = n - 1;
+    if (f_lo > f_hi) return hi_s;
+
+    float * rms = (float *) calloc((size_t) n, sizeof(float));
+    if (!rms) return hi_s;
+    float max_rms = 0.0f;
+    for (int i = 0; i < n; ++i) {
+        const int64_t s0 = (int64_t) i * step_samps;
+        int64_t       s1 = s0 + step_samps;
+        if (s1 > scan_len) s1 = scan_len;
+        if (s1 > s0) {
+            double sq = 0.0;
+            for (int64_t k = s0; k < s1; ++k) {
+                const double v = (double) pcm[consumed + k];
+                sq += v * v;
+            }
+            rms[i] = sqrtf((float) (sq / (double) (s1 - s0)));
+            if (i >= f_lo && i <= f_hi && rms[i] > max_rms) max_rms = rms[i];
+        }
+    }
+    const float inv_rms = max_rms > 1e-6f ? (1.0f / max_rms) : 0.0f;
+
+    int    best_i     = f_hi;
+    double best_score = 1e30;
+    for (int i = f_lo; i <= f_hi; ++i) {
+        const int    il   = i > 0 ? i - 1 : i;
+        const int    ir   = i + 1 < n ? i + 1 : i;
+        const double vad3 = ((double) probs[il] + (double) probs[i] + (double) probs[ir]) / 3.0;
+        const double rms3 = ((double) rms[il] + (double) rms[i] + (double) rms[ir]) * (double) inv_rms / 3.0;
+        const double sc   = vad3 + 0.35 * rms3;
+        if (sc < best_score) {
+            best_score = sc;
+            best_i     = i;
+        }
+    }
+    free(rms);
+    double cut_s = ((double) best_i + 0.5) * frame_s;
+    if (cut_s < lo_s) cut_s = lo_s;
+    if (cut_s > hi_s) cut_s = hi_s;
+    return cut_s;
 }
 
 int ore_needs_segments(const struct ore_model * m, int64_t n_samples) {
@@ -146,7 +219,8 @@ static int speech_in(struct ore_session * s, const float * pcm, int64_t start, i
     return ok;
 }
 
-static int segment_push(ore_segment ** out, int * n, int * cap, int64_t start, int64_t len) {
+static int segment_push(ore_segment ** out, int * n, int * cap, int64_t start, int64_t len, int64_t core_start,
+                        int64_t core_end) {
     if (*n == *cap) {
         const int     c  = *cap ? *cap * 2 : 16;
         ore_segment * ns = (ore_segment *) realloc(*out, sizeof(ore_segment) * (size_t) c);
@@ -154,8 +228,10 @@ static int segment_push(ore_segment ** out, int * n, int * cap, int64_t start, i
         *out = ns;
         *cap = c;
     }
-    (*out)[*n].start     = start;
-    (*out)[*n].n_samples = len;
+    (*out)[*n].start      = start;
+    (*out)[*n].n_samples  = len;
+    (*out)[*n].core_start = core_start;
+    (*out)[*n].core_end   = core_end;
     ++*n;
     return 1;
 }
@@ -169,9 +245,10 @@ int ore_segments(struct ore_session * s, const float * pcm, int64_t n_samples, o
     int     cap = 0, ok = 1;
     regions carried = { 0 }, block = { 0 }, pauses = { 0 }, alone = { 0 };
 
-    const int64_t cap_samples = samples_for(m->seg_max, sr);
-    const int64_t max_block   = samples_for(m->seg_scan_block, sr);
-    int64_t       window      = samples_for(k_boundary_window, sr);
+    const int64_t cap_samples  = samples_for(m->seg_max, sr);
+    const int64_t max_block    = samples_for(m->seg_scan_block, sr);
+    const int64_t overlap_half = samples_for(1.0, sr);  // +-1.0 s -> 2.0 s total overlap on forced cuts
+    int64_t       window       = samples_for(k_boundary_window, sr);
     if (window < 4) window = 4;
     int64_t min_tail = samples_for(k_min_tail, sr);
     if (min_tail < window) min_tail = window;
@@ -179,7 +256,7 @@ int ore_segments(struct ore_session * s, const float * pcm, int64_t n_samples, o
     // The carry is [consumed, consumed + carry_len) of the clip; the carried
     // regions are relative to its start.
     int64_t consumed = 0, carry_len = 0, block_start = 0, emitted = 0;
-    int     cuts = 0;
+    int     cuts = 0, prev_forced = 0;
     while (ok && emitted < n_samples) {
         // The audio is scanned in blocks; a block is shortened only so that
         // the one after it is not too short to judge.
@@ -195,10 +272,15 @@ int ore_segments(struct ore_session * s, const float * pcm, int64_t n_samples, o
         block_start += block_len;
 
         while (ok && carry_len > cap_samples) {
-            pauses.n = 0;
-            ok       = pauses_from_speech(m, &carried, (double) carry_len / rate, &pauses);
+            pauses.n        = 0;
+            ok              = pauses_from_speech(m, &carried, (double) carry_len / rate, &pauses);
             if (!ok) break;
-            const double  cut     = next_cut(m, &pauses);
+            int    found_pause = 0;
+            double cut         = next_cut(m, &pauses, &found_pause);
+            int    this_forced = !found_pause;
+            if (this_forced) {
+                cut = valley_cut(s, pcm, consumed, n_samples - consumed);
+            }
             const int64_t index   = round_half_even(cut * rate);
             const double  seconds = (double) index / rate;
             int           keep    = has_speech(&carried, seconds);
@@ -210,7 +292,16 @@ int ore_segments(struct ore_session * s, const float * pcm, int64_t n_samples, o
                 ok   = speech_in(s, pcm, consumed, index, &alone);
                 keep = ok && has_speech(&alone, (double) index / rate);
             }
-            if (ok && keep) ok = segment_push(out, n_out, &cap, consumed, index);
+            if (ok && keep) {
+                const int64_t core_a = consumed;
+                const int64_t core_b = consumed + index;
+                int64_t       seg_a  = prev_forced ? (core_a > overlap_half ? core_a - overlap_half : 0) : core_a;
+                int64_t       seg_b  = this_forced ? (core_b + overlap_half < n_samples ? core_b + overlap_half : n_samples)
+                                                   : core_b;
+                if (seg_b - seg_a > cap_samples) seg_b = seg_a + cap_samples;
+                ok = segment_push(out, n_out, &cap, seg_a, seg_b - seg_a, core_a, core_b);
+            }
+            prev_forced = this_forced;
             consumed += index;
             carry_len -= index;
             ++cuts;
@@ -237,7 +328,13 @@ int ore_segments(struct ore_session * s, const float * pcm, int64_t n_samples, o
                 keep = ok && has_speech(&alone, (double) carry_len / rate);
             }
         }
-        if (ok && keep) ok = segment_push(out, n_out, &cap, consumed, carry_len);
+        if (ok && keep) {
+            const int64_t core_a = consumed;
+            const int64_t core_b = consumed + carry_len;
+            int64_t       seg_a  = prev_forced ? (core_a > overlap_half ? core_a - overlap_half : 0) : core_a;
+            if (core_b - seg_a > cap_samples) seg_a = core_b - cap_samples;
+            ok = segment_push(out, n_out, &cap, seg_a, core_b - seg_a, core_a, core_b);
+        }
     }
     free(carried.r);
     free(block.r);

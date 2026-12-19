@@ -972,9 +972,8 @@ static void test_boost_beam_and_span_score(void) {
               s.dec.n_raw > 0 ? s.dec.raw[0].id : -1);
     }
 
-    // 5. Beam search length normalization: three distinct tokens [0, 1, 2]
-    //    (each slightly below blank by 0.2 on frames 1..2) beat the 1-token
-    //    deletion [0, blank, blank] once scores are divided by (n_toks + 1).
+    // 5. Beam search default token_reward == 0.0f must NOT hallucinate tokens
+    //    that trail blank by -0.2 nats (no per-token bribe on bystander/noise frames).
     CHECK(ore_session_set_vocabulary(&s, NULL, 0) == ORE_OK, "beam: clear vocabulary failed");
     s.beam_width = 4;
     memset(proj, 0, sizeof proj);
@@ -982,9 +981,30 @@ static void test_boost_beam_and_span_score(void) {
     proj[1 * JH + 1] = 8.2f; proj[1 * JH + 6] = 8.4f; proj[1 * JH + NT + 1] = 10.0f;
     proj[2 * JH + 2] = 8.2f; proj[2 * JH + 6] = 8.4f; proj[2 * JH + NT + 1] = 10.0f;
     s.dec.ext_enc_proj = proj;
-    CHECK(ore_decode(&s, NULL, 3, ORE_SCAN_FRAGMENT), "beam: length-normalized decode failed");
+    CHECK(ore_decode(&s, NULL, 3, ORE_SCAN_NONE), "beam: default token_reward=0 decode failed");
+    CHECK(s.dec.n_raw == 1 && s.dec.raw[0].id == 0,
+          "beam: default token_reward=0 must not hallucinate -0.2-nat tokens over blank; expected [0], got n=%d [%d,%d,%d]",
+          s.dec.n_raw,
+          s.dec.n_raw > 0 ? s.dec.raw[0].id : -1,
+          s.dec.n_raw > 1 ? s.dec.raw[1].id : -1,
+          s.dec.n_raw > 2 ? s.dec.raw[2].id : -1);
+
+    // Pure near-blank clip (every frame trails blank by -0.2 nats): must emit 0 tokens at default reward 0.0.
+    proj[0 * JH + 0] = 8.2f; proj[0 * JH + 6] = 8.4f; proj[0 * JH + NT + 1] = 10.0f;
+    CHECK(ore_decode(&s, NULL, 3, ORE_SCAN_NONE), "beam: pure near-blank decode failed");
+    CHECK(s.dec.n_raw == 0,
+          "beam: default token_reward=0 hallucinated %d tokens on near-blank frames", s.dec.n_raw);
+
+    // Opt-in positive token_reward (+0.35 nats/tok) still overrides -0.2-nat trailing frames when requested.
+    proj[0 * JH + 0] = 9.0f; proj[0 * JH + 6] = 7.0f;
+    ore_session_set_token_reward(&s, 0.35f);
+    CHECK(ore_decode(&s, NULL, 3, ORE_SCAN_NONE), "beam: opt-in token_reward=0.35 decode failed");
     CHECK(s.dec.n_raw == 3 && s.dec.raw[0].id == 0 && s.dec.raw[1].id == 1 && s.dec.raw[2].id == 2,
-          "beam: length norm expected 3 tokens [0,1,2], got %d", s.dec.n_raw);
+          "beam: opt-in token_reward=0.35 expected [0,1,2], got %d", s.dec.n_raw);
+    ore_session_set_token_reward(&s, 99.0f);
+    CHECK(fabsf(s.token_reward - 2.0f) < 1e-6f, "beam: token_reward upper clamp failed");
+    ore_session_set_token_reward(&s, NAN);
+    CHECK(s.token_reward == 0.0f, "beam: token_reward NaN reset failed");
 
     ore_boost_free(s.dec.boost);
     free(s.dec.pm_slot);
@@ -1002,6 +1022,311 @@ static void test_boost_beam_and_span_score(void) {
     free(zero_pb);
     free(eye_ow);
     free(zero_ob);
+}
+
+static void test_beam_and_trie_fixes(void) {
+    // Synthetic TDT model matching test_boost_beam_and_span_score, with an
+    // active 1-layer LSTM predictor so downstream context can overturn an
+    // earlier runner-up hypothesis when the beam stays alive.
+    enum { H = 4, L = 1, JH = 16, NT = 7, ND = 5 };
+    const char * pieces[NT] = {
+        "\xE2\x96\x81Q", "w", "en", "\xE2\x96\x81Qu", "\xE2\x96\x81""apple", "\xE2\x96\x81""bad", "<blank>"
+    };
+    uint32_t plen[NT];
+    uint8_t  ptype[NT];
+    for (int i = 0; i < NT; ++i) {
+        plen[i]  = (uint32_t) strlen(pieces[i]);
+        ptype[i] = (i == NT - 1) ? 3 : 1;
+    }
+
+    struct ore_model m;
+    memset(&m, 0, sizeof m);
+    m.pred_hidden     = H;
+    m.pred_layers     = L;
+    m.joint_hidden    = JH;
+    m.n_token_cls     = NT;
+    m.blank_id        = NT - 1;
+    m.n_dur           = ND;
+    m.joint_n         = NT + ND;
+    m.max_symbols     = 10;
+    m.mel.sample_rate = 16000;
+    m.mel.hop_length  = 160;
+    m.vocab.n_tokens  = NT;
+    m.vocab.piece     = pieces;
+    m.vocab.piece_len = plen;
+    m.vocab.type      = ptype;
+    m.vocab.unk_id    = -1;
+    for (int i = 0; i < ND; ++i) m.durations[i] = i;
+
+    float * embed  = (float *) calloc((size_t) NT * H, sizeof(float));
+    float * wx     = (float *) calloc((size_t) 4 * H * H, sizeof(float));
+    float * wh     = (float *) calloc((size_t) 4 * H * H, sizeof(float));
+    float * lb     = (float *) calloc((size_t) 4 * H, sizeof(float));
+    float * pw     = (float *) calloc((size_t) JH * H, sizeof(float));
+    float * pb     = (float *) calloc((size_t) JH, sizeof(float));
+    float * eye_ow = (float *) calloc((size_t) JH * JH, sizeof(float));
+    float * ob     = (float *) calloc((size_t) JH, sizeof(float));
+    for (int i = 0; i < JH; ++i) eye_ow[i * JH + i] = 1.0f;
+
+    m.embed.f32      = embed;
+    m.lstm_wx[0].f32 = wx;
+    m.lstm_wh[0].f32 = wh;
+    m.lstm_b         = lb;
+    m.pred_w.f32     = pw;
+    m.pred_b         = pb;
+    m.out_w.f32      = eye_ow;
+    m.out_b          = ob;
+
+    struct ore_session s;
+    memset(&s, 0, sizeof s);
+    s.m          = &m;
+    s.k          = &ore_kernels_generic;
+    s.n_threads  = 1;
+    s.beam_width = 4;
+
+    // --- Bug #1: Pruning margin must stay in total log-prob units past 20 tokens ---
+    // Configure LSTM unit 0 to stay positive (+0.76) after token 0 or token 1 and
+    // negative (-0.76) after token 3, strongly sharpening token 1's log-softmax
+    // over three ambiguous frames (21..23) to overcome a full 2.0-nat lag at frame 20.
+    embed[0 * H + 0]        = 4.0f;
+    embed[1 * H + 0]        = 4.0f;
+    embed[3 * H + 0]        = -4.0f;
+    wx[(2 * H + 0) * H + 0] = 1.0f;  // g gate reads embed[tok][0]
+    lb[0]                   = 6.0f;  // i gate ~ 1
+    lb[H + 0]               = -6.0f; // f gate ~ 0 (fresh per token)
+    lb[3 * H + 0]           = 6.0f;  // o gate ~ 1
+    pw[1 * H + 0]           = 8.0f;  // pred_p[1] ~ +6.08 after tok 0/1, -6.08 after tok 3
+    {
+        float proj25[25 * JH];
+        memset(proj25, 0, sizeof proj25);
+        for (int t = 0; t < 20; ++t) {
+            proj25[t * JH + 4]      = 10.0f;  // 20x "▁apple"
+            proj25[t * JH + 6]      = 1.0f;
+            proj25[t * JH + NT + 1] = 10.0f;
+        }
+        // Frame 20: tok 3 leads tok 0 by 2.0 nats (well within prune_margin=6.5,
+        // but 6.5 / 22 = 0.295 kills tok 0 when prune_margin is wrongly divided).
+        proj25[20 * JH + 3]      = 9.0f;
+        proj25[20 * JH + 0]      = 7.0f;
+        proj25[20 * JH + 6]      = 1.0f;
+        proj25[20 * JH + NT + 1] = 10.0f;
+        // Frames 21..23: 3-way tie (tok 2, tok 5, blank -> only 2 non-blank + 1 blank
+        // expansions from tok 3, leaving beam slot 4 open for [...,0,1]!) paying
+        // ~-1.10 nats/frame = -3.30 total after tok 3, while pred_p[1] pushes tok 1
+        // to ~12.08 (-0.01/frame) after tok 0->1, overcoming the 2.0-nat lag cleanly.
+        for (int t = 21; t <= 23; ++t) {
+            proj25[t * JH + 1]      = 6.0f;
+            proj25[t * JH + 2]      = 6.0f;
+            proj25[t * JH + 5]      = 6.01f;
+            proj25[t * JH + 6]      = 5.9f;
+            proj25[t * JH + NT + 1] = 10.0f;
+        }
+        proj25[24 * JH + 6]      = 10.0f;
+        proj25[24 * JH + NT + 1] = 10.0f;
+
+        s.dec.ext_enc_proj = proj25;
+        CHECK(ore_decode(&s, NULL, 25, ORE_SCAN_NONE), "beam_bug1: decode failed");
+        CHECK(s.dec.n_raw == 24 && s.dec.raw[20].id == 0 && s.dec.raw[21].id == 1 && s.dec.raw[23].id == 1,
+              "beam_bug1: beam collapsed at n_toks=20 (2.0-nat lag); expected [...,0,1,1,1], got n=%d [...,%d,%d,%d]",
+              s.dec.n_raw,
+              s.dec.n_raw > 20 ? s.dec.raw[20].id : -1,
+              s.dec.n_raw > 21 ? s.dec.raw[21].id : -1,
+              s.dec.n_raw > 23 ? s.dec.raw[23].id : -1);
+    }
+
+    // Reset predictor weights to zero for Bugs #2-#4.
+    memset(embed, 0, sizeof(float) * (size_t) NT * H);
+    memset(wx, 0, sizeof(float) * (size_t) 4 * H * H);
+    memset(lb, 0, sizeof(float) * (size_t) 4 * H);
+    memset(pw, 0, sizeof(float) * (size_t) JH * H);
+
+    // --- Bug #2: Forced dur=1 losing blank must score dur=1 log-prob, not argmax dur=4 ---
+    {
+        float proj3[3 * JH];
+        memset(proj3, 0, sizeof proj3);
+        // Frame 0: tok 0 slightly beats blank (blank_won=0); dur=4 is argmax (12.0),
+        // dur=1 is strongly disfavored (2.0 -> logp(dur=1) ~ -10.0).
+        proj3[0 * JH + 0]      = 8.1f;
+        proj3[0 * JH + 6]      = 8.0f;
+        proj3[0 * JH + NT + 4] = 12.0f;
+        proj3[0 * JH + NT + 1] = 2.0f;
+        // Frames 1..2 emit two high-confidence tokens so a losing blank that
+        // wrongly steals dur=4's log-prob (0.0) beats [tok 0] via +0.70 length reward.
+        proj3[1 * JH + 1]      = 10.0f;
+        proj3[1 * JH + 6]      = 1.0f;
+        proj3[1 * JH + NT + 1] = 10.0f;
+        proj3[2 * JH + 2]      = 10.0f;
+        proj3[2 * JH + 6]      = 1.0f;
+        proj3[2 * JH + NT + 1] = 10.0f;
+
+        s.dec.ext_enc_proj = proj3;
+        ore_session_set_token_reward(&s, 0.35f);
+        CHECK(ore_decode(&s, NULL, 3, ORE_SCAN_NONE), "beam_bug2: decode failed");
+        ore_session_set_token_reward(&s, 0.0f);
+        CHECK(s.dec.n_raw == 1 && s.dec.raw[0].id == 0,
+              "beam_bug2: forced dur=1 blank stole argmax dur=4 score; expected [0], got n=%d [%d,%d]",
+              s.dec.n_raw,
+              s.dec.n_raw > 0 ? s.dec.raw[0].id : -1,
+              s.dec.n_raw > 1 ? s.dec.raw[1].id : -1);
+    }
+
+    // --- Bug #3: Personal Dictionary trie-boosted token must not be pre-pruned before boost ---
+    {
+        const char * vocab[] = { "Qwen" };
+        CHECK(ore_session_set_vocabulary(&s, vocab, 1) == ORE_OK, "beam_bug3: set vocab failed");
+        float proj8[8 * JH];
+        memset(proj8, 0, sizeof proj8);
+        // Frame 0 (dur=2): "▁Q" wins cleanly, entering trie state "▁Q".
+        proj8[0 * JH + 0]      = 10.0f;
+        proj8[0 * JH + 6]      = 1.0f;
+        proj8[0 * JH + NT + 2] = 10.0f;
+        proj8[1 * JH + 6]      = 10.0f;
+        proj8[1 * JH + NT + 1] = 10.0f;
+        // Frame 2 (dur=2): "▁bad" is 10.0 (raw_floor=4.5), while "w" is 4.2
+        // (5.8 below best_raw, pruned if raw_floor is checked BEFORE trie boost!).
+        proj8[2 * JH + 5]      = 10.0f;
+        proj8[2 * JH + 1]      = 4.2f;
+        proj8[2 * JH + 6]      = 1.0f;
+        proj8[2 * JH + NT + 2] = 10.0f;
+        proj8[3 * JH + 6]      = 10.0f;
+        proj8[3 * JH + NT + 1] = 10.0f;
+        // Frame 4 (dur=2): "en" wins cleanly, completing "Qwen" (total gap ~-5.8 over 6 frames).
+        proj8[4 * JH + 2]      = 10.0f;
+        proj8[4 * JH + 6]      = 1.0f;
+        proj8[4 * JH + NT + 2] = 10.0f;
+        proj8[5 * JH + 6]      = 10.0f;
+        proj8[5 * JH + NT + 1] = 10.0f;
+        proj8[6 * JH + 6]      = 10.0f;
+        proj8[6 * JH + NT + 1] = 10.0f;
+        proj8[7 * JH + 6]      = 10.0f;
+        proj8[7 * JH + NT + 1] = 10.0f;
+
+        s.dec.ext_enc_proj = proj8;
+        CHECK(ore_decode(&s, NULL, 8, ORE_SCAN_NONE), "beam_bug3: decode failed");
+        CHECK(s.dec.n_raw == 3 && s.dec.raw[0].id == 0 && s.dec.raw[1].id == 1 && s.dec.raw[2].id == 2,
+              "beam_bug3: trie-boosted 'w' was pre-pruned; expected [0,1,2], got n=%d [%d,%d,%d]",
+              s.dec.n_raw,
+              s.dec.n_raw > 0 ? s.dec.raw[0].id : -1,
+              s.dec.n_raw > 1 ? s.dec.raw[1].id : -1,
+              s.dec.n_raw > 2 ? s.dec.raw[2].id : -1);
+
+        // --- Bug #4a: Beam mode must verify boosted overrides and revert abandoned prefixes ---
+        float proj3[3 * JH];
+        memset(proj3, 0, sizeof proj3);
+        proj3[0 * JH + 3]      = 9.0f;  // "▁Qu"
+        proj3[0 * JH + 0]      = 7.5f;  // "▁Q" (boosted, then abandoned)
+        proj3[0 * JH + 6]      = 1.0f;
+        proj3[0 * JH + NT + 1] = 10.0f;
+        proj3[1 * JH + 4]      = 10.0f; // "▁apple" abandons "Qwen"
+        proj3[1 * JH + 6]      = 1.0f;
+        proj3[1 * JH + NT + 1] = 10.0f;
+        proj3[2 * JH + 6]      = 10.0f;
+        proj3[2 * JH + NT + 1] = 10.0f;
+        s.dec.ext_enc_proj     = proj3;
+        CHECK(ore_decode(&s, NULL, 3, ORE_SCAN_NONE), "beam_bug4a: abandoned prefix decode failed");
+        CHECK(s.dec.n_raw == 2 && s.dec.raw[0].id == 3 && s.dec.raw[1].id == 4,
+              "beam_bug4a: beam did not revert abandoned boost prefix; expected [3,4], got n=%d [%d,%d]",
+              s.dec.n_raw,
+              s.dec.n_raw > 0 ? s.dec.raw[0].id : -1,
+              s.dec.n_raw > 1 ? s.dec.raw[1].id : -1);
+
+        // Strongly mismatched completed boost must also be rejected in beam mode.
+        memset(proj8, 0, sizeof proj8);
+        proj8[0 * JH + 3] = 9.5f; proj8[0 * JH + 0] = 7.0f; proj8[0 * JH + 6] = 1.0f; proj8[0 * JH + NT + 2] = 10.0f;
+        proj8[1 * JH + 6] = 10.0f; proj8[1 * JH + NT + 1] = 10.0f;
+        proj8[2 * JH + 2] = 9.5f; proj8[2 * JH + 1] = 6.0f; proj8[2 * JH + 6] = 1.0f; proj8[2 * JH + NT + 2] = 10.0f;
+        proj8[3 * JH + 6] = 10.0f; proj8[3 * JH + NT + 1] = 10.0f;
+        proj8[4 * JH + 1] = 9.5f; proj8[4 * JH + 2] = 6.0f; proj8[4 * JH + 6] = 1.0f; proj8[4 * JH + NT + 2] = 10.0f;
+        proj8[5 * JH + 6] = 10.0f; proj8[5 * JH + NT + 1] = 10.0f;
+        proj8[6 * JH + 6] = 10.0f; proj8[6 * JH + NT + 1] = 10.0f;
+        proj8[7 * JH + 6] = 10.0f; proj8[7 * JH + NT + 1] = 10.0f;
+        s.dec.ext_enc_proj = proj8;
+        CHECK(ore_decode(&s, NULL, 8, ORE_SCAN_NONE), "beam_bug4a: mismatched override decode failed");
+        CHECK(s.dec.n_raw >= 1 && s.dec.raw[0].id == 3,
+              "beam_bug4a: beam failed to reject mismatched override; expected first=3, got n=%d first=%d",
+              s.dec.n_raw, s.dec.n_raw > 0 ? s.dec.raw[0].id : -1);
+
+        CHECK(ore_session_set_vocabulary(&s, NULL, 0) == ORE_OK, "beam_bug4: clear vocab failed");
+    }
+
+    // --- Bug #4b: Beam mode must honor ORE_SCAN_FRAGMENT single-step blank rescan ---
+    {
+        float proj4[4 * JH];
+        memset(proj4, 0, sizeof proj4);
+        // Frame 0: strong blank with dur=4 jumps past the entire 4-frame fragment.
+        proj4[0 * JH + 6]      = 12.0f;
+        proj4[0 * JH + NT + 4] = 12.0f;
+        // Frame 1: clear word "▁apple" skipped by the dur=4 jump on pass 1.
+        proj4[1 * JH + 4]      = 10.0f;
+        proj4[1 * JH + 6]      = 1.0f;
+        proj4[1 * JH + NT + 1] = 10.0f;
+        proj4[2 * JH + 6]      = 10.0f;
+        proj4[2 * JH + NT + 1] = 10.0f;
+        proj4[3 * JH + 6]      = 10.0f;
+        proj4[3 * JH + NT + 1] = 10.0f;
+
+        s.dec.ext_enc_proj = proj4;
+        CHECK(ore_decode(&s, NULL, 4, ORE_SCAN_FRAGMENT), "beam_bug4b: fragment rescan failed");
+        CHECK(s.dec.n_raw == 1 && s.dec.raw[0].id == 4,
+              "beam_bug4b: beam skipped ORE_SCAN_FRAGMENT rescan; expected [4], got n=%d",
+              s.dec.n_raw);
+    }
+
+    // --- Bug #4c: Beam onset rescue & session blank_bias work in beam and greedy ---
+    {
+        float proj4[4 * JH];
+        memset(proj4, 0, sizeof proj4);
+        // Frame 0: blank slightly above tok 0 (9.0 vs 8.2); frames 1..2: tok 1, tok 2.
+        proj4[0 * JH + 0]      = 8.2f;
+        proj4[0 * JH + 6]      = 9.0f;
+        proj4[0 * JH + NT + 1] = 10.0f;
+        proj4[1 * JH + 1]      = 10.0f;
+        proj4[1 * JH + 6]      = 1.0f;
+        proj4[1 * JH + NT + 1] = 10.0f;
+        proj4[2 * JH + 2]      = 10.0f;
+        proj4[2 * JH + 6]      = 1.0f;
+        proj4[2 * JH + NT + 1] = 10.0f;
+        proj4[3 * JH + 6]      = 10.0f;
+        proj4[3 * JH + NT + 1] = 10.0f;
+
+        s.dec.ext_enc_proj = proj4;
+        s.beam_width       = 4;
+        ore_session_set_blank_bias(&s, 0.0f);
+        CHECK(ore_decode(&s, NULL, 4, ORE_SCAN_NONE), "beam_bug4c: plain beam failed");
+        CHECK(s.dec.n_raw == 2 && s.dec.raw[0].id == 1, "beam_bug4c: expected plain beam [1,2], got n=%d", s.dec.n_raw);
+
+        CHECK(ore_decode_onset_rescue(&s, NULL, 4, 1.2f, 1), "beam_bug4c: beam onset rescue failed");
+        CHECK(s.dec.n_raw == 3 && s.dec.raw[0].id == 0 && s.dec.raw[1].id == 1 && s.dec.raw[2].id == 2,
+              "beam_bug4c: beam onset rescue expected [0,1,2], got n=%d first=%d",
+              s.dec.n_raw, s.dec.n_raw > 0 ? s.dec.raw[0].id : -1);
+
+        // Session blank_bias rescues frame 0 in both greedy and beam modes and resets cleanly.
+        ore_session_set_blank_bias(&s, 1.2f);
+        s.beam_width = 1;
+        CHECK(ore_decode(&s, NULL, 4, ORE_SCAN_NONE), "beam_bug4c: greedy blank_bias failed");
+        CHECK(s.dec.n_raw == 3 && s.dec.raw[0].id == 0, "beam_bug4c: greedy blank_bias expected [0,1,2], got n=%d", s.dec.n_raw);
+        s.beam_width = 4;
+        CHECK(ore_decode(&s, NULL, 4, ORE_SCAN_NONE), "beam_bug4c: beam blank_bias failed");
+        CHECK(s.dec.n_raw == 3 && s.dec.raw[0].id == 0, "beam_bug4c: beam blank_bias expected [0,1,2], got n=%d", s.dec.n_raw);
+        ore_session_set_blank_bias(&s, 0.0f);
+    }
+
+    ore_boost_free(s.dec.boost);
+    free(s.dec.pm_slot);
+    ore_qact_free(&s.dec.span_qact);
+    ore_buf * dbuf[] = { &s.dec.enc_proj, &s.dec.pred_proj, &s.dec.state,       &s.dec.logits,     &s.dec.probs,
+                         &s.dec.boosted,  &s.dec.gates,     &s.dec.recur,       &s.dec.act,        &s.dec.x,
+                         &s.dec.span_act, &s.dec.span_log,  &s.dec.span_pre_hc, &s.dec.span_pre_p0 };
+    for (size_t i = 0; i < sizeof(dbuf) / sizeof(dbuf[0]); ++i) ore_free(dbuf[i]->p);
+    free(s.dec.raw);
+    free(embed);
+    free(wx);
+    free(wh);
+    free(lb);
+    free(pw);
+    free(pb);
+    free(eye_ow);
+    free(ob);
 }
 
 static int always_abort_cb(void * user) {
@@ -1939,6 +2264,858 @@ static void test_ts_fastconformer(const char * scratch) {
     free(clip);
 }
 
+static void test_speaker_parity_and_longform_fixes(const char * scratch) {
+    extern ore_session * ore_session_open_kernels(const ore_model * model, int threads, const char * kernels);
+    extern void          ore_session_set_dump(ore_session * s, ore_dump_fn fn, void * user);
+
+    // --- Bug #7 & #10: Speaker min samples (3200), weighted scan pooling, robust voiced_thresh ---
+    const int spk_fail = ore_speaker_test_v52_fixes();
+    CHECK(spk_fail == 0,
+          "part2_speaker: v52 speaker checks failed (bitmask=0x%x: bit1=bug7, bit2=bug10a_weighted, bit3=bug10b_clink, bit4=bug10c_flat_music)",
+          spk_fail);
+
+    // --- Bug #6: recover_isolated() must propagate exact fddt_frame_offset ---
+    {
+        enum { D = 16, R = 4, NS = 24 * 1280 };
+        float w1[R * 256], b1[R], w2[2 * D * R], b2[2 * D], fw[2 * D * 4], fb[2 * D];
+        memset(w1, 0, sizeof w1);
+        memset(b1, 0, sizeof b1);
+        memset(w2, 0, sizeof w2);
+        memset(b2, 0, sizeof b2);
+        memset(fw, 0, sizeof fw);
+        memset(fb, 0, sizeof fb);
+        // FDDT directly adds +0.5 * f[0] (sim_short) to beta on every channel so
+        // frame offset errors show up cleanly in enc.block.0.ff1!
+        for (int c = 0; c < D; ++c) fw[(D + c) * 4 + 0] = 0.5f;
+        CHECK(write_synthetic_ts_gguf(scratch, 0, 0, 1, w1, b1, w2, b2, fw, fb, 1),
+              "part2_bug6: write_synthetic_ts_gguf failed");
+        const char * err = NULL;
+        ore_model *  m   = ore_model_open(scratch, &err);
+        CHECK(m != NULL, "part2_bug6: open model failed (%s)", err ? err : "");
+        if (m) {
+            ore_session * s = ore_session_open_kernels(m, 1, "generic");
+            CHECK(s != NULL, "part2_bug6: open session failed");
+            if (s) {
+                float * clip = (float *) calloc(NS, sizeof(float));
+                for (int i = 0; i < NS; ++i) clip[i] = 0.15f * sinf(0.07f * (float) i) + 0.08f * cosf(0.19f * (float) i);
+                float emb[256];
+                memset(emb, 0, sizeof emb);
+                emb[0] = 1.0f;
+                // Frames 0..4 = leading silence (sim_short = 0.0); frames 5..23 = owner (sim_short = 0.90).
+                float fddt[24 * 4];
+                memset(fddt, 0, sizeof fddt);
+                for (int t = 5; t < 24; ++t) {
+                    fddt[t * 4 + 0] = 0.90f;
+                    fddt[t * 4 + 1] = 0.85f;
+                    fddt[t * 4 + 2] = 0.20f;
+                    fddt[t * 4 + 3] = 1.0f;
+                }
+                CHECK(ore_session_set_speaker_cond(s, emb, fddt, 24) == (int) ORE_OK,
+                      "part2_bug6: set speaker cond failed");
+
+                ts_dump_capture cap;
+                memset(&cap, 0, sizeof cap);
+                ore_session_set_dump(s, ts_capture_dump, &cap);
+                ore_speech_span span = { 5 * 1280, 13 * 1280, 8 * 1280 };
+                CHECK(ore_recover_isolated(s, clip, span, 0.0, -1.0) == ORE_OK,
+                      "part2_bug6: recover_isolated returned error");
+                CHECK(cap.has_pre && cap.has_ff1 && cap.T >= 4, "part2_bug6: dump missing");
+                if (cap.has_pre && cap.has_ff1 && cap.T >= 4) {
+                    // Frame 0 of the cropped span corresponds to clip frame 5 (sim_short=0.90 -> beta=+0.45).
+                    // Without the fix, recover_isolated indexes fddt[0] (sim_short=0.0 -> beta=0.0, err=0.45!).
+                    float max_err = 0.0f;
+                    for (int c = 0; c < D; ++c) {
+                        const float want = cap.pre_out[0 * D + c] + 0.5f * 0.90f;
+                        const float errv = fabsf(cap.ff1_out[0 * D + c] - want);
+                        if (errv > max_err) max_err = errv;
+                    }
+                    CHECK(max_err < 1e-3f,
+                          "part2_bug6: recover_isolated ignored span.start fddt_frame_offset (max_err=%.4f, want <1e-3)",
+                          (double) max_err);
+                }
+                ore_session_close(s);
+                free(clip);
+            }
+            ore_model_close(m);
+        }
+        remove(scratch);
+    }
+
+    // --- Bug #8 & Bug #11: Synthetic VAD model for Lock-ON recovery gating & longform overlap ---
+    {
+        enum { NMELS = 16, SUBCH = 4, D = 8, DFF = 16, VH = 4, VK = 3 };
+        struct ore_model m;
+        memset(&m, 0, sizeof m);
+        m.d_model        = D;
+        m.d_ff           = DFF;
+        m.n_mels         = NMELS;
+        m.sub_ch         = SUBCH;
+        m.length_masking = 1;
+        CHECK(ore_mel_init(&m.mel, 16000, 512, 400, 160, NMELS, 0.0f, 8000.0f, 0.97f), "part2_vad: mel init failed");
+
+        const size_t n_flat = (size_t) SUBCH * (NMELS / 8);
+        float * z_c0w = (float *) calloc((size_t) SUBCH * 9, sizeof(float));
+        float * z_c0b = (float *) calloc((size_t) SUBCH, sizeof(float));
+        float * z_c2t = (float *) calloc((size_t) 9 * SUBCH, sizeof(float));
+        float * z_c2b = (float *) calloc((size_t) SUBCH, sizeof(float));
+        float * z_c3w = (float *) calloc((size_t) SUBCH * SUBCH, sizeof(float));
+        float * z_c3b = (float *) calloc((size_t) SUBCH, sizeof(float));
+        float * z_c5t = (float *) calloc((size_t) 9 * SUBCH, sizeof(float));
+        float * z_c5b = (float *) calloc((size_t) SUBCH, sizeof(float));
+        float * z_c6w = (float *) calloc((size_t) SUBCH * SUBCH, sizeof(float));
+        float * z_c6b = (float *) calloc((size_t) SUBCH, sizeof(float));
+        float * z_pow = (float *) calloc((size_t) D * n_flat, sizeof(float));
+        float * z_pob = (float *) calloc((size_t) D, sizeof(float));
+        float * z_vpw = (float *) calloc((size_t) VH * D, sizeof(float));
+        float * z_vpb = (float *) calloc((size_t) VH, sizeof(float));
+        float * z_vcw = (float *) calloc((size_t) VH * VH * VK, sizeof(float));
+        float * z_vcb = (float *) calloc((size_t) VH, sizeof(float));
+        float * z_vow = (float *) calloc((size_t) VH, sizeof(float));
+        for (int i = 0; i < VH; ++i) {
+            z_vcb[i] = 2.0f;
+            z_vow[i] = 1.0f;
+        }
+        m.c0w.type = ORE_T_F32; m.c0w.data = (const uint8_t *) z_c0w;
+        m.c0b.type = ORE_T_F32; m.c0b.data = (const uint8_t *) z_c0b;
+        m.c2_t     = z_c2t;
+        m.c2b.type = ORE_T_F32; m.c2b.data = (const uint8_t *) z_c2b;
+        m.c3w.type = ORE_T_F32; m.c3w.data = (const uint8_t *) z_c3w;
+        m.c3b.type = ORE_T_F32; m.c3b.data = (const uint8_t *) z_c3b;
+        m.c5_t     = z_c5t;
+        m.c5b.type = ORE_T_F32; m.c5b.data = (const uint8_t *) z_c5b;
+        m.c6w.type = ORE_T_F32; m.c6w.data = (const uint8_t *) z_c6w;
+        m.c6b.type = ORE_T_F32; m.c6b.data = (const uint8_t *) z_c6b;
+        m.pre_out_w.type = ORE_T_F32; m.pre_out_w.data = (const uint8_t *) z_pow;
+        m.pre_out_b.type = ORE_T_F32; m.pre_out_b.data = (const uint8_t *) z_pob;
+        // High VAD probability (~0.999) everywhere to simulate dense bystander / loud music.
+        m.has_vad        = 1;
+        m.vad_hidden     = VH;
+        m.vad_kernel     = VK;
+        m.vad_proj_w     = z_vpw;
+        m.vad_proj_b     = z_vpb;
+        m.vad_ctx_w      = z_vcw;
+        m.vad_ctx_b      = z_vcb;
+        m.vad_out_w      = z_vow;
+        m.vad_out_b      = 2.0f;
+        m.vad_threshold  = 0.5f;
+        m.vad_min_speech = 0.25;
+        m.vad_min_gap    = 0.1;
+        m.seg_max        = 30.0;
+        m.seg_min        = 12.0;
+        m.seg_min_pause  = 0.24;
+        m.seg_scan_block = 60.0;
+
+        ore_session * s = ore_session_open_kernels(&m, 1, "generic");
+        CHECK(s != NULL, "part2_vad: session open failed");
+        if (s) {
+            // --- Bug #8: Lock-ON recovery_speech must reject bystander-only FDDT ---
+            const int sr   = 16000;
+            const int n_4s = 4 * sr;
+            float *   clip = (float *) calloc((size_t) n_4s, sizeof(float));
+            for (int i = 0; i < n_4s; ++i) clip[i] = 0.2f * sinf(0.05f * (float) i) + 0.1f * cosf(0.17f * (float) i);
+
+            float emb[256];
+            memset(emb, 0, sizeof emb);
+            emb[0] = 1.0f;
+            float fddt_bystander[50 * 4];
+            float fddt_owner[50 * 4];
+            for (int t = 0; t < 50; ++t) {
+                fddt_bystander[t * 4 + 0] = -0.05f;
+                fddt_bystander[t * 4 + 1] = 0.02f;
+                fddt_bystander[t * 4 + 2] = 0.10f;
+                fddt_bystander[t * 4 + 3] = 1.0f;
+
+                fddt_owner[t * 4 + 0] = 0.55f;
+                fddt_owner[t * 4 + 1] = 0.50f;
+                fddt_owner[t * 4 + 2] = 0.10f;
+                fddt_owner[t * 4 + 3] = 1.0f;
+            }
+            ore_speech_span iso = { 0 }, isl[8];
+            int             n_isl = 0;
+            CHECK(ore_session_set_speaker_cond(s, emb, fddt_bystander, 50) == (int) ORE_OK,
+                  "part2_bug8: set bystander cond failed");
+            const int lv_byst = ore_recovery_speech(s, clip, n_4s, &iso, isl, &n_isl);
+            CHECK(lv_byst == 0 && n_isl == 0,
+                  "part2_bug8: Lock-ON recovery_speech resurrected bystander (lv=%d, islands=%d; want 0, 0)",
+                  lv_byst, n_isl);
+
+            CHECK(ore_session_set_speaker_cond(s, emb, fddt_owner, 50) == (int) ORE_OK,
+                  "part2_bug8: set owner cond failed");
+            const int lv_own = ore_recovery_speech(s, clip, n_4s, &iso, isl, &n_isl);
+            CHECK(lv_own > 0, "part2_bug8: Lock-ON recovery_speech wrongly blocked owner (lv=%d)", lv_own);
+            CHECK(ore_session_set_speaker_cond(s, NULL, NULL, 0) == (int) ORE_OK, "part2_bug8: clear cond failed");
+            free(clip);
+
+            // --- Bug #11a: 38.4 s continuous high-VAD loud music must valley-cut in [18, 28]s + 2.0 s overlap ---
+            const int n_long = 384 * (sr / 10);  /* 38.4 s */
+            float *   long_p = (float *) calloc((size_t) n_long, sizeof(float));
+            for (int i = 0; i < n_long; ++i) {
+                const double sec = (double) i / (double) sr;
+                // Distinct acoustic dip (valley) at [22.0 s, 23.0 s] inside continuous high-VAD music.
+                const float amp = (sec >= 22.0 && sec <= 23.0) ? 0.02f : 0.25f;
+                long_p[i]       = amp * sinf(0.05f * (float) i);
+            }
+            ore_segment * segs  = NULL;
+            int           n_seg = 0;
+            CHECK(ore_segments(s, long_p, n_long, &segs, &n_seg) && n_seg == 2,
+                  "part2_bug11a: expected 2 segments for 38.4 s continuous clip, got %d", n_seg);
+            if (segs && n_seg == 2) {
+                const int64_t end0    = segs[0].start + segs[0].n_samples;
+                const int64_t overlap = end0 - segs[1].start;
+                const double  mid_cut = (double) (segs[1].start + end0) / (2.0 * (double) sr);
+                CHECK(mid_cut >= 21.5 && mid_cut <= 23.5,
+                      "part2_bug11a: expected valley cut near 22.5 s (in [18,28]s), got %.2f s", mid_cut);
+                CHECK(overlap == (int64_t) (2 * sr),
+                      "part2_bug11a: expected 2.0 s (%d samples) overlap, got %lld samples", 2 * sr,
+                      (long long) overlap);
+                CHECK(segs[0].n_samples <= 30 * sr && segs[1].n_samples <= 30 * sr,
+                      "part2_bug11a: segment exceeded 30 s limit (%lld, %lld)",
+                      (long long) segs[0].n_samples, (long long) segs[1].n_samples);
+            }
+            free(segs);
+            free(long_p);
+
+            // --- Bug #11b: Overlap-and-merge word-timestamp stitching & boundary dedup ---
+            {
+                const char * pieces[4] = { "\xE2\x96\x81hello", "\xE2\x96\x81world", "\xE2\x96\x81""again", "<blk>" };
+                uint32_t     plen[4];
+                uint8_t      ptype[4] = { 1, 1, 1, 3 };
+                for (int i = 0; i < 4; ++i) plen[i] = (uint32_t) strlen(pieces[i]);
+                m.vocab.n_tokens  = 4;
+                m.vocab.piece     = pieces;
+                m.vocab.piece_len = plen;
+                m.vocab.type      = ptype;
+                m.vocab.unk_id    = -1;
+
+                // Piece 0 covers [0..23500 ms), owns [0..22500 ms).
+                // Words: "hello" at 21000..21320 (mid 21160 < 22500 -> KEEP),
+                //        "world" at 22320..22560 (mid 22440 < 22500 -> KEEP),
+                //        "again" at 22800..23120 (mid 22960 >= 22500 -> DROP).
+                ore_raw_token raw0[3] = {
+                    { 0, 0.99f, 262, 4 },  // ~20960..21280
+                    { 1, 0.99f, 279, 3 },  // ~22320..22560 (mid 22440)
+                    { 2, 0.99f, 285, 4 },  // ~22800..23120 (mid 22960)
+                };
+                s->dec.raw   = raw0;
+                s->dec.n_raw = 3;
+                CHECK(ore_append_window_for_test(s, 0.0, 23500.0, -1.0, 22500.0, 0), "part2_bug11b: piece0 append");
+
+                // Piece 1 covers [21500..38400 ms), owns [22500..38400 ms).
+                // Suppose "world" jittered +80 ms to 22460..22700 (mid 22580 >= 22500!):
+                // boundary dedup must recognize it matches previous "world" and drop it,
+                // while keeping "again" cleanly -> exact transcript "hello world again"!
+                ore_raw_token raw1[3] = {
+                    { 0, 0.99f, 0, 4 },   // 21500..21820 (mid 21660 < 22500 -> DROP)
+                    { 1, 0.99f, 12, 3 },  // 22460..22700 (mid 22580 -> DEDUP!)
+                    { 2, 0.99f, 17, 4 },  // 22860..23180 (mid 23020 -> KEEP)
+                };
+                s->dec.raw   = raw1;
+                s->dec.n_raw = 3;
+                CHECK(ore_append_window_for_test(s, 21500.0, 38400.0, 22500.0, -1.0, 1),
+                      "part2_bug11b: piece1 append");
+                s->dec.raw   = NULL;
+                s->dec.n_raw = 0;
+
+                CHECK(strcmp(ore_text(s), "hello world again") == 0 && ore_word_count(s) == 3,
+                      "part2_bug11b: overlap stitching mismatch: got '%s' (%d words)", ore_text(s), ore_word_count(s));
+            }
+            ore_session_close(s);
+        }
+
+        ore_mel_free(&m.mel);
+        free(z_c0w); free(z_c0b); free(z_c2t); free(z_c2b);
+        free(z_c3w); free(z_c3b); free(z_c5t); free(z_c5b);
+        free(z_c6w); free(z_c6b); free(z_pow); free(z_pob);
+        free(z_vpw); free(z_vpb); free(z_vcw); free(z_vcb); free(z_vow);
+    }
+}
+
+static void lm_wr16(uint8_t * p, uint16_t v) { memcpy(p, &v, 2); }
+static void lm_wr32(uint8_t * p, uint32_t v) { memcpy(p, &v, 4); }
+
+static void test_bpe_lm_and_alsd_fusion(const char * scratch_path) {
+    // 1. Build a valid minimal `.orlm` v1 binary in memory (vocab=6, ext=8, BOS=6, EOS=7):
+    //    Bigrams:  (0, 1) lp=-0.20, bow=-0.30, trigrams: (0,1,2) lp=-0.35
+    //              (1, 2) lp=-0.50, bow=-0.20, trigrams: none
+    //              (6, 0) lp=-0.15, bow=-0.10, trigrams: (6,0,1) lp=-0.25
+    //    Unigrams: w=0..7 with distinct lp and bow.
+    enum { V = 6, EV = 8, N1 = 8, N2 = 3, N3 = 2 };
+    const size_t total = 28u + N1 * 8u + N2 * 10u + N3 * 4u;
+    uint8_t *    buf   = (uint8_t *) calloc(1, total);
+    CHECK(buf != NULL, "orlm: alloc failed");
+    if (!buf) return;
+
+    memcpy(buf, "ORLM", 4);
+    lm_wr16(buf + 4, 1);   // version
+    lm_wr16(buf + 6, 3);   // order
+    lm_wr16(buf + 8, V);   // vocab_size
+    lm_wr16(buf + 10, EV); // ext_vocab_size
+    lm_wr32(buf + 12, N1);
+    lm_wr32(buf + 16, N2);
+    lm_wr32(buf + 20, N3);
+    lm_wr32(buf + 24, 0);
+
+    uint8_t * uni = buf + 28u;
+    uint8_t * bi  = uni + N1 * 8u;
+    uint8_t * tri = bi + N2 * 10u;
+
+    const float    uni_lp[N1]  = { -1.0f, -1.2f, -1.5f, -2.2f, -2.5f, -2.8f, -9.0f, -1.1f };
+    const float    uni_bow[N1] = { -0.1f, -0.2f, -0.3f, -0.4f, -0.4f, -0.4f, -0.2f, 0.0f };
+    const uint32_t bi_end[N1]  = { 1u, 2u, 2u, 2u, 2u, 2u, 3u, 3u };
+    for (int i = 0; i < N1; ++i) {
+        uint8_t * p = uni + (size_t) i * 8u;
+        lm_wr16(p + 0, ore_f32_to_f16(uni_lp[i]));
+        lm_wr16(p + 2, ore_f32_to_f16(uni_bow[i]));
+        lm_wr32(p + 4, bi_end[i]);
+    }
+    // Bigram 0: w1=0 -> w2=1, tri [0,1)
+    lm_wr16(bi + 0 * 10 + 0, 1);
+    lm_wr16(bi + 0 * 10 + 2, ore_f32_to_f16(-0.20f));
+    lm_wr16(bi + 0 * 10 + 4, ore_f32_to_f16(-0.30f));
+    lm_wr32(bi + 0 * 10 + 6, 1u);
+    // Bigram 1: w1=1 -> w2=2, tri [1,1)
+    lm_wr16(bi + 1 * 10 + 0, 2);
+    lm_wr16(bi + 1 * 10 + 2, ore_f32_to_f16(-0.50f));
+    lm_wr16(bi + 1 * 10 + 4, ore_f32_to_f16(-0.20f));
+    lm_wr32(bi + 1 * 10 + 6, 1u);
+    // Bigram 2: w1=6(BOS) -> w2=0, tri [1,2)
+    lm_wr16(bi + 2 * 10 + 0, 0);
+    lm_wr16(bi + 2 * 10 + 2, ore_f32_to_f16(-0.15f));
+    lm_wr16(bi + 2 * 10 + 4, ore_f32_to_f16(-0.10f));
+    lm_wr32(bi + 2 * 10 + 6, 2u);
+
+    // Trigram 0: (0, 1) -> 2, lp = -0.35
+    lm_wr16(tri + 0 * 4 + 0, 2);
+    lm_wr16(tri + 0 * 4 + 2, ore_f32_to_f16(-0.35f));
+    // Trigram 1: (6, 0) -> 1, lp = -0.25
+    lm_wr16(tri + 1 * 4 + 0, 1);
+    lm_wr16(tri + 1 * 4 + 2, ore_f32_to_f16(-0.25f));
+
+    // Validation checks: reject bad magic, truncated buffer, non-monotonic CSR.
+    {
+        const char * err = NULL;
+        buf[0]           = 'X';
+        CHECK(ore_bpe_lm_open_bytes(buf, total, &err) == NULL, "orlm: accepted bad magic");
+        buf[0] = 'O';
+        CHECK(ore_bpe_lm_open_bytes(buf, total - 4, &err) == NULL, "orlm: accepted truncated buffer");
+        lm_wr32(uni + 1 * 8 + 4, 0u);  // non-monotonic bi_end[1]=0 < bi_end[0]=1
+        CHECK(ore_bpe_lm_open_bytes(buf, total, &err) == NULL, "orlm: accepted non-monotonic CSR");
+        lm_wr32(uni + 1 * 8 + 4, 2u);
+    }
+
+    // Open via both in-memory bytes and mmap file, verify exact trigram/bigram/backoff math.
+    const char * err = NULL;
+    ore_bpe_lm * lm  = ore_bpe_lm_open_bytes(buf, total, &err);
+    CHECK(lm != NULL, "orlm: open_bytes failed: %s", err ? err : "?");
+    if (lm) {
+        CHECK(ore_bpe_lm_vocab_size(lm) == V && ore_bpe_lm_bos_id(lm) == 6 && ore_bpe_lm_eos_id(lm) == 7,
+              "orlm: metadata mismatch");
+        const float ln10 = 2.3025850929940459f;
+        // Exact trigram hit (0,1)->2: -0.35
+        CHECK(fabsf(ore_bpe_lm_log10_prob(lm, 0, 1, 2) - ore_f16_to_f32(ore_f32_to_f16(-0.35f))) < 1e-6f,
+              "orlm: trigram hit mismatch");
+        // Trigram backoff to bigram (6,0)->2: bi_bow(6,0) + uni_bow(0) + uni_lp(2) = -0.10 + (-0.10) + (-1.50) = -1.70
+        const float exp_dbl_bo = ore_f16_to_f32(ore_f32_to_f16(-0.10f)) + ore_f16_to_f32(ore_f32_to_f16(-0.10f)) +
+                                 ore_f16_to_f32(ore_f32_to_f16(-1.50f));
+        CHECK(fabsf(ore_bpe_lm_log10_prob(lm, 6, 0, 2) - exp_dbl_bo) < 1e-6f,
+              "orlm: double backoff mismatch: got %.6f exp %.6f", ore_bpe_lm_log10_prob(lm, 6, 0, 2), exp_dbl_bo);
+        // Trigram backoff to seen bigram (0,1)->3: bi_bow(0,1) + uni_bow(1) + uni_lp(3) = -0.30 + (-0.20) + (-2.20) = -2.70
+        const float exp_tri_bo = ore_f16_to_f32(ore_f32_to_f16(-0.30f)) + ore_f16_to_f32(ore_f32_to_f16(-0.20f)) +
+                                 ore_f16_to_f32(ore_f32_to_f16(-2.20f));
+        CHECK(fabsf(ore_bpe_lm_ln_prob(lm, 0, 1, 3) - exp_tri_bo * ln10) < 1e-5f,
+              "orlm: ln backoff mismatch");
+        // Direct bigram hit (-1, 1)->2: -0.50
+        CHECK(fabsf(ore_bpe_lm_log10_prob(lm, -1, 1, 2) - ore_f16_to_f32(ore_f32_to_f16(-0.50f))) < 1e-6f,
+              "orlm: bigram hit mismatch");
+        // Direct unigram (-1, -1)->4: -2.50
+        CHECK(fabsf(ore_bpe_lm_log10_prob(lm, -1, -1, 4) - ore_f16_to_f32(ore_f32_to_f16(-2.50f))) < 1e-6f,
+              "orlm: unigram hit mismatch");
+        // OOB floor
+        CHECK(fabsf(ore_bpe_lm_log10_prob(lm, 0, 1, 99) - (-12.0f)) < 1e-6f, "orlm: OOB floor mismatch");
+    }
+
+    // Also test mmap open via temp file next to scratch_path.
+    if (scratch_path && *scratch_path) {
+        char lm_path[4096];
+        snprintf(lm_path, sizeof lm_path, "%s.orlm", scratch_path);
+        FILE * f = fopen(lm_path, "wb");
+        if (f) {
+            fwrite(buf, 1, total, f);
+            fclose(f);
+            ore_bpe_lm * mlm = ore_bpe_lm_open(lm_path, &err);
+            CHECK(mlm != NULL, "orlm: mmap open failed: %s", err ? err : "?");
+            if (mlm && lm) {
+                CHECK(fabsf(ore_bpe_lm_ln_prob(mlm, 0, 1, 2) - ore_bpe_lm_ln_prob(lm, 0, 1, 2)) < 1e-7f,
+                      "orlm: mmap vs bytes mismatch");
+            }
+            ore_bpe_lm_close(mlm);
+            remove(lm_path);
+        }
+    }
+
+    // Optional real 5.37 MB starter_en_ru_el_3gram.orlm parity check (runs whenever artifact is present).
+    {
+        const char * real_path = getenv("ORE_TEST_ORLM");
+        if (!real_path || !*real_path) {
+            real_path = "/var/lib/wolf-dev/.openramble/antigravity/crowded-rooms-v5/v52_lab/artifacts/starter_en_ru_el_3gram.orlm";
+        }
+        ore_bpe_lm * rlm = ore_bpe_lm_open(real_path, NULL);
+        if (rlm) {
+            CHECK(ore_bpe_lm_vocab_size(rlm) == 8192 && ore_bpe_lm_bos_id(rlm) == 8192, "orlm_real: vocab mismatch");
+            // Exact Python CompactBPELM.ln_prob() golden references across EN (TRI), RU (TRI + BI), EL (UNI_BO):
+            CHECK(fabsf(ore_bpe_lm_ln_prob(rlm, 373, 337, 1605) - (-0.2871204f)) < 1e-4f, "orlm_real: EN trigram mismatch");
+            CHECK(fabsf(ore_bpe_lm_ln_prob(rlm, 8192, 6665, 3504) - (-2.5207011f)) < 1e-4f, "orlm_real: RU trigram mismatch");
+            CHECK(fabsf(ore_bpe_lm_ln_prob(rlm, 4589, 7941, 420) - (-4.4230321f)) < 1e-4f, "orlm_real: RU bigram mismatch");
+            CHECK(fabsf(ore_bpe_lm_ln_prob(rlm, 1612, 7899, 1823) - (-11.9882271f)) < 1e-4f, "orlm_real: EL backoff mismatch");
+            ore_bpe_lm_close(rlm);
+        }
+    }
+
+    // 2. ALSD++ Eq.(3) inside ore_decode_beam(beam=4):
+    //    Fix phonetic substitution (tok 3 -> tok 2) under competitive blank without blank deletion!
+    if (lm) {
+        enum { H = 4, L = 1, JH = 16, NT = 7, ND = 5 };
+        const char * pieces[NT] = {
+            "\xE2\x96\x81""in", "\xE2\x96\x81""the", "\xE2\x96\x81""cafe",
+            "\xE2\x96\x81""cave", "\xE2\x96\x81""cove", "\xE2\x96\x81""cope", "<blank>"
+        };
+        uint32_t plen[NT];
+        uint8_t  ptype[NT];
+        for (int i = 0; i < NT; ++i) {
+            plen[i]  = (uint32_t) strlen(pieces[i]);
+            ptype[i] = (i == NT - 1) ? 3 : 1;
+        }
+        struct ore_model m;
+        memset(&m, 0, sizeof m);
+        m.pred_hidden     = H;
+        m.pred_layers     = L;
+        m.joint_hidden    = JH;
+        m.n_token_cls     = NT;
+        m.blank_id        = NT - 1;
+        m.n_dur           = ND;
+        m.joint_n         = NT + ND;
+        m.max_symbols     = 10;
+        m.mel.sample_rate = 16000;
+        m.mel.hop_length  = 160;
+        m.vocab.n_tokens  = NT;
+        m.vocab.piece     = pieces;
+        m.vocab.piece_len = plen;
+        m.vocab.type      = ptype;
+        m.vocab.unk_id    = -1;
+        for (int i = 0; i < ND; ++i) m.durations[i] = i;
+
+        float * z_embed = (float *) calloc((size_t) NT * H, sizeof(float));
+        float * z_wx    = (float *) calloc((size_t) 4 * H * H, sizeof(float));
+        float * z_wh    = (float *) calloc((size_t) 4 * H * H, sizeof(float));
+        float * z_lb    = (float *) calloc((size_t) 4 * H, sizeof(float));
+        float * z_pw    = (float *) calloc((size_t) JH * H, sizeof(float));
+        float * z_pb    = (float *) calloc((size_t) JH, sizeof(float));
+        float * eye_ow  = (float *) calloc((size_t) JH * JH, sizeof(float));
+        float * z_ob    = (float *) calloc((size_t) JH, sizeof(float));
+        for (int i = 0; i < JH; ++i) eye_ow[i * JH + i] = 1.0f;
+
+        m.embed.f32      = z_embed;
+        m.lstm_wx[0].f32 = z_wx;
+        m.lstm_wh[0].f32 = z_wh;
+        m.lstm_b         = z_lb;
+        m.pred_w.f32     = z_pw;
+        m.pred_b         = z_pb;
+        m.out_w.f32      = eye_ow;
+        m.out_b          = z_ob;
+
+        struct ore_session s;
+        memset(&s, 0, sizeof s);
+        s.m          = &m;
+        s.k          = &ore_kernels_generic;
+        s.n_threads  = 1;
+        s.beam_width = 4;
+
+        float proj[3 * JH];
+        memset(proj, 0, sizeof proj);
+        // Frame 0: tok 0 ("▁in") clean win
+        proj[0 * JH + 0] = 10.0f; proj[0 * JH + 6] = 1.0f; proj[0 * JH + NT + 1] = 10.0f;
+        // Frame 1: tok 1 ("▁the") clean win
+        proj[1 * JH + 1] = 10.0f; proj[1 * JH + 6] = 1.0f; proj[1 * JH + NT + 1] = 10.0f;
+        // Frame 2: phonetic confusion under competitive blank!
+        // tok 3 ("▁cave") leads tok 2 ("▁cafe") by +0.18 nats, with blank close at 7.92.
+        // Without LM -> emits [0, 1, 3].
+        // With naive uncompensated SF (lam=0.25) -> blank (-1.211) beats tok 2 (-1.333) => BLANK DELETION!
+        // With ALSD++ Eq.(3) (lam=0.25) -> eff_blank (-1.514) < tok 2 (-1.421) => emits [0, 1, 2]!
+        proj[2 * JH + 3]      = 8.18f;
+        proj[2 * JH + 2]      = 8.00f;
+        proj[2 * JH + 6]      = 7.92f;
+        proj[2 * JH + NT + 1] = 10.0f;
+
+        s.dec.ext_enc_proj = proj;
+        CHECK(ore_decode(&s, NULL, 3, ORE_SCAN_NONE), "alsd: no-LM decode failed");
+        CHECK(s.dec.n_raw == 3 && s.dec.raw[2].id == 3,
+              "alsd: baseline without LM expected [0,1,3], got n=%d [%d,%d,%d]", s.dec.n_raw,
+              s.dec.n_raw > 0 ? s.dec.raw[0].id : -1,
+              s.dec.n_raw > 1 ? s.dec.raw[1].id : -1,
+              s.dec.n_raw > 2 ? s.dec.raw[2].id : -1);
+
+        ore_session_set_bpe_lm(&s, lm, 0.25f, 0.0f);
+        CHECK(ore_decode(&s, NULL, 3, ORE_SCAN_NONE), "alsd: LM decode failed");
+        CHECK(s.dec.n_raw == 3 && s.dec.raw[0].id == 0 && s.dec.raw[1].id == 1 && s.dec.raw[2].id == 2,
+              "alsd: ALSD++ Eq.(3) must fix substitution without blank deletion; expected [0,1,2], got n=%d [%d,%d,%d]",
+              s.dec.n_raw,
+              s.dec.n_raw > 0 ? s.dec.raw[0].id : -1,
+              s.dec.n_raw > 1 ? s.dec.raw[1].id : -1,
+              s.dec.n_raw > 2 ? s.dec.raw[2].id : -1);
+
+        // Blank-majority frame (p_blank ~ 0.60 > 0.40 total non-blank mass) must NOT
+        // hallucinate even with strong LM preference on tok 2 (mass preservation ceiling).
+        proj[2 * JH + 3] = 7.3f;
+        proj[2 * JH + 2] = 7.4f;
+        proj[2 * JH + 6] = 8.5f;
+        CHECK(ore_decode(&s, NULL, 3, ORE_SCAN_NONE), "alsd: near-blank LM decode failed");
+        CHECK(s.dec.n_raw == 2 && s.dec.raw[0].id == 0 && s.dec.raw[1].id == 1,
+              "alsd: LM hallucinated token on blank-majority frame; expected [0,1], got n=%d", s.dec.n_raw);
+
+        // Mass-preservation check: a clear p(non_blank)=0.60 speech frame for a rare
+        // token (tok 4, ln p_LM ~ -6.9 nats, plus weak runner-up tok 5) must NOT drop
+        // to blank (p_blank=0.40) under lm_weight=0.25, lm_bonus=0.0!
+        memset(proj + 2 * JH, 0, sizeof(float) * JH);
+        proj[2 * JH + 4]      = 8.32f;  // p ~ 0.54
+        proj[2 * JH + 5]      = 6.12f;  // p ~ 0.06  (total non-blank mass ~ 0.60)
+        proj[2 * JH + 6]      = 8.00f;  // p_blank ~ 0.40
+        proj[2 * JH + NT + 1] = 10.0f;
+        CHECK(ore_decode(&s, NULL, 3, ORE_SCAN_NONE), "alsd: mass-preserving rare-token decode failed");
+        CHECK(s.dec.n_raw == 3 && s.dec.raw[0].id == 0 && s.dec.raw[1].id == 1 && s.dec.raw[2].id == 4,
+              "alsd: LM dropped p(non_blank)=0.60 rare speech frame to blank; expected [0,1,4], got n=%d last=%d",
+              s.dec.n_raw, s.dec.n_raw > 0 ? s.dec.raw[s.dec.n_raw - 1].id : -1);
+
+        // Candidate expansion check: with beam_width=2, put tok 2 at acoustic rank #3
+        // (behind tok 3=8.25 and tok 4=8.15); widening k_cand before LM rerank must rescue tok 2!
+        memset(proj + 2 * JH, 0, sizeof(float) * JH);
+        s.beam_width          = 2;
+        proj[2 * JH + 3]      = 8.25f;
+        proj[2 * JH + 4]      = 8.15f;
+        proj[2 * JH + 2]      = 8.00f;
+        proj[2 * JH + 6]      = 7.00f;
+        proj[2 * JH + NT + 1] = 10.0f;
+        CHECK(ore_decode(&s, NULL, 3, ORE_SCAN_NONE), "alsd: beam=2 rank-3 rescue decode failed");
+        CHECK(s.dec.n_raw == 3 && s.dec.raw[2].id == 2,
+              "alsd: LM candidate rerank failed to promote acoustic rank-3 token; expected [0,1,2], got n=%d last=%d",
+              s.dec.n_raw, s.dec.n_raw > 0 ? s.dec.raw[s.dec.n_raw - 1].id : -1);
+
+        ore_session_set_bpe_lm(&s, NULL, 0.0f, 0.0f);
+        free(s.dec.pm_slot);
+        ore_qact_free(&s.dec.span_qact);
+        ore_buf * dbuf[] = { &s.dec.enc_proj, &s.dec.pred_proj, &s.dec.state,       &s.dec.logits,     &s.dec.probs,
+                             &s.dec.boosted,  &s.dec.gates,     &s.dec.recur,       &s.dec.act,        &s.dec.x,
+                             &s.dec.span_act, &s.dec.span_log,  &s.dec.span_pre_hc, &s.dec.span_pre_p0 };
+        for (size_t i = 0; i < sizeof(dbuf) / sizeof(dbuf[0]); ++i) ore_free(dbuf[i]->p);
+        free(s.dec.raw);
+        free(z_embed); free(z_wx); free(z_wh); free(z_lb);
+        free(z_pw); free(z_pb); free(eye_ow); free(z_ob);
+    }
+
+    ore_bpe_lm_close(lm);
+    free(buf);
+}
+
+// Adds a quantized Q4_K (type=12) or Q8_0 (type=8) tensor with deterministic
+// non-zero scales & payloads so mixed-quant models exercise real SIMD kernels.
+static void ts_add_quant_tensor(ts_gguf_tensor * arr, int * count, const char * name, uint32_t type,
+                                uint32_t n_dims, uint64_t d0, uint64_t d1, uint64_t d2, uint64_t d3,
+                                uint8_t seed) {
+    ts_gguf_tensor * t = &arr[(*count)++];
+    memset(t, 0, sizeof(*t));
+    snprintf(t->name, sizeof t->name, "%s", name);
+    t->n_dims  = n_dims;
+    t->dims[0] = d0;
+    t->dims[1] = d1;
+    t->dims[2] = d2;
+    t->dims[3] = d3;
+    t->type    = type;
+    size_t ne  = 1;
+    for (uint32_t i = 0; i < n_dims; ++i) ne *= (size_t) t->dims[i];
+    if (type == ORE_T_Q4_K) {
+        const size_t nb = ne / ORE_Q4K_BLOCK;
+        t->bytes        = nb * ORE_Q4K_BYTES;
+        t->data         = calloc(1, t->bytes);
+        if (t->data) {
+            const uint16_t d_f16 = ore_f32_to_f16(0.01f);
+            for (size_t b = 0; b < nb; ++b) {
+                uint8_t * blk = (uint8_t *) t->data + b * ORE_Q4K_BYTES;
+                memcpy(blk, &d_f16, 2);
+                memset(blk + 4, 1, 8);  // unit group scales
+                for (int i = 0; i < 128; ++i) blk[16 + i] = (uint8_t) (0x21u ^ ((seed + (uint8_t) i) & 0x33u));
+            }
+        }
+    } else if (type == ORE_T_Q8_0) {
+        const size_t nb = ne / ORE_Q80_BLOCK;
+        t->bytes        = nb * ORE_Q80_BYTES;
+        t->data         = calloc(1, t->bytes);
+        if (t->data) {
+            const uint16_t d_f16 = ore_f32_to_f16(0.005f);
+            for (size_t b = 0; b < nb; ++b) {
+                uint8_t * blk = (uint8_t *) t->data + b * ORE_Q80_BYTES;
+                memcpy(blk, &d_f16, 2);
+                for (int i = 0; i < 32; ++i) {
+                    const int v = (((int) seed + i + (int) b) % 7) - 3;
+                    blk[2 + i]  = (uint8_t) (int8_t) v;
+                }
+            }
+        }
+    }
+}
+
+static void test_42l_mixed_quant_and_ts(const char * scratch) {
+    // Genuine 42-layer Parakeet TDT GGUF exercising:
+    //  - n_layers = 42 (> 32, verifying zero 24L/32L limits in loader, encoder, pos cache, FiLM/FDDT)
+    //  - Mixed quantization: Q4_K on layers 0..32, heterogeneous Q4_K/Q8_0 QKV on layer 33,
+    //    Q8_0 on top 8 layers 34..41 (Q4_plus_top8) + Q8_0 zero-copy decoder/joint (Q4_plus_heads)
+    //  - Target-Speaker FiLM (F16) + FDDT (F32) on all 42 layers, Lock OFF vs Lock ON,
+    //    non-zero fddt_frame_offset, and beam=4 + mass-preserving .orlm LM.
+    enum { NL = 42, D = 256, NH = 4, DFF = 256, KK = 9, NMEL = 16, SC = 16, PH = 32, JH = 32, PV = 3, ND = 2, R = 4 };
+    const int        max_t = 64 + NL * 40;
+    ts_gguf_tensor * ts    = (ts_gguf_tensor *) calloc((size_t) max_t, sizeof(ts_gguf_tensor));
+    CHECK(ts != NULL, "42l: tensor table alloc failed");
+    if (!ts) return;
+    int nt = 0;
+
+    float ones_d[D], ones_sc[SC];
+    for (int i = 0; i < D; ++i) ones_d[i] = 1.0f;
+    for (int i = 0; i < SC; ++i) ones_sc[i] = 1.0f;
+    float c0w[3 * 3 * 1 * SC], c3w[SC * SC];
+    for (int i = 0; i < 3 * 3 * SC; ++i) c0w[i] = 0.04f * (float) ((i % 5) - 2);
+    for (int i = 0; i < SC * SC; ++i) c3w[i] = (i % (SC + 1) == 0) ? 0.25f : 0.02f;
+
+    ts_add_tensor(ts, &nt, "enc.pre_encode.conv.0.weight", 0, 4, 3, 3, 1, SC, c0w);
+    ts_add_tensor(ts, &nt, "enc.pre_encode.conv.0.bias", 0, 1, SC, 0, 0, 0, ones_sc);
+    ts_add_tensor(ts, &nt, "enc.pre_encode.conv.2.weight", 0, 4, 3, 3, 1, SC, c0w);
+    ts_add_tensor(ts, &nt, "enc.pre_encode.conv.2.bias", 0, 1, SC, 0, 0, 0, ones_sc);
+    ts_add_tensor(ts, &nt, "enc.pre_encode.conv.3.weight", 0, 4, 1, 1, SC, SC, c3w);
+    ts_add_tensor(ts, &nt, "enc.pre_encode.conv.3.bias", 0, 1, SC, 0, 0, 0, NULL);
+    ts_add_tensor(ts, &nt, "enc.pre_encode.conv.5.weight", 0, 4, 3, 3, 1, SC, c0w);
+    ts_add_tensor(ts, &nt, "enc.pre_encode.conv.5.bias", 0, 1, SC, 0, 0, 0, ones_sc);
+    ts_add_tensor(ts, &nt, "enc.pre_encode.conv.6.weight", 0, 4, 1, 1, SC, SC, c3w);
+    ts_add_tensor(ts, &nt, "enc.pre_encode.conv.6.bias", 0, 1, SC, 0, 0, 0, NULL);
+    ts_add_quant_tensor(ts, &nt, "enc.pre_encode.out.weight", ORE_T_Q8_0, 2, SC * (NMEL / 8), D, 0, 0, 1);
+    ts_add_tensor(ts, &nt, "enc.pre_encode.out.bias", 0, 1, D, 0, 0, 0, NULL);
+
+    float w1[R * 256], b1[R], w2[2 * D * R], b2[2 * D], fw[2 * D * 4], fb[2 * D];
+    for (int i = 0; i < R * 256; ++i) w1[i] = 0.03f * sinf((float) (i + 1) * 0.11f);
+    for (int i = 0; i < R; ++i) b1[i] = 0.05f * (float) (i - 1);
+    for (int i = 0; i < 2 * D * R; ++i) w2[i] = 0.04f * cosf((float) (i + 1) * 0.17f);
+    for (int i = 0; i < 2 * D; ++i) b2[i] = 0.02f * (float) ((i % 5) - 2);
+    for (int i = 0; i < 2 * D * 4; ++i) fw[i] = 0.08f * sinf((float) (i + 1) * 0.23f);
+    for (int i = 0; i < 2 * D; ++i) fb[i] = -0.01f + 0.005f * (float) (i % 5);
+
+    for (int l = 0; l < NL; ++l) {
+        char           n[96];
+        const uint32_t qt   = (l >= 34) ? ORE_T_Q8_0 : ORE_T_Q4_K;
+        const uint32_t qt_k = (l >= 33) ? ORE_T_Q8_0 : ORE_T_Q4_K;  // layer 33 mixes Q4_K q + Q8_0 k/v!
+        const uint8_t  sd   = (uint8_t) (l + 3);
+#define BN42(s) (snprintf(n, sizeof n, "enc.blocks.%d." s, l), n)
+        ts_add_tensor(ts, &nt, BN42("norm_ff1.weight"), 0, 1, D, 0, 0, 0, ones_d);
+        ts_add_tensor(ts, &nt, BN42("norm_ff1.bias"), 0, 1, D, 0, 0, 0, NULL);
+        ts_add_quant_tensor(ts, &nt, BN42("ff1.linear1.weight"), qt, 2, D, DFF, 0, 0, sd);
+        ts_add_quant_tensor(ts, &nt, BN42("ff1.linear2.weight"), qt, 2, DFF, D, 0, 0, (uint8_t) (sd + 1));
+        ts_add_tensor(ts, &nt, BN42("norm_attn.weight"), 0, 1, D, 0, 0, 0, ones_d);
+        ts_add_tensor(ts, &nt, BN42("norm_attn.bias"), 0, 1, D, 0, 0, 0, NULL);
+        ts_add_quant_tensor(ts, &nt, BN42("attn.linear_q.weight"), qt, 2, D, D, 0, 0, sd);
+        ts_add_quant_tensor(ts, &nt, BN42("attn.linear_k.weight"), qt_k, 2, D, D, 0, 0, (uint8_t) (sd + 2));
+        ts_add_quant_tensor(ts, &nt, BN42("attn.linear_v.weight"), qt_k, 2, D, D, 0, 0, (uint8_t) (sd + 3));
+        ts_add_quant_tensor(ts, &nt, BN42("attn.linear_out.weight"), qt, 2, D, D, 0, 0, sd);
+        ts_add_quant_tensor(ts, &nt, BN42("attn.linear_pos.weight"), qt, 2, D, D, 0, 0, sd);
+        ts_add_tensor(ts, &nt, BN42("attn.pos_bias_u"), 0, 2, D / NH, NH, 0, 0, NULL);
+        ts_add_tensor(ts, &nt, BN42("attn.pos_bias_v"), 0, 2, D / NH, NH, 0, 0, NULL);
+        ts_add_tensor(ts, &nt, BN42("norm_conv.weight"), 0, 1, D, 0, 0, 0, ones_d);
+        ts_add_tensor(ts, &nt, BN42("norm_conv.bias"), 0, 1, D, 0, 0, 0, NULL);
+        ts_add_quant_tensor(ts, &nt, BN42("conv.pointwise1.weight"), qt, 3, 1, D, 2 * D, 0, sd);
+        ts_add_quant_tensor(ts, &nt, BN42("conv.pointwise2.weight"), qt, 3, 1, D, D, 0, sd);
+        ts_add_tensor(ts, &nt, BN42("conv.depthwise.weight"), 0, 3, KK, 1, D, 0, NULL);
+        ts_add_tensor(ts, &nt, BN42("conv.bn.weight"), 0, 1, D, 0, 0, 0, ones_d);
+        ts_add_tensor(ts, &nt, BN42("conv.bn.bias"), 0, 1, D, 0, 0, 0, NULL);
+        ts_add_tensor(ts, &nt, BN42("conv.bn.running_mean"), 0, 1, D, 0, 0, 0, NULL);
+        ts_add_tensor(ts, &nt, BN42("conv.bn.running_var"), 0, 1, D, 0, 0, 0, ones_d);
+        ts_add_tensor(ts, &nt, BN42("norm_ff2.weight"), 0, 1, D, 0, 0, 0, ones_d);
+        ts_add_tensor(ts, &nt, BN42("norm_ff2.bias"), 0, 1, D, 0, 0, 0, NULL);
+        ts_add_quant_tensor(ts, &nt, BN42("ff2.linear1.weight"), qt, 2, D, DFF, 0, 0, sd);
+        ts_add_quant_tensor(ts, &nt, BN42("ff2.linear2.weight"), qt, 2, DFF, D, 0, 0, sd);
+        ts_add_tensor(ts, &nt, BN42("norm_out.weight"), 0, 1, D, 0, 0, 0, ones_d);
+        ts_add_tensor(ts, &nt, BN42("norm_out.bias"), 0, 1, D, 0, 0, 0, NULL);
+#undef BN42
+#define TN42(s) (snprintf(n, sizeof n, "enc.layers.%d." s, l), n)
+        ts_add_tensor(ts, &nt, TN42("spk_film.w1"), 1, 2, 256, R, 0, 0, w1);
+        ts_add_tensor(ts, &nt, TN42("spk_film.b1"), 1, 1, R, 0, 0, 0, b1);
+        ts_add_tensor(ts, &nt, TN42("spk_film.w2"), 1, 2, R, 2 * D, 0, 0, w2);
+        ts_add_tensor(ts, &nt, TN42("spk_film.b2"), 1, 1, 2 * D, 0, 0, 0, b2);
+        ts_add_tensor(ts, &nt, TN42("spk_fddt.w"), 0, 2, 4, 2 * D, 0, 0, fw);
+        ts_add_tensor(ts, &nt, TN42("spk_fddt.b"), 0, 1, 2 * D, 0, 0, 0, fb);
+#undef TN42
+    }
+
+    // Q8_0 zero-copy decoder & joint (matching Q4_plus_heads / Q8_0).
+    ts_add_quant_tensor(ts, &nt, "pred.embed.weight", ORE_T_Q8_0, 2, PH, PV, 0, 0, 5);
+    ts_add_quant_tensor(ts, &nt, "pred.lstm.0.Wx", ORE_T_Q8_0, 2, PH, 4 * PH, 0, 0, 6);
+    ts_add_quant_tensor(ts, &nt, "pred.lstm.0.Wh", ORE_T_Q8_0, 2, PH, 4 * PH, 0, 0, 7);
+    ts_add_tensor(ts, &nt, "pred.lstm.0.bias", 0, 1, 4 * PH, 0, 0, 0, NULL);
+    ts_add_quant_tensor(ts, &nt, "joint.enc.weight", ORE_T_Q8_0, 2, D, JH, 0, 0, 8);
+    ts_add_tensor(ts, &nt, "joint.enc.bias", 0, 1, JH, 0, 0, 0, NULL);
+    ts_add_quant_tensor(ts, &nt, "joint.pred.weight", ORE_T_Q8_0, 2, PH, JH, 0, 0, 9);
+    ts_add_tensor(ts, &nt, "joint.pred.bias", 0, 1, JH, 0, 0, 0, NULL);
+    ts_add_quant_tensor(ts, &nt, "joint.out.weight", ORE_T_Q8_0, 2, JH, PV + ND, 0, 0, 10);
+    float out_b[PV + ND] = { 0.0f, 0.0f, 3.0f, 0.0f, 4.0f };
+    ts_add_tensor(ts, &nt, "joint.out.bias", 0, 1, PV + ND, 0, 0, 0, out_b);
+
+    ts_bytebuf kv   = { 0 };
+    uint64_t   n_kv = 0;
+    bb_kv_str(&kv, "general.architecture", "parakeet"); ++n_kv;
+    bb_kv_str(&kv, "stt.parakeet.head_kind", "tdt"); ++n_kv;
+    bb_kv_str(&kv, "stt.parakeet.encoder.att_context_style", "regular"); ++n_kv;
+    bb_kv_str(&kv, "stt.parakeet.encoder.conv_norm_type", "batch_norm"); ++n_kv;
+    bb_kv_str(&kv, "stt.parakeet.joint.activation", "relu"); ++n_kv;
+    bb_kv_str(&kv, "stt.frontend.type", "mel"); ++n_kv;
+    bb_kv_str(&kv, "stt.frontend.window", "hann"); ++n_kv;
+    bb_kv_str(&kv, "stt.frontend.normalize", "per_feature"); ++n_kv;
+    bb_kv_u32(&kv, "stt.parakeet.encoder.n_layers", NL); ++n_kv;
+    bb_kv_u32(&kv, "stt.parakeet.encoder.d_model", D); ++n_kv;
+    bb_kv_u32(&kv, "stt.parakeet.encoder.n_heads", NH); ++n_kv;
+    bb_kv_u32(&kv, "stt.parakeet.encoder.d_ff", DFF); ++n_kv;
+    bb_kv_u32(&kv, "stt.parakeet.encoder.conv_kernel", KK); ++n_kv;
+    bb_kv_u32(&kv, "stt.parakeet.encoder.subsampling_factor", 8); ++n_kv;
+    bb_kv_u32(&kv, "stt.parakeet.encoder.subsampling_channels", SC); ++n_kv;
+    bb_kv_bool(&kv, "stt.parakeet.encoder.use_bias", 0); ++n_kv;
+    bb_kv_bool(&kv, "stt.parakeet.encoder.xscaling", 0); ++n_kv;
+    bb_kv_i32(&kv, "stt.parakeet.encoder.att_context_left", -1); ++n_kv;
+    bb_kv_i32(&kv, "stt.parakeet.encoder.att_context_right", -1); ++n_kv;
+    bb_kv_u32(&kv, "stt.parakeet.predictor.hidden", PH); ++n_kv;
+    bb_kv_u32(&kv, "stt.parakeet.predictor.n_layers", 1); ++n_kv;
+    bb_kv_u32(&kv, "stt.parakeet.predictor.vocab", PV); ++n_kv;
+    bb_kv_u32(&kv, "stt.parakeet.joint.hidden", JH); ++n_kv;
+    bb_kv_u32(&kv, "stt.parakeet.joint.num_extra_outputs", ND); ++n_kv;
+    bb_kv_u32(&kv, "tokenizer.ggml.blank_token_id", PV - 1); ++n_kv;
+    bb_kv_u32(&kv, "stt.frontend.num_mels", NMEL); ++n_kv;
+    bb_kv_u32(&kv, "stt.frontend.sample_rate", 16000); ++n_kv;
+    bb_kv_u32(&kv, "stt.frontend.n_fft", 512); ++n_kv;
+    bb_kv_u32(&kv, "stt.frontend.win_length", 400); ++n_kv;
+    bb_kv_u32(&kv, "stt.frontend.hop_length", 160); ++n_kv;
+    bb_kv_f32(&kv, "stt.frontend.f_min", 0.0f); ++n_kv;
+    bb_kv_f32(&kv, "stt.frontend.f_max", 8000.0f); ++n_kv;
+    bb_kv_f32(&kv, "stt.frontend.pre_emphasis", 0.97f); ++n_kv;
+    bb_kv_f32(&kv, "stt.frontend.dither", 0.0f); ++n_kv;
+    bb_str(&kv, "stt.parakeet.tdt.durations");
+    bb_u32(&kv, 9); bb_u32(&kv, 4); bb_u64(&kv, ND); bb_u32(&kv, 0); bb_u32(&kv, 1); ++n_kv;
+    bb_str(&kv, "tokenizer.ggml.tokens");
+    bb_u32(&kv, 9); bb_u32(&kv, 8); bb_u64(&kv, PV); bb_str(&kv, "a"); bb_str(&kv, "b"); bb_str(&kv, "<blk>"); ++n_kv;
+    bb_kv_u32(&kv, "openramble.ts.has_film", 1); ++n_kv;
+    bb_kv_u32(&kv, "openramble.ts.film_dim", 256); ++n_kv;
+    bb_kv_u32(&kv, "openramble.ts.film_rank", R); ++n_kv;
+    bb_kv_u32(&kv, "openramble.ts.has_fddt", 1); ++n_kv;
+    bb_kv_u32(&kv, "openramble.ts.fddt_dim", 4); ++n_kv;
+
+    ts_bytebuf out = { 0 };
+    bb_push(&out, "GGUF", 4);
+    bb_u32(&out, 3);
+    bb_u64(&out, (uint64_t) nt);
+    bb_u64(&out, n_kv);
+    bb_push(&out, kv.data, kv.len);
+    free(kv.data);
+
+    uint64_t data_off = 0;
+    for (int i = 0; i < nt; ++i) {
+        bb_str(&out, ts[i].name);
+        bb_u32(&out, ts[i].n_dims);
+        for (uint32_t d = 0; d < ts[i].n_dims; ++d) bb_u64(&out, ts[i].dims[d]);
+        bb_u32(&out, ts[i].type);
+        bb_u64(&out, data_off);
+        data_off = (data_off + ts[i].bytes + 31u) & ~(uint64_t) 31u;
+    }
+    while (out.len & 31u) bb_u8(&out, 0);
+    for (int i = 0; i < nt; ++i) {
+        bb_push(&out, ts[i].data, ts[i].bytes);
+        while (out.len & 31u) bb_u8(&out, 0);
+        free(ts[i].data);
+    }
+    free(ts);
+
+    char path42[4096];
+    snprintf(path42, sizeof path42, "%s.42l.gguf", scratch);
+    const int wrote = write_file(path42, out.data, out.len);
+    free(out.data);
+    CHECK(wrote, "42l: write synthetic 42L mixed-quant GGUF failed");
+    if (!wrote) return;
+
+    const char * err = NULL;
+    ore_model *  m   = ore_model_open(path42, &err);
+    CHECK(m != NULL, "42l: ore_model_open failed: %s", err ? err : "?");
+    if (m) {
+        CHECK(m->n_layers == 42, "42l: expected n_layers==42, got %d", m->n_layers);
+        CHECK(ore_model_has_speaker_cond(m) == 1, "42l: expected speaker cond == 1");
+        CHECK(m->blocks[0].ff1_l1.type == ORE_T_Q4_K && m->blocks[33].att_q.type == ORE_T_Q4_K &&
+                  m->blocks[33].att_k.type == ORE_T_Q8_0 && m->blocks[34].ff1_l1.type == ORE_T_Q8_0 &&
+                  m->blocks[41].att_out.type == ORE_T_Q8_0,
+              "42l: mixed Q4_K/Q8_0 layer types mismatch");
+        CHECK(m->blocks[41].has_spk_film == 1 && m->blocks[41].has_spk_fddt == 1,
+              "42l: layer 41 TS FiLM/FDDT missing");
+        CHECK(m->out_w.q80 != NULL && m->pred_w.q80 != NULL && m->embed.q80 != NULL,
+              "42l: Q8_0 decoder/joint must stay zero-copy mmap");
+
+        ore_session * s = ore_session_open(m, 2);
+        CHECK(s != NULL, "42l: ore_session_open failed");
+        if (s) {
+            enum { NS = 8000 };
+            float clip[NS];
+            for (int i = 0; i < NS; ++i) {
+                const float t = (float) i / 16000.0f;
+                clip[i]       = 0.2f * sinf(2.0f * 3.14159265f * 240.0f * t) + 0.1f * cosf(2.0f * 3.14159265f * 610.0f * t);
+            }
+            const float * enc = NULL;
+            int           T0  = 0;
+            CHECK(ore_encode(s, clip, NS, &enc, &T0) && T0 > 0, "42l: Lock-OFF encode failed");
+            float * off_copy = (T0 > 0 && enc) ? (float *) malloc((size_t) T0 * D * sizeof(float)) : NULL;
+            int     all_fin  = 1;
+            if (off_copy) {
+                memcpy(off_copy, enc, (size_t) T0 * D * sizeof(float));
+                for (int i = 0; i < T0 * D; ++i) {
+                    if (!isfinite(off_copy[i])) all_fin = 0;
+                }
+            }
+            CHECK(all_fin, "42l: non-finite Lock-OFF encoder output");
+
+            // Lock ON across all 42 layers + non-zero fddt_frame_offset check.
+            float emb[256];
+            for (int i = 0; i < 256; ++i) emb[i] = sinf((float) (i + 1) * 0.13f);
+            float fddt[24 * 4];
+            for (int t = 0; t < 24; ++t) {
+                fddt[t * 4 + 0] = (t < 4) ? -0.4f : 0.7f;
+                fddt[t * 4 + 1] = (t < 4) ? -0.3f : 0.65f;
+                fddt[t * 4 + 2] = 0.2f;
+                fddt[t * 4 + 3] = 1.0f;
+            }
+            CHECK(ore_session_set_speaker_cond(s, emb, fddt, 24) == (int) ORE_OK, "42l: set speaker cond failed");
+            int T1 = 0;
+            CHECK(ore_encode(s, clip, NS, &enc, &T1) && T1 == T0, "42l: Lock-ON encode failed");
+            float diff_on_off = 0.0f;
+            if (off_copy && enc && T1 == T0) {
+                for (int i = 0; i < T1 * D; ++i) {
+                    if (!isfinite(enc[i])) all_fin = 0;
+                    const float df = fabsf(enc[i] - off_copy[i]);
+                    if (df > diff_on_off) diff_on_off = df;
+                }
+            }
+            CHECK(all_fin && diff_on_off > 1e-3f,
+                  "42l: Lock-ON FiLM/FDDT across 42 layers invalid (fin=%d diff=%.6g)", all_fin, (double) diff_on_off);
+
+            // End-to-end ore_run under both beam=1 and beam=4 (token_reward=0.0f).
+            ore_session_set_beam_width(s, 1);
+            CHECK(ore_run(s, clip, NS) == ORE_OK, "42l: ore_run beam=1 failed");
+            ore_session_set_beam_width(s, 4);
+            ore_session_set_token_reward(s, 0.0f);
+            CHECK(ore_run(s, clip, NS) == ORE_OK, "42l: ore_run beam=4 failed");
+
+            free(off_copy);
+            ore_session_close(s);
+        }
+        ore_model_close(m);
+    }
+    remove(path42);
+}
+
 int main(int argc, char ** argv) {
     const char * scratch = argc > 1 ? argv[1] : "ore-selftest.gguf";
     test_half();
@@ -1962,9 +3139,13 @@ int main(int argc, char ** argv) {
     test_short_clip_rescan();
     test_decoder_lstm_and_prewarm();
     test_boost_beam_and_span_score();
+    test_beam_and_trie_fixes();
     test_vad_api();
     test_speaker();
     test_ts_fastconformer(scratch);
+    test_speaker_parity_and_longform_fixes(scratch);
+    test_bpe_lm_and_alsd_fusion(scratch);
+    test_42l_mixed_quant_and_ts(scratch);
     if (failures) {
         printf("%d failures\n", failures);
         return 1;

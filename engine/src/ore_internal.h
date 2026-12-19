@@ -151,6 +151,7 @@ typedef struct {
 } ore_raw_token;
 
 struct ore_boost;
+struct ore_bpe_lm;
 
 typedef struct {
     ore_buf         enc_proj, pred_proj, state, logits, probs, boosted, gates, recur, act, x;
@@ -195,6 +196,11 @@ struct ore_session {
     int (*abort_fn)(void * user);
     void * abort_user;
     int    beam_width;         // 1 = greedy (default), 2..8 = TDT beam search
+    float  blank_bias;         // subtracted from blank logit during decoding (default 0.0f)
+    float  token_reward;       // per-token reward in beam ranking (nats/token, default 0.0f)
+    const struct ore_bpe_lm * bpe_lm;         // optional borrowed BPE LM (NULL = disabled)
+    float                     lm_weight;      // mass-preserving LM scale lambda in [0, 2] (0 = disabled)
+    float                     lm_token_bonus; // optional additive nudge in [-4, 4]
     ore_atomic_i32 gpu_enabled; // 1 = Metal allowed when available, 0 = CPU only
     ore_atomic_i32 in_flight;   // 1 while ore_run is executing on this session
     // timings of the last run, milliseconds
@@ -305,9 +311,12 @@ int ore_encode(struct ore_session * s, const float * pcm, int n_samples, const f
 // See ore_encoder.c.
 int ore_speech_probs(struct ore_session * s, const float * pcm, int n_samples, const float ** probs, int * n);
 
-// A stretch of a long clip to recognize on its own.
+// A stretch of a long clip to recognize on its own. When adjacent pieces
+// overlap across a forced valley cut (no clean pause), [core_start, core_end)
+// holds this piece's non-overlapping ownership window in full-clip samples.
 typedef struct {
     int64_t start, n_samples;
+    int64_t core_start, core_end;
 } ore_segment;
 
 // Cuts a clip longer than the model's segment limit at pauses, as the
@@ -320,10 +329,19 @@ int ore_needs_segments(const struct ore_model * m, int64_t n_samples);
 double ore_now_ms(void);
 void   ore_fix_greek_final_sigma(char * s, size_t n);
 
+// Internal recovery & stitching helpers exposed for selftest verification.
+int ore_recover_isolated(struct ore_session * s, const float * samples, ore_speech_span span, double offset_ms,
+                         double end_ms);
+int ore_recovery_speech(struct ore_session * s, const float * samples, int n_samples, ore_speech_span * isolated,
+                        ore_speech_span * islands, int * out_n_islands);
+int ore_append_window_for_test(struct ore_session * s, double offset_ms, double end_ms, double keep_lo_ms,
+                               double keep_hi_ms, int dedup_boundary);
+
 // Speaker engine internal test helpers (defined in ore_speaker.c).
 void ore_speaker_sha256(const uint8_t * data, size_t len, uint8_t out[32]);
 int  ore_speaker_test_conv_gemm(const ore_kernels * k, int threads);
 int  ore_speaker_test_synthetic_pipeline(int threads_a, int threads_b);
 int  ore_speaker_test_fddt_synthetic(int threads_a, int threads_b);
+int  ore_speaker_test_v52_fixes(void);
 
 #endif  // ORE_INTERNAL_H

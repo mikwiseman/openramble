@@ -19,6 +19,15 @@ import ORE
 public actor OreAdapter: BatchASREngineAdapting {
     public static var engineVersion: String { String(cString: ore_version()) }
     public static let requiredSampleRate = ParakeetInput.sampleRate
+    #if os(macOS)
+    /// Sealed desktop default: TDT beam width 4 (`token_reward = 0.0`, no
+    /// external LM). Mobile keeps greedy (`1`) for latency and battery.
+    public static let defaultBeamWidth = 4
+    #else
+    /// Mobile keeps greedy (`1`) decoding for latency and battery while
+    /// preserving the desktop beam-4 path on macOS.
+    public static let defaultBeamWidth = 1
+    #endif
 
     /// Synchronizes immediate cross-thread control calls (GPU toggle for iOS
     /// background transitions and dynamic CPU thread capping) with the active
@@ -29,6 +38,9 @@ public actor OreAdapter: BatchASREngineAdapting {
         private weak var activeEngine: Engine?
         private var gpuEnabled: Bool
         private var activeCPUThreads: Int32 = 0
+        private var beamWidth: Int32 = Int32(OreAdapter.defaultBeamWidth)
+        private var blankBias: Float = 0
+        private var tokenReward: Float = 0
 
         init(gpuEnabled: Bool) {
             self.gpuEnabled = gpuEnabled
@@ -42,6 +54,9 @@ public actor OreAdapter: BatchASREngineAdapting {
                 if activeCPUThreads > 0 {
                     ore_session_set_active_threads(engine.session, activeCPUThreads)
                 }
+                ore_session_set_beam_width(engine.session, beamWidth)
+                ore_session_set_blank_bias(engine.session, blankBias)
+                ore_session_set_token_reward(engine.session, tokenReward)
             }
         }
 
@@ -67,6 +82,19 @@ public actor OreAdapter: BatchASREngineAdapting {
                 gpuEnabled = enabled
                 if let session {
                     ore_session_set_gpu_enabled(session, enabled ? 1 : 0)
+                }
+            }
+        }
+
+        func setDecoderTuning(beamWidth: Int32, blankBias: Float, tokenReward: Float) {
+            lock.withLock {
+                self.beamWidth = max(1, min(8, beamWidth))
+                self.blankBias = blankBias
+                self.tokenReward = tokenReward
+                if let session {
+                    ore_session_set_beam_width(session, self.beamWidth)
+                    ore_session_set_blank_bias(session, self.blankBias)
+                    ore_session_set_token_reward(session, self.tokenReward)
                 }
             }
         }
@@ -114,6 +142,9 @@ public actor OreAdapter: BatchASREngineAdapting {
         /// True only when the last run on `queue` decoded a single clip so
         /// `ore_score_span` targets that clip's cached encoder frames.
         var lastSingleClip = false
+        /// Optional mmap-backed CompactBPELM (`.orlm` v1) attached to `session`.
+        /// Mutated only on `queue` and freed after detaching in `deinit`.
+        var bpeLM: OpaquePointer?
 
         init(model: OpaquePointer, session: OpaquePointer, control: SessionControl) {
             self.model = model
@@ -125,8 +156,12 @@ public actor OreAdapter: BatchASREngineAdapting {
 
         deinit {
             control.detach(session)
+            ore_session_set_bpe_lm(session, nil, 0, 0)
             ore_session_close(session)
             ore_model_close(model)
+            if let bpeLM {
+                ore_bpe_lm_close(bpeLM)
+            }
         }
     }
 
@@ -182,6 +217,52 @@ public actor OreAdapter: BatchASREngineAdapting {
     public func setActiveCPUThreads(_ count: Int) async {
         let clamped = Int32(clamping: max(0, count))
         control.setActiveCPUThreads(clamped)
+    }
+
+    /// Configures TDT beam width (`1` = greedy, `2...8` = beam search; default
+    /// `OreAdapter.defaultBeamWidth`, which is `4` on macOS and `1` on iOS)
+    /// and optional decoder bias/reward tuning (default `0.0`). Persists across
+    /// model reloads on this adapter.
+    public func setDecoderTuning(beamWidth: Int, blankBias: Float = 0, tokenReward: Float = 0) async {
+        control.setDecoderTuning(
+            beamWidth: Int32(clamping: beamWidth),
+            blankBias: blankBias,
+            tokenReward: tokenReward
+        )
+    }
+
+    /// Loads and attaches an optional CompactBPELM (`.orlm` v1) language model
+    /// for mass-preserving non-blank LM re-ranking in beam mode (`beamWidth >= 2`).
+    /// Pass `nil` (or `weight <= 0`) to detach and close any loaded LM.
+    public func setBpeLM(from url: URL?, weight: Float = 0.20, tokenBonus: Float = 0) async throws {
+        guard let engine else { throw ASREngineError.modelsNotLoaded }
+        let path = url?.path
+        let outcome: Result<Void, ASREngineError> = await withCheckedContinuation { continuation in
+            engine.queue.async {
+                ore_session_set_bpe_lm(engine.session, nil, 0, 0)
+                if let prev = engine.bpeLM {
+                    ore_bpe_lm_close(prev)
+                    engine.bpeLM = nil
+                }
+                guard let path, weight > 0 else {
+                    withExtendedLifetime(engine) {}
+                    continuation.resume(returning: .success(()))
+                    return
+                }
+                var reason: UnsafePointer<CChar>?
+                guard let loaded = path.withCString({ ore_bpe_lm_open($0, &reason) }) else {
+                    let msg = reason.map { String(cString: $0) } ?? "the BPE language model could not be opened"
+                    withExtendedLifetime(engine) {}
+                    continuation.resume(returning: .failure(.modelsUnavailable(msg)))
+                    return
+                }
+                engine.bpeLM = loaded
+                ore_session_set_bpe_lm(engine.session, loaded, weight, tokenBonus)
+                withExtendedLifetime(engine) {}
+                continuation.resume(returning: .success(()))
+            }
+        }
+        try outcome.get()
     }
 
     /// Waits for any in-flight run on `engine.queue` to finish, then frees all

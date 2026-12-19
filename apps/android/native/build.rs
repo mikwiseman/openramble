@@ -1,6 +1,6 @@
 use std::path::Path;
 
-const SOURCES: [&str; 14] = [
+const SOURCES: [&str; 15] = [
     "ore.c",
     "ore_cpu.c",
     "ore_decoder.c",
@@ -10,6 +10,7 @@ const SOURCES: [&str; 14] = [
     "ore_kernels_generic.c",
     "ore_kernels_neon.c",
     "ore_kernels_sse.c",
+    "ore_lm.c",
     "ore_longform.c",
     "ore_mel.c",
     "ore_model.c",
@@ -20,7 +21,10 @@ const SOURCES: [&str; 14] = [
 fn main() {
     let engine = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../engine");
     println!("cargo:rerun-if-changed={}", engine.join("src").display());
-    println!("cargo:rerun-if-changed={}", engine.join("include").display());
+    println!(
+        "cargo:rerun-if-changed={}",
+        engine.join("include").display()
+    );
 
     let target_os = std::env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
     let target_arch = std::env::var("CARGO_CFG_TARGET_ARCH").unwrap_or_default();
