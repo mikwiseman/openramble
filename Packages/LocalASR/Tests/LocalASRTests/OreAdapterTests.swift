@@ -56,6 +56,14 @@ final class OreAdapterTests: XCTestCase {
         XCTAssertEqual(OreAdapter.requiredSampleRate, 16_000)
     }
 
+    func testDefaultBeamWidthMatchesPlatform() {
+        #if os(macOS)
+        XCTAssertEqual(OreAdapter.defaultBeamWidth, 4)
+        #else
+        XCTAssertEqual(OreAdapter.defaultBeamWidth, 1)
+        #endif
+    }
+
     func testRecognizingBeforeAModelIsLoadedSaysSo() async {
         let adapter = OreAdapter()
         do {

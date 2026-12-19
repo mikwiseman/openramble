@@ -39,6 +39,9 @@ const SHIPPING_MANIFEST: &str = if cfg!(target_os = "macos") {
     CPU_MANIFEST
 };
 
+/// Sealed desktop default TDT beam width (`token_reward = 0.0`, no external LM).
+const DESKTOP_BEAM_WIDTH: usize = 4;
+
 /// The application's own directory for things it keeps.
 pub fn support_root() -> Option<PathBuf> {
     let models = models_root()?;
@@ -1053,6 +1056,7 @@ impl Dictation {
             .is_none_or(|(current, _)| current.as_path() != directory)
         {
             let loaded = Engine::load(directory).map_err(|error| error.to_string())?;
+            loaded.set_beam_width(DESKTOP_BEAM_WIDTH);
             if let Some(notice) = loaded.report().notice() {
                 eprintln!("{notice}");
             }

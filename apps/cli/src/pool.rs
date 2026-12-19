@@ -38,12 +38,21 @@ impl Recognize for Engine {
     }
 }
 
+/// Sealed desktop/CLI default TDT beam width (`token_reward = 0.0`, no external LM).
+pub const CLI_BEAM_WIDTH: usize = 4;
+
 /// Load `count` engines side by side. If any fails, the ones that loaded are
 /// dropped properly and the first failure is returned.
 pub fn load(model_directory: &std::path::Path, count: usize) -> Result<Vec<Engine>, String> {
     let loaded: Vec<Result<Engine, EngineError>> = std::thread::scope(|scope| {
         let loading: Vec<_> = (0..count)
-            .map(|_| scope.spawn(|| Engine::load_with_threads(model_directory, 1)))
+            .map(|_| {
+                scope.spawn(|| {
+                    let engine = Engine::load_with_threads(model_directory, 1)?;
+                    engine.set_beam_width(CLI_BEAM_WIDTH);
+                    Ok(engine)
+                })
+            })
             .collect();
         loading
             .into_iter()

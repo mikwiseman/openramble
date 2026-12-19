@@ -95,6 +95,7 @@ fn the_tool_prints_what_the_engine_hears() {
         return;
     };
     let engine = ramble_engine::Engine::load(&model).unwrap();
+    engine.set_beam_width(4);
     let heard = engine.transcribe(&samples(&wav)).unwrap();
     engine.shutdown();
 
