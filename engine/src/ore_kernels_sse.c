@@ -880,10 +880,54 @@ static void gemv_q80_sse(const uint8_t * w, int rows, int cols, const int8_t * x
     }
 }
 
+ORE_SSE
+static void gemv_q80_nvec_sse(const uint8_t * w, int rows, int cols, int n_vec, const int8_t * const * xq,
+                              const float * const * xd, float * const * y) {
+    if (n_vec <= 0 || rows <= 0) return;
+    if (n_vec == 1) {
+        gemv_q80_sse(w, rows, cols, xq[0], xd[0], y[0]);
+        return;
+    }
+    const int     nb      = cols / ORE_Q80_BLOCK;
+    const size_t  rstride = (size_t) nb * ORE_Q80_BYTES;
+    const __m128i ones    = _mm_set1_epi16(1);
+    for (int v0 = 0; v0 < n_vec; v0 += 4) {
+        const int nv = ORE_MIN(4, n_vec - v0);
+        if (nv == 1) {
+            gemv_q80_sse(w, rows, cols, xq[v0], xd[v0], y[v0]);
+            continue;
+        }
+        for (int r = 0; r < rows; ++r) {
+            const uint8_t * wr     = w + (size_t) r * rstride;
+            float           acc[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
+            for (int b = 0; b < nb; ++b) {
+                const uint8_t * blk = wr + (size_t) b * ORE_Q80_BYTES;
+                const float     dw  = ore_f16_to_f32(ore_rd16(blk));
+                const __m128i   w0  = _mm_loadu_si128((const __m128i *) (blk + 2));
+                const __m128i   w1  = _mm_loadu_si128((const __m128i *) (blk + 18));
+                const __m128i   aw0 = _mm_sign_epi8(w0, w0);
+                const __m128i   aw1 = _mm_sign_epi8(w1, w1);
+                for (int vi = 0; vi < nv; ++vi) {
+                    const float   d  = dw * xd[v0 + vi][b];
+                    const __m128i x0 = _mm_loadu_si128((const __m128i *) (xq[v0 + vi] + (size_t) b * 32));
+                    const __m128i x1 = _mm_loadu_si128((const __m128i *) (xq[v0 + vi] + (size_t) b * 32 + 16));
+                    const __m128i p0 = _mm_madd_epi16(_mm_maddubs_epi16(aw0, _mm_sign_epi8(x0, w0)), ones);
+                    const __m128i p1 = _mm_madd_epi16(_mm_maddubs_epi16(aw1, _mm_sign_epi8(x1, w1)), ones);
+                    const __m128i s4 = _mm_add_epi32(p0, p1);
+                    const __m128i s2 = _mm_add_epi32(s4, _mm_srli_si128(s4, 8));
+                    const __m128i s1 = _mm_add_epi32(s2, _mm_srli_si128(s2, 4));
+                    acc[vi] += d * (float) _mm_cvtsi128_si32(s1);
+                }
+            }
+            for (int vi = 0; vi < nv; ++vi) y[v0 + vi][r] = acc[vi];
+        }
+    }
+}
+
 const ore_kernels ore_kernels_sse = {
     "sse",          quantize_q8k_sse, quantize_q80_sse, gemm_q4k_sse, gemm_q80_sse,       gemm_f32_sse,
     layer_norm_sse, silu_sse,         glu_sse,          softmax_sse,  dwconv_bn_silu_sse, dwconv_bias_sse,
-    gemv_f32_sse,   gemv_q80_sse,
+    gemv_f32_sse,   gemv_q80_sse,     gemv_q80_nvec_sse,
 };
 
 #endif  // ORE_X86

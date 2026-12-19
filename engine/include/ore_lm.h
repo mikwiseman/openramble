@@ -41,6 +41,10 @@ int      ore_bpe_lm_eos_id(const ore_bpe_lm * lm);
 uint32_t ore_bpe_lm_unigram_count(const ore_bpe_lm * lm);
 uint32_t ore_bpe_lm_bigram_count(const ore_bpe_lm * lm);
 uint32_t ore_bpe_lm_trigram_count(const ore_bpe_lm * lm);
+// Bitmask of scripts covered by this LM (bits 0..3: EN Latin ASCII, Russian
+// Cyrillic, Greek, Other). Legacy v1 headers with flags==0 default to 0x07
+// (EN | RU | EL). Returns 0 when `lm` is NULL.
+uint32_t ore_bpe_lm_script_mask(const ore_bpe_lm * lm);
 
 // Exact backed-off log10 P(w | h1, h2). Pass `h1 < 0` for 1-token history
 // `(h2,)` or both `< 0` for unigram P(w).
