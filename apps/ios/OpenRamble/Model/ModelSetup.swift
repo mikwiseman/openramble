@@ -7,7 +7,9 @@ import OpenRambleKit
 ///
 /// A thin view of LocalASR's `ModelStore`, which does the real work exactly as
 /// on the Mac: download to a staging folder, check every byte against the
-/// manifest's SHA-256, then move the model into place in one step.
+/// manifest's SHA-256, then move the model into place in one step. When the app
+/// updates to a newer manifest, an existing verified model stays ready offline
+/// (governed by `ModelLineup`) until the newer model is downloaded and verified.
 @MainActor
 @Observable
 final class ModelSetup {
@@ -23,16 +25,35 @@ final class ModelSetup {
         case removing
     }
 
+    struct FallbackSlot: Sendable {
+        let manifest: ModelManifest
+        let store: ModelStore
+        let engineDirectory: URL
+        let installedDirectory: URL
+    }
+
     private(set) var phase: Phase = .checking
-    /// Human-readable model name from the bundled manifest.
-    let modelName: String
-    /// The speech model's size in bytes, from the manifest the app ships with:
-    /// the one size the app shows, wherever it shows it.
-    let byteCount: Int64
+    /// Status of an optional upgrade download while a previous model keeps
+    /// offline dictation working.
+    private(set) var upgradePhase: Phase = .absent
+    /// True while a verified predecessor model is powering dictation.
+    private(set) var isUsingPreviousModel = false
+    /// Human-readable name of the active model (or shipping model when none is installed).
+    private(set) var modelName: String
+    /// Size in bytes of the active model (or shipping model when none is installed).
+    private(set) var byteCount: Int64
+    /// Human-readable name of the shipping manifest.
+    let currentModelName: String
+    /// Size in bytes of the shipping manifest.
+    let currentByteCount: Int64
     /// The folder the engine opens: the installed revision's model folder, as
     /// on the Mac (`ModelInstallLayout.engineDirectory`).
     let engineDirectory: URL?
+    private let currentManifest: ModelManifest?
     private let store: ModelStore?
+    private let fallbacks: [FallbackSlot]
+    private var activeFallback: FallbackSlot?
+    private var onChange: (@MainActor (Phase) async -> Void)?
     private weak var companion: DiarizationSetup?
     /// Whether a download the person started is still with the system, or
     /// has finished, and only needs installing.
@@ -46,26 +67,32 @@ final class ModelSetup {
 
     init(
         store: ModelStore?,
+        manifest: ModelManifest? = nil,
         modelName: String = (try? ModelManifest.bundled().displayName) ?? "OpenRamble Voice",
         byteCount: Int64,
         engineDirectory: URL? = nil,
+        fallbacks: [FallbackSlot] = [],
         companion: DiarizationSetup? = nil,
         pendingDownload: @escaping @Sendable () async -> Bool = { false },
         discardArrived: @escaping @Sendable () async -> Void = {}
     ) {
         self.store = store
+        self.currentManifest = manifest
         self.modelName = modelName
+        self.currentModelName = modelName
+        self.byteCount = byteCount
+        self.currentByteCount = byteCount
+        self.engineDirectory = engineDirectory
+        self.fallbacks = fallbacks
         self.companion = companion
         self.pendingDownload = pendingDownload
         self.discardArrived = discardArrived
-        self.byteCount = byteCount
-        self.engineDirectory = engineDirectory
         if store == nil { phase = .failed(String(localized: "The app’s model description is missing.")) }
     }
 
-    /// The app's setup: the bundled manifest, the models folder the app
-    /// shares with its keyboard, excluded from iCloud Backup, fetched by the
-    /// background downloader.
+    /// The app's setup: the bundled manifest, prior mobile manifests for offline
+    /// upgrade fallback, the models folder the app shares with its keyboard
+    /// (excluded from iCloud Backup), fetched by the background downloader.
     static func standard(companion: DiarizationSetup? = nil) -> ModelSetup {
         guard let manifest = try? ModelManifest.bundled() else {
             return ModelSetup(store: nil, byteCount: 0, companion: companion)
@@ -78,16 +105,35 @@ final class ModelSetup {
         var values = URLResourceValues()
         values.isExcludedFromBackup = true
         try? own.setResourceValues(values)
-        let root = Self.root(for: manifest, own: own, shared: SharedModel.root())
+        let shared = SharedModel.root()
+        let root = Self.root(for: manifest, own: own, shared: shared)
         guard let layout = try? ModelInstallLayout(manifest: manifest, root: root) else {
-            return ModelSetup(store: nil, modelName: manifest.displayName, byteCount: 0, companion: companion)
+            return ModelSetup(store: nil, manifest: manifest, modelName: manifest.displayName, byteCount: 0, companion: companion)
         }
         let store = ModelStore(manifest: manifest, layout: layout, downloader: BackgroundModelDownloader.shared)
+        let previousManifests = (try? ModelManifest.bundledPreviousList()) ?? []
+        let fallbacks: [FallbackSlot] = previousManifests.compactMap { prev in
+            let prevRoot = Self.root(for: prev, own: own, shared: shared)
+            guard let prevLayout = try? ModelInstallLayout(manifest: prev, root: prevRoot) else { return nil }
+            let prevStore = ModelStore(
+                manifest: prev,
+                layout: prevLayout,
+                downloader: BackgroundModelDownloader.shared
+            )
+            return FallbackSlot(
+                manifest: prev,
+                store: prevStore,
+                engineDirectory: prevLayout.engineDirectory,
+                installedDirectory: prevLayout.installedDirectory
+            )
+        }
         return ModelSetup(
             store: store,
+            manifest: manifest,
             modelName: manifest.displayName,
-            byteCount: manifest.files.reduce(0) { $0 + $1.byteCount },
+            byteCount: manifest.totalByteCount,
             engineDirectory: layout.engineDirectory,
+            fallbacks: fallbacks,
             companion: companion,
             pendingDownload: { await BackgroundModelDownloader.shared.reconnect() },
             discardArrived: { BackgroundModelDownloader.shared.discardArrived() }
@@ -119,7 +165,7 @@ final class ModelSetup {
     /// the download.
     var totalDownloadByteCount: Int64 {
         let speaker = (companion?.isReady == true) ? 0 : (companion?.byteCount ?? 0)
-        return byteCount + speaker
+        return currentByteCount + speaker
     }
 
     var isReady: Bool {
@@ -127,13 +173,19 @@ final class ModelSetup {
         return false
     }
 
+    var upgradeAvailable: Bool {
+        isUsingPreviousModel && isReady
+    }
+
     /// Reads the disk and follows the store from then on, telling `onChange`
     /// about every new phase.
     func start(onChange: @escaping @MainActor (Phase) async -> Void) {
         guard let store, observation == nil else { return }
+        self.onChange = onChange
         let pendingDownload = pendingDownload
         observation = Task { [weak self] in
             let found = await store.refreshState()
+            await self?.refreshFallbacks(currentState: found)
             // Reconnecting on every launch is what lets the system hand over
             // a download that went on while the app was not running. If the
             // app was ended during a download the person started, carry on
@@ -141,12 +193,94 @@ final class ModelSetup {
             let pending = await pendingDownload()
             if !found.isReady, pending { self?.download() }
             for await state in await store.states() {
-                let phase = Self.phase(for: state, engineDirectory: self?.engineDirectory)
-                guard let self, phase != self.phase || phase == .checking else { continue }
-                self.phase = phase
-                await onChange(phase)
+                guard let self else { return }
+                await self.apply(storeState: state, onChange: onChange)
             }
         }
+    }
+
+    private func refreshFallbacks(currentState: ModelState) async {
+        var matched: FallbackSlot?
+        for slot in fallbacks {
+            let previousState = await slot.store.refreshState()
+            if previousState.isReady, matched == nil {
+                matched = slot
+                continue
+            }
+            let lineup = ModelLineup(current: currentState, previous: previousState)
+            if !previousState.isReady && lineup.removesPrevious {
+                await deleteFallback(slot)
+            }
+        }
+        activeFallback = matched
+    }
+
+    private func apply(
+        storeState: ModelState,
+        onChange: @escaping @MainActor (Phase) async -> Void
+    ) async {
+        let previousState: ModelState = activeFallback.map { .ready(directory: $0.installedDirectory) } ?? .notInstalled
+        let lineup = ModelLineup(current: storeState, previous: previousState)
+
+        switch lineup.recognizer {
+        case .current:
+            isUsingPreviousModel = false
+            modelName = currentModelName
+            byteCount = currentByteCount
+            upgradePhase = .absent
+            let nextPhase = Self.phase(for: storeState, engineDirectory: engineDirectory)
+            if nextPhase != phase || nextPhase == .checking {
+                phase = nextPhase
+                await onChange(nextPhase)
+            }
+            if lineup.removesPrevious {
+                await retireFallbacks()
+            }
+        case .previous:
+            if let fallback = activeFallback {
+                isUsingPreviousModel = true
+                modelName = fallback.manifest.displayName
+                byteCount = fallback.manifest.totalByteCount
+                upgradePhase = Self.phase(for: storeState, engineDirectory: engineDirectory)
+                let nextPhase = Phase.ready(fallback.engineDirectory)
+                if nextPhase != phase {
+                    phase = nextPhase
+                    await onChange(nextPhase)
+                }
+            }
+        case .none:
+            isUsingPreviousModel = false
+            modelName = currentModelName
+            byteCount = currentByteCount
+            upgradePhase = .absent
+            let nextPhase = Self.phase(for: storeState, engineDirectory: engineDirectory)
+            if nextPhase != phase || nextPhase == .checking {
+                phase = nextPhase
+                await onChange(nextPhase)
+            }
+        }
+    }
+
+    private func deleteFallback(_ slot: FallbackSlot) async {
+        if let currentManifest,
+           slot.manifest.modelID == currentManifest.modelID,
+           slot.manifest.revision == currentManifest.revision {
+            return
+        }
+        if let currentManifest, slot.manifest.modelID == currentManifest.modelID {
+            try? FileManager.default.removeItem(at: slot.installedDirectory)
+        } else {
+            await slot.store.delete()
+        }
+    }
+
+    /// Removes superseded model directories once the current model is verified
+    /// and open, leaving speaker weights and Voice Lock profiles untouched.
+    private func retireFallbacks() async {
+        for slot in fallbacks {
+            await deleteFallback(slot)
+        }
+        activeFallback = nil
     }
 
     func download() {
@@ -196,8 +330,24 @@ final class ModelSetup {
     /// left in Caches would keep the space and install itself at next launch.
     func remove() async {
         guard let store else { return }
+        cancel()
+        let hadFallback = activeFallback != nil
+        activeFallback = nil
+        isUsingPreviousModel = false
+        modelName = currentModelName
+        byteCount = currentByteCount
+        upgradePhase = .absent
+        if hadFallback {
+            phase = .removing
+            await onChange?(.removing)
+        }
         await store.delete()
+        await retireFallbacks()
         await discardArrived()
+        if hadFallback, phase != .absent {
+            phase = .absent
+            await onChange?(.absent)
+        }
         await companion?.remove()
     }
 

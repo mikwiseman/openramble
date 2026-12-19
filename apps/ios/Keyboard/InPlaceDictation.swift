@@ -240,12 +240,14 @@ final class InPlaceDictation {
     // MARK: - The model
 
     /// The installed model's folder, in the container the app shares.
+    /// Prefers the current manifest and falls back to any verified previous
+    /// mobile model so offline keyboard dictation survives an app upgrade.
     private static func model() -> URL? {
-        guard let manifest = try? ModelManifest.bundled(), let root = SharedModel.root(),
-              let layout = try? ModelInstallLayout(manifest: manifest, root: root),
-              FileManager.default.fileExists(atPath: layout.readyMarker.path)
+        guard let current = try? ModelManifest.bundled(),
+              let root = SharedModel.root()
         else { return nil }
-        return layout.engineDirectory
+        let previous = (try? ModelManifest.bundledPreviousList()) ?? []
+        return ModelInstallLayout.readyEngineDirectory(manifests: [current] + previous, root: root)
     }
 
     /// The person's dictionary and snippets, as the app last saved them.
