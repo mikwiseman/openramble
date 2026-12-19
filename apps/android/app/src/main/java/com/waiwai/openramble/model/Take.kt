@@ -114,6 +114,7 @@ object TakeGrouping {
         val terms = query.trim().lowercase(Locale.getDefault()).split(Regex("\\s+")).filter { it.isNotEmpty() }
         if (terms.isEmpty()) return takes
         return takes.filter { take ->
+            if (take.voiceLockSuppressed) return@filter false
             val hay = take.text.lowercase(Locale.getDefault())
             terms.all { hay.contains(it) }
         }
