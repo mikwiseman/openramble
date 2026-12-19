@@ -39,9 +39,8 @@ extension ModelManifest {
         #endif
     }
 
-    /// Prior shipped mobile manifests (`v5.1 Q4_plus_heads`, `v4`, `v3`), ordered
-    /// newest-first so an iPhone or iPad that holds an earlier verified model keeps
-    /// dictating offline after an update until the current model verifies.
+    /// Honor an existing 5.2 preview or an older 4 or 3 installation
+    /// offline until the current mobile model opens successfully.
     public static func bundledPreviousIOS() throws -> [ModelManifest] {
         guard let url = Bundle.module.url(forResource: "previous-model-manifest-ios", withExtension: "json") else {
             return []

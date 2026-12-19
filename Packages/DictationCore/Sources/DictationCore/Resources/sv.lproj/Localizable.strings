@@ -265,7 +265,7 @@
 "Opens the folder holding the kept audio" = "Öppnar mappen med det sparade ljudet";
 "Opens the folder with downloaded models and any recordings kept after a failure" = "Öppnar mappen med hämtade modeller och inspelningar som sparats efter ett fel";
 "Others" = "Andra";
-"OpenRamble Voice v5.2, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY 4.0." = "OpenRamble Voice v5.2, finjusterad från Parakeet Ultra © Moondream och Parakeet TDT 0.6B v3 © NVIDIA, licensierad under CC BY 4.0.";
+"OpenRamble Voice v5, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY 4.0." = "OpenRamble Voice v5, finjusterad från Parakeet Ultra © Moondream och Parakeet TDT 0.6B v3 © NVIDIA, licensierad under CC BY 4.0.";
 "Pause" = "Pausa";
 "Pause Recording" = "Pausa inspelning";
 "Pause recording" = "Pausa inspelningen";

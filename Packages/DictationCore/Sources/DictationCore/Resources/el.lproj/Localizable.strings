@@ -265,7 +265,7 @@
 "Opens the folder holding the kept audio" = "Ανοίγει τον φάκελο με τον ήχο που διατηρείται";
 "Opens the folder with downloaded models and any recordings kept after a failure" = "Ανοίγει τον φάκελο με τα μοντέλα που έχουν ληφθεί και τις εγγραφές που διατηρήθηκαν μετά από σφάλμα";
 "Others" = "Άλλοι";
-"OpenRamble Voice v5.2, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY 4.0." = "OpenRamble Voice v5.2, προσαρμοσμένο με βάση τα Parakeet Ultra © Moondream και Parakeet TDT 0.6B v3 © NVIDIA, με άδεια CC BY 4.0.";
+"OpenRamble Voice v5, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY 4.0." = "OpenRamble Voice v5, προσαρμοσμένο με βάση τα Parakeet Ultra © Moondream και Parakeet TDT 0.6B v3 © NVIDIA, με άδεια CC BY 4.0.";
 "Pause" = "Παύση";
 "Pause Recording" = "Παύση εγγραφής";
 "Pause recording" = "Παύση εγγραφής";

@@ -187,7 +187,7 @@ final class StoreBoundaryTests: XCTestCase {
             FileManager.default.fileExists(atPath: report.engineDirectory),
             "the recogniser directory does not exist: \(report.engineDirectory)"
         )
-        XCTAssertEqual(report.totalByteCount, 1165703108)
+        XCTAssertEqual(report.totalByteCount, 894238180)
     }
 
     func testHistoryWrittenBySwiftReadsThroughTheBoundary() throws {

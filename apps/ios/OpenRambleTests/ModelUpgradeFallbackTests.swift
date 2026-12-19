@@ -98,16 +98,23 @@ final class ModelUpgradeFallbackTests: XCTestCase {
     }
 
     func testBundledIOSPreviousManifestsAreAvailableAndValid() throws {
+        let current = try ModelManifest.bundled()
+        XCTAssertEqual(current.modelID, "openramble-voice-v5-gguf")
+        XCTAssertEqual(current.revision, "69945daa93523cc4b9fef3c1ef3be64fad6e7467")
+        XCTAssertEqual(current.quantization, "Q4_plus_heads")
+        XCTAssertEqual(current.files.map(\.path), ["openramble-voice-v5-Q4_plus_heads.gguf"])
+        XCTAssertEqual(current.totalByteCount, 489_487_844)
+
         let previous = try XCTUnwrap(try ModelManifest.bundledPrevious())
-        XCTAssertEqual(previous.modelID, "openramble-voice-v5-gguf")
-        XCTAssertEqual(previous.revision, "69945daa93523cc4b9fef3c1ef3be64fad6e7467")
-        XCTAssertEqual(previous.quantization, "Q4_plus_heads")
-        XCTAssertEqual(previous.files.map(\.path), ["openramble-voice-v5-Q4_plus_heads.gguf"])
-        XCTAssertEqual(previous.totalByteCount, 489_487_844)
+        XCTAssertEqual(previous.modelID, "openramble-voice-v5-2-gguf")
+        XCTAssertEqual(previous.revision, "d3ba8890f6c36dd8a49a5481a740137e6cac33af")
+        XCTAssertEqual(previous.quantization, "Q4_plus_top8")
+        XCTAssertEqual(previous.totalByteCount, 735_786_948)
 
         let list = try ModelManifest.bundledPreviousList()
         XCTAssertGreaterThanOrEqual(list.count, 3)
         XCTAssertEqual(list.first, previous)
+        XCTAssertFalse(list.contains { $0.modelID == current.modelID })
     }
 
     func testOfflineUpgradeFromV51KeepsExistingModelReadyWithoutRedownload() async throws {

@@ -150,7 +150,7 @@ struct ModelStatus: Equatable {
     static func upgrade(
         state: ModelState,
         downloadMegabytes: Int,
-        modelName: String = (try? ModelManifest.bundled().displayName) ?? "OpenRamble Voice v5.2"
+        modelName: String = (try? ModelManifest.bundled().displayName) ?? "OpenRamble Voice v5"
     ) -> ModelStatus {
         var status: ModelStatus
         switch state {
