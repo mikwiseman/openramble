@@ -531,6 +531,50 @@ public actor OreAdapter: BatchASREngineAdapting {
         return try results[0].get()
     }
 
+    /// Builds native `TS-FastConformer` conditioning for a `VoiceLockProfile`:
+    /// passes the L2-normalized centroid (`profile.embedding`) for global FiLM
+    /// and all `K` prototypes (`ore_speaker_build_fddt_multi` when `K > 1`,
+    /// bit-identical `K = 1` fallback) for 80 ms FDDT.
+    public static func makeSpeakerConditioning(
+        samples: [Float],
+        profile: VoiceLockProfile,
+        speakerEngine: OreSpeakerEngine,
+        modelDirectory: URL
+    ) async -> SpeakerConditioning? {
+        await speakerEngine.buildConditioning(
+            samples: samples,
+            profile: profile,
+            modelDirectory: modelDirectory
+        )
+    }
+
+    /// Recognizes `samples` conditioned directly on a `VoiceLockProfile`
+    /// (`K = 1` legacy fallback or `K > 1` multi-prototype `ore_speaker_build_fddt_multi`).
+    public func transcribe(
+        samples: [Float],
+        timestamps: Bool = false,
+        profile: VoiceLockProfile?,
+        speakerEngine: OreSpeakerEngine,
+        speakerModelDirectory: URL
+    ) async throws -> ASRResult {
+        let conditioning: SpeakerConditioning?
+        if hasSpeakerConditioning, let profile {
+            conditioning = await Self.makeSpeakerConditioning(
+                samples: samples,
+                profile: profile,
+                speakerEngine: speakerEngine,
+                modelDirectory: speakerModelDirectory
+            )
+        } else {
+            conditioning = nil
+        }
+        return try await transcribe(
+            samples: samples,
+            timestamps: timestamps,
+            speakerConditioning: conditioning
+        )
+    }
+
     /// The clips of a batch are recognized one after another. On a processor
     /// that costs nothing: one clip already uses every thread.
     public func transcribe(

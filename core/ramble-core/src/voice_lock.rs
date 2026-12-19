@@ -89,11 +89,76 @@ pub const DEFAULT_VITERBI_MIN_WORD_DURATION_SECONDS: f64 = 0.15;
 /// Maximum word duration weight (seconds) in Viterbi emission scoring.
 pub const DEFAULT_VITERBI_MAX_WORD_DURATION_SECONDS: f64 = 0.50;
 
-/// Locally learned on-device voiceprint for pause-only Voice Lock.
+/// Maximum owner prototypes stored per microphone profile (1 immutable clean
+/// anchor + up to 3 adaptive acoustic-regime prototypes).
+pub const MAX_PROTOTYPES: usize = 4;
+/// Rule 1: minimum active voiced duration (seconds) for adaptive prototype admission.
+pub const DEFAULT_MIN_ADAPTATION_VOICED_SECONDS: f64 = 2.0;
+/// Rule 1: maximum 300–6000 Hz spectral flatness for adaptive prototype admission.
+pub const DEFAULT_MAX_ADAPTATION_SPECTRAL_FLATNESS: f64 = 0.25;
+/// Rule 1: minimum active RMS (dBFS) for automatic adaptive prototype admission.
+pub const DEFAULT_MIN_ADAPTATION_AUTO_RMS_DBFS: f64 = -44.0;
+/// Rule 1: minimum active RMS (dBFS) for explicit user-confirmed ("Keep voice sample") admission.
+pub const DEFAULT_MIN_ADAPTATION_MANUAL_RMS_DBFS: f64 = -52.0;
+/// Rule 2: minimum cosine similarity between first-half and second-half voiced embeddings.
+pub const DEFAULT_MIN_SPLIT_HALF_CONSISTENCY: f32 = 0.65;
+/// Rule 3: minimum 10th-percentile 80 ms step similarity against the clip's own embedding.
+pub const DEFAULT_MIN_STEP_SELF_P10: f32 = 0.45;
+/// Rule 4: minimum cosine similarity against immutable Slot 0 (`anchorClean`) for automatic admission.
+pub const DEFAULT_MIN_ANCHOR_AUTO_CONSISTENCY: f32 = 0.48;
+/// Rule 4: minimum cosine similarity against immutable Slot 0 (`anchorClean`) for explicit user confirmation.
+pub const DEFAULT_MIN_ANCHOR_MANUAL_CONSISTENCY: f32 = 0.35;
+/// Rule 5: active RMS ceiling (dBFS) that routes a candidate to `quietClose`.
+pub const DEFAULT_QUIET_SLOT_RMS_CEILING_DBFS: f64 = -30.0;
+/// Rule 5: SNR ceiling (dB) that routes a non-quiet candidate to `noisyRoom`.
+pub const DEFAULT_NOISY_SLOT_SNR_CEILING_DB: f64 = 12.0;
+/// Rule 5: maximum similarity to existing prototypes allowed when replacing an occupied slot.
+pub const DEFAULT_MAX_REDUNDANCY_SIMILARITY: f32 = 0.85;
+
+/// Acoustic regime slot inside a `K=4` multi-prototype Voice Lock profile.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum VoiceLockPrototypeSlot {
+    /// Slot 0: immutable clean anchor learned during onboarding.
+    AnchorClean,
+    /// Slot 1: quiet close-mic speech (`rms_dbfs < -30.0`).
+    QuietClose,
+    /// Slot 2: noisy / café room speech (`snr_db < 12.0`).
+    NoisyRoom,
+    /// Slot 3: normal-level alternate speaking style or cadence.
+    AltStyle,
+}
+
+/// One L2-normalized 256-dim prototype inside a `version: 2` Voice Lock profile.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VoiceLockPrototype {
+    pub slot: VoiceLockPrototypeSlot,
+    pub embedding: Vec<f32>,
+    pub voiced_seconds: f64,
+    #[serde(rename = "rmsDBFS")]
+    pub rms_dbfs: f64,
+    #[serde(rename = "snrDB", default, skip_serializing_if = "Option::is_none")]
+    pub snr_db: Option<f64>,
+    pub immutable: bool,
+    pub updated_at: String,
+}
+
+impl VoiceLockPrototype {
+    pub fn is_valid(&self) -> bool {
+        self.embedding.len() == EMBEDDING_DIMENSION
+            && self.embedding.iter().all(|v| v.is_finite())
+            && self.voiced_seconds.is_finite()
+            && self.rms_dbfs.is_finite()
+    }
+}
+
+/// Locally learned on-device voiceprint for Voice Lock (`version: 2` schema,
+/// backward compatible with `version: 1` JSON lacking `prototypes`).
 ///
-/// Holds a single 256-float L2-normalized embedding (~1 KB) plus enrollment
-/// progress and the microphone identifier it was learned on. Uses the exact
-/// JSON schema as macOS/iOS (`voice-lock-profile.json`).
+/// `embedding` always holds the 256-float L2-normalized centroid (for global
+/// FiLM conditioning and `v1` fallback). `prototypes` holds up to `K = 4`
+/// regime prototypes with an immutable Slot 0 (`anchorClean`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct VoiceLockProfile {
@@ -103,6 +168,8 @@ pub struct VoiceLockProfile {
     #[serde(rename = "enrolledDeviceUID")]
     pub enrolled_device_uid: Option<String>,
     pub updated_at: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub prototypes: Vec<VoiceLockPrototype>,
 }
 
 impl VoiceLockProfile {
@@ -116,6 +183,111 @@ impl VoiceLockProfile {
             && self.embedding.len() == EMBEDDING_DIMENSION
             && self.embedding.iter().all(|v| v.is_finite())
     }
+
+    /// Returns the active normalized prototypes (up to `MAX_PROTOTYPES`),
+    /// upgrading legacy `version: 1` profiles (`prototypes.is_empty()`) in
+    /// memory to a single immutable `anchorClean` entry.
+    pub fn effective_prototypes(&self) -> Vec<VoiceLockPrototype> {
+        let mut valid: Vec<VoiceLockPrototype> = self
+            .prototypes
+            .iter()
+            .filter(|p| p.is_valid())
+            .take(MAX_PROTOTYPES)
+            .cloned()
+            .collect();
+        if !valid.is_empty() {
+            return valid;
+        }
+        if self.embedding.len() == EMBEDDING_DIMENSION
+            && self.embedding.iter().all(|v| v.is_finite())
+        {
+            valid.push(VoiceLockPrototype {
+                slot: VoiceLockPrototypeSlot::AnchorClean,
+                embedding: self.embedding.clone(),
+                voiced_seconds: self.enrolled_seconds,
+                rms_dbfs: -24.0,
+                snr_db: None,
+                immutable: true,
+                updated_at: self.updated_at.clone(),
+            });
+        }
+        valid
+    }
+
+    /// Returns all active 256-dim prototype embeddings for multi-prototype FDDT/scan.
+    pub fn prototype_embeddings(&self) -> Vec<Vec<f32>> {
+        self.effective_prototypes()
+            .into_iter()
+            .map(|p| p.embedding)
+            .collect()
+    }
+
+    /// Returns the immutable Slot 0 (`anchorClean`) embedding, falling back to
+    /// `self.embedding` for legacy `version: 1` profiles.
+    pub fn anchor_embedding(&self) -> Option<&[f32]> {
+        if let Some(anchor) = self
+            .prototypes
+            .iter()
+            .find(|p| p.slot == VoiceLockPrototypeSlot::AnchorClean && p.is_valid())
+        {
+            return Some(&anchor.embedding);
+        }
+        if self.embedding.len() == EMBEDDING_DIMENSION
+            && self.embedding.iter().all(|v| v.is_finite())
+        {
+            return Some(&self.embedding);
+        }
+        None
+    }
+}
+
+/// How an adaptive prototype candidate was triggered.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum VoiceLockAdaptationTrigger {
+    /// Background automatic admission during normal use.
+    Automatic,
+    /// Explicit user-confirmed "Keep voice sample" recalibration click.
+    ManualUserConfirmed,
+}
+
+/// Pure inputs to the 5-rule Split-Half Anti-Poisoning Gate.
+#[derive(Debug, Clone, PartialEq)]
+pub struct VoiceLockAdaptationCandidate {
+    pub embedding: Vec<f32>,
+    pub first_half_embedding: Vec<f32>,
+    pub second_half_embedding: Vec<f32>,
+    pub step_self_similarities: Vec<f32>,
+    pub stats: VoiceLockAudioStats,
+    pub snr_db: Option<f64>,
+    pub trigger: VoiceLockAdaptationTrigger,
+}
+
+/// Why the 5-rule Split-Half Anti-Poisoning Gate rejected a candidate sample.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum VoiceLockAdaptationRejection {
+    ProfileNotReady,
+    MicrophoneChanged,
+    TooShort,
+    TooQuiet,
+    TooNoisy,
+    InconsistentSplitHalf,
+    MidClipIntrusion,
+    AnchorMismatch,
+    RedundantPrototype,
+}
+
+/// Pure outcome when a candidate passes all 5 Split-Half Anti-Poisoning rules.
+#[derive(Debug, Clone, PartialEq)]
+pub struct VoiceLockAdaptationOutcome {
+    pub profile: VoiceLockProfile,
+    pub slot: VoiceLockPrototypeSlot,
+    pub replaced_existing: bool,
+    pub split_half_similarity: f32,
+    pub step_self_p10: f32,
+    pub anchor_similarity: f32,
+    pub max_existing_similarity: f32,
 }
 
 /// Active-frame acoustic measurements used by Voice Lock's enrollment filter
@@ -272,10 +444,34 @@ pub trait VoiceEmbedder: Send + Sync {
         None
     }
 
+    /// Runs a single-pass variable-length dense scan against multiple `K`
+    /// normalized 256-dim prototypes (`max_k cos(e, proto_k)`). Defaults to
+    /// delegating single-prototype inputs to [`Self::scan`].
+    fn scan_multi(&self, samples: &[f32], prototypes: &[Vec<f32>]) -> Option<VoiceSpeakerScan> {
+        if prototypes.len() == 1 {
+            return self.scan(samples, &prototypes[0]);
+        }
+        None
+    }
+
     /// Runs a single-pass 80 ms frame-aligned `[T][4]` FDDT extraction against
     /// `voiceprint` for native `TS-FastConformer` conditioning. Returns
     /// `(row_major_features, steps)` or `None` when unavailable.
     fn build_fddt(&self, _samples: &[f32], _voiceprint: &[f32]) -> Option<(Vec<f32>, usize)> {
+        None
+    }
+
+    /// Runs a single-pass 80 ms `[T][4]` FDDT extraction against `1..=K`
+    /// normalized 256-dim prototypes (`max_k` per step). Defaults to delegating
+    /// single-prototype inputs to [`Self::build_fddt`].
+    fn build_fddt_multi(
+        &self,
+        samples: &[f32],
+        prototypes: &[Vec<f32>],
+    ) -> Option<(Vec<f32>, usize)> {
+        if prototypes.len() == 1 {
+            return self.build_fddt(samples, &prototypes[0]);
+        }
         None
     }
 
@@ -363,6 +559,22 @@ pub fn cosine_similarity(a: &[f32], b: &[f32]) -> f32 {
         return 0.0;
     }
     (dot / denom).clamp(-1.0, 1.0)
+}
+
+/// Linearly interpolated percentile `q` in `[0, 1]` over finite `f32` values.
+/// Matches `VoiceLockGate.percentile` in Swift bit-for-bit.
+pub fn percentile_f32(values: &[f32], q: f64) -> Option<f32> {
+    if values.is_empty() || !q.is_finite() || values.iter().any(|v| !v.is_finite()) {
+        return None;
+    }
+    let mut sorted = values.to_vec();
+    sorted.sort_by(|a, b| a.total_cmp(b));
+    let clamped_q = q.clamp(0.0, 1.0);
+    let pos = clamped_q * (sorted.len() - 1) as f64;
+    let lo = pos.floor() as usize;
+    let hi = (lo + 1).min(sorted.len() - 1);
+    let frac = (pos - lo as f64) as f32;
+    Some(sorted[lo] + frac * (sorted[hi] - sorted[lo]))
 }
 
 /// Up to 5 evenly-spaced active 2.0 s sub-windows inside clips longer than 2.6 s.
@@ -526,22 +738,246 @@ impl VoiceLockGate {
                 let Some(updated_embedding) = l2_normalize(&blended) else {
                     return Err(VoiceLockEnrollmentRejection::TooQuiet);
                 };
+                let new_enrolled_seconds = existing.enrolled_seconds + stats.voiced_seconds;
+                let prototypes = if new_enrolled_seconds >= self.required_enrolled_seconds {
+                    vec![VoiceLockPrototype {
+                        slot: VoiceLockPrototypeSlot::AnchorClean,
+                        embedding: updated_embedding.clone(),
+                        voiced_seconds: new_enrolled_seconds,
+                        rms_dbfs: stats.rms_dbfs,
+                        snr_db: None,
+                        immutable: true,
+                        updated_at: updated_at.clone(),
+                    }]
+                } else {
+                    Vec::new()
+                };
                 return Ok(VoiceLockProfile {
                     embedding: updated_embedding,
-                    enrolled_seconds: existing.enrolled_seconds + stats.voiced_seconds,
+                    enrolled_seconds: new_enrolled_seconds,
                     sample_count: existing.sample_count + 1,
                     enrolled_device_uid: active_device_uid.map(str::to_string),
                     updated_at,
+                    prototypes,
                 });
             }
         }
 
+        let prototypes = if stats.voiced_seconds >= self.required_enrolled_seconds {
+            vec![VoiceLockPrototype {
+                slot: VoiceLockPrototypeSlot::AnchorClean,
+                embedding: normalized.clone(),
+                voiced_seconds: stats.voiced_seconds,
+                rms_dbfs: stats.rms_dbfs,
+                snr_db: None,
+                immutable: true,
+                updated_at: updated_at.clone(),
+            }]
+        } else {
+            Vec::new()
+        };
         Ok(VoiceLockProfile {
             embedding: normalized,
             enrolled_seconds: stats.voiced_seconds,
             sample_count: 1,
             enrolled_device_uid: active_device_uid.map(str::to_string),
             updated_at,
+            prototypes,
+        })
+    }
+
+    /// Evaluates the deterministic 5-rule Split-Half Anti-Poisoning Gate and,
+    /// if admitted, inserts or updates the matching non-anchor acoustic regime
+    /// prototype while keeping Slot 0 (`anchorClean`) strictly immutable.
+    pub fn admit_prototype(
+        &self,
+        profile: Option<&VoiceLockProfile>,
+        candidate: &VoiceLockAdaptationCandidate,
+        active_device_uid: Option<&str>,
+        updated_at: impl Into<String>,
+    ) -> Result<VoiceLockAdaptationOutcome, VoiceLockAdaptationRejection> {
+        let Some(profile) = profile else {
+            return Err(VoiceLockAdaptationRejection::ProfileNotReady);
+        };
+        if !profile.is_ready_with(self.required_enrolled_seconds) {
+            return Err(VoiceLockAdaptationRejection::ProfileNotReady);
+        }
+        if active_device_uid != profile.enrolled_device_uid.as_deref() {
+            return Err(VoiceLockAdaptationRejection::MicrophoneChanged);
+        }
+        let Some(anchor_raw) = profile.anchor_embedding() else {
+            return Err(VoiceLockAdaptationRejection::ProfileNotReady);
+        };
+        let Some(norm_anchor) = l2_normalize(anchor_raw) else {
+            return Err(VoiceLockAdaptationRejection::ProfileNotReady);
+        };
+
+        // Rule 1: Acoustic hygiene.
+        let stats = &candidate.stats;
+        if !stats.voiced_seconds.is_finite()
+            || stats.voiced_seconds < DEFAULT_MIN_ADAPTATION_VOICED_SECONDS
+        {
+            return Err(VoiceLockAdaptationRejection::TooShort);
+        }
+        let min_rms = match candidate.trigger {
+            VoiceLockAdaptationTrigger::Automatic => DEFAULT_MIN_ADAPTATION_AUTO_RMS_DBFS,
+            VoiceLockAdaptationTrigger::ManualUserConfirmed => {
+                DEFAULT_MIN_ADAPTATION_MANUAL_RMS_DBFS
+            }
+        };
+        if !stats.rms_dbfs.is_finite() || stats.rms_dbfs < min_rms {
+            return Err(VoiceLockAdaptationRejection::TooQuiet);
+        }
+        if !stats.spectral_flatness.is_finite()
+            || stats.spectral_flatness > DEFAULT_MAX_ADAPTATION_SPECTRAL_FLATNESS
+        {
+            return Err(VoiceLockAdaptationRejection::TooNoisy);
+        }
+        if candidate.embedding.len() != EMBEDDING_DIMENSION
+            || candidate.first_half_embedding.len() != EMBEDDING_DIMENSION
+            || candidate.second_half_embedding.len() != EMBEDDING_DIMENSION
+        {
+            return Err(VoiceLockAdaptationRejection::TooShort);
+        }
+        let Some(norm_cand) = l2_normalize(&candidate.embedding) else {
+            return Err(VoiceLockAdaptationRejection::TooQuiet);
+        };
+        let Some(norm_first) = l2_normalize(&candidate.first_half_embedding) else {
+            return Err(VoiceLockAdaptationRejection::TooQuiet);
+        };
+        let Some(norm_second) = l2_normalize(&candidate.second_half_embedding) else {
+            return Err(VoiceLockAdaptationRejection::TooQuiet);
+        };
+
+        // Rule 2: Split-half self-consistency (blocks owner+bystander mixed clips).
+        let split_half_sim = cosine_similarity(&norm_first, &norm_second);
+        if !split_half_sim.is_finite() || split_half_sim < DEFAULT_MIN_SPLIT_HALF_CONSISTENCY {
+            return Err(VoiceLockAdaptationRejection::InconsistentSplitHalf);
+        }
+
+        // Rule 3: Dense 80 ms floor vs self (p10 >= 0.45 blocks mid-clip bystander bursts).
+        let Some(step_self_p10) = percentile_f32(&candidate.step_self_similarities, 0.10) else {
+            return Err(VoiceLockAdaptationRejection::MidClipIntrusion);
+        };
+        if !step_self_p10.is_finite() || step_self_p10 < DEFAULT_MIN_STEP_SELF_P10 {
+            return Err(VoiceLockAdaptationRejection::MidClipIntrusion);
+        }
+
+        // Rule 4: Immutable clean anchor consistency (Slot 0 never drifts).
+        let anchor_sim = cosine_similarity(&norm_cand, &norm_anchor);
+        let min_anchor = match candidate.trigger {
+            VoiceLockAdaptationTrigger::Automatic => DEFAULT_MIN_ANCHOR_AUTO_CONSISTENCY,
+            VoiceLockAdaptationTrigger::ManualUserConfirmed => {
+                DEFAULT_MIN_ANCHOR_MANUAL_CONSISTENCY
+            }
+        };
+        if !anchor_sim.is_finite() || anchor_sim < min_anchor {
+            return Err(VoiceLockAdaptationRejection::AnchorMismatch);
+        }
+
+        // Rule 5: Acoustic regime slot routing + diversity admission.
+        let target_slot = if stats.rms_dbfs < DEFAULT_QUIET_SLOT_RMS_CEILING_DBFS {
+            VoiceLockPrototypeSlot::QuietClose
+        } else if candidate
+            .snr_db
+            .is_some_and(|snr| snr.is_finite() && snr < DEFAULT_NOISY_SLOT_SNR_CEILING_DB)
+        {
+            VoiceLockPrototypeSlot::NoisyRoom
+        } else {
+            VoiceLockPrototypeSlot::AltStyle
+        };
+
+        // Preserve immutable Slot 0 (`anchorClean`) at index 0, upgrading legacy v1 cleanly.
+        let mut protos = profile.effective_prototypes();
+        if let Some(pos) = protos
+            .iter()
+            .position(|p| p.slot == VoiceLockPrototypeSlot::AnchorClean)
+        {
+            if pos != 0 {
+                let anchor = protos.remove(pos);
+                protos.insert(0, anchor);
+            }
+            protos[0].immutable = true;
+            protos[0].embedding = norm_anchor.clone();
+        } else {
+            protos.insert(
+                0,
+                VoiceLockPrototype {
+                    slot: VoiceLockPrototypeSlot::AnchorClean,
+                    embedding: norm_anchor.clone(),
+                    voiced_seconds: profile.enrolled_seconds,
+                    rms_dbfs: -24.0,
+                    snr_db: None,
+                    immutable: true,
+                    updated_at: profile.updated_at.clone(),
+                },
+            );
+            protos.truncate(MAX_PROTOTYPES);
+        }
+
+        let max_existing_sim = protos
+            .iter()
+            .map(|p| cosine_similarity(&norm_cand, &p.embedding))
+            .fold(f32::NEG_INFINITY, f32::max);
+
+        let existing_idx = protos
+            .iter()
+            .enumerate()
+            .find(|(_, p)| p.slot == target_slot && !p.immutable)
+            .map(|(i, _)| i);
+
+        if existing_idx.is_some() && max_existing_sim >= DEFAULT_MAX_REDUNDANCY_SIMILARITY {
+            return Err(VoiceLockAdaptationRejection::RedundantPrototype);
+        }
+
+        let updated_at = updated_at.into();
+        let entry = VoiceLockPrototype {
+            slot: target_slot,
+            embedding: norm_cand,
+            voiced_seconds: stats.voiced_seconds,
+            rms_dbfs: stats.rms_dbfs,
+            snr_db: candidate.snr_db.filter(|v| v.is_finite()),
+            immutable: false,
+            updated_at: updated_at.clone(),
+        };
+
+        let replaced_existing = if let Some(idx) = existing_idx {
+            protos[idx] = entry;
+            true
+        } else {
+            if protos.len() >= MAX_PROTOTYPES {
+                protos.truncate(MAX_PROTOTYPES - 1);
+            }
+            protos.push(entry);
+            false
+        };
+
+        // Recompute L2-normalized centroid for global FiLM and v1 fallback.
+        let mut sum = vec![0.0_f32; EMBEDDING_DIMENSION];
+        for proto in &protos {
+            for (dst, &v) in sum.iter_mut().zip(proto.embedding.iter()) {
+                *dst += v;
+            }
+        }
+        let centroid = l2_normalize(&sum).unwrap_or(norm_anchor);
+
+        let updated_profile = VoiceLockProfile {
+            embedding: centroid,
+            enrolled_seconds: profile.enrolled_seconds,
+            sample_count: profile.sample_count + 1,
+            enrolled_device_uid: profile.enrolled_device_uid.clone(),
+            updated_at,
+            prototypes: protos,
+        };
+
+        Ok(VoiceLockAdaptationOutcome {
+            profile: updated_profile,
+            slot: target_slot,
+            replaced_existing,
+            split_half_similarity: split_half_sim,
+            step_self_p10,
+            anchor_similarity: anchor_sim,
+            max_existing_similarity: max_existing_sim,
         })
     }
 
@@ -1288,6 +1724,7 @@ mod tests {
             sample_count: 4,
             enrolled_device_uid: device_uid.map(str::to_string),
             updated_at: "2026-12-10T00:00:00Z".into(),
+            prototypes: Vec::new(),
         };
         let normal = VoiceLockAudioStats {
             rms_dbfs: -26.0,
@@ -1333,6 +1770,7 @@ mod tests {
             sample_count: 5,
             enrolled_device_uid: built_in.map(str::to_string),
             updated_at: "2026-12-10T00:00:00Z".into(),
+            prototypes: Vec::new(),
         };
         let normal = VoiceLockAudioStats {
             rms_dbfs: -25.0,
@@ -1474,6 +1912,7 @@ mod tests {
             sample_count: 4,
             enrolled_device_uid: Some("BuiltInMicrophoneDevice".into()),
             updated_at: "2026-12-10T17:00:00Z".into(),
+            prototypes: Vec::new(),
         };
         let value = serde_json::to_value(&profile).expect("serializes");
         assert_eq!(value["enrolledDeviceUID"], "BuiltInMicrophoneDevice");

@@ -686,4 +686,208 @@ final class VoiceLockTests: XCTestCase {
             XCTAssertEqual(got.usePostFilter, tc.usePostFilter, "policy case \(tc.name)")
         }
     }
+
+    // MARK: - K=4 Multi-Prototype v2 Schema & 5-Rule Split-Half Anti-Poisoning Gate
+
+    private struct ExistingSlotFixture: Decodable {
+        let slot: VoiceLockPrototypeSlot
+        let cosAnchor: Float
+        let axis: Int
+    }
+
+    private struct PrototypeConformanceCase: Decodable {
+        let name: String
+        let profileReady: Bool
+        let enrolledSeconds: Double
+        let enrolledDeviceUID: String?
+        let activeDeviceUID: String?
+        let legacyV1: Bool
+        let existingSlots: [ExistingSlotFixture]
+        let trigger: VoiceLockAdaptationTrigger
+        let stats: ConformanceStats
+        let snrDB: Double?
+        let candCosAnchor: Float
+        let candAxis: Int
+        let splitHalfCos: Float
+        let stepSelfSimilarities: [Float]
+        let expectedOutcome: String
+        let expectedSlot: VoiceLockPrototypeSlot?
+        let expectedReplaced: Bool?
+        let expectedProtoCount: Int?
+        let expectedRejection: VoiceLockAdaptationRejection?
+    }
+
+    private func vecAtCosine(_ cosToE0: Float, axis: Int) -> [Float] {
+        var v = [Float](repeating: 0, count: VoiceLockGate.embeddingDimension)
+        let c = min(1.0, max(-1.0, cosToE0))
+        v[0] = c
+        v[axis] = sqrt(max(0.0, 1.0 - c * c))
+        return v
+    }
+
+    func testVoiceLockPrototypesMatchSharedConformanceFixtures() throws {
+        let repoRoot = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent() // DictationCoreTests
+            .deletingLastPathComponent() // Tests
+            .deletingLastPathComponent() // DictationCore
+            .deletingLastPathComponent() // Packages
+            .deletingLastPathComponent() // repo root
+        let fixtureURL = repoRoot.appending(path: "core/conformance/fixtures/voice-lock-prototypes.jsonl")
+        let raw = try String(contentsOf: fixtureURL, encoding: .utf8)
+        let lines = raw.split(whereSeparator: \.isNewline).map(String.init)
+        XCTAssertGreaterThanOrEqual(lines.count, 16)
+
+        let gate = VoiceLockGate()
+        let anchor = vecAtCosine(1.0, axis: 1)
+        let baseDate = Date(timeIntervalSince1970: 1_700_000_000)
+        let decoder = JSONDecoder()
+
+        for line in lines {
+            let tc = try decoder.decode(PrototypeConformanceCase.self, from: Data(line.utf8))
+            var protos: [VoiceLockPrototype] = []
+            if !tc.legacyV1 {
+                protos.append(VoiceLockPrototype(
+                    slot: .anchorClean,
+                    embedding: anchor,
+                    voicedSeconds: tc.enrolledSeconds,
+                    rmsDBFS: -22.0,
+                    snrDB: nil,
+                    immutable: true,
+                    updatedAt: baseDate
+                ))
+                for slot in tc.existingSlots {
+                    protos.append(VoiceLockPrototype(
+                        slot: slot.slot,
+                        embedding: vecAtCosine(slot.cosAnchor, axis: slot.axis),
+                        voicedSeconds: 2.5,
+                        rmsDBFS: -34.0,
+                        snrDB: 15.0,
+                        immutable: false,
+                        updatedAt: baseDate.addingTimeInterval(60)
+                    ))
+                }
+            }
+
+            let profile: VoiceLockProfile? = tc.profileReady
+                ? VoiceLockProfile(
+                    embedding: anchor,
+                    enrolledSeconds: tc.enrolledSeconds,
+                    sampleCount: 3,
+                    enrolledDeviceUID: tc.enrolledDeviceUID,
+                    updatedAt: baseDate,
+                    prototypes: protos
+                )
+                : nil
+
+            let candidate = VoiceLockAdaptationCandidate(
+                embedding: vecAtCosine(tc.candCosAnchor, axis: tc.candAxis),
+                firstHalfEmbedding: vecAtCosine(1.0, axis: 4),
+                secondHalfEmbedding: vecAtCosine(tc.splitHalfCos, axis: 4),
+                stepSelfSimilarities: tc.stepSelfSimilarities,
+                stats: VoiceLockAudioStats(
+                    rmsDBFS: tc.stats.rmsDBFS,
+                    voicingRatio: tc.stats.voicingRatio,
+                    spectralFlatness: tc.stats.spectralFlatness,
+                    voicedSeconds: tc.stats.voicedSeconds
+                ),
+                snrDB: tc.snrDB,
+                trigger: tc.trigger
+            )
+
+            let got = gate.admitPrototype(
+                profile: profile,
+                candidate: candidate,
+                activeDeviceUID: tc.activeDeviceUID,
+                now: baseDate.addingTimeInterval(120)
+            )
+
+            switch tc.expectedOutcome {
+            case "admit":
+                guard case .success(let outcome) = got else {
+                    XCTFail("case \(tc.name) expected admit, got \(got)")
+                    continue
+                }
+                XCTAssertEqual(outcome.slot, tc.expectedSlot, "case \(tc.name) slot mismatch")
+                XCTAssertEqual(outcome.replacedExisting, tc.expectedReplaced, "case \(tc.name) replaced mismatch")
+                XCTAssertEqual(outcome.profile.prototypes.count, tc.expectedProtoCount, "case \(tc.name) proto count")
+                XCTAssertEqual(outcome.profile.prototypes[0].slot, .anchorClean, "case \(tc.name) Slot 0 anchor")
+                XCTAssertTrue(outcome.profile.prototypes[0].immutable, "case \(tc.name) Slot 0 immutable")
+                XCTAssertEqual(outcome.profile.prototypes[0].embedding, anchor, "case \(tc.name) Slot 0 drifted")
+            case "reject":
+                guard case .failure(let rejection) = got else {
+                    XCTFail("case \(tc.name) expected reject, got \(got)")
+                    continue
+                }
+                XCTAssertEqual(rejection, tc.expectedRejection, "case \(tc.name) rejection mismatch")
+            default:
+                XCTFail("unknown expectedOutcome \(tc.expectedOutcome) in \(tc.name)")
+            }
+        }
+    }
+
+    func testVersion1ProfileJSONUpgradesCleanlyAndAccumulatesK4Prototypes() throws {
+        let anchor = vecAtCosine(1.0, axis: 1)
+        let v1Object: [String: Any] = [
+            "embedding": anchor,
+            "enrolledSeconds": 14.0,
+            "sampleCount": 3,
+            "enrolledDeviceUID": "BuiltInMic",
+            "updatedAt": "2026-12-10T00:00:00Z",
+        ]
+        let v1Data = try JSONSerialization.data(withJSONObject: v1Object)
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        let decoded = try decoder.decode(VoiceLockProfile.self, from: v1Data)
+        XCTAssertTrue(decoded.prototypes.isEmpty)
+        XCTAssertEqual(decoded.effectivePrototypes.count, 1)
+        XCTAssertEqual(decoded.effectivePrototypes[0].slot, .anchorClean)
+        XCTAssertTrue(decoded.effectivePrototypes[0].immutable)
+        XCTAssertEqual(decoded.prototypeEmbeddings, [anchor])
+
+        // Admit quietClose, noisyRoom, and altStyle -> K=4, Slot 0 untouched, centroid unit-norm.
+        let gate = VoiceLockGate()
+        let baseDate = Date(timeIntervalSince1970: 1_700_000_000)
+        var current = decoded
+        let steps: [(rms: Double, snr: Double?, axis: Int, slot: VoiceLockPrototypeSlot)] = [
+            (-35.0, 15.0, 1, .quietClose),
+            (-24.0, 7.0, 2, .noisyRoom),
+            (-20.0, 20.0, 3, .altStyle),
+        ]
+        for (idx, step) in steps.enumerated() {
+            let cand = VoiceLockAdaptationCandidate(
+                embedding: vecAtCosine(0.68, axis: step.axis),
+                firstHalfEmbedding: vecAtCosine(1.0, axis: 4),
+                secondHalfEmbedding: vecAtCosine(0.86, axis: 4),
+                stepSelfSimilarities: [Float](repeating: 0.78, count: 10),
+                stats: VoiceLockAudioStats(rmsDBFS: step.rms, voicingRatio: 8.5, spectralFlatness: 0.09, voicedSeconds: 2.6),
+                snrDB: step.snr,
+                trigger: .automatic
+            )
+            let outcome = try gate.admitPrototype(
+                profile: current,
+                candidate: cand,
+                activeDeviceUID: "BuiltInMic",
+                now: baseDate.addingTimeInterval(Double(idx + 1) * 60)
+            ).get()
+            XCTAssertEqual(outcome.slot, step.slot)
+            XCTAssertFalse(outcome.replacedExisting)
+            current = outcome.profile
+        }
+
+        XCTAssertEqual(current.prototypes.count, VoiceLockGate.maxPrototypes)
+        XCTAssertEqual(current.prototypes[0].slot, .anchorClean)
+        XCTAssertTrue(current.prototypes[0].immutable)
+        XCTAssertEqual(current.prototypes[0].embedding, anchor)
+        let norm = sqrt(current.embedding.reduce(Float(0)) { $0 + $1 * $1 })
+        XCTAssertEqual(norm, 1.0, accuracy: 1e-4)
+
+        // Round-trip through VoiceLockProfileStore (version 2 archive).
+        let dir = FileManager.default.temporaryDirectory.appending(path: "vl-v2-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let store = VoiceLockProfileStore(fileURL: dir.appending(path: "voice-lock-profile.json"))
+        try store.save(current)
+        let loaded = try XCTUnwrap(store.load(forDeviceUID: "BuiltInMic"))
+        XCTAssertEqual(loaded.prototypes.count, 4)
+        XCTAssertEqual(loaded.prototypes.map(\.slot), [.anchorClean, .quietClose, .noisyRoom, .altStyle])
+    }
 }

@@ -49,6 +49,50 @@ final class VoiceLockCoreMLTests: XCTestCase {
 
         let fddt = await engine.buildFDDT(samples: samples, against: voiceprint, modelDirectory: dir)
         XCTAssertNil(fddt, "corrupt weight.bin must fail open on FDDT extraction")
+
+        let protos = [voiceprint, voiceprint]
+        let multiScan = await engine.voiceScan(samples: samples, againstPrototypes: protos, modelDirectory: dir)
+        XCTAssertNil(multiScan, "corrupt weight.bin must fail open on multi-prototype scan")
+
+        let multiFDDT = await engine.buildFDDT(samples: samples, againstPrototypes: protos, modelDirectory: dir)
+        XCTAssertNil(multiFDDT, "corrupt weight.bin must fail open on multi-prototype FDDT")
+
+        let emptyFDDT = await engine.buildFDDT(samples: samples, againstPrototypes: [], modelDirectory: dir)
+        XCTAssertNil(emptyFDDT, "empty prototype list must fail open cleanly")
+
+        let tooMany = Array(repeating: voiceprint, count: OreSpeakerEngine.maxPrototypes + 1)
+        let overLimitFDDT = await engine.buildFDDT(samples: samples, againstPrototypes: tooMany, modelDirectory: dir)
+        XCTAssertNil(overLimitFDDT, "prototype list exceeding maxPrototypes must fail open cleanly")
+
+        let profile = VoiceLockProfile(
+            embedding: voiceprint,
+            enrolledSeconds: 14.0,
+            sampleCount: 3,
+            enrolledDeviceUID: "BuiltInMic",
+            prototypes: [
+                VoiceLockPrototype(
+                    slot: .anchorClean,
+                    embedding: voiceprint,
+                    voicedSeconds: 14.0,
+                    rmsDBFS: -22.0,
+                    immutable: true
+                ),
+                VoiceLockPrototype(
+                    slot: .quietClose,
+                    embedding: voiceprint,
+                    voicedSeconds: 2.5,
+                    rmsDBFS: -34.0,
+                    immutable: false
+                ),
+            ]
+        )
+        let cond = await OreAdapter.makeSpeakerConditioning(
+            samples: samples,
+            profile: profile,
+            speakerEngine: engine,
+            modelDirectory: dir
+        )
+        XCTAssertNil(cond, "corrupt weight.bin must fail open on profile conditioning")
     }
 
     func testSpeakerConditioningValidationAnd80msSlicing() {
