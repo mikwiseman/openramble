@@ -26,6 +26,20 @@ final class PiecePlanTests: XCTestCase {
         envelope.replaceSubrange(at..<at + words.count, with: words)
     }
 
+    func testImportAvoidsASecondCutInsideTheRecognizer() throws {
+        // A pause just beyond the engine limit used to create a 30.16 s
+        // piece which was split again by the recognizer.
+        var envelope = speech(58, seed: 77)
+        put(&envelope, at: 30.06, Array(repeating: 0, count: 11))
+        let pieces = PiecePlan.plan(envelope, span: 0..<envelope.count,
+                                    cap: Float(FileTranscriber.importSeconds), gate: false)
+        XCTAssertEqual(pieces.first?.lowerBound, 0)
+        XCTAssertEqual(pieces.last?.upperBound, envelope.count)
+        XCTAssertEqual(pieces.reduce(0) { $0 + $1.count }, envelope.count)
+        let longest = try XCTUnwrap(pieces.map(\.count).max())
+        XCTAssertLessThanOrEqual(longest, Int(FilePiecePlanner.wholeSeconds) * s)
+    }
+
     func testSilenceAndDigitalSilenceGiveNoPieces() {
         let quiet = room(60)
         XCTAssertEqual(PiecePlan.plan(quiet, span: 0..<quiet.count, cap: 20, gate: true), [])
