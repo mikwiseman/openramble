@@ -146,6 +146,18 @@ struct HomeView: View {
                 } else { empty }
             } else {
                 history
+                    .mask {
+                        // Fade the last line before it reaches the controls.
+                        // Keep the reflection underneath the dock visible.
+                        VStack(spacing: 0) {
+                            Color.black
+                            LinearGradient(stops: [.init(color: .black, location: 0),
+                                                   .init(color: .clear, location: 0.27)],
+                                           startPoint: .top, endPoint: .bottom)
+                                .frame(height: searching ? 125 : 205)
+                        }
+                        .ignoresSafeArea(edges: .bottom)
+                    }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

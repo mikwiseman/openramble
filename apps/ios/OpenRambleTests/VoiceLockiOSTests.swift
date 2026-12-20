@@ -292,6 +292,21 @@ final class VoiceLockiOSTests: XCTestCase {
         XCTAssertNil(rig.dictation.voiceLockProfile)
     }
 
+    func testKeyboardUsesTheHostForProtectedDictationAndHonorsCover() async {
+        let rig = await Rig(voiceLockBackend: Self.pitchBackend())
+        rig.dictation.showRecentDictationsOnKeyboard = true
+        rig.dictation.coverHistoryText = true
+        rig.dictation.voiceLockEnabled = true
+        let snapshot = KeyboardBridge.loadSnapshot(container: rig.group)
+        XCTAssertFalse(snapshot.showsRecentTakes == true)
+        XCTAssertTrue(snapshot.requiresHostDictation == true)
+        rig.dictation.voiceLockEnabled = false
+        rig.dictation.coverHistoryText = false
+        let updated = KeyboardBridge.loadSnapshot(container: rig.group)
+        XCTAssertTrue(updated.showsRecentTakes == true)
+        XCTAssertFalse(updated.requiresHostDictation == true)
+    }
+
     func testKeyboardExtensionStaysUntouchedAndFreeOfVoiceLockCoreML() throws {
         // Explicit jetsam safety guard: the iOS Keyboard Extension (~48-70 MB limit)
         // must never load WeSpeaker CoreML or VoiceLock gating.

@@ -284,7 +284,7 @@ private fun StagePane(
                     Box(
                         modifier = Modifier
                             .size(8.dp)
-                            .background(palette.live, CircleShape),
+                            .background(if (ui.paused) palette.secondary else palette.live, CircleShape),
                     )
                     Text(
                         text = TimeFormatting.duration(ui.elapsedSec),
@@ -293,7 +293,7 @@ private fun StagePane(
                     )
                 }
                 Spacer(Modifier.weight(1f))
-                if (voiceLockActive) {
+                if (voiceLockActive && !ui.paused) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -382,6 +382,10 @@ private fun StagePane(
                 .fillMaxWidth(),
         ) {
             when {
+                ui.paused -> {
+                    Text(stringResource(R.string.action_continue), style = Bauspiel.Typography.display.textStyle(),
+                        color = palette.secondary, modifier = Modifier.align(Alignment.Center))
+                }
                 ui.isRecording -> {
                     LiveListeningStage(
                         heights = ui.skylineHeights,
@@ -591,11 +595,16 @@ private fun StagePane(
                     onClick = { if (ui.paused) dictation.stopAndTranscribe() else dictation.pauseRecording() })
             }
         }
-        Text(stringResource(when {
-            ui.paused -> R.string.action_continue
-            ui.isRecording -> R.string.stage_tap_to_finish
-            else -> R.string.ime_tap_to_speak
-        }), style = Bauspiel.Typography.note.textStyle(), color = palette.secondary)
+        Text(
+            text = when {
+                ui.paused || (!ui.isRecording && takes.isEmpty()) -> ""
+                ui.isRecording -> stringResource(R.string.stage_tap_to_finish)
+                else -> stringResource(R.string.ime_tap_to_speak)
+            },
+            modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 10.dp),
+            style = Bauspiel.Typography.note.textStyle(),
+            color = palette.secondary,
+        )
     }
 }
 
@@ -1051,7 +1060,7 @@ private fun TakeRow(
             shape = RoundedCornerShape(Bauspiel.Radius.pane),
             containerColor = palette.card,
         ) {
-            if (take.hasWords) {
+            if (take.hasWords && !isCovered) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.action_copy), style = Bauspiel.Typography.body.textStyle(), color = palette.ink) },
                     leadingIcon = {

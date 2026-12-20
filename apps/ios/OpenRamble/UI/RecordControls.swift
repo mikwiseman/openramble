@@ -126,16 +126,7 @@ struct RecordingDock: View {
         .padding(.horizontal, 12)
         .padding(.vertical, compact ? 4 : 12)
         .frame(maxWidth: .infinity)
-        .background {
-            if !active {
-                LinearGradient(stops: [.init(color: .clear, location: 0),
-                                       .init(color: Bauspiel.Palette.page.opacity(0.94), location: 0.36),
-                                       .init(color: Bauspiel.Palette.page.opacity(0.74), location: 1)],
-                               startPoint: .top, endPoint: .bottom)
-                    .padding(.top, -44).ignoresSafeArea(edges: .bottom)
-                    .allowsHitTesting(false)
-            }
-        }
+
     }
 }
 /// The time a take has run, in the label face with its figures in columns.

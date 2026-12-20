@@ -156,7 +156,9 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     private func startTake() {
-        guard hasFullAccess else {
+        // The host verifies the speaker. Loading that second model here
+        // would exceed the keyboard extension's memory budget.
+        guard hasFullAccess, KeyboardBridge.loadSnapshot().requiresHostDictation != true else {
             openMainAppForDictation()
             return
         }
@@ -419,24 +421,11 @@ private struct KeyboardBarView: View {
     private func speakKey(width: CGFloat) -> some View {
         let active = dictation.phase == .starting || dictation.phase == .listening
         let busy = dictation.phase == .writing
-        let fill: Color = busy ? Bauspiel.Palette.soft : (active ? Bauspiel.Palette.live : Bauspiel.Brand.dot)
         return Button(action: {}) {
-            HStack(spacing: 8) {
-                if active {
-                    RoundedRectangle(cornerRadius: 4, style: .continuous)
-                        .fill(Color.white)
-                        .frame(width: 14, height: 14)
-                }
-                Text(active ? "Tap to finish" : "Tap and talk")
-                    .font(.headline)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.8)
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(busy ? Bauspiel.Palette.secondary : Color.white)
-            }
-            .padding(.horizontal, 10)
-            .frame(width: width, height: 60)
-            .background(fill, in: Capsule())
+            RecordDisc(active: active, diameter: 58)
+                .opacity(busy ? 0.4 : 1)
+                .overlay { if busy { ProgressView() } }
+                .frame(width: width, height: 60)
             .frame(height: Self.keyHeight)
             .contentShape(.rect)
         }

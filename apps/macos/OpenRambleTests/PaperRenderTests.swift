@@ -17,10 +17,8 @@ final class PaperRenderTests: XCTestCase {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let fontDirectory = environment["OPENRAMBLE_PAPER_FONTS"] ?? environment["TEST_RUNNER_OPENRAMBLE_PAPER_FONTS"]
         let resources = fontDirectory.map { URL(fileURLWithPath: $0, isDirectory: true) } ?? Bundle.app.resourceURL
-        for weight in ["Light", "Medium", "Bold"] {
-            if let file = resources?.appending(path: "GeologicaBauspiel-\(weight).ttf") {
-                CTFontManagerRegisterFontsForURL(file as CFURL, .process, nil)
-            }
+        if let file = resources?.appending(path: "Onest.ttf") {
+            CTFontManagerRegisterFontsForURL(file as CFURL, .process, nil)
         }
 
         let language = L10n.shared.language
@@ -88,10 +86,10 @@ final class PaperRenderTests: XCTestCase {
                 try render(view, scheme: scheme, url: directory.appending(path: "onboarding-\(step)-\(theme).png"))
             }
             for pane in SettingsView.Pane.allCases {
-                let view = SettingsView(state: state, pane: pane).frame(width: 720, height: 650)
-                try render(view, scheme: scheme, url: directory.appending(path: "settings-\(pane.rawValue)-\(theme).png"))
+                let view = SettingsView(state: state, pane: pane)
+                try await renderWindow(view, width: 930, scheme: scheme, url: directory.appending(path: "settings-\(pane.rawValue)-\(theme).png"))
             }
-            try await renderHistory(state, scheme: scheme, url: directory.appending(path: "history-\(theme).png"))
+            try await renderWindow(RecordingsWindow(state: state), width: 1000, scheme: scheme, url: directory.appending(path: "history-\(theme).png"))
             let entry = try XCTUnwrap(state.history.first)
             let detail = DictationDetail(state: state, entry: entry, player: HistoryAudioPlayer())
                 .frame(width: 460, height: 500)
@@ -101,13 +99,13 @@ final class PaperRenderTests: XCTestCase {
     }
 
     // A native sidebar creates rows only after joining a window.
-    private func renderHistory(_ state: AppState, scheme: ColorScheme, url: URL) async throws {
-        let controller = NSHostingController(rootView: RecordingsWindow(state: state).environment(\.colorScheme, scheme))
+    private func renderWindow(_ view: some View, width: CGFloat, scheme: ColorScheme, url: URL) async throws {
+        let controller = NSHostingController(rootView: view.environment(\.colorScheme, scheme))
         let window = NSWindow(contentViewController: controller)
         defer { window.close() }
         window.appearance = NSAppearance(named: scheme == .light ? .aqua : .darkAqua)
         window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
-        window.setContentSize(NSSize(width: 1000, height: 660))
+        window.setContentSize(NSSize(width: width, height: 660))
         window.setFrameOrigin(NSPoint(x: -10000, y: -10000))
         window.orderBack(nil)
         try await Task.sleep(for: .milliseconds(300))

@@ -125,6 +125,21 @@ fun TakeScreen(
         return
     }
 
+    var reviewed by remember(take.id, take.voiceLockSuppressed) { mutableStateOf(false) }
+    if (take.voiceLockSuppressed && !reviewed) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterVertically),
+            modifier = Modifier.fillMaxSize().background(palette.page).padding(24.dp),
+        ) {
+            Text(stringResource(R.string.history_another_voice),
+                style = Bauspiel.Typography.title.textStyle(), color = palette.ink)
+            QuietButton(text = stringResource(R.string.stage_show_anyway), onClick = { reviewed = true })
+            QuietButton(text = stringResource(R.string.action_back), onClick = onBack)
+        }
+        return
+    }
+
     var editing by rememberSaveable(take.id) { mutableStateOf(false) }
     var draftText by rememberSaveable(take.id) { mutableStateOf(take.text) }
     var confirmDelete by rememberSaveable(take.id) { mutableStateOf(false) }

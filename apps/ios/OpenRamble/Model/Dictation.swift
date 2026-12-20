@@ -138,6 +138,7 @@ final class Dictation {
     var voiceLockEnabled: Bool {
         didSet {
             defaults.set(voiceLockEnabled, forKey: Self.voiceLockKey)
+            syncKeyboardSnapshot()
             if voiceLockEnabled {
                 voiceLockBackend?.warmModel()
             } else {
@@ -237,7 +238,10 @@ final class Dictation {
 
     /// Cover dictated text in History until the person chooses to read it.
     var coverHistoryText: Bool {
-        didSet { defaults.set(coverHistoryText, forKey: Self.coverHistoryKey) }
+        didSet {
+            defaults.set(coverHistoryText, forKey: Self.coverHistoryKey)
+            syncKeyboardSnapshot()
+        }
     }
 
     /// Show this dictation's words on the Stage while speaking (on by default on phones).
@@ -671,7 +675,8 @@ final class Dictation {
     }
 
     func syncKeyboardSnapshot() {
-        let recent: [KeyboardBridge.RecentTake] = if showRecentDictationsOnKeyboard {
+        let showsRecent = showRecentDictationsOnKeyboard && !coverHistoryText
+        let recent: [KeyboardBridge.RecentTake] = if showsRecent {
             store.takes
                 .filter { $0.hasWords && $0.voiceLockSuppressed != true }
                 .suffix(6)
@@ -688,7 +693,8 @@ final class Dictation {
                 recentTakes: recent,
                 snippets: snippets,
                 isModelReady: isModelOpen,
-                showsRecentTakes: showRecentDictationsOnKeyboard
+                showsRecentTakes: showsRecent,
+                requiresHostDictation: voiceLockEnabled
             ),
             container: keyboardContainer
         )

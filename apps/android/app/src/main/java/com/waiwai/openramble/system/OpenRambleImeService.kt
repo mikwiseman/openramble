@@ -229,16 +229,43 @@ class OpenRambleImeService : InputMethodService() {
             clipToPadding = false
             contentDescription = text(R.string.tile_label)
             setOnClickListener { onRecordTapped() }
+            // Keep accessibility clicks, but start capturing at touch down.
+            // The keyboard commits a released phrase at the current cursor.
+            var beganHere = false
+            setOnTouchListener { view, event ->
+                when (event.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> {
+                        beganHere = container()?.dictation?.ui?.value?.isRecording == false
+                        view.performClick()
+                    }
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                        if (beganHere && container()?.dictation?.ui?.value?.isRecording == true) {
+                            if (event.actionMasked == MotionEvent.ACTION_CANCEL) {
+                                recordingEditor = null
+                                container()?.dictation?.discardRecording()
+                            } else if (event.eventTime - event.downTime >= 400L) {
+                                view.performClick()
+                            }
+                        }
+                        beganHere = false
+                    }
+                }
+                true
+            }
         }
         val face = ImageView(this).apply {
             val side = dp(Bauspiel.Size.recordFace.value)
             layoutParams = FrameLayout.LayoutParams(side, side, Gravity.CENTER)
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
-                setColor(palette.ink.toArgb())
+                setColor(palette.page.toArgb())
+                setStroke(dp(1f), palette.soft.toArgb())
             }
-            setImageResource(R.drawable.ic_launcher_monochrome)
-            setColorFilter(palette.onInk.toArgb())
+            setPadding(dp(6f), dp(6f), dp(6f), dp(6f))
+            setImageDrawable(GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(palette.live.toArgb())
+            })
         }
         recordFace = face
         recWrap.addView(face)
@@ -455,20 +482,15 @@ class OpenRambleImeService : InputMethodService() {
                     recordFace?.let { face ->
                         if (face.isSelected != rec) {
                             face.isSelected = rec
-                            val background = face.background as GradientDrawable
-                            background.setColor((if (rec) palette.live else palette.ink).toArgb())
-                            if (rec) {
-                                face.setImageDrawable(GradientDrawable().apply {
-                                    setSize(dp(24f), dp(24f))
-                                    cornerRadius = dp(4f).toFloat()
-                                    setColor(palette.page.toArgb())
-                                })
-                                face.scaleType = ImageView.ScaleType.CENTER
-                                face.setColorFilter(palette.page.toArgb())
-                            } else {
-                                face.setImageResource(R.drawable.ic_launcher_monochrome)
-                                face.scaleType = ImageView.ScaleType.FIT_CENTER
-                                face.setColorFilter(palette.onInk.toArgb())
+                            val core = face.drawable as GradientDrawable
+                            core.shape = if (rec) GradientDrawable.RECTANGLE else GradientDrawable.OVAL
+                            core.cornerRadius = dp(6f).toFloat()
+                            val inset = dp(if (rec) 16f else 6f)
+                            face.setPadding(inset, inset, inset, inset)
+                            if (android.animation.ValueAnimator.areAnimatorsEnabled()) {
+                                face.scaleX = if (rec) 1.08f else .92f
+                                face.scaleY = face.scaleX
+                                face.animate().scaleX(1f).scaleY(1f).setDuration(180).start()
                             }
                         }
                     }
@@ -515,7 +537,7 @@ class OpenRambleImeService : InputMethodService() {
         val row = chipsRow ?: return
         val c = container() ?: return
         row.removeAllViews()
-        val allowRecent = c.settings.state.value.showRecentDictationsOnKeyboard
+        val allowRecent = c.settings.state.value.let { it.showRecentDictationsOnKeyboard && !it.coverHistoryText }
         val showSnippets = stripModeSnippets || !allowRecent
         snippetsKey?.visibility = if (allowRecent) View.VISIBLE else View.GONE
         recentKey?.visibility = if (allowRecent) View.VISIBLE else View.GONE
