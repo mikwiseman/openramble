@@ -2373,6 +2373,20 @@ final class RecoveredFileTests: XCTestCase {
         await settle()
     }
 
+    /// History set to Forever, the default, keeps every dictation: the menu
+    /// still shows the newest eight, History shows them all.
+    func testForeverKeepsEveryDictationByDefault() async throws {
+        try harness.installModelMarker()
+        let state = harness.makeState()
+        await state.refreshModelState()
+        XCTAssertEqual(state.historyRetention, .forever)
+
+        for _ in 0..<9 { await dictate(state) }
+
+        XCTAssertEqual(state.history.count, 9)
+        XCTAssertEqual(state.recentDictations.count, 8)
+    }
+
     /// The menu lists History, so the Keep limit is the menu's limit too. It
     /// used to keep its own eight in memory whatever Keep said.
     func testTheMenuListsHistoryWithinTheKeepLimit() async throws {

@@ -68,7 +68,7 @@ public struct HistoryEntry: Identifiable, Equatable, Codable, Sendable {
     }
 }
 
-/// The last few dictations, on disk, with their audio.
+/// Dictations, on disk, with their audio.
 ///
 /// This replaces a recovery mechanism that only surfaced takes which had
 /// *failed*: tickets, deletion-intent receipts, file leases and session
@@ -83,11 +83,16 @@ public struct HistoryEntry: Identifiable, Equatable, Codable, Sendable {
 /// of the README had to be rewritten rather than quietly left alone. Nothing
 /// leaves the Mac; the trade is that something now stays on it.
 public struct DictationHistoryStore: Sendable {
-    /// How many takes to keep by default.
-    public static let defaultLimit = 5
+    /// No count at all: every take stays until the person deletes it or the
+    /// time setting ("Keep dictations") lets it go. With that set to Forever,
+    /// nothing is ever deleted for them.
+    public static let keepAll = 0
+    /// How many takes to keep when nobody chose a number: all of them. It was
+    /// five, and five quietly overruled "Forever".
+    public static let defaultLimit = keepAll
     public static let limitKey = "historyLimit"
-    /// The widest the setting goes. A limit is not a promise to keep nothing —
-    /// it is a promise that the number is finite and the person chose it.
+    /// The widest a chosen number goes. A number is a promise that the count
+    /// is finite and the person chose it.
     public static let maximumLimit = 50
 
     private let directory: URL
@@ -101,12 +106,12 @@ public struct DictationHistoryStore: Sendable {
     /// this type non-Sendable for no benefit.
     private var fileManager: FileManager { .default }
 
-    /// The stored limit, clamped. An absent or nonsensical value reads as the
-    /// default rather than as "keep everything".
+    /// The stored limit, clamped. Absent, zero or nonsensical reads as
+    /// `keepAll`; a number someone chose stays, up to `maximumLimit`.
     public static func storedLimit(in defaults: UserDefaults) -> Int {
         guard defaults.object(forKey: limitKey) != nil else { return defaultLimit }
         let stored = defaults.integer(forKey: limitKey)
-        guard stored > 0 else { return defaultLimit }
+        guard stored > 0 else { return keepAll }
         return min(stored, maximumLimit)
     }
 
@@ -256,6 +261,7 @@ public struct DictationHistoryStore: Sendable {
     /// against the same limit among themselves, so they never push a
     /// dictation out. Order is untouched, so the list still reads by date.
     private func trimmed(_ entries: [HistoryEntry], to limit: Int) -> [HistoryEntry] {
+        guard limit > Self.keepAll else { return entries }
         // Keyed by "has no words".
         var budget = [false: max(1, limit), true: max(1, limit)]
         let kept = entries.filter { entry in

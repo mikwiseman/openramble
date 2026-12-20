@@ -38,7 +38,7 @@ With a model installed, you can verify offline execution locally:
 
 On macOS, OpenRamble stores audio and transcripts only on your Mac in `~/Library/Application Support/OpenRamble`:
 
-- **Dictation history.** Keeps your last 5 dictations with their audio by default (configurable to 10, 20, or 50) so you can replay, copy, or delete them. Starred dictations stay until you delete them.
+- **Dictation history.** Keeps your dictations with their audio so you can replay, copy, or delete them. By default it keeps every one (Keep dictations: Forever); you can choose 30 days, 7 days, 24 hours or Never, or keep only the last 5, 10, 20 or 50. Starred dictations stay until you delete them.
 - **Recordings.** Keeps each meeting, screen recording, or imported file copy with its audio and transcript until you delete it (deleting moves it to Trash). Audio compresses to about 43 MB per hour once transcribed.
 - **Voiceprints, Voice Lock, and Spotlight.** Local Voiceprints (`voiceprints.json`) are created only when you choose "Remember this voice locally", and the optional Voice Lock profile (`voice-lock-profile.json`, ~1 KB vector) is learned only when Voice Lock is turned on; both stay on this Mac, are excluded from backups, and can be deleted in one click. Optional local Spotlight indexing is off by default and clears immediately when turned off.
 - **Error reports.** Choosing Settings, About, Save Error Report writes a local ZIP with technical events, timings, error codes, and scrubbed crash reports. It never contains audio, transcripts, or clipboard contents, and OpenRamble never uploads it. See [docs/diagnostics.md](diagnostics.md).
