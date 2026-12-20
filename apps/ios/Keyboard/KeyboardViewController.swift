@@ -427,7 +427,7 @@ private struct KeyboardBarView: View {
                         .fill(Color.white)
                         .frame(width: 14, height: 14)
                 }
-                Text(active ? "Tap to finish" : "Tap and talk")
+                Text(active ? String(localized: "Finish") : String(localized: "Tap and talk"))
                     .font(.headline)
                     .lineLimit(2)
                     .minimumScaleFactor(0.8)

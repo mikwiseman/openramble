@@ -472,6 +472,19 @@ private fun StagePane(
                         }
                     }
                 }
+                ui.isTranscribing -> {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        WritingDots()
+                        Text(
+                            text = stringResource(R.string.state_writing_now),
+                            style = Bauspiel.Typography.display.textStyle(),
+                            color = palette.secondary,
+                        )
+                    }
+                }
                 else -> {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -604,7 +617,7 @@ private fun StagePane(
                     .fillMaxWidth()
                     .padding(bottom = 8.dp),
             ) {
-                if (ui.stageResult == null && recentDictation != null) {
+                if (!ui.isTranscribing && ui.stageResult == null && recentDictation != null) {
                     val rel = DateUtils.getRelativeTimeSpanString(
                         recentDictation.first,
                         System.currentTimeMillis(),
