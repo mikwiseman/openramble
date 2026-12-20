@@ -1409,6 +1409,20 @@ static ore_status run_piece_window(ore_session * s, const float * samples, int n
         return ORE_OK;
     }
 
+    // A blank piece can split into several voiced spans. The fragment
+    // decoder already rescanned without bias. For a sustained enrolled
+    // speaker, try the same onset bias as the full-piece rescue once,
+    // before a successful neighbouring span hides this omission.
+    if (depth > 0 && s->has_owner && n_samples >= 6 * sr && s->beam_width <= 1 &&
+        !s->dec.boost && !s->bpe_lm && ore_owner_supports_gap(s, frame_offset, frame_offset + T)) {
+        const double td0 = ore_now_ms();
+        if (!ore_decode_onset_rescue(s, NULL, T, 0.8f, 1)) return failure(s);
+        s->t_decode += ore_now_ms() - td0;
+        if (ore_gap_candidate(m, s->dec.raw, s->dec.n_raw, T) &&
+            !result_append_window(s, offset_ms, end_ms, keep_lo_ms, keep_hi_ms, dedup_boundary)) return ORE_ERR_MEMORY;
+        return ORE_OK;
+    }
+
     const result_mark before = result_save(r);
     const ore_status  status =
         ore_recover_blank(s, samples, n_samples, offset_ms, end_ms, depth, edges, islands, n_islands);
