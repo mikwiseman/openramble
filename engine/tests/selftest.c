@@ -1733,6 +1733,19 @@ static void test_pure_tone_and_vad_islands(void) {
     CHECK(ore_is_pure_tone(buf, n, hop) == 0, "tone: broadband signal wrongly flagged as pure tone");
     free(buf);
 
+    // 2b. A quiet room: under the speech peak throughout and no sure voice.
+    {
+        float room[3200], sure[4] = { 0.4f, 0.8f, 0.9f, 0.5f };
+        for (int i = 0; i < 3200; ++i) room[i] = 0.004f * rnd_f();
+        CHECK(ore_is_quiet_room(room, 3200, sure, 4), "quiet room: an unsure, quiet piece writes nothing");
+        sure[2] = 0.97f;
+        CHECK(!ore_is_quiet_room(room, 3200, sure, 4), "quiet room: one sure frame keeps a soft voice");
+        sure[2] = 0.9f;
+        room[1600] = 0.03f;
+        CHECK(!ore_is_quiet_room(room, 3200, sure, 4), "quiet room: a piece that reaches the speech peak is kept");
+        CHECK(!ore_is_quiet_room(room, 3200, NULL, 0), "quiet room: no detector answer keeps the words");
+    }
+
     // 3. VAD pause-island extraction: three speech blocks separated by >= 3-frame (240 ms) pauses.
     float probs[40];
     for (int i = 0; i < 40; ++i) probs[i] = 0.05f;

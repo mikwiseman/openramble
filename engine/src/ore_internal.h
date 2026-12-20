@@ -284,6 +284,9 @@ typedef struct {
 // (catching steady tones and swept chirps on recovery paths).
 int ore_is_pure_tone(const float * samples, int n, int hop);
 int ore_is_isolated_click(const float * samples, int n, int hop);
+// Returns 1 when a piece stays under the speech peak (0.02) throughout and
+// the speech detector is never sure of a voice in it (no frame at 0.95).
+int ore_is_quiet_room(const float * samples, int n, const float * probs, int n_probs);
 
 // Groups VAD-active frames into pause-bounded speech islands (>= 240 ms pause
 // splits islands; runs < 160 ms are dropped; up to 240 ms context per side).

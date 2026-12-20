@@ -774,6 +774,28 @@ int ore_is_pure_tone(const float * samples, int n, int hop) {
     return energy > 0.0 && residual <= 1e-5 * energy;
 }
 
+// A quiet room can make the model write words nobody said: 31 words in four
+// quiet recordings of everyday sounds in the crowded-rooms DEV set. Only a
+// piece that never reaches the speech peak asks the speech detector, so
+// ordinary dictation pays nothing. The detector does not depend on level: all
+// 200 phone questions it was tried on kept a sure frame when made 25 and 35 dB
+// quieter, which is what lets a quiet microphone keep its words.
+static int stays_quiet(const float * samples, int n) {
+    if (!samples || n <= 0) return 0;
+    for (int i = 0; i < n; ++i) {
+        if (fabsf(samples[i]) >= 0.02f) return 0;
+    }
+    return 1;
+}
+
+int ore_is_quiet_room(const float * samples, int n, const float * probs, int n_probs) {
+    if (!stays_quiet(samples, n) || !probs || n_probs <= 0) return 0;
+    for (int i = 0; i < n_probs; ++i) {
+        if (probs[i] >= 0.95f) return 0;
+    }
+    return 1;
+}
+
 // A single impact can decode as an acknowledgement. Only reject it if
 // every sample above -60 dBFS fits in one 10 ms hop and the peak is loud.
 // Any other audible activity, including a short reply, keeps the take.
@@ -1315,6 +1337,15 @@ static ore_status run_piece_window(ore_session * s, const float * samples, int n
 
     recovery_level  support   = RECOVERY_FULL;
     int             has_words = count_non_special(m, &s->dec);
+    if (has_words && depth == 0 && m->has_vad && stays_quiet(samples, n_samples)) {
+        const float * probs = NULL;
+        int           n     = 0;
+        if (!ore_speech_probs(s, samples, n_samples, &probs, &n)) return failure(s);
+        if (ore_is_quiet_room(samples, n_samples, probs, n)) {
+            s->dec.n_raw = 0;
+            return ORE_OK;
+        }
+    }
     ore_speech_span isolated  = { 0 };
     ore_speech_span islands[MAX_VAD_ISLANDS];
     int             n_islands = 0;
