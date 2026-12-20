@@ -240,6 +240,41 @@ struct NoticeView: View {
             .padding(.trailing, 8)
             .frame(minHeight: Bauspiel.Size.capsuleHeight)
             .background(Bauspiel.Palette.soft, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
+        case .stillRecording:
+            HStack(spacing: 12) {
+                Text("Still recording?")
+                    .typeset(Bauspiel.Typography.labelCompact)
+                    .foregroundStyle(Bauspiel.Palette.ink)
+                Button("Keep going") {
+                    dictation.keepRecording()
+                }
+                .buttonStyle(.quiet)
+                Button("Stop") {
+                    Task { await dictation.finish() }
+                }
+                .buttonStyle(.quiet)
+            }
+            .padding(.leading, 16)
+            .padding(.trailing, 8)
+            .frame(minHeight: Bauspiel.Size.capsuleHeight)
+            .background(Bauspiel.Palette.soft, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
+        case let .quietStop(id):
+            HStack(spacing: 12) {
+                Text("Recording stopped after a quiet stretch")
+                    .typeset(Bauspiel.Typography.labelCompact)
+                    .foregroundStyle(Bauspiel.Palette.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button("Continue") {
+                    Task { await dictation.continueAfterQuietStop(id) }
+                }
+                .buttonStyle(.quiet)
+                .accessibilityHint("Records more audio onto the end of this dictation.")
+            }
+            .padding(.leading, 16)
+            .padding(.trailing, 8)
+            .padding(.vertical, 6)
+            .frame(minHeight: Bauspiel.Size.capsuleHeight)
+            .background(Bauspiel.Palette.soft, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
         case let .message(text):
             Text(text)
                 .typeset(Bauspiel.Typography.note)
