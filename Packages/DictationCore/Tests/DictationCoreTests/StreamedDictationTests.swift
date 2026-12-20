@@ -308,6 +308,43 @@ final class StreamedDictationTests: XCTestCase {
                        "all 23 precomputed pieces and the tail must survive the five-minute memory boundary")
     }
 
+    func testBlankShortTailRetryKeepsTheLastRecognizedPiece() async {
+        for fileBacked in [false, true] {
+            let capture = StreamingCapture(samples: [Float](repeating: 0.5, count: 20 * 16_000),
+                                           segments: [11 * 16_000, 8 * 16_000], fileBacked: fileBacked)
+            let inserter = FakeInserter()
+            let controller = makeController(capture: capture, inserter: inserter) { chunk in
+                if chunk.count == 11 * 16_000 { return "keep" }
+                if chunk.count == 8 * 16_000 { return "the last sentence." }
+                return " "
+            }
+            await run(controller)
+            let inserted = await inserter.insertedTexts
+            XCTAssertEqual(inserted, ["Keep the last sentence."])
+        }
+    }
+
+    func testFilteredBlankShortTailDoesNotRestoreAnotherVoice() async {
+        let capture = StreamingCapture(samples: [Float](repeating: 0.5, count: 20 * 16_000),
+                                       segments: [11 * 16_000, 8 * 16_000])
+        let inserter = FakeInserter()
+        let controller = DictationController(
+            capture: capture,
+            transcribe: { _ in throw ASREngineError.cancelled },
+            transcribeSamples: { chunk in
+                let seconds = chunk.count / 16_000
+                return ASRResult(text: seconds == 11 ? "keep" : seconds == 8 ? "someone nearby" : "",
+                                 audioDuration: Double(seconds), processingDuration: 0.01,
+                                 usedSpeakerConditioning: seconds == 9)
+            },
+            inserter: inserter, overlay: FakeOverlay(), sounds: FakeSounds(),
+            pipeline: { _ in TextPipeline() }
+        )
+        await run(controller)
+        let inserted = await inserter.insertedTexts
+        XCTAssertEqual(inserted, ["Keep"])
+    }
+
     func testFileBackedShortTailIsJoinedToThePreviousSegment() async {
         let samples = [Float](repeating: 0.5, count: 360 * 16_000)
         let capture = StreamingCapture(samples: samples,

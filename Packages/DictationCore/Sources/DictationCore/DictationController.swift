@@ -1255,9 +1255,21 @@ public final class DictationController {
             tail = nil
         }
         if let tail {
-            pieces.append(tail.text)
-            timings.append(tail.words)
-            conditioned.append(tail.usedSpeakerConditioning)
+            // A short ending can make the combined decode blank. Keep the
+            // committed words unless a speaker filter may have excluded them.
+            let index = pieces.count
+            if index < texts.count, index < segmentConditioned.count,
+               !segmentConditioned[index], !tail.usedSpeakerConditioning,
+               tail.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+               !texts[index].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                pieces.append(texts[index])
+                timings.append(index < segmentWords.count ? segmentWords[index] : [])
+                conditioned.append(false)
+            } else {
+                pieces.append(tail.text)
+                timings.append(tail.words)
+                conditioned.append(tail.usedSpeakerConditioning)
+            }
             counts.append(samples.count - tailStart)
         }
 

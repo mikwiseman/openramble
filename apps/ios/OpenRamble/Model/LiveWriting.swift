@@ -185,7 +185,10 @@ final class LiveWriting {
                 },
                 usedSpeakerConditioning: heard.usedSpeakerConditioning
             )
-            if replacingNewest, !pieces.isEmpty {
+            if replacingNewest, let previous = pieces.last {
+                // A blank retry must not erase settled speech. Respect a
+                // speaker filter on either pass, which may exclude a voice.
+                if piece.text.isEmpty, !piece.usedSpeakerConditioning, !previous.usedSpeakerConditioning { return }
                 pieces[pieces.count - 1] = piece
             } else {
                 pieces.append(piece)

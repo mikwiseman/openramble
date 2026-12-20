@@ -175,8 +175,25 @@ where
 
     // A 2.76 s ending can decode blank without the previous phrase.
     let min_tail_samples = 3 * sample_rate as usize;
-    let (kept, tail_start) =
+    let (mut kept, tail_start) =
         tail_start_after_segments(full_samples.len(), &sample_counts, min_tail_samples);
+    let mut tail = if tail_start < full_samples.len() {
+        Some(recognize_tail(&full_samples[tail_start..])?)
+    } else {
+        None
+    };
+    // A blank second pass over the last piece plus a short ending must
+    // not erase committed speech. A voice filter can mean silence on purpose.
+    if kept + 1 == texts.len()
+        && !texts[kept].trim().is_empty()
+        && segment_conditioned.get(kept) == Some(&false)
+        && tail
+            .as_ref()
+            .is_some_and(|t| !t.used_speaker_conditioning && t.text.trim().is_empty())
+    {
+        kept += 1;
+        tail = None;
+    }
 
     let mut pieces: Vec<String> = Vec::with_capacity(kept + 1);
     let mut all_words: Vec<Word> = Vec::new();
@@ -200,9 +217,7 @@ where
         offset_samples = offset_samples.saturating_add(count);
     }
 
-    let tail = &full_samples[tail_start..];
-    if !tail.is_empty() {
-        let tail_recognized = recognize_tail(tail)?;
+    if let Some(tail_recognized) = tail {
         all_conditioned = if has_any_part {
             all_conditioned && tail_recognized.used_speaker_conditioning
         } else {
@@ -295,6 +310,39 @@ mod tests {
         assert_eq!(seen_lengths.lock().unwrap().len(), 1);
         // Tail should be ~4.5 s (well under the full 23 s take).
         assert!(tail_len > 3 * rate as usize && tail_len < 6 * rate as usize);
+    }
+
+    #[test]
+    fn blank_retry_preserves_committed_words_but_respects_voice_lock() {
+        let rate = 16_000;
+        for locked in [false, true] {
+            let outcome = StreamOutcome::Recognized {
+                texts: vec!["first".into(), "last".into()],
+                words: vec![
+                    fake_recognized("first", 0, 100).words,
+                    fake_recognized("last", 100, 400).words,
+                ],
+                sample_counts: vec![8 * rate, 9 * rate],
+                conditioned: vec![false, false],
+            };
+            let result = finish_streamed(outcome, &vec![0.5; 18 * rate], rate as u32, |tail| {
+                assert_eq!(tail.len(), 10 * rate);
+                Ok(Recognized {
+                    text: " ".into(),
+                    words: vec![],
+                    truncated: false,
+                    used_speaker_conditioning: locked,
+                })
+            })
+            .unwrap()
+            .unwrap();
+            assert_eq!(result.text, if locked { "first" } else { "first last" });
+            assert_eq!(
+                result.words.last().unwrap().start_ms,
+                if locked { 0 } else { 8100 }
+            );
+            assert!(!result.used_speaker_conditioning);
+        }
     }
 
     #[test]

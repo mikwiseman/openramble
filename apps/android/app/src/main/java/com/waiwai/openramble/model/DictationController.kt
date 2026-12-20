@@ -333,13 +333,55 @@ class DictationController(
         val liveDraft: String,
     )
 
-    private data class StreamedResult(
+    internal data class StreamedResult(
         val texts: List<String>,
         val words: List<List<NativeTimedWord>>,
         val sampleCounts: List<Int>,
         val conditioned: List<Boolean>,
         val failed: Boolean,
-    )
+    ) {
+        suspend fun appendTo(
+            totalSamples: Int,
+            kept: Int,
+            tailStart: Int,
+            allText: StringBuilder,
+            allWords: MutableList<NativeTimedWord>,
+            recognizeTail: suspend () -> Boolean,
+        ): Boolean {
+            fun appendSegment(index: Int, start: Long) {
+                val text = texts[index].trim()
+                if (text.isNotEmpty()) {
+                    if (allText.isNotEmpty()) allText.append(' ')
+                    allText.append(text)
+                }
+                val offset = start * 1000L / WavFile.SAMPLE_RATE
+                for (word in words[index]) {
+                    allWords.add(word.copy(t0Ms = word.t0Ms + offset, t1Ms = word.t1Ms + offset))
+                }
+            }
+
+            var offset = 0L
+            for (i in 0 until kept) {
+                appendSegment(i, offset)
+                offset += sampleCounts[i]
+            }
+            val beforeTail = allText.length
+            val wordCount = allWords.size
+            val hasTail = tailStart < totalSamples
+            val tailConditioned = !hasTail || recognizeTail()
+            // Only a folded-back piece can be overwritten by a blank retry.
+            // A filtered blank may intentionally exclude a different voice.
+            if (hasTail && kept == texts.lastIndex && allText.length == beforeTail &&
+                !tailConditioned && conditioned.getOrNull(kept) == false && texts[kept].isNotBlank()
+            ) {
+                allWords.subList(wordCount, allWords.size).clear()
+                appendSegment(kept, offset)
+            }
+            val keptConditioned = kept == 0 ||
+                (conditioned.size == sampleCounts.size && (0 until kept).all { conditioned[it] })
+            return (kept > 0 || hasTail) && keptConditioned && tailConditioned
+        }
+    }
 
     /**
      * Recognizes pause-bounded segments during recording via `ramble-core`'s
@@ -891,46 +933,15 @@ class DictationController(
                     3 * WavFile.SAMPLE_RATE,
                 )
                 if (tailStart <= samples.size) {
-                    var offsetSamples = 0L
-                    var keptConditioned = streamed.conditioned.size == streamed.sampleCounts.size
-                    for (i in 0 until kept) {
-                        val segText = streamed.texts[i].trim()
-                        if (segText.isNotEmpty()) {
-                            if (allText.isNotEmpty()) allText.append(' ')
-                            allText.append(segText)
-                        }
-                        val offsetMs = (offsetSamples * 1000L) / WavFile.SAMPLE_RATE.toLong()
-                        for (w in streamed.words[i]) {
-                            allWords.add(
-                                NativeTimedWord(
-                                    text = w.text,
-                                    t0Ms = w.t0Ms + offsetMs,
-                                    t1Ms = w.t1Ms + offsetMs,
-                                ),
-                            )
-                        }
-                        if (keptConditioned && !streamed.conditioned[i]) {
-                            keptConditioned = false
-                        }
-                        offsetSamples += streamed.sampleCounts[i].toLong()
-                    }
-                    var tailConditioned = true
                     val tailOk = runCatching {
-                        if (tailStart < samples.size) {
-                            tailConditioned = recognizeRange(
-                                id,
-                                samples,
-                                tailStart,
-                                allText,
-                                allWords,
-                                speakerCond = speakerCond,
-                            )
+                        usedSpeakerConditioning = streamed.appendTo(
+                            samples.size, kept, tailStart, allText, allWords,
+                        ) {
+                            recognizeRange(id, samples, tailStart, allText, allWords, speakerCond)
                         }
                     }.isSuccess
                     if (tailOk) {
                         usedStreamed = true
-                        usedSpeakerConditioning = (kept > 0 || tailStart < samples.size) &&
-                            (kept == 0 || keptConditioned) && tailConditioned
                     } else {
                         allText.clear()
                         allWords.clear()
