@@ -154,11 +154,10 @@ fun SettingsScreen(
             val activeMicReady = activeMicProfile?.isReady == true
             val hasOtherMicOnly = activeMicProfile == null && voiceLockProfiles.isNotEmpty()
             val micDisplayName = dictation.activeInputDeviceName ?: stringResource(R.string.teach_phone_mic)
-            val keyboardVoiceNote = stringResource(R.string.settings_voice_lock_keyboard_note)
             val voiceLockStatus = when {
                 speakerDownloading -> stringResource(R.string.settings_voice_lock_getting_ready)
                 !dictation.voiceLockModelReady -> stringResource(R.string.settings_voice_lock_model_missing)
-                hasOtherMicOnly -> stringResource(R.string.settings_voice_lock_new_mic)
+                hasOtherMicOnly -> stringResource(R.string.teach_title)
                 !state.voiceLockEnabled -> stringResource(R.string.settings_voice_lock_note)
                 activeMicReady -> stringResource(R.string.settings_voice_lock_active_mic, micDisplayName)
                 else -> {
@@ -214,7 +213,7 @@ fun SettingsScreen(
                 }
                 HorizontalDivider(thickness = 1.dp, color = palette.divider)
                 Text(
-                    text = "$voiceLockStatus $keyboardVoiceNote",
+                    text = voiceLockStatus,
                     style = Bauspiel.Typography.note.textStyle(),
                     color = palette.grey,
                     modifier = Modifier.padding(vertical = 10.dp),

@@ -398,7 +398,7 @@ struct SettingsView: View {
             return String(localized: "Knows your voice")
         }
         if dictation.voiceLockProfileForActiveDevice == nil, !dictation.voiceLockProfiles.isEmpty {
-            return String(localized: "Voice Lock off on this microphone")
+            return String(localized: "Teach Ramble your voice.")
         }
         if dictation.voiceLockEnabled {
             let learned = Int(min(
@@ -411,7 +411,6 @@ struct SettingsView: View {
     }
 
     private var voiceLockFooter: String {
-        let keyboardNote = String(localized: "Voice Lock works in the app. The keyboard writes every voice it hears.")
         if !diarization.isReady {
             if case .downloading = diarization.phase {
                 return String(localized: "Getting Voice Lock ready…")
@@ -419,20 +418,20 @@ struct SettingsView: View {
             return String(localized: "Follows your voice and leaves out everyone else.")
         }
         if dictation.voiceLockProfileForActiveDevice == nil, !dictation.voiceLockProfiles.isEmpty {
-            return String(localized: "Not learned yet. Voice Lock is off on this microphone until you teach it.") + " " + keyboardNote
+            return String(localized: "Teach each microphone you use. Ramble tells you when it has not heard you on one yet.")
         }
         guard dictation.voiceLockEnabled else {
-            return String(localized: "Follows your voice and leaves out everyone else.") + " " + keyboardNote
+            return String(localized: "Follows your voice and leaves out everyone else.")
         }
         if dictation.isVoiceLockActiveForCurrentMicrophone {
-            if dictation.activeMicrophoneDisplayName.isEmpty { return keyboardNote }
-            return String(localized: "On. Following your voice on \(dictation.activeMicrophoneDisplayName).") + " " + keyboardNote
+            if dictation.activeMicrophoneDisplayName.isEmpty { return String(localized: "Voice Lock is on.") }
+            return String(localized: "On. Following your voice on \(dictation.activeMicrophoneDisplayName).")
         }
         let learned = Int(min(
             VoiceLockGate.defaultRequiredEnrolledSeconds,
             dictation.voiceLockProfileForActiveDevice?.enrolledSeconds ?? 0
         ).rounded(.down))
-        return String(localized: "Learning your voice: \(learned) of 12 seconds.") + " " + keyboardNote
+        return String(localized: "Learning your voice: \(learned) of 12 seconds.")
     }
 
     private static func modelVersion(from name: String) -> String {

@@ -512,7 +512,7 @@ private struct VoiceLockSettings: View {
                         detail: state.isVoiceLockActiveForCurrentMicrophone
                             ? L10n.tr("Learned on %@ · 12 of 12 s", activeMicrophoneName)
                             : (state.voiceLockProfileForActiveDevice == nil && !state.voiceLockProfiles.isEmpty
-                                ? L10n.tr("Not learned yet. Voice Lock is off on this microphone until you teach it.")
+                                ? L10n.tr("Teach each microphone you use. Ramble tells you when it has not heard you on one yet.")
                                 : L10n.tr("Read the line aloud. It takes about 15 seconds, once, somewhere quiet.")),
                         symbol: state.isVoiceLockActiveForCurrentMicrophone ? "checkmark.circle" : "mic"
                     ) {
@@ -534,7 +534,7 @@ private struct VoiceLockSettings: View {
                             title: device.name,
                             detail: learned
                                 ? L10n.tr("Learned on %@ · 12 of 12 s", device.name)
-                                : L10n.tr("Not learned yet. Voice Lock is off on this microphone until you teach it."),
+                                : L10n.tr("Teach each microphone you use. Ramble tells you when it has not heard you on one yet."),
                             symbol: learned ? "checkmark.circle" : "mic"
                         ) {
                             Button(learned ? L10n.tr("Teach again") : L10n.tr("Teach")) {
@@ -622,7 +622,7 @@ private struct VoiceLockSettings: View {
         }
         let activeProfile = state.voiceLockProfileForActiveDevice
         if activeProfile == nil && !state.voiceLockProfiles.isEmpty {
-            return L10n.tr("Not learned yet. Voice Lock is off on this microphone until you teach it.")
+            return L10n.tr("Teach each microphone you use. Ramble tells you when it has not heard you on one yet.")
         }
         let required = VoiceLockGate.defaultRequiredEnrolledSeconds
         let learned = min(required, activeProfile?.enrolledSeconds ?? 0)

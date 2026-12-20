@@ -207,9 +207,15 @@ struct HomeView: View {
     private var voiceLock: some View {
         let ready = dictation.isVoiceLockActiveForCurrentMicrophone
         let hasProfile = dictation.voiceLockProfileForActiveDevice?.isReady == true
-        let title: LocalizedStringKey = ready ? "Voice Lock" :
-            dictation.voiceLockEnabled && diarization.isReady && dictation.voiceLockProfiles.isEmpty
-            ? "Learning your voice" : "Voice Lock off"
+        let title: LocalizedStringKey
+        if ready {
+            title = "Voice Lock"
+        } else if dictation.voiceLockEnabled && diarization.isReady {
+            title = dictation.voiceLockProfileForActiveDevice == nil && !dictation.voiceLockProfiles.isEmpty
+                ? "Teach" : "Learning your voice"
+        } else {
+            title = "Voice Lock off"
+        }
         return Button {
             if ready { showsSettings = true }
             else if hasProfile && diarization.isReady { dictation.voiceLockEnabled = true }

@@ -317,7 +317,7 @@ private fun StagePane(
             } else {
                 val chipLabel = when {
                     voiceLockActive -> stringResource(R.string.stage_voice_lock_on)
-                    hasOtherMicOnly -> stringResource(R.string.stage_voice_lock_new_mic)
+                    hasOtherMicOnly -> stringResource(R.string.settings_voice_lock_teach)
                     settingsState.voiceLockEnabled && dictation.voiceLockModelReady ->
                         stringResource(R.string.stage_voice_lock_learning)
                     else -> stringResource(R.string.stage_voice_lock_off)

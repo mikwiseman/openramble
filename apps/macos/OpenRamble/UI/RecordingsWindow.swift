@@ -366,7 +366,7 @@ struct RecordingsWindow: View {
             symbol = "voice-lock"
             tint = Bauspiel.Palette.ink
         } else if state.voiceLockEnabled && state.diarizationModelState.isReady && state.voiceLockProfileForActiveDevice == nil && !state.voiceLockProfiles.isEmpty {
-            label = L10n.tr("Voice Lock off on this microphone")
+            label = L10n.tr("Teach Ramble your voice.")
             symbol = "voice-lock-open"
             tint = Bauspiel.Palette.grey
         } else if state.voiceLockEnabled && state.diarizationModelState.isReady {
