@@ -1124,7 +1124,8 @@ impl Dictation {
         if retention.is_never() {
             return Ok(());
         }
-        let limit = ramble_history::MAXIMUM_LIMIT;
+        // Only the time setting bounds the history: Forever keeps every take.
+        let limit = ramble_history::KEEP_ALL;
         let id = format!(
             "{:x}",
             std::time::SystemTime::now()
