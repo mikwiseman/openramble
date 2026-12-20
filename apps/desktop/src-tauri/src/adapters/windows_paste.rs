@@ -18,6 +18,7 @@ const VK_V: WORD = 0x56;
 const SCAN_CONTROL_FALLBACK: WORD = 0x1D;
 const SCAN_V_FALLBACK: WORD = 0x2F;
 
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) struct PasteTarget(usize);
 
 impl PasteTarget {
@@ -114,7 +115,9 @@ fn keyboard_input(vk: WORD, scan: WORD, flags: DWORD) -> INPUT {
 /// as Russian `00000419`) or classic `conhost.exe` consoles where the layout
 /// query returns 0, `VkKeyScanExW` fails and `enigo` falls back to
 /// `KEYEVENTF_UNICODE('v')`, typing a literal `v` instead of pasting.
-pub(super) fn send_paste() -> Result<(), InjectError> {
+pub(super) fn send_paste(
+    ready: impl FnOnce() -> Result<(), InjectError>,
+) -> Result<(), InjectError> {
     let ctrl_vk = VK_CONTROL as WORD;
     let ctrl_scan = scan_code(ctrl_vk, SCAN_CONTROL_FALLBACK);
     let v_scan = scan_code(VK_V, SCAN_V_FALLBACK);
@@ -126,6 +129,7 @@ pub(super) fn send_paste() -> Result<(), InjectError> {
         keyboard_input(ctrl_vk, ctrl_scan, KEYEVENTF_KEYUP),
     ];
 
+    ready()?;
     // SAFETY: `inputs` is a valid contiguous array of `INPUT` structs.
     let sent = unsafe {
         SendInput(

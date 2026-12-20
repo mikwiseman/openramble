@@ -11,6 +11,7 @@
 //! is, its release decides, or `TAP_LIMIT` does. The same rule as the Mac's.
 
 use crate::adapters::hotkey::Hotkey;
+use crate::adapters::inject::{self, Target};
 use crate::dictation::Dictation;
 use crate::session::Outcome;
 use crate::take::{Block, Mark, TakeBlock, TAP_LIMIT};
@@ -35,6 +36,8 @@ pub struct Runner {
 /// Where the key is in its gesture.
 #[derive(Default)]
 struct Key {
+    /// Set on press, before the hold timer, overlay or recognition can change focus.
+    target: Option<Target>,
     /// When the press that is still down happened.
     pressed_at: Option<Instant>,
     /// When the microphone opened for the take in progress.
@@ -85,7 +88,8 @@ impl Runner {
     /// `second_tap` is a press inside the double-tap window. Hands-free is
     /// not wired here, so on its own it starts nothing; over waiting words it
     /// is a tap like any other.
-    pub fn key_down(self: &Arc<Self>, second_tap: bool) {
+    pub fn key_down(self: &Arc<Self>, second_tap: bool, target: Option<Target>) {
+        self.key().target = target;
         match self.dictation.waiting() {
             // Copied words have nothing left to press: the key dictates again.
             Some(waiting) if waiting.copied => {
@@ -134,16 +138,17 @@ impl Runner {
     /// The dictation key came up.
     pub fn key_up(&self) {
         let _take = self.take();
-        let (was_tap, pressed_at, recorded) = {
+        let (was_tap, pressed_at, recorded, target) = {
             let mut key = self.key();
             (
                 key.undecided.take().is_some(),
                 key.pressed_at.take(),
                 key.recording_since.take().map(|since| since.elapsed()),
+                key.target.take(),
             )
         };
         if was_tap {
-            self.act();
+            self.act_at(target);
             return;
         }
         if let Some(recorded) = recorded {
@@ -151,7 +156,7 @@ impl Runner {
             self.block.show(Block::take(Mark::Closed, recorded));
         }
         let held = pressed_at.map(|at| at.elapsed()).unwrap_or_default();
-        let outcome = self.dictation.finish(held);
+        let outcome = self.dictation.finish(held, target);
         report(&outcome);
         // A release with no press of its own, such as the second tap of a
         // double tap, ends nothing, so it leaves the block as it is.
@@ -171,6 +176,7 @@ impl Runner {
         let was_down = {
             let mut key = self.key();
             key.recording_since = None;
+            key.target = None;
             key.undecided = None;
             key.pressed_at.take().is_some()
         };
@@ -183,10 +189,14 @@ impl Runner {
     /// A tap of the dictation key over waiting words, or a click on the
     /// block's own button: the same paste again.
     pub fn act(&self) {
+        self.act_at(inject::target());
+    }
+
+    fn act_at(&self, target: Option<Target>) {
         if self.dictation.waiting().is_none() {
             return;
         }
-        match self.dictation.retry_waiting() {
+        match self.dictation.retry_waiting(target) {
             Some(ending) => self.block.show(Block::Ending { ending }),
             None => self.show_waiting(false),
         }
@@ -207,7 +217,7 @@ impl Runner {
 
     /// Type a Voice-Lock-suppressed dictation anyway when the user asks for it.
     pub fn type_suppressed_anyway(&self) {
-        match self.dictation.type_suppressed_anyway() {
+        match self.dictation.type_suppressed_anyway(inject::target()) {
             Some(ending) => self.block.show(Block::Ending { ending }),
             None => self.show_waiting(false),
         }
@@ -315,16 +325,16 @@ mod tests {
     /// model: a press that reaches for the microphone is refused before any
     /// microphone is opened, so these tests record nothing.
     fn runner_with_waiting_words(
-        retry: fn(&str) -> Result<(), InjectError>,
+        retry: fn(&str, Option<Target>) -> Result<(), InjectError>,
         copy: fn(&str) -> Result<(), InjectError>,
         kept_nowhere_else: bool,
     ) -> (Arc<Runner>, Arc<Dictation>, Arc<Mutex<Vec<Block>>>) {
         let mut dictation = Dictation::for_tests(Delivery {
-            paste: clipboard_unusable,
+            paste: |words, _| clipboard_unusable(words),
             copy,
             types_for_you: true,
         });
-        assert!(!dictation.land("Ship it Friday.".into(), kept_nowhere_else));
+        assert!(!dictation.land("Ship it Friday.".into(), kept_nowhere_else, None));
         dictation.delivery.paste = retry;
         let dictation = Arc::new(dictation);
 
@@ -352,8 +362,9 @@ mod tests {
     /// one, the paste is tried again, and green says it landed.
     #[test]
     fn a_tap_over_waiting_words_pastes_them() {
-        let (runner, dictation, drawn) = runner_with_waiting_words(pastes, pastes, false);
-        runner.key_down(false);
+        let (runner, dictation, drawn) =
+            runner_with_waiting_words(|words, _| pastes(words), pastes, false);
+        runner.key_down(false, None);
         assert!(key_is_drawn_down(&runner.block()));
 
         runner.key_up();
@@ -375,8 +386,9 @@ mod tests {
 
     #[test]
     fn a_tap_that_does_not_land_leaves_the_words_where_they_were() {
-        let (runner, dictation, _) = runner_with_waiting_words(clipboard_unusable, pastes, false);
-        runner.key_down(false);
+        let (runner, dictation, _) =
+            runner_with_waiting_words(|words, _| clipboard_unusable(words), pastes, false);
+        runner.key_down(false, None);
         runner.key_up();
         assert!(matches!(
             runner.block(),
@@ -395,15 +407,17 @@ mod tests {
     /// never starts while words wait.
     #[test]
     fn a_second_tap_over_waiting_words_is_still_a_tap() {
-        let (runner, dictation, _) = runner_with_waiting_words(pastes, pastes, false);
-        runner.key_down(true);
+        let (runner, dictation, _) =
+            runner_with_waiting_words(|words, _| pastes(words), pastes, false);
+        runner.key_down(true, None);
         runner.key_up();
         assert_eq!(dictation.waiting(), None);
     }
 
     #[test]
     fn later_says_where_the_words_went() {
-        let (runner, dictation, _) = runner_with_waiting_words(clipboard_unusable, pastes, false);
+        let (runner, dictation, _) =
+            runner_with_waiting_words(|words, _| clipboard_unusable(words), pastes, false);
         runner.later();
         assert_eq!(
             runner.block(),
@@ -419,8 +433,9 @@ mod tests {
     /// and the words that were let go must not stay drawn.
     #[test]
     fn a_hold_over_waiting_words_lets_them_go() {
-        let (runner, dictation, _) = runner_with_waiting_words(pastes, pastes, false);
-        runner.key_down(false);
+        let (runner, dictation, _) =
+            runner_with_waiting_words(|words, _| pastes(words), pastes, false);
+        runner.key_down(false, None);
         until("the hold", || dictation.waiting().is_none());
         until("the block to clear", || runner.block() == Block::Hidden);
         runner.key_up();
@@ -431,9 +446,12 @@ mod tests {
     /// take would drop the only copy, so the hold starts nothing.
     #[test]
     fn words_nothing_else_holds_survive_a_hold() {
-        let (runner, dictation, _) =
-            runner_with_waiting_words(clipboard_unusable, clipboard_unusable, true);
-        runner.key_down(false);
+        let (runner, dictation, _) = runner_with_waiting_words(
+            |words, _| clipboard_unusable(words),
+            clipboard_unusable,
+            true,
+        );
+        runner.key_down(false, None);
         until("the hold to be refused", || {
             matches!(
                 runner.block(),
@@ -456,7 +474,8 @@ mod tests {
     /// what the block is saying.
     #[test]
     fn a_stray_release_leaves_the_block_alone() {
-        let (runner, _, _) = runner_with_waiting_words(clipboard_unusable, pastes, false);
+        let (runner, _, _) =
+            runner_with_waiting_words(|words, _| clipboard_unusable(words), pastes, false);
         runner.later();
         runner.key_up();
         assert_eq!(

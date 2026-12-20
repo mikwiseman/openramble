@@ -42,7 +42,52 @@ impl PendingPaste {
     }
 }
 
+/// The keyboard destination at the start of this gesture. Never persisted.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct Target {
+    #[cfg(windows)]
+    window: super::windows_paste::PasteTarget,
+    #[cfg(target_os = "linux")]
+    focus: u32,
+    #[cfg(target_os = "linux")]
+    active: u32,
+}
+
+pub fn target() -> Option<Target> {
+    #[cfg(target_os = "linux")]
+    {
+        with_clipboard(|state| Ok(state.target())).ok().flatten()
+    }
+    #[cfg(windows)]
+    {
+        super::windows_paste::PasteTarget::foreground().map(|window| Target { window })
+    }
+    #[cfg(not(any(windows, target_os = "linux")))]
+    {
+        Some(Target {})
+    }
+}
+
 impl ClipboardState {
+    fn target(&self) -> Option<Target> {
+        #[cfg(target_os = "linux")]
+        {
+            self.selection.as_ref()?.focused_window()
+        }
+        #[cfg(not(target_os = "linux"))]
+        {
+            target()
+        }
+    }
+
+    fn require_target(&self, expected: Target) -> Result<(), InjectError> {
+        if self.target() == Some(expected) {
+            Ok(())
+        } else {
+            Err(InjectError::NoTarget)
+        }
+    }
+
     fn owner(&self) -> Option<u32> {
         #[cfg(target_os = "linux")]
         {
@@ -95,23 +140,31 @@ impl X11Clipboard {
         })
     }
 
-    fn focused_window(&self) -> Option<x11rb::protocol::xproto::Window> {
-        use x11rb::protocol::xproto::{AtomEnum, ConnectionExt};
+    fn focused_window(&self) -> Option<Target> {
+        use x11rb::protocol::xproto::{AtomEnum, ConnectionExt, InputFocus};
 
         let focus = self.connection.get_input_focus().ok()?.reply().ok()?.focus;
         // A window manager can leave its active-window hint behind when
         // keyboard focus moves to the desktop root.
-        if focus == x11rb::NONE || focus == self.root {
-            return Some(x11rb::NONE);
+        if focus == x11rb::NONE
+            || focus == u32::from(InputFocus::POINTER_ROOT)
+            || focus == self.root
+        {
+            return None;
         }
 
-        self.connection
+        // A missing WM hint is fine when X11 itself identifies the recipient.
+        // Keep both IDs: the input focus can move before the WM hint updates.
+        let active = self
+            .connection
             .get_property(false, self.root, self.active_window, AtomEnum::WINDOW, 0, 1)
             .ok()?
             .reply()
             .ok()?
-            .value32()?
-            .next()
+            .value32()
+            .and_then(|mut values| values.next())
+            .unwrap_or(focus);
+        (active != x11rb::NONE && active != self.root).then_some(Target { focus, active })
     }
 
     fn focused_window_is_terminal(&self, window: x11rb::protocol::xproto::Window) -> bool {
@@ -354,42 +407,38 @@ impl std::fmt::Display for InjectError {
 
 impl std::error::Error for InjectError {}
 
-/// Put the text into whatever has focus.
+/// Paste only while the original destination still has focus.
 ///
 /// Borrow the clipboard, send the paste shortcut, give the receiving application
 /// time to read it, then put the person's clipboard back if it is still ours.
 ///
-/// The restore runs on a thread of its own so a dictation is never held up by
-/// it: the words are already in the field by then, and making the person wait
-/// nine hundred milliseconds to press the key again for a bookkeeping step they
-/// cannot see would be the most visible part of the whole feature.
-pub fn insert(text: &str) -> Result<(), InjectError> {
+/// Capture can start immediately. Only an overlapping paste waits for the
+/// previous recipient's read window, without holding the clipboard lock.
+pub fn insert(text: &str, target: Option<Target>) -> Result<(), InjectError> {
     if text.is_empty() {
         return Ok(());
     }
 
-    #[cfg(windows)]
-    let target = super::windows_paste::PasteTarget::foreground().ok_or(InjectError::NoTarget)?;
-
-    let (paste_number, paste_with_shift) = with_clipboard(|state| {
+    let target = target.ok_or(InjectError::NoTarget)?;
+    static LAST_PASTE: Mutex<Option<std::thread::JoinHandle<()>>> = Mutex::new(None);
+    let mut previous = LAST_PASTE.lock().unwrap_or_else(|e| e.into_inner());
+    // Take over the restore first. Otherwise a slow reader of the previous
+    // shortcut can receive this take, even in a different window.
+    let paste_number = with_clipboard(|state| {
+        state.require_target(target)?;
+        state.paste_number = state.paste_number.wrapping_add(1);
+        Ok(state.paste_number)
+    })?;
+    if let Some(worker) = previous.take() {
+        let _ = worker.join();
+    }
+    let prepared = with_clipboard(|state| {
+        state.require_target(target)?;
         #[cfg(target_os = "linux")]
-        let paste_with_shift = {
-            // An unsupported window manager can return no property. A definite
-            // lack of a keyboard target means the words must wait.
-            let focused = state
-                .selection
-                .as_ref()
-                .and_then(X11Clipboard::focused_window);
-            if focused == Some(x11rb::NONE) {
-                return Err(InjectError::NoTarget);
-            }
-            focused.is_some_and(|window| {
-                state
-                    .selection
-                    .as_ref()
-                    .is_some_and(|selection| selection.focused_window_is_terminal(window))
-            })
-        };
+        let paste_with_shift = state
+            .selection
+            .as_ref()
+            .is_some_and(|selection| selection.focused_window_is_terminal(target.active));
         #[cfg(not(target_os = "linux"))]
         let paste_with_shift = false;
 
@@ -411,6 +460,8 @@ pub fn insert(text: &str) -> Result<(), InjectError> {
                 Err(_) => Borrowed::Unreadable,
             },
         });
+        // Reading another application's clipboard can block.
+        state.require_target(target)?;
         write_dictated_text(&mut state.clipboard, text)?;
         #[cfg(target_os = "linux")]
         {
@@ -424,52 +475,69 @@ pub fn insert(text: &str) -> Result<(), InjectError> {
         // clipboard. A dictation must never come back as an ordinary copy.
         let borrowed =
             borrowed.unwrap_or_else(|| state.pending.take().expect("previous paste").borrowed);
-        state.paste_number = state.paste_number.wrapping_add(1);
         state.pending = Some(PendingPaste {
             text: text.to_owned(),
             borrowed,
             owner: state.owner(),
         });
-        Ok((state.paste_number, paste_with_shift))
-    })?;
-
-    send_paste(paste_with_shift)?;
-
-    std::thread::spawn(move || {
-        std::thread::sleep(RESTORE_DELAY);
-        #[cfg(windows)]
-        target.wait_for_input();
-        let _ = with_clipboard(|state| {
-            if state.paste_number != paste_number {
-                return Ok(());
-            }
-            let Some(paste) = state.pending.take() else {
-                return Ok(());
-            };
-            let current = state.clipboard.get_text().ok();
-            if !paste.owns(current.as_deref(), state.owner()) {
-                return Ok(());
-            }
-            match paste.borrowed {
-                Borrowed::Image(image) => {
-                    let _ = state.clipboard.set_image(image);
-                }
-                Borrowed::Text(previous) => {
-                    // Mark the restored text excluded from clipboard history so
-                    // restoring what was already there does not duplicate it in
-                    // Win+V, Cloud Clipboard, or Linux clipboard managers.
-                    let _ = write_dictated_text(&mut state.clipboard, &previous);
-                }
-                Borrowed::Nothing => {
-                    let _ = state.clipboard.clear();
-                }
-                Borrowed::Unreadable => {}
-            }
-            Ok(())
-        });
+        Ok(paste_with_shift)
     });
 
+    let ready = || {
+        with_clipboard(|state| {
+            let paste = state.pending.as_ref().ok_or(InjectError::NoTarget)?;
+            let current = state.clipboard.get_text().ok();
+            if !paste.owns(current.as_deref(), state.owner()) {
+                return Err(InjectError::NoTarget);
+            }
+            state.require_target(target)
+        })
+    };
+    let sent = prepared.and_then(|shift| send_paste(shift, ready));
+    if matches!(sent, Err(InjectError::NoTarget | InjectError::Clipboard(_))) {
+        // No key went out. Give back only a clipboard we still own.
+        restore(paste_number);
+    }
+    sent?;
+
+    *previous = Some(std::thread::spawn(move || {
+        std::thread::sleep(RESTORE_DELAY);
+        #[cfg(windows)]
+        target.window.wait_for_input();
+        restore(paste_number);
+    }));
     Ok(())
+}
+
+fn restore(paste_number: u64) {
+    let _ = with_clipboard(|state| {
+        if state.paste_number != paste_number {
+            return Ok(());
+        }
+        let Some(paste) = state.pending.take() else {
+            return Ok(());
+        };
+        let current = state.clipboard.get_text().ok();
+        if !paste.owns(current.as_deref(), state.owner()) {
+            return Ok(());
+        }
+        match paste.borrowed {
+            Borrowed::Image(image) => {
+                let _ = state.clipboard.set_image(image);
+            }
+            Borrowed::Text(previous) => {
+                // Mark the restored text excluded from clipboard history so
+                // restoring what was already there does not duplicate it in
+                // Win+V, Cloud Clipboard, or Linux clipboard managers.
+                let _ = write_dictated_text(&mut state.clipboard, &previous);
+            }
+            Borrowed::Nothing => {
+                let _ = state.clipboard.clear();
+            }
+            Borrowed::Unreadable => {}
+        }
+        Ok(())
+    });
 }
 
 /// Put the text on the clipboard and leave it there.
@@ -507,11 +575,14 @@ fn write_dictated_text(_clipboard: &mut Clipboard, text: &str) -> Result<(), Inj
 }
 
 /// The paste shortcut for this platform.
-fn send_paste(with_shift: bool) -> Result<(), InjectError> {
+fn send_paste(
+    with_shift: bool,
+    ready: impl FnOnce() -> Result<(), InjectError>,
+) -> Result<(), InjectError> {
     #[cfg(windows)]
     {
         let _ = with_shift;
-        super::windows_paste::send_paste()
+        super::windows_paste::send_paste(ready)
     }
     #[cfg(not(windows))]
     {
@@ -533,6 +604,7 @@ fn send_paste(with_shift: bool) -> Result<(), InjectError> {
                 .map_err(|error| InjectError::Keystroke(error.to_string()))
         };
 
+        ready()?;
         press(modifier, Direction::Press)?;
         let typed = if with_shift {
             match press(Key::Shift, Direction::Press) {
