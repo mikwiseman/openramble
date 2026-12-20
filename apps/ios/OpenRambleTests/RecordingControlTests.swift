@@ -57,6 +57,10 @@ final class RecordingControlTests: XCTestCase {
         await app.recordPress(down: false, at: t + .milliseconds(3150))
         XCTAssertTrue(app.isRecording)
         XCTAssertEqual(app.continuingID, first)
+        let interval = try XCTUnwrap(RunningTime.interval(for: app))
+        if case let .recording(since) = app.phase {
+            XCTAssertEqual(interval.lowerBound, since, "The resumed timer already includes the first part")
+        }
         await app.recordPress(down: true, at: t + .seconds(5))
         await app.recordPress(down: false, at: t + .seconds(6))
         XCTAssertEqual(app.phase, .idle)

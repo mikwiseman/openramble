@@ -137,10 +137,15 @@ struct RunningTime: View {
         face: .label, size: 22, lineHeight: 28, tracking: 0, tabular: true, textStyle: .title2
     )
 
+    static func interval(for dictation: Dictation) -> ClosedRange<Date>? {
+        guard case let .recording(since) = dictation.phase else { return nil }
+        // Dictation already offsets the start by the completed segments.
+        return since...since.addingTimeInterval(24 * 3600)
+    }
+
     var body: some View {
-        if case let .recording(since) = dictation.phase {
-            let start = since.addingTimeInterval(-(dictation.heldTake?.duration ?? 0))
-            Text(timerInterval: start...since.addingTimeInterval(24 * 3600), countsDown: false)
+        if let interval = Self.interval(for: dictation) {
+            Text(timerInterval: interval, countsDown: false)
                 .typeset(Self.role)
                 .foregroundStyle(Bauspiel.Palette.ink)
                 .lineLimit(1)
