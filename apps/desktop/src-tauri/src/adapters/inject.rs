@@ -495,7 +495,7 @@ pub fn insert(text: &str, target: Option<Target>) -> Result<(), InjectError> {
     };
     let sent = prepared.and_then(|shift| send_paste(shift, ready));
     if matches!(sent, Err(InjectError::NoTarget | InjectError::Clipboard(_))) {
-        // No key went out. Give back only a clipboard we still own.
+        // No paste went out. Give back only a clipboard we still own.
         restore(paste_number);
     }
     sent?;
@@ -577,7 +577,7 @@ fn write_dictated_text(_clipboard: &mut Clipboard, text: &str) -> Result<(), Inj
 /// The paste shortcut for this platform.
 fn send_paste(
     with_shift: bool,
-    ready: impl FnOnce() -> Result<(), InjectError>,
+    ready: impl Fn() -> Result<(), InjectError>,
 ) -> Result<(), InjectError> {
     #[cfg(windows)]
     {
@@ -606,20 +606,22 @@ fn send_paste(
 
         ready()?;
         press(modifier, Direction::Press)?;
+        // X11 sends modifiers separately. Recheck just before V and still
+        // release every pressed modifier if the destination or copy changed.
         let typed = if with_shift {
             match press(Key::Shift, Direction::Press) {
                 Ok(()) => {
                     // Use uppercase 'V' while Shift is held so libxdo emits
                     // Keysym::V rather than unshifted 'v' on non-Latin XKB maps
                     // (such as Russian), matching Ctrl+Shift+V in terminals.
-                    let clicked = press(Key::Unicode('V'), Direction::Click);
+                    let clicked = ready().and_then(|()| press(Key::Unicode('V'), Direction::Click));
                     let shift_released = press(Key::Shift, Direction::Release);
                     clicked.and(shift_released)
                 }
                 Err(error) => Err(error),
             }
         } else {
-            press(Key::Unicode('v'), Direction::Click)
+            ready().and_then(|()| press(Key::Unicode('v'), Direction::Click))
         };
         // The modifier is released even if the keystroke failed. A stuck modifier
         // would leave the person's keyboard behaving as though a key were welded
