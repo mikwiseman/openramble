@@ -414,13 +414,13 @@ struct SettingsView: View {
             if case .downloading = diarization.phase {
                 return String(localized: "Getting Voice Lock ready…")
             }
-            return String(localized: "Follows your voice and leaves out everyone else.")
+            return keyboardNote
         }
         if dictation.voiceLockProfileForActiveDevice == nil, !dictation.voiceLockProfiles.isEmpty {
             return String(localized: "Not learned yet. Voice Lock is off on this microphone until you teach it.") + " " + keyboardNote
         }
         guard dictation.voiceLockEnabled else {
-            return String(localized: "Follows your voice and leaves out everyone else.") + " " + keyboardNote
+            return keyboardNote
         }
         if dictation.isVoiceLockActiveForCurrentMicrophone {
             if dictation.activeMicrophoneDisplayName.isEmpty { return keyboardNote }

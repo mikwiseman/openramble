@@ -64,7 +64,7 @@
 
       .shell {
         display: grid;
-        grid-template-columns: 72px minmax(0, 1fr);
+        grid-template-columns: minmax(72px, max-content) minmax(0, 1fr);
         height: 100vh;
         overflow: hidden;
       }
@@ -97,6 +97,8 @@
         margin-bottom: calc(2 * var(--grid));
       }
       .rail-btn {
+        max-width: 108px;
+        overflow-wrap: anywhere;
         appearance: none;
         border: 0;
         margin: 0;
@@ -816,14 +818,17 @@
       .example .quote { font: var(--t-words-s); }
       .example.is-raw .quote { color: var(--grey); }
 
+      @media (max-width: 720px) {
+        .settings-shell { grid-template-columns: minmax(0, 1fr); gap: calc(4 * var(--grid)); }
+        .settings-nav { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        .settings-tab { padding-inline: 4px; text-align: center; overflow-wrap: anywhere; }
+      }
       @media (max-width: 620px) {
         body.is-onboarding { padding-inline: calc(5 * var(--grid)); }
         .content-scroll { padding-inline: calc(5 * var(--grid)); }
         .wizard-footer { margin-inline: calc(-5 * var(--grid)); padding-inline: calc(5 * var(--grid)); }
         .search-field { width: 130px; }
         .guide { grid-template-columns: 1fr; }
-        .settings-shell { grid-template-columns: 1fr; }
-        .settings-nav { grid-auto-flow: column; overflow-x: auto; }
         .teach-split { grid-template-columns: 1fr; }
         .foot-row { grid-template-columns: auto 1fr; }
         .steps { grid-column: 1 / -1; grid-row: 1; justify-self: center; }
@@ -2642,7 +2647,7 @@
           const learned = Math.floor(Math.min(required, voiceLockStatus.enrolledSeconds || 0));
           detail = say.say("voiceLock.learning", { learned: String(learned) });
         } else {
-          detail = say.say("voiceLock.note");
+          detail = say.say("stage.voiceLockOff");
         }
         el("voice-lock-detail").textContent = detail;
         const canTeach = Boolean(voiceLockStatus.modelReady && !speakerDownloading);

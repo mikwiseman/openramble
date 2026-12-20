@@ -20239,6 +20239,12 @@
             "value": "Ακολουθεί τη φωνή σας και αφήνει έξω όλους τους άλλους."
           }
         },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Focus on your voice. Turn this off to talk together."
+          }
+        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -20332,7 +20338,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Следит за вашим голосом и отсекает всех остальных."
+            "value": "Выделяет ваш голос. Говорите вместе? Выключите Voice Lock."
           }
         },
         "sk": {
@@ -34503,6 +34509,12 @@
             "value": "Το Ramble γράφει όσα λέτε και αφήνει έξω όλους τους άλλους. Η φωνή σας δεν φεύγει ποτέ από αυτό το %@."
           }
         },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Think out loud, on your own or together. Ramble turns your words into text on this %@."
+          }
+        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -34596,7 +34608,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble записывает то, что вы говорите, и отсекает всех остальных. Ваш голос никогда не покидает этот %@."
+            "value": "Думайте вслух, сами или вместе. Ramble превращает речь в текст прямо на %@."
           }
         },
         "sk": {
@@ -68291,7 +68303,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble learns your voice in about 15 seconds. After that it writes what you say and leaves out people talking near you."
+            "value": "Talking together? Leave Voice Lock off. On your own, teach it your voice in about 15 seconds to reduce background speech."
           }
         },
         "bg": {
@@ -68417,7 +68429,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble запоминает ваш голос примерно за 15 секунд. После этого он записывает ваши слова и не пропускает голоса рядом."
+            "value": "Говорите вместе? Оставьте Voice Lock выключенным. Если диктуете одни, за 15 секунд научите Ramble узнавать ваш голос, чтобы меньше слышать посторонних."
           }
         },
         "sk": {
