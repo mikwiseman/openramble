@@ -332,7 +332,7 @@
 
     <!-- Title of the try-out. -->
     <string name="first_run_try_title">Try it.</string>
-    <string name="first_run_try_gesture">Tap the dot and talk. Tap it again when you are done.</string>
+    <string name="first_run_try_gesture">Hold the red button and talk. Let go to pause, tap to stop.</string>
     <!-- Small label over a suggested sentence. -->
     <string name="first_run_try_saying">Try saying</string>
     <!-- Small label, after the first dictation landed. -->

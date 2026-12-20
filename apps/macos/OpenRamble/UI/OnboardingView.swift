@@ -220,6 +220,11 @@ struct OnboardingView: View {
                     .fixedSize()
                     .disabled(isDictationBusy)
                 }
+
+                Text(L10n.mac("In History, hold the red button to record. Let go to pause, click to stop."))
+                    .bauspiel(Bauspiel.Typography.note)
+                    .foregroundStyle(Bauspiel.Palette.grey)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             accessibilityRow

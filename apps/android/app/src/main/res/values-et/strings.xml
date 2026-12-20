@@ -187,7 +187,7 @@
     <string name="first_run_reason_checking">Allalaaditut kontrollitakse.</string>
     <string name="first_run_reason_try">Öelge esmalt paar sõna või puudutage „Jäta vahele“.</string>
     <string name="first_run_try_title">Proovi.</string>
-    <string name="first_run_try_gesture">Puuduta täppi ja räägi. Puuduta seda uuesti, kui oled lõpetanud.</string>
+    <string name="first_run_try_gesture">Hoidke punast nuppu all ja rääkige. Pausiks laske lahti, peatamiseks puudutage.</string>
     <string name="first_run_try_saying">Öelge näiteks</string>
     <string name="first_run_try_works">Dikteerimine töötab</string>
     <string name="first_run_keyboard_title">Dikteerige igas rakenduses</string>

@@ -187,7 +187,7 @@
     <string name="first_run_reason_checking">A letöltés ellenőrzése folyamatban.</string>
     <string name="first_run_reason_try">Előbb mondjon néhány szót, vagy koppintson a „Kihagyás” gombra.</string>
     <string name="first_run_try_title">Próbáld ki.</string>
-    <string name="first_run_try_gesture">Koppints a pontra és beszélj. Koppints rá újra, ha végeztél.</string>
+    <string name="first_run_try_gesture">Tartsa lenyomva a piros gombot, és beszéljen. Elengedve szünetel, koppintásra leáll.</string>
     <string name="first_run_try_saying">Mondja például ezt</string>
     <string name="first_run_try_works">A diktálás működik</string>
     <string name="first_run_keyboard_title">Diktáljon bármely alkalmazásban</string>

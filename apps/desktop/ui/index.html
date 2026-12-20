@@ -714,6 +714,7 @@
         gap: calc(2 * var(--grid));
       }
       .try-sub .lead { margin: 0; }
+      .try-record { margin: 0; }
       .try-key-link {
         appearance: none; border: 0; margin: 0; padding: 2px 4px; background: transparent;
         color: var(--ink); font: var(--t-body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
@@ -1070,6 +1071,7 @@
                   <span class="pick"><select id="try-key-select" data-say-aria-label="dictating.key"></select></span>
                 </span>
               </div>
+              <p class="t-note try-record" data-say="try.record"></p>
             </div>
 
             <div class="try-wayland" id="try-wayland" hidden>

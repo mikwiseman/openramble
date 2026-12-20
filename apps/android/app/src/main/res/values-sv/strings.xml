@@ -187,7 +187,7 @@
     <string name="first_run_reason_checking">Hämtningen kontrolleras.</string>
     <string name="first_run_reason_try">Säg några ord först, eller tryck på ”Hoppa över”.</string>
     <string name="first_run_try_title">Prova.</string>
-    <string name="first_run_try_gesture">Tryck på punkten och prata. Tryck igen när du är klar.</string>
+    <string name="first_run_try_gesture">Håll ned den röda knappen och prata. Släpp för att pausa, tryck för att stoppa.</string>
     <string name="first_run_try_saying">Prova att säga</string>
     <string name="first_run_try_works">Dikteringen fungerar</string>
     <string name="first_run_keyboard_title">Diktera i alla appar</string>

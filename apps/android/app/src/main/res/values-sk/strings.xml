@@ -191,7 +191,7 @@
     <string name="first_run_reason_checking">Stiahnutý model sa overuje.</string>
     <string name="first_run_reason_try">Najprv povedzte pár slov alebo klepnite na „Preskočiť“.</string>
     <string name="first_run_try_title">Vyskúšajte to.</string>
-    <string name="first_run_try_gesture">Ťuknite na bodku a hovorte. Keď skončíte, ťuknite na ňu znova.</string>
+    <string name="first_run_try_gesture">Podržte červené tlačidlo a hovorte. Pustením pozastavíte, ťuknutím zastavíte.</string>
     <string name="first_run_try_saying">Skúste povedať</string>
     <string name="first_run_try_works">Diktovanie funguje</string>
     <string name="first_run_keyboard_title">Diktujte v každej aplikácii</string>

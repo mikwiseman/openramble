@@ -187,7 +187,7 @@
     <string name="first_run_reason_checking">Γίνεται έλεγχος της λήψης.</string>
     <string name="first_run_reason_try">Πείτε πρώτα λίγες λέξεις ή πατήστε «Παράλειψη».</string>
     <string name="first_run_try_title">Δοκιμάστε το.</string>
-    <string name="first_run_try_gesture">Πατήστε την τελεία και μιλήστε. Πατήστε την ξανά όταν τελειώσετε.</string>
+    <string name="first_run_try_gesture">Κρατήστε πατημένο το κόκκινο κουμπί και μιλήστε. Αφήστε το για παύση, πατήστε για διακοπή.</string>
     <string name="first_run_try_saying">Δοκιμάστε να πείτε</string>
     <string name="first_run_try_works">Η υπαγόρευση λειτουργεί</string>
     <string name="first_run_keyboard_title">Υπαγόρευση σε κάθε εφαρμογή</string>

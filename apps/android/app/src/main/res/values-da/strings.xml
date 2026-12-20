@@ -187,7 +187,7 @@
     <string name="first_run_reason_checking">Overførslen kontrolleres.</string>
     <string name="first_run_reason_try">Sig et par ord først, eller tryk på »Spring over«.</string>
     <string name="first_run_try_title">Prøv det.</string>
-    <string name="first_run_try_gesture">Tryk på prikken og tal. Tryk på den igen, når du er færdig.</string>
+    <string name="first_run_try_gesture">Hold den røde knap nede, og tal. Slip for at sætte på pause, tryk for at stoppe.</string>
     <string name="first_run_try_saying">Prøv at sige</string>
     <string name="first_run_try_works">Dikteringen virker</string>
     <string name="first_run_keyboard_title">Dikter i alle apps</string>

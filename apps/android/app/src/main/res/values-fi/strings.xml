@@ -187,7 +187,7 @@
     <string name="first_run_reason_checking">Latausta tarkistetaan.</string>
     <string name="first_run_reason_try">Sano ensin muutama sana tai napauta ”Ohita”.</string>
     <string name="first_run_try_title">Kokeile.</string>
-    <string name="first_run_try_gesture">Napauta pistettä ja puhu. Napauta sitä uudelleen, kun olet valmis.</string>
+    <string name="first_run_try_gesture">Pidä punaista painiketta painettuna ja puhu. Keskeytä päästämällä irti, lopeta napauttamalla.</string>
     <string name="first_run_try_saying">Sano vaikka</string>
     <string name="first_run_try_works">Sanelu toimii</string>
     <string name="first_run_keyboard_title">Sanele kaikissa sovelluksissa</string>

@@ -194,7 +194,7 @@
     <string name="first_run_reason_try">Сначала скажите несколько слов или нажмите «Пропустить».</string>
 
     <string name="first_run_try_title">Попробуйте.</string>
-    <string name="first_run_try_gesture">Нажмите на точку и говорите. Нажмите на неё снова, когда закончите.</string>
+    <string name="first_run_try_gesture">Удерживайте красную кнопку и говорите. Отпустите для паузы, нажмите для остановки.</string>
     <string name="first_run_try_saying">Скажите, например</string>
     <string name="first_run_try_works">Диктовка работает</string>
 

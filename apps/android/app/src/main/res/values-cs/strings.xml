@@ -191,7 +191,7 @@
     <string name="first_run_reason_checking">Stažený model se právě kontroluje.</string>
     <string name="first_run_reason_try">Nejdřív řekněte pár slov, nebo klepněte na „Přeskočit“.</string>
     <string name="first_run_try_title">Zkuste to.</string>
-    <string name="first_run_try_gesture">Klepněte na tečku a mluvte. Až skončíte, klepněte na ni znovu.</string>
+    <string name="first_run_try_gesture">Podržte červené tlačítko a mluvte. Puštěním pozastavíte, klepnutím zastavíte.</string>
     <string name="first_run_try_saying">Zkuste říct</string>
     <string name="first_run_try_works">Diktování funguje</string>
     <string name="first_run_keyboard_title">Diktujte v jakékoli aplikaci</string>

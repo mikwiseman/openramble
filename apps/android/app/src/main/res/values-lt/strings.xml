@@ -191,7 +191,7 @@
     <string name="first_run_reason_checking">Atsisiuntimas tikrinamas.</string>
     <string name="first_run_reason_try">Pirmiausia pasakykite kelis žodžius arba palieskite „Praleisti“.</string>
     <string name="first_run_try_title">Išbandykite.</string>
-    <string name="first_run_try_gesture">Bakstelėkite tašką ir kalbėkite. Baigę bakstelėkite dar kartą.</string>
+    <string name="first_run_try_gesture">Laikykite raudoną mygtuką ir kalbėkite. Atleiskite, kad pristabdytumėte, bakstelėkite, kad sustabdytumėte.</string>
     <string name="first_run_try_saying">Pabandykite pasakyti</string>
     <string name="first_run_try_works">Diktavimas veikia</string>
     <string name="first_run_keyboard_title">Diktuokite visose programose</string>

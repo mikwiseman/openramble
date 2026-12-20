@@ -187,7 +187,7 @@
     <string name="first_run_reason_checking">Se está comprobando la descarga.</string>
     <string name="first_run_reason_try">Primero di unas palabras o toca «Omitir».</string>
     <string name="first_run_try_title">Pruébalo.</string>
-    <string name="first_run_try_gesture">Toca el punto y habla. Tócalo de nuevo cuando termines.</string>
+    <string name="first_run_try_gesture">Mantén pulsado el botón rojo y habla. Suelta para pausar, toca para detener.</string>
     <string name="first_run_try_saying">Di, por ejemplo</string>
     <string name="first_run_try_works">El dictado funciona</string>
     <string name="first_run_keyboard_title">Dicta en cualquier app</string>

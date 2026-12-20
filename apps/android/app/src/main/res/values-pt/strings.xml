@@ -187,7 +187,7 @@
     <string name="first_run_reason_checking">O download está sendo verificado.</string>
     <string name="first_run_reason_try">Primeiro diga algumas palavras ou toque em “Pular”.</string>
     <string name="first_run_try_title">Experimente.</string>
-    <string name="first_run_try_gesture">Toque no ponto e fale. Toque novamente quando terminar.</string>
+    <string name="first_run_try_gesture">Segure o botão vermelho e fale. Solte para pausar, toque para parar.</string>
     <string name="first_run_try_saying">Experimente dizer</string>
     <string name="first_run_try_works">O ditado funciona</string>
     <string name="first_run_keyboard_title">Dite em qualquer app</string>

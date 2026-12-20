@@ -168,16 +168,21 @@ fun OnboardingScreen(
         FirstRunStep.TRY_IT -> TryItStep(
             modelPhase = modelPhase,
             isRecording = ui.isRecording,
+            paused = ui.paused,
             liveDraft = ui.liveDraft,
             trial = Trial.of(ui.isRecording, takes, initialTakeIds),
             onBack = {
                 if (!ui.isRecording) step = FirstRunStep.YOUR_VOICE
             },
             onToggleRecord = onRequestRecordToggle,
+            onPause = container.dictation::pauseRecording,
+            onResume = container.dictation::resumeRecording,
             onRetryDownload = { container.modelSetup.download() },
             onOpenGuide = { showsGuide = true },
             onDone = {
-                if (!ui.isRecording) onFinish()
+                // A paused take is finished, as the check beside the red block does on Home.
+                if (ui.paused) container.dictation.stopAndTranscribe()
+                if (!ui.isRecording || ui.paused) onFinish()
             },
         )
     }
@@ -253,10 +258,13 @@ private fun WelcomeStep(
 private fun TryItStep(
     modelPhase: ModelPhase,
     isRecording: Boolean,
+    paused: Boolean,
     liveDraft: String,
     trial: Trial,
     onBack: () -> Unit,
     onToggleRecord: () -> Unit,
+    onPause: () -> Unit,
+    onResume: () -> Unit,
     onRetryDownload: () -> Unit,
     onOpenGuide: () -> Unit,
     onDone: () -> Unit,
@@ -381,7 +389,12 @@ private fun TryItStep(
                 }
 
                 Spacer(Modifier.height(4.dp))
-                RecordBlock(recording = isRecording, onClick = onToggleRecord)
+                // The same block as on Home: hold and let go to pause, tap to stop.
+                RecordBlock(
+                    recording = isRecording && !paused,
+                    onClick = { if (paused) onResume() else onToggleRecord() },
+                    onHoldRelease = onPause,
+                )
             }
 
             QuietButton(
@@ -398,7 +411,7 @@ private fun TryItStep(
         Spacer(Modifier.height(10.dp))
         InkButton(
             text = stringResource(R.string.action_done),
-            enabled = !isRecording,
+            enabled = !isRecording || paused,
             onClick = onDone,
             modifier = Modifier.fillMaxWidth(),
         )

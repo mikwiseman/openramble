@@ -187,7 +187,7 @@
     <string name="first_run_reason_checking">Der Download wird geprüft.</string>
     <string name="first_run_reason_try">Sag zuerst ein paar Worte oder tippe auf „Überspringen“.</string>
     <string name="first_run_try_title">Probier es aus.</string>
-    <string name="first_run_try_gesture">Tippe auf den Punkt und sprich. Tippe erneut darauf, wenn du fertig bist.</string>
+    <string name="first_run_try_gesture">Halte den roten Knopf gedrückt und sprich. Lass los zum Pausieren, tippe zum Beenden.</string>
     <string name="first_run_try_saying">Sag zum Beispiel</string>
     <string name="first_run_try_works">Diktieren funktioniert</string>
     <string name="first_run_keyboard_title">Diktiere in jeder App</string>

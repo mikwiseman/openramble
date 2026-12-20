@@ -55,6 +55,7 @@
 "Download again · %@ MB" = "Pobierz ponownie · %@ MB";
 "Follows your voice and leaves out everyone else, even when they talk during your pauses." = "Skupia się na Twoim głosie. Wyłącz, aby mówić razem z innymi.";
 "Runs on this Mac. No connection needed." = "Działa na tym Macu. Połączenie nie jest potrzebne.";
+"In History, hold the red button to record. Let go to pause, click to stop." = "W oknie Historia przytrzymaj czerwony przycisk, aby nagrywać. Puść, aby wstrzymać, kliknij, aby zakończyć.";
 "If your cursor isn’t in a text field, Ramble copies your dictation straight to this Mac’s clipboard and shows a calm preview. Just click any field and press ⌘V, or find it later in History." = "Jeśli kursor nie jest w polu tekstowym, Ramble kopiuje dyktowanie prosto do schowka tego Maca i pokazuje dyskretny podgląd. Wystarczy kliknąć dowolne pole i nacisnąć ⌘V albo znaleźć dyktowanie później w Historii.";
 "Learning your voice: %@ of %@ seconds." = "Uczenie się głosu: %@ z %@ sekund.";
 "Open History to search all dictations and recordings with %@, tap any word to jump playback, pin the dictations you want, or drop M4A, MP3, WAV, MP4, and MOV files to transcribe them offline. Optional local Spotlight search can be enabled in Settings." = "Otwórz Historię, aby przeszukać wszystkie dyktowania i nagrania za pomocą %@, kliknąć dowolne słowo i odtworzyć nagranie od tego miejsca, zachować wybrane dyktowania albo upuścić pliki M4A, MP3, WAV, MP4 i MOV do transkrypcji offline. Opcjonalne lokalne wyszukiwanie w Spotlight możesz włączyć w Ustawieniach.";

@@ -191,7 +191,7 @@
     <string name="first_run_reason_checking">Викачані файли перевіряються.</string>
     <string name="first_run_reason_try">Спершу скажіть кілька слів або натисніть «Пропустити».</string>
     <string name="first_run_try_title">Спробуйте.</string>
-    <string name="first_run_try_gesture">Натисніть на крапку і говоріть. Натисніть її ще раз, коли закінчите.</string>
+    <string name="first_run_try_gesture">Утримуйте червону кнопку й говоріть. Відпустіть для паузи, натисніть для зупинки.</string>
     <string name="first_run_try_saying">Спробуйте сказати</string>
     <string name="first_run_try_works">Диктування працює</string>
     <string name="first_run_keyboard_title">Диктуйте в будь-якому додатку</string>

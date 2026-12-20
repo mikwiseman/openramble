@@ -187,7 +187,7 @@
     <string name="first_run_reason_checking">Il download è in fase di verifica.</string>
     <string name="first_run_reason_try">Prima di\' qualche parola, oppure tocca “Salta”.</string>
     <string name="first_run_try_title">Prova.</string>
-    <string name="first_run_try_gesture">Tocca il punto e parla. Toccalo di nuovo quando hai finito.</string>
+    <string name="first_run_try_gesture">Tieni premuto il pulsante rosso e parla. Rilascia per mettere in pausa, tocca per fermare.</string>
     <string name="first_run_try_saying">Prova a dire</string>
     <string name="first_run_try_works">La dettatura funziona</string>
     <string name="first_run_keyboard_title">Detta in qualsiasi app</string>

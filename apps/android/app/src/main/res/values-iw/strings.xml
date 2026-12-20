@@ -189,7 +189,7 @@
     <string name="first_run_reason_checking">ההורדה נבדקת.</string>
     <string name="first_run_reason_try">יש לומר קודם כמה מילים, או להקיש על ״דילוג״.</string>
     <string name="first_run_try_title">נסו את זה.</string>
-    <string name="first_run_try_gesture">הקישו על הנקודה ודברו. הקישו עליה שוב כשתסיימו.</string>
+    <string name="first_run_try_gesture">יש להחזיק את הכפתור האדום ולדבר. שחרור משהה, הקשה עוצרת.</string>
     <string name="first_run_try_saying">אומרים, למשל</string>
     <string name="first_run_try_works">ההכתבה עובדת</string>
     <string name="first_run_keyboard_title">מכתיבים בכל אפליקציה</string>

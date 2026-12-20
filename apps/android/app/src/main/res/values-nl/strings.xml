@@ -187,7 +187,7 @@
     <string name="first_run_reason_checking">De download wordt gecontroleerd.</string>
     <string name="first_run_reason_try">Zeg eerst een paar woorden, of tik op “Overslaan”.</string>
     <string name="first_run_try_title">Probeer het.</string>
-    <string name="first_run_try_gesture">Tik op de stip en spreek. Tik er nogmaals op als je klaar bent.</string>
+    <string name="first_run_try_gesture">Houd de rode knop ingedrukt en praat. Laat los om te pauzeren, tik om te stoppen.</string>
     <string name="first_run_try_saying">Zeg bijvoorbeeld</string>
     <string name="first_run_try_works">Dicteren werkt</string>
     <string name="first_run_keyboard_title">Dicteer in elke app</string>

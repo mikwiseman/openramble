@@ -191,7 +191,7 @@
     <string name="first_run_reason_checking">Trwa sprawdzanie pobranych plików.</string>
     <string name="first_run_reason_try">Najpierw powiedz kilka słów albo kliknij „Pomiń”.</string>
     <string name="first_run_try_title">Spróbuj.</string>
-    <string name="first_run_try_gesture">Dotknij kropki i mów. Dotknij jej ponownie, gdy skończysz.</string>
+    <string name="first_run_try_gesture">Przytrzymaj czerwony przycisk i mów. Puść, aby wstrzymać, stuknij, aby zakończyć.</string>
     <string name="first_run_try_saying">Powiedz na przykład</string>
     <string name="first_run_try_works">Dyktowanie działa</string>
     <string name="first_run_keyboard_title">Dyktuj w każdej aplikacji</string>

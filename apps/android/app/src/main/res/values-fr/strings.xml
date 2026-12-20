@@ -187,7 +187,7 @@
     <string name="first_run_reason_checking">Le téléchargement est en cours de vérification.</string>
     <string name="first_run_reason_try">Dites d’abord quelques mots, ou appuyez sur « Passer ».</string>
     <string name="first_run_try_title">Essayez.</string>
-    <string name="first_run_try_gesture">Touchez le point et parlez. Touchez-le à nouveau quand vous avez terminé.</string>
+    <string name="first_run_try_gesture">Maintenez le bouton rouge et parlez. Relâchez pour mettre en pause, touchez pour arrêter.</string>
     <string name="first_run_try_saying">Dites par exemple</string>
     <string name="first_run_try_works">La dictée fonctionne</string>
     <string name="first_run_keyboard_title">Dictez dans chaque application</string>

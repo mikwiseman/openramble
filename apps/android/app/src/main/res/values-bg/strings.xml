@@ -187,7 +187,7 @@
     <string name="first_run_reason_checking">Изтеглянето се проверява.</string>
     <string name="first_run_reason_try">Първо кажете няколко думи или докоснете „Пропускане“.</string>
     <string name="first_run_try_title">Опитайте.</string>
-    <string name="first_run_try_gesture">Докоснете точката и говорете. Докоснете я отново, когато приключите.</string>
+    <string name="first_run_try_gesture">Задръжте червения бутон и говорете. Пуснете за пауза, докоснете за спиране.</string>
     <string name="first_run_try_saying">Кажете например</string>
     <string name="first_run_try_works">Диктовката работи</string>
     <string name="first_run_keyboard_title">Диктувайте във всяко приложение</string>

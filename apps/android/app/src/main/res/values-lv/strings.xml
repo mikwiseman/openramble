@@ -189,7 +189,7 @@
     <string name="first_run_reason_checking">Lejupielāde tiek pārbaudīta.</string>
     <string name="first_run_reason_try">Vispirms pasakiet dažus vārdus vai pieskarieties „Izlaist”.</string>
     <string name="first_run_try_title">Izmēģiniet.</string>
-    <string name="first_run_try_gesture">Pieskarieties punktam un runājiet. Pieskarieties tam vēlreiz, kad esat pabeidzis.</string>
+    <string name="first_run_try_gesture">Turiet sarkano pogu un runājiet. Atlaidiet, lai pauzētu, pieskarieties, lai apturētu.</string>
     <string name="first_run_try_saying">Pasakiet, piemēram</string>
     <string name="first_run_try_works">Diktēšana darbojas</string>
     <string name="first_run_keyboard_title">Diktējiet jebkurā lietotnē</string>

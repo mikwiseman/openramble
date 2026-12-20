@@ -189,7 +189,7 @@
     <string name="first_run_reason_checking">Preuzimanje se provjerava.</string>
     <string name="first_run_reason_try">Najprije recite nekoliko riječi ili dodirnite „Preskoči”.</string>
     <string name="first_run_try_title">Isprobajte.</string>
-    <string name="first_run_try_gesture">Dodirnite točku i govorite. Dodirnite je ponovno kad završite.</string>
+    <string name="first_run_try_gesture">Držite crveni gumb i govorite. Pustite za pauzu, dodirnite za kraj.</string>
     <string name="first_run_try_saying">Recite, na primjer</string>
     <string name="first_run_try_works">Diktat radi</string>
     <string name="first_run_keyboard_title">Diktirajte u svakoj aplikaciji</string>

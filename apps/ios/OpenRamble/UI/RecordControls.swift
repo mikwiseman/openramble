@@ -109,8 +109,10 @@ struct RecordingDock: View {
             .frame(maxWidth: 358)
             if !compact {
                 Group {
-                    if active {
-                        Text(dictation.holding ? "Release to pause" : "Tap to stop").typeset(Bauspiel.Typography.note)
+                    if active && dictation.holding {
+                        Text("Release to pause").typeset(Bauspiel.Typography.note)
+                    } else if active {
+                        Text("Tap to stop").typeset(Bauspiel.Typography.note)
                     } else if dictation.heldTake != nil {
                         Text("Continue recording").typeset(Bauspiel.Typography.labelCompact)
                     } else {

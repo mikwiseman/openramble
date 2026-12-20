@@ -191,7 +191,7 @@
     <string name="first_run_reason_checking">Prenos se preverja.</string>
     <string name="first_run_reason_try">Najprej povejte nekaj besed ali tapnite „Preskoči“.</string>
     <string name="first_run_try_title">Poskusite.</string>
-    <string name="first_run_try_gesture">Tapnite piko in govorite. Ko končate, jo tapnite znova.</string>
+    <string name="first_run_try_gesture">Pridržite rdeči gumb in govorite. Spustite za premor, tapnite za ustavitev.</string>
     <string name="first_run_try_saying">Recite na primer</string>
     <string name="first_run_try_works">Narekovanje deluje</string>
     <string name="first_run_keyboard_title">Narekujte v vsaki aplikaciji</string>
