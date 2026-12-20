@@ -239,6 +239,12 @@ typedef enum {
 // Returns 0 when out of memory or aborted.
 int ore_decode(struct ore_session * s, const float * enc, int T, ore_scan scan);
 
+// Retry only a speech-filled hole in the cached projection, between
+// tokens at split - 1 and split. Leave the first pass intact on rejection.
+int ore_decode_gap(struct ore_session * s, int begin, int end);
+int ore_refill_gap(struct ore_session * s, int split, int begin, int end, const float * crop, int length, int offset);
+int ore_gap_candidate(const struct ore_model * m, const ore_raw_token * raw, int count, int frames);
+
 // Greedy onset rescue over [T][d_model] encoder frames: advances blank one
 // frame at a time with `first_blank_bias` until the first token emits, then
 // decodes the rest plain (zero bias). When `reuse_proj` is nonzero, reuses the
@@ -342,6 +348,9 @@ double ore_now_ms(void);
 void   ore_fix_greek_final_sigma(char * s, size_t n);
 
 // Internal recovery & stitching helpers exposed for selftest verification.
+int ore_recover_blank(struct ore_session * s, const float * samples, int n_samples, double offset_ms,
+                      double end_ms, int depth, int edges, const ore_speech_span * islands, int n_islands);
+int ore_owner_supports_gap(const struct ore_session * s, int begin, int end);
 int ore_recover_isolated(struct ore_session * s, const float * samples, ore_speech_span span, double offset_ms,
                          double end_ms);
 int ore_recovery_speech(struct ore_session * s, const float * samples, int n_samples, ore_speech_span * isolated,
