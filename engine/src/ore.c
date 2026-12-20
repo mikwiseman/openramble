@@ -1288,7 +1288,8 @@ static ore_status run_piece_window(ore_session * s, const float * samples, int n
     const float * enc = NULL;
     int           T   = 0;
     const double  enc_frame_ms = 1000.0 * 8.0 * (double) m->mel.hop_length / rate;
-    s->fddt_frame_offset = (offset_ms > 0.0 && enc_frame_ms > 0.0) ? (int) llround(offset_ms / enc_frame_ms) : 0;
+    const int frame_offset = offset_ms > 0.0 && enc_frame_ms > 0.0 ? (int) llround(offset_ms / enc_frame_ms) : 0;
+    s->fddt_frame_offset = frame_offset;
     const int enc_ok = ore_encode(s, samples, n_samples, &enc, &T);
     s->fddt_frame_offset = 0;
     if (!enc_ok) return failure(s);
@@ -1428,6 +1429,10 @@ static ore_status run_piece_window(ore_session * s, const float * samples, int n
     // projections and keep only high-confidence tokens (geom mean >= 0.8).
     if (status == ORE_OK && depth == 0 && r->n_word == before.n_word && support != RECOVERY_NONE &&
         isolated.active_samples >= (int) (0.4 * rate)) {
+        // A single similar frame in each of two voices can pass the speech
+        // detector even when the enrolled speaker is absent. After a failed
+        // split, require sustained owner evidence before reopening the take.
+        if (n_islands >= 2 && !ore_owner_supports_gap(s, frame_offset, frame_offset + T)) return ORE_OK;
         const float music_biases[2] = { 0.0f, 0.8f };
         for (int bi = 0; bi < 2; ++bi) {
             const double td0 = ore_now_ms();
