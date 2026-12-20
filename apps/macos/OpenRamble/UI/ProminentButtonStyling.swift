@@ -42,7 +42,7 @@ private struct GlassActionButtonModifier: ViewModifier {
         if #available(macOS 26.0, *), !reduceTransparency, contrast != .increased {
             content
                 .buttonStyle(.glass)
-                .tint(.clear)
+                .tint(nil)
                 .controlSize(.large)
         } else {
             content

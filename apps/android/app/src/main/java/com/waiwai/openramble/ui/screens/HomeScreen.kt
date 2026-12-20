@@ -634,6 +634,7 @@ private fun StagePane(
                     ) {
                         Text(
                             text = stringResource(R.string.stage_last_dictation, rel),
+                            modifier = Modifier.weight(1f, fill = false),
                             style = Bauspiel.Typography.note.textStyle(),
                             color = palette.ink,
                             maxLines = 1,
