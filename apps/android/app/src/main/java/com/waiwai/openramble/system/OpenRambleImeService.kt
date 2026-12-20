@@ -98,8 +98,8 @@ class OpenRambleImeService : InputMethodService() {
         TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics).toInt()
 
     override fun onCreateInputView(): View {
-        val labelFont = ResourcesCompat.getFont(this, R.font.geologica_bauspiel_medium)
-        val textFont = ResourcesCompat.getFont(this, R.font.geologica_bauspiel_light)
+        val labelFont = ResourcesCompat.getFont(this, R.font.onest_medium)
+        val textFont = ResourcesCompat.getFont(this, R.font.onest_regular)
 
         // The keyboard appears inside other apps, so it asks for the app's
         // language itself and lays its rows out the way that language runs.
@@ -113,7 +113,8 @@ class OpenRambleImeService : InputMethodService() {
         val outer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = direction
-            setBackgroundColor(palette.page.toArgb())
+            background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(palette.page.toArgb(), palette.soft.toArgb()))
             clipChildren = false
             clipToPadding = false
         }
@@ -259,12 +260,12 @@ class OpenRambleImeService : InputMethodService() {
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
                 setColor(palette.page.toArgb())
-                setStroke(dp(1f), palette.soft.toArgb())
+                setStroke(dp(1f), palette.glassEdge.toArgb())
             }
-            setPadding(dp(6f), dp(6f), dp(6f), dp(6f))
+            setPadding(dp(7f), dp(7f), dp(7f), dp(7f))
             setImageDrawable(GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
-                setColor(palette.live.toArgb())
+                setColor(Bauspiel.Brand.dot.toArgb())
             })
         }
         recordFace = face
@@ -399,7 +400,7 @@ class OpenRambleImeService : InputMethodService() {
         }
         lastInsertedCount = 0
         undoButton?.visibility = View.GONE
-        rebuildChips(ResourcesCompat.getFont(this, R.font.geologica_bauspiel_light))
+        rebuildChips(ResourcesCompat.getFont(this, R.font.onest_regular))
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
@@ -485,7 +486,7 @@ class OpenRambleImeService : InputMethodService() {
                             val core = face.drawable as GradientDrawable
                             core.shape = if (rec) GradientDrawable.RECTANGLE else GradientDrawable.OVAL
                             core.cornerRadius = dp(6f).toFloat()
-                            val inset = dp(if (rec) 16f else 6f)
+                            val inset = dp(if (rec) 19f else 7f)
                             face.setPadding(inset, inset, inset, inset)
                             if (android.animation.ValueAnimator.areAnimatorsEnabled()) {
                                 face.scaleX = if (rec) 1.08f else .92f
@@ -530,7 +531,7 @@ class OpenRambleImeService : InputMethodService() {
     private fun styleModeKey(key: TextView?, active: Boolean) {
         key ?: return
         key.setTextColor((if (active) palette.onInk else palette.ink).toArgb())
-        (key.background as? GradientDrawable)?.setColor((if (active) palette.ink else palette.soft).toArgb())
+        (key.background as? GradientDrawable)?.setColor((if (active) palette.ink else palette.card).toArgb())
     }
 
     private fun rebuildChips(textFont: android.graphics.Typeface?) {
@@ -602,8 +603,9 @@ class OpenRambleImeService : InputMethodService() {
 
     private fun keyBackground() = GradientDrawable().apply {
         shape = GradientDrawable.RECTANGLE
-        cornerRadius = dp(Bauspiel.Radius.block.value).toFloat()
-        setColor(palette.soft.toArgb())
+        cornerRadius = dp(22f).toFloat()
+        setColor(palette.card.toArgb())
+        setStroke(dp(1f), palette.divider.toArgb())
     }
 
     private fun preview(text: String): String {

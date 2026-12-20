@@ -81,7 +81,7 @@ struct WordsView: View {
             .padding(.top, 12)
             .padding(.bottom, 32)
         }
-        .background(Bauspiel.Palette.page)
+        .background { NeutralSurface() }
         .scrollDismissesKeyboard(.interactively)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

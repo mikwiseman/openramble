@@ -64,6 +64,7 @@ private struct ReedReflection: Shape {
 struct RecordDisc: View {
     let active: Bool
     let diameter: CGFloat
+    var showsRing = true
     @Environment(\.accessibilityReduceMotion) private var still
     @Environment(\.accessibilityReduceTransparency) private var solid
     @Environment(\.colorSchemeContrast) private var contrast
@@ -76,13 +77,19 @@ struct RecordDisc: View {
             .animation(still ? nil : .spring(duration: 0.24, bounce: 0.1), value: active)
             .frame(width: diameter, height: diameter)
             .background {
-                if #available(iOS 26, macOS 26, *), !solid && contrast != .increased {
+                if !showsRing {
+                    Color.clear
+                } else if #available(iOS 26, macOS 26, *), !solid && contrast != .increased {
                     Circle().fill(.clear).glassEffect(.regular.interactive(), in: .circle)
                 } else {
                     Circle().fill(Bauspiel.Palette.soft)
                 }
             }
-            .overlay(Circle().strokeBorder(Bauspiel.Palette.edge.opacity(contrast == .increased ? 1 : 0.38), lineWidth: 1))
+            .overlay {
+                if showsRing {
+                    Circle().strokeBorder(Bauspiel.Palette.edge.opacity(contrast == .increased ? 1 : 0.38), lineWidth: 1)
+                }
+            }
             .contentShape(Circle())
     }
 }

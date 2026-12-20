@@ -232,6 +232,6 @@ private struct ShareStatusView: View {
         }
         .padding(.horizontal, dynamicTypeSize.isAccessibilitySize ? 12 : 32)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Bauspiel.Palette.page)
+        .background { NeutralSurface() }
     }
 }

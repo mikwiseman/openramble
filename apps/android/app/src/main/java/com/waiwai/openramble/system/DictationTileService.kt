@@ -48,7 +48,7 @@ class DictationTileService : TileService() {
         }
         tile.icon = Icon.createWithResource(
             this,
-            if (recording) R.drawable.bs_ic_microphone else R.drawable.bs_il_microphone,
+            if (recording) R.drawable.bs_sg_stop else R.drawable.bs_il_record,
         )
         tile.label = strings.getString(R.string.tile_label)
         tile.subtitle = strings.getString(

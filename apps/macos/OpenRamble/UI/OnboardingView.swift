@@ -74,7 +74,7 @@ struct OnboardingView: View {
                 .padding(.bottom, 18)
         }
         .frame(width: Self.windowSize.width, height: height)
-        .background(SurfacePalette.canvas(for: colorScheme))
+        .background { NeutralSurface() }
         .tint(Bauspiel.Palette.ink)
         .onChange(of: state.onboardingLaunchRequest, initial: true) { _, request in
             guard let request else { return }

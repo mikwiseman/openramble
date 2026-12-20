@@ -322,7 +322,7 @@ internal fun RecordFace(
     Box(modifier = modifier.size(size).floatingGlass(CircleShape)
         .border(1.dp, palette.glassEdge, CircleShape), contentAlignment = Alignment.Center) {
         Box(Modifier.size(size * (.77f - .37f * progress))
-            .background(Color(0xFFFF3B30), RoundedCornerShape(size * (.39f - .30f * progress))))
+            .background(Bauspiel.Brand.dot, RoundedCornerShape(size * (.39f - .30f * progress))))
     }
 }
 

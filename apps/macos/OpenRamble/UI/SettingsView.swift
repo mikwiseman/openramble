@@ -5,7 +5,7 @@ import LocalASR
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Seven named panes share one native toolbar switcher.
+/// Seven settings panes share the native sidebar.
 struct SettingsView: View {
     @ObservedObject var state: AppState
     @State private var pane: Pane

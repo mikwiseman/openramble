@@ -934,7 +934,7 @@ struct ToolLabel: View {
     }
 }
 
-/// Ink at rest. The shape distinguishes Record from Stop even in greyscale.
+/// Use the library control in the floating transport, screen HUD and call banner.
 struct RecordButtonStyle: ButtonStyle {
     var isOn = false
 
@@ -953,19 +953,10 @@ private struct RecordBlock: View {
     @State private var isHovered = false
 
     var body: some View {
-        let face = isOn ? Bauspiel.Size.stop : Bauspiel.Size.record
-        let shape = isOn
-            ? AnyShape(RoundedRectangle(cornerRadius: Bauspiel.Size.stopRadius, style: .continuous))
-            : AnyShape(Circle())
-
-        shape
-            .fill(isPressed ? Bauspiel.Palette.ink3 : (isHovered ? Bauspiel.Palette.ink2 : Bauspiel.Palette.ink))
-            .frame(width: face, height: face)
-            .scaleEffect(isPressed && !reduceMotion ? 0.97 : 1)
-            .frame(width: Bauspiel.Size.record, height: Bauspiel.Size.record)
-            .animation(isPressed ? Bauspiel.Motion.press : Bauspiel.Motion.release, value: isPressed)
-            .animation(Bauspiel.Motion.quick, value: isHovered)
-            .animation(reduceMotion ? nil : Bauspiel.Motion.move, value: isOn)
+        RecordDisc(active: isOn, diameter: Bauspiel.Size.record, showsRing: false)
+            .scaleEffect(reduceMotion ? 1 : isPressed ? 0.92 : isHovered ? 1.06 : 1)
+            .animation(reduceMotion ? nil : .spring(duration: 0.2), value: isPressed)
+            .animation(reduceMotion ? nil : Bauspiel.Motion.quick, value: isHovered)
             .onHover { isHovered = $0 }
     }
 }

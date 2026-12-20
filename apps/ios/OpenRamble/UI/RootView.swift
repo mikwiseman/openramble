@@ -44,7 +44,7 @@ struct RootView: View {
                     .transition(.opacity)
             }
         }
-        .background(Bauspiel.Palette.page)
+        .background { NeutralSurface() }
         .tint(Bauspiel.Palette.ink)
         .animation(reduceMotion ? nil : Bauspiel.Motion.slide, value: setup.isReady)
         .animation(reduceMotion ? nil : Bauspiel.Motion.slide, value: showingWalkthrough)

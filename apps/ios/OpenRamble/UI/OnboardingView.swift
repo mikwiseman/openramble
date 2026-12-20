@@ -58,7 +58,7 @@ struct IOSOnboardingFlowView: View {
 
             footer
         }
-        .background(Bauspiel.Palette.page)
+        .background { NeutralSurface() }
         .sensoryFeedback(trigger: dictation.isRecording) { _, recording in recording ? .start : .stop }
         .sensoryFeedback(.success, trigger: dictation.wordsArrived)
         .onAppear {

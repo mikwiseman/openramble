@@ -635,7 +635,7 @@ struct FeatureGuideWindowView: View {
             .padding(.vertical, 16)
         }
         .frame(width: 780, height: 680)
-        .background(SurfacePalette.canvas(for: colorScheme))
+        .background { NeutralSurface() }
         .tint(Bauspiel.Palette.ink)
     }
 }
