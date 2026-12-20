@@ -1428,3 +1428,7 @@
 "See everything Ramble can do" = "Вижте всичко, което Ramble може";
 "you" = "вие";
 "around you" = "около вас";
+"Still recording?" = "Още ли записвате?";
+"Keep going" = "Продължаване на записа";
+"Recording stopped after a quiet stretch" = "Записът спря след дълга тишина";
+"Start recording again" = "Ново записване";

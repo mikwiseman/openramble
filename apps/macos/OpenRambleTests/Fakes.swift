@@ -607,6 +607,9 @@ final class AppHarness {
     var screenMicrophonePermission: Permissions.CaptureState = .granted
     var screenDisplays = [ScreenDisplayOption(id: 1, name: "Built-in Retina Display")]
 
+    /// Every prompt the "Still recording?" capsule was asked to show.
+    var stillRecordingPrompts: [AppState.StillRecordingPrompt?] = []
+
     init() throws {
         root = URL(fileURLWithPath: NSTemporaryDirectory())
             .appending(
@@ -729,6 +732,15 @@ final class AppHarness {
     var activeInputDeviceUIDOverride: (@Sendable (AudioDeviceID?) -> String?)?
 
     func makeState() -> AppState {
+        let state = makeStateWithScreenFacingPanels()
+        // The "Still recording?" capsule and its microphone look are real
+        // screen and Core Audio work; a test records what would be shown.
+        state.stillRecordingPresenter = { [weak self] prompt in self?.stillRecordingPrompts.append(prompt) }
+        state.otherMicrophoneProbe = { false }
+        return state
+    }
+
+    private func makeStateWithScreenFacingPanels() -> AppState {
         AppState(
             environment: AppEnvironment(
                 defaults: defaults,

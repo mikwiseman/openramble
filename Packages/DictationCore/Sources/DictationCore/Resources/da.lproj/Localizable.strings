@@ -1428,3 +1428,7 @@
 "See everything Ramble can do" = "Se alt hvad Ramble kan";
 "you" = "dig";
 "around you" = "omkring dig";
+"Still recording?" = "Optager du stadig?";
+"Keep going" = "Fortsæt optagelsen";
+"Recording stopped after a quiet stretch" = "Optagelsen stoppede efter lang tids stilhed";
+"Start recording again" = "Optag igen";

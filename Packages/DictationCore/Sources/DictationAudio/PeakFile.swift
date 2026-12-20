@@ -136,6 +136,25 @@ public final class PeakFile: @unchecked Sendable {
         return Contents(framesPerBucket: framesPerBucket, channels: channels)
     }
 
+    /// Keep only the first `buckets` buckets, and say so in the header.
+    public static func truncate(url: URL, toBuckets buckets: Int, channelCount: Int) throws {
+        do {
+            let handle = try FileHandle(forUpdating: url)
+            defer { try? handle.close() }
+            let size = Int(try handle.seekToEnd())
+            let available = max(0, size - headerBytes) / max(1, channelCount)
+            let kept = max(0, min(buckets, available))
+            try handle.truncate(atOffset: UInt64(headerBytes + kept * channelCount))
+            try handle.seek(toOffset: 12)
+            var count = Data()
+            count.appendUInt32(UInt32(kept))
+            try handle.write(contentsOf: count)
+            try handle.synchronize()
+        } catch {
+            throw Failure.writeFailed(error.localizedDescription)
+        }
+    }
+
     private func header(bucketCount: Int) -> Data {
         var data = Data()
         data.append(Self.magic)

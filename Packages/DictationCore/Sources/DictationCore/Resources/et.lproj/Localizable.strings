@@ -1428,3 +1428,7 @@
 "See everything Ramble can do" = "Vaata kõike, mida Ramble suudab";
 "you" = "sina";
 "around you" = "sinu ümber";
+"Still recording?" = "Kas salvestate veel?";
+"Keep going" = "Salvesta edasi";
+"Recording stopped after a quiet stretch" = "Salvestamine peatus pärast pikka vaikust";
+"Start recording again" = "Salvesta uuesti";

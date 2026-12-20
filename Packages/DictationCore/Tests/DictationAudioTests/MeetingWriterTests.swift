@@ -97,6 +97,41 @@ final class MeetingWriterTests: XCTestCase {
         XCTAssertEqual(audio.right[3_199], -0.5, accuracy: 0.001)
     }
 
+    /// A recording stopped after a long silence keeps what came before the
+    /// cut, audio and waveform alike, and still plays.
+    func testCuttingTheEndKeepsTheStartPlayableWithItsWaveform() throws {
+        let writer = MeetingWriter(directory: directory)
+        try writer.open()
+        try writer.append(microphone: constant(0.5, 16_000), system: constant(-0.25, 16_000))
+        try writer.append(microphone: constant(0, 48_000), system: constant(0, 48_000))
+        try writer.finish()
+
+        let kept = try MeetingWriter.cut(directory: directory, keepingFrames: 24_000)
+        XCTAssertEqual(kept, 24_000)
+
+        let channels = try readChannels(writer.audioURL)
+        XCTAssertEqual(channels.left.count, 24_000)
+        XCTAssertEqual(channels.left.first ?? 0, 0.5, accuracy: 0.001)
+        XCTAssertEqual(channels.right.first ?? 0, -0.25, accuracy: 0.001)
+        XCTAssertEqual(MeetingWriter.frameCount(at: writer.audioURL), 24_000)
+
+        let peaks = try PeakFile.read(url: writer.peaksURL)
+        XCTAssertEqual(peaks.channels[0].count, 15)
+        XCTAssertEqual(peaks.channels[0].first ?? 0, 0.5, accuracy: 0.01)
+        XCTAssertEqual(peaks.channels[0].last ?? 1, 0, accuracy: 0.01)
+    }
+
+    /// A cut past the end changes nothing.
+    func testCuttingBeyondTheEndLeavesTheFileAlone() throws {
+        let writer = MeetingWriter(directory: directory)
+        try writer.open()
+        try writer.append(microphone: constant(0.5, 8_000), system: constant(0.5, 8_000))
+        try writer.finish()
+        XCTAssertEqual(try MeetingWriter.cut(directory: directory, keepingFrames: 90_000), 8_000)
+        XCTAssertEqual(try readChannels(writer.audioURL).left.count, 8_000)
+        XCTAssertEqual(try PeakFile.read(url: writer.peaksURL).channels[0].count, 5)
+    }
+
     func testRepairRefusesAFileThatIsNotAWAV() throws {
         let url = directory.appending(path: "audio.wav")
         try Data(repeating: 0x41, count: 100).write(to: url)

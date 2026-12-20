@@ -174,6 +174,34 @@ public final class MeetingWriter: @unchecked Sendable {
         }
     }
 
+    /// Cut a finished recording to its first `keepingFrames` frames: the
+    /// audio, its header, and the waveform with it. Used when a recording is
+    /// stopped after nobody answered "Still recording?", so the silent end is
+    /// not kept. A cut at or past the end leaves the files as they are.
+    /// Returns the frames the recording now holds.
+    @discardableResult
+    public static func cut(directory: URL, keepingFrames: Int) throws -> Int {
+        let audio = directory.appending(path: audioFileName, directoryHint: .notDirectory)
+        let peaks = directory.appending(path: peaksFileName, directoryHint: .notDirectory)
+        let frames = frameCount(at: audio)
+        let kept = max(0, min(keepingFrames, frames))
+        guard kept < frames else { return frames }
+        do {
+            let handle = try FileHandle(forUpdating: audio)
+            defer { try? handle.close() }
+            try handle.truncate(atOffset: UInt64(headerBytes + kept * bytesPerFrame))
+            try handle.synchronize()
+        } catch {
+            throw Failure.writeFailed(error.localizedDescription)
+        }
+        let declared = try repairHeader(at: audio)
+        if let contents = try? PeakFile.read(url: peaks) {
+            let buckets = (kept + contents.framesPerBucket - 1) / contents.framesPerBucket
+            try PeakFile.truncate(url: peaks, toBuckets: buckets, channelCount: contents.channels.count)
+        }
+        return declared
+    }
+
     /// Frames in a finished or repaired file, from its size.
     public static func frameCount(at url: URL) -> Int {
         let size = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int) ?? 0

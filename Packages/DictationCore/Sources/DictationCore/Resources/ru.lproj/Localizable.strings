@@ -1428,3 +1428,7 @@
 "See everything Ramble can do" = "Посмотреть всё, что умеет Ramble";
 "you" = "вы";
 "around you" = "вокруг вас";
+"Still recording?" = "Ещё записываете?";
+"Keep going" = "Записывать дальше";
+"Recording stopped after a quiet stretch" = "Запись остановлена после долгой тишины";
+"Start recording again" = "Снова начать запись";

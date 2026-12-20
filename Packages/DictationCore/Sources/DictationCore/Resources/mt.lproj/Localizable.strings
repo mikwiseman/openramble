@@ -1428,3 +1428,7 @@
 "See everything Ramble can do" = "Ara dak kollu li jista’ jagħmel Ramble";
 "you" = "int";
 "around you" = "madwarek";
+"Still recording?" = "Għadek qed tirreġistra?";
+"Keep going" = "Kompli rreġistra";
+"Recording stopped after a quiet stretch" = "Ir-reġistrazzjoni waqfet wara skiet twil";
+"Start recording again" = "Erġa’ rreġistra";

@@ -1428,3 +1428,7 @@
 "See everything Ramble can do" = "Ver todo lo que Ramble puede hacer";
 "you" = "tú";
 "around you" = "a tu alrededor";
+"Still recording?" = "¿Sigues grabando?";
+"Keep going" = "Seguir grabando";
+"Recording stopped after a quiet stretch" = "Grabación detenida tras un largo silencio";
+"Start recording again" = "Grabar de nuevo";

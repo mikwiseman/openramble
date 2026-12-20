@@ -1428,3 +1428,7 @@
 "See everything Ramble can do" = "Se allt som Ramble kan göra";
 "you" = "du";
 "around you" = "runt omkring";
+"Still recording?" = "Spelar du fortfarande in?";
+"Keep going" = "Fortsätt spela in";
+"Recording stopped after a quiet stretch" = "Inspelningen stoppades efter en lång tystnad";
+"Start recording again" = "Spela in igen";

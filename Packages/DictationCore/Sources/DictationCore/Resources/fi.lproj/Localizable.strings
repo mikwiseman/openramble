@@ -1428,3 +1428,7 @@
 "See everything Ramble can do" = "Katso kaikki, mitä Ramble osaa";
 "you" = "sinä";
 "around you" = "ympärilläsi";
+"Still recording?" = "Tallennetaanko vielä?";
+"Keep going" = "Jatka tallennusta";
+"Recording stopped after a quiet stretch" = "Tallennus pysähtyi pitkän hiljaisuuden jälkeen";
+"Start recording again" = "Tallenna uudelleen";
