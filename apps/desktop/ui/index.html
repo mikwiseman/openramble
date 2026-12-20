@@ -48,6 +48,7 @@
         padding: 0;
       }
       body.is-onboarding {
+        background: var(--page);
         padding: var(--top-inset) calc(8 * var(--grid)) 0;
       }
       p, h1, h2, h3, ul { margin: 0; }
@@ -64,7 +65,7 @@
 
       .shell {
         display: grid;
-        grid-template-columns: 72px minmax(0, 1fr);
+        grid-template-columns: minmax(72px, max-content) minmax(0, 1fr);
         height: 100vh;
         overflow: hidden;
       }
@@ -97,6 +98,8 @@
         margin-bottom: calc(2 * var(--grid));
       }
       .rail-btn {
+        max-width: 108px;
+        overflow-wrap: anywhere;
         appearance: none;
         border: 0;
         margin: 0;
@@ -530,6 +533,7 @@
       .vl-card-icon { width: 22px; height: 22px; color: var(--ink); flex: none; }
       .terms-card { padding: 4px 16px 8px; }
       .terms-head-row { display: flex; align-items: center; justify-content: space-between; gap: calc(3 * var(--grid)); }
+      .terms-head-row .btn { flex: 0 0 auto; max-width: 50%; }
       .terms tbody tr .ibtn { opacity: 0; pointer-events: none; transition: opacity var(--quick); }
       .terms tbody tr:is(:hover, :focus-within) .ibtn { opacity: 1; pointer-events: auto; }
 
@@ -762,7 +766,7 @@
       .wizard-footer {
         position: sticky; bottom: 0; z-index: 2;
         display: grid; gap: calc(2 * var(--grid));
-        margin-inline: calc(-8 * var(--grid)); padding: calc(2.5 * var(--grid)) calc(8 * var(--grid)) calc(3.5 * var(--grid));
+        padding-block: calc(2.5 * var(--grid)) calc(3.5 * var(--grid));
         background: var(--page);
       }
       .wizard-dl {
@@ -816,14 +820,26 @@
       .example .quote { font: var(--t-words-s); }
       .example.is-raw .quote { color: var(--grey); }
 
+      @media (max-height: 560px) {
+        body.is-onboarding .page { gap: calc(3 * var(--grid)); }
+        .welcome-screen { gap: calc(3 * var(--grid)); padding-block: 0; }
+        .welcome-wave-wrap { padding-block: 0; gap: var(--grid); }
+        .welcome-wave { height: 52px; }
+        .welcome-wave i { max-height: 52px; }
+        .welcome-cta { padding-top: 0; }
+        .wizard-footer { position: static; padding-block: var(--grid); }
+        .foot-row { min-height: 32px; }
+      }
+      @media (max-width: 720px) {
+        .settings-shell { grid-template-columns: minmax(0, 1fr); gap: calc(4 * var(--grid)); }
+        .settings-nav { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        .settings-tab { padding-inline: 4px; text-align: center; overflow-wrap: anywhere; }
+      }
       @media (max-width: 620px) {
         body.is-onboarding { padding-inline: calc(5 * var(--grid)); }
         .content-scroll { padding-inline: calc(5 * var(--grid)); }
-        .wizard-footer { margin-inline: calc(-5 * var(--grid)); padding-inline: calc(5 * var(--grid)); }
         .search-field { width: 130px; }
         .guide { grid-template-columns: 1fr; }
-        .settings-shell { grid-template-columns: 1fr; }
-        .settings-nav { grid-auto-flow: column; overflow-x: auto; }
         .teach-split { grid-template-columns: 1fr; }
         .foot-row { grid-template-columns: auto 1fr; }
         .steps { grid-column: 1 / -1; grid-row: 1; justify-self: center; }
@@ -2117,17 +2133,14 @@
         const tabs = [...document.querySelectorAll("[data-settings-tab]")];
         const idx = tabs.indexOf(document.activeElement);
         if (idx === -1) return;
-        if (event.key === "ArrowDown" || event.key === "ArrowRight") {
-          event.preventDefault();
-          const next = tabs[(idx + 1) % tabs.length];
-          next.focus();
-          showSettingsTab(next.dataset.settingsTab);
-        } else if (event.key === "ArrowUp" || event.key === "ArrowLeft") {
-          event.preventDefault();
-          const prev = tabs[(idx - 1 + tabs.length) % tabs.length];
-          prev.focus();
-          showSettingsTab(prev.dataset.settingsTab);
-        }
+        const across = getComputedStyle(event.currentTarget).direction === "rtl" ? -1 : 1;
+        const columns = tabs.filter((tab) => tab.offsetTop === tabs[0].offsetTop).length;
+        const step = { ArrowDown: columns, ArrowUp: -columns, ArrowRight: across, ArrowLeft: -across }[event.key];
+        if (!step) return;
+        event.preventDefault();
+        const next = tabs[(idx + step + tabs.length) % tabs.length];
+        next.focus();
+        showSettingsTab(next.dataset.settingsTab);
       });
 
       el("nav-stage").addEventListener("click", () => showMode("stage"));
@@ -2790,7 +2803,7 @@
           const learned = Math.floor(Math.min(required, voiceLockStatus.enrolledSeconds || 0));
           detail = say.say("voiceLock.learning", { learned: String(learned) });
         } else {
-          detail = say.say("voiceLock.note");
+          detail = say.say("stage.voiceLockOff");
         }
         el("voice-lock-detail").textContent = detail;
         const canTeach = Boolean(voiceLockStatus.modelReady && !speakerDownloading);

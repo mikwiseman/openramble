@@ -2209,7 +2209,10 @@ final class RecoveredFileTests: XCTestCase {
     func testAPressWhileALandedRecoveredPasteFinishesStartsItsTake() async throws {
         let state = try await recoveredTextWaitingForItsPaste()
 
+        let pressedIn = TargetApplication(bundleIdentifier: "test.intended", processIdentifier: 48, localizedName: "Intended")
+        harness.inserter.frontmost = pressedIn
         harness.monitor.onPress?()
+        harness.inserter.frontmost = TargetApplication(bundleIdentifier: "test.later", processIdentifier: 49, localizedName: "Later")
         await harness.inserter.releaseInsertions()
         await settle()
 
@@ -2219,6 +2222,8 @@ final class RecoveredFileTests: XCTestCase {
         XCTAssertEqual(state.dictationState, .listening)
         harness.monitor.onRelease?()
         await settle()
+        let targets = await harness.inserter.destinations
+        XCTAssertEqual(targets.last ?? nil, pressedIn)
     }
 
     /// A press and release inside that hold is the tap it would have been a

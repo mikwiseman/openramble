@@ -158,7 +158,9 @@ fun SettingsScreen(
                 speakerDownloading -> stringResource(R.string.settings_voice_lock_getting_ready)
                 !dictation.voiceLockModelReady -> stringResource(R.string.settings_voice_lock_model_missing)
                 hasOtherMicOnly -> stringResource(R.string.teach_title)
-                !state.voiceLockEnabled -> stringResource(R.string.settings_voice_lock_note)
+                // The row above already carries the Voice Lock note; repeating it
+                // under the divider said the same sentence twice.
+                !state.voiceLockEnabled -> null
                 activeMicReady -> stringResource(R.string.settings_voice_lock_active_mic, micDisplayName)
                 else -> {
                     val learned = (activeMicProfile?.enrolledSeconds ?: 0.0)
@@ -212,12 +214,16 @@ fun SettingsScreen(
                     BauspielSwitch(checked = state.voiceLockEnabled)
                 }
                 HorizontalDivider(thickness = 1.dp, color = palette.divider)
-                Text(
-                    text = voiceLockStatus,
-                    style = Bauspiel.Typography.note.textStyle(),
-                    color = palette.grey,
-                    modifier = Modifier.padding(vertical = 10.dp),
-                )
+                if (voiceLockStatus != null) {
+                    Text(
+                        text = voiceLockStatus,
+                        style = Bauspiel.Typography.note.textStyle(),
+                        color = palette.grey,
+                        modifier = Modifier.padding(vertical = 10.dp),
+                    )
+                } else {
+                    Spacer(Modifier.height(10.dp))
+                }
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.padding(bottom = 6.dp),

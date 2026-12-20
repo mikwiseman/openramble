@@ -348,7 +348,10 @@ final class AppStateWaitingWordsTests: XCTestCase {
         let state = try await takeThatWaitsUncopied(.pasteNotRead)
         await harness.inserter.setError(nil)
 
+        let pressedIn = TargetApplication(bundleIdentifier: "test.intended", processIdentifier: 48, localizedName: "Intended")
+        harness.inserter.frontmost = pressedIn
         harness.monitor.onPress?()
+        harness.inserter.frontmost = TargetApplication(bundleIdentifier: "test.later", processIdentifier: 49, localizedName: "Later")
         for _ in 0..<400 where state.waitingWords != nil {
             try await Task.sleep(for: .milliseconds(5))
         }
@@ -366,6 +369,8 @@ final class AppStateWaitingWordsTests: XCTestCase {
         let inserted = await harness.inserter.insertedTexts
         XCTAssertEqual(inserted, ["Ping test"], "the new take landed; the old one stayed in History")
         XCTAssertEqual(state.history.count, 2)
+        let targets = await harness.inserter.destinations
+        XCTAssertEqual(targets.last ?? nil, pressedIn)
     }
 
     /// A chord over the held key is a shortcut, not a tap and not a take.

@@ -555,6 +555,36 @@ static void test_short_clip_rescan(void) {
     CHECK(ore_decode_onset_rescue(&s, NULL, 40, 5.0f, 1), "decoder: silence rescue failed");
     CHECK(s.dec.n_raw == 0, "decoder: silence rescue emitted %d tokens (expected 0)", s.dec.n_raw);
 
+    // A long run of four-frame blanks can miss the first word of
+    // a sentence. Recover it in place, keeping both neighbours verbatim.
+    {
+        const char * pieces[NT] = { "▁hi", "▁ok", "<blank>" };
+        uint32_t lengths[NT] = { 5, 5, 7 };
+        uint8_t types[NT] = { 1, 1, 3 };
+        m.vocab.n_tokens = NT;
+        m.vocab.piece = pieces;
+        m.vocab.piece_len = lengths;
+        m.vocab.type = types;
+        m.vocab.unk_id = -1;
+        float window[96 * JH];
+        for (int t = 0; t < 96; ++t) set_frame_logits(window, t, JH, 1.0f, 1.0f, 10.0f, 4);
+        for (int t = 5; t < 88; t += 4) set_frame_logits(window, t, JH, 1.0f, 12.0f, 1.0f, 4);
+        set_frame_logits(window, 0, JH, 12.0f, 1.0f, 1.0f, 4);
+        set_frame_logits(window, 92, JH, 12.0f, 1.0f, 1.0f, 4);
+        s.dec.ext_enc_proj = window;
+        CHECK(ore_decode(&s, NULL, 96, ORE_SCAN_NONE) && s.dec.n_raw == 2, "expected a missing middle");
+        CHECK(ore_refill_gap(&s, 1, 4, 92, NULL, 0, 0), "retry failed");
+        CHECK(s.dec.n_raw == 23 && s.dec.raw[0].step == 0 && s.dec.raw[1].step == 5 &&
+                  s.dec.raw[21].step == 85 && s.dec.raw[22].step == 92,
+              "retry must preserve global token order and both neighbours");
+        for (int t = 4; t < 92; ++t) set_frame_logits(window, t, JH, 1.0f, 1.0f, 10.0f, 4);
+        CHECK(ore_decode(&s, NULL, 96, ORE_SCAN_NONE) && s.dec.n_raw == 2, "expected a pause");
+        CHECK(ore_refill_gap(&s, 1, 4, 92, NULL, 0, 0) && s.dec.n_raw == 2 && s.dec.raw[1].step == 92,
+              "a real pause must keep its original boundaries");
+        s.dec.ext_enc_proj = proj;
+        memset(&m.vocab, 0, sizeof m.vocab);
+    }
+
     // Case 7: TDT beam search (beam=4) must not let a losing blank borrow the
     // winning token's multi-frame duration jump to teleport past spoken frames.
     // Frame 0: tok 0 wins (+1.0 over blank) with dur=4 (word span).
@@ -854,6 +884,24 @@ static void test_boost_beam_and_span_score(void) {
     m.vocab.type        = ptype;
     m.vocab.unk_id      = -1;
     for (int i = 0; i < ND; ++i) m.durations[i] = i;
+
+    ore_raw_token phrase[8];
+    for (int i = 0; i < 8; ++i)
+        phrase[i] = (ore_raw_token) { .id = i % 2 ? 4 : 5, .step = i * 10, .p = 0.95f };
+    CHECK(ore_gap_candidate(&m, phrase, 8, 90), "a sustained phrase can fill a long omission");
+    CHECK(!ore_gap_candidate(&m, phrase, 2, 90), "a few words do not explain a long gap");
+    CHECK(!ore_gap_candidate(&m, phrase, 8, 180), "speech must cover the gap");
+    CHECK(!ore_gap_candidate(&m, phrase, 8, 70), "never insert a word on the next neighbour");
+    phrase[0].id = 1;
+    CHECK(!ore_gap_candidate(&m, phrase, 8, 90), "do not splice a partial word");
+    phrase[0].id = 5;
+    for (int i = 0; i < 8; ++i) phrase[i].p = 0.4f;
+    CHECK(!ore_gap_candidate(&m, phrase, 8, 90), "weak words do not establish a missing phrase");
+    for (int i = 0; i < 8; ++i) {
+        phrase[i].p = 0.99f;
+        phrase[i].step = i < 4 ? 1 : 80;
+    }
+    CHECK(!ore_gap_candidate(&m, phrase, 8, 90), "two bursts are not sustained speech");
 
     ore_raw_token burst[7];
     for (int i = 0; i < 7; ++i) burst[i] = (ore_raw_token) { .id = 4, .step = 169, .duration = 0 };
@@ -2367,6 +2415,46 @@ static void test_speaker_parity_and_longform_fixes(const char * scratch) {
                           "part2_bug6: recover_isolated ignored span.start fddt_frame_offset (max_err=%.4f, want <1e-3)",
                           (double) max_err);
                 }
+                // A failed island split must leave the entire piece available
+                // for the next onset scan. Only the first island is long enough.
+                ore_session_set_dump(s, NULL, NULL);
+                ore_session_set_speaker_cond(s, NULL, NULL, 0);
+                float * take = (float *) calloc(2 * NS, sizeof(float));
+                for (int i = 0; i < 2 * NS; ++i) take[i] = 0.0001f;
+                memcpy(take + 6400, clip, NS * sizeof(float));
+                const float * enc = NULL;
+                int frames = 0;
+                CHECK(ore_encode(s, take, 2 * NS, &enc, &frames) && ore_decode(s, enc, frames, ORE_SCAN_NONE),
+                      "cannot prepare full take");
+                if (s->dec.last_proj && frames > 0) {
+                    const size_t bytes = (size_t) frames * m->joint_hidden * sizeof(float);
+                    float * original = malloc(bytes);
+                    memcpy(original, s->dec.last_proj, bytes);
+                    ore_speech_span cuts[] = { { 6400, 25600, 19200 }, { 32000, 38400, 6400 } };
+                    CHECK(ore_recover_blank(s, take, 2 * NS, 0, -1, 0, 3, cuts, 2) == ORE_OK, "split failed");
+                    CHECK(s->dec.last_T == frames && s->dec.last_proj &&
+                              !memcmp(s->dec.last_proj, original, bytes),
+                          "a rejected split left the last fragment on the full recording clock");
+                    free(original);
+                }
+                free(take);
+
+                // Nearby owner speech outside the gap does not license a retry.
+                CHECK(ore_owner_supports_gap(s, 20, 120), "no profile in open dictation");
+                float f[120 * 4] = { 0 };
+                for (int i = 0; i < 120; ++i) {
+                    f[4 * i]     = i < 30 || i >= 110 ? 0.9f : 0.1f;
+                    f[4 * i + 3] = 1;
+                }
+                ore_session_set_speaker_cond(s, emb, f, 120);
+                CHECK(!ore_owner_supports_gap(s, 20, 120), "border words must not count");
+                CHECK(!ore_owner_supports_gap(s, 40, 140), "incomplete profile must not count");
+                for (int i = 40; i < 60; ++i) f[4 * i + 1] = 0.5f;
+                ore_session_set_speaker_cond(s, emb, f, 120);
+                CHECK(ore_owner_supports_gap(s, 20, 120), "voiced owner within the gap");
+                f[4 * 40 + 3] = 0;
+                ore_session_set_speaker_cond(s, emb, f, 120);
+                CHECK(!ore_owner_supports_gap(s, 20, 120), "unvoiced similarity must not count");
                 ore_session_close(s);
                 free(clip);
             }

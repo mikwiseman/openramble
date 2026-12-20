@@ -5,7 +5,7 @@
 //! microphone, release stops it, and between the two nothing may be lost.
 
 use crate::adapters::capture::{Capture, CaptureError};
-use crate::adapters::inject::{self, InjectError};
+use crate::adapters::inject::{self, InjectError, Target};
 use crate::session::{Outcome, Refusal};
 use crate::stream::{finish_streamed, StreamedTake};
 use crate::take::{Ending, KeyJob, Waiting};
@@ -171,7 +171,7 @@ fn recorded_duration(sample_count: usize, rate: u32) -> std::time::Duration {
 /// person running the tests.
 pub struct Delivery {
     /// Borrow the clipboard, send the paste shortcut, give the clipboard back.
-    pub paste: fn(&str) -> Result<(), InjectError>,
+    pub paste: fn(&str, Option<Target>) -> Result<(), InjectError>,
     /// Put the words on the clipboard and leave them there.
     pub copy: fn(&str) -> Result<(), InjectError>,
     /// Whether this desktop lets an application type into other windows at
@@ -616,7 +616,7 @@ impl Dictation {
     }
 
     /// Stop recording and produce the text.
-    pub fn finish(&self, held: std::time::Duration) -> Outcome {
+    pub fn finish(&self, held: std::time::Duration, target: Option<Target>) -> Outcome {
         self.advance(Event::Released { held });
 
         let taken = self
@@ -713,6 +713,7 @@ impl Dictation {
             &samples,
             device_uid.as_deref(),
             truncated,
+            target,
         )
     }
 
@@ -822,6 +823,7 @@ impl Dictation {
         samples: &[f32],
         device_uid: Option<&str>,
         truncated: bool,
+        target: Option<Target>,
     ) -> Outcome {
         let (effective_text, effective_words, suppressed_all) =
             self.filter_speaker(raw_text, timed_words, route, samples, device_uid);
@@ -869,7 +871,7 @@ impl Dictation {
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner()) = None;
 
-        if !self.land(output.text, !kept) {
+        if !self.land(output.text, !kept, target) {
             self.advance(Event::InsertionFailed);
             return Outcome::WordsWait;
         }
@@ -884,13 +886,13 @@ impl Dictation {
 
     /// Deliver the most recent Voice-Lock-suppressed dictation when the user
     /// explicitly clicks "Type it anyway".
-    pub fn type_suppressed_anyway(&self) -> Option<Ending> {
+    pub fn type_suppressed_anyway(&self, target: Option<Target>) -> Option<Ending> {
         let words = self
             .suppressed_take
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
             .take()?;
-        if self.land(words, false) {
+        if self.land(words, false, target) {
             Some(Ending::Pasted)
         } else {
             None
@@ -918,7 +920,7 @@ impl Dictation {
             return Outcome::VoiceLocked;
         }
 
-        if !self.land(text, !kept) {
+        if !self.land(text, !kept, None) {
             self.advance(Event::InsertionFailed);
             return Outcome::WordsWait;
         }
@@ -952,9 +954,14 @@ impl Dictation {
     ///
     /// `false` when they could not land. Then they wait, in full, and
     /// `waiting` has them.
-    pub(crate) fn land(&self, words: String, kept_nowhere_else: bool) -> bool {
+    pub(crate) fn land(
+        &self,
+        words: String,
+        kept_nowhere_else: bool,
+        target: Option<Target>,
+    ) -> bool {
         let waiting = if self.delivery.types_for_you {
-            match (self.delivery.paste)(&words) {
+            match (self.delivery.paste)(&words, target) {
                 Ok(()) => return true,
                 Err(error) => Waiting::after_paste(&error, words, kept_nowhere_else),
             }
@@ -982,14 +989,14 @@ impl Dictation {
     ///
     /// `Some` once the words have landed, `None` while they still wait.
     /// Copied words have nothing left to try.
-    pub fn retry_waiting(&self) -> Option<Ending> {
+    pub fn retry_waiting(&self, target: Option<Target>) -> Option<Ending> {
         let mut slot = self.waiting_slot();
         let waiting = slot.as_mut()?;
         if waiting.copied {
             return None;
         }
         match waiting.job {
-            KeyJob::Paste => match (self.delivery.paste)(&waiting.words) {
+            KeyJob::Paste => match (self.delivery.paste)(&waiting.words, target) {
                 Ok(()) => {
                     *slot = None;
                     Some(Ending::Pasted)
@@ -1330,11 +1337,11 @@ mod tests {
         dictation.shutdown();
     }
 
-    fn pastes(_: &str) -> Result<(), InjectError> {
+    fn pastes(_: &str, _: Option<Target>) -> Result<(), InjectError> {
         Ok(())
     }
 
-    fn shortcut_not_sent(_: &str) -> Result<(), InjectError> {
+    fn shortcut_not_sent(_: &str, _: Option<Target>) -> Result<(), InjectError> {
         Err(InjectError::Keystroke("blocked".into()))
     }
 
@@ -1350,18 +1357,30 @@ mod tests {
         Dictation::for_tests(delivery)
     }
 
-    fn typing(paste: fn(&str) -> Result<(), InjectError>) -> Delivery {
+    fn typing(paste: fn(&str, Option<Target>) -> Result<(), InjectError>) -> Delivery {
         Delivery {
             paste,
-            copy: pastes,
+            copy: |_| Ok(()),
             types_for_you: true,
         }
+    }
+
+    /// A queued press has no trustworthy destination. The adapter must
+    /// refuse it before opening the clipboard or sending any keys.
+    #[test]
+    fn a_missing_target_keeps_the_words_for_a_fresh_gesture() {
+        let dictation = dictation_delivering(typing(inject::insert));
+        assert!(!dictation.land("Ship it Friday.".into(), true, None));
+        assert_eq!(dictation.retry_waiting(None), None);
+        let waiting = dictation.waiting().expect("still waiting");
+        assert!(!waiting.copied && waiting.kept_nowhere_else);
+        assert_eq!(waiting.words, "Ship it Friday.");
     }
 
     #[test]
     fn a_paste_that_lands_leaves_nothing_waiting() {
         let dictation = dictation_delivering(typing(pastes));
-        assert!(dictation.land("Ship it Friday.".into(), false));
+        assert!(dictation.land("Ship it Friday.".into(), false, None));
         assert_eq!(dictation.waiting(), None);
     }
 
@@ -1371,11 +1390,11 @@ mod tests {
     #[test]
     fn a_shortcut_that_could_not_be_sent_leaves_the_words_copied() {
         let dictation = dictation_delivering(typing(shortcut_not_sent));
-        assert!(!dictation.land("Ship it Friday.".into(), false));
+        assert!(!dictation.land("Ship it Friday.".into(), false, None));
         let waiting = dictation.waiting().expect("the words wait");
         assert_eq!(waiting.words, "Ship it Friday.");
         assert!(waiting.copied);
-        assert_eq!(dictation.retry_waiting(), None);
+        assert_eq!(dictation.retry_waiting(None), None);
         assert!(dictation.waiting().is_some(), "copied words stay put");
     }
 
@@ -1383,18 +1402,18 @@ mod tests {
     /// words stop waiting; when it does not, they are still there, in full.
     #[test]
     fn a_tap_tries_the_paste_again_until_it_lands() {
-        let mut dictation = dictation_delivering(typing(clipboard_unusable));
-        assert!(!dictation.land("Ship it Friday.".into(), false));
+        let mut dictation = dictation_delivering(typing(|words, _| clipboard_unusable(words)));
+        assert!(!dictation.land("Ship it Friday.".into(), false, None));
         assert!(!dictation.waiting().expect("the words wait").copied);
 
-        assert_eq!(dictation.retry_waiting(), None);
+        assert_eq!(dictation.retry_waiting(None), None);
         assert_eq!(
             dictation.waiting().expect("still waiting").words,
             "Ship it Friday."
         );
 
         dictation.delivery.paste = pastes;
-        assert_eq!(dictation.retry_waiting(), Some(Ending::Pasted));
+        assert_eq!(dictation.retry_waiting(None), Some(Ending::Pasted));
         assert_eq!(dictation.waiting(), None);
     }
 
@@ -1404,11 +1423,11 @@ mod tests {
     #[test]
     fn a_session_that_cannot_type_copies_and_never_pastes() {
         let dictation = dictation_delivering(Delivery {
-            paste: must_not_paste,
-            copy: pastes,
+            paste: |words, _| must_not_paste(words),
+            copy: |_| Ok(()),
             types_for_you: false,
         });
-        assert!(!dictation.land("Ship it Friday.".into(), false));
+        assert!(!dictation.land("Ship it Friday.".into(), false, None));
         let waiting = dictation.waiting().expect("the words wait");
         assert!(waiting.copied);
         assert_eq!(waiting.job, KeyJob::Copy);
@@ -1417,15 +1436,15 @@ mod tests {
     #[test]
     fn where_the_copy_failed_a_tap_copies_again() {
         let mut dictation = dictation_delivering(Delivery {
-            paste: must_not_paste,
+            paste: |words, _| must_not_paste(words),
             copy: clipboard_unusable,
             types_for_you: false,
         });
-        assert!(!dictation.land("Ship it Friday.".into(), false));
+        assert!(!dictation.land("Ship it Friday.".into(), false, None));
         assert!(!dictation.waiting().expect("the words wait").copied);
 
-        dictation.delivery.copy = pastes;
-        assert_eq!(dictation.retry_waiting(), None);
+        dictation.delivery.copy = |_| Ok(());
+        assert_eq!(dictation.retry_waiting(None), None);
         assert!(dictation.waiting().expect("still on the block").copied);
     }
 
@@ -1434,22 +1453,22 @@ mod tests {
     /// they do not leave the block.
     #[test]
     fn words_leave_the_block_only_for_somewhere_they_can_be_found() {
-        let dictation = dictation_delivering(typing(clipboard_unusable));
-        dictation.land("Ship it Friday.".into(), false);
+        let dictation = dictation_delivering(typing(|words, _| clipboard_unusable(words)));
+        dictation.land("Ship it Friday.".into(), false, None);
         assert_eq!(dictation.release_waiting(), Some(Ending::Kept));
         assert_eq!(dictation.waiting(), None);
         assert_eq!(dictation.release_waiting(), None, "nothing waits now");
 
-        let mut unkept = dictation_delivering(typing(clipboard_unusable));
+        let mut unkept = dictation_delivering(typing(|words, _| clipboard_unusable(words)));
         unkept.delivery.copy = clipboard_unusable;
-        unkept.land("Ship it Friday.".into(), true);
+        unkept.land("Ship it Friday.".into(), true, None);
         assert_eq!(unkept.release_waiting(), None);
         assert_eq!(
             unkept.waiting().expect("they must not be dropped").words,
             "Ship it Friday."
         );
 
-        unkept.delivery.copy = pastes;
+        unkept.delivery.copy = |_| Ok(());
         assert_eq!(unkept.release_waiting(), Some(Ending::Copied));
         assert_eq!(unkept.waiting(), None);
     }
@@ -1765,7 +1784,7 @@ mod tests {
         let mut dictation = dictation_keeping_history_in(root.join("History"), &root);
         dictation.voice_lock = Arc::clone(&voice_lock);
         dictation.delivery = Delivery {
-            paste: must_not_paste,
+            paste: |words, _| must_not_paste(words),
             copy: must_not_paste,
             types_for_you: true,
         };
@@ -1783,8 +1802,8 @@ mod tests {
 
         // User can explicitly override with "Type it anyway".
         dictation.delivery = typing(pastes);
-        assert_eq!(dictation.type_suppressed_anyway(), Some(Ending::Pasted));
-        assert_eq!(dictation.type_suppressed_anyway(), None);
+        assert_eq!(dictation.type_suppressed_anyway(None), Some(Ending::Pasted));
+        assert_eq!(dictation.type_suppressed_anyway(None), None);
 
         // Speaker manifest parses and installs where OreSpeakerEmbedder looks.
         let speaker = Manifest::parse(SPEAKER_MANIFEST).expect("speaker manifest parses");
@@ -1844,6 +1863,7 @@ mod tests {
             &stranger_audio,
             Some("mic-A"),
             false,
+            None,
         );
         assert_eq!(bypassed, Outcome::Inserted);
 
@@ -1851,7 +1871,7 @@ mod tests {
         // automatically, and the user can recover every word exactly once.
         let mut review = dictation_keeping_history_in(root.join("Review"), &root);
         review.delivery = Delivery {
-            paste: must_not_paste,
+            paste: |words, _| must_not_paste(words),
             copy: must_not_paste,
             types_for_you: true,
         };
@@ -1863,6 +1883,7 @@ mod tests {
             &stranger_audio,
             Some("mic-A"),
             false,
+            None,
         );
         assert_eq!(held, Outcome::VoiceLocked);
         assert_eq!(
@@ -1871,8 +1892,8 @@ mod tests {
         );
         assert!(review.history().load()[0].voice_lock_suppressed);
         review.delivery = typing(pastes);
-        assert_eq!(review.type_suppressed_anyway(), Some(Ending::Pasted));
-        assert_eq!(review.type_suppressed_anyway(), None);
+        assert_eq!(review.type_suppressed_anyway(None), Some(Ending::Pasted));
+        assert_eq!(review.type_suppressed_anyway(None), None);
 
         // Without in-encoder conditioning (`used_speaker_conditioning == false`),
         // legacy post-hoc Voice Lock still suppresses the stranger take.
@@ -1880,7 +1901,7 @@ mod tests {
             dictation_keeping_history_in(root.join("History3"), &root);
         unconditioned_dictation.voice_lock = Arc::clone(&voice_lock);
         unconditioned_dictation.delivery = Delivery {
-            paste: must_not_paste,
+            paste: |words, _| must_not_paste(words),
             copy: must_not_paste,
             types_for_you: true,
         };
@@ -1896,6 +1917,7 @@ mod tests {
             &stranger_audio,
             Some("mic-A"),
             false,
+            None,
         );
         assert_eq!(suppressed, Outcome::VoiceLocked);
 

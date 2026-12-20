@@ -1195,7 +1195,7 @@
 "Fewer stray words when the room is loud." = "Чище паузы с фоновым шумом";
 "Finish downloading the speech model in Settings → Setup first (14 MB speaker model)." = "Сначала завершите загрузку Ramble Voice в Настройки → Настройка (14 МБ для определения дикторов).";
 "Finish setup…" = "Завершить настройку…";
-"Follows your voice and leaves out everyone else." = "Следует за вашим голосом и отсекает остальных.";
+"Follows your voice and leaves out everyone else." = "Выделяет ваш голос. Говорите вместе? Выключите Voice Lock.";
 "Formatted" = "Проза";
 "Get started" = "Начать";
 "Getting Voice Lock ready…" = "Подготовка Voice Lock…";
@@ -1250,7 +1250,7 @@
 "Quit Ramble" = "Выйти из Ramble";
 "Ramble Dictionary" = "Словарь Ramble";
 "Ramble always stays visible in at least one place." = "Ramble всегда остаётся видимым хотя бы в одном месте.";
-"Ramble learns your voice in about 15 seconds. After that it writes what you say and leaves out people talking near you." = "Ramble запоминает ваш голос примерно за 15 секунд. После этого он записывает ваши слова и игнорирует людей рядом.";
+"Ramble learns your voice in about 15 seconds. After that it writes what you say and leaves out people talking near you." = "Говорите вместе? Оставьте Voice Lock выключенным. Если диктуете одни, запишите 12 секунд речи, чтобы Ramble узнал ваш голос.";
 "Ramble listens for every word here and spells it your way. Add “heard as” variants if a word still gets misheard. Common technical terms are built in." = "Ramble прислушивается к каждому слову из этого списка и пишет его так, как указано. Добавьте варианты «слышится как», если слово всё равно искажается. Распространённые технические термины уже встроены.";
 "Ramble needs its speech model to understand you. It downloads once and then works without the internet." = "Чтобы понимать вас, Ramble нужна речевая модель. Она скачивается один раз, а дальше всё работает без интернета.";
 "Ramble needs microphone access for your voice." = "Ramble нужен доступ к микрофону для записи вашего голоса.";
@@ -1412,8 +1412,8 @@
 "Teach Ramble your voice" = "Научите Ramble вашему голосу";
 "Knows your voice" = "Знает ваш голос";
 "Learned on %@ · 12 of 12 s" = "Обучено на %@ · 12 из 12 с";
-"Read the line aloud. It takes about 15 seconds, once, somewhere quiet." = "Прочитайте строку вслух. Это займёт около 15 секунд, один раз, в тихом месте.";
-"After that Voice Lock follows you and leaves out other voices." = "После этого Voice Lock будет слушать только вас и отсекать чужие голоса.";
+"Read the line aloud. It takes about 15 seconds, once, somewhere quiet." = "В тихом месте читайте вслух, пока не запишется 12 секунд речи.";
+"After that Voice Lock follows you and leaves out other voices." = "Так в текст попадёт меньше чужих слов.";
 "Your voice profile is about 1 KB. It stays on this Mac, and you can delete it in Settings." = "Ваш голосовой профиль занимает около 1 КБ. Он хранится только на этом Mac, и его можно удалить в Настройках.";
 "Your voice profile is about 1 KB and is saved only on this Mac. It is never uploaded." = "Ваш голосовой профиль занимает около 1 КБ и хранится только на этом Mac. Он никогда не загружается в сеть.";
 "Delete your voice profile?" = "Удалить ваш голосовой профиль?";

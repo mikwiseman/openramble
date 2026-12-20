@@ -1540,8 +1540,7 @@ public final class AppState: ObservableObject {
     /// A press of the dictation key while a paste of the last take finishes
     /// its paste, and whether that key is up again. If the text landed, the
     /// person went on: the press starts its take once the paste is done.
-    private var pressDuringRecovery: KeyPress?
-    private enum KeyPress { case held, released }
+    private var pressDuringRecovery: (target: TargetApplication?, released: Bool)?
     /// A message that waits for the end of the session.
     private var noticeAfterSession: DictationNotice?
     /// History could not keep the take now ending. Said inside the take's
@@ -3049,6 +3048,7 @@ public final class AppState: ObservableObject {
         }
         waitingPresenter?.setKeyDown(true)
         let limit = waitingTapLimit
+        let target = targetApplicationSnapshot()
         waitingKeyHold = Task { [weak self] in
             try? await Task.sleep(for: limit)
             guard let self, !Task.isCancelled else { return }
@@ -3056,7 +3056,7 @@ public final class AppState: ObservableObject {
             self.waitingPresenter?.setKeyDown(false)
             // A hold is a new take. The waiting words are already in History.
             self.waitingWords = nil
-            self.beginHoldToTalk()
+            self.beginHoldToTalk { target }
         }
     }
 
@@ -3107,8 +3107,8 @@ public final class AppState: ObservableObject {
                 // Every other ending says what happened, and the press goes
                 // with it, as it does after a dictation.
                 if landed, let press {
-                    self.beginHoldToTalk()
-                    if press == .released { self.controller?.stop() }
+                    self.beginHoldToTalk { press.target }
+                    if press.released { self.controller?.stop() }
                 }
             }
             do {
@@ -3705,7 +3705,7 @@ public final class AppState: ObservableObject {
                 // the text has landed and only the restore floor is left:
                 // then the press starts its take once that is over.
                 self.inserter.endTheReadWait()
-                self.pressDuringRecovery = .held
+                self.pressDuringRecovery = (self.targetApplicationSnapshot(), false)
                 return
             }
             // Over waiting words the key does what the block says. Which of
@@ -3721,7 +3721,7 @@ public final class AppState: ObservableObject {
             guard self.pressDuringRecovery == nil else {
                 // Replayed with its press, so a tap stays a tap and no key
                 // that is up keeps the microphone on.
-                self.pressDuringRecovery = .released
+                self.pressDuringRecovery?.released = true
                 return
             }
             guard self.waitingKeyHold == nil else {
@@ -3786,12 +3786,13 @@ public final class AppState: ObservableObject {
     }
 
     /// The dictation key is down: start a take that lasts while it is held.
-    private func beginHoldToTalk() {
+    private func beginHoldToTalk(destination: (() -> TargetApplication?)? = nil) {
         guard explainIfNotReady() else { return }
         controller?.begin(
             handsFree: false,
             isEnabled: isDictationReady,
-            isModelReady: modelState.isReady
+            isModelReady: modelState.isReady,
+            destination: destination
         )
     }
 

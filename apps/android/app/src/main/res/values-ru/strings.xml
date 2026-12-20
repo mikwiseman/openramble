@@ -129,7 +129,7 @@
 
     <!-- ===== How it works ===== -->
     <string name="guide_noisy_title">Шумные места</string>
-    <string name="guide_noisy_body">Voice Lock запоминает ваш голос примерно за 15 секунд. После этого он записывает ваши слова и отсекает разговоры вокруг. Если чужой голос отфильтрован, появится короткая заметка.</string>
+    <string name="guide_noisy_body">Говорите вместе? Оставьте Voice Lock выключенным. Если диктуете одни, запишите 12 секунд речи, чтобы Ramble узнал ваш голос.</string>
     <string name="guide_on_phone_title">Всё происходит на этом телефоне</string>
     <string name="guide_on_phone_body">Ramble превращает речь в текст прямо на этом телефоне. После разовой загрузки он работает даже в авиарежиме.</string>
     <string name="guide_keyboard_title">Голосовая клавиатура в любом приложении</string>
@@ -149,7 +149,7 @@
     <string name="action_open_settings">Открыть настройки</string>
     <string name="first_run_step">Шаг %1$d из %2$d</string>
     <string name="first_run_motto">Думайте вслух даже в шумной комнате.</string>
-    <string name="first_run_subtitle">Ramble записывает то, что вы говорите, и отсекает всех остальных. Ваш голос никогда не покидает этот телефон.</string>
+    <string name="first_run_subtitle">Думайте вслух, сами или вместе. Ramble превращает речь в текст прямо на телефоне.</string>
     <string name="first_run_you_say">Вы говорите</string>
     <string name="first_run_it_types">В тексте</string>
     <string name="first_run_privacy">Аудиозаписи остаются на телефоне.</string>
@@ -312,7 +312,7 @@
 
     <string name="notice_voice_lock_ignored">Voice Lock пропустил чужой голос.</string>
     <string name="settings_voice_lock">Voice Lock</string>
-    <string name="settings_voice_lock_note">Следит за вашим голосом и отсекает всех остальных.</string>
+    <string name="settings_voice_lock_note">Выделяет ваш голос. Говорите вместе? Выключите Voice Lock.</string>
     <string name="settings_voice_lock_active">Включён. Голосовой профиль хранится только на этом телефоне.</string>
     <string name="settings_voice_lock_learning">Изучаю ваш голос: %1$d из 12 секунд.</string>
     <string name="settings_voice_lock_model_missing">Подготовка Voice Lock…</string>
@@ -360,7 +360,7 @@
 
     <!-- Step 4: Voice Lock teaching -->
     <string name="teach_title">Научите Ramble вашему голосу.</string>
-    <string name="teach_body">Прочитайте строку вслух. Это займёт около 15 секунд, один раз, в тихом месте.</string>
+    <string name="teach_body">В тихом месте читайте вслух, пока не запишется 12 секунд речи.</string>
     <string name="teach_start">Начать</string>
     <string name="teach_read_aloud">Прочитайте вслух</string>
     <string name="teach_skip">Позже</string>

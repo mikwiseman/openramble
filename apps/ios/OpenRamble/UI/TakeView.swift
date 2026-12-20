@@ -94,7 +94,7 @@ struct TakeView: View {
             .toolbar(editing || continuing ? .hidden : .visible, for: .bottomBar)
             .overlay(alignment: .bottom) {
                 if !continuing {
-                    NoticeView().padding(.bottom, 12)
+                    NoticeView(detail: writingContinuation ? nil : take.state).padding(.bottom, 12)
                 }
             }
             .safeAreaInset(edge: .top, spacing: 0) {

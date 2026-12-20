@@ -2470,6 +2470,15 @@ static int decode_greedy(struct ore_session * s, const float * proj, int T, cons
     return 1;
 }
 
+// A fresh prediction history, using the original encoder context. Step
+// through blanks one frame at a time until the first token appears.
+int ore_decode_gap(struct ore_session * s, int begin, int end) {
+    ore_dec * d = &s->dec;
+    if (!d->last_proj || begin < 0 || end > d->last_T || begin >= end) return 0;
+    const float * proj = d->last_proj + (size_t) begin * s->m->joint_hidden;
+    return decode_greedy(s, proj, end - begin, NULL, 1, 0.0f, NULL, NULL, 0, NULL);
+}
+
 // Runs the session's active decoder (greedy or beam) with optional boost/onset params.
 static int decode_active(struct ore_session * s, const float * proj, int T, const struct ore_boost * bo,
                          int step1_before_first, float first_blank_bias, int * out_overrides,

@@ -244,6 +244,9 @@ private final class LandedPasteInserter: TextInserting, @unchecked Sendable {
     private let lock = NSLock()
     private var pastes: [ContinuousClock.Instant] = []
 
+    private var destinations: [TargetApplication?] = []
+    var targets: [TargetApplication?] { lock.withLock { destinations } }
+
     var lastPaste: ContinuousClock.Instant? { lock.withLock { pastes.last } }
     var pasteCount: Int { lock.withLock { pastes.count } }
 
@@ -256,7 +259,7 @@ private final class LandedPasteInserter: TextInserting, @unchecked Sendable {
         into target: TargetApplication?
     ) async throws -> InsertionMarks {
         let paste = ContinuousClock.now
-        lock.withLock { pastes.append(paste) }
+        lock.withLock { pastes.append(paste); destinations.append(target) }
         try await Task.sleep(until: paste + .milliseconds(250))
         return InsertionMarks(
             pasteDispatchedAt: paste,
@@ -1173,6 +1176,45 @@ final class DictationControllerTests: XCTestCase {
 
         let targets = await inserter.targets
         XCTAssertEqual(targets.first ?? nil, cached)
+    }
+
+    func testQueuedPressKeepsItsKeyDownDestination() async throws {
+        try await checkQueuedDestination(TargetApplication(
+            bundleIdentifier: "test.second", processIdentifier: 102, localizedName: "Second"
+        ))
+    }
+
+    func testQueuedPressWithoutDestinationNeverBorrowsALaterApp() async throws {
+        try await checkQueuedDestination(nil)
+    }
+
+    private func checkQueuedDestination(_ second: TargetApplication?) async throws {
+        let first = TargetApplication(bundleIdentifier: "test.first", processIdentifier: 101, localizedName: "First")
+        let later = TargetApplication(bundleIdentifier: "test.later", processIdentifier: 103, localizedName: "Later")
+        let landed = LandedPasteInserter()
+        let snapshot = try XCTUnwrap(inserter)
+        snapshot.frontmost = first
+        let controller = DictationController(
+            capture: capture,
+            transcribe: { _ in ASRResult(text: "test", audioDuration: 2, processingDuration: 0.01) },
+            inserter: landed,
+            targetApplicationSnapshot: { snapshot.frontmostApplication() },
+            overlay: overlay,
+            sounds: sounds
+        )
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        await settle()
+        controller.stop()
+        _ = try await waitForPaste(landed, count: 1)
+        XCTAssertEqual(controller.state, .inserting)
+
+        // The second key-down is inside the first paste's restore floor.
+        snapshot.frontmost = second
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        snapshot.frontmost = later
+        controller.stop()
+        _ = try await waitForPaste(landed, count: 2)
+        XCTAssertEqual(landed.targets, [first, second])
     }
 
     func testTargetIsCapturedAtKeyDownNotAtInsertion() async throws {

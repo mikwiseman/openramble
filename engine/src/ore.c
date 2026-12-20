@@ -851,6 +851,22 @@ int ore_extract_vad_islands(const float * probs, int n, float vad_threshold, int
     return n_kept;
 }
 
+static int owner_matches_frame(const float * f) {
+    return f[3] >= 0.5f && ORE_MAX(f[0], f[1]) >= 0.20f;
+}
+
+// Ignore the 0.8 s nearest the bordering words. Similarity there can
+// come from the words on either side of a bystander's speech.
+int ore_owner_supports_gap(const struct ore_session * s, int begin, int end) {
+    if (!s->has_owner) return 1;
+    if (!s->owner_fddt || begin < 0 || end > s->owner_fddt_T + 1 || end - begin <= 20) return 0;
+    int matches = 0;
+    for (int i = begin + 10; i < end - 10; ++i) {
+        matches += owner_matches_frame(s->owner_fddt + (size_t) i * 4);
+    }
+    return 4 * matches >= end - begin - 20;
+}
+
 // Returns 1 when Target-Speaker conditioning is inactive (Lock OFF or no FDDT)
 // OR when at least one voiced 80 ms FDDT frame in `[start_sample, end_sample)`
 // shows positive owner similarity (>= 0.20), preventing speaker-blind VAD
@@ -869,7 +885,7 @@ static int owner_fddt_supports_span(const ore_session * s, double offset_ms, int
     if (f1 <= f0) f1 = f0 + 1;
     for (int t = f0; t < f1; ++t) {
         const float * f = s->owner_fddt + (size_t) t * 4u;
-        if (f[3] >= 0.5f && ORE_MAX(f[0], f[1]) >= 0.20f) return 1;
+        if (owner_matches_frame(f)) return 1;
     }
     return 0;
 }
@@ -1063,10 +1079,6 @@ static int quiet_edges(const float * samples, int n_samples, int sr) {
     return (head <= limit * limit * F ? QUIET_HEAD : 0) | (tail <= limit * limit * F ? QUIET_TAIL : 0);
 }
 
-static ore_status recover_blank(ore_session * s, const float * samples, int n_samples, double offset_ms,
-                                double end_ms, int depth, int edges, const ore_speech_span * islands,
-                                int n_islands);
-
 // A TDT decoder can emit several subwords without advancing time. Count
 // word starts, not pieces. For a smaller burst the entire last frame must
 // have zero duration and there must be speech on an earlier frame.
@@ -1135,6 +1147,128 @@ static ore_status retry_tail(ore_session * s, const float * samples, int n, int 
     return ORE_OK;
 }
 
+// Decoding a crop reuses the whole piece's projection buffer, including
+// on Metal. Keep a copy for a later full-length retry or span score.
+static int save_projection(ore_session * s, ore_buf * copy) {
+    const size_t n = (size_t) s->dec.last_T * s->m->joint_hidden;
+    if (!n || !s->dec.last_proj || !ore_buf_need(copy, n)) return 0;
+    memcpy(copy->p, s->dec.last_proj, n * sizeof(float));
+    return 1;
+}
+
+static void restore_projection(ore_session * s, ore_buf copy) {
+    ore_free(s->dec.enc_proj.p);
+    s->dec.enc_proj = copy;
+    s->dec.ext_enc_proj = NULL;
+    s->dec.last_proj = copy.p;
+    s->dec.last_T = (int) (copy.cap / s->m->joint_hidden);
+}
+
+// A short burst or a few uncertain words cannot explain seconds of
+// continuous speech. Count distinct word onsets, not subword pieces.
+int ore_gap_candidate(const struct ore_model * m, const ore_raw_token * raw, int count, int frames) {
+    if (!raw || count < 6 || raw[count - 1].step >= frames || !ore_piece_starts_word(m, raw[0].id) ||
+        !ore_isolated_tokens_ok(m, raw, count)) return 0;
+    int first = raw[0].step, last = -1, words = 0;
+    for (int i = 0; i < count; ++i) {
+        if (ore_piece_is_special(m, raw[i].id)) return 0;
+        if (raw[i].step > last && ore_piece_starts_word(m, raw[i].id)) {
+            ++words;
+            last = raw[i].step;
+        }
+    }
+    return words >= 6 && (last - first) * 2 >= frames;
+}
+
+// Reuse the encoder for open dictation. With Voice Lock a competing
+// speaker can suppress a whole passage in the encoder itself. Re-encode
+// that crop with the original profile on the original timeline.
+int ore_refill_gap(ore_session * s, int split, int begin, int end, const float * crop, int length, int offset) {
+    ore_dec * d = &s->dec;
+    const int count = d->n_raw;
+    if (!count || split < 0 || split > count || begin < 0 || begin >= end || end > d->last_T) return 1;
+    ore_raw_token * original = malloc((size_t) count * sizeof(*original));
+    if (!original) return 1;
+    memcpy(original, d->raw, (size_t) count * sizeof(*original));
+    int ok;
+    if (s->has_owner) {
+        ore_buf copy = { 0 };
+        if (!save_projection(s, &copy)) {
+            free(original);
+            return 1;
+        }
+        const float * enc = NULL;
+        int frames = 0;
+        s->fddt_frame_offset = offset + begin;
+        ok = ore_encode(s, crop, length, &enc, &frames);
+        s->fddt_frame_offset = 0;
+        const double t0 = ore_now_ms();
+        ok = ok && ore_decode(s, enc, frames, ORE_SCAN_FRAGMENT);
+        s->t_decode += ore_now_ms() - t0;
+        restore_projection(s, copy);
+    } else {
+        const double t0 = ore_now_ms();
+        ok = ore_decode_gap(s, begin, end);
+        s->t_decode += ore_now_ms() - t0;
+    }
+
+    // Only insert complete new words. Never rewrite the neighbours.
+    int added = d->n_raw;
+    if (!ok || !ore_gap_candidate(s->m, d->raw, added, end - begin)) added = 0;
+    if (added && count + added > d->cap_raw) {
+        ore_raw_token * larger = realloc(d->raw, (size_t) (count + added) * sizeof(*larger));
+        if (larger) {
+            d->raw = larger;
+            d->cap_raw = count + added;
+        } else {
+            added = 0;
+        }
+    }
+    if (added) {
+        memmove(d->raw + split, d->raw, (size_t) added * sizeof(*original));
+        for (int i = 0; i < added; ++i) {
+            ore_raw_token * token = &d->raw[split + i];
+            token->step += begin;
+            if (token->duration > end - token->step) token->duration = end - token->step;
+        }
+    }
+    memcpy(d->raw, original, (size_t) split * sizeof(*original));
+    memcpy(d->raw + split + added, original + split, (size_t) (count - split) * sizeof(*original));
+    d->n_raw = count + added;
+    free(original);
+    return ok;
+}
+
+// A partially successful decode can hide a whole sentence. Check just
+// the longest gap, once per piece. Never reopen an intentionally blank take.
+static ore_status retry_gap(ore_session * s, const float * samples, int n_samples, int frames, double offset_ms) {
+    const ore_dec * d = &s->dec;
+    const ore_model * m = s->m;
+    const int hop = ore_model_vad_frame_samples(m);
+    if (!hop || !d->n_raw || s->beam_width > 1 || d->boost || s->bpe_lm) return ORE_OK;
+    int split = 0, begin = 0, end = 0;
+    for (int i = 0; i <= d->n_raw; ++i) {
+        if (i < d->n_raw && !ore_piece_starts_word(m, d->raw[i].id)) continue;
+        const int lo = i ? d->raw[i - 1].step + ORE_MAX(1, d->raw[i - 1].duration) : 0;
+        const int hi = i < d->n_raw ? d->raw[i].step : frames;
+        if (hi - lo > end - begin) {
+            split = i;
+            begin = lo;
+            end = hi;
+        }
+    }
+    const int start = begin * hop;
+    const int length = ORE_MIN(n_samples, end * hop) - start;
+    if (length < 6 * m->mel.sample_rate) return ORE_OK;
+    const int offset = (int) llround(offset_ms * m->mel.sample_rate / (1000.0 * hop));
+    if (!ore_owner_supports_gap(s, offset + begin, offset + end)) return ORE_OK;
+    const recovery_level speech = recovery_speech(s, samples + start, length,
+                                                  offset_ms + 1000.0 * start / m->mel.sample_rate, NULL, NULL, NULL);
+    if (speech == RECOVERY_ERROR) return failure(s);
+    if (speech == RECOVERY_NONE) return ORE_OK;
+    return ore_refill_gap(s, split, begin, end, samples + start, length, offset) ? ORE_OK : failure(s);
+}
+
 // Plain first pass, leading foreground recovery when the first pass started
 // late, and unbiased multi-island / isolated / continuous-music recovery on
 // blank takes.
@@ -1154,7 +1288,8 @@ static ore_status run_piece_window(ore_session * s, const float * samples, int n
     const float * enc = NULL;
     int           T   = 0;
     const double  enc_frame_ms = 1000.0 * 8.0 * (double) m->mel.hop_length / rate;
-    s->fddt_frame_offset = (offset_ms > 0.0 && enc_frame_ms > 0.0) ? (int) llround(offset_ms / enc_frame_ms) : 0;
+    const int frame_offset = offset_ms > 0.0 && enc_frame_ms > 0.0 ? (int) llround(offset_ms / enc_frame_ms) : 0;
+    s->fddt_frame_offset = frame_offset;
     const int enc_ok = ore_encode(s, samples, n_samples, &enc, &T);
     s->fddt_frame_offset = 0;
     if (!enc_ok) return failure(s);
@@ -1259,6 +1394,10 @@ static ore_status run_piece_window(ore_session * s, const float * samples, int n
             }
         }
 
+        if (depth == 0) {
+            const ore_status status = retry_gap(s, samples, n_samples, T, offset_ms);
+            if (status != ORE_OK) return status;
+        }
         if (depth == 0 && !s->has_owner && s->beam_width <= 1 && n_samples <= 30 * sr &&
             ore_has_tail_burst(m, s->dec.raw, s->dec.n_raw, T)) {
             int accepted = 0;
@@ -1270,9 +1409,23 @@ static ore_status run_piece_window(ore_session * s, const float * samples, int n
         return ORE_OK;
     }
 
+    // A blank piece can split into several voiced spans. The fragment
+    // decoder already rescanned without bias. For a sustained enrolled
+    // speaker, try the same onset bias as the full-piece rescue once,
+    // before a successful neighbouring span hides this omission.
+    if (depth > 0 && s->has_owner && n_samples >= 6 * sr && s->beam_width <= 1 &&
+        !s->dec.boost && !s->bpe_lm && ore_owner_supports_gap(s, frame_offset, frame_offset + T)) {
+        const double td0 = ore_now_ms();
+        if (!ore_decode_onset_rescue(s, NULL, T, 0.8f, 1)) return failure(s);
+        s->t_decode += ore_now_ms() - td0;
+        if (ore_gap_candidate(m, s->dec.raw, s->dec.n_raw, T) &&
+            !result_append_window(s, offset_ms, end_ms, keep_lo_ms, keep_hi_ms, dedup_boundary)) return ORE_ERR_MEMORY;
+        return ORE_OK;
+    }
+
     const result_mark before = result_save(r);
     const ore_status  status =
-        recover_blank(s, samples, n_samples, offset_ms, end_ms, depth, edges, islands, n_islands);
+        ore_recover_blank(s, samples, n_samples, offset_ms, end_ms, depth, edges, islands, n_islands);
     // A weak detector response can be a distant sentence or isolated sounds.
     // Require at least one word per second of detected speech for a split;
     // otherwise try the unbiased isolated crop instead.
@@ -1290,6 +1443,10 @@ static ore_status run_piece_window(ore_session * s, const float * samples, int n
     // projections and keep only high-confidence tokens (geom mean >= 0.8).
     if (status == ORE_OK && depth == 0 && r->n_word == before.n_word && support != RECOVERY_NONE &&
         isolated.active_samples >= (int) (0.4 * rate)) {
+        // A single similar frame in each of two voices can pass the speech
+        // detector even when the enrolled speaker is absent. After a failed
+        // split, require sustained owner evidence before reopening the take.
+        if (n_islands >= 2 && !ore_owner_supports_gap(s, frame_offset, frame_offset + T)) return ORE_OK;
         const float music_biases[2] = { 0.0f, 0.8f };
         for (int bi = 0; bi < 2; ++bi) {
             const double td0 = ore_now_ms();
@@ -1325,9 +1482,8 @@ int ore_should_split_blank_take(int depth, int n_samples, int sr, int edges, int
     return 1;
 }
 
-static ore_status recover_blank(ore_session * s, const float * samples, int n_samples, double offset_ms,
-                                double end_ms, int depth, int edges, const ore_speech_span * islands,
-                                int n_islands) {
+int ore_recover_blank(struct ore_session * s, const float * samples, int n_samples, double offset_ms,
+                      double end_ms, int depth, int edges, const ore_speech_span * islands, int n_islands) {
     const struct ore_model * m    = s->m;
     ore_result *             r    = (ore_result *) s->res;
     const int                sr   = m->mel.sample_rate;
@@ -1354,6 +1510,8 @@ static ore_status recover_blank(ore_session * s, const float * samples, int n_sa
     free(env);
     if (!ore_should_split_blank_take(depth, n_samples, sr, edges, n_islands, &st)) return ORE_OK;
 
+    ore_buf copy = { 0 };
+    if (!save_projection(s, &copy)) return ORE_OK;
     const result_mark before            = result_save(r);
     ore_status        status            = ORE_OK;
     int               populated_islands = 0;
@@ -1372,11 +1530,16 @@ static ore_status recover_blank(ore_session * s, const float * samples, int n_sa
             ++populated_islands;
         }
     }
-    s->dec.last_proj = NULL;
-    s->dec.last_T    = 0;
+    // The caller can still reject even a populated split on speech density.
+    // Always restore the full projection for any subsequent onset scan.
+    restore_projection(s, copy);
     if (status != ORE_OK || populated_islands < 2 ||
         (require_repeat && !same_word(r, first_start, second_start))) {
         result_restore(r, before);
+    } else {
+        // Span scoring is unavailable when the result came from multiple crops.
+        s->dec.last_proj = NULL;
+        s->dec.last_T    = 0;
     }
     return status;
 }

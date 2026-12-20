@@ -20239,6 +20239,12 @@
             "value": "Ακολουθεί τη φωνή σας και αφήνει έξω όλους τους άλλους."
           }
         },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Focus on your voice. Turn this off to talk together."
+          }
+        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -20332,7 +20338,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Следит за вашим голосом и отсекает всех остальных."
+            "value": "Выделяет ваш голос. Говорите вместе? Выключите Voice Lock."
           }
         },
         "sk": {
@@ -34503,6 +34509,12 @@
             "value": "Το Ramble γράφει όσα λέτε και αφήνει έξω όλους τους άλλους. Η φωνή σας δεν φεύγει ποτέ από αυτό το %@."
           }
         },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Think out loud, on your own or together. Ramble turns your words into text on this %@."
+          }
+        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -34596,7 +34608,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble записывает то, что вы говорите, и отсекает всех остальных. Ваш голос никогда не покидает этот %@."
+            "value": "Думайте вслух, сами или вместе. Ramble превращает речь в текст прямо на %@."
           }
         },
         "sk": {
@@ -34660,7 +34672,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Read the line aloud. It takes about 15 seconds, once, somewhere quiet."
+            "value": "In a quiet place, read aloud until you’ve recorded 12 seconds of speech."
           }
         },
         "es": {
@@ -34756,7 +34768,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Прочитайте строку вслух. Это займёт около 15 секунд, один раз, в тихом месте."
+            "value": "В тихом месте читайте вслух, пока не запишется 12 секунд речи."
           }
         },
         "sk": {
@@ -68291,7 +68303,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble learns your voice in about 15 seconds. After that it writes what you say and leaves out people talking near you."
+            "value": "Talking together? Leave Voice Lock off. For solo dictation, teach it your voice with 12 seconds of speech."
           }
         },
         "bg": {
@@ -68417,7 +68429,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble запоминает ваш голос примерно за 15 секунд. После этого он записывает ваши слова и не пропускает голоса рядом."
+            "value": "Говорите вместе? Оставьте Voice Lock выключенным. Если диктуете одни, запишите 12 секунд речи, чтобы Ramble узнал ваш голос."
           }
         },
         "sk": {

@@ -464,7 +464,7 @@ struct OnboardingView: View {
                 HStack(spacing: 10) {
                     if step.hasPrevious {
                         Button(L10n.tr("Back")) { back() }
-                            .glassActionButtonStyle()
+                            .buttonStyle(QuietButtonStyle())
                             .accessibilityHint(L10n.tr("Go back to step %@", String(describing: step.rawValue)))
                             .disabled(isDictationBusy)
                     }

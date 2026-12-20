@@ -137,6 +137,37 @@ final class LiveWritingTests: XCTestCase {
         XCTAssertEqual(heard.words.count, 6)
     }
 
+    func testBlankShortTailRetryKeepsSettledWordsAndTimes() async throws {
+        let page = LiveWriting(listen: { samples, _ in
+            let blank = samples.count == 18 * 16_000
+            return ASRResult(text: blank ? " " : "готово",
+                             words: blank ? [] : [.init(text: "готово", start: 5, end: 6)],
+                             audioDuration: Double(samples.count) / 16_000, processingDuration: 0.01)
+        })
+        page.hear(speech(seconds: 16))
+        page.hear(quiet(seconds: 1))
+        page.hear(speech(seconds: 1))
+        let answer = await page.finish()
+        let heard = try XCTUnwrap(answer)
+        XCTAssertEqual(heard.text, "готово")
+        XCTAssertEqual(heard.words.first?.start, 5)
+    }
+
+    func testFilteredShortTailStaysBlank() async throws {
+        let page = LiveWriting(listen: { samples, _ in
+            let filtered = samples.count == 18 * 16_000
+            return ASRResult(text: filtered ? "" : "someone nearby", audioDuration: Double(samples.count) / 16_000,
+                             processingDuration: 0.01, usedSpeakerConditioning: filtered)
+        })
+        page.hear(speech(seconds: 16))
+        page.hear(quiet(seconds: 1))
+        page.hear(speech(seconds: 1))
+        let answer = await page.finish()
+        let heard = try XCTUnwrap(answer)
+        XCTAssertEqual(heard.text, "")
+        XCTAssertTrue(heard.usedSpeakerConditioning)
+    }
+
     func testATailTooShortToStandAloneIsHeardWithThePieceBeforeIt() async throws {
         let ear = Ear()
         let page = page(ear)

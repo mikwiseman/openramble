@@ -65,7 +65,6 @@ final class KeyboardViewController: UIInputViewController {
             heightConstraint,
         ])
         hostingController = host
-        refreshBridgeState()
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -77,10 +76,18 @@ final class KeyboardViewController: UIInputViewController {
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         // During preloading the proxy has no document identifier yet. Wait for
-        // the host field before consuming the one-shot handoff or recording undo.
-        guard hasFullAccess, let pending = KeyboardBridge.consumePendingInsertion() else { return }
-        insert(pending)
-        say(String(localized: "Inserted."))
+        // the host field before claiming the one-shot handoff or recording undo.
+        guard hasFullAccess, let pending = KeyboardBridge.claimPendingInsertion(),
+              composing == nil, dictation.phase == .idle else { return }
+        if pending.field == place.field {
+            insert(pending.text)
+            say(String(localized: "Inserted."))
+        } else {
+            // A different host, a replaced document or an older unbound
+            // handoff needs an explicit tap. Never preview private words.
+            state.statusBanner = nil
+            state.offer = pending
+        }
     }
 
     override func viewWillDisappear(_ animated: Bool) {
@@ -89,14 +96,21 @@ final class KeyboardViewController: UIInputViewController {
         // Words still being heard are taken out of the field; the take is
         // kept and offered above the block next time.
         clearMarkedWords()
+        composing = nil
         visit += 1
         press = PressRule()
         state.inserted = nil
+        state.offer = nil
         Task { [dictation] in await dictation.leave() }
     }
 
     override func textDidChange(_ textInput: (any UITextInput)?) {
         super.textDidChange(textInput)
+        // Even a brief trip to another field ends our ownership of the
+        // marked text. The old field can have a new composition on return.
+        if let take = composing, take.place != place { composing?.moved = true }
+        // Returning to a matching suffix does not restore whole-take undo.
+        if let last = state.inserted, last.field != place.field { state.inserted = nil }
         state.showsGlobe = needsInputModeSwitchKey
     }
 
@@ -161,6 +175,7 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     private func startTake() {
+        state.offer = nil
         // The host verifies the speaker. Loading that second model here
         // would exceed the keyboard extension's memory budget.
         guard hasFullAccess, KeyboardBridge.loadSnapshot().requiresHostDictation != true else {
@@ -177,26 +192,35 @@ final class KeyboardViewController: UIInputViewController {
         }
         state.statusBanner = nil
         state.inserted = nil
-        composing = Composing(before: textDocumentProxy.documentContextBeforeInput, place: place)
+        let take = Composing(before: textDocumentProxy.documentContextBeforeInput, place: place)
+        composing = take
         Task { [weak self] in
-            guard let self else { return }
+            guard let self, composing?.id == take.id else { return }
             if await dictation.start() { return }
+            guard let current = composing, current.id == take.id else { return }
             composing = nil
-            openMainAppForDictation()
+            if !current.moved, current.place == place { openMainAppForDictation() }
         }
     }
 
     private func finishTake() {
-        let place = place
+        // A microphone interruption and a finger lifting can end the same
+        // take. Claim it once, before either asynchronous call can yield.
+        guard let take = composing, !take.finishing else { return }
+        composing?.finishing = true
+        let stoppedHere = take.place == place
         Task { [weak self] in
-            guard let self else { return }
-            switch await dictation.finish() {
+            guard let self, composing?.id == take.id else { return }
+            let result = await dictation.finish()
+            guard let current = composing, current.id == take.id else { return }
+            switch result {
             case let .words(text):
-                if place == self.place {
+                if stoppedHere && !current.moved && take.place == place {
                     land(text)
-                } else if place.visit == visit {
+                } else if take.place.visit == visit {
                     clearMarkedWords()
-                    say(String(localized: "The field changed. Your words are above."))
+                    state.statusBanner = nil
+                    state.offer = KeyboardBridge.PendingInsertion(text: text)
                 }
             case let .nothing(sentence):
                 clearMarkedWords()
@@ -209,7 +233,7 @@ final class KeyboardViewController: UIInputViewController {
 
     /// The words of the take being heard, as they stand so far.
     private func show(_ words: String) {
-        guard !words.isEmpty, var composing, composing.place == place else { return }
+        guard !words.isEmpty, var composing, !composing.moved, composing.place == place else { return }
         let text = Spacing.joined(after: composing.before, words: words)
         textDocumentProxy.setMarkedText(text, selectedRange: NSRange(location: text.utf16.count, length: 0))
         composing.marked = true
@@ -232,7 +256,8 @@ final class KeyboardViewController: UIInputViewController {
 
     /// Takes the words still being heard out of the field.
     private func clearMarkedWords() {
-        guard composing?.marked == true else { return }
+        // Marked text in a different document belongs to that document.
+        guard composing?.marked == true, composing?.moved == false, composing?.place == place else { return }
         textDocumentProxy.setMarkedText("", selectedRange: NSRange(location: 0, length: 0))
         textDocumentProxy.unmarkText()
         composing = nil
@@ -242,6 +267,7 @@ final class KeyboardViewController: UIInputViewController {
     private func insert(_ text: String) {
         let payload = Spacing.joined(after: textDocumentProxy.documentContextBeforeInput, words: text)
         guard !payload.isEmpty else { return }
+        state.offer = nil
         textDocumentProxy.insertText(payload)
         state.inserted = Insertion(text: payload, field: textDocumentProxy.documentIdentifier)
     }
@@ -305,7 +331,7 @@ final class KeyboardViewController: UIInputViewController {
         var responder: UIResponder? = self
         while let current = responder {
             if let application = current as? UIApplication {
-                application.open(KeyboardBridge.keyboardDictateURL, options: [:], completionHandler: nil)
+                application.open(KeyboardBridge.requestURL(for: place.field), options: [:], completionHandler: nil)
                 return
             }
             responder = current.next
@@ -319,6 +345,9 @@ final class KeyboardViewController: UIInputViewController {
 
     /// A take whose words go into the field as they are heard.
     private struct Composing {
+        let id = UUID()
+        var finishing = false
+        var moved = false
         /// What stood before the cursor when the take began.
         let before: String?
         let place: Place
@@ -343,6 +372,7 @@ private final class KeyboardState {
     var hasVoice = true
     var showsGlobe = true
     var inserted: Insertion?
+    var offer: KeyboardBridge.PendingInsertion?
     var statusBanner: String?
 }
 
@@ -459,6 +489,13 @@ private struct KeyboardBarView: View {
             note(banner, in: Bauspiel.Palette.ink)
         } else if !state.hasFullAccess {
             note(String(localized: "Turn on Allow Full Access for Ramble in iOS Settings, under Keyboards."), in: Bauspiel.Palette.grey)
+        } else if let offer = state.offer {
+            chip(String(localized: "Insert dictation")) {
+                guard state.offer == offer else { return }
+                state.offer = nil
+                guard (0...300).contains(Date.now.timeIntervalSince(offer.createdAt)) else { return }
+                onInsert(offer.text)
+            }
         } else if !state.hasVoice {
             note(String(localized: "Open Ramble once to download the speech model."), in: Bauspiel.Palette.grey)
         } else {

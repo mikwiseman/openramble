@@ -359,6 +359,7 @@ actor FakeCapture: AudioCapturing {
 }
 
 actor FakeInserter: TextInserting {
+    private(set) var destinations: [TargetApplication?] = []
     private(set) var insertedTexts: [String] = []
     private(set) var returnPresses = 0
     nonisolated(unsafe) var frontmost: TargetApplication?
@@ -391,6 +392,7 @@ actor FakeInserter: TextInserting {
             }
         }
         if let error { throw error }
+        destinations.append(target)
         insertedTexts.append(text)
     }
 

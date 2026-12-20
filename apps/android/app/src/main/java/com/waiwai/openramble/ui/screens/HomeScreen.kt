@@ -487,6 +487,19 @@ private fun StagePane(
                         }
                     }
                 }
+                ui.isTranscribing -> {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        WritingDots()
+                        Text(
+                            text = stringResource(R.string.state_writing_now),
+                            style = Bauspiel.Typography.display.textStyle(),
+                            color = palette.secondary,
+                        )
+                    }
+                }
                 else -> {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,

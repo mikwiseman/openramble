@@ -163,9 +163,20 @@ struct NoticeView: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    var detail: Take.State? = nil
+
+    static func visible(_ notice: Dictation.Notice?, on state: Take.State?) -> Dictation.Notice? {
+        guard case let .message(message) = notice else { return notice }
+        switch state {
+        case let .failed(reason) where reason == message: return nil
+        case .silent where message == String(localized: "No words were heard in this recording."): return nil
+        default: return notice
+        }
+    }
+
     var body: some View {
         // A take that could not be saved outranks everything else there is to say.
-        let notice = store.saveFailure.map(Dictation.Notice.message) ?? dictation.notice
+        let notice = store.saveFailure.map(Dictation.Notice.message) ?? Self.visible(dictation.notice, on: detail)
         ZStack {
             if let notice {
                 content(notice)
