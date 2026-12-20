@@ -645,6 +645,33 @@ static void test_short_clip_rescan(void) {
           "decoder: stalled frame consumed the global budget (%d tokens)", s.dec.n_raw);
     m.global_budget = 0;
 
+    // Greedy can spend a frame's entire budget repeating one token. The
+    // ordinary path should recover the next real word without changing
+    // the session's search width or the onset rescue policy above.
+    for (int t = 0; t < 13; ++t) set_frame_logits(proj, t, JH, 1.0f, 1.0f, 9.0f, 1);
+    set_frame_logits(proj, 1, JH, 11.0f, 1.0f, 8.0f, 0);
+    set_frame_logits(proj, 2, JH, 1.0f, 11.0f, 8.0f, 1);
+    s.dec.ext_enc_proj = proj;
+    CHECK(ore_decode(&s, NULL, 13, ORE_SCAN_NONE), "decoder: stalled first pass failed");
+    CHECK(s.dec.n_raw == 1 && s.dec.raw[0].step == 2 && s.dec.raw[0].id == 1,
+          "decoder: stalled first pass obscured the next word (%d tokens)", s.dec.n_raw);
+    CHECK(s.beam_width == 1, "decoder: changed the next request's search width");
+
+    // On a fragmented take, the unbiased rescan must not put back a loop
+    // rejected by the first pass. A genuine onset skipped by a long blank
+    // must still be audible on the same session's next fragment.
+    set_frame_logits(proj, 2, JH, 1.0f, 1.0f, 9.0f, 1);
+    s.dec.ext_enc_proj = proj;
+    CHECK(ore_decode(&s, NULL, 13, ORE_SCAN_FRAGMENT), "decoder: fragment loop retry failed");
+    CHECK(s.dec.n_raw == 0, "decoder: fragment restored a rejected loop (%d tokens)", s.dec.n_raw);
+    set_frame_logits(proj, 0, JH, 1.0f, 1.0f, 9.0f, 4);
+    set_frame_logits(proj, 2, JH, 1.0f, 11.0f, 8.0f, 1);
+    s.dec.ext_enc_proj = proj;
+    CHECK(ore_decode(&s, NULL, 13, ORE_SCAN_FRAGMENT), "decoder: skipped fragment onset failed");
+    CHECK(s.dec.n_raw == 1 && s.dec.raw[0].step == 2 && s.dec.raw[0].id == 1,
+          "decoder: fragment loop hid a real onset (%d tokens)", s.dec.n_raw);
+    CHECK(s.beam_width == 1, "decoder: fragment changed the next request's search width");
+
     // Release decoder scratch allocated by ore_decode.
     ore_buf * dbuf[] = { &s.dec.enc_proj, &s.dec.pred_proj, &s.dec.state, &s.dec.logits, &s.dec.probs,
                          &s.dec.boosted,  &s.dec.gates,     &s.dec.recur, &s.dec.act,    &s.dec.x };
