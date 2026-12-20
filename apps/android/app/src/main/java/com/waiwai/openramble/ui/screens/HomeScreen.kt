@@ -149,6 +149,7 @@ fun HomeScreen(
         showCoveredText = false
         searching = false
         query = ""
+        if (ui.paused) dictation.stopAndTranscribe()
         dictation.clearStageResult()
     }
 
@@ -198,8 +199,8 @@ fun HomeScreen(
                 ui = ui,
                 takes = takes,
                 settingsState = settingsState,
-                showCoveredText = showCoveredText,
-                onToggleCover = { showCoveredText = !showCoveredText },
+                showCoveredText = !settingsState.coverHistoryText,
+                onToggleCover = { dictation.settings.setCoverHistoryText(!settingsState.coverHistoryText) },
                 searching = searching,
                 query = query,
                 onToggleSearch = {
@@ -257,24 +258,13 @@ private fun StagePane(
         !hasOtherMicOnly &&
         activeMicProfile?.isReady == true
 
-    val recentDictation: Pair<Long, String>? = remember(ui.lastDictationSummary, takes) {
-        val now = System.currentTimeMillis()
-        val inMemory = ui.lastDictationSummary?.takeIf { now - it.first < 86_400_000L }
-        if (inMemory != null) {
-            inMemory
-        } else {
-            takes.firstOrNull { it.hasWords && !it.voiceLockSuppressed && now - it.createdAtMs < 86_400_000L }
-                ?.let { it.createdAtMs to it.text }
-        }
-    }
-
     Column(
         modifier = Modifier
             .fillMaxSize()
             .statusBarsPadding()
             .navigationBarsPadding()
             .padding(horizontal = 20.dp)
-            .padding(bottom = if (ui.isRecording) 8.dp else 92.dp),
+            .padding(bottom = 90.dp),
     ) {
         // Top bar: Voice Lock chip + Settings (or timer + Following your voice while recording)
         Row(
@@ -368,6 +358,13 @@ private fun StagePane(
                 }
                 Spacer(Modifier.weight(1f))
                 CircleActionButton(
+                    iconRes = if (settingsState.coverHistoryText) R.drawable.bs_il_eye else R.drawable.bs_il_eye_off,
+                    contentDesc = stringResource(if (settingsState.coverHistoryText) R.string.history_show_text else R.string.history_cover_text),
+                    diameter = 48.dp, floating = true,
+                    onClick = { dictation.settings.setCoverHistoryText(!settingsState.coverHistoryText) },
+                )
+                Spacer(Modifier.width(8.dp))
+                CircleActionButton(
                     iconRes = R.drawable.bs_il_settings,
                     contentDesc = stringResource(R.string.settings_title),
                     diameter = 48.dp,
@@ -388,11 +385,25 @@ private fun StagePane(
                 ui.isRecording -> {
                     LiveListeningStage(
                         heights = ui.skylineHeights,
-                        liveDraft = if (settingsState.showWordsWhileTalking) ui.liveDraft else "",
+                        liveDraft = if (settingsState.showWordsWhileTalking && !settingsState.coverHistoryText) ui.liveDraft else "",
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
-                ui.stageResult != null -> {
+                takes.isNotEmpty() && settingsState.keepDictations != com.waiwai.openramble.model.KeepDictations.NEVER -> {
+                    LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 20.dp)) {
+                        item {
+                            Text(stringResource(R.string.history_title), style = Bauspiel.Typography.display.textStyle(),
+                                color = palette.ink, modifier = Modifier.padding(bottom = 12.dp))
+                        }
+                        items(takes, key = { it.id }) { take ->
+                            TakeRow(take, settingsState.coverHistoryText || take.voiceLockSuppressed,
+                                ui.progressByTakeId[take.id], ui.draftsByTakeId[take.id], ui.recentlyKeptTakeId == take.id,
+                                { onOpenTake(take.id) }, { dictation.copyTake(take) },
+                                { dictation.deleteTake(take.id) }, { dictation.rewriteTake(take.id) })
+                        }
+                    }
+                }
+                ui.stageResult != null && !settingsState.coverHistoryText -> {
                     val result = ui.stageResult
                     Column(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -562,90 +573,29 @@ private fun StagePane(
             }
         }
 
-        // Bottom controls on Stage
-        if (ui.isRecording) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 14.dp),
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Box(
-                        contentAlignment = Alignment.CenterStart,
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        CircleActionButton(
-                            iconRes = R.drawable.bs_il_delete,
-                            contentDesc = stringResource(R.string.action_discard),
-                            diameter = 56.dp,
-                            floating = true,
-                            onClick = { dictation.discardRecording() },
-                        )
-                    }
-                    RecordBlock(recording = true, onClick = onToggleRecord)
-                    Spacer(Modifier.weight(1f))
-                }
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    text = stringResource(R.string.stage_tap_to_finish),
-                    style = Bauspiel.Typography.note.textStyle(),
-                    color = palette.grey,
-                )
+        // Keep the gesture node mounted as the microphone opens and closes.
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                if (ui.isRecording) CircleActionButton(
+                    iconRes = R.drawable.bs_il_delete, contentDesc = stringResource(R.string.action_discard),
+                    diameter = 52.dp, floating = true, onClick = dictation::discardRecording)
             }
-        } else {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 8.dp),
-            ) {
-                if (ui.stageResult == null && recentDictation != null) {
-                    val rel = DateUtils.getRelativeTimeSpanString(
-                        recentDictation.first,
-                        System.currentTimeMillis(),
-                        DateUtils.MINUTE_IN_MILLIS,
-                        DateUtils.FORMAT_ABBREV_RELATIVE,
-                    ).toString()
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        modifier = Modifier
-                            .defaultMinSize(minHeight = 44.dp)
-                            .floatingGlass(CircleShape)
-                            .padding(start = 16.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.stage_last_dictation, rel),
-                            style = Bauspiel.Typography.note.textStyle(),
-                            color = palette.ink,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .defaultMinSize(minHeight = 34.dp)
-                                .clip(CircleShape)
-                                .background(palette.glassPress)
-                                .clickable(role = Role.Button) { dictation.copyText(recentDictation.second) }
-                                .padding(horizontal = 14.dp, vertical = 6.dp),
-                        ) {
-                            Text(
-                                text = stringResource(R.string.action_copy),
-                                style = Bauspiel.Typography.labelCompact.textStyle(),
-                                color = palette.ink,
-                            )
-                        }
-                    }
-                }
-                RecordBlock(recording = false, onClick = onToggleRecord)
+            RecordBlock(recording = ui.isRecording && !ui.paused,
+                onClick = { if (ui.paused) dictation.resumeRecording() else onToggleRecord() },
+                onHoldRelease = dictation::pauseRecording)
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                if (ui.isRecording) CircleActionButton(
+                    iconRes = if (ui.paused) R.drawable.bs_il_check else R.drawable.bs_il_pause,
+                    contentDesc = stringResource(if (ui.paused) R.string.action_done else R.string.action_pause),
+                    diameter = 52.dp, floating = true,
+                    onClick = { if (ui.paused) dictation.stopAndTranscribe() else dictation.pauseRecording() })
             }
         }
+        Text(stringResource(when {
+            ui.paused -> R.string.action_continue
+            ui.isRecording -> R.string.stage_tap_to_finish
+            else -> R.string.ime_tap_to_speak
+        }), style = Bauspiel.Typography.note.textStyle(), color = palette.secondary)
     }
 }
 

@@ -50,6 +50,7 @@ final class SettingsDefaultsTests: XCTestCase {
         XCTAssertEqual(reloaded.voiceLockProfile?.isReady, true)
 
         reloaded.resetVoiceLockProfile()
+        XCTAssertFalse(reloaded.voiceLockEnabled)
         XCTAssertNil(reloaded.voiceLockProfile)
         XCTAssertNil(store.load())
     }

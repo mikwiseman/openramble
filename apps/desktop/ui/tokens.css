@@ -1,29 +1,29 @@
 /* Generated from design/tokens.json by scripts/generate-tokens.py. Do not edit.
  *
- * WAI Paper, shared on Windows, Linux, the Mac
+ * Ramble Neutral, shared on Windows, Linux, the Mac
  * and the iPhone. Colours, radii and the press timings keep the names of the
  * specification's system.css, so its components port as they are written.
  * Sizes are Windows' by default; a root with the class `is-linux` takes Linux's.
  */
 
-/* Local Geologica Light, Medium and Bold. */
+/* Local Onest Regular, Medium and Bold. */
 @font-face {
-  font-family: "Geologica Bauspiel";
-  src: url("fonts/GeologicaBauspiel-Light.woff2") format("woff2");
-  font-weight: 300;
+  font-family: "Onest";
+  src: url("fonts/Onest-Regular.woff2") format("woff2");
+  font-weight: 400;
   font-style: normal;
   font-display: block;
 }
 @font-face {
-  font-family: "Geologica Bauspiel";
-  src: url("fonts/GeologicaBauspiel-Medium.woff2") format("woff2");
+  font-family: "Onest";
+  src: url("fonts/Onest-Medium.woff2") format("woff2");
   font-weight: 500;
   font-style: normal;
   font-display: block;
 }
 @font-face {
-  font-family: "Geologica Bauspiel";
-  src: url("fonts/GeologicaBauspiel-Bold.woff2") format("woff2");
+  font-family: "Onest";
+  src: url("fonts/Onest-Bold.woff2") format("woff2");
   font-weight: 700;
   font-style: normal;
   font-display: block;
@@ -32,53 +32,54 @@
 :root {
   /* Live input and destructive actions have distinct roles. */
   --page: #FFFFFF;
-  --card: #FBFAF8;
-  --soft: #F3F0ED;
-  --soft-2: #EFECE8;
-  --soft-3: #E7E3DF;
-  --divider: #DBD7D2;
-  --edge: #8A8580;
-  --caption: #6E6A64;
-  --secondary: #55504B;
-  --grey: #55504B;
-  --ink: #1B1916;
-  --ink-2: #34312D;
-  --ink-3: #494540;
-  --on-ink: #FBFAF8;
+  --card: #F9FAFB;
+  --soft: #F1F3F6;
+  --soft-2: #EBEEF2;
+  --soft-3: #E3E6EB;
+  --divider: #D7DBE1;
+  --edge: #858A92;
+  --caption: #656972;
+  --secondary: #555A63;
+  --grey: #555A63;
+  --ink: #191A1E;
+  --ink-2: #34373D;
+  --ink-3: #43474F;
+  --on-ink: #F9FAFB;
+  --playback: #986D2B;
   --live: #B82A19;
   --danger: #91322C;
   --danger-tint: #FDE9E7;
   --red: #B82A19;
   --red-rim: #912014;
-  --blue: #1B1916;
-  --green: #1B1916;
-  --yellow: #1B1916;
-  --yellow-rim: #55504B;
-  --yellow-edge: #1B1916;
-  --on-yellow: #FBFAF8;
-  --key-face: #FBFAF8;
-  --key-edge: #55504B;
+  --blue: #191A1E;
+  --green: #191A1E;
+  --yellow: #191A1E;
+  --yellow-rim: #555A63;
+  --yellow-edge: #191A1E;
+  --on-yellow: #F9FAFB;
+  --key-face: #F9FAFB;
+  --key-edge: #555A63;
   --on-key-edge: #FFFFFF;
-  --tone: #F7F3EE;
-  --aura: rgba(229,67,43,.16);
-  --live-hi: #E5432B;
+  --tone: #F8F9FB;
+  --aura: rgba(202,209,219,.46);
+  --live-hi: #FF483C;
   --glass: rgba(255,255,255,.24);
   --glass-hi: rgba(255,255,255,.52);
   --glass-thick: rgba(255,255,255,.68);
   --glass-rim: rgba(255,255,255,1);
-  --glass-rim-lo: rgba(27,25,22,.13);
-  --glass-edge: rgba(27,25,22,.13);
-  --glass-shade: rgba(27,25,22,.20);
-  --glass-press: rgba(27,25,22,.075);
-  --brand-tile-start: #FFDB3C;
-  --brand-tile-end: #FFBF16;
+  --glass-rim-lo: rgba(25,26,30,.13);
+  --glass-edge: rgba(25,26,30,.13);
+  --glass-shade: rgba(25,26,30,.20);
+  --glass-press: rgba(25,26,30,.075);
+  --brand-tile-start: #FFE86A;
+  --brand-tile-end: #FFB418;
   --brand-letter: #131322;
-  --brand-dot: #F62F10;
+  --brand-dot: #FF3B30;
   /* Increase Contrast swaps these in */
-  --edge-hc: #55504B;
-  --caption-hc: #55504B;
-  --secondary-hc: #1B1916;
-  --grey-hc: #1B1916;
+  --edge-hc: #555A63;
+  --caption-hc: #555A63;
+  --secondary-hc: #191A1E;
+  --grey-hc: #191A1E;
   --live-hc: #912014;
   --danger-hc: #741C15;
   --red-hc: #912014;
@@ -104,15 +105,15 @@
   --line-capsule-edge: 1.5px;
 
   /* faces */
-  --face: 'Geologica Bauspiel', 'Avenir Next', 'Segoe UI', system-ui, sans-serif;
-  --text: 'Geologica Bauspiel', system-ui, -apple-system, 'Segoe UI Variable Text', 'Segoe UI', 'Adwaita Sans', 'Cantarell', sans-serif;
+  --face: 'Onest', 'Avenir Next', 'Segoe UI', system-ui, sans-serif;
+  --text: 'Onest', system-ui, -apple-system, 'Segoe UI Variable Text', 'Segoe UI', 'Adwaita Sans', 'Cantarell', sans-serif;
   --system: system-ui, -apple-system, 'Segoe UI', sans-serif;
 
   /* type: `font: var(--t-label)` and `letter-spacing: var(--t-label-tracking)`.
      rem, so text follows the system's text size. */
-  --t-display: 300 1.8125rem/1.1379 var(--text);
+  --t-display: 400 1.8125rem/1.1379 var(--text);
   --t-display-tracking: -0.02em;
-  --t-title: 300 1.4375rem/1.1739 var(--text);
+  --t-title: 400 1.4375rem/1.1739 var(--text);
   --t-title-tracking: 0em;
   --t-head: 500 1rem/1.3125 var(--face);
   --t-head-tracking: 0em;
@@ -124,11 +125,11 @@
   --t-cap-tracking: 0.02em;
   --t-time: 500 0.875rem/1.2143 var(--face);
   --t-time-tracking: 0.02em;
-  --t-words-l: 300 1.5625rem/1.32 var(--text);
+  --t-words-l: 400 1.5625rem/1.32 var(--text);
   --t-words-l-tracking: 0em;
-  --t-words: 300 1.125rem/1.3889 var(--text);
+  --t-words: 400 1.125rem/1.3889 var(--text);
   --t-words-tracking: 0em;
-  --t-words-s: 300 1rem/1.5 var(--text);
+  --t-words-s: 400 1rem/1.5 var(--text);
   --t-words-s-tracking: 0em;
   --t-body: 400 0.875rem/1.2143 var(--system);
   --t-body-tracking: 0em;
@@ -221,53 +222,54 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --page: #131110;
-    --card: #1A1816;
-    --soft: #22201D;
-    --soft-2: #292724;
-    --soft-3: #312F2B;
-    --divider: #3A3734;
-    --edge: #8D8883;
-    --caption: #AFAAA4;
-    --secondary: #C8C3BE;
-    --grey: #C8C3BE;
-    --ink: #EAE7E4;
-    --ink-2: #DBD7D2;
-    --ink-3: #CBC6C1;
-    --on-ink: #131110;
+    --page: #121316;
+    --card: #191A1E;
+    --soft: #22252A;
+    --soft-2: #292C32;
+    --soft-3: #31343A;
+    --divider: #3A3D44;
+    --edge: #8D939C;
+    --caption: #A9B0BA;
+    --secondary: #BCBFC5;
+    --grey: #BCBFC5;
+    --ink: #F5F5F6;
+    --ink-2: #D7DBE1;
+    --ink-3: #CACED5;
+    --on-ink: #121316;
+    --playback: #E7C788;
     --live: #FF8171;
     --danger: #FDB6AD;
     --danger-tint: #36201D;
     --red: #FF8171;
     --red-rim: #FFA196;
-    --blue: #EAE7E4;
-    --green: #EAE7E4;
-    --yellow: #EAE7E4;
-    --yellow-rim: #C8C3BE;
-    --yellow-edge: #EAE7E4;
-    --on-yellow: #131110;
-    --key-face: #312F2B;
-    --key-edge: #AFAAA4;
-    --on-key-edge: #131110;
-    --tone: #191614;
-    --aura: rgba(255,129,113,.2);
+    --blue: #F5F5F6;
+    --green: #F5F5F6;
+    --yellow: #F5F5F6;
+    --yellow-rim: #BCBFC5;
+    --yellow-edge: #F5F5F6;
+    --on-yellow: #121316;
+    --key-face: #31343A;
+    --key-edge: #A9B0BA;
+    --on-key-edge: #121316;
+    --tone: #16181D;
+    --aura: rgba(89,96,111,.26);
     --live-hi: #FF8171;
-    --glass: rgba(44,41,38,.46);
-    --glass-hi: rgba(84,79,74,.44);
-    --glass-thick: rgba(44,41,38,.74);
+    --glass: rgba(40,43,49,.46);
+    --glass-hi: rgba(77,82,91,.44);
+    --glass-thick: rgba(40,43,49,.74);
     --glass-rim: rgba(255,255,255,.56);
     --glass-rim-lo: rgba(255,255,255,.07);
     --glass-edge: rgba(0,0,0,.42);
     --glass-shade: rgba(0,0,0,.58);
     --glass-press: rgba(255,255,255,.12);
-    --brand-tile-start: #FFDB3C;
-    --brand-tile-end: #FFBF16;
+    --brand-tile-start: #FFE86A;
+    --brand-tile-end: #FFB418;
     --brand-letter: #131322;
-    --brand-dot: #FF5036;
-    --edge-hc: #C8C3BE;
-    --caption-hc: #C8C3BE;
-    --secondary-hc: #EAE7E4;
-    --grey-hc: #EAE7E4;
+    --brand-dot: #FF3B30;
+    --edge-hc: #BCBFC5;
+    --caption-hc: #BCBFC5;
+    --secondary-hc: #F5F5F6;
+    --grey-hc: #F5F5F6;
     --live-hc: #FFA196;
     --danger-hc: #FFCEC6;
     --red-hc: #FFA196;

@@ -16,11 +16,14 @@ private struct Typeset: ViewModifier {
     @Environment(\.legibilityWeight) private var weight
 
     func body(content: Content) -> some View {
-        // Both faces are Geologica, whose own line is 1.25 of its size; the
-        // rest of the role's line is spacing.
+        // Wai uses Onest for both reading and labels. Native controls
+        // and timers retain their system metrics.
+        let font: Font = role.face == .system ? .system(role.textStyle)
+            : .custom("Onest-Regular", size: role.size, relativeTo: role.textStyle)
+                .weight(weight == .bold ? .semibold : role.face == .label ? .medium : .regular)
         let natural = role.size * 1.25
         content
-            .font(role.font(boldText: weight == .bold))
+            .font(role.tabular ? font.monospacedDigit() : font)
             .tracking(role.size * role.tracking)
             .lineSpacing(max(0, role.lineHeight - natural))
     }
@@ -89,74 +92,18 @@ struct WritingStatus: View {
     }
 }
 
-/// One face for the real button, its walkthrough and the Lock Screen.
-/// On iOS 26+, the dot is red-tinted system Liquid Glass inside a drawn 6 pt
-/// `glassHi` ring (not a second piece of glass). While preparing, a neutral ring
-/// shows with no red until the microphone is confirmed live.
+/// Shared by the keyboard, walkthrough and Lock Screen.
 struct RecordFace: View {
     let recording: Bool
     var preparing: Bool = false
     var side: CGFloat = Bauspiel.Size.recordFace
 
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @Environment(\.colorSchemeContrast) private var contrast
-
     var body: some View {
-        let inset = side * 0.34
         ZStack {
-            if preparing {
-                Circle()
-                    .strokeBorder(Bauspiel.Palette.edge, lineWidth: 3)
-                    .frame(width: side, height: side)
-            } else if #available(iOS 26.0, *), !reduceTransparency, contrast != .increased {
-                Circle()
-                    .strokeBorder(Bauspiel.Palette.glassHi, lineWidth: Bauspiel.Size.recordRim)
-                    .frame(width: side + Bauspiel.Size.recordRim * 2, height: side + Bauspiel.Size.recordRim * 2)
-                Circle()
-                    .fill(.clear)
-                    .frame(width: side, height: side)
-                    .glassEffect(.regular.tint(Bauspiel.Palette.live).interactive(), in: .circle)
-                    .overlay {
-                        if recording {
-                            RoundedRectangle(cornerRadius: side / 14, style: .continuous)
-                                .fill(Color.white)
-                                .frame(width: inset, height: inset)
-                        }
-                    }
-            } else {
-                Circle()
-                    .fill(recording ? Bauspiel.Palette.live : Bauspiel.Brand.dot)
-                    .frame(width: side, height: side)
-                    .overlay {
-                        if recording {
-                            RoundedRectangle(cornerRadius: side / 14, style: .continuous)
-                                .fill(Bauspiel.Palette.page)
-                                .frame(width: inset, height: inset)
-                        }
-                    }
-            }
+            RecordDisc(active: recording, diameter: side).opacity(preparing ? 0.18 : 1)
+            if preparing { ProgressView() }
         }
         .accessibilityHidden(true)
-    }
-}
-
-/// The hit area is always 84 pt, including the space around the record dot.
-struct RecordBlock: View {
-    let recording: Bool
-    var preparing: Bool = false
-    let action: () -> Void
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        Button(action: action) {
-            RecordFace(recording: recording, preparing: preparing)
-                .animation(reduceMotion ? nil : Bauspiel.Motion.quick, value: recording)
-                .frame(width: Bauspiel.Size.record, height: Bauspiel.Size.record)
-                .contentShape(.rect)
-        }
-        .buttonStyle(CapturePress())
-        .accessibilityLabel(recording ? "Finish" : "Dictate")
-        .accessibilityHint(recording ? "Stops listening and writes your words." : "Starts listening.")
     }
 }
 

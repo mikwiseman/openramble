@@ -197,7 +197,7 @@ class PresentationAndStoreTest {
     @Test
     fun settingsDefaultsStartClean() {
         val defaults = SettingsState()
-        assertTrue(defaults.coverHistoryText)
+        assertFalse(defaults.coverHistoryText)
         assertTrue(defaults.showWordsWhileTalking)
         assertFalse(defaults.showRecentDictationsOnKeyboard)
         assertEquals(KeepDictations.FOREVER, defaults.keepDictations)

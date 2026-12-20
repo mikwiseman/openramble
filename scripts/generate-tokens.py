@@ -100,7 +100,7 @@ def swift(tokens: dict, platform: str) -> str:
     w(f"""import {kit}
 import SwiftUI
 
-/// WAI Paper, shared on the {"Mac" if mac else "iPhone"}, the
+/// Ramble Neutral, shared on the {"Mac" if mac else "iPhone"}, the
 /// {"iPhone" if mac else "Mac"}, Windows and Linux.
 ///
 /// {BANNER}
@@ -116,7 +116,7 @@ enum Bauspiel {{
 
     # colour (Apple uses the system's Liquid Glass material and skips desktop/Android-only glass stops)
     apple_colours = [(n, c) for n, c in entries(tokens["colour"]) if c.get("apple", True)]
-    w("""    /// Adaptive Paper colours for light, dark and increased contrast.
+    w("""    /// Adaptive Neutral colours for light, dark and increased contrast.
     enum Palette {
 """)
     for name, c in apple_colours:
@@ -220,12 +220,12 @@ enum Bauspiel {{
     faces = tokens["type"]["faces"]
     label = faces["label"]
     text = faces["text"]
-    text_faces = f"""        /// {text["family"]} Light, the text face: one family for the app's words and the person's.
+    text_faces = f"""        /// {text["family"]} Regular, the text face: one family for the app's words and the person's.
         static let textFace = "{text["postscript"]}"
         /// {text["family"]} Medium: the text face when Bold Text is on.
         static let textFaceBoldText = "{text["postscriptBoldText"]}"
 """
-    w("    /// Geologica Light for reading and Medium for emphasis.\n")
+    w("    /// Onest Regular for reading and Medium for emphasis.\n")
     w(f"""    enum Typography {{
         /// {label["family"]} Medium.
         static let labelFace = "{label["postscript"]}"
@@ -338,13 +338,13 @@ def css(tokens: dict) -> str:
 
     w(f"""/* {BANNER}
  *
- * WAI Paper, shared on Windows, Linux, the Mac
+ * Ramble Neutral, shared on Windows, Linux, the Mac
  * and the iPhone. Colours, radii and the press timings keep the names of the
  * specification's system.css, so its components port as they are written.
  * Sizes are Windows' by default; a root with the class `is-linux` takes Linux's.
  */
 
-/* Local Geologica Light, Medium and Bold. */
+/* Local Onest Regular, Medium and Bold. */
 @font-face {{
   font-family: "{reading["family"]}";
   src: url("fonts/{reading["postscript"]}.woff2") format("woff2");
@@ -472,7 +472,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * WAI Paper, shared on Android, iPhone, Mac, Windows and Linux.
+ * Ramble Neutral, shared on Android, iPhone, Mac, Windows and Linux.
  *
  * {BANNER}
  */

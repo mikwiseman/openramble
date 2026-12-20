@@ -18,6 +18,7 @@ struct TakeView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var text = ""
+    @State private var revealed = false
     @State private var loaded = false
     @State private var editing = false
     @State private var player = AudioPlayer()
@@ -37,13 +38,21 @@ struct TakeView: View {
 
     var body: some View {
         if let take = store.take(id) {
-            page(take)
+            if take.voiceLockSuppressed == true && !revealed {
+                ContentUnavailableView {
+                    Label("Couldn’t confirm your voice", systemImage: "lock")
+                } actions: {
+                    Button("Show it anyway") { revealed = true }.buttonStyle(.glass)
+                }
+            } else {
+                page(take)
+            }
         } else {
             Text("Deleted")
                 .typeset(Bauspiel.Typography.title)
                 .foregroundStyle(Bauspiel.Palette.grey)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Bauspiel.Palette.page)
+                .background { NeutralSurface() }
         }
     }
 
@@ -52,7 +61,7 @@ struct TakeView: View {
         let writingContinuation = dictation.isWritingContinuation(of: take.id)
         return content(take, continuing: continuing, writingContinuation: writingContinuation)
             .privacySensitive()
-            .background(Bauspiel.Palette.page)
+            .background { NeutralSurface() }
             .navigationBarTitleDisplayMode(.inline)
             .onAppear {
                 guard !loaded else { return }
@@ -98,14 +107,17 @@ struct TakeView: View {
                         NoticeView()
                         LiveSkyline(levels: dictation.levels)
                             .transition(.opacity)
-                        ListeningControls(
-                            discardHint: "Stops listening and keeps your earlier recording untouched."
-                        )
+                        HStack {
+                            GlassCircle(tool: "il-delete", label: "Discard New Part", action: dictation.discard)
+                                .frame(maxWidth: .infinity)
+                            RecordButton()
+                            RunningTime().frame(maxWidth: .infinity)
+                        }.frame(maxWidth: 360)
                     }
                     .padding(.top, 12)
                     .padding(.bottom, 4)
                     .frame(maxWidth: .infinity)
-                    .background(Bauspiel.Palette.page)
+                    .background { NeutralSurface() }
                     .transition(.opacity)
                 }
             }
@@ -277,6 +289,15 @@ struct TakeView: View {
             }
             ToolbarSpacer(.fixed, placement: .bottomBar)
         }
+        if dictation.canContinue(take) {
+            ToolbarItem(placement: .bottomBar) {
+                Button { startContinuing(take) } label: {
+                    Label("Continue recording", systemImage: "waveform.badge.plus")
+                }
+                .accessibilityHint("Records more audio onto the end of this dictation.")
+            }
+            ToolbarSpacer(.fixed, placement: .bottomBar)
+        }
         ToolbarItemGroup(placement: .bottomBar) {
             if let audio = store.audioURL(for: take) {
                 Button {
@@ -298,13 +319,6 @@ struct TakeView: View {
             }
             Menu {
                 Section {
-                    if dictation.canContinue(take) {
-                        Button {
-                            startContinuing(take)
-                        } label: {
-                            Label { Text("Continue dictating") } icon: { Image("il-microphone") }
-                        }
-                    }
                     if store.audioURL(for: take) != nil, take.state != .writing, take.pendingContinuation == nil {
                         Button {
                             confirmsWritingAgain = true
@@ -461,7 +475,7 @@ struct TakeView: View {
                         .foregroundStyle(Bauspiel.Palette.grey)
                         .fixedSize(horizontal: false, vertical: true)
                     Button("Try again") { Task { await dictation.write(take.id) } }
-                        .buttonStyle(.ink)
+                        .prominentGlassAction()
                         .padding(.top, 8)
                 }
             }

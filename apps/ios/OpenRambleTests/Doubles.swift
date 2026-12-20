@@ -22,7 +22,10 @@ final class FakeRecorder: VoiceRecording {
     var onDiscard: (() -> Void)?
     private var continuation: AsyncStream<[Float]>.Continuation?
 
+    var duringStart: (() async -> Void)?
+
     func start(to url: URL) async throws -> AsyncStream<[Float]> {
+        await duringStart?()
         if let failure { throw failure }
         self.url = url
         if let recordedSamples {

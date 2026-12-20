@@ -9,7 +9,6 @@ import UniformTypeIdentifiers
 struct SettingsView: View {
     @ObservedObject var state: AppState
     @State private var pane: Pane
-    @Environment(\.colorScheme) private var colorScheme
 
     init(state: AppState, pane: Pane = .general) {
         self.state = state
@@ -46,23 +45,23 @@ struct SettingsView: View {
     }
 
     var body: some View {
-        detail
-            .frame(minWidth: 640, idealWidth: 720, minHeight: 540, idealHeight: 650)
-            .background(SurfacePalette.canvas(for: colorScheme))
-            // System controls stay system controls, in ink: the accent is ink.
-            .tint(Bauspiel.Palette.ink)
-            .toolbar {
-                ToolbarItem(placement: .principal) {
-                    Picker(L10n.tr("Settings"), selection: $pane) {
-                        ForEach(Pane.allCases) { candidate in
-                            Text(candidate.title).tag(candidate)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .accessibilityLabel(L10n.tr("Settings"))
+        NavigationSplitView {
+            List(Pane.allCases, selection: $pane) { candidate in
+                HStack(spacing: 10) {
+                    ToolIcon(symbol: candidate.symbol)
+                    Text(candidate.title).lineLimit(2)
                 }
+                .padding(.vertical, 5)
+                .tag(candidate)
             }
+            .listStyle(.sidebar)
+            .navigationSplitViewColumnWidth(min: 156, ideal: 185, max: 240)
+        } detail: {
+            detail
+                .background { NeutralSurface() }
+        }
+        .frame(minWidth: 680, idealWidth: 930, minHeight: 540, idealHeight: 650)
+        .tint(Bauspiel.Palette.ink)
             .navigationTitle(L10n.tr("Settings"))
             .modifier(WithoutToolbarTitle())
             .onChange(of: state.requestedSettingsPane, initial: true) { _, requested in

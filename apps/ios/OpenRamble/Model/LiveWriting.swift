@@ -38,6 +38,11 @@ final class LiveWriting {
     /// only pieces, which is all a recording under a locked screen needs.
     @ObservationIgnored var hasReader = true
 
+    // Recognition can finish before a speaker check. Keep its raw result for
+    // final word filtering, but never publish an unchecked preview or draft.
+    typealias PreviewCheck = @MainActor ([Float], [ASRResult.Word]) async -> Bool
+    @ObservationIgnored var previewCheck: PreviewCheck?
+    @ObservationIgnored private var visiblePieces: [Heard] = []
     @ObservationIgnored private let listen: Listen
     @ObservationIgnored private let polish: Polish
     @ObservationIgnored private var rule: LiveTake
@@ -116,7 +121,7 @@ final class LiveWriting {
         }
         newestPiece = []
         await queue?.value
-        return failed ? nil : joined()
+        return failed ? nil : joined(pieces)
     }
 
     /// Waits until everything asked for so far has been recognized.
@@ -157,6 +162,10 @@ final class LiveWriting {
             defer { looking = false }
             guard !ended, !urgent.isRaised, epoch == self.epoch else { return }
             guard let heard = try? await listen(snapshot, { [urgent] in urgent.isRaised }) else { return }
+            guard await previewCheck?(snapshot, heard.words) != false else {
+                if epoch == self.epoch { tentative = "" }
+                return
+            }
             let polish = polish
             let text = await Task.detached { polish(heard.text, words: heard.words) }.value
             guard !ended, epoch == self.epoch else { return }
@@ -191,7 +200,11 @@ final class LiveWriting {
                 pieces.append(piece)
             }
             guard !ended else { return }
-            let all = joined()
+            if await previewCheck?(samples, heard.words) != false {
+                visiblePieces.append(piece)
+            }
+            guard !ended, !gaveUp else { return }
+            let all = joined(visiblePieces)
             let polish = polish
             let text = await Task.detached { polish(all.text, words: all.words) }.value
             guard !ended, !gaveUp else { return }
@@ -202,7 +215,7 @@ final class LiveWriting {
         }
     }
 
-    private func joined() -> Heard {
+    private func joined(_ pieces: [Heard]) -> Heard {
         Heard(
             text: pieces.map(\.text).filter { !$0.isEmpty }.joined(separator: " "),
             words: pieces.flatMap(\.words),

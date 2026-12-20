@@ -21,7 +21,7 @@ public enum SettingsDefaults {
     public static let detailedLogging = true
     public static let stopsOnSilence = false
     public static let showsLivePreview = false
-    public static let coverHistoryText = true
+    public static let coverHistoryText = false
     public static let historyRetention: HistoryRetention = .forever
     public static let detectCalls = false
     public static let spotlightIndexingEnabled = false

@@ -2,96 +2,70 @@ import OpenRambleKit
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Open directly to the microphone. Search stays with the history it filters.
+/// The recorder and the archive share a page. At regular width the archive
+/// stays in the sidebar while the recorder or the selected take fills the page.
 struct HomeView: View {
-    enum AppTab: Hashable {
-        case dictate
-        case history
-        case dictionary
-        case settings
-    }
-
     @Environment(Dictation.self) private var dictation
     @Environment(TakeStore.self) private var store
+    @Environment(DiarizationSetup.self) private var diarization
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-    @State private var selectedTab: AppTab = .dictate
-    @State private var historyPath: [Take.ID] = []
-    @State private var selectedHistoryID: Take.ID?
+    @State private var path: [Take.ID] = []
+    @State private var selectedID: Take.ID?
     @State private var searching = false
     @State private var showsSettings = false
+    @State private var teachesVoice = false
     @State private var choosesFile = false
     @State private var query = ""
     @State private var shareItem: TakeShareItem?
+    @State private var columns: NavigationSplitViewVisibility = .all
+    @FocusState private var searchFocused: Bool
 
-    struct Kept: Equatable {
-        let id: Take.ID
-        let copiedAt: Date?
-    }
-
-    private var stage: some View {
-        StageView(
-            openSettings: {
-                if horizontalSizeClass == .regular { selectedTab = .settings }
-                else { showsSettings = true }
-            },
-            openHistory: { showHistory() },
-            openTake: { showHistory($0) },
-            onShare: openShare
-        )
-    }
-
-    private func showHistory(_ id: Take.ID? = nil, search: Bool = false) {
-        historyPath = id.map { [$0] } ?? []
-        selectedHistoryID = id
-        selectedTab = .history
-        searching = search
-    }
-
-    private var history: some View {
-        HistoryTabView(
-            path: $historyPath,
-            selectedID: $selectedHistoryID,
-            query: $query,
-            searching: $searching,
-            close: { selectedTab = .dictate },
-            openFile: { choosesFile = true },
-            onShare: openShare,
-            onStartDictation: {
-                selectedTab = .dictate
-                Task { await dictation.toggle() }
-            }
-        )
-    }
+    @Environment(\.accessibilityReduceMotion) private var still
+    private var wide: Bool { horizontalSizeClass == .regular }
+    private var active: Bool { dictation.phase != .idle }
+    private var hidden: Bool { dictation.coverHistoryText }
+    private var takes: [Take] { store.takes.filter { $0.id != dictation.recordingID } }
 
     var body: some View {
         Group {
-            if horizontalSizeClass == .regular {
-                TabView(selection: $selectedTab) {
-                    Tab("Dictate", systemImage: "mic.fill", value: AppTab.dictate) { stage }
-                    Tab("History", systemImage: "clock.fill", value: AppTab.history) { history }
-                    Tab("Dictionary", systemImage: "book.closed", value: AppTab.dictionary) {
-                        NavigationStack { WordsView() }
-                    }
-                    Tab("Settings", systemImage: "slider.horizontal.3", value: AppTab.settings) {
-                        SettingsView(showsCloseButton: false)
+            if wide {
+                NavigationSplitView(columnVisibility: $columns) {
+                    history
+                        .navigationTitle("History")
+                        .navigationBarTitleDisplayMode(.inline)
+                        .toolbar { visibilityButton }
+                        .searchable(text: $query, isPresented: $searching, prompt: "Search dictations")
+                        .disabled(active)
+                } detail: {
+                    if let selectedID, store.take(selectedID) != nil {
+                        TakeView(id: selectedID).id(selectedID)
+                            .toolbar {
+                                ToolbarItem(placement: .topBarLeading) {
+                                    Button("Done") { self.selectedID = nil }
+                                }
+                            }
+                    } else {
+                        recorder
                     }
                 }
-                .tabViewStyle(.sidebarAdaptable)
-            } else if selectedTab == .history {
-                history
+                .navigationSplitViewStyle(.balanced)
             } else {
-                stage
+                NavigationStack(path: $path) {
+                    recorder
+                        .navigationDestination(for: Take.ID.self) { id in TakeView(id: id) }
+                }
             }
         }
         .background {
-            // Hardware keyboard shortcuts for iPad and external keyboards.
             Group {
-                Button("") { showHistory(search: true) }
-                    .disabled(dictation.isRecording)
+                Button("") { search() }
+                    .disabled(active)
                     .keyboardShortcut("f", modifiers: .command)
                 Button("") {
-                    selectedTab = .dictate
+                    path = []
+                    selectedID = nil
+                    closeSearch()
                     Task { await dictation.toggle() }
                 }
                 .keyboardShortcut("r", modifiers: .command)
@@ -99,53 +73,254 @@ struct HomeView: View {
             .opacity(0)
             .accessibilityHidden(true)
         }
-        .sheet(isPresented: $showsSettings) {
-            SettingsView()
+        .sheet(isPresented: $showsSettings) { SettingsView() }
+        .sheet(isPresented: $teachesVoice) {
+            VoiceLockTeachingView(fresh: false, onSkip: { teachesVoice = false },
+                                  onCompleted: { teachesVoice = false })
         }
-        .sheet(item: $shareItem) { item in
-            TakeShareSheet(item: item)
-        }
+        .sheet(item: $shareItem) { item in TakeShareSheet(item: item) }
         .fileImporter(isPresented: $choosesFile, allowedContentTypes: [.audio, .movie, .audiovisualContent]) { result in
             switch result {
-            case let .success(url):
-                Task { await dictation.open(file: url) }
-            case let .failure(error):
-                dictation.reportFilePickerFailure(error)
+            case let .success(url): Task { await dictation.open(file: url) }
+            case let .failure(error): dictation.reportFilePickerFailure(error)
             }
         }
-        .sensoryFeedback(trigger: dictation.isRecording) { _, recording in
-            recording ? .start : .stop
+        .dropDestination(for: URL.self) { urls, _ in
+            guard !active, let url = urls.first(where: \.isFileURL) else { return false }
+            Task { await dictation.open(file: url) }
+            return true
         }
+        .sensoryFeedback(trigger: dictation.isRecording) { _, recording in recording ? .start : .stop }
         .sensoryFeedback(.success, trigger: dictation.wordsArrived)
-        .onChange(of: selectedTab) { oldTab, newTab in
-            if oldTab == .history {
-                query = ""
-                searching = false
-                historyPath = []
-                selectedHistoryID = nil
-            }
-            if oldTab == .dictate, newTab != .dictate {
-                dictation.clearStageResult()
-            }
-        }
         .onChange(of: scenePhase) { _, phase in
             if phase != .active {
-                searching = false
+                Task { await dictation.cancelPress() }
+                closeSearch()
                 dictation.clearStageResult()
-                selectedHistoryID = nil
-                query = ""
+                if hidden { selectedID = nil; path = [] }
             }
         }
         .onChange(of: dictation.isRecording) { _, recording in
-            if recording {
-                selectedTab = .dictate
-            }
+            guard recording else { return }
+            closeSearch()
+            if dictation.continuingID == nil { selectedID = nil; path = [] }
         }
-        .onChange(of: dictation.pendingSpotlightTakeID) { _, id in
+        .onChange(of: dictation.pendingSpotlightTakeID, initial: true) { _, id in
             guard let id else { return }
             dictation.pendingSpotlightTakeID = nil
-            showHistory(id)
+            select(id)
         }
+    }
+
+    private func search() {
+        path = []
+        if wide { columns = .all }
+        searching = true
+    }
+
+    private func closeSearch() {
+        query = ""
+        searching = false
+    }
+
+    private func select(_ id: Take.ID) {
+        dictation.endHoldSession()
+        if wide { selectedID = id } else { path = [id] }
+    }
+
+    private var recorder: some View {
+        ZStack {
+            if active {
+                ListeningPage()
+                    .transition(still ? .identity : .opacity.combined(with: .offset(y: 8)))
+            } else if !hidden, dictation.keepDictations == .never, let result = dictation.stageResult {
+                EphemeralResult(take: result, share: { openShare(result) })
+            } else if wide {
+                if let take = takes.last {
+                    ScrollView {
+                        historyRow(take, featured: true)
+                            .frame(maxWidth: 620)
+                            .padding(32)
+                    }
+                    .defaultScrollAnchor(.center, for: .alignment)
+                } else { empty }
+            } else {
+                history
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .animation(still || hidden ? nil : .smooth(duration: 0.24), value: active)
+        .background { NeutralSurface(recording: active, showsWave: true) }
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) { voiceLock }
+            if !wide { visibilityButton }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { showsSettings = true } label: {
+                    Label("Settings", systemImage: "slider.horizontal.3")
+                }.disabled(active)
+            }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if searching && !wide && !active {
+                HStack {
+                    TextField("Search dictations", text: $query)
+                        .focused($searchFocused)
+                        .submitLabel(.search)
+                        .autocorrectionDisabled()
+                        .textInputAutocapitalization(.never)
+                        .padding(.horizontal, 18)
+                        .frame(minHeight: 52)
+                        .floatingGlassCapsule(interactive: false)
+                        .onAppear { searchFocused = true }
+                    GlassCircle(tool: "ic-close", label: "Close search", action: closeSearch)
+                }.padding(16)
+            } else {
+                RecordingDock(search: search, openFile: { choosesFile = true })
+            }
+        }
+    }
+
+    @ToolbarContentBuilder private var visibilityButton: some ToolbarContent {
+        ToolbarItem(placement: .topBarTrailing) {
+            Button {
+                dictation.coverHistoryText.toggle()
+                if hidden { selectedID = nil; closeSearch() }
+            } label: {
+                Label(hidden ? "Show text" : "Cover text", systemImage: hidden ? "eye" : "eye.slash")
+            }
+        }
+    }
+
+    private var voiceLock: some View {
+        let ready = dictation.isVoiceLockActiveForCurrentMicrophone
+        let hasProfile = dictation.voiceLockProfileForActiveDevice?.isReady == true
+        let title: LocalizedStringKey = ready ? "Voice Lock" :
+            dictation.voiceLockEnabled && diarization.isReady && dictation.voiceLockProfiles.isEmpty
+            ? "Learning your voice" : "Voice Lock off"
+        return Button {
+            if ready { showsSettings = true }
+            else if hasProfile && diarization.isReady { dictation.voiceLockEnabled = true }
+            else { teachesVoice = true }
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: ready ? "lock.fill" : "lock.open")
+                Text(title).typeset(Bauspiel.Typography.labelCompact).lineLimit(1)
+            }
+        }
+        .disabled(active)
+        .accessibilityLabel(ready ? "Voice Lock is on." : title)
+    }
+
+    @ViewBuilder private var history: some View {
+        if !TakeSearch.terms(query).isEmpty && !hidden {
+            SearchResults(query: query, select: select)
+        } else if takes.isEmpty {
+            if wide {
+                Text("No dictations yet").foregroundStyle(Bauspiel.Palette.secondary)
+            } else { empty }
+        } else {
+            ScrollViewReader { proxy in
+                List {
+                    if hidden {
+                        Text("Text is covered. Tap a dictation to read it, or the eye to show all.")
+                            .typeset(Bauspiel.Typography.note)
+                            .foregroundStyle(Bauspiel.Palette.secondary)
+                            .listRowSeparator(.hidden)
+                    }
+                    ForEach(TakeList.days(takes).reversed(), id: \.day) { group in
+                        Section {
+                            ForEach(group.takes.reversed()) { take in
+                                historyRow(take, featured: !wide && take.id == store.takes.last?.id)
+                                    .id(take.id)
+                                    .listRowInsets(EdgeInsets(top: 16, leading: 22, bottom: 16, trailing: 16))
+                                    .listRowBackground(take.id == selectedID ? Bauspiel.Palette.soft : Color.clear)
+                                    .listRowSeparator(.hidden)
+                            }
+                        } header: {
+                            Text(TakeList.title(for: group.day))
+                                .font(.custom("Onest", size: 34, relativeTo: .largeTitle).weight(.semibold))
+                                .foregroundStyle(Bauspiel.Palette.ink)
+                                .textCase(nil)
+                                .accessibilityAddTraits(.isHeader)
+                        }
+                    }
+                }
+                .listStyle(.plain)
+                .scrollContentBackground(.hidden)
+
+                .onChange(of: store.takes.last?.id) { _, id in
+                    if let id { proxy.scrollTo(id, anchor: .top) }
+                }
+            }
+        }
+    }
+
+    private func historyRow(_ take: Take, featured: Bool) -> some View {
+        let covered = hidden || take.voiceLockSuppressed == true
+        return HStack(alignment: .top, spacing: 8) {
+            Button { select(take.id) } label: {
+                CoveredHistoryRow(take: take, isCovered: covered, featured: featured)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            if take.hasWords && !covered {
+                Button { dictation.copy(take) } label: {
+                    Image(systemName: "doc.on.doc")
+                        .font(.body)
+                        .foregroundStyle(Bauspiel.Palette.secondary)
+                        .frame(width: 44, height: 44)
+                        .contentShape(.rect)
+                }
+                .accessibilityLabel("Copy")
+                .buttonStyle(.plain)
+            }
+        }
+        .draggable(take.hasWords && !covered ? take.text : "")
+        .swipeActions(edge: .trailing) {
+            Button(role: .destructive) { delete(take) } label: { Label("Delete", systemImage: "trash") }
+        }
+        .swipeActions(edge: .leading) {
+            if !covered && take.hasWords {
+                Button { openShare(take) } label: { Label("Share", systemImage: "square.and.arrow.up") }
+                    .tint(Bauspiel.Palette.ink)
+            }
+        }
+        .contextMenu {
+            if take.hasWords && !covered {
+                Button { dictation.copy(take) } label: { Label("Copy", systemImage: "doc.on.doc") }
+            }
+            if !covered && (take.hasWords || store.audioURL(for: take) != nil) {
+                Button { openShare(take) } label: { Label("Share", systemImage: "square.and.arrow.up") }
+            }
+            Button(role: .destructive) { delete(take) } label: { Label("Delete", systemImage: "trash") }
+        }
+    }
+
+    private func delete(_ take: Take) {
+        if selectedID == take.id { selectedID = nil }
+        dictation.delete(take.id)
+    }
+
+    private var empty: some View {
+        ScrollView {
+            VStack(spacing: 18) {
+                IOSWelcomeWaveformPicture()
+                Text("Tap and talk.")
+                    .typeset(Bauspiel.Typography.display)
+                    .accessibilityAddTraits(.isHeader)
+                Text("Hold to speak and let go, or press once to start and again to stop.")
+                    .typeset(Bauspiel.Typography.body)
+                    .foregroundStyle(Bauspiel.Palette.secondary)
+                    .frame(maxWidth: 310)
+            }
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+            .padding(20)
+        }
+        .defaultScrollAnchor(.center, for: .alignment)
+        .scrollBounceBehavior(.basedOnSize)
     }
 
     private func openShare(_ take: Take) {
@@ -170,526 +345,82 @@ struct HomeView: View {
     }
 }
 
-/// The Stage: ready, listening, or the single finished result. Never displays
-/// earlier dictations.
-private struct StageView: View {
+private struct ListeningPage: View {
     @Environment(Dictation.self) private var dictation
-    @Environment(TakeStore.self) private var store
-    @Environment(DiarizationSetup.self) private var diarization
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-    @Environment(\.verticalSizeClass) private var verticalSizeClass
-    @State private var revealsSuppressed = false
-    @State private var showsVoiceLockTeaching = false
-    let openSettings: () -> Void
-    let openHistory: () -> Void
-    let openTake: (Take.ID) -> Void
-    let onShare: (Take) -> Void
-
-    private var lastRecentDictation: (recordedAt: Date, text: String)? {
-        if let summary = dictation.lastDictationSummary,
-           Date.now.timeIntervalSince(summary.recordedAt) < 86_400 {
-            return summary
-        }
-        if let latest = store.takes.last(where: { $0.hasWords && $0.voiceLockSuppressed != true }),
-           Date.now.timeIntervalSince(latest.recordedAt) < 86_400 {
-            return (latest.recordedAt, latest.text)
-        }
-        return nil
-    }
-
-    private var voiceLockIsActive: Bool {
-        dictation.isVoiceLockActiveForCurrentMicrophone
-    }
-
-    private var voiceLockHasOtherMicOnly: Bool {
-        dictation.voiceLockProfileForActiveDevice == nil && !dictation.voiceLockProfiles.isEmpty
-    }
 
     var body: some View {
-        VStack(spacing: 0) {
-            if dictation.isRecording {
-                HStack {
-                    GlassCircle(tool: "il-delete", diameter: 44, label: "Discard", action: dictation.discard)
-                        .accessibilityHint("Stops listening and throws this dictation away.")
-                    Spacer()
-                    if voiceLockIsActive {
-                        Image("ic-voice-lock")
-                            .foregroundStyle(Bauspiel.Palette.live)
-                            .accessibilityLabel("Following your voice")
-                    }
-                    RunningTime()
-                }
-                .padding(.horizontal, 20)
-                .padding(.top, 12)
-            } else if horizontalSizeClass != .regular {
-                HStack {
-                    GlassCircle(tool: "il-history", diameter: 44, label: "History", action: openHistory)
-                        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                        .contextMenu {
-                            if let recent = lastRecentDictation {
-                                Button {
-                                    Clipboard.copy(recent.text)
-                                } label: {
-                                    Label("Last dictation · \(recent.recordedAt.formatted(.relative(presentation: .named)))", systemImage: "doc.on.doc")
-                                }
-                            }
-                        }
-                    Spacer()
-                    GlassCircle(tool: "il-settings", diameter: 44, label: "Settings", action: openSettings)
-                        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                }
-                .padding(.horizontal, 20)
-                .padding(.top, 12)
-            }
-
-            if dictation.isRecording {
-                Spacer(minLength: 12)
-                listeningCenter
-                    .frame(maxWidth: 680)
-                    .padding(.horizontal, 24)
-                Spacer(minLength: 12)
-                LiveSkyline(levels: dictation.levels, showsLabel: false)
-                NoticeView()
-                RecordBlock(recording: true) { Task { await dictation.toggle() } }
-                    .padding(.vertical, 24)
-            } else if let result = dictation.stageResult {
-                Spacer(minLength: 12)
-                resultCenter(result)
-                    .padding(.horizontal, 24)
-                Spacer(minLength: 12)
-                NoticeView()
-                RecordBlock(recording: false) { Task { await dictation.toggle() } }
-                    .padding(.vertical, 24)
-            } else {
-                Spacer(minLength: 8)
-                readyCenter
-                Spacer(minLength: 8)
-                NoticeView()
-                voiceLockControl
-                    .padding(.horizontal, 24)
-                    .padding(.bottom, 24)
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Bauspiel.Palette.page.ignoresSafeArea())
-        .toolbar(dictation.isRecording ? .hidden : .visible, for: .tabBar)
-        .animation(reduceMotion ? nil : Bauspiel.Motion.quick, value: dictation.isRecording)
-        .onChange(of: dictation.stageResult?.id) { _, _ in
-            revealsSuppressed = false
-        }
-        .sheet(isPresented: $showsVoiceLockTeaching) {
-            VoiceLockTeachingView(
-                fresh: false,
-                onSkip: { showsVoiceLockTeaching = false },
-                onCompleted: { showsVoiceLockTeaching = false }
-            )
-        }
-    }
-
-    private var voiceLockControl: some View {
-        Button {
-            if voiceLockIsActive {
-                openSettings()
-            } else if dictation.voiceLockProfileForActiveDevice?.isReady == true && diarization.isReady {
-                dictation.voiceLockEnabled = true
-            } else {
-                showsVoiceLockTeaching = true
-            }
-        } label: {
-            HStack(spacing: 8) {
-                Image(voiceLockIsActive ? "ic-voice-lock" : "ic-voice-lock-open")
-                    .resizable()
-                    .frame(width: 20, height: 20)
-                Text(voiceLockTitle)
-                    .typeset(Bauspiel.Typography.labelCompact)
-                    .multilineTextAlignment(.center)
-            }
-            .foregroundStyle(voiceLockIsActive ? Bauspiel.Palette.ink : Bauspiel.Palette.grey)
-            .frame(minHeight: 48)
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .hoverEffect(.highlight)
-    }
-
-    private var voiceLockTitle: LocalizedStringKey {
-        if voiceLockIsActive { return "Voice Lock is on." }
-        if dictation.voiceLockEnabled, !voiceLockHasOtherMicOnly, diarization.isReady {
-            return "Learning your voice"
-        }
-        return "Voice Lock off"
-    }
-
-    private var readyCenter: some View {
-        Button {
-            Task { await dictation.toggle() }
-        } label: {
-            let layout = verticalSizeClass == .compact
-                ? AnyLayout(HStackLayout(spacing: 20)) : AnyLayout(VStackLayout(spacing: 24))
-            layout {
-                let diameter: CGFloat = horizontalSizeClass == .regular ? 232 : 184
-                RambleRecordFace()
-                    .frame(maxWidth: diameter, maxHeight: diameter)
-                if dictation.phase == .starting {
-                    ProgressView()
-                } else {
-                    Text("Tap and talk.")
-                        .typeset(Bauspiel.Typography.title)
-                        .foregroundStyle(Bauspiel.Palette.ink)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            .padding(.horizontal, 24)
-            .contentShape(.rect)
-        }
-        .buttonStyle(CapturePress())
-        .disabled(dictation.phase == .starting)
-        .accessibilityLabel("Dictate")
-        .accessibilityHint("Starts listening.")
-    }
-
-    @ViewBuilder private var listeningCenter: some View {
         let live = dictation.live
         let settled = live?.settled ?? ""
         let tentative = live?.tentative ?? ""
-        let hasLive = !settled.isEmpty || !tentative.isEmpty
-        if dictation.showWordsWhileTalking, hasLive {
-            ScrollView {
-                Text(LivePage.words(settled: settled, tentative: tentative))
-                    .typeset(Bauspiel.Typography.words)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .inItsOwnDirection(settled + tentative)
-                    .privacySensitive()
-            }
-            .defaultScrollAnchor(.bottom)
-            .defaultScrollAnchor(.bottom, for: .sizeChanges)
-        } else {
-            Text("Listening")
-                .typeset(Bauspiel.Typography.title)
-                .foregroundStyle(Bauspiel.Palette.secondary)
-        }
-    }
-
-    private func resultCenter(_ take: Take) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            if take.voiceLockSuppressed == true, !revealsSuppressed {
-                VStack(spacing: 12) {
-                    Text("That was not your voice. Nothing was written.")
-                        .typeset(Bauspiel.Typography.body)
-                        .foregroundStyle(Bauspiel.Palette.ink)
-                        .multilineTextAlignment(.center)
-                    Button("Show it anyway") {
-                        revealsSuppressed = true
-                    }
-                    .buttonStyle(.soft)
+        let previous = dictation.heldTake?.text ?? ""
+        let hasText = !dictation.coverHistoryText && dictation.showWordsWhileTalking && !(previous + settled + tentative).isEmpty
+        VStack(spacing: 20) {
+            if hasText {
+                ScrollView {
+                    Text(LivePage.words(settled: TakeContinuation.joinText(existing: previous, addition: settled), tentative: tentative))
+                        .typeset(Bauspiel.Typography.words)
+                        .inItsOwnDirection(settled + tentative)
+                        .privacySensitive()
+                        .padding(.vertical, 20)
                 }
-                .frame(maxWidth: .infinity)
+                .defaultScrollAnchor(.bottom)
             } else {
-                let words = Text(take.text)
-                    .typeset(Bauspiel.Typography.words)
-                    .foregroundStyle(Bauspiel.Palette.ink)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .textSelection(.enabled)
-                    .inItsOwnDirection(take.text)
-                    .privacySensitive()
-                ViewThatFits(in: .vertical) {
-                    words.fixedSize(horizontal: false, vertical: true)
-                    ScrollView { words }
-                        .scrollIndicatorsFlash(onAppear: true)
-                }
-
-                let secs = Int(max(1, take.duration.rounded()))
-                Text("Done · \(secs) s")
-                    .typeset(Bauspiel.Typography.meta)
-                    .foregroundStyle(Bauspiel.Palette.grey)
-
-                if dictation.notifyWhenVoiceLeftOut, take.voiceLockPartialFiltered == true {
-                    Text("Voice Lock left out another voice.")
-                        .typeset(Bauspiel.Typography.note)
-                        .foregroundStyle(Bauspiel.Palette.grey)
-                }
-
-                FloatingGlassGroup(spacing: 10) {
-                    HStack(spacing: 10) {
-                        Button {
-                            dictation.copy(take)
-                        } label: {
-                            Label("Copy", image: "il-copy")
-                                .foregroundStyle(Bauspiel.Palette.onInk)
-                        }
-                        .prominentGlassAction()
-
-                        GlassCircle(tool: "il-share", diameter: 44, label: "Share") {
-                            onShare(take)
-                        }
-
-                        if store.take(take.id) != nil {
-                            GlassCircle(tool: "il-more", diameter: 44, label: "More") {
-                                openTake(take.id)
-                            }
-                        }
-                    }
+                Text(dictation.phase == .starting ? "Getting ready" : dictation.isVoiceLockActiveForCurrentMicrophone ? "Checking your voice…" : "Listening")
+                    .typeset(Bauspiel.Typography.title)
+                    .foregroundStyle(Bauspiel.Palette.secondary)
+            }
+            HStack(spacing: 3) {
+                ForEach(Array(dictation.levels.suffix(36).enumerated()), id: \.offset) { _, sample in
+                    Capsule()
+                        .fill(Bauspiel.Brand.dot)
+                        .frame(width: 4, height: 5 + 61 * CGFloat(min(1, max(0, sample))))
                 }
             }
+            .frame(height: 66)
+            .animation(reduceMotion ? nil : .linear(duration: 0.08), value: dictation.levels)
+            .accessibilityHidden(true)
         }
-        .frame(maxWidth: 680, alignment: .leading)
+        .frame(maxWidth: 680)
+        .padding(.horizontal, 22)
     }
 }
 
-/// History: opens covered by default, grouped by day, with eye toggle, swipe actions,
-/// and automatic re-cover on leave or scene inactivity. Uses a two-column split view
-/// with a floating record dot on iPad (regular width) and a NavigationStack on iPhone.
-private struct HistoryTabView: View {
-    @Environment(TakeStore.self) private var store
+/// When retention is Never, the finished text is available only until leaving.
+private struct EphemeralResult: View {
+    let take: Take
+    let share: () -> Void
     @Environment(Dictation.self) private var dictation
-    @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-    @Binding var path: [Take.ID]
-    @Binding var selectedID: Take.ID?
-    @Binding var query: String
-    @Binding var searching: Bool
-    let close: () -> Void
-    @AppStorage("iosHistoryCoverNoteDismissed") private var coverNoteDismissed = false
-    @State private var showCoveredText = false
-    let openFile: () -> Void
-    let onShare: (Take) -> Void
-    let onStartDictation: () -> Void
-
-    private var takesNewestFirst: [Take] {
-        store.takes.filter { $0.id != dictation.recordingID }
-    }
-
-    private var daysNewestFirst: [TakeList.Day] {
-        TakeList.days(takesNewestFirst)
-            .reversed()
-            .map { TakeList.Day(day: $0.day, takes: $0.takes.reversed()) }
-    }
+    @State private var revealsSuppressed = false
 
     var body: some View {
-        Group {
-            if horizontalSizeClass == .regular {
-                splitHistory
-            } else {
-                compactHistory
-            }
-        }
-        .dropDestination(for: URL.self) { urls, _ in
-            guard let url = urls.first(where: \.isFileURL) else { return false }
-            Task { await dictation.open(file: url) }
-            return true
-        }
-        .onDisappear {
-            showCoveredText = false
-            selectedID = nil
-        }
-        .onChange(of: scenePhase) { _, phase in
-            if phase != .active {
-                showCoveredText = false
-                selectedID = nil
-            }
-        }
-    }
-
-    private var splitHistory: some View {
-        NavigationSplitView {
-            historyListBody(useSelection: true)
-                .navigationTitle("History")
-                .searchable(text: $query, isPresented: $searching, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search dictations")
-                .navigationBarTitleDisplayMode(.large)
-                .toolbar { historyToolbar }
-        } detail: {
-            ZStack(alignment: .bottomTrailing) {
-                if let id = selectedID, store.take(id) != nil {
-                    TakeView(id: id)
-                        .id(id)
+        ScrollView {
+            VStack(spacing: 20) {
+                if take.voiceLockSuppressed == true && !revealsSuppressed {
+                    Text("Another voice")
+                    Button("Show it anyway") { revealsSuppressed = true }.buttonStyle(.glass)
                 } else {
-                    VStack(spacing: 12) {
-                        Image("il-eye-off")
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 44, height: 44)
-                            .foregroundStyle(Bauspiel.Palette.grey)
-                            .accessibilityHidden(true)
-                        Text("Nothing is on show.")
-                            .typeset(Bauspiel.Typography.title)
-                            .foregroundStyle(Bauspiel.Palette.ink)
-                        Text("Pick a dictation to read it. Ramble opens here every time, with the text covered.")
-                            .typeset(Bauspiel.Typography.note)
-                            .foregroundStyle(Bauspiel.Palette.grey)
-                            .multilineTextAlignment(.center)
-                            .frame(maxWidth: 340)
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(Bauspiel.Palette.page)
-                }
-
-                RecordBlock(recording: false, action: onStartDictation)
-                    .padding(24)
-                    .hoverEffect(.lift)
-            }
-        }
-    }
-
-    private var compactHistory: some View {
-        NavigationStack(path: $path) {
-            historyListBody(useSelection: false)
-                .navigationTitle("History")
-                .searchable(text: $query, isPresented: $searching, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search dictations")
-                .navigationBarTitleDisplayMode(.large)
-                .toolbar { historyToolbar }
-                .navigationDestination(for: Take.ID.self) { id in
-                    TakeView(id: id)
-                }
-        }
-    }
-
-    @ToolbarContentBuilder private var historyToolbar: some ToolbarContent {
-        if horizontalSizeClass != .regular {
-            ToolbarItem(placement: .topBarLeading) {
-                Button(action: close) { Image(systemName: "chevron.backward") }
-                    .accessibilityLabel("Dictate")
-            }
-        }
-        ToolbarItemGroup(placement: .topBarTrailing) {
-            if dictation.coverHistoryText, !takesNewestFirst.isEmpty, query.isEmpty {
-                Button {
-                    showCoveredText.toggle()
-                } label: {
-                    Image(showCoveredText ? "il-eye-off" : "il-eye")
-                }
-                .accessibilityLabel(showCoveredText ? Text("Cover text") : Text("Show text"))
-            }
-            Button(action: openFile) {
-                Image("il-folder")
-            }
-            .accessibilityLabel("Add audio or video")
-        }
-    }
-
-    @ViewBuilder private func historyListBody(useSelection: Bool) -> some View {
-        if !TakeSearch.terms(query).isEmpty {
-            SearchResults(query: query) { id in
-                if useSelection { selectedID = id } else { path.append(id) }
-            }
-        } else if takesNewestFirst.isEmpty {
-            VStack(spacing: 8) {
-                Text("No dictations yet")
-                    .typeset(Bauspiel.Typography.title)
-                    .foregroundStyle(Bauspiel.Palette.ink)
-                Text("Tap and talk.")
-                    .typeset(Bauspiel.Typography.note)
-                    .foregroundStyle(Bauspiel.Palette.grey)
-                    .multilineTextAlignment(.center)
-            }
-            .padding(.horizontal, 32)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Bauspiel.Palette.soft)
-        } else if useSelection {
-            List(selection: $selectedID) {
-                historySections(useSelection: true)
-            }
-            .listStyle(.insetGrouped)
-            .scrollContentBackground(.hidden)
-            .background(Bauspiel.Palette.soft)
-        } else {
-            List {
-                historySections(useSelection: false)
-            }
-            .listStyle(.insetGrouped)
-            .scrollContentBackground(.hidden)
-            .background(Bauspiel.Palette.soft)
-            .modifier(HistoryTabBarMinimizeModifier())
-        }
-    }
-
-    @ViewBuilder private func historySections(useSelection: Bool) -> some View {
-        if dictation.coverHistoryText, !coverNoteDismissed {
-            Section {
-                HStack(alignment: .top, spacing: 10) {
-                    Text("Text is covered. Tap a dictation to read it, or the eye to show all.")
-                        .typeset(Bauspiel.Typography.note)
-                        .foregroundStyle(Bauspiel.Palette.grey)
-                    Spacer(minLength: 4)
-                    Button {
-                        coverNoteDismissed = true
-                    } label: {
-                        Image("ic-close-16")
-                            .foregroundStyle(Bauspiel.Palette.grey)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Dismiss")
-                }
-            }
-        }
-
-        ForEach(daysNewestFirst, id: \.day) { group in
-            Section {
-                ForEach(group.takes) { take in
-                    let isCovered = take.voiceLockSuppressed == true || (dictation.coverHistoryText && !showCoveredText)
-                    Group {
-                        if useSelection {
-                            CoveredHistoryRow(take: take, isCovered: isCovered)
-                                .tag(take.id)
-                                .hoverEffect(.highlight)
-                        } else {
-                            NavigationLink(value: take.id) {
-                                CoveredHistoryRow(take: take, isCovered: isCovered)
-                            }
-                        }
-                    }
-                    .draggable(take.hasWords && !isCovered ? take.text : "")
-                    .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                        Button(role: .destructive) {
-                            if selectedID == take.id { selectedID = nil }
-                            dictation.delete(take.id)
-                        } label: {
-                            Label("Delete", systemImage: "trash")
-                        }
-                    }
-                    .swipeActions(edge: .leading, allowsFullSwipe: true) {
-                        if take.hasWords {
-                            Button {
-                                dictation.copy(take)
-                            } label: {
-                                Label("Copy", systemImage: "doc.on.doc")
-                            }
-                            .tint(Bauspiel.Palette.ink)
-                        }
-                    }
-                    .contextMenu {
-                        if take.hasWords {
-                            Button { dictation.copy(take) } label: {
-                                Label("Copy", image: "il-copy")
-                            }
-                        }
-                        if take.hasWords || store.audioURL(for: take) != nil {
-                            Button { onShare(take) } label: {
-                                Label("Share", image: "il-share")
-                            }
-                        }
-                        Button(role: .destructive) {
-                            if selectedID == take.id { selectedID = nil }
-                            dictation.delete(take.id)
-                        } label: {
-                            Label("Delete", image: "il-delete")
-                        }
+                    Text(take.text)
+                        .typeset(Bauspiel.Typography.words)
+                        .inItsOwnDirection(take.text)
+                        .privacySensitive()
+                        .textSelection(.enabled)
+                    HStack {
+                        Button("Copy") { dictation.copy(take) }.prominentGlassAction()
+                        Button("Share", action: share).buttonStyle(.glass).controlSize(.large)
                     }
                 }
-            } header: {
-                Text(TakeList.title(for: group.day))
-                    .typeset(Bauspiel.Typography.label)
-                    .foregroundStyle(Bauspiel.Palette.secondary)
-                    .textCase(nil)
-            }
+            }.padding(24)
         }
+        .defaultScrollAnchor(.center, for: .alignment)
     }
 }
 
 private struct CoveredHistoryRow: View {
     let take: Take
     let isCovered: Bool
+    let featured: Bool
+    @Environment(Dictation.self) private var dictation
 
     private var barFractions: (CGFloat, CGFloat) {
         let len = max(14, min(90, take.text.count))
@@ -713,6 +444,9 @@ private struct CoveredHistoryRow: View {
                 }
             }
 
+            if take.voiceLockPartialFiltered == true && dictation.notifyWhenVoiceLeftOut {
+                Text("Voice Lock left out another voice.").typeset(Bauspiel.Typography.meta)
+            }
             if isCovered, take.state == .written {
                 let bars = barFractions
                 GeometryReader { proxy in
@@ -729,13 +463,13 @@ private struct CoveredHistoryRow: View {
                 .accessibilityHidden(true)
             } else if take.state == .written {
                 Text(take.text)
-                    .typeset(Bauspiel.Typography.wordsSmall)
+                    .typeset(featured ? Bauspiel.Typography.words : Bauspiel.Typography.body)
                     .foregroundStyle(Bauspiel.Palette.ink)
-                    .lineLimit(2)
+                    .lineLimit(featured ? 7 : 3)
                     .inItsOwnDirection(take.text)
                     .privacySensitive()
             } else if take.state == .writing {
-                Text("Writing")
+                Text(WritingLine.label(for: dictation.progress[take.id]))
                     .typeset(Bauspiel.Typography.note)
                     .foregroundStyle(Bauspiel.Palette.grey)
             } else if take.state == .silent {
@@ -750,82 +484,10 @@ private struct CoveredHistoryRow: View {
         }
         .padding(.vertical, 4)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(isCovered ? Text("Covered dictation") : Text(verbatim: take.text))
+        .accessibilityLabel(isCovered ? Text("Covered dictation") : Text(verbatim: take.meta + " " + take.text))
     }
 }
-
-/// Your history, grouped by day, the newest take at the bottom.
-struct TakeList: View {
-    @Environment(TakeStore.self) private var store
-    @Environment(Dictation.self) private var dictation
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    let kept: HomeView.Kept?
-    var onContinueInline: (Take.ID) -> Void = { _ in }
-    var onContinueInDetail: (Take.ID) -> Void = { _ in }
-    var onShare: (Take) -> Void = { _ in }
-
-    private var shown: [Take] {
-        // Never display earlier dictations while a new recording is running.
-        if dictation.isRecording { return [] }
-        return store.takes.filter { $0.id != dictation.recordingID }
-    }
-
-    var body: some View {
-        let takes = shown
-        let live = dictation.live
-        let continuingTake = dictation.isRecording ? dictation.continuingID.flatMap { store.take($0) } : nil
-        let hasLiveWords = !(live?.settled ?? "").isEmpty || !(live?.tentative ?? "").isEmpty
-        let showsLiveRow = dictation.isRecording && (hasLiveWords || continuingTake != nil || takes.isEmpty)
-        if takes.isEmpty, !showsLiveRow {
-            EmptyPage()
-        } else {
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 4) {
-                    ForEach(Self.days(takes), id: \.day) { group in
-                        Text(Self.title(for: group.day))
-                            .typeset(Bauspiel.Typography.smallLabel)
-                            .foregroundStyle(Bauspiel.Palette.grey)
-                            .accessibilityAddTraits(.isHeader)
-                            .padding(.horizontal, 16)
-                            .padding(.top, 20)
-                        ForEach(group.takes) { take in
-                            NavigationLink(value: take.id) {
-                                TakeRow(
-                                    take: take,
-                                    kept: kept?.id == take.id ? kept : nil,
-                                    onContinueInline: { onContinueInline(take.id) },
-                                    onContinueInDetail: { onContinueInDetail(take.id) },
-                                    onShare: { onShare(take) }
-                                )
-                            }
-                            .buttonStyle(RowStyle())
-                            .id(take.id)
-                        }
-                    }
-                    if showsLiveRow, case let .recording(since) = dictation.phase {
-                        LiveRow(
-                            since: since,
-                            continuingTake: continuingTake,
-                            settled: live?.settled ?? "",
-                            tentative: live?.tentative ?? ""
-                        )
-                        .id("live")
-                    }
-                }
-                .padding(.horizontal, 4)
-                .padding(.bottom, 16)
-            }
-            .defaultScrollAnchor(.bottom)
-            .defaultScrollAnchor(.bottom, for: .sizeChanges)
-            // A new text size lays the list out afresh at the newest take:
-            // kept across the change, the lazy stack's old row heights left
-            // it scrolled past its end, a blank page.
-            .id(dynamicTypeSize)
-            // The first heading stays legible at the top scroll limit.
-            .contentMargins(.top, 8, for: .scrollContent)
-        }
-    }
-
+enum TakeList {
     struct Day {
         let day: Date
         let takes: [Take]
@@ -854,52 +516,6 @@ struct TakeList: View {
             : .dateTime.day().month(.wide).year())
     }
 }
-
-/// The take being spoken, as the newest line of the history: the words that
-/// are settled in ink, the ones still being heard in grey.
-private struct LiveRow: View {
-    let since: Date
-    var continuingTake: Take?
-    let settled: String
-    let tentative: String
-
-    private var caption: String {
-        if let base = continuingTake {
-            let time = base.recordedAt.formatted(date: .omitted, time: .shortened)
-            return String(localized: "\(time) · continuing")
-        }
-        return since.formatted(date: .omitted, time: .shortened)
-    }
-
-    var body: some View {
-        let existingPreview = continuingTake.map { TakeContinuation.existingTailPreview($0.text) } ?? ""
-        let hasLive = !settled.isEmpty || !tentative.isEmpty
-        VStack(alignment: .leading, spacing: 0) {
-            Text(caption)
-                .typeset(Bauspiel.Typography.meta)
-                .foregroundStyle(Bauspiel.Palette.grey)
-                .frame(minHeight: 28, alignment: .leading)
-            if !existingPreview.isEmpty {
-                Text(existingPreview)
-                    .typeset(Bauspiel.Typography.wordsSmall)
-                    .foregroundStyle(Bauspiel.Palette.ink)
-                    .inItsOwnDirection(existingPreview)
-                    .padding(.top, 4)
-            }
-            if hasLive {
-                Text(LivePage.words(settled: settled, tentative: tentative))
-                    .typeset(Bauspiel.Typography.wordsSmall)
-                    .inItsOwnDirection(settled + tentative)
-                    .privacySensitive()
-                    .padding(.top, existingPreview.isEmpty ? 4 : 12)
-            }
-        }
-        .padding(.top, 8)
-        .padding(.horizontal, 16)
-        .padding(.bottom, 16)
-    }
-}
-
 /// What a search found: each take around the first place the words are, the
 /// found words on an ink block. Newest first, from the top, because the
 /// keyboard has the bottom.
@@ -1040,242 +656,6 @@ struct FoundWordBlocks: TextRenderer {
     }
 }
 
-/// Before the first take: two words and one line, just above the block.
-struct EmptyPage: View {
-    var body: some View {
-        VStack(spacing: 8) {
-            Spacer(minLength: 0)
-            BrandMarkGlyph(size: 36)
-                .padding(.bottom, 12)
-            Text("Tap and talk.")
-                .typeset(Bauspiel.Typography.title)
-                .foregroundStyle(Bauspiel.Palette.ink)
-                .accessibilityAddTraits(.isHeader)
-            Text("Tap the dot and talk. Tap it again when you are done.")
-                .typeset(Bauspiel.Typography.note)
-                .foregroundStyle(Bauspiel.Palette.grey)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.horizontal, 24)
-        .padding(.bottom, 24)
-    }
-}
-
-/// One take in the history: its facts on one line, then its words.
-struct TakeRow: View {
-    @Environment(Dictation.self) private var dictation
-    @Environment(TakeStore.self) private var store
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    /// The state's sign grows with the words beside it.
-    @ScaledMetric(relativeTo: .footnote) private var sign: CGFloat = 16
-    let take: Take
-    /// Set on the take just kept.
-    var kept: HomeView.Kept?
-    var onContinueInline: () -> Void = {}
-    var onContinueInDetail: () -> Void = {}
-    var onShare: () -> Void = {}
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            // One line of facts; at the largest sizes the state takes a line
-            // of its own rather than breaking the time in two.
-            let layout = dynamicTypeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
-                : AnyLayout(HStackLayout(spacing: 8))
-            layout {
-                Text(take.meta)
-                    .typeset(Bauspiel.Typography.meta)
-                    .foregroundStyle(Bauspiel.Palette.grey)
-                if showsState {
-                    HStack(spacing: 8) {
-                        state
-                        Spacer(minLength: 8)
-                        if let kept, take.hasWords, take.voiceLockSuppressed != true {
-                            HStack(spacing: 4) {
-                                if dictation.canContinue(take) {
-                                    ContinueBlock(action: onContinueInline)
-                                        .padding(.vertical, -8)
-                                }
-                                CopyBlock(text: take.text, copiedAt: kept.copiedAt)
-                                    .padding(.vertical, -8)
-                            }
-                        }
-                    }
-                }
-            }
-            .frame(minHeight: 28)
-            content
-                .padding(.top, 4)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.top, 8)
-        .padding(.horizontal, 16)
-        .padding(.bottom, 16)
-        .contentShape(.rect)
-        .contextMenu {
-            if take.hasWords {
-                Button { dictation.copy(take) } label: {
-                    Label { Text("Copy") } icon: { Tool.image("ic-copy") }
-                }
-            }
-            if dictation.canContinue(take) {
-                Button { onContinueInDetail() } label: {
-                    Label { Text("Continue Recording") } icon: { Sign.record.image(size: 18).renderingMode(.original) }
-                }
-            }
-            if take.hasWords || store.audioURL(for: take) != nil {
-                Button { onShare() } label: {
-                    Label { Text("Share") } icon: { Tool.image("ic-share") }
-                }
-            }
-        }
-    }
-
-    /// A written take says nothing beside its facts, unless it was just kept
-    /// or has a continuation segment writing or waiting for retry.
-    private var showsState: Bool {
-        if take.pendingContinuation != nil { return true }
-        if case .written = take.state { return kept != nil }
-        return true
-    }
-
-    /// What the take is doing, beside its facts.
-    @ViewBuilder private var state: some View {
-        if dictation.isWritingContinuation(of: take.id) {
-            WritingStatus(title: WritingLine.label(for: dictation.progress[take.id]))
-        } else if take.pendingContinuation != nil {
-            SignView(sign: .needsYou, size: sign)
-            stateWord("Added")
-        } else {
-            switch take.state {
-            case .written where kept != nil:
-                SignView(sign: .done, size: sign)
-                    .transition(reduceMotion ? .opacity : .scale(scale: Bauspiel.Motion.doneScale).combined(with: .opacity))
-                stateWord("Done")
-            case .writing:
-                WritingStatus(title: WritingLine.label(for: dictation.progress[take.id]))
-            case .silent:
-                stateWord("No speech detected", grey: true)
-            case .failed:
-                SignView(sign: .needsYou, size: sign)
-                stateWord("Couldn’t write this dictation")
-            case .written:
-                EmptyView()
-            }
-        }
-    }
-
-    private func stateWord(_ word: LocalizedStringKey, grey: Bool = false) -> some View {
-        stateWord(Text(word), grey: grey)
-    }
-
-    private func stateWord(_ word: Text, grey: Bool = false) -> some View {
-        word
-            .typeset(Bauspiel.Typography.smallLabel)
-            .foregroundStyle(grey ? Bauspiel.Palette.grey : Bauspiel.Palette.ink)
-            .fixedSize(horizontal: false, vertical: true)
-    }
-
-    @ViewBuilder private var content: some View {
-        switch take.state {
-        case .written:
-            if take.voiceLockSuppressed == true {
-                Text("Another voice")
-                    .typeset(Bauspiel.Typography.note)
-                    .foregroundStyle(Bauspiel.Palette.grey)
-            } else {
-                Text(take.text)
-                    .typeset(Bauspiel.Typography.wordsSmall)
-                    .foregroundStyle(Bauspiel.Palette.ink)
-                    .lineLimit(8)
-                    .multilineTextAlignment(.leading)
-                    .inItsOwnDirection(take.text)
-                    .privacySensitive()
-            }
-        case .writing:
-            // What the page showed when the take stopped, or arriving words
-            // from a long file, in grey until the final words settle it.
-            if let draft = dictation.drafts[take.id], !draft.isEmpty {
-                Text(draft)
-                    .typeset(Bauspiel.Typography.wordsSmall)
-                    .foregroundStyle(Bauspiel.Palette.secondary)
-                    .lineLimit(8)
-                    .multilineTextAlignment(.leading)
-                    .inItsOwnDirection(draft)
-            }
-        case .silent:
-            EmptyView()
-        case .failed:
-            HStack(alignment: .center, spacing: 12) {
-                Text("Audio saved, not written yet.")
-                    .typeset(Bauspiel.Typography.note)
-                    .foregroundStyle(Bauspiel.Palette.grey)
-                Spacer(minLength: 0)
-                Button("Try again") { Task { await dictation.write(take.id) } }
-                    .buttonStyle(.soft)
-            }
-            .padding(.top, 4)
-        }
-    }
-}
-
-/// Continues recording onto the just-kept take: the record sign
-/// inside a matching soft square beside Copy.
-struct ContinueBlock: View {
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            SignView(sign: .record, size: 16)
-        }
-        .buttonStyle(.iconBlock)
-        .accessibilityLabel("Continue recording")
-        .accessibilityHint("Records more audio onto the end of this take.")
-    }
-}
-
-/// Copies a take's words; the done sign stands in the block for a
-/// second after.
-struct CopyBlock: View {
-    let text: String
-    var copiedAt: Date?
-    @State private var copied = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        Button {
-            Clipboard.copy(text)
-            show()
-        } label: {
-            ZStack {
-                if copied {
-                    SignView(sign: .done, size: 20)
-                        .transition(reduceMotion ? .identity : .scale(scale: Bauspiel.Motion.doneScale))
-                } else {
-                    ToolImage(name: "il-copy")
-                }
-            }
-            .animation(reduceMotion ? nil : Bauspiel.Motion.doneIn, value: copied)
-        }
-        .buttonStyle(.iconBlock)
-        .accessibilityLabel(copied ? "Copied" : "Copy")
-        .onAppear { if copiedAt != nil { show() } }
-        .onChange(of: copiedAt) { _, at in if at != nil { show() } }
-        .sensoryFeedback(.success, trigger: copied) { _, now in now }
-    }
-
-    private func show() {
-        copied = true
-        Task {
-            try? await Task.sleep(for: .seconds(Bauspiel.Motion.Seconds.copiedHold))
-            copied = false
-        }
-    }
-}
-
 /// The writing state's word, and how far a long file has come.
 enum WritingLine {
     static func label(for progress: Double?, locale: Locale = .autoupdatingCurrent) -> String {
@@ -1283,16 +663,5 @@ enum WritingLine {
         let percent = min(99, max(1, Int((progress * 100).rounded(.down))))
         let done = (Double(percent) / 100).formatted(.percent.locale(locale))
         return String(localized: "Writing · \(done)")
-    }
-}
-
-private struct HistoryTabBarMinimizeModifier: ViewModifier {
-    @ViewBuilder
-    func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
-            content.tabBarMinimizeBehavior(.onScrollDown)
-        } else {
-            content
-        }
     }
 }

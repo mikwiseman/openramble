@@ -25,12 +25,12 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.em
 import com.waiwai.openramble.R
 
-val GeologicaBauspielFamily = FontFamily(
-    Font(R.font.geologica_bauspiel_light, FontWeight.Light),
-    Font(R.font.geologica_bauspiel_light, FontWeight.Normal),
-    Font(R.font.geologica_bauspiel_medium, FontWeight.Medium),
-    Font(R.font.geologica_bauspiel_bold, FontWeight.Bold),
-    Font(R.font.geologica_bauspiel_extrabold, FontWeight.ExtraBold),
+val OnestFamily = FontFamily(
+    Font(R.font.onest_regular, FontWeight.Light),
+    Font(R.font.onest_regular, FontWeight.Normal),
+    Font(R.font.onest_medium, FontWeight.Medium),
+    Font(R.font.onest_bold, FontWeight.Bold),
+    Font(R.font.onest_bold, FontWeight.ExtraBold),
 )
 
 val LocalBauspielPalette = staticCompositionLocalOf { Bauspiel.LightPalette }
@@ -60,10 +60,10 @@ fun Bauspiel.Typography.Role.contentStyle(): TextStyle = style(TextDirection.Con
 
 private fun Bauspiel.Typography.Role.style(direction: TextDirection): TextStyle {
     return TextStyle(
-        fontFamily = if (face == Bauspiel.Typography.Face.System) FontFamily.Default else GeologicaBauspielFamily,
+        fontFamily = if (face == Bauspiel.Typography.Face.System) FontFamily.Default else OnestFamily,
         fontWeight = when (face) {
             Bauspiel.Typography.Face.System -> FontWeight.Normal
-            Bauspiel.Typography.Face.Text -> FontWeight.Light
+            Bauspiel.Typography.Face.Text -> FontWeight.Normal
             Bauspiel.Typography.Face.Label -> FontWeight.Medium
         },
         fontSize = size,

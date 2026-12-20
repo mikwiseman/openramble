@@ -125,8 +125,8 @@ struct IOSOnboardingFlowView: View {
                         .typeset(Bauspiel.Typography.label)
                         .foregroundStyle(Bauspiel.Palette.ink)
                     }
-                    .buttonStyle(.plain)
-                    .disabled(dictation.isRecording)
+                    .buttonStyle(.glass)
+                    .disabled(dictation.phase != .idle)
                 }
 
                 Spacer(minLength: 12)
@@ -164,25 +164,27 @@ struct IOSOnboardingFlowView: View {
                 IOSWelcomeWaveformPicture()
                     .accessibilityHidden(true)
 
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(spacing: 12) {
                     Text("Think out loud in a loud room.")
                         .typeset(Bauspiel.Typography.display)
                         .foregroundStyle(Bauspiel.Palette.ink)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
 
-                    Text("Ramble types what you say and leaves out everyone else. Your voice never leaves this \(DeviceName.current).")
+                    Text("Runs on this \(DeviceName.current). No connection needed.")
                         .typeset(Bauspiel.Typography.body)
                         .foregroundStyle(Bauspiel.Palette.grey)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                .frame(maxWidth: 520, alignment: .leading)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 520)
 
                 Spacer(minLength: 12)
             }
             .padding(.horizontal, Page.margin)
             .frame(maxWidth: .infinity)
         }
+        .defaultScrollAnchor(.center, for: .alignment)
         .scrollBounceBehavior(.basedOnSize)
     }
 
@@ -209,7 +211,7 @@ struct IOSOnboardingFlowView: View {
                         .multilineTextAlignment(.center)
                         .accessibilityAddTraits(.isHeader)
 
-                    Text("Tap the dot and talk. Tap it again when you are done.")
+                    Text("Hold to speak and let go, or press once to start and again to stop.")
                         .typeset(Bauspiel.Typography.body)
                         .foregroundStyle(Bauspiel.Palette.grey)
                         .multilineTextAlignment(.center)
@@ -271,9 +273,7 @@ struct IOSOnboardingFlowView: View {
                             )
                         }
 
-                        RecordBlock(recording: dictation.isRecording) {
-                            Task { await dictation.toggle() }
-                        }
+                        RecordButton()
                     }
                     .padding(.vertical, 12)
                 }
@@ -405,13 +405,14 @@ struct IOSOnboardingFlowView: View {
     private func finish() {
         guard !dictation.isRecording else { return }
         dictation.resetVoiceLockTeachingUI()
+        dictation.endHoldSession()
         savedStepRaw = -1
         onFinish()
     }
 }
 
 /// Centered level-bar picture on Screen 1 ("around you" · "you" · "around you").
-private struct IOSWelcomeWaveformPicture: View {
+struct IOSWelcomeWaveformPicture: View {
     private static let heights: [(CGFloat, Bool)] = [
         (14, false), (22, false), (12, false), (26, false), (16, false),
         (10, false), (20, false), (14, false), (24, false), (16, false),
@@ -424,12 +425,12 @@ private struct IOSWelcomeWaveformPicture: View {
         VStack(spacing: 12) {
             ZStack {
                 RadialGradient(
-                    colors: [Bauspiel.Palette.live.opacity(0.14), .clear],
+                    colors: [Bauspiel.Palette.aura, .clear],
                     center: .center,
                     startRadius: 8,
-                    endRadius: 96
+                    endRadius: 70
                 )
-                .frame(width: 220, height: 88)
+                .frame(width: 220, height: 148)
 
                 HStack(spacing: 4) {
                     ForEach(Array(Self.heights.enumerated()), id: \.offset) { _, bar in

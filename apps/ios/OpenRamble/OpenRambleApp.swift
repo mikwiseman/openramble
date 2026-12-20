@@ -24,7 +24,6 @@ struct OpenRambleApp: App {
                 if scenePhase != .active || isSceneCaptured {
                     Bauspiel.Palette.page
                         .ignoresSafeArea()
-                        .overlay { BrandMarkGlyph(size: 40) }
                         .accessibilityHidden(true)
                 }
             }

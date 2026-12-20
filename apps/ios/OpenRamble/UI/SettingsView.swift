@@ -263,6 +263,8 @@ struct SettingsView: View {
             }
             .listRowSeparatorTint(Bauspiel.Palette.divider)
             .listStyle(.insetGrouped)
+            .scrollContentBackground(.hidden)
+            .background { NeutralSurface() }
             // The same air above every section head, after a note or not.
             .listSectionSpacing(24)
             .scrollContentBackground(.hidden)

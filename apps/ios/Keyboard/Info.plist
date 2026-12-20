@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>OpenRamble</string>
+	<string>Ramble</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -68,13 +68,10 @@
 		<string>KeyboardViewController</string>
 	</dict>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>The OpenRamble keyboard listens while you speak and writes your words on this iPhone. The recording is never sent anywhere.</string>
+	<string>The Ramble keyboard listens while you dictate and writes your words on this device. The audio is never sent anywhere.</string>
 	<key>UIAppFonts</key>
 	<array>
-		<string>GeologicaBauspiel-Bold.ttf</string>
-		<string>GeologicaBauspiel-ExtraBold.ttf</string>
-		<string>GeologicaBauspiel-Light.ttf</string>
-		<string>GeologicaBauspiel-Medium.ttf</string>
+		<string>Onest.ttf</string>
 	</array>
 </dict>
 </plist>

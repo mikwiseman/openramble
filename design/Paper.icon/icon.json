@@ -3,23 +3,23 @@
     {
       "value": {
         "linear-gradient": [
-          "srgb:1.00000,0.85882,0.23529,1.00000",
-          "srgb:1.00000,0.74902,0.08627,1.00000"
+          "srgb:1.00000,0.90980,0.41569,1.00000",
+          "srgb:1.00000,0.70588,0.09412,1.00000"
         ]
       }
     },
     {
       "value": {
         "linear-gradient": [
-          "srgb:0.14118,0.13725,0.19216,1.00000",
-          "srgb:0.06667,0.06667,0.10588,1.00000"
+          "srgb:0.16471,0.13333,0.18824,1.00000",
+          "srgb:0.07059,0.07059,0.11765,1.00000"
         ]
       },
       "appearance": "dark"
     },
     {
       "value": {
-        "solid": "srgb:0.08627,0.08627,0.08627,1.00000"
+        "solid": "srgb:0.08235,0.08235,0.08235,1.00000"
       },
       "appearance": "tinted"
     }
@@ -30,18 +30,29 @@
       "layers": [
         {
           "name": "Recording dot",
-          "glass": false,
+          "glass": true,
           "image-name": "dot.svg",
           "fill-specializations": [
             {
               "value": {
-                "solid": "srgb:1.00000,0.31373,0.21176,1.00000"
+                "linear-gradient": [
+                  "srgb:1.00000,0.31373,0.24314,1.00000",
+                  "srgb:1.00000,0.17255,0.13725,1.00000"
+                ]
+              }
+            },
+            {
+              "value": {
+                "linear-gradient": [
+                  "srgb:1.00000,0.34510,0.27843,1.00000",
+                  "srgb:1.00000,0.18824,0.14902,1.00000"
+                ]
               },
               "appearance": "dark"
             },
             {
               "value": {
-                "solid": "srgb:0.74902,0.74902,0.74902,1.00000"
+                "solid": "srgb:0.81176,0.81176,0.81176,1.00000"
               },
               "appearance": "tinted"
             }
@@ -50,13 +61,13 @@
       ],
       "shadow": {
         "kind": "neutral",
-        "opacity": 0.07
+        "opacity": 0.24
       },
       "translucency": {
-        "enabled": false,
-        "value": 0
+        "enabled": true,
+        "value": 0.15
       },
-      "specular": false,
+      "specular": true,
       "lighting": "combined"
     },
     {
@@ -64,12 +75,23 @@
       "layers": [
         {
           "name": "Reed",
-          "glass": false,
+          "glass": true,
           "image-name": "reed.svg",
           "fill-specializations": [
             {
               "value": {
-                "solid": "srgb:1.00000,0.82353,0.26667,1.00000"
+                "linear-gradient": [
+                  "srgb:0.16078,0.14902,0.24314,1.00000",
+                  "srgb:0.07059,0.05882,0.13333,1.00000"
+                ]
+              }
+            },
+            {
+              "value": {
+                "linear-gradient": [
+                  "srgb:1.00000,0.95294,0.61569,1.00000",
+                  "srgb:1.00000,0.80000,0.13725,1.00000"
+                ]
               },
               "appearance": "dark"
             },
@@ -84,14 +106,59 @@
       ],
       "shadow": {
         "kind": "neutral",
-        "opacity": 0.07
+        "opacity": 0.34
       },
       "translucency": {
-        "enabled": false,
-        "value": 0
+        "enabled": true,
+        "value": 0.33
       },
-      "specular": false,
+      "specular": true,
       "lighting": "combined"
+    },
+    {
+      "name": "Reflection",
+      "layers": [
+        {
+          "name": "Light",
+          "glass": true,
+          "image-name": "tide.svg",
+          "fill-specializations": [
+            {
+              "value": {
+                "linear-gradient": [
+                  "srgb:1.00000,0.96471,0.60392,1.00000",
+                  "srgb:1.00000,0.61569,0.00000,1.00000"
+                ]
+              }
+            },
+            {
+              "value": {
+                "linear-gradient": [
+                  "srgb:0.26275,0.21569,0.19608,1.00000",
+                  "srgb:0.08627,0.06667,0.10588,1.00000"
+                ]
+              },
+              "appearance": "dark"
+            },
+            {
+              "value": {
+                "solid": "srgb:0.21569,0.21569,0.21569,1.00000"
+              },
+              "appearance": "tinted"
+            }
+          ]
+        }
+      ],
+      "translucency": {
+        "enabled": true,
+        "value": 0.54
+      },
+      "lighting": "combined",
+      "specular": true,
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.08
+      }
     }
   ],
   "supported-platforms": {

@@ -40,9 +40,6 @@ struct RootView: View {
             if shouldCoverScreen {
                 Bauspiel.Palette.page
                     .ignoresSafeArea()
-                    .overlay {
-                        BrandMarkGlyph(size: 44)
-                    }
                     .accessibilityHidden(true)
                     .transition(.opacity)
             }
@@ -72,8 +69,6 @@ struct SetupView: View {
         VStack(spacing: 0) {
             ScrollView {
                 VStack(spacing: 8) {
-                    BrandMarkGlyph(size: 36)
-                        .padding(.bottom, 12)
                     Text("One download to go")
                         .typeset(Bauspiel.Typography.title)
                         .foregroundStyle(Bauspiel.Palette.ink)
@@ -124,7 +119,7 @@ struct SetupView: View {
                     Text("Download\n\(DownloadPace.size(setup.totalDownloadByteCount))")
                 }
             }
-            .buttonStyle(.ink)
+            .prominentGlassAction()
             .accessibilityLabel("Download, \(DownloadPace.size(setup.totalDownloadByteCount))")
         case let .downloading(received, total):
             downloading(received: received, total: total)
@@ -145,7 +140,7 @@ struct SetupView: View {
                     .foregroundStyle(Bauspiel.Palette.ink)
                     .fixedSize(horizontal: false, vertical: true)
                 Button("Try again") { setup.download() }
-                    .buttonStyle(.ink)
+                    .prominentGlassAction()
                 if let detail {
                     FailureDetail(text: detail)
                 }
