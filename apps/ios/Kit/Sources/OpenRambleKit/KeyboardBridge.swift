@@ -148,7 +148,7 @@ public enum KeyboardBridge {
         guard let id = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?
             .first(where: { $0.name == "request" })?.value,
               let file = bridgeDirectory(container: container)?.appending(path: "request.json"),
-              let data = try? Data(contentsOf: file),
+              let data = FileManager.default.contents(atPath: file.path),
               let request = try? JSONDecoder().decode(Request.self, from: data),
               request.id.uuidString == id, (0...300).contains(now.timeIntervalSince(request.createdAt))
         else { return nil }
