@@ -165,8 +165,11 @@ pub fn run() {
         .manage(Arc::clone(&meetings))
         .manage(Arc::clone(&hotkey_store))
         .manage(words)
+        .manage(commands::LibraryRecorder::default())
         .invoke_handler(tauri::generate_handler![
             commands::l10n,
+            commands::library_record,
+            commands::library_level,
             commands::set_language,
             commands::model_report,
             commands::dictation_hotkey,

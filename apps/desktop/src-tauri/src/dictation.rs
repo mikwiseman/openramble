@@ -716,6 +716,102 @@ impl Dictation {
         )
     }
 
+    // The library shares speaker checks with hotkey dictation. It never inserts
+    // into the focused application or writes to the clipboard.
+    pub fn save_library_take(
+        &self,
+        samples: &[f32],
+        device_uid: Option<&str>,
+    ) -> Result<String, String> {
+        let (recognized, review) = self.recognize_for_dictation(samples, device_uid, true)?;
+        let route = if review {
+            VoiceRoute::Review
+        } else if recognized.used_speaker_conditioning {
+            VoiceRoute::Conditioned
+        } else {
+            VoiceRoute::WordFilter
+        };
+        let timed_words: Vec<TimedWordSpan> = recognized
+            .words
+            .into_iter()
+            .map(|w| TimedWordSpan {
+                text: w.text,
+                start_ms: i64::from(w.start_ms),
+                end_ms: i64::from(w.end_ms),
+            })
+            .collect();
+        let (text, _, suppressed) =
+            self.filter_speaker(recognized.text, timed_words, route, samples, device_uid);
+        let pipeline = self
+            .pipeline
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .clone();
+        let output = pipeline.process(&text);
+        if !output.text.trim().is_empty() {
+            self.remember_marked(&output.text, samples, suppressed)
+                .map_err(|e| e.to_string())?;
+        }
+        Ok(if suppressed {
+            String::new()
+        } else {
+            output.text
+        })
+    }
+
+    fn filter_speaker(
+        &self,
+        raw_text: String,
+        timed_words: Vec<TimedWordSpan>,
+        route: VoiceRoute,
+        samples: &[f32],
+        device_uid: Option<&str>,
+    ) -> (String, Vec<TimedWordSpan>, bool) {
+        // When native TS-FastConformer in-encoder conditioning already ran on
+        // this take, bypass post-hoc Viterbi word deletion so real-room owner
+        // speech is preserved intact. Legacy v3/v4 models keep post-hoc Voice
+        // Lock verbatim (and unenrolled v5 takes still enroll here).
+        if route != VoiceRoute::WordFilter || raw_text.trim().is_empty() {
+            (raw_text, timed_words, route == VoiceRoute::Review)
+        } else {
+            let viterbi_words: Vec<TimedWord> = timed_words
+                .iter()
+                .map(|w| TimedWord {
+                    start_seconds: (w.start_ms.max(0) as f64) / 1000.0,
+                    end_seconds: (w.end_ms.max(w.start_ms).max(0) as f64) / 1000.0,
+                })
+                .collect();
+            let filter_result = self
+                .voice_lock
+                .filter_words(samples, &viterbi_words, device_uid);
+            match filter_result {
+                VoiceLockWordFilterResult::PassThrough(reason) => {
+                    let unverified = self.voice_lock.requires_match()
+                        && reason != ramble_core::voice_lock::VoiceLockKeepReason::SpeakerMatched;
+                    (raw_text, timed_words, unverified)
+                }
+                VoiceLockWordFilterResult::SuppressAll { .. } => (raw_text, timed_words, true),
+                VoiceLockWordFilterResult::KeepSubset { kept_indices } => {
+                    let kept_words: Vec<TimedWordSpan> = kept_indices
+                        .into_iter()
+                        .filter_map(|i| timed_words.get(i).cloned())
+                        .collect();
+                    let kept_text = kept_words
+                        .iter()
+                        .map(|w| w.text.trim())
+                        .filter(|t| !t.is_empty())
+                        .collect::<Vec<_>>()
+                        .join(" ");
+                    if kept_text.is_empty() {
+                        (raw_text, timed_words, true)
+                    } else {
+                        (kept_text, kept_words, false)
+                    }
+                }
+            }
+        }
+    }
+
     #[allow(clippy::too_many_arguments)]
     fn process_and_deliver_recognized(
         &self,
@@ -727,47 +823,8 @@ impl Dictation {
         device_uid: Option<&str>,
         truncated: bool,
     ) -> Outcome {
-        // When native TS-FastConformer in-encoder conditioning already ran on
-        // this take, bypass post-hoc Viterbi word deletion so real-room owner
-        // speech is preserved intact. Legacy v3/v4 models keep post-hoc Voice
-        // Lock verbatim (and unenrolled v5 takes still enroll here).
         let (effective_text, effective_words, suppressed_all) =
-            if route != VoiceRoute::WordFilter || raw_text.trim().is_empty() {
-                (raw_text, timed_words, route == VoiceRoute::Review)
-            } else {
-                let viterbi_words: Vec<TimedWord> = timed_words
-                    .iter()
-                    .map(|w| TimedWord {
-                        start_seconds: (w.start_ms.max(0) as f64) / 1000.0,
-                        end_seconds: (w.end_ms.max(w.start_ms).max(0) as f64) / 1000.0,
-                    })
-                    .collect();
-                let filter_result =
-                    self.voice_lock
-                        .filter_words(samples, &viterbi_words, device_uid);
-                match filter_result {
-                    VoiceLockWordFilterResult::PassThrough(_) => (raw_text, timed_words, false),
-                    VoiceLockWordFilterResult::SuppressAll { .. } => (raw_text, timed_words, true),
-                    VoiceLockWordFilterResult::KeepSubset { kept_indices } => {
-                        let kept_words: Vec<TimedWordSpan> = kept_indices
-                            .into_iter()
-                            .filter_map(|i| timed_words.get(i).cloned())
-                            .collect();
-                        let kept_text = kept_words
-                            .iter()
-                            .map(|w| w.text.trim())
-                            .filter(|t| !t.is_empty())
-                            .collect::<Vec<_>>()
-                            .join(" ");
-                        if kept_text.is_empty() {
-                            (raw_text, timed_words, true)
-                        } else {
-                            (kept_text, kept_words, false)
-                        }
-                    }
-                }
-            };
-
+            self.filter_speaker(raw_text, timed_words, route, samples, device_uid);
         let pipeline = self
             .pipeline
             .lock()

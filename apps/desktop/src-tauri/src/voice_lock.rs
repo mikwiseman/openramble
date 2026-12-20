@@ -517,6 +517,15 @@ impl VoiceLockService {
         self.state().enabled
     }
 
+    pub fn requires_match(&self) -> bool {
+        let state = self.state();
+        state.enabled
+            && state
+                .profiles
+                .values()
+                .any(|profile| profile.is_ready_with(self.gate.required_enrolled_seconds))
+    }
+
     pub fn set_enabled(&self, enabled: bool) -> io::Result<VoiceLockStatus> {
         write_enabled_setting(&self.settings_path, enabled)?;
         self.state().enabled = enabled;
@@ -544,7 +553,7 @@ impl VoiceLockService {
             state.profile = None;
         }
         self.store.clear()?;
-        Ok(self.status())
+        self.set_enabled(false)
     }
 
     /// Clears only the active microphone's profile (used before "Teach again").
@@ -806,10 +815,12 @@ impl VoiceLockService {
                 .precheck_fail_open(&stats, active_device_uid, current_profile.as_ref())
         };
         if let Some(reason) = fail_open {
-            if matches!(
-                reason,
-                VoiceLockKeepReason::ProfileNotReady | VoiceLockKeepReason::MicrophoneChanged
-            ) && self.gate.is_clean_enrollment_candidate(&stats)
+            if !self.requires_match()
+                && matches!(
+                    reason,
+                    VoiceLockKeepReason::ProfileNotReady | VoiceLockKeepReason::MicrophoneChanged
+                )
+                && self.gate.is_clean_enrollment_candidate(&stats)
             {
                 self.schedule_enrollment(
                     samples_16k.to_vec(),
@@ -1271,18 +1282,12 @@ mod tests {
             VoiceLockDecision::SuppressStranger { score } if score < 0.20
         ));
 
-        // 4. Switching microphones fails open and learns the new microphone
-        // without erasing the profile already learned on mic-A.
+        // 4. A stranger on a new microphone must never become the owner.
         assert_eq!(
             service.evaluate_take_sync(&stranger_clip, Some("mic-B")),
             VoiceLockDecision::Keep(VoiceLockKeepReason::MicrophoneChanged)
         );
-        let reloaded_profile = service.profile().expect("readapting profile");
-        assert_eq!(
-            reloaded_profile.enrolled_device_uid.as_deref(),
-            Some("mic-B")
-        );
-        assert!(!reloaded_profile.is_ready());
+        assert!(service.profile_for_device(Some("mic-B")).is_none());
         assert!(
             service
                 .profile_for_device(Some("mic-A"))
@@ -1296,6 +1301,7 @@ mod tests {
 
         // 5. 1-click reset wipes persisted voiceprint completely.
         let status = service.reset().unwrap();
+        assert!(!status.enabled);
         assert!(!status.has_profile);
         assert!(!status.profile_ready);
         assert!(!root.join(PROFILE_FILENAME).exists());

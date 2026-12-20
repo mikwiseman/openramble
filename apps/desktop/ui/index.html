@@ -853,6 +853,47 @@
         .row[aria-selected="true"] { border-inline-start: 3px solid Highlight; }
         .try-card { border: 1px solid CanvasText; }
       }
+      .stage-center:has(#recent:not([hidden])) { align-content: start; text-align: start; justify-items: stretch; }
+      .stage-center:has(#recent:not([hidden])) #stage-headline { font: var(--t-note); color: var(--caption); }
+      .stage-center:has(#recent:not([hidden])) #stage-headline .key { height: 27px; font-size: 13px; padding: 0 8px; }
+      .stage-center:has(#recent:not([hidden])) .lead { display:none; }
+      .recent-heading, .take-controls { display:flex; align-items:center; justify-content:space-between; gap:16px }
+      .recent-heading button, .recent-take { color: var(--ink); font: var(--t-title); background:none; border:none; text-align:start; padding:0; cursor:pointer }
+      .recent-heading #stage-cover { color:var(--caption); font:var(--t-note); padding:10px }
+      .recent-take { display:grid; width:100%; padding-block:16px; gap:5px; font:var(--t-label); border-bottom:1px solid var(--divider) }
+      .recent-take:last-child { border:0 }
+      .recent-take small, #record-status { font:var(--t-meta); color:var(--caption); font-variant-numeric:tabular-nums }
+      .recent-take span { overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow-wrap:anywhere }
+      .recent-take .concealed { width:65%; height:9px; background:var(--soft-3); border-radius:6px; margin-block:6px }
+      .stage-foot::before {
+        content:""; position:absolute; pointer-events:none; inset:0; z-index:-1;
+        background:radial-gradient(ellipse 70% 46% at 64% 63%, transparent 82%, #b0b6c327 85%, transparent 100%),
+                   radial-gradient(ellipse 80% 54% at 30% 82%, transparent 83%, #b5a28114 87%, transparent 100%);
+        mask-image:linear-gradient(to right,transparent,black 29%,black 68%,transparent);
+      }
+      .stage-foot .last-chip { font:var(--t-meta); color:var(--caption) }
+      .stage-foot { isolation:isolate; flex-direction:column; gap:10px; position:sticky; bottom:0; background:linear-gradient(transparent,var(--page) 40%); padding:16px 0 }
+      .take-controls { justify-content:center; position:relative; width:100% }
+      .take-controls .btn { position:absolute; inset-inline-start:calc(50% + 62px) }
+      .take-controls #take-discard { inset-inline-start:auto; inset-inline-end:calc(50% + 62px) }
+      #take-record { width:80px; height:80px; display:grid; place-items:center; border-radius:50%; cursor:pointer;
+        border:1px solid var(--divider); background:var(--page); touch-action:none; user-select:none; padding:0;
+        box-shadow:0 5px 22px #15192b13, inset 0 1px 1px #ffffff80; }
+      :root.is-win11:not(.solid) #take-record { background:color-mix(in srgb,var(--page) 65%,transparent); backdrop-filter:blur(20px) }
+      #take-record::before { content:""; width:62px; height:62px; border-radius:50%; background:var(--brand-dot);
+        box-shadow:inset 0 2px 5px #ffffff45, 0 2px 7px #ff3b3029; }
+      #take-record[data-phase="live"]::before { border-radius:23%; transform:scale(.52); }
+      #take-record[data-phase="working"]::before { transform:scale(.28); opacity:.5 }
+      #take-record:disabled { cursor:default; opacity:.55 }
+      #record-status { max-width:48ch; text-align:center; min-height:20px; overflow-wrap:anywhere }
+      @media (prefers-reduced-motion: no-preference) {
+        #take-record, #take-record::before { transition: transform .24s cubic-bezier(.2,.9,.3,1.18), border-radius .2s, box-shadow .16s }
+        #take-record:active { transform:scale(.94) }
+        #take-record[data-phase="live"] { box-shadow:0 0 0 calc(4px + 16px * var(--power,0)) #ff3b301e, inset 0 1px 1px #ffffff80; }
+        #recent { animation:arrive .24s ease-out both }
+        @keyframes arrive { from { opacity:0; transform:translateY(5px) } }
+      }
+      @media (max-height:730px) { .recent-take:nth-child(n+3) { display:none } .stage { gap:8px } }
     </style>
   </head>
   <body>
@@ -895,6 +936,13 @@
               <span class="stage-mic" id="stage-mic" hidden></span>
             </div>
             <div class="stage-center">
+              <section id="recent" hidden>
+                <div class="recent-heading">
+                  <button id="recent-all" data-label="history.title"></button>
+                  <button id="stage-cover"></button>
+                </div>
+                <div id="recent-takes"></div>
+              </section>
               <h1 class="t-display" id="stage-headline"></h1>
               <p class="lead" data-say="stage.subline"></p>
               <div class="stage-status" id="stage-status" hidden>
@@ -904,14 +952,20 @@
               </div>
             </div>
             <div class="stage-foot">
-              <div class="last-chip glass" id="stage-last-chip" hidden>
+              <div class="take-controls">
+                <button class="btn soft" id="take-discard" hidden data-label="history.delete"></button>
+                <button id="take-record" disabled></button>
+                <button class="btn soft" id="take-done" hidden data-label="sign.done"></button>
+              </div>
+              <div id="record-status"></div>
+              <div class="last-chip" id="stage-last-chip" hidden>
                 <span id="stage-last-label"></span>
                 <button type="button" class="btn soft on-glass" id="stage-last-copy" data-label="history.copy"></button>
               </div>
             </div>
           </div>
 
-          <!-- History: covered by default, search, eye toggle, Record meeting -->
+          <!-- History: optional text cover, search, eye toggle, Record meeting -->
           <div id="view-history" class="groups" hidden>
             <div class="scroll-edge-top" aria-hidden="true"></div>
             <div class="history-bar">
@@ -1282,7 +1336,7 @@
                     <b class="t-label" data-label="privacy.coverHistory"></b>
                     <span class="t-note" data-say="privacy.coverHistoryNote"></span>
                   </span>
-                  <input type="checkbox" class="tog" id="cover-history" checked />
+                  <input type="checkbox" class="tog" id="cover-history" />
                 </label>
                 <div class="settings-row">
                   <label class="t-label" for="keep-dictations" data-label="privacy.keepDictations"></label>
@@ -1601,7 +1655,7 @@
       let openMeetingId = null;
       let openMeetingTranscript = null;
       let showCleaned = true;
-      let preferences = { coverHistory: true, keepDictations: "forever", showWordsWhileTalking: false, notifyWhenVoiceLeftOut: true, solidSurfaces: false };
+      let preferences = { coverHistory: false, keepDictations: "forever", showWordsWhileTalking: false, notifyWhenVoiceLeftOut: true, solidSurfaces: false };
       let preferencesProblem = null;
       let micName = null;
       let historyRows = [];
@@ -1716,6 +1770,7 @@
       }
 
       function showMode(mode) {
+        if (mode !== "stage" && phase === "live") recordAction("pause");
         if (currentMode === "history" && mode !== "history") {
           resetHistoryCover();
         }
@@ -2123,8 +2178,96 @@
         }
       }
 
+      const recordButton = el("take-record");
+      let recordPhase = "idle", press = null, elapsed = 0, started = 0, meter = null, chain = Promise.resolve();
+      function updateRecorder() {
+        const live = recordPhase === "live", paused = recordPhase === "paused";
+        recordButton.dataset.phase = recordPhase;
+        recordButton.disabled = recordPhase === "working" || !(modelReport.ready || modelReport.previousReady);
+        recordButton.setAttribute("aria-label", say.label(live ? "meetings.stop" : "nav.dictate"));
+        el("take-done").hidden = el("take-discard").hidden = !paused;
+        clearInterval(meter);
+        const tick = () => {
+          const seconds = Math.floor((elapsed + (live ? performance.now() - started : 0)) / 1000);
+          const clock = Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+          el("record-status").textContent = recordPhase === "working" ? "…" : recordPhase === "idle" ? say.label("nav.dictate") :
+            (paused ? "Ⅱ " : say.label("meetings.recording") + " · ") + clock;
+          if (live) {
+            if (seconds >= 600) { queueMicrotask(() => recordAction("finish")); return; }
+            invoke("library_level").then(level => recordButton.style.setProperty("--power", level)).catch(() => {});
+          }
+        };
+        tick();
+        if (live) meter = setInterval(tick, 120);
+      }
+      function recordAction(action) {
+        if (recordPhase === "working" || (action === "pause" && recordPhase !== "live")) return;
+        const before = recordPhase;
+        press = action === "start" ? press : null;
+        if (recordPhase === "live") elapsed += performance.now() - started;
+        if (action === "start") started = performance.now();
+        recordPhase = action === "start" ? "live" : action === "pause" ? "paused" : "working";
+        updateRecorder();
+        chain = chain.then(async () => {
+          const text = await invoke("library_record", { action });
+          if (action === "finish" || action === "discard") {
+            elapsed = 0;
+            recordPhase = "idle";
+            updateRecorder();
+            await refreshHistory();
+            if (text && preferences.keepDictations === "never" && !preferences.coverHistory) {
+              el("record-status").textContent = text;
+            }
+          }
+        }).catch(error => {
+          recordPhase = before === "idle" ? "idle" : "paused";
+          updateRecorder();
+          el("record-status").textContent = String(error);
+        });
+      }
+      recordButton.addEventListener("pointerdown", event => {
+        if (!event.isPrimary || event.button !== 0 || recordButton.disabled) return;
+        recordButton.setPointerCapture(event.pointerId);
+        if (recordPhase === "live") return recordAction("finish");
+        press = { id: event.pointerId, at: event.timeStamp };
+        recordAction("start");
+      });
+      function release(event) {
+        if (!press || event.pointerId !== press.id) return;
+        const held = event.timeStamp - press.at;
+        press = null;
+        if (held >= 400 || event.type !== "pointerup") recordAction("pause");
+      }
+      for (const event of ["pointerup","pointercancel","lostpointercapture"]) recordButton.addEventListener(event, release);
+      recordButton.addEventListener("click", event => {
+        if (event.detail === 0) recordAction(recordPhase === "live" ? "finish" : "start");
+      });
+      el("take-done").onclick = () => recordAction("finish");
+      el("take-discard").onclick = () => recordAction("discard");
+      el("recent-all").onclick = () => showMode("history");
+      el("stage-cover").onclick = () => el("cover-history").click();
+      function paintRecent() {
+        el("recent").hidden = !historyRows.length;
+        el("stage-cover").textContent = say.label(preferences.coverHistory ? "history.showText" : "history.coverText");
+        el("recent-takes").replaceChildren(...historyRows.slice(0,3).map(row => {
+          const button = document.createElement("button");
+          button.className = "recent-take";
+          const time = document.createElement("small"), words = document.createElement("span");
+          time.textContent = relativeAge(row.at);
+          if (row.voiceLockSuppressed) words.textContent = say.label("history.anotherVoice");
+          else if (preferences.coverHistory) words.className = "concealed";
+          else words.textContent = row.text;
+          words.dir = "auto";
+          button.append(time, words);
+          button.onclick = () => showMode("history");
+          return button;
+        }));
+        if (recordPhase === "idle") updateRecorder();
+      }
+
       function paintStage() {
         if (!say) return;
+        paintRecent();
         const vlChip = el("stage-voice-lock");
         const vlLabel = el("stage-voice-lock-label");
         if (voiceLockStatus.enabled && voiceLockStatus.modelReady && voiceLockStatus.profileReady) {
@@ -2723,7 +2866,12 @@
           refreshVoiceLock();
         }
       });
+      window.addEventListener("blur", () => {
+        if (press) recordAction("pause");
+      });
       listen("window-hidden", () => {
+        if (recordPhase === "live") recordAction("pause");
+        el("record-status").textContent = "";
         resetHistoryCover();
         stopVoiceLockTeaching();
         if (say) {
@@ -3123,13 +3271,14 @@
 
       function syncHistoryCoverButton(hasRows) {
         const btn = el("toggle-history-cover");
-        btn.hidden = !hasRows || !preferences.coverHistory;
+        btn.hidden = !hasRows;
         btn.setAttribute("aria-pressed", String(historyShowAll));
-        el("toggle-history-cover-label").textContent = say.label(historyShowAll ? "history.coverText" : "history.showText");
-        el("history-note").textContent = say.say(preferences.coverHistory ? "history.coverNote" : "history.local");
+        el("toggle-history-cover-label").textContent = say.label(!preferences.coverHistory || historyShowAll ? "history.coverText" : "history.showText");
+        el("history-note").textContent = preferences.coverHistory ? say.say("history.coverNote") : "";
       }
 
       el("toggle-history-cover").addEventListener("click", () => {
+        if (!preferences.coverHistory) return el("cover-history").click();
         historyShowAll = !historyShowAll;
         if (!historyShowAll) {
           revealedHistoryIds.clear();
