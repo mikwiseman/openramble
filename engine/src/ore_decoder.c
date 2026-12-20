@@ -1587,6 +1587,11 @@ static int ore_decode_beam(struct ore_session * s, const float * proj, int T, in
                     const float * prev_hcs[8];
                     float *       next_hcs[8];
                     float *       pred_ps[8];
+#if defined(_MSC_VER) && defined(_M_X64) && !defined(__clang__)
+                    // MSVC emits AVX-512 VPMULLQ for these three slot offsets
+                    // even on baseline x64. Keep the eight pointer sets scalar.
+#pragma loop(no_vector)
+#endif
                     for (int mi = 0; mi < n_mat; ++mi) {
                         prev_hcs[mi] = pp.hc + (size_t) mat_parent_slot[mi] * pp.hc_dim;
                         next_hcs[mi] = pp.hc + (size_t) mat_child_slot[mi] * pp.hc_dim;
