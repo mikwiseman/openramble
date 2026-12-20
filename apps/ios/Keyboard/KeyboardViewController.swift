@@ -74,6 +74,15 @@ final class KeyboardViewController: UIInputViewController {
         if hasFullAccess { dictation.arrive(in: view) }
     }
 
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        // During preloading the proxy has no document identifier yet. Wait for
+        // the host field before consuming the one-shot handoff or recording undo.
+        guard hasFullAccess, let pending = KeyboardBridge.consumePendingInsertion() else { return }
+        insert(pending)
+        say(String(localized: "Inserted."))
+    }
+
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         setBackspaceRepeating(false)
@@ -98,10 +107,6 @@ final class KeyboardViewController: UIInputViewController {
         state.hasVoice = InPlaceDictation.hasVoice
         KeyboardBridge.noteKeyboardArrived()
         refreshTakes()
-        if let pending = KeyboardBridge.consumePendingInsertion() {
-            insert(pending)
-            say(String(localized: "Inserted."))
-        }
     }
 
     private func refreshTakes() {
