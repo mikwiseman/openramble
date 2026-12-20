@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 // Paper typography, state signs and the capture control are shared by the
 // app, keyboard, share extension and Live Activity.
@@ -9,18 +10,93 @@ extension View {
     func typeset(_ role: Bauspiel.Typography.Role) -> some View {
         modifier(Typeset(role: role))
     }
+
+    /// Sets text in Onest's named instance `face` at `size`, scaled with
+    /// Dynamic Type as `style` is, for the few places no role fits.
+    func onest(_ face: String, size: CGFloat, relativeTo style: Font.TextStyle) -> some View {
+        modifier(OnestText(face: face, size: size, style: style))
+    }
+}
+
+extension Bauspiel.Typography.Role {
+    /// Onest's named instance for this role: Medium for labels, Regular for
+    /// text, and SemiBold for both under Bold Text.
+    func onestFace(boldText: Bool) -> String {
+        boldText ? "Onest-SemiBold" : face == .label ? "Onest-Medium" : "Onest-Regular"
+    }
+
+    /// The role's font at the size Dynamic Type gives it. Native controls
+    /// and timers keep the system face; Onest's missing letters, Greek and
+    /// Hebrew among them, come from the system font at the same weight.
+    func onestFont(boldText: Bool, dynamicTypeSize: DynamicTypeSize) -> Font {
+        guard face != .system else { return .system(textStyle) }
+        return OnestType.font(onestFace(boldText: boldText), size: size, relativeTo: textStyle,
+                              dynamicTypeSize: dynamicTypeSize)
+    }
+}
+
+enum OnestType {
+    /// Onest `face` at `size`, scaled with Dynamic Type as `style` is.
+    static func font(_ face: String, size: CGFloat, relativeTo style: Font.TextStyle,
+                     dynamicTypeSize: DynamicTypeSize) -> Font {
+        // WidgetKit draws a widget from an archive of its views. Whether a
+        // font built from Core Text survives that is not proven, so widgets
+        // and Live Activities keep the named face and the system's fallback.
+        guard !inWidget else { return .custom(face, size: size, relativeTo: style) }
+        return OnestCascade.font(face, size: scaled(size, relativeTo: style, dynamicTypeSize: dynamicTypeSize))
+    }
+
+    /// The size `Font.custom(_:size:relativeTo:)` takes: the text style's
+    /// own scale, rounded to whole points as SwiftUI does. BauspielTests
+    /// holds the two equal at every Dynamic Type size.
+    static func scaled(_ size: CGFloat, relativeTo style: Font.TextStyle, dynamicTypeSize: DynamicTypeSize) -> CGFloat {
+        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(dynamicTypeSize))
+        return UIFontMetrics(forTextStyle: uiKit(style)).scaledValue(for: size, compatibleWith: traits).rounded()
+    }
+
+    private static func uiKit(_ style: Font.TextStyle) -> UIFont.TextStyle {
+        switch style {
+        case .largeTitle: .largeTitle
+        case .title: .title1
+        case .title2: .title2
+        case .title3: .title3
+        case .headline: .headline
+        case .subheadline: .subheadline
+        case .body: .body
+        case .callout: .callout
+        case .footnote: .footnote
+        case .caption: .caption1
+        case .caption2: .caption2
+        default: .body
+        }
+    }
+
+    private static let inWidget: Bool = {
+        let point = (Bundle.main.object(forInfoDictionaryKey: "NSExtension") as? [String: Any])?["NSExtensionPointIdentifier"]
+        return point as? String == "com.apple.widgetkit-extension"
+    }()
+}
+
+private struct OnestText: ViewModifier {
+    let face: String
+    let size: CGFloat
+    let style: Font.TextStyle
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    func body(content: Content) -> some View {
+        content.font(OnestType.font(face, size: size, relativeTo: style, dynamicTypeSize: dynamicTypeSize))
+    }
 }
 
 private struct Typeset: ViewModifier {
     let role: Bauspiel.Typography.Role
     @Environment(\.legibilityWeight) private var weight
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     func body(content: Content) -> some View {
         // Wai uses Onest for both reading and labels. Native controls
         // and timers retain their system metrics.
-        let font: Font = role.face == .system ? .system(role.textStyle)
-            : .custom("Onest-Regular", size: role.size, relativeTo: role.textStyle)
-                .weight(weight == .bold ? .semibold : role.face == .label ? .medium : .regular)
+        let font = role.onestFont(boldText: weight == .bold, dynamicTypeSize: dynamicTypeSize)
         let natural = role.size * 1.25
         content
             .font(role.tabular ? font.monospacedDigit() : font)

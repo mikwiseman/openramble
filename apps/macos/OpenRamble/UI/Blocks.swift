@@ -71,9 +71,11 @@ extension Font {
 
 extension View {
     /// Sets this text in one of the type roles: face, size, line height,
-    /// tracking and figures. The label face follows Bold Text.
-    func bauspiel(_ role: Bauspiel.Typography.Role) -> some View {
-        modifier(RoleType(role: role))
+    /// tracking and figures. The label face follows Bold Text. `weight`
+    /// sets it heavier than the role, Greek and Hebrew included, which
+    /// `.fontWeight` would leave at the role's weight.
+    func bauspiel(_ role: Bauspiel.Typography.Role, weight: Font.Weight? = nil) -> some View {
+        modifier(RoleType(role: role, emphasis: weight))
     }
 
     /// A page's one title, in the label face. `size` picks the nearest role.
@@ -82,13 +84,23 @@ extension View {
     }
 }
 
+extension Bauspiel.Typography.Role {
+    /// The role at `weight` instead of its own.
+    func font(weight: Font.Weight) -> Font {
+        let font: Font = face == .system ? .system(size: size, weight: weight)
+            : OnestCascade.font(OnestCascade.face(weight: weight), size: size)
+        return tabular ? font.monospacedDigit() : font
+    }
+}
+
 private struct RoleType: ViewModifier {
     let role: Bauspiel.Typography.Role
+    var emphasis: Font.Weight?
     @Environment(\.legibilityWeight) private var weight
 
     func body(content: Content) -> some View {
         content
-            .font(role.font(boldText: weight == .bold))
+            .font(emphasis.map(role.font(weight:)) ?? role.font(boldText: weight == .bold))
             .tracking(role.size * role.tracking)
             .lineSpacing(max(0, role.lineHeight - role.size * 1.2))
     }
@@ -127,8 +139,7 @@ struct PageTitle: View {
             LabelText(text, role: role)
         } else {
             Text(text)
-                .bauspiel(Bauspiel.Typography.wordsLarge)
-                .fontWeight(.semibold)
+                .bauspiel(Bauspiel.Typography.wordsLarge, weight: .semibold)
         }
     }
 }

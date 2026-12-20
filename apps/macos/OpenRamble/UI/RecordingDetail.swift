@@ -133,8 +133,7 @@ struct RecordingDetail: View {
                     prompt: Text(RecordingsPlaceholder.defaultTitle(for: recording.startedAt))
                 )
                 .textFieldStyle(.plain)
-                .bauspiel(Bauspiel.Typography.wordsLarge)
-                .fontWeight(.semibold)
+                .bauspiel(Bauspiel.Typography.wordsLarge, weight: .semibold)
                 .focused($titleIsFocused)
                 .onSubmit(commitRename)
                 .onExitCommand(perform: cancelRename)
@@ -144,8 +143,7 @@ struct RecordingDetail: View {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     // The recording's name is the person's: the system face.
                     Text(recording.title ?? RecordingsPlaceholder.defaultTitle(for: recording.startedAt))
-                        .bauspiel(Bauspiel.Typography.wordsLarge)
-                        .fontWeight(.semibold)
+                        .bauspiel(Bauspiel.Typography.wordsLarge, weight: .semibold)
                         .foregroundStyle(Bauspiel.Palette.ink)
                         .lineLimit(2)
                     if isTitleHovered {

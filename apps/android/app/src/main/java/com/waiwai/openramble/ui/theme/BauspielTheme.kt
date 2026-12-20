@@ -25,6 +25,18 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.em
 import com.waiwai.openramble.R
 
+/**
+ * Onest draws Latin and Cyrillic but has no Greek and no Hebrew letters.
+ * Android fills a letter a font lacks one glyph at a time from the system's
+ * own fallback chain, at the nearest weight that font has: on stock Android,
+ * Greek from Roboto and Hebrew from Noto Sans Hebrew, the faces the rest of
+ * the phone reads those languages in. That is the choice, made on purpose and
+ * left to the system: a
+ * `Typeface.CustomFallbackBuilder` would only name the same fonts and lose
+ * whatever a phone maker installs in their place. The Mac and iPhone choose
+ * the system font at Onest's weight in `design/OnestCascade.swift`, and
+ * Windows and Linux name theirs in `design/tokens.json`.
+ */
 val OnestFamily = FontFamily(
     Font(R.font.onest_regular, FontWeight.Light),
     Font(R.font.onest_regular, FontWeight.Normal),

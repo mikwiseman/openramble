@@ -257,7 +257,7 @@ struct HomeView: View {
                             }
                         } header: {
                             Text(TakeList.title(for: group.day))
-                                .font(.custom("Onest", size: 34, relativeTo: .largeTitle).weight(.semibold))
+                                .onest("Onest-SemiBold", size: 34, relativeTo: .largeTitle)
                                 .foregroundStyle(Bauspiel.Palette.ink)
                                 .textCase(nil)
                                 .accessibilityAddTraits(.isHeader)

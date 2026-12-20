@@ -53,6 +53,7 @@ targets:
         buildPhase: resources
       - path: OpenRamble
       - path: ../../design/Neutral.swift
+      - path: ../../design/OnestCascade.swift
       - path: ../../design/fonts/Onest.ttf
         buildPhase: resources
       - path: ../../licenses/Onest-OFL.txt
@@ -141,6 +142,7 @@ targets:
       - path: OpenRamble/UI/Tokens.swift
       - path: OpenRamble/UI/Signs.swift
       - path: ../../design/Neutral.swift
+      - path: ../../design/OnestCascade.swift
       - path: ../../design/fonts/Onest.ttf
         buildPhase: resources
       - path: ../../licenses/Onest-OFL.txt
@@ -207,6 +209,7 @@ targets:
       - path: OpenRamble/UI/Tokens.swift
       - path: OpenRamble/UI/Signs.swift
       - path: ../../design/Neutral.swift
+      - path: ../../design/OnestCascade.swift
       - path: ../../design/fonts/Onest.ttf
         buildPhase: resources
       - path: ../../licenses/Onest-OFL.txt
@@ -261,6 +264,7 @@ targets:
       - path: OpenRamble/UI/Tokens.swift
       - path: OpenRamble/UI/Signs.swift
       - path: ../../design/Neutral.swift
+      - path: ../../design/OnestCascade.swift
       - path: ../../design/fonts/Onest.ttf
         buildPhase: resources
       - path: ../../licenses/Onest-OFL.txt

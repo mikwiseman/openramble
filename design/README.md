@@ -6,6 +6,8 @@ The first job of the interface is to make it clear when a microphone is live and
 
 Edit [tokens.json](tokens.json), run `python3 scripts/generate-tokens.py` from the repository root and include its Swift, Kotlin and CSS outputs. The internal `Bauspiel` names preserve existing call sites and font registration. The system uses Geologica Light for reading and display, Medium for emphasis, and platform text styles for controls and details. Respect sentence case, user text, shortcut names and writing direction.
 
+Onest has no Greek or Hebrew letters, so their face is chosen, never left to chance: on Mac and iPhone [OnestCascade.swift](OnestCascade.swift) sends them to the system font at Onest's weight, on Windows and Linux the font stacks in `tokens.json` name Greek and Hebrew families right after Onest, and on Android the system's own fallback draws them (see `BauspielTheme.kt`).
+
 | Role | Use |
 | --- | --- |
 | page, card, soft | Solid canvas, raised content, grouped rows |
