@@ -116,6 +116,27 @@ final class AppStateRecordingTests: XCTestCase {
         try await waitUntil { state.meetingState == .idle }
     }
 
+    func testLibraryHoldDuringStartupAndShortTapResumeKeepOneTake() async throws {
+        let harness = try makeHarness()
+        defer { harness.tearDown() }
+        let state = harness.makeState()
+        let now = ContinuousClock.now
+        state.pressRecorder(at: now)
+        state.releaseRecorder(at: now + .milliseconds(400))
+        try await waitUntil { state.meetingState == .paused }
+        let id = try XCTUnwrap(state.liveRecording?.id)
+        state.pressRecorder(at: now + .seconds(1))
+        state.releaseRecorder(at: now + .milliseconds(1120))
+        try await waitUntil { state.meetingState == .recording }
+        XCTAssertEqual(state.liveRecording?.id, id)
+        state.pressRecorder(at: now + .seconds(2))
+        state.releaseRecorder(at: now + .milliseconds(2050))
+        try await waitUntil { state.meetingState == .idle }
+        XCTAssertEqual(harness.meetingCapture.startCount, 1)
+        XCTAssertEqual(harness.meetingCapture.pauseCount, 1)
+        XCTAssertEqual(harness.meetingCapture.resumeCount, 1)
+    }
+
     func testAFullDiskEndsTheRecordingWithTheReasonKept() async throws {
         let harness = try makeHarness()
         defer { harness.tearDown() }

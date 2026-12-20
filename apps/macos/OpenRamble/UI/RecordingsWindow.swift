@@ -19,11 +19,11 @@ struct RecordingsWindow: View {
     @State private var isChoosingFiles = false
     @State private var isDropTargeted = false
     @State private var copiedToolbarItem = false
-    @State private var showCoveredText = false
+    @Environment(\.accessibilityReduceMotion) private var still
     @State private var filesAwaitingLanguage: [URL] = []
 
     private var isHistoryCovered: Bool {
-        state.coverHistoryText && !showCoveredText
+        state.coverHistoryText
     }
 
     private var days: [LibraryDay] {
@@ -48,7 +48,22 @@ struct RecordingsWindow: View {
                 onDelete: deleteItems
             )
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                sidebarVoiceLockChip
+                HStack {
+                    Button { isChoosingFiles = true } label: { ToolIcon(symbol: "folder") }
+                        .help(L10n.tr("Import audio or video…"))
+                    Spacer()
+                    LibraryRecorder(state: state)
+                    Spacer()
+                    Button {
+                        state.requestedSettingsPane = .general
+                        openWindow(id: "settings")
+                    } label: { ToolIcon(symbol: "slider.horizontal.3") }
+                        .help(L10n.tr("Settings"))
+                }
+                .buttonStyle(IconBlockButtonStyle())
+                .padding(.horizontal, 24)
+                .padding(.vertical, 14)
+                .background { NeutralSurface(recording: state.meetingState == .recording, showsWave: true) }
             }
             .safeAreaInset(edge: .top, spacing: 0) {
                 VStack(spacing: (3 * Bauspiel.grid)) {
@@ -100,7 +115,8 @@ struct RecordingsWindow: View {
                 }
             }
             .frame(minWidth: 440)
-            .background(Bauspiel.Palette.page)
+            .background { NeutralSurface(recording: state.meetingState == .recording, showsWave: true) }
+            .animation(still || isHistoryCovered ? nil : .smooth(duration: 0.26), value: state.meetingState)
             .clipped()
             .followingInterfaceLanguage()
         }
@@ -111,6 +127,7 @@ struct RecordingsWindow: View {
         .tint(Bauspiel.Palette.ink)
         .navigationTitle(L10n.mac("History"))
         .toolbar {
+            ToolbarItem(placement: .navigation) { sidebarVoiceLockChip }
             ToolbarItem(placement: .primaryAction) {
                 Menu {
                     Button {
@@ -175,17 +192,18 @@ struct RecordingsWindow: View {
                 .accessibilityIdentifier("copy-transcript")
                 .disabled(isCopyDisabled)
 
-                if state.coverHistoryText {
+                Group {
                     Button {
-                        showCoveredText.toggle()
+                        state.coverHistoryText.toggle()
+                        if state.coverHistoryText { query = ""; player.pause(); dictationPlayer.stop() }
                     } label: {
                         MenuLabel(
-                            showCoveredText ? L10n.tr("Cover text") : L10n.tr("Show text"),
-                            symbol: showCoveredText ? "eye.slash" : "eye"
+                            !isHistoryCovered ? L10n.tr("Cover text") : L10n.tr("Show text"),
+                            symbol: !isHistoryCovered ? "eye.slash" : "eye"
                         )
                     }
-                    .help(showCoveredText ? L10n.tr("Cover text") : L10n.tr("Show text"))
-                    .accessibilityLabel(showCoveredText ? L10n.tr("Cover text") : L10n.tr("Show text"))
+                    .help(!isHistoryCovered ? L10n.tr("Cover text") : L10n.tr("Show text"))
+                    .accessibilityLabel(!isHistoryCovered ? L10n.tr("Cover text") : L10n.tr("Show text"))
                     .accessibilityIdentifier("toggle-history-cover")
                 }
 
@@ -255,10 +273,8 @@ struct RecordingsWindow: View {
         }
         .onChange(of: selection) { _, id in
             if id.count != 1 || id.first != player.loadedID { player.pause() }
-            if id.isEmpty { showCoveredText = false }
         }
         .onDisappear {
-            showCoveredText = false
             selection = []
             query = ""
         }
@@ -308,10 +324,9 @@ struct RecordingsWindow: View {
                 query = ""
                 selection = [spotlightID]
             }
-            // Never auto-select an earlier dictation on open. Only a live
-            // recording or active import selects itself.
+            // Respect explicit deep links and the cover preference.
             if selection.isEmpty,
-               let id = state.liveRecording?.id ?? state.importActivity.transcribing {
+               let id = state.liveRecording?.id ?? state.importActivity.transcribing ?? (isHistoryCovered ? nil : listedIDs.first) {
                 selection = [id]
             }
         }
@@ -351,7 +366,7 @@ struct RecordingsWindow: View {
             symbol = "voice-lock"
             tint = Bauspiel.Palette.ink
         } else if state.voiceLockEnabled && state.diarizationModelState.isReady && state.voiceLockProfileForActiveDevice == nil && !state.voiceLockProfiles.isEmpty {
-            label = L10n.tr("Voice Lock off on this microphone")
+            label = L10n.tr("Teach Ramble your voice.")
             symbol = "voice-lock-open"
             tint = Bauspiel.Palette.grey
         } else if state.voiceLockEnabled && state.diarizationModelState.isReady {
@@ -378,11 +393,7 @@ struct RecordingsWindow: View {
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                Capsule()
-                    .fill(Bauspiel.Palette.soft)
-            )
+
         }
         .buttonStyle(.plain)
         .padding(.horizontal, 12)
@@ -399,7 +410,14 @@ struct RecordingsWindow: View {
 
     @ViewBuilder
     private var detail: some View {
-        if let live = state.liveRecording, primarySelection == live.id {
+        if isHistoryCovered, primarySelection != nil {
+            Button { state.coverHistoryText = false } label: {
+                Label(L10n.tr("Show text"), systemImage: "eye")
+            }
+            .buttonStyle(.plain)
+            .padding(14)
+            .glassBlock()
+        } else if let live = state.liveRecording, primarySelection == live.id {
             LiveRecordingDetail(state: state)
                 .id(live.id)
         } else if let selection = primarySelection,
@@ -430,6 +448,7 @@ struct RecordingsWindow: View {
     }
 
     private var isCopyDisabled: Bool {
+        if isHistoryCovered { return true }
         if let entry = selectedDictation { return entry.text.isEmpty }
         return primarySelection.map { state.transcript(for: $0).isEmpty } ?? true
     }
@@ -619,5 +638,47 @@ struct RecordingsPlaceholderView: View {
                 .lineLimit(1)
         }
         .fixedSize()
+    }
+}
+
+
+private struct LibraryRecorder: View {
+    @ObservedObject var state: AppState
+    @Environment(\.accessibilityReduceMotion) private var still
+    @GestureState private var tracking = false
+    @State private var down = false
+
+    var body: some View {
+        let active = state.meetingState == .recording || state.meetingState == .starting
+        let label = active ? L10n.tr("Stop recording") :
+            (state.meetingState == .paused ? L10n.tr("Resume recording") : L10n.tr("Start recording"))
+        RecordDisc(active: active, diameter: 58)
+            .scaleEffect(tracking && !still ? 0.94 : 1)
+            .animation(still ? nil : .spring(duration: 0.2), value: tracking)
+            .gesture(DragGesture(minimumDistance: 0)
+                .updating($tracking) { _, value, _ in value = true }
+                .onChanged { _ in
+                    guard !down else { return }
+                    down = true
+                    state.pressRecorder()
+                }
+                .onEnded { _ in
+                    down = false
+                    state.releaseRecorder()
+                })
+            .onChange(of: tracking) { _, held in
+                if !held && down { down = false; state.releaseRecorder(cancelled: true) }
+            }
+            .onDisappear { if down { down = false; state.releaseRecorder(cancelled: true) } }
+            .disabled(state.meetingState == .stopping)
+            .accessibilityElement(children: .ignore)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityLabel(label)
+            .accessibilityAction {
+                let now = ContinuousClock.now
+                state.pressRecorder(at: now)
+                state.releaseRecorder(at: now)
+            }
+            .help(label)
     }
 }

@@ -1,142 +1,134 @@
 import SwiftUI
 
-/// Everything the page can do, at the thumb: the record control in the
-/// middle, search and more in the system's glass beside it. While a take
-/// records the block is the stop block, the cross on the left throws the take
-/// away, and the running time stands on the right.
-struct RecordControls: View {
+/// One continuous touch target across idle, startup, listening and release.
+/// UIKit reports touch-up outside and cancellation separately. A SwiftUI
+/// button's highlight can also end when the finger merely moves out of bounds.
+private struct CaptureTarget: UIViewRepresentable {
+    let dictation: Dictation
+
+    final class Control: UIControl {
+        var dictation: Dictation?
+
+        override func beginTracking(_ touch: UITouch, with event: UIEvent?) -> Bool {
+            send(down: true)
+            return true
+        }
+
+        override func endTracking(_ touch: UITouch?, with event: UIEvent?) {
+            send(down: false)
+        }
+
+        override func cancelTracking(with event: UIEvent?) {
+            Task { [dictation] in await dictation?.cancelPress() }
+        }
+
+        private func send(down: Bool) {
+            let instant = ContinuousClock.now
+            Task { [dictation] in await dictation?.recordPress(down: down, at: instant) }
+        }
+    }
+
+    func makeUIView(context: Context) -> Control { Control() }
+
+    func updateUIView(_ control: Control, context: Context) {
+        control.dictation = dictation
+    }
+}
+
+struct RecordButton: View {
     @Environment(Dictation.self) private var dictation
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    var diameter: CGFloat = 88
+
+    var body: some View {
+        let active = dictation.phase != .idle
+        let waiting = !active && dictation.heldTake.map { !dictation.canContinue($0) } == true
+        ZStack {
+            RecordDisc(active: active, diameter: diameter)
+                .opacity(waiting || dictation.phase == .starting ? 0.22 : 1)
+            if waiting || dictation.phase == .starting { ProgressView() }
+        }
+        .overlay { CaptureTarget(dictation: dictation).allowsHitTesting(!waiting) }
+        .contentShape(.circle)
+        .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityLabel(active ? "Stop recording" : waiting ? "Writing" :
+                            dictation.heldTake == nil ? "Dictate" : "Continue recording")
+        .accessibilityHint(active ? "Stops listening and writes your words." :
+                            "Hold to speak and let go, or press once to start and again to stop.")
+        .accessibilityAction {
+            guard !waiting else { return }
+            Task {
+                let instant = ContinuousClock.now
+                await dictation.recordPress(down: true, at: instant)
+                await dictation.recordPress(down: false, at: instant)
+            }
+        }
+        .onDisappear { Task { await dictation.cancelPress() } }
+    }
+}
+
+struct RecordingDock: View {
+    @Environment(Dictation.self) private var dictation
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     let search: () -> Void
     let openFile: () -> Void
-    let guide: () -> Void
-    let settings: () -> Void
-
     var body: some View {
-        if dictation.isRecording {
-            listening
-        } else {
-            ready
-        }
-    }
-
-    private var ready: some View {
-        // While the microphone is off, the block alone: pressing it is the fix.
-        let alone = dictation.notice == .microphoneDenied
-        return HStack(alignment: .top, spacing: 16) {
-            beside(alone) {
-                GlassCircle(tool: "il-search", label: "Search", action: search)
-                    .accessibilityHint("Finds a dictation by its words.")
-            }
-            record
-            beside(alone) {
-                MoreMenu(items: [
-                    .init(title: String(localized: "Add audio or video"), image: "il-folder", action: openFile),
-                    .init(title: String(localized: "How Ramble works"), image: "il-info", action: guide),
-                    .init(title: String(localized: "Settings"), image: "il-settings", action: settings),
-                ])
-            }
-        }
-    }
-
-    /// A control beside the block or, while the block stands alone, only its
-    /// place: gone for touch and for VoiceOver, and the block does not move.
-    private func beside(_ alone: Bool, @ViewBuilder _ control: () -> some View) -> some View {
-        Group {
-            if alone {
-                Color.clear
-            } else {
-                control()
-            }
-        }
-        .frame(width: 52, height: 52)
-        .padding(.top, (Bauspiel.Size.record - 52) / 2)
-    }
-
-    /// Three equal thirds: the cross at the leading edge, stop in the middle,
-    /// the time centred in the last third.
-    private var listening: some View {
-        ListeningControls(
-            discardHint: dictation.continuingID == nil
-                ? "Stops listening and throws this dictation away."
-                : "Stops listening and keeps your earlier recording untouched."
-        )
-    }
-
-    private var record: some View {
-        RecordBlock(recording: dictation.isRecording) {
-            Task { await dictation.toggle() }
-        }
-    }
-}
-
-/// The active recording deck: discard on the left, stop control in the
-/// middle, and tabular running time on the right. Shared by the home page and
-/// a take being continued.
-struct ListeningControls: View {
-    @Environment(Dictation.self) private var dictation
-    var discardHint: LocalizedStringKey = "Stops listening and throws this dictation away."
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 0) {
-            GlassCircle(tool: "il-delete", diameter: Bauspiel.Size.target, label: "Discard", action: dictation.discard)
-                .accessibilityHint(discardHint)
-                .padding(.top, (Bauspiel.Size.record - Bauspiel.Size.target) / 2)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            RecordBlock(recording: dictation.isRecording) {
-                Task { await dictation.toggle() }
-            }
-            RunningTime()
-                .frame(height: Bauspiel.Size.record)
+        let active = dictation.phase != .idle
+        let compact = verticalSizeClass == .compact
+        VStack(spacing: 10) {
+            NoticeView()
+            HStack(spacing: 12) {
+                Group {
+                    if active {
+                        GlassCircle(tool: "il-delete", label: "Discard", action: dictation.discard)
+                            .disabled(!dictation.isRecording)
+                    } else {
+                        GlassCircle(tool: "il-search", label: "Search", action: search)
+                    }
+                }
                 .frame(maxWidth: .infinity)
-        }
-        .padding(.horizontal, 16)
-    }
-}
-
-/// More, beside the record block: the system's own glass button holding the
-/// system's own menu. A SwiftUI `Menu` with a drawn label reaches VoiceOver
-/// twice, as the menu and as an unnamed button inside it; this is one
-/// button, named once.
-struct MoreMenu: UIViewRepresentable {
-    struct Item {
-        let title: String
-        let image: String
-        let action: () -> Void
-    }
-
-    let items: [Item]
-
-    func makeUIView(context: Context) -> UIButton {
-        var configuration = UIButton.Configuration.glass()
-        // At the tool size, as `ToolImage` draws it.
-        let side = Bauspiel.Size.icon
-        configuration.image = UIImage(named: "ic-more").map { drawing in
-            UIGraphicsImageRenderer(size: CGSize(width: side, height: side)).image { _ in
-                drawing.draw(in: CGRect(x: 0, y: 0, width: side, height: side))
+                RecordButton(diameter: compact ? 66 : 78)
+                Group {
+                    if active {
+                        RunningTime()
+                            .multilineTextAlignment(.center)
+                    } else if dictation.heldTake != nil {
+                        Button { dictation.endHoldSession() } label: {
+                            Image(systemName: "checkmark").frame(width: 52, height: 52)
+                        }
+                        .buttonStyle(.plain)
+                        .floatingGlassCapsule()
+                        .accessibilityLabel("Done")
+                    } else {
+                        GlassCircle(tool: "il-folder", label: "Add audio or video", action: openFile)
+                    }
+                }
+                .frame(maxWidth: .infinity)
             }
-            .withRenderingMode(.alwaysTemplate)
+            .frame(maxWidth: 358)
+            if !compact {
+                Group {
+                    if active {
+                        Text(dictation.holding ? "Release to pause" : "Tap to stop").typeset(Bauspiel.Typography.note)
+                    } else if dictation.heldTake != nil {
+                        Text("Continue recording").typeset(Bauspiel.Typography.labelCompact)
+                    } else {
+                        Text("Tap or hold to record").typeset(Bauspiel.Typography.note)
+                    }
+                }
+                .foregroundStyle(Bauspiel.Palette.secondary)
+                .multilineTextAlignment(.center)
+                .frame(minHeight: 24)
+                .accessibilityHidden(true)
+            }
         }
-        configuration.cornerStyle = .capsule
-        configuration.contentInsets = .zero
-        let button = UIButton(configuration: configuration)
-        button.showsMenuAsPrimaryAction = true
-        button.accessibilityLabel = String(localized: "More")
-        return button
-    }
+        .padding(.horizontal, 12)
+        .padding(.vertical, compact ? 4 : 12)
+        .frame(maxWidth: .infinity)
 
-    func updateUIView(_ button: UIButton, context: Context) {
-        button.configuration?.baseForegroundColor = Bauspiel.UIPalette.ink
-        button.menu = UIMenu(children: items.map { item in
-            UIAction(title: item.title, image: UIImage(named: item.image)) { _ in item.action() }
-        })
-        button.isEnabled = context.environment.isEnabled
-    }
-
-    func sizeThatFits(_ proposal: ProposedViewSize, uiView: UIButton, context: Context) -> CGSize? {
-        CGSize(width: proposal.width ?? 52, height: proposal.height ?? 52)
     }
 }
-
 /// The time a take has run, in the label face with its figures in columns.
 struct RunningTime: View {
     @Environment(Dictation.self) private var dictation
@@ -145,55 +137,21 @@ struct RunningTime: View {
         face: .label, size: 22, lineHeight: 28, tracking: 0, tabular: true, textStyle: .title2
     )
 
+    static func interval(for dictation: Dictation) -> ClosedRange<Date>? {
+        guard case let .recording(since) = dictation.phase else { return nil }
+        // Dictation already offsets the start by the completed segments.
+        return since...since.addingTimeInterval(24 * 3600)
+    }
+
     var body: some View {
-        if case let .recording(since) = dictation.phase {
-            Text(timerInterval: since...since.addingTimeInterval(24 * 3600), countsDown: false)
+        if let interval = Self.interval(for: dictation) {
+            Text(timerInterval: interval, countsDown: false)
                 .typeset(Self.role)
                 .foregroundStyle(Bauspiel.Palette.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
                 .accessibilityLabel("Recording time")
         }
-    }
-}
-
-/// The field that stands in for the controls while the person searches.
-struct SearchBar: View {
-    @Binding var query: String
-    var focused: FocusState<Bool>.Binding
-    let close: () -> Void
-
-    var body: some View {
-        HStack(spacing: 12) {
-            FieldBlock(focused: focused.wrappedValue) {
-                ToolImage(name: "ic-search")
-                    .foregroundStyle(Bauspiel.Palette.grey)
-                    .accessibilityHidden(true)
-                TextField(text: $query) {
-                    Text("Search dictations").foregroundStyle(Bauspiel.Palette.grey)
-                }
-                .accessibilityLabel("Search")
-                .focused(focused)
-                .submitLabel(.search)
-                .autocorrectionDisabled()
-                .textInputAutocapitalization(.never)
-                .tint(Bauspiel.Palette.ink)
-                if !query.isEmpty {
-                    Button {
-                        query = ""
-                    } label: {
-                        Image("ic-close-16")
-                            .foregroundStyle(Bauspiel.Palette.grey)
-                            .frame(width: Bauspiel.Size.target, height: Bauspiel.Size.target)
-                            .contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Clear")
-                }
-            }
-            GlassCircle(tool: "ic-close", label: "Close search", action: close)
-        }
-        .padding(.horizontal, 20)
     }
 }
 

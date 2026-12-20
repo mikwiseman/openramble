@@ -69085,6 +69085,314 @@
           }
         }
       }
+    },
+    "Hold to speak and let go, or press once to start and again to stop.": {
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Задръжте, говорете и пуснете или натиснете веднъж, за да започнете, и още веднъж, за да спрете."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podržte, mluvte a pusťte, nebo klepněte jednou pro spuštění a podruhé pro zastavení."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hold nede, tal, og slip, eller tryk én gang for at starte og én gang til for at stoppe."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Halte gedrückt, sprich und lass los, oder tippe einmal zum Starten und noch einmal zum Beenden."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Κρατήστε πατημένο, μιλήστε και αφήστε το, ή πατήστε μία φορά για έναρξη και ξανά για διακοπή."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantén pulsado, habla y suelta, o pulsa una vez para empezar y otra para terminar."
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoidke all, rääkige ja laske lahti või vajutage üks kord alustamiseks ja teist korda lõpetamiseks."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pidä painettuna, puhu ja päästä irti, tai aloita painamalla kerran ja lopeta painamalla uudelleen."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maintenez pour parler, puis relâchez. Ou appuyez une fois pour commencer, et une autre fois pour arrêter."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מחזיקים, מדברים ומשחררים. או לוחצים פעם אחת כדי להתחיל, ושוב כדי לעצור."
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Držite i govorite, pa pustite. Ili pritisnite jednom za početak i još jednom za kraj."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tartsa nyomva, beszéljen, majd engedje el. Vagy nyomja meg egyszer az indításhoz, és még egyszer a leállításhoz."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tieni premuto e parla, poi rilascia. Oppure premi una volta per iniziare e di nuovo per finire."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laikykite ir kalbėkite, tada atleiskite. Arba paspauskite vieną kartą, kad pradėtumėte, ir dar kartą, kad baigtumėte."
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turiet, runājiet un atlaidiet vai nospiediet vienreiz, lai sāktu, un vēlreiz, lai beigtu."
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Żomm biex titkellem u erħi, jew agħfas darba biex tibda u darba oħra biex tieqaf."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Houd ingedrukt om te praten en laat los, of druk één keer om te beginnen en nog een keer om te stoppen."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przytrzymaj, mów i puść albo naciśnij raz, aby zacząć, i jeszcze raz, aby skończyć."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Segure para falar e solte, ou toque uma vez para começar e de novo para parar."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Țineți apăsat ca să vorbiți, apoi eliberați. Sau apăsați o dată ca să începeți și încă o dată ca să opriți."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удерживайте и говорите, затем отпустите. Или нажмите один раз, чтобы начать, и ещё раз, чтобы закончить."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podržte, hovorte a pustite. Alebo raz stlačte na začiatok a znova na koniec."
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Držite in govorite, nato spustite. Ali pa tapnite enkrat za začetek in še enkrat za konec."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Håll ned, prata och släpp, eller tryck en gång för att börja och en gång till för att sluta."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Утримуйте й говоріть, потім відпустіть. Або натисніть один раз, щоб почати, і ще раз, щоб зупинити."
+          }
+        }
+      }
+    },
+    "Tap or hold to record": {
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Докоснете или задръжте за запис"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klepnutím nebo podržením nahrávejte"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tryk eller hold nede for at optage"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zum Aufnehmen tippen oder halten"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Πατήστε ή κρατήστε για εγγραφή"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toca o mantén pulsado para grabar"
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salvestamiseks puuduta või hoia all"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Äänitä napauttamalla tai pitämällä painettuna"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touchez ou maintenez pour enregistrer"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "להקלטה, הקישו או לחצו לחיצה ארוכה"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dodirnite ili držite za snimanje"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Felvételhez koppints vagy tartsd lenyomva"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tocca o tieni premuto per registrare"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bakstelėkite arba palaikykite, kad įrašytumėte"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pieskarieties vai turiet, lai ierakstītu"
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tektek jew żomm magħfus biex tirrekordja"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tik of houd ingedrukt om op te nemen"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stuknij lub przytrzymaj, aby nagrać"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toque ou segure para gravar"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atinge sau ține apăsat pentru a înregistra"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нажмите или удерживайте для записи"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ťuknutím alebo podržaním nahrávate"
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Za snemanje tapnite ali pridržite"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tryck eller håll inne för att spela in"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Натисніть або утримуйте для запису"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

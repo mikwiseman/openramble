@@ -121,7 +121,7 @@ function standIn(languages, tables, manifestTotalBytes) {
     { id: 1, at: nowUnix - 90_000, text: "נפגש ביום רביעי בעשר, ליד Sentry.", voiceLockSuppressed: false },
   ];
   if (asked.has("empty")) history = [];
-  let prefs = { coverHistory: true, keepDictations: "forever", showWordsWhileTalking: false, notifyWhenVoiceLeftOut: true };
+  let prefs = { coverHistory: false, keepDictations: "forever", showWordsWhileTalking: false, notifyWhenVoiceLeftOut: true };
 
   // The dictation key: its code in the app, and what a key event calls it.
   const KEYS = { rightControl: "ControlRight", rightAlt: "AltRight", rightShift: "ShiftRight", leftControl: "ControlLeft" };
@@ -357,6 +357,8 @@ function standIn(languages, tables, manifestTotalBytes) {
     },
     dictionary: () => terms.map((row) => ({ ...row })),
     set_dictionary: ({ rows }) => void (terms = rows),
+    library_record: () => "",
+    library_level: () => 0.45,
     dictation_history: () => history,
     copy_history_text: () => {},
     delete_history_entry: ({ id }) => void (history = history.filter((row) => row.id !== id)),

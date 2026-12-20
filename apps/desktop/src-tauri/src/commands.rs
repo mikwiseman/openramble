@@ -1013,3 +1013,74 @@ mod tests {
         CANCEL.store(false, Ordering::SeqCst);
     }
 }
+
+#[derive(Default)]
+pub struct LibraryRecorder(std::sync::Mutex<LibraryTake>);
+
+#[derive(Default)]
+struct LibraryTake {
+    capture: Option<Capture>,
+    samples: Vec<f32>,
+    device: Option<String>,
+}
+
+impl LibraryTake {
+    fn pause(&mut self) -> Result<(), String> {
+        if let Some(capture) = self.capture.take() {
+            let rate = capture.sample_rate();
+            let (raw, _) = capture.finish();
+            if !raw.is_empty() {
+                let audio = ramble_audio::resample(&raw, rate).map_err(|e| e.to_string())?;
+                self.samples.extend(audio);
+            }
+        }
+        Ok(())
+    }
+}
+
+#[tauri::command]
+pub fn library_level(recorder: State<'_, LibraryRecorder>) -> f32 {
+    recorder
+        .0
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .capture
+        .as_ref()
+        .map_or(0., Capture::level)
+}
+
+#[tauri::command]
+pub async fn library_record(
+    action: String,
+    recorder: State<'_, LibraryRecorder>,
+    dictation: State<'_, Arc<Dictation>>,
+) -> Result<String, String> {
+    let mut take = recorder.0.lock().unwrap_or_else(|e| e.into_inner());
+    match action.as_str() {
+        "start" => {
+            if !dictation.model_is_ready() {
+                return Err("Download the speech model first.".into());
+            }
+            if take.capture.is_none() {
+                let capture = Capture::start().map_err(|e| e.to_string())?;
+                if !take.samples.is_empty() && take.device.as_deref() != capture.device_uid() {
+                    return Err("Reconnect the original microphone or finish this take.".into());
+                }
+                take.device = capture.device_uid().map(str::to_owned);
+                take.capture = Some(capture);
+            }
+        }
+        "pause" => take.pause()?,
+        "discard" => *take = LibraryTake::default(),
+        "finish" => {
+            take.pause()?;
+            if !take.samples.is_empty() {
+                let text = dictation.save_library_take(&take.samples, take.device.as_deref())?;
+                *take = LibraryTake::default();
+                return Ok(text);
+            }
+        }
+        _ => return Err("Unknown recording action".into()),
+    }
+    Ok(String::new())
+}

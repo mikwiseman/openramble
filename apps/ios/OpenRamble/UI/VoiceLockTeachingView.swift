@@ -193,7 +193,7 @@ struct VoiceLockTeachingView: View {
         }
         .defaultScrollAnchor(.center, for: .alignment)
         .scrollBounceBehavior(.basedOnSize)
-        .background(Bauspiel.Palette.page)
+        .background { NeutralSurface() }
     }
 
     @ViewBuilder private var startControl: some View {

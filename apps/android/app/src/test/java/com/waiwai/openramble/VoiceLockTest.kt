@@ -284,13 +284,13 @@ class VoiceLockTest {
             val stranger = controller.evaluateAndMaybeEnroll(true, strangerClip, "builtin:1:")
             assertTrue(stranger is VoiceLockDecision.SuppressStranger && stranger.score < 0.20f)
 
-            // Microphone change fails open and starts clean re-adaptation.
+            // A different input needs explicit enrollment.
             assertEquals(
                 VoiceLockDecision.Keep(VoiceLockKeepReason.MICROPHONE_CHANGED),
                 controller.evaluateAndMaybeEnroll(true, strangerClip, "bt:2:"),
             )
-            assertEquals("bt:2:", controller.profile.value?.enrolledDeviceUID)
-            assertFalse(controller.profile.value?.isReady ?: true)
+            assertEquals("builtin:1:", controller.profile.value?.enrolledDeviceUID)
+            assertNull(controller.profileForDevice("bt:2:"))
 
             // 1-click Reset wipes persisted voiceprint completely.
             controller.reset()
@@ -537,7 +537,7 @@ class VoiceLockTest {
             assertTrue(controller.isProfileReady("mic-A"))
             assertFalse(controller.isProfileReady("mic-B"))
 
-            // Switching to mic-B fails open and starts enrolling mic-B without erasing mic-A.
+            // Switching to mic-B fails open and must not teach a stranger.
             val onNewMic = controller.evaluateAndMaybeEnroll(enabled = true, samples16k = ownerClip, activeDeviceUID = "mic-B")
             assertEquals(VoiceLockDecision.Keep(VoiceLockKeepReason.MICROPHONE_CHANGED), onNewMic)
             assertTrue(controller.isProfileReady("mic-A"))
@@ -546,13 +546,13 @@ class VoiceLockTest {
             val backOnMicA = controller.evaluateAndMaybeEnroll(enabled = true, samples16k = strangerClip, activeDeviceUID = "mic-A")
             assertTrue(backOnMicA is VoiceLockDecision.SuppressStranger)
 
-            // Reloading from disk preserves both profiles.
+            // Reloading from disk preserves only the taught profile.
             val reloaded = VoiceLockController(
                 store = VoiceLockProfileStore(storeFile),
                 embedder = embedder,
             )
             assertTrue(reloaded.isProfileReady("mic-A"))
-            assertNotNull(reloaded.profileForDevice("mic-B"))
+            assertNull(reloaded.profileForDevice("mic-B"))
         } finally {
             tempDir.deleteRecursively()
         }

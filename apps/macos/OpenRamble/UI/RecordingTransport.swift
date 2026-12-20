@@ -52,7 +52,8 @@ struct RecordingTransport: View {
                 .foregroundStyle(Bauspiel.Palette.grey)
                 .frame(minWidth: 40, alignment: .leading)
         }
-        .contentBlock(padding: 8)
+        .padding(12)
+        .glassBlock()
         .frame(maxWidth: 748)
         .frame(maxWidth: .infinity)
     }
@@ -72,7 +73,7 @@ struct RecordingTransport: View {
                     .frame(height: trackHeight)
 
                 Rectangle()
-                    .fill(Bauspiel.Palette.ink)
+                    .fill(Bauspiel.Palette.playback)
                     .frame(width: filledWidth, height: trackHeight)
 
                 if thumbHeight > 0 && player.duration > 0 {

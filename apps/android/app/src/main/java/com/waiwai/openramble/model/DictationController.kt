@@ -69,6 +69,7 @@ data class VoiceLockTeachingUiState(
 
 data class DictationUiState(
     val isRecording: Boolean = false,
+    val paused: Boolean = false,
     val isTranscribing: Boolean = false,
     val elapsedSec: Double = 0.0,
     val liveDraft: String = "",
@@ -121,6 +122,7 @@ class DictationController(
 
     fun resetVoiceLockProfile() {
         stopVoiceLockTeaching()
+        settings.setVoiceLockEnabled(false)
         voiceLock.reset()
     }
 
@@ -392,7 +394,7 @@ class DictationController(
                 sampleCounts.add(segment.size)
                 conditioned.add(res.usedSpeakerConditioning)
                 val joined = texts.filter { it.isNotEmpty() }.joinToString(" ")
-                if (joined.isNotEmpty() && recorder.isRecording && !cancelled) {
+                if (joined.isNotEmpty() && recorder.isRecording && !cancelled && !requiresMatch) {
                     _ui.value = _ui.value.copy(liveDraft = joined)
                 }
             }
@@ -487,6 +489,48 @@ class DictationController(
         }
     }
 
+    private var pausedAudio: Pair<File?, Double>? = null
+    private var previousRoute: String? = null
+    private var mixedRoutes = false
+    private val requiresMatch: Boolean
+        get() = settings.state.value.voiceLockEnabled && voiceLock.hasEnrolledVoice
+
+    // A hold ends the actual AudioRecord session. Keep the completed WAV
+    // and append new PCM after its existing header on the next contact.
+    fun pauseRecording() {
+        if (!_ui.value.isRecording || _ui.value.paused || recordingForIme) return
+        stopMeteringAndPreview()
+        liveStream?.cancel()
+        liveStream = null
+        previousRoute = recorder.activeInputDeviceUid
+        pausedAudio = recorder.stop()
+        RecordingService.stop(context)
+        _ui.value = _ui.value.copy(paused = true, elapsedSec = recorder.durationSeconds,
+            skylineHeights = List(Skyline.COLUMNS) { 1 })
+    }
+
+    fun resumeRecording() {
+        val file = pausedAudio?.first ?: return
+        try {
+            recorder.start(file, append = true)
+        } catch (_: Exception) {
+            showNotice(Notice.Error(text(R.string.notice_microphone_failed)), 3200L)
+            return
+        }
+        pausedAudio = null
+        RecordingService.start(context)
+        _ui.value = _ui.value.copy(paused = false)
+        startMetering()
+        startLivePreview()
+    }
+
+    private fun closeAudio(): Pair<File?, Double> {
+        val result = pausedAudio ?: recorder.stop()
+        pausedAudio = null
+        previousRoute = null
+        return result
+    }
+
     fun startRecording(forIme: Boolean = false): Boolean {
         if (_ui.value.isRecording) return true
         if (!engine.isReady) {
@@ -507,6 +551,7 @@ class DictationController(
             return false
         }
 
+        mixedRoutes = false
         liveStream = stream
         activeTakeId = id
         activeAudioFile = wavFile
@@ -546,8 +591,9 @@ class DictationController(
         val id = activeTakeId ?: UUID.randomUUID().toString()
         val wasIme = recordingForIme
         val lastDraft = _ui.value.liveDraft
-        val deviceUid = recorder.activeInputDeviceUid
-        val (wavFile, duration) = recorder.stop()
+        val deviceUid = if (mixedRoutes || (previousRoute != null && previousRoute != recorder.activeInputDeviceUid)) null
+            else recorder.activeInputDeviceUid
+        val (wavFile, duration) = closeAudio()
         activeTakeId = null
         activeAudioFile = null
         recordingForIme = false
@@ -558,6 +604,7 @@ class DictationController(
 
         _ui.value = _ui.value.copy(
             isRecording = false,
+            paused = false,
             elapsedSec = 0.0,
             liveDraft = "",
             skylineHeights = List(Skyline.COLUMNS) { 1 },
@@ -614,8 +661,9 @@ class DictationController(
         val id = activeTakeId ?: UUID.randomUUID().toString()
         val wasIme = recordingForIme
         val lastDraft = _ui.value.liveDraft
-        val deviceUid = recorder.activeInputDeviceUid
-        val (wavFile, duration) = recorder.stop()
+        val deviceUid = if (mixedRoutes || (previousRoute != null && previousRoute != recorder.activeInputDeviceUid)) null
+            else recorder.activeInputDeviceUid
+        val (wavFile, duration) = closeAudio()
         activeTakeId = null
         activeAudioFile = null
         recordingForIme = false
@@ -624,6 +672,7 @@ class DictationController(
         }
         _ui.value = _ui.value.copy(
             isRecording = false,
+            paused = false,
             elapsedSec = 0.0,
             liveDraft = "",
             skylineHeights = List(Skyline.COLUMNS) { 1 },
@@ -960,7 +1009,7 @@ class DictationController(
             var suppressedAll = false
             var partialFiltered = false
 
-            if (fromMicrophone && settings.state.value.voiceLockEnabled && !usedSpeakerConditioning) {
+            if (fromMicrophone && settings.state.value.voiceLockEnabled && (!usedSpeakerConditioning || requiresMatch)) {
                 val viterbiWords = allWords.map {
                     VoiceLockTimedWord(
                         startSeconds = it.t0Ms.coerceAtLeast(0L) / 1000.0,
@@ -976,7 +1025,8 @@ class DictationController(
                     )
                 }
                 when (filterResult) {
-                    is VoiceLockWordFilterResult.PassThrough -> Unit
+                    is VoiceLockWordFilterResult.PassThrough -> suppressedAll =
+                        requiresMatch && filterResult.reason != VoiceLockKeepReason.SPEAKER_MATCHED
                     is VoiceLockWordFilterResult.SuppressAll -> suppressedAll = true
                     is VoiceLockWordFilterResult.KeepSubset -> {
                         val keptWords = filterResult.keptIndices.mapNotNull { idx -> allWords.getOrNull(idx) }
@@ -1091,6 +1141,16 @@ class DictationController(
         meteringJob?.cancel()
         meteringJob = scope.launch {
             while (isActive && recorder.isRecording) {
+                val route = recorder.activeInputDeviceUid
+                if (route != null && previousRoute != null && previousRoute != route) {
+                    mixedRoutes = true
+                    if (requiresMatch && !recordingForIme) {
+                        pauseRecording()
+                        showNotice(Notice.Message(text(R.string.notice_voice_lock_ignored)), 3000L)
+                        break
+                    }
+                }
+                if (route != null) previousRoute = route
                 System.arraycopy(levelHistory, 1, levelHistory, 0, levelHistory.size - 1)
                 levelHistory[levelHistory.lastIndex] = recorder.level()
                 val heights = skyline.hear(levelHistory, System.currentTimeMillis())
@@ -1105,6 +1165,7 @@ class DictationController(
 
     private fun startLivePreview() {
         livePreviewJob?.cancel()
+        if (requiresMatch) return
         livePreviewJob = scope.launch(Dispatchers.Default) {
             delay(1_800L)
             while (isActive && recorder.isRecording) {
@@ -1114,7 +1175,7 @@ class DictationController(
                     if (res.status == "ok" && recorder.isRecording && res.text.isNotBlank()) {
                         val preview = runCatching { runTextPipeline(res.text, res.words) }
                             .getOrDefault(res.text.trim())
-                        if (preview.isNotBlank() && recorder.isRecording) {
+                        if (preview.isNotBlank() && recorder.isRecording && !requiresMatch) {
                             _ui.value = _ui.value.copy(liveDraft = preview)
                         }
                     }
@@ -1138,6 +1199,7 @@ class DictationController(
     }
 
     private fun setDraft(id: String, text: String) {
+        if (requiresMatch) return
         val next = _ui.value.draftsByTakeId.toMutableMap()
         next[id] = text
         _ui.value = _ui.value.copy(draftsByTakeId = next)

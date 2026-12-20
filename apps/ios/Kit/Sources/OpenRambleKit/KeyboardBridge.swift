@@ -44,17 +44,20 @@ public enum KeyboardBridge {
         public var snippets: [Snippet]
         public var isModelReady: Bool
         public var showsRecentTakes: Bool?
+        public var requiresHostDictation: Bool?
 
         public init(
             recentTakes: [RecentTake] = [],
             snippets: [Snippet] = [],
             isModelReady: Bool = false,
-            showsRecentTakes: Bool? = nil
+            showsRecentTakes: Bool? = nil,
+            requiresHostDictation: Bool? = nil
         ) {
             self.recentTakes = recentTakes
             self.snippets = snippets
             self.isModelReady = isModelReady
             self.showsRecentTakes = showsRecentTakes
+            self.requiresHostDictation = requiresHostDictation
         }
     }
 

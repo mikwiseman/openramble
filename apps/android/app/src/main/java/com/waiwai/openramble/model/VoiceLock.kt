@@ -947,6 +947,9 @@ class VoiceLockController(
     val isModelReady: Boolean
         get() = embedder.isAvailable
 
+    val hasEnrolledVoice: Boolean
+        get() = _profiles.value.values.any { it.isReady(gate.requiredEnrolledSeconds) }
+
     val isProfileReady: Boolean
         get() = _profile.value?.isReady(gate.requiredEnrolledSeconds) == true
 
@@ -1050,7 +1053,7 @@ class VoiceLockController(
             gate.precheckFailOpen(stats, activeDeviceUID, currentProfile)
         }
         if (failOpenReason != null) {
-            if ((failOpenReason == VoiceLockKeepReason.PROFILE_NOT_READY ||
+            if (!hasEnrolledVoice && (failOpenReason == VoiceLockKeepReason.PROFILE_NOT_READY ||
                     failOpenReason == VoiceLockKeepReason.MICROPHONE_CHANGED) &&
                 gate.isCleanEnrollmentCandidate(stats)
             ) {

@@ -5,11 +5,10 @@ import LocalASR
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Seven named panes share one native toolbar switcher.
+/// Seven settings panes share the native sidebar.
 struct SettingsView: View {
     @ObservedObject var state: AppState
     @State private var pane: Pane
-    @Environment(\.colorScheme) private var colorScheme
 
     init(state: AppState, pane: Pane = .general) {
         self.state = state
@@ -46,23 +45,23 @@ struct SettingsView: View {
     }
 
     var body: some View {
-        detail
-            .frame(minWidth: 640, idealWidth: 720, minHeight: 540, idealHeight: 650)
-            .background(SurfacePalette.canvas(for: colorScheme))
-            // System controls stay system controls, in ink: the accent is ink.
-            .tint(Bauspiel.Palette.ink)
-            .toolbar {
-                ToolbarItem(placement: .principal) {
-                    Picker(L10n.tr("Settings"), selection: $pane) {
-                        ForEach(Pane.allCases) { candidate in
-                            Text(candidate.title).tag(candidate)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .accessibilityLabel(L10n.tr("Settings"))
+        NavigationSplitView {
+            List(Pane.allCases, selection: $pane) { candidate in
+                HStack(spacing: 10) {
+                    ToolIcon(symbol: candidate.symbol)
+                    Text(candidate.title).lineLimit(2)
                 }
+                .padding(.vertical, 5)
+                .tag(candidate)
             }
+            .listStyle(.sidebar)
+            .navigationSplitViewColumnWidth(min: 156, ideal: 185, max: 240)
+        } detail: {
+            detail
+                .background { NeutralSurface() }
+        }
+        .frame(minWidth: 680, idealWidth: 930, minHeight: 540, idealHeight: 650)
+        .tint(Bauspiel.Palette.ink)
             .navigationTitle(L10n.tr("Settings"))
             .modifier(WithoutToolbarTitle())
             .onChange(of: state.requestedSettingsPane, initial: true) { _, requested in
@@ -513,7 +512,7 @@ private struct VoiceLockSettings: View {
                         detail: state.isVoiceLockActiveForCurrentMicrophone
                             ? L10n.tr("Learned on %@ · 12 of 12 s", activeMicrophoneName)
                             : (state.voiceLockProfileForActiveDevice == nil && !state.voiceLockProfiles.isEmpty
-                                ? L10n.tr("Not learned yet. Voice Lock is off on this microphone until you teach it.")
+                                ? L10n.tr("Teach each microphone you use. Ramble tells you when it has not heard you on one yet.")
                                 : L10n.tr("Read the line aloud. It takes about 15 seconds, once, somewhere quiet.")),
                         symbol: state.isVoiceLockActiveForCurrentMicrophone ? "checkmark.circle" : "mic"
                     ) {
@@ -535,7 +534,7 @@ private struct VoiceLockSettings: View {
                             title: device.name,
                             detail: learned
                                 ? L10n.tr("Learned on %@ · 12 of 12 s", device.name)
-                                : L10n.tr("Not learned yet. Voice Lock is off on this microphone until you teach it."),
+                                : L10n.tr("Teach each microphone you use. Ramble tells you when it has not heard you on one yet."),
                             symbol: learned ? "checkmark.circle" : "mic"
                         ) {
                             Button(learned ? L10n.tr("Teach again") : L10n.tr("Teach")) {
@@ -623,7 +622,7 @@ private struct VoiceLockSettings: View {
         }
         let activeProfile = state.voiceLockProfileForActiveDevice
         if activeProfile == nil && !state.voiceLockProfiles.isEmpty {
-            return L10n.tr("Not learned yet. Voice Lock is off on this microphone until you teach it.")
+            return L10n.tr("Teach each microphone you use. Ramble tells you when it has not heard you on one yet.")
         }
         let required = VoiceLockGate.defaultRequiredEnrolledSeconds
         let learned = min(required, activeProfile?.enrolledSeconds ?? 0)

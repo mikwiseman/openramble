@@ -74,6 +74,15 @@ final class KeyboardViewController: UIInputViewController {
         if hasFullAccess { dictation.arrive(in: view) }
     }
 
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        // During preloading the proxy has no document identifier yet. Wait for
+        // the host field before consuming the one-shot handoff or recording undo.
+        guard hasFullAccess, let pending = KeyboardBridge.consumePendingInsertion() else { return }
+        insert(pending)
+        say(String(localized: "Inserted."))
+    }
+
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         setBackspaceRepeating(false)
@@ -98,10 +107,6 @@ final class KeyboardViewController: UIInputViewController {
         state.hasVoice = InPlaceDictation.hasVoice
         KeyboardBridge.noteKeyboardArrived()
         refreshTakes()
-        if let pending = KeyboardBridge.consumePendingInsertion() {
-            insert(pending)
-            say(String(localized: "Inserted."))
-        }
     }
 
     private func refreshTakes() {
@@ -156,7 +161,9 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     private func startTake() {
-        guard hasFullAccess else {
+        // The host verifies the speaker. Loading that second model here
+        // would exceed the keyboard extension's memory budget.
+        guard hasFullAccess, KeyboardBridge.loadSnapshot().requiresHostDictation != true else {
             openMainAppForDictation()
             return
         }
@@ -340,6 +347,7 @@ private final class KeyboardState {
 }
 
 private struct KeyboardBarView: View {
+    @Environment(\.accessibilityReduceMotion) private var still
     @Bindable var state: KeyboardState
     let dictation: InPlaceDictation
     let onBlockPress: (Bool) -> Void
@@ -377,11 +385,10 @@ private struct KeyboardBarView: View {
 
             GeometryReader { bounds in
                 // Leave room for two 44 pt keys and their gap on either side.
-                // On wide iPad docked/split layouts, allow a wider capture pill
-                // instead of capping at the iPhone 240 pt maximum.
+                // Keep the red disc centered even with the globe key visible.
                 let available = bounds.size.width
                 let reserved = 2 * (2 * Bauspiel.Size.target + 2 * Self.gap)
-                let cap: CGFloat = available >= 560 ? 360 : 240
+                let cap: CGFloat = 104
                 let ratio: CGFloat = available >= 560 ? 0.46 : 0.44
                 let width = max(Bauspiel.Size.target, min(available * ratio, available - reserved, cap))
                 HStack(spacing: Self.gap) {
@@ -399,8 +406,8 @@ private struct KeyboardBarView: View {
         .padding(.horizontal, Self.padding)
         .padding(.top, Self.padding)
         .padding(.bottom, 2 * Self.padding)
-        .background(Self.trayBackground)
-        .animation(.linear(duration: Bauspiel.Motion.Seconds.crossFade), value: phase)
+        .background { NeutralSurface(recording: phase == .listening, showsWave: true) }
+        .animation(still ? nil : .easeOut(duration: Bauspiel.Motion.Seconds.crossFade), value: phase)
         .sensoryFeedback(trigger: phase == .listening) { _, listening in
             listening ? .start : .stop
         }
@@ -409,34 +416,16 @@ private struct KeyboardBarView: View {
         .onChange(of: dictation.live?.text ?? "") { _, words in onWords(words) }
     }
 
-    private static var trayBackground: Color {
-        if #available(iOS 26.0, *) { return .clear }
-        return Bauspiel.Palette.page
-    }
-
     /// Keep the same button through the press so lifting a held key still
     /// reaches the gesture rule if the microphone opened in the meantime.
     private func speakKey(width: CGFloat) -> some View {
         let active = dictation.phase == .starting || dictation.phase == .listening
         let busy = dictation.phase == .writing
-        let fill: Color = busy ? Bauspiel.Palette.soft : (active ? Bauspiel.Palette.live : Bauspiel.Brand.dot)
         return Button(action: {}) {
-            HStack(spacing: 8) {
-                if active {
-                    RoundedRectangle(cornerRadius: 4, style: .continuous)
-                        .fill(Color.white)
-                        .frame(width: 14, height: 14)
-                }
-                Text(active ? "Tap to finish" : "Tap and talk")
-                    .font(.headline)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.8)
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(busy ? Bauspiel.Palette.secondary : Color.white)
-            }
-            .padding(.horizontal, 10)
-            .frame(width: width, height: 60)
-            .background(fill, in: Capsule())
+            RecordDisc(active: active, diameter: min(width, 62))
+                .opacity(busy ? 0.4 : 1)
+                .overlay { if busy { ProgressView() } }
+                .frame(width: width, height: 60)
             .frame(height: Self.keyHeight)
             .contentShape(.rect)
         }
@@ -488,7 +477,6 @@ private struct KeyboardBarView: View {
             .minimumScaleFactor(0.32)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .padding(.horizontal, 8)
-            .background(Bauspiel.Palette.page)
     }
 
     private var chips: some View {
@@ -503,7 +491,7 @@ private struct KeyboardBarView: View {
                         .frame(width: Bauspiel.Size.icon, height: Bauspiel.Size.icon)
                         .foregroundStyle(Bauspiel.Palette.ink)
                         .frame(width: Bauspiel.Size.iconBlock, height: Bauspiel.Size.iconBlock)
-                        .background(Bauspiel.Palette.soft, in: block)
+                        .modifier(KeyboardKey())
                         .frame(width: Bauspiel.Size.target, height: Bauspiel.Size.target)
                         .contentShape(.rect)
                 }
@@ -533,7 +521,6 @@ private struct KeyboardBarView: View {
                 .scrollEdgeEffectHidden()
             }
         }
-        .background(Bauspiel.Palette.page)
     }
 
     private func chip(_ title: String, action: @escaping () -> Void) -> some View {
@@ -545,7 +532,7 @@ private struct KeyboardBarView: View {
                 .minimumScaleFactor(0.5)
                 .padding(.horizontal, 12)
                 .frame(height: Bauspiel.Size.iconBlock)
-                .background(Bauspiel.Palette.soft, in: Capsule())
+                .modifier(KeyboardKey())
                 .frame(height: Bauspiel.Size.target)
                 .contentShape(.rect)
         }
@@ -589,7 +576,7 @@ private struct KeyboardBarView: View {
         .accessibilityLabel(undoes ? "Undo" : "Delete")
     }
 
-    /// A soft key: no glass, no shadow, the sign in ink.
+    /// A quiet companion to the central record control.
     private func keyFace(_ icon: String) -> some View {
         Image(decorative: icon)
             .resizable()
@@ -597,7 +584,7 @@ private struct KeyboardBarView: View {
             .frame(width: 22, height: 22)
             .foregroundStyle(Bauspiel.Palette.ink)
             .frame(minWidth: Bauspiel.Size.target, maxWidth: 64, minHeight: Bauspiel.Size.controlWide)
-            .background(Bauspiel.Palette.soft, in: block)
+            .modifier(KeyboardKey())
             .contentShape(block)
     }
 
@@ -609,5 +596,22 @@ private struct KeyboardBarView: View {
         let single = text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
         guard single.count > 34 else { return single }
         return String(single.prefix(33)) + "…"
+    }
+}
+
+
+/// The keys float over the same surface as the recorder, with a solid
+/// alternative when the keyboard is used in high contrast.
+private struct KeyboardKey: ViewModifier {
+    @Environment(\.accessibilityReduceTransparency) private var solid
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if #available(iOS 26, *), !solid && contrast != .increased {
+            content.glassEffect(.regular.interactive(), in: .capsule)
+        } else {
+            content.background(Bauspiel.Palette.soft, in: Capsule())
+                .overlay { Capsule().strokeBorder(Bauspiel.Palette.edge) }
+        }
     }
 }

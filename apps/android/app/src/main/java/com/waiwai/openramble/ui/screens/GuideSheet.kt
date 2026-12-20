@@ -132,6 +132,7 @@ fun LicensesScreen(
             for ((title, asset) in listOf(
                 "OpenRamble (MIT)" to "LICENSE.txt",
                 "Third-party notices" to "THIRD_PARTY_LICENSES.md",
+                "Onest Font (SIL OFL 1.1)" to "Onest-OFL.txt",
                 "Geologica Font (SIL OFL 1.1)" to "Geologica-OFL.txt",
             )) {
                 appendLine("=== $title ===")

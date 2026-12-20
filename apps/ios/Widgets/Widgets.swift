@@ -34,8 +34,9 @@ struct DictateControl: ControlWidget {
                 isOn: isListening,
                 action: ToggleDictationIntent()
             ) { running in
-                Label(running ? "Listening" : "Dictate", systemImage: "mic.fill")
+                Label(running ? "Listening" : "Dictate", systemImage: running ? "stop.circle.fill" : "record.circle")
             }
+            .tint(Bauspiel.Brand.dot)
         }
         .displayName("Dictate")
         .description("Start or stop dictation on this device.")

@@ -66,7 +66,7 @@ final class TakeStore {
 
     /// The newest take that has words: what "Copy last take" copies.
     var latestWritten: Take? {
-        takes.last { $0.hasWords }
+        takes.last { $0.hasWords && $0.voiceLockSuppressed != true }
     }
 
     /// Takes whose writing never finished: recorded, then the app was closed

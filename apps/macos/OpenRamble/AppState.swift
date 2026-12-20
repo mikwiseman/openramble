@@ -859,7 +859,17 @@ public final class AppState: ObservableObject {
             case .stopping: diagnostics.record(.recordingStopping)
             }
             // A model switch that waited for the recording happens now.
+            if meetingState == .recording {
+                resumePending = false
+                let action = pendingRelease
+                pendingRelease = nil
+                if action == .paused { pauseRecording() }
+                if action == .stopping { stopRecording() }
+            }
             if meetingState == .idle {
+                recordContact = nil
+                resumePending = false
+                pendingRelease = nil
                 applyPendingModelSwitch()
                 evaluateVoiceUpgradeOffer()
             }
@@ -2115,7 +2125,7 @@ public final class AppState: ObservableObject {
             )
             controller.onLivePreviewChange = { [weak self] text in
                 guard let self else { return }
-                let preview = self.showsLivePreview ? text : nil
+                let preview = self.showsLivePreview && !self.coverHistoryText && !self.requiresSpeakerMatch ? text : nil
                 (self.overlay as? any LivePreviewPresenting)?.setLivePreview(preview)
             }
             controller.onStateChange = { [weak self] state in
@@ -2294,10 +2304,13 @@ public final class AppState: ObservableObject {
             }
             controller.filterVoiceLockWords = { [weak self] words, samplesProvider in
                 guard let self else { return .passThrough(.profileNotReady) }
-                return await self.evaluateVoiceLockWordsForCurrentTake(
+                let decision = await self.evaluateVoiceLockWordsForCurrentTake(
                     words: words,
                     samplesProvider: samplesProvider
                 )
+                if self.requiresSpeakerMatch, case .passThrough(let reason) = decision,
+                   reason != .speakerMatched { return .suppressAll(score: 0) }
+                return decision
             }
             // The paste landed, but the person's own clipboard could not be put
             // back. The insertion still counts as one; losing what they had
@@ -4243,7 +4256,38 @@ public final class AppState: ObservableObject {
     /// not start on a meeting costs that channel and says so, never the
     /// recording; a tap that will not start costs the other side and says so,
     /// never the recording.
-    public func startRecording(includingSystemAudio: Bool) {
+    // Keep ownership across permission and device startup. An early lift
+    // belongs only to the capture that the corresponding press started.
+    private var recordContact: ContinuousClock.Instant?
+    private var pendingRelease: MeetingState?
+    private var resumePending = false
+
+    func pressRecorder(at now: ContinuousClock.Instant = .now) {
+        guard recordContact == nil else { return }
+        switch meetingState {
+        case .idle:
+            startRecording(includingSystemAudio: false, solo: true)
+            if meetingState == .starting { recordContact = now }
+        case .paused:
+            guard !resumePending else { return }
+            recordContact = now
+            resumePending = true
+            resumeRecording()
+        case .recording: stopRecording()
+        case .starting: pendingRelease = .stopping
+        case .stopping: break
+        }
+    }
+
+    func releaseRecorder(at now: ContinuousClock.Instant = .now, cancelled: Bool = false) {
+        guard let start = recordContact else { return }
+        recordContact = nil
+        guard cancelled || start.duration(to: now) >= .milliseconds(400) else { return }
+        if meetingState == .recording { pauseRecording() }
+        else if meetingState == .starting || resumePending { pendingRelease = .paused }
+    }
+
+    public func startRecording(includingSystemAudio: Bool, solo: Bool = false) {
         guard meetingState == .idle, let meetingStore else { return }
         guard microphoneGranted else {
             notify(DictationNotice(kind: .warning, message: L10n.tr("Allow the microphone to record.")))
@@ -4292,7 +4336,7 @@ public final class AppState: ObservableObject {
         silentSystemProbeAt = nil
         liveCaptureHealth = includingSystemAudio ? .verifying : .notRequested
         liveMicrophoneHealth = .verifying
-        beginTranscription(for: metadata.id, directory: directory)
+        beginTranscription(for: metadata.id, directory: directory, filterSolo: solo && requiresSpeakerMatch)
         Task { [weak self] in
             do {
                 try await capture.start()
@@ -4510,6 +4554,9 @@ public final class AppState: ObservableObject {
                 }
             } catch {
                 await MainActor.run {
+                    self?.resumePending = false
+                    self?.recordContact = nil
+                    self?.pendingRelease = nil
                     self?.notify(DictationNotice(kind: .failure, message: Self.recordingStartFailureMessage(error), reason: .recordingResume))
                 }
             }
@@ -5072,7 +5119,7 @@ public final class AppState: ObservableObject {
         Task { await queue.resume() }
     }
 
-    private func beginTranscription(for id: UUID, directory: URL) {
+    private func beginTranscription(for id: UUID, directory: URL, filterSolo: Bool = false) {
         guard let meetingStore else { return }
         closedUtterances = []
         utteranceAssembler = MeetingUtteranceAssembler()
@@ -5094,12 +5141,25 @@ public final class AppState: ObservableObject {
                 let url = meetingStore.audioURL(for: id) ?? incompleteAudio
                 return try MeetingPCMWindowReader(url: url).read(segment)
             },
-            decode: { samples in
+            decode: { [weak self] samples in
                 guard let transcriber else { throw ASREngineError.modelsNotLoaded }
                 let result = try await transcriber.transcribe(
                     samples: samples,
                     shouldYield: { arbiter.isDictationActiveNow }
                 )
+                if filterSolo {
+                    guard let self else { return "" }
+                    let decision = await self.evaluateVoiceLockWordsForCurrentTake(
+                        words: result.words, samplesProvider: { samples }
+                    )
+                    switch decision {
+                    case .passThrough(.speakerMatched): break
+                    case let .keepSubset(indices):
+                        let words = indices.compactMap { result.words.indices.contains($0) ? result.words[$0].text : nil }
+                        return pipeline.run(words.joined(separator: " ")).output.text
+                    case .suppressAll, .passThrough: return ""
+                    }
+                }
                 // The same dictionary and typography as dictation; the
                 // trailing command a dictation may end with is not a thing a
                 // meeting says.
@@ -6339,6 +6399,7 @@ public final class AppState: ObservableObject {
     /// Removes all locally learned Voice Lock profiles in one click.
     public func resetVoiceLockProfile() {
         stopVoiceLockTeaching()
+        voiceLockEnabled = false
         invalidateVoiceLockEnrollment()
         try? voiceLockStore?.clear()
         voiceLockProfiles = [:]
@@ -6511,6 +6572,10 @@ public final class AppState: ObservableObject {
         }
     }
 
+    private var requiresSpeakerMatch: Bool {
+        voiceLockEnabled && voiceLockProfiles.values.contains { $0.isReady }
+    }
+
     private func beginVoiceLockCapture() {
         voiceLockTakeGeneration = voiceLockEnabled ? voiceLockResetGeneration : nil
     }
@@ -6591,8 +6656,9 @@ public final class AppState: ObservableObject {
             )
         }
         if let failOpenReason {
-            // Silently learn clean solo takes in background until 12 s (or
-            // learn a separate profile on a new microphone) with zero added paste latency.
+            // The first clean recordings can train an opted-in profile.
+            // A different microphone needs explicit teaching after enrollment.
+            if requiresSpeakerMatch { return .suppressAll(score: 0) }
             if voiceLockEnabled, let generation, generation == voiceLockResetGeneration,
                (failOpenReason == .profileNotReady || failOpenReason == .microphoneChanged),
                gate.isCleanEnrollmentCandidate(stats: stats) {

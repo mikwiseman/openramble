@@ -218,7 +218,7 @@ class AudioRecorder {
     }
 
     @SuppressLint("MissingPermission")
-    fun start(destination: File, onFrame: ((FloatArray) -> Unit)? = null) {
+    fun start(destination: File, append: Boolean = false, onFrame: ((FloatArray) -> Unit)? = null) {
         if (recording.get()) return
         destination.parentFile?.mkdirs()
 
@@ -236,19 +236,28 @@ class AudioRecorder {
             ringWritePos = 0
             ringCount = 0
         }
-        totalSamplesWritten = 0L
+        val previousBytes = if (append) {
+            require(destination.isFile && destination.length() >= WavFile.HEADER_BYTES)
+            destination.length() - WavFile.HEADER_BYTES
+        } else 0L
+        totalSamplesWritten = previousBytes / 2
         currentLevel = 0f
         activeInputDeviceUid = null
         activeInputDeviceName = null
         outputFile = destination
         audioRecord = record
+        try {
+            record.startRecording()
+        } catch (failure: Throwable) {
+            record.release()
+            audioRecord = null
+            throw failure
+        }
         recording.set(true)
-
-        record.startRecording()
         activeInputDeviceUid = formatRoutedDevice(record)
         activeInputDeviceName = formatRoutedDeviceName(record)
         worker = thread(name = "openramble-audio-capture", isDaemon = true) {
-            captureLoop(record, destination, onFrame)
+            captureLoop(record, destination, previousBytes, onFrame)
         }
     }
 
@@ -289,15 +298,16 @@ class AudioRecorder {
     private fun captureLoop(
         record: AudioRecord,
         destination: File,
+        previousBytes: Long,
         onFrame: ((FloatArray) -> Unit)?,
     ) {
         val shortBuf = ShortArray(1600) // 100 ms chunks at 16 kHz
         val byteBuf = ByteBuffer.allocate(shortBuf.size * 2).order(ByteOrder.LITTLE_ENDIAN)
-        var dataBytes = 0L
+        var dataBytes = previousBytes
 
         try {
-            FileOutputStream(destination).use { out ->
-                WavFile.writeHeader(out, 0L)
+            FileOutputStream(destination, previousBytes > 0).use { out ->
+                if (previousBytes == 0L) WavFile.writeHeader(out, 0L)
                 while (recording.get()) {
                     val read = record.read(shortBuf, 0, shortBuf.size)
                     if (read <= 0) continue

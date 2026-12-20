@@ -100,7 +100,7 @@ final class RecordingsPlaceholderTests: XCTestCase {
         XCTAssertEqual(RecordingsPlaceholder.nothingSelected.title, "Nothing is on show.")
         XCTAssertTrue(RecordingsPlaceholder.nothingSelected.detail.contains("covered"))
         XCTAssertFalse(SettingsDefaults.showsLivePreview)
-        XCTAssertTrue(SettingsDefaults.coverHistoryText)
+        XCTAssertFalse(SettingsDefaults.coverHistoryText)
         XCTAssertEqual(SettingsDefaults.historyRetention, .forever)
     }
 }

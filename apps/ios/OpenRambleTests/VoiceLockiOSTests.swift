@@ -76,6 +76,29 @@ final class VoiceLockiOSTests: XCTestCase {
         )
     }
 
+    func testAnotherSpeakerIsNotPreviewedBeforeTheFinalDecision() async throws {
+        let rig = await Rig(voiceLockBackend: Self.pitchBackend(), autoCopy: { _ in })
+        defer { rig.clean() }
+        let app = rig.dictation
+        app.hasReader = true
+        let owner = Self.voicedSignal(durationSeconds: 4.2)
+        for _ in 0..<3 {
+            _ = try await app.learnSample(owner, deviceUID: try XCTUnwrap(rig.recorder.activeInputDeviceUID)).get()
+        }
+        for (sample, shouldShow) in [(Self.voicedSignal(durationSeconds: 4.2, fundamentalHz: 290), false), (owner, true)] {
+            rig.recorder.recordedSamples = sample
+            await app.start()
+            let live = try XCTUnwrap(app.live)
+            for _ in 0..<125 where live.text.isEmpty {
+                try await Task.sleep(for: .milliseconds(2))
+            }
+            await live.idle()
+            XCTAssertEqual(!live.text.isEmpty, shouldShow)
+            await app.finish()
+            XCTAssertEqual(rig.store.takes.last?.voiceLockSuppressed == true, !shouldShow)
+        }
+    }
+
     func testContinuingSuppressedKeyboardTakeCopiesOnlyTheNewPart() async throws {
         var copies: [String] = []
         let rig = await Rig(voiceLockBackend: Self.pitchBackend(), autoCopy: { copies.append($0) })
@@ -174,16 +197,15 @@ final class VoiceLockiOSTests: XCTestCase {
         XCTAssertEqual(rig.dictation.wordsArrived, 4)
         XCTAssertEqual(rig.store.takes.last?.text, "Can I get an oat latte?")
 
-        // 4. Switching microphones (BuiltIn -> AirPods) fails open cleanly and
-        //    learns a separate profile on AirPods without erasing BuiltInMic.
+        // Without explicit teaching an unknown microphone cannot enroll a stranger.
         rig.recorder.activeInputDeviceUID = "AirPodsPro:HFP"
         rig.recorder.recordedSamples = strangerClip
         await rig.dictation.start()
         await rig.dictation.finish()
         await rig.dictation.waitForVoiceLockEnrollment()
-        XCTAssertEqual(rig.dictation.wordsArrived, 5)
-        XCTAssertEqual(rig.dictation.voiceLockProfile?.enrolledDeviceUID, "AirPodsPro:HFP")
-        XCTAssertEqual(rig.dictation.voiceLockProfile?.isReady, false)
+        XCTAssertEqual(rig.dictation.wordsArrived, 4)
+        XCTAssertEqual(rig.store.takes.last?.voiceLockSuppressed, true)
+        XCTAssertNil(rig.dictation.voiceLockProfile(forDeviceUID: "AirPodsPro:HFP"))
         XCTAssertEqual(rig.dictation.voiceLockProfile(forDeviceUID: "iPhoneBuiltInMic")?.isReady, true)
 
         // Switching back to BuiltInMic immediately resumes filtering strangers.
@@ -192,7 +214,7 @@ final class VoiceLockiOSTests: XCTestCase {
         await rig.engine.say("Stranger back on built in.")
         await rig.dictation.start()
         await rig.dictation.finish()
-        XCTAssertEqual(rig.dictation.wordsArrived, 5)
+        XCTAssertEqual(rig.dictation.wordsArrived, 4)
         XCTAssertEqual(rig.store.takes.last?.voiceLockSuppressed, true)
 
         // Keyboard snapshot excludes recent dictations by default.
@@ -229,6 +251,8 @@ final class VoiceLockiOSTests: XCTestCase {
         await dictation.waitForVoiceLockEnrollment()
         XCTAssertNil(dictation.voiceLockProfile)
 
+        // Re-enable learning explicitly after deleting the profile.
+        dictation.voiceLockEnabled = true
         await dictation.start()
         await dictation.finish()
         await dictation.waitForVoiceLockEnrollment()
@@ -266,6 +290,21 @@ final class VoiceLockiOSTests: XCTestCase {
         await rig.dictation.finish()
         XCTAssertEqual(rig.dictation.wordsArrived, 1)
         XCTAssertNil(rig.dictation.voiceLockProfile)
+    }
+
+    func testKeyboardUsesTheHostForProtectedDictationAndHonorsCover() async {
+        let rig = await Rig(voiceLockBackend: Self.pitchBackend())
+        rig.dictation.showRecentDictationsOnKeyboard = true
+        rig.dictation.coverHistoryText = true
+        rig.dictation.voiceLockEnabled = true
+        let snapshot = KeyboardBridge.loadSnapshot(container: rig.group)
+        XCTAssertFalse(snapshot.showsRecentTakes == true)
+        XCTAssertTrue(snapshot.requiresHostDictation == true)
+        rig.dictation.voiceLockEnabled = false
+        rig.dictation.coverHistoryText = false
+        let updated = KeyboardBridge.loadSnapshot(container: rig.group)
+        XCTAssertTrue(updated.showsRecentTakes == true)
+        XCTAssertFalse(updated.requiresHostDictation == true)
     }
 
     func testKeyboardExtensionStaysUntouchedAndFreeOfVoiceLockCoreML() throws {

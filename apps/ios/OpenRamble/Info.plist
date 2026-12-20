@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>OpenRamble</string>
+	<string>Ramble</string>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>
@@ -89,6 +89,13 @@
 	</array>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>INAlternativeAppNames</key>
+	<array>
+		<dict>
+			<key>INAlternativeAppName</key>
+			<string>OpenRamble</string>
+		</dict>
+	</array>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>LSApplicationCategoryType</key>
@@ -106,10 +113,7 @@
 	</array>
 	<key>UIAppFonts</key>
 	<array>
-		<string>GeologicaBauspiel-Bold.ttf</string>
-		<string>GeologicaBauspiel-ExtraBold.ttf</string>
-		<string>GeologicaBauspiel-Light.ttf</string>
-		<string>GeologicaBauspiel-Medium.ttf</string>
+		<string>Onest.ttf</string>
 	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>

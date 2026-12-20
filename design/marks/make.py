@@ -94,7 +94,12 @@ def android():
         '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n'
         '    <color name="ic_launcher_background">#FFCD29</color>\n</resources>\n')
     paths = ET.parse(HERE / "states/mark-ready.svg").getroot()
-    strokes = "\n".join(f'        <path android:pathData="{p.attrib["d"]}" android:fillColor="#FFFFFFFF"/>'
+    def contour(p):
+        if p.tag.endswith("circle"):
+            x, y, r = (float(p.attrib[k]) for k in ("cx", "cy", "r"))
+            return f"M{x-r:g} {y:g}a{r:g} {r:g} 0 1 0 {2*r:g} 0a{r:g} {r:g} 0 1 0 {-2*r:g} 0Z"
+        return p.attrib["d"]
+    strokes = "\n".join(f'        <path android:pathData="{contour(p)}" android:fillColor="#FFFFFFFF"/>'
                         for p in paths)
     vector(drawable / "ic_stat_openramble.xml", 24,
            '<group android:translateX="4" android:translateY="4">\n' + strokes + "\n    </group>")
@@ -122,6 +127,7 @@ def export_icons():
     # Play masks a full square. The plugin supplies its own rounded contour.
     background = json.loads((DOCUMENT / "icon.json").read_text())["fill-specializations"][0]["value"]
     top, bottom = [srgb_hex(stop) for stop in background["linear-gradient"]]
+    tide = ET.parse(DOCUMENT / "Assets/tide.svg").getroot()[0].attrib["d"]
     paths = "\n".join(f'  <path d="{layer["d"]}" fill="{layer["fill"]}"/>' for layer in launcher_layers())
 
     def logo(radius):
@@ -132,7 +138,9 @@ def export_icons():
       <stop offset="1" stop-color="{bottom}"/>
     </linearGradient>
   </defs>
+  <clipPath id="tile"><rect width="1024" height="1024" rx="{radius}"/></clipPath>
   <rect width="1024" height="1024" rx="{radius}" fill="url(#gold)"/>
+  <path d="{tide}" fill="white" opacity=".14" clip-path="url(#tile)"/>
 {paths}
 </svg>
 '''

@@ -216,7 +216,7 @@ struct VoiceLockTeachingView: View {
         }
         .padding(28)
         .frame(minWidth: 500, minHeight: 500)
-        .background(Bauspiel.Palette.page)
+        .background { NeutralSurface() }
     }
 
     private var progressRing: some View {

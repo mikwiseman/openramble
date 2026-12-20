@@ -138,6 +138,7 @@ final class Dictation {
     var voiceLockEnabled: Bool {
         didSet {
             defaults.set(voiceLockEnabled, forKey: Self.voiceLockKey)
+            syncKeyboardSnapshot()
             if voiceLockEnabled {
                 voiceLockBackend?.warmModel()
             } else {
@@ -237,7 +238,10 @@ final class Dictation {
 
     /// Cover dictated text in History until the person chooses to read it.
     var coverHistoryText: Bool {
-        didSet { defaults.set(coverHistoryText, forKey: Self.coverHistoryKey) }
+        didSet {
+            defaults.set(coverHistoryText, forKey: Self.coverHistoryKey)
+            syncKeyboardSnapshot()
+        }
     }
 
     /// Show this dictation's words on the Stage while speaking (on by default on phones).
@@ -339,7 +343,7 @@ final class Dictation {
         voiceLockEnabled = defaults.bool(forKey: Self.voiceLockKey)
         notifyWhenVoiceLeftOut = defaults.object(forKey: Self.notifyVoiceLeftOutKey) as? Bool ?? true
         showRecentDictationsOnKeyboard = defaults.bool(forKey: Self.keyboardRecentKey)
-        coverHistoryText = defaults.object(forKey: Self.coverHistoryKey) as? Bool ?? true
+        coverHistoryText = defaults.bool(forKey: Self.coverHistoryKey)
         showWordsWhileTalking = defaults.object(forKey: Self.showWordsKey) as? Bool ?? true
         keepDictations = KeepDictations(
             rawValue: defaults.string(forKey: Self.keepDictationsKey) ?? ""
@@ -387,7 +391,7 @@ final class Dictation {
     /// Deletes all locally learned Voice Lock profiles immediately.
     func resetVoiceLockProfile() {
         stopVoiceLockTeaching()
-        invalidateVoiceLockEnrollment()
+        voiceLockEnabled = false
         try? voiceLockStore.clear()
         voiceLockProfiles = [:]
         voiceLockProfile = nil
@@ -671,7 +675,8 @@ final class Dictation {
     }
 
     func syncKeyboardSnapshot() {
-        let recent: [KeyboardBridge.RecentTake] = if showRecentDictationsOnKeyboard {
+        let showsRecent = showRecentDictationsOnKeyboard && !coverHistoryText
+        let recent: [KeyboardBridge.RecentTake] = if showsRecent {
             store.takes
                 .filter { $0.hasWords && $0.voiceLockSuppressed != true }
                 .suffix(6)
@@ -688,7 +693,8 @@ final class Dictation {
                 recentTakes: recent,
                 snippets: snippets,
                 isModelReady: isModelOpen,
-                showsRecentTakes: showRecentDictationsOnKeyboard
+                showsRecentTakes: showsRecent,
+                requiresHostDictation: voiceLockEnabled
             ),
             container: keyboardContainer
         )
@@ -696,18 +702,79 @@ final class Dictation {
 
     // MARK: - Recording
 
+    // A lifted finger or second tap can arrive before microphone permission
+    // or the audio route is ready. Consume the stop on this start only.
+    private var stopOnStart = false
+    private var pauseOnStart = false
+    private(set) var holding = false
+    private var holdHint: Task<Void, Never>?
+
+    private func clearHoldHint() {
+        holdHint?.cancel()
+        holdHint = nil
+        holding = false
+    }
+    private var press = PressRule()
+    private(set) var heldTakeID: Take.ID?
+
+    var heldTake: Take? {
+        guard let heldTakeID, let take = store.take(heldTakeID),
+              take.voiceLockSuppressed != true, keepDictations != .never else { return nil }
+        return take
+    }
+
+    func endHoldSession() {
+        heldTakeID = nil
+    }
+
+    /// A short tap latches the microphone. A hold saves on release and
+    /// leaves this take selected for the next press, until Done or Stop.
+    func recordPress(down: Bool, at now: ContinuousClock.Instant = .now) async {
+        let standing: PressRule.Standing = phase == .idle ? .idle : .listening
+        let order = down ? press.down(while: standing, at: now) : press.up(at: now)
+        clearHoldHint()
+        switch order {
+        case .start:
+            holdHint = Task { [weak self] in
+                try? await Task.sleep(for: PressRule.hold)
+                guard !Task.isCancelled, let self, self.phase != .idle else { return }
+                self.holding = true
+            }
+            if let take = heldTake {
+                guard canContinue(take) else { return }
+                await continueRecording(take.id)
+            } else {
+                await start()
+            }
+        case .finish:
+            if down { endHoldSession() }
+            else if phase == .starting { pauseOnStart = true }
+            else if let id = recordingID { heldTakeID = id }
+            await finish()
+        case nil: break
+        }
+    }
+
+    func cancelPress() async {
+        guard press != PressRule() else { return }
+        press = PressRule()
+        await finish()
+    }
+
     func toggle() async {
         switch phase {
         case .idle: await start()
-        case .recording: await finish()
-        case .starting: break
+        case .recording, .starting: await finish()
         }
     }
 
     func start() async {
         guard phase == .idle, voiceLockTeachingTask == nil else { return }
         beginVoiceLockCapture()
+        stopOnStart = false
+        pauseOnStart = false
         phase = .starting
+        endHoldSession()
         let draft = Take(duration: 0, state: .writing)
         let url = store.newAudioURL(for: draft.id)
         let heard: AsyncStream<[Float]>
@@ -757,10 +824,15 @@ final class Dictation {
             },
             polish: polish
         )
+        checkLiveSpeaker(live, deviceUID: activeDeviceUID)
         live.hasReader = hasReader
         self.live = live
         listening = Task {
             for await samples in heard { live.hear(samples) }
+        }
+        if stopOnStart {
+            if pauseOnStart { heldTakeID = recordingID }
+            await finish()
         }
     }
 
@@ -770,6 +842,8 @@ final class Dictation {
     func continueRecording(_ id: Take.ID) async {
         guard phase == .idle, voiceLockTeachingTask == nil, let existing = store.take(id), canContinue(existing) else { return }
         beginVoiceLockCapture()
+        stopOnStart = false
+        pauseOnStart = false
         phase = .starting
         let partName = "\(id.uuidString)-part-\(UUID().uuidString).wav"
         let partURL = store.audioFolder.appending(path: partName)
@@ -823,18 +897,30 @@ final class Dictation {
             },
             polish: polish
         )
+        checkLiveSpeaker(live, deviceUID: activeDeviceUID)
         live.hasReader = hasReader
         self.live = live
         listening = Task {
             for await samples in heard { live.hear(samples) }
         }
+        if stopOnStart {
+            if pauseOnStart { heldTakeID = recordingID }
+            await finish()
+        }
     }
 
     func finish() async {
+        clearHoldHint()
+        if phase == .starting { stopOnStart = true; return }
+        press = PressRule()
         guard case .recording = phase, var take = current else { return }
         let isContinuation = continuingID == take.id && take.pendingContinuation != nil
         if let uid = recorder.activeInputDeviceUID {
-            takeDeviceUIDs[take.id] = uid
+            if hasEnrolledVoice && takeDeviceUIDs[take.id] != uid {
+                takeDeviceUIDs[take.id] = nil
+            } else {
+                takeDeviceUIDs[take.id] = uid
+            }
         }
         stopMetering()
         let capture = voiceLockCaptureNumber
@@ -896,6 +982,8 @@ final class Dictation {
     /// behind Undo for five seconds before permanent deletion.
     func discard() {
         guard isRecording, let take = current else { return }
+        clearHoldHint()
+        press = PressRule()
         let isContinuation = continuingID == take.id
         stopMetering()
         live?.cancel()
@@ -979,6 +1067,8 @@ final class Dictation {
 
     /// Deletes a take, cancelling any in-flight transcription for it first.
     func delete(_ id: Take.ID) {
+        if stageResult?.id == id { clearStageResult() }
+        if heldTakeID == id { endHoldSession() }
         activeWrites[id]?.cancel()
         activeWrites[id] = nil
         backgroundPaused.remove(id)
@@ -1123,7 +1213,7 @@ final class Dictation {
             var suppressed = take.voiceLockSuppressed == true
             var partialFiltered = false
             if !suppressed,
-               !words.usedSpeakerConditioning,
+
                !words.text.isEmpty,
                take.source == .microphone,
                take.fromKeyboard != true {
@@ -1134,8 +1224,8 @@ final class Dictation {
                     capture: capture
                 )
                 switch filterResult {
-                case .passThrough:
-                    break
+                case .passThrough(let reason):
+                    suppressed = hasEnrolledVoice && reason != .speakerMatched
                 case .suppressAll:
                     suppressed = true
                 case let .keepSubset(keptIndices):
@@ -1183,7 +1273,7 @@ final class Dictation {
                 if keepDictations == .never {
                     store.delete(current.id)
                 }
-                show(.message(String(localized: "That was not your voice. Nothing was written.")), for: 2.6)
+                show(.message(String(localized: "Couldn’t confirm your voice. Check the microphone.")), for: 2.6)
                 liveActivity?.cancel()
                 return
             }
@@ -1194,14 +1284,14 @@ final class Dictation {
                 && current.fromKeyboard != true
             if copied {
                 autoCopy(current.text)
-                if partialFiltered {
+                if partialFiltered && notifyWhenVoiceLeftOut {
                     show(.message(String(localized: "Voice Lock left out another voice.")), for: 2.6)
                 } else {
                     show(forKeyboard ? .message(String(localized: "Done. Go back to your app; the text is on the keyboard.")) : .copied)
                 }
             } else if forKeyboard {
                 show(.message(String(localized: "Done. Go back to your app; the text is on the keyboard.")))
-            } else if partialFiltered {
+            } else if partialFiltered && notifyWhenVoiceLeftOut {
                 show(.message(String(localized: "Voice Lock left out another voice.")), for: 2.6)
             }
             if current.hasWords {
@@ -1253,7 +1343,7 @@ final class Dictation {
             take.duration = update.audioDuration
             store.update(take)
         }
-        if !update.text.isEmpty {
+        if !update.text.isEmpty, !(voiceLockEnabled && store.take(id)?.source == .microphone) {
             drafts[id] = update.text
         }
     }
@@ -1469,7 +1559,7 @@ final class Dictation {
             }
 
             let continuationFilter: VoiceLockWordFilterResult
-            if added.usedSpeakerConditioning {
+            if added.usedSpeakerConditioning && !hasEnrolledVoice {
                 continuationFilter = .passThrough(.speakerMatched)
             } else {
                 continuationFilter = await evaluateVoiceLockWords(
@@ -1480,12 +1570,16 @@ final class Dictation {
                 )
             }
             switch continuationFilter {
-            case .passThrough:
-                break
+            case .passThrough(let reason):
+                if hasEnrolledVoice && reason != .speakerMatched {
+                    liveActivity?.cancel()
+                    show(.message(String(localized: "Couldn’t confirm your voice. Check the microphone.")))
+                    return
+                }
             case .suppressAll:
                 clearPendingContinuation(for: id, removeFile: true)
                 liveActivity?.cancel()
-                show(.message(String(localized: "That was not your voice. Nothing was written.")), for: 2.6)
+                show(.message(String(localized: "Couldn’t confirm your voice. Check the microphone.")), for: 2.6)
                 return
             case let .keepSubset(keptIndices):
                 let keptHeard = keptIndices.compactMap { idx in
@@ -1502,7 +1596,7 @@ final class Dictation {
                 if repolished.isEmpty {
                     clearPendingContinuation(for: id, removeFile: true)
                     liveActivity?.cancel()
-                    show(.message(String(localized: "That was not your voice. Nothing was written.")), for: 2.6)
+                    show(.message(String(localized: "Couldn’t confirm your voice. Check the microphone.")), for: 2.6)
                     return
                 }
                 trimmedAdded = repolished
@@ -1554,7 +1648,7 @@ final class Dictation {
             store.update(latest)
             store.setTimes(mergedTimes, for: latest.id)
 
-            if spotlightIndexingEnabled, latest.hasWords {
+            if spotlightIndexingEnabled, latest.hasWords, latest.voiceLockSuppressed != true {
                 SpotlightIndexer.indexTake(id: latest.id, text: latest.text, date: latest.recordedAt)
             }
             syncKeyboardSnapshot()
@@ -1564,7 +1658,10 @@ final class Dictation {
                 show(.copied)
             }
             wordsArrived += 1
-            if latest.hasWords { lastWritten = latest.id }
+            if latest.hasWords && latest.voiceLockSuppressed != true {
+                lastWritten = latest.id
+                stageResult = latest
+            }
             liveActivity?.written(wordCount: Self.wordCount(latest.text), copied: copied, duration: latest.duration)
         } catch {
             guard let current = store.take(id) else { return }
@@ -1632,6 +1729,25 @@ final class Dictation {
         return await prepareSpeakerConditioning(samples: samples, deviceUID: deviceUID)
     }
 
+    private var hasEnrolledVoice: Bool {
+        voiceLockEnabled && voiceLockProfiles.values.contains { $0.isReady }
+    }
+
+    private func checkLiveSpeaker(_ live: LiveWriting, deviceUID: String?) {
+        guard hasEnrolledVoice else { return }
+        live.previewCheck = { [weak self] samples, words in
+            guard let self, self.recorder.activeInputDeviceUID == deviceUID,
+                  let backend = self.voiceLockBackend, backend.isModelReady(),
+                  self.voiceLockProfile(forDeviceUID: deviceUID)?.isReady == true else { return false }
+            let times = words.map { TimedWord(text: $0.text, start: $0.start, end: $0.end) }
+            let verdict = await self.checkSpeaker(samples, words: times, deviceUID: deviceUID,
+                                                 backend: backend, capture: nil)
+            // A mixed preview can change at the next recognition pass. Publish
+            // only the filtered final words when the whole piece isn't a match.
+            return verdict == .passThrough(.speakerMatched) && self.recorder.activeInputDeviceUID == deviceUID
+        }
+    }
+
     private func evaluateVoiceLockWords(
         audioURL: URL, words: [TimedWord], deviceUID: String?, capture: UInt64?
     ) async -> VoiceLockWordFilterResult {
@@ -1650,6 +1766,12 @@ final class Dictation {
         }
         guard !samples.isEmpty else { return .passThrough(.similarityUnavailable) }
 
+        return await checkSpeaker(samples, words: words, deviceUID: deviceUID, backend: backend, capture: capture)
+    }
+
+    private func checkSpeaker(
+        _ samples: [Float], words: [TimedWord], deviceUID: String?, backend: VoiceLockBackend, capture: UInt64?
+    ) async -> VoiceLockWordFilterResult {
         let key = VoiceLockProfileStore.deviceKey(for: deviceUID)
         let currentProfile = voiceLockProfiles[key]
         let hadOtherDeviceProfile = currentProfile == nil && !voiceLockProfiles.isEmpty
@@ -1668,7 +1790,9 @@ final class Dictation {
             )
         }
         if let failOpenReason {
-            if voiceLockEnabled, let capture, capture > voiceLockRevokedThrough,
+            // A new route must be taught explicitly. A nearby voice must
+            // never become the enrolled owner simply by switching microphones.
+            if !hasEnrolledVoice, voiceLockEnabled, let capture, capture > voiceLockRevokedThrough,
                (failOpenReason == .profileNotReady || failOpenReason == .microphoneChanged),
                gate.isCleanEnrollmentCandidate(stats: stats) {
                 scheduleBackgroundVoiceLockEnrollment(
@@ -1829,6 +1953,12 @@ final class Dictation {
         metering = Task { [weak self] in
             while !Task.isCancelled {
                 guard let self else { return }
+                if self.hasEnrolledVoice, let id = self.recordingID,
+                   let uid = self.recorder.activeInputDeviceUID, self.takeDeviceUIDs[id] != uid {
+                    await self.finish()
+                    self.show(.message(String(localized: "Microphone changed. Check Voice Lock.")))
+                    return
+                }
                 var levels = self.levels
                 levels.removeFirst()
                 levels.append(self.recorder.level())

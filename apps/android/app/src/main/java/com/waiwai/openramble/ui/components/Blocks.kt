@@ -31,6 +31,12 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,6 +53,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -267,29 +274,38 @@ fun RecordBlock(
     recording: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onHoldRelease: (() -> Unit)? = null,
 ) {
     val description = stringResource(if (recording) R.string.record_stop else R.string.record_start)
     val haptics = LocalHapticFeedback.current
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = modifier
-            .size(88.dp)
-            .focusRing(interaction)
-            .clickable(
-                interactionSource = interaction,
-                indication = null,
-                role = Role.Button,
-                onClick = {
-                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                    onClick()
-                },
-            )
-            .semantics { contentDescription = description },
-    ) {
-        RecordFace(recording, Modifier.pressFace(pressed), size = 72.dp)
+    val action by rememberUpdatedState(onClick)
+    val release by rememberUpdatedState(onHoldRelease)
+    val active by rememberUpdatedState(recording)
+    var down by remember { mutableStateOf(false) }
+    val touch = if (onHoldRelease == null) Modifier.clickable(role = Role.Button, onClick = action) else
+        Modifier.pointerInput(Unit) {
+            awaitEachGesture {
+                val start = awaitFirstDown()
+                start.consume()
+                val starts = !active
+                down = true
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                action()
+                try {
+                    val up = waitForUpOrCancellation()
+                    up?.consume()
+                    if (starts && (up == null || up.uptimeMillis - start.uptimeMillis >= 400L)) release?.invoke()
+                } finally {
+                    down = false
+                }
+            }
+        }.semantics {
+            role = Role.Button
+            onClick { action(); true }
+        }
+    Box(contentAlignment = Alignment.Center,
+        modifier = modifier.size(88.dp).then(touch).semantics { contentDescription = description }) {
+        RecordFace(recording, Modifier.pressFace(down), size = 76.dp)
     }
 }
 
@@ -300,27 +316,13 @@ internal fun RecordFace(
     size: Dp = 72.dp,
 ) {
     val palette = BauspielPaletteCurrent
-    val a11y = rememberGlassAccessibility()
-    val tier = resolveGlassTier(android.os.Build.VERSION.SDK_INT, a11y)
-    val tint = if (recording) palette.live else palette.liveHi
-    Box(
-        modifier = modifier
-            .size(size)
-            .then(
-                if (tier != GlassTier.TONAL_SCRIM) {
-                    Modifier
-                        .border(4.dp, palette.glassHi, CircleShape)
-                        .padding(4.dp)
-                        .floatingGlass(CircleShape, tint = tint)
-                } else {
-                    Modifier.background(tint, CircleShape)
-                },
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (recording) {
-            Box(Modifier.size(size * .32f).background(Color.White, RoundedCornerShape(size / 14)))
-        }
+    val still = rememberGlassAccessibility().reduceMotion
+    val progress by animateFloatAsState(if (recording) 1f else 0f,
+        animationSpec = tween(if (still) 0 else 220), label = "Record shape")
+    Box(modifier = modifier.size(size).floatingGlass(CircleShape)
+        .border(1.dp, palette.glassEdge, CircleShape), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(size * (.77f - .37f * progress))
+            .background(Bauspiel.Brand.dot, RoundedCornerShape(size * (.39f - .30f * progress))))
     }
 }
 

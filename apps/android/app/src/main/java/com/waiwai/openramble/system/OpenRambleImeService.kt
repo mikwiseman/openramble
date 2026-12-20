@@ -98,8 +98,8 @@ class OpenRambleImeService : InputMethodService() {
         TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics).toInt()
 
     override fun onCreateInputView(): View {
-        val labelFont = ResourcesCompat.getFont(this, R.font.geologica_bauspiel_medium)
-        val textFont = ResourcesCompat.getFont(this, R.font.geologica_bauspiel_light)
+        val labelFont = ResourcesCompat.getFont(this, R.font.onest_medium)
+        val textFont = ResourcesCompat.getFont(this, R.font.onest_regular)
 
         // The keyboard appears inside other apps, so it asks for the app's
         // language itself and lays its rows out the way that language runs.
@@ -113,7 +113,8 @@ class OpenRambleImeService : InputMethodService() {
         val outer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = direction
-            setBackgroundColor(palette.page.toArgb())
+            background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(palette.page.toArgb(), palette.soft.toArgb()))
             clipChildren = false
             clipToPadding = false
         }
@@ -229,16 +230,43 @@ class OpenRambleImeService : InputMethodService() {
             clipToPadding = false
             contentDescription = text(R.string.tile_label)
             setOnClickListener { onRecordTapped() }
+            // Keep accessibility clicks, but start capturing at touch down.
+            // The keyboard commits a released phrase at the current cursor.
+            var beganHere = false
+            setOnTouchListener { view, event ->
+                when (event.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> {
+                        beganHere = container()?.dictation?.ui?.value?.isRecording == false
+                        view.performClick()
+                    }
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                        if (beganHere && container()?.dictation?.ui?.value?.isRecording == true) {
+                            if (event.actionMasked == MotionEvent.ACTION_CANCEL) {
+                                recordingEditor = null
+                                container()?.dictation?.discardRecording()
+                            } else if (event.eventTime - event.downTime >= 400L) {
+                                view.performClick()
+                            }
+                        }
+                        beganHere = false
+                    }
+                }
+                true
+            }
         }
         val face = ImageView(this).apply {
             val side = dp(Bauspiel.Size.recordFace.value)
             layoutParams = FrameLayout.LayoutParams(side, side, Gravity.CENTER)
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
-                setColor(palette.ink.toArgb())
+                setColor(palette.page.toArgb())
+                setStroke(dp(1f), palette.glassEdge.toArgb())
             }
-            setImageResource(R.drawable.ic_launcher_monochrome)
-            setColorFilter(palette.onInk.toArgb())
+            setPadding(dp(7f), dp(7f), dp(7f), dp(7f))
+            setImageDrawable(GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Bauspiel.Brand.dot.toArgb())
+            })
         }
         recordFace = face
         recWrap.addView(face)
@@ -372,7 +400,7 @@ class OpenRambleImeService : InputMethodService() {
         }
         lastInsertedCount = 0
         undoButton?.visibility = View.GONE
-        rebuildChips(ResourcesCompat.getFont(this, R.font.geologica_bauspiel_light))
+        rebuildChips(ResourcesCompat.getFont(this, R.font.onest_regular))
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
@@ -455,20 +483,15 @@ class OpenRambleImeService : InputMethodService() {
                     recordFace?.let { face ->
                         if (face.isSelected != rec) {
                             face.isSelected = rec
-                            val background = face.background as GradientDrawable
-                            background.setColor((if (rec) palette.live else palette.ink).toArgb())
-                            if (rec) {
-                                face.setImageDrawable(GradientDrawable().apply {
-                                    setSize(dp(24f), dp(24f))
-                                    cornerRadius = dp(4f).toFloat()
-                                    setColor(palette.page.toArgb())
-                                })
-                                face.scaleType = ImageView.ScaleType.CENTER
-                                face.setColorFilter(palette.page.toArgb())
-                            } else {
-                                face.setImageResource(R.drawable.ic_launcher_monochrome)
-                                face.scaleType = ImageView.ScaleType.FIT_CENTER
-                                face.setColorFilter(palette.onInk.toArgb())
+                            val core = face.drawable as GradientDrawable
+                            core.shape = if (rec) GradientDrawable.RECTANGLE else GradientDrawable.OVAL
+                            core.cornerRadius = dp(6f).toFloat()
+                            val inset = dp(if (rec) 19f else 7f)
+                            face.setPadding(inset, inset, inset, inset)
+                            if (android.animation.ValueAnimator.areAnimatorsEnabled()) {
+                                face.scaleX = if (rec) 1.08f else .92f
+                                face.scaleY = face.scaleX
+                                face.animate().scaleX(1f).scaleY(1f).setDuration(180).start()
                             }
                         }
                     }
@@ -508,14 +531,14 @@ class OpenRambleImeService : InputMethodService() {
     private fun styleModeKey(key: TextView?, active: Boolean) {
         key ?: return
         key.setTextColor((if (active) palette.onInk else palette.ink).toArgb())
-        (key.background as? GradientDrawable)?.setColor((if (active) palette.ink else palette.soft).toArgb())
+        (key.background as? GradientDrawable)?.setColor((if (active) palette.ink else palette.card).toArgb())
     }
 
     private fun rebuildChips(textFont: android.graphics.Typeface?) {
         val row = chipsRow ?: return
         val c = container() ?: return
         row.removeAllViews()
-        val allowRecent = c.settings.state.value.showRecentDictationsOnKeyboard
+        val allowRecent = c.settings.state.value.let { it.showRecentDictationsOnKeyboard && !it.coverHistoryText }
         val showSnippets = stripModeSnippets || !allowRecent
         snippetsKey?.visibility = if (allowRecent) View.VISIBLE else View.GONE
         recentKey?.visibility = if (allowRecent) View.VISIBLE else View.GONE
@@ -580,8 +603,9 @@ class OpenRambleImeService : InputMethodService() {
 
     private fun keyBackground() = GradientDrawable().apply {
         shape = GradientDrawable.RECTANGLE
-        cornerRadius = dp(Bauspiel.Radius.block.value).toFloat()
-        setColor(palette.soft.toArgb())
+        cornerRadius = dp(22f).toFloat()
+        setColor(palette.card.toArgb())
+        setStroke(dp(1f), palette.divider.toArgb())
     }
 
     private fun preview(text: String): String {
