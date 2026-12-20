@@ -22,7 +22,10 @@ final class StillRecordingBanner {
     func show(_ content: Content) {
         let view = StillRecordingBannerView(content: content).followingInterfaceLanguage()
         let panel = panel ?? makePanel()
-        panel.contentView = NSHostingView(rootView: view)
+        let host = NSHostingView(rootView: view)
+        panel.contentView = host
+        // A sentence that wraps in a longer language makes the capsule taller.
+        panel.setContentSize(host.fittingSize)
         self.panel = panel
         position(panel)
         panel.orderFrontRegardless()
@@ -65,7 +68,7 @@ final class StillRecordingBanner {
 struct StillRecordingBannerView: View {
     let content: StillRecordingBanner.Content
 
-    static let width: CGFloat = 380
+    static let width: CGFloat = 420
 
     var body: some View {
         HStack(spacing: 10) {
@@ -76,14 +79,16 @@ struct StillRecordingBannerView: View {
                 Text(L10n.tr("Still recording?"))
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(Bauspiel.Palette.ink)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 4)
                 Button(L10n.tr("Keep going"), action: onKeepGoing)
                     .buttonStyle(SoftButtonStyle())
+                    .fixedSize()
                     .accessibilityLabel(L10n.tr("Keep going"))
                 Button(L10n.tr("Stop"), action: onStop)
                     .buttonStyle(InkButtonStyle())
+                    .fixedSize()
                     .accessibilityLabel(L10n.tr("Stop"))
             case let .stopped(onContinue, onDismiss):
                 ToolIcon(symbol: "stop.circle")
@@ -91,8 +96,8 @@ struct StillRecordingBannerView: View {
                 Text(L10n.tr("Recording stopped after a quiet stretch"))
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(Bauspiel.Palette.ink)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.8)
+                    .lineLimit(3)
+                    .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 4)
                 Button(L10n.tr("Continue"), action: onContinue)
                     .buttonStyle(RecordButtonStyle())
@@ -108,7 +113,9 @@ struct StillRecordingBannerView: View {
         }
         .padding(.leading, 14)
         .padding(.trailing, 8)
-        .frame(width: Self.width, height: Bauspiel.Size.capsuleHeight)
+        .padding(.vertical, 6)
+        .frame(width: Self.width)
+        .frame(minHeight: Bauspiel.Size.capsuleHeight)
         .glassBlock(.capsule)
         .accessibilityElement(children: .contain)
     }

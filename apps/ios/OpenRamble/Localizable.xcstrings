@@ -25662,151 +25662,151 @@
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Продължаване на записа"
+            "value": "Продължаване"
           }
         },
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nahrávat dál"
+            "value": "Pokračovat"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fortsæt optagelsen"
+            "value": "Fortsæt"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Weiter aufnehmen"
+            "value": "Fortfahren"
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Συνέχιση εγγραφής"
+            "value": "Συνέχεια"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Seguir grabando"
+            "value": "Continuar"
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Salvesta edasi"
+            "value": "Jätka"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jatka tallennusta"
+            "value": "Jatka"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Continuer l’enregistrement"
+            "value": "Continuer"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "המשך הקלטה"
+            "value": "המשך"
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nastavi snimati"
+            "value": "Nastavi"
           }
         },
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Felvétel folytatása"
+            "value": "Folytatás"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Continua a registrare"
+            "value": "Continua"
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Toliau įrašyti"
+            "value": "Tęsti"
           }
         },
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Turpināt ierakstu"
+            "value": "Turpināt"
           }
         },
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kompli rreġistra"
+            "value": "Kompli"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Blijf opnemen"
+            "value": "Ga door"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nagrywaj dalej"
+            "value": "Dalej"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Continuar gravando"
+            "value": "Continuar"
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Continuați înregistrarea"
+            "value": "Continuați"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Записывать дальше"
+            "value": "Продолжить"
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nahrávať ďalej"
+            "value": "Pokračovať"
           }
         },
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snemaj naprej"
+            "value": "Nadaljuj"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fortsätt spela in"
+            "value": "Fortsätt"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Записувати далі"
+            "value": "Продовжити"
           }
         }
       }

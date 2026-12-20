@@ -1429,6 +1429,6 @@
 "you" = "vous";
 "around you" = "autour de vous";
 "Still recording?" = "Vous enregistrez toujours ?";
-"Keep going" = "Continuer l’enregistrement";
+"Keep going" = "Continuer";
 "Recording stopped after a quiet stretch" = "Enregistrement arrêté après un long silence";
 "Start recording again" = "Enregistrer à nouveau";
