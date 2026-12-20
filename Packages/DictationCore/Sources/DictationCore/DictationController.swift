@@ -436,7 +436,7 @@ public final class DictationController {
     /// Kept only by a paste that lands; every other ending clears it in
     /// final cleaning and speaks for itself.
     private var pressDuringInsertion: (
-        handsFree: Bool, isEnabled: Bool, isModelReady: Bool, stopped: Bool
+        handsFree: Bool, isEnabled: Bool, isModelReady: Bool, stopped: Bool, target: TargetApplication?
     )?
 
     private var cancellationRequested = false
@@ -540,7 +540,13 @@ public final class DictationController {
     // MARK: - Beginning
 
     /// Hotkey pressed.
-    public func begin(handsFree: Bool, isEnabled: Bool, isModelReady: Bool) {
+    /// Deferred presses supply the destination seen at key-down, even when
+    /// there was none. A later app must never inherit that take.
+    public func begin(
+        handsFree: Bool, isEnabled: Bool, isModelReady: Bool,
+        destination: (() -> TargetApplication?)? = nil
+    ) {
+        let snapshot = destination ?? targetApplicationSnapshot
         if state == .inserting {
             // The paste may be waiting for its read: nothing has appeared, so
             // the person is trying again. End the wait, and a paste nobody read
@@ -548,7 +554,7 @@ public final class DictationController {
             inserter.endTheReadWait()
             // Or it has landed and only holds the clipboard for the restore
             // floor: then this press starts its take as soon as that is over.
-            pressDuringInsertion = (handsFree, isEnabled, isModelReady, false)
+            pressDuringInsertion = (handsFree, isEnabled, isModelReady, false, snapshot())
             return
         }
         // The first check is synchronous, before any waiting. Between her and
@@ -583,7 +589,7 @@ public final class DictationController {
         )
         // Snapshot the destination before publishing `.preparing`: an observer
         // may activate our own settings window and change focus.
-        targetApplication = targetApplicationSnapshot()
+        targetApplication = snapshot()
         state = .preparing
 
         guard isCurrent(session), state == .preparing, !cancellationRequested else { return }
@@ -2107,7 +2113,9 @@ public final class DictationController {
         let press = notice == nil ? pressDuringInsertion : nil
         await end(session, saying: notice)
         if let press {
-            begin(handsFree: press.handsFree, isEnabled: press.isEnabled, isModelReady: press.isModelReady)
+            begin(handsFree: press.handsFree, isEnabled: press.isEnabled, isModelReady: press.isModelReady) {
+                press.target
+            }
             if press.stopped {
                 if press.handsFree { stopHandsFree() } else { stop() }
             }

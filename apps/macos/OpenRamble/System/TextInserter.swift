@@ -376,7 +376,8 @@ public struct SystemInput: InputSystem {
     }
 
     public func activate(_ target: TargetApplication) async -> Bool {
-        guard let app = NSRunningApplication(processIdentifier: target.processIdentifier) else {
+        guard let app = NSRunningApplication(processIdentifier: target.processIdentifier),
+              target.bundleIdentifier == nil || app.bundleIdentifier == target.bundleIdentifier else {
             return false
         }
         guard !app.isActive else { return true }
@@ -763,7 +764,10 @@ public struct TextInserter: TextInserting {
     }
 
     private func validateTarget(_ target: TargetApplication) throws {
-        guard system.frontmostApplication()?.processIdentifier == target.processIdentifier else {
+        // A process identifier can be reused after the original app exits.
+        guard let active = system.frontmostApplication(),
+              active.processIdentifier == target.processIdentifier,
+              target.bundleIdentifier == nil || active.bundleIdentifier == target.bundleIdentifier else {
             throw TextInsertionError.targetChanged
         }
     }

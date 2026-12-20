@@ -282,6 +282,20 @@ final class TextInserterTests: XCTestCase {
 
     /// Return is irreversible. If the dictation's application is no longer in
     /// front, it is not pressed at all.
+    func testReusedProcessIDCannotReceivePasteOrReturn() async {
+        let replacement = TargetApplication(
+            bundleIdentifier: "test.other", processIdentifier: target.processIdentifier, localizedName: "Other"
+        )
+        system.onHeldModifiers = { [system] in system?.setFrontmost(replacement) }
+        await XCTAssertThrowsErrorAsync(
+            try await inserter.insert("First", into: target), expected: TextInsertionError.targetChanged
+        )
+        await XCTAssertThrowsErrorAsync(
+            try await inserter.pressReturn(into: target), expected: TextInsertionError.targetChanged
+        )
+        XCTAssertTrue(system.postedKeys.isEmpty)
+    }
+
     func testReturnIsNotPressedOnceTheTargetIsNoLongerInFront() async {
         system.setFrontmost(
             TargetApplication(
