@@ -285,7 +285,7 @@ final class Dictation {
     private var writeTail: Task<Void, Never>?
     private var drainingShared = false
     /// The take the red block of the keyboard opened the app for.
-    private var keyboardTake: Take.ID?
+    private var keyboardTake: (id: Take.ID, field: UUID?)?
     private var cachedSnippets: [VoiceSnippet] = []
     /// The folder shared with the keyboard. Nil is the App Group's own.
     private let keyboardContainer: URL?
@@ -662,12 +662,11 @@ final class Dictation {
     /// Starts recording when invoked from the OpenRamble iOS Dictation Keyboard.
     /// When the take finishes writing, its text is staged in the shared App Group
     /// container so switching back inserts it at the active cursor.
-    func startForKeyboard() async {
-        if phase == .idle {
-            await start()
-        }
-        // A take being added to was not spoken for the keyboard.
-        keyboardTake = continuingID == nil ? current?.id : nil
+    func startForKeyboard(field: UUID? = nil) async {
+        // Opening the keyboard link cannot claim a take already in progress.
+        guard phase == .idle else { return }
+        await start()
+        if continuingID == nil, let id = current?.id { keyboardTake = (id, field) }
     }
 
     func syncKeyboardSnapshot() {
@@ -1176,8 +1175,9 @@ final class Dictation {
                 SpotlightIndexer.indexTake(id: current.id, text: current.text, date: current.recordedAt)
             }
             syncKeyboardSnapshot()
-            let forKeyboard = keyboardTake == id && current.hasWords
-            if keyboardTake == id { keyboardTake = nil }
+            let forKeyboard = keyboardTake?.id == id && current.hasWords
+            let keyboardField = keyboardTake?.field
+            if keyboardTake?.id == id { keyboardTake = nil }
             if suppressed {
                 stageResult = current
                 if keepDictations == .never {
@@ -1188,7 +1188,7 @@ final class Dictation {
                 return
             }
             if forKeyboard {
-                KeyboardBridge.writePendingInsertion(current.text, container: keyboardContainer)
+                KeyboardBridge.writePendingInsertion(current.text, container: keyboardContainer, field: keyboardField)
             }
             let copied = copies && current.hasWords && copiesEachTake && current.source == .microphone
                 && current.fromKeyboard != true

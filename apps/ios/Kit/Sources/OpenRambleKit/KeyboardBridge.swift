@@ -62,9 +62,12 @@ public enum KeyboardBridge {
         public let text: String
         public let createdAt: Date
 
-        public init(text: String, createdAt: Date = Date()) {
+        public let field: UUID?
+
+        public init(text: String, createdAt: Date = Date(), field: UUID? = nil) {
             self.text = text
             self.createdAt = createdAt
+            self.field = field
         }
     }
 
@@ -119,13 +122,46 @@ public enum KeyboardBridge {
         return FileManager.default.contents(atPath: folder.appending(path: wordsFileName).path)
     }
 
-    public static func writePendingInsertion(_ text: String, now: Date = Date(), container: URL? = nil) {
+    // Carry only a random one-use request ID through the URL. The document
+    // identifier stays in the private shared folder, even across a restart.
+    private struct Request: Codable {
+        let id: UUID
+        let field: UUID
+        let createdAt: Date
+    }
+
+    public static func requestURL(for field: UUID, now: Date = .now, container: URL? = nil) -> URL {
+        let request = Request(id: UUID(), field: field, createdAt: now)
+        guard let folder = bridgeDirectory(container: container),
+              let data = try? JSONEncoder().encode(request) else { return keyboardDictateURL }
+        do {
+            try data.write(to: folder.appending(path: "request.json"),
+                           options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        } catch { return keyboardDictateURL }
+        return keyboardDictateURL.appending(queryItems: [URLQueryItem(name: "request", value: request.id.uuidString)])
+    }
+
+    public static func requestedField(for url: URL, now: Date = .now, container: URL? = nil) -> UUID? {
+        guard let id = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?
+            .first(where: { $0.name == "request" })?.value,
+              let file = bridgeDirectory(container: container)?.appending(path: "request.json"),
+              let data = try? Data(contentsOf: file),
+              let request = try? JSONDecoder().decode(Request.self, from: data),
+              request.id.uuidString == id, (0...300).contains(now.timeIntervalSince(request.createdAt))
+        else { return nil }
+        guard (try? FileManager.default.removeItem(at: file)) != nil else { return nil }
+        return request.field
+    }
+
+    public static func writePendingInsertion(
+        _ text: String, now: Date = Date(), container: URL? = nil, field: UUID? = nil
+    ) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, let folder = bridgeDirectory(container: container) else { return }
         let url = folder.appending(path: pendingFileName)
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
-        guard let data = try? encoder.encode(PendingInsertion(text: text, createdAt: now)) else { return }
+        guard let data = try? encoder.encode(PendingInsertion(text: text, createdAt: now, field: field)) else { return }
         try? data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
     }
 
@@ -136,6 +172,14 @@ public enum KeyboardBridge {
         now: Date = Date(),
         container: URL? = nil
     ) -> String? {
+        claimPendingInsertion(maxAge: maxAge, now: now, container: container)?.text
+    }
+
+    public static func claimPendingInsertion(
+        maxAge: TimeInterval = 300,
+        now: Date = Date(),
+        container: URL? = nil
+    ) -> PendingInsertion? {
         guard let folder = bridgeDirectory(container: container) else { return nil }
         let url = folder.appending(path: pendingFileName)
         // One reader claims this version. A second reader cannot insert
@@ -151,8 +195,9 @@ public enum KeyboardBridge {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         guard let pending = try? decoder.decode(PendingInsertion.self, from: data) else { return nil }
-        guard now.timeIntervalSince(pending.createdAt) <= maxAge else { return nil }
-        return pending.text
+        let age = now.timeIntervalSince(pending.createdAt)
+        guard age >= 0, age <= maxAge else { return nil }
+        return pending
     }
 
     /// The keyboard leaves this behind the first time it opens with Full

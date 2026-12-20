@@ -390,6 +390,53 @@ final class KeyboardTakesTests: XCTestCase {
         withExtendedLifetime(writer) {}
     }
 
+    func testAKeyboardRequestCannotClaimAnExistingAppRecording() async throws {
+        let rig = await Rig(autoCopy: { _ in })
+        defer { rig.clean() }
+        rig.dictation.copiesEachTake = false
+        await rig.engine.say("private app take")
+        await rig.dictation.start()
+        let id = try XCTUnwrap(rig.dictation.recordingID)
+        await rig.dictation.startForKeyboard()
+        await rig.dictation.finish()
+        XCTAssertTrue(rig.store.take(id)?.hasWords == true)
+        XCTAssertNil(KeyboardBridge.consumePendingInsertion(container: rig.group))
+    }
+
+    func testKeyboardRoundTripCarriesTheOriginalDocumentOnce() async throws {
+        let rig = await Rig(autoCopy: { _ in })
+        defer { rig.clean() }
+        rig.dictation.copiesEachTake = false
+        let id = UUID()
+        let request = KeyboardBridge.requestURL(for: id, container: rig.group)
+        XCTAssertFalse(request.absoluteString.contains(id.uuidString))
+        let field = try XCTUnwrap(KeyboardBridge.requestedField(for: request, container: rig.group))
+        XCTAssertEqual(field, id)
+        XCTAssertNil(KeyboardBridge.requestedField(for: request, container: rig.group))
+        await rig.engine.say("one returned take")
+        await rig.dictation.startForKeyboard(field: field)
+        await rig.dictation.finish()
+        let pending = try XCTUnwrap(KeyboardBridge.claimPendingInsertion(container: rig.group))
+        XCTAssertEqual(pending.field, id)
+        XCTAssertEqual(pending.text, rig.store.takes.last?.text)
+        XCTAssertNil(KeyboardBridge.claimPendingInsertion(container: rig.group))
+    }
+
+    func testAStaleKeyboardRequestCannotBorrowAnotherDocument() {
+        let root = URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let now = Date()
+        let old = KeyboardBridge.requestURL(for: UUID(), now: now, container: root)
+        let id = UUID()
+        let latest = KeyboardBridge.requestURL(for: id, now: now, container: root)
+        XCTAssertNil(KeyboardBridge.requestedField(for: old, container: root))
+        XCTAssertEqual(KeyboardBridge.requestedField(for: latest, container: root), id)
+        let stale = KeyboardBridge.requestURL(for: id, now: now.addingTimeInterval(-301), container: root)
+        XCTAssertNil(KeyboardBridge.requestedField(for: stale, container: root))
+        KeyboardBridge.writePendingInsertion("words", now: now.addingTimeInterval(60), container: root)
+        XCTAssertNil(KeyboardBridge.claimPendingInsertion(now: now, container: root))
+    }
+
     func testOnlyOneReaderClaimsAPendingTake() async throws {
         let root = URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
