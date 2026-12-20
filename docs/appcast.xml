@@ -6,13 +6,13 @@
     <description>OpenRamble updates</description>
     <language>en</language>
     <item>
-      <title>0.57.2</title>
-      <pubDate>Sat, 19 Dec 2026 01:58:40 +0300</pubDate>
-      <sparkle:version>122</sparkle:version>
-      <sparkle:shortVersionString>0.57.2</sparkle:shortVersionString>
+      <title>0.59.0</title>
+      <pubDate>Mon, 21 Dec 2026 00:28:54 +0300</pubDate>
+      <sparkle:version>124</sparkle:version>
+      <sparkle:shortVersionString>0.59.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description>&lt;h2&gt;Ramble 0.57.2&lt;/h2&gt;&lt;p&gt;Ramble can sometimes add words after you finish speaking. This update checks a specific case where the recognizer writes several words at the same instant near the end of a recording.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Ramble listens again with a short silence after the recording to check the last phrase.&lt;/li&gt;&lt;li&gt;The original recording stays intact. No new voice model download is needed.&lt;/li&gt;&lt;/ul&gt;</description>
-      <enclosure url="https://github.com/mikwiseman/openramble/releases/download/v0.57.2/OpenRamble-0.57.2.dmg" length="17622573" type="application/octet-stream" sparkle:edSignature="htM3Ozs9IMPY61Su51oj36foCXvZzyL/Q9v0HjiGOJ+EpRI6j0lT5syRrd2gitiwQEHhbfXt9wN3sVnMTxENBQ==" />
+      <description>&lt;h2&gt;Ramble 0.59.0&lt;/h2&gt;&lt;p&gt;Start recording right beside your recent takes. Hold the red button to talk, release to pause, and press again to continue the same recording. A short click keeps recording until you stop.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Read recent transcripts as soon as you open History. Cover them with the eye button when you want privacy.&lt;/li&gt;&lt;li&gt;The new Neutral design keeps the controls close and gives your words more room.&lt;/li&gt;&lt;li&gt;Voice Lock keeps unverified speech out of solo dictation after you teach it your voice. Meetings still include everyone.&lt;/li&gt;&lt;/ul&gt;</description>
+      <enclosure url="https://github.com/mikwiseman/openramble/releases/download/v0.59.0/OpenRamble-0.59.0.dmg" length="18674617" type="application/octet-stream" sparkle:edSignature="bdQJBzn4vGKTFSPRrxWr72wvIFL10Fb0XOlHOikiGp20WnHZQQVcQLAjVob62RzhZVR8EjyDP6r1mqBeqg34CQ==" />
     </item>
   </channel>
 </rss>
