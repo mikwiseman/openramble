@@ -220,7 +220,7 @@
     <!-- ===== How it works ===== -->
     <!-- Card title. -->
     <string name="guide_noisy_title">Noisy rooms</string>
-    <string name="guide_noisy_body">Talking together? Leave Voice Lock off. On your own, teach it your voice in about 15 seconds to reduce background speech.</string>
+    <string name="guide_noisy_body">Talking together? Leave Voice Lock off. For solo dictation, teach it your voice with 12 seconds of speech.</string>
     <string name="guide_on_phone_title">Everything happens on this phone</string>
     <!-- Speech model is on-device (OpenRamble Voice v5). -->
     <string name="guide_on_phone_body">Ramble turns speech into text on this phone. After the one-time download it works in airplane mode.</string>
@@ -570,7 +570,7 @@
 
     <!-- Step 4: Voice Lock teaching -->
     <string name="teach_title">Teach Ramble your voice.</string>
-    <string name="teach_body">Read the line aloud. It takes about 15 seconds, once, somewhere quiet.</string>
+    <string name="teach_body">In a quiet place, read aloud until you’ve recorded 12 seconds of speech.</string>
     <string name="teach_start">Start</string>
     <string name="teach_read_aloud">Read this aloud</string>
     <string name="teach_skip">Not now</string>

@@ -34672,7 +34672,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Read the line aloud. It takes about 15 seconds, once, somewhere quiet."
+            "value": "In a quiet place, read aloud until you’ve recorded 12 seconds of speech."
           }
         },
         "es": {
@@ -34768,7 +34768,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Прочитайте строку вслух. Это займёт около 15 секунд, один раз, в тихом месте."
+            "value": "В тихом месте читайте вслух, пока не запишется 12 секунд речи."
           }
         },
         "sk": {
@@ -68303,7 +68303,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Talking together? Leave Voice Lock off. On your own, teach it your voice in about 15 seconds to reduce background speech."
+            "value": "Talking together? Leave Voice Lock off. For solo dictation, teach it your voice with 12 seconds of speech."
           }
         },
         "bg": {
@@ -68429,7 +68429,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Говорите вместе? Оставьте Voice Lock выключенным. Если диктуете одни, за 15 секунд научите Ramble узнавать ваш голос, чтобы меньше слышать посторонних."
+            "value": "Говорите вместе? Оставьте Voice Lock выключенным. Если диктуете одни, запишите 12 секунд речи, чтобы Ramble узнал ваш голос."
           }
         },
         "sk": {

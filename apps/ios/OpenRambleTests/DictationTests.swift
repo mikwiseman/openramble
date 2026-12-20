@@ -8,6 +8,17 @@ import XCTest
 
 @MainActor
 final class DictationTests: XCTestCase {
+    func testTakeDetailShowsEachFailureOnceAndKeepsOtherNotices() {
+        let reason = "The words could not be written."
+        let failed = Take.State.failed(reason)
+        XCTAssertNil(NoticeView.visible(.message(reason), on: failed))
+        XCTAssertEqual(NoticeView.visible(.message(reason), on: nil), .message(reason))
+        XCTAssertEqual(NoticeView.visible(.message("Other"), on: failed), .message("Other"))
+        XCTAssertEqual(NoticeView.visible(.microphoneDenied, on: failed), .microphoneDenied)
+        XCTAssertEqual(NoticeView.visible(.discardUndo, on: failed), .discardUndo)
+        XCTAssertNil(NoticeView.visible(.message(String(localized: "No words were heard in this recording.")), on: .silent))
+    }
+
     func testATakeIsWrittenThroughTheMacsTextPipelineAndCopied() async throws {
         let rig = await Rig()
         defer { rig.clean() }
