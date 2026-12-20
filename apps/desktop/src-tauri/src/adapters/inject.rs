@@ -586,54 +586,105 @@ fn send_paste(
     }
     #[cfg(not(windows))]
     {
-        use enigo::{Direction, Enigo, Key, Keyboard, Settings};
+        use enigo::{Enigo, Keyboard, Settings};
 
         let mut enigo = Enigo::new(&Settings::default())
             .map_err(|error| InjectError::Keystroke(error.to_string()))?;
 
-        // Command on macOS, Control everywhere else.
-        let modifier = if cfg!(target_os = "macos") {
-            Key::Meta
-        } else {
-            Key::Control
-        };
-
-        let mut press = |key, direction| {
+        paste_chord(with_shift, ready, |key, direction| {
             enigo
                 .key(key, direction)
                 .map_err(|error| InjectError::Keystroke(error.to_string()))
-        };
-
-        ready()?;
-        press(modifier, Direction::Press)?;
-        // X11 sends modifiers separately. Recheck just before V and still
-        // release every pressed modifier if the destination or copy changed.
-        let typed = if with_shift {
-            match press(Key::Shift, Direction::Press) {
-                Ok(()) => {
-                    // Use uppercase 'V' while Shift is held so libxdo emits
-                    // Keysym::V rather than unshifted 'v' on non-Latin XKB maps
-                    // (such as Russian), matching Ctrl+Shift+V in terminals.
-                    let clicked = ready().and_then(|()| press(Key::Unicode('V'), Direction::Click));
-                    let shift_released = press(Key::Shift, Direction::Release);
-                    clicked.and(shift_released)
-                }
-                Err(error) => Err(error),
-            }
-        } else {
-            ready().and_then(|()| press(Key::Unicode('v'), Direction::Click))
-        };
-        // The modifier is released even if the keystroke failed. A stuck modifier
-        // would leave the person's keyboard behaving as though a key were welded
-        // down, which is far worse than a dictation that did not paste.
-        let released = press(modifier, Direction::Release);
-        typed.and(released)
+        })
     }
+}
+
+#[cfg(not(windows))]
+fn paste_chord(
+    with_shift: bool,
+    ready: impl Fn() -> Result<(), InjectError>,
+    mut press: impl FnMut(enigo::Key, enigo::Direction) -> Result<(), InjectError>,
+) -> Result<(), InjectError> {
+    use enigo::{Direction, Key};
+    // Command on macOS, Control everywhere else.
+    let modifier = if cfg!(target_os = "macos") {
+        Key::Meta
+    } else {
+        Key::Control
+    };
+
+    ready()?;
+    press(modifier, Direction::Press)?;
+    // A client can change focus or the selection in response to Control.
+    // Allow one X11 key interval for that response before the final check.
+    let before_v = || {
+        #[cfg(target_os = "linux")]
+        std::thread::sleep(Duration::from_millis(
+            enigo::Settings::default().linux_delay.into(),
+        ));
+        ready()
+    };
+    let typed = if with_shift {
+        match press(Key::Shift, Direction::Press) {
+            Ok(()) => {
+                // Use uppercase 'V' while Shift is held so libxdo emits
+                // Keysym::V rather than unshifted 'v' on non-Latin XKB maps
+                // (such as Russian), matching Ctrl+Shift+V in terminals.
+                let clicked = before_v().and_then(|()| press(Key::Unicode('V'), Direction::Click));
+                let shift_released = press(Key::Shift, Direction::Release);
+                clicked.and(shift_released)
+            }
+            Err(error) => Err(error),
+        }
+    } else {
+        before_v().and_then(|()| press(Key::Unicode('v'), Direction::Click))
+    };
+    // The modifier is released even if the keystroke failed. A stuck modifier
+    // would leave the person's keyboard behaving as though a key were welded
+    // down, which is far worse than a dictation that did not paste.
+    let released = press(modifier, Direction::Release);
+    typed.and(released)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(not(windows))]
+    #[test]
+    fn losing_the_target_after_modifiers_releases_them_without_pasting() {
+        use ::enigo::{Direction, Key};
+        use std::cell::Cell;
+
+        for shift in [false, true] {
+            let ready = Cell::new(true);
+            let mut keys = Vec::new();
+            let result = paste_chord(
+                shift,
+                || ready.get().then_some(()).ok_or(InjectError::NoTarget),
+                |key, direction| {
+                    keys.push((key, direction));
+                    ready.set(false);
+                    Ok(())
+                },
+            );
+            assert!(matches!(result, Err(InjectError::NoTarget)));
+            let modifier = if cfg!(target_os = "macos") {
+                Key::Meta
+            } else {
+                Key::Control
+            };
+            let mut expected = vec![(modifier, Direction::Press)];
+            if shift {
+                expected.extend([
+                    (Key::Shift, Direction::Press),
+                    (Key::Shift, Direction::Release),
+                ]);
+            }
+            expected.push((modifier, Direction::Release));
+            assert_eq!(keys, expected);
+        }
+    }
 
     #[test]
     fn our_own_text_is_ours_to_put_back() {
