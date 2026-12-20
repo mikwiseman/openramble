@@ -7,5 +7,5 @@
   "websiteUrl": "https://ramble.is/",
   "contactEmail": "hi@mikwiseman.com",
   "category": "Productivity",
-  "releaseNotesEnUs": "Keep dictating offline with your installed speech model while a replacement downloads. If the new model fails to open, Ramble reopens your previous one."
+  "releaseNotesEnUs": "Record beside your recent dictations. Hold the red button to talk, release to pause, then press again to continue. A quick tap records until you stop. The new Neutral design brings a clearer layout to the app and keyboard. You can cover transcripts for privacy. Voice Lock checks your voice for solo dictation."
 }
