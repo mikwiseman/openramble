@@ -125,7 +125,7 @@
 
     <!-- ===== How it works ===== -->
     <string name="guide_noisy_title">Ambienti rumorosi</string>
-    <string name="guide_noisy_body">Voice Lock impara la tua voce in circa 15 secondi. Poi scrive ciò che dici ed esclude chi parla vicino a te. Quando un’altra voce viene esclusa, una breve nota lo segnala.</string>
+    <string name="guide_noisy_body">Parlate insieme? Lascia Voice Lock disattivato. Quando detti senza altre persone, insegnagli la tua voce con 12 secondi di parlato.</string>
     <string name="guide_on_phone_title">Tutto avviene su questo telefono</string>
     <string name="guide_on_phone_body">Ramble trasforma la voce in testo su questo telefono. Dopo il download una tantum funziona in modalità aereo.</string>
     <string name="guide_keyboard_title">Tastiera vocale in ogni app</string>
@@ -145,7 +145,7 @@
     <string name="action_open_settings">Apri Impostazioni</string>
     <string name="first_run_step">Passaggio %1$d di %2$d</string>
     <string name="first_run_motto">Pensa ad alta voce in una stanza rumorosa.</string>
-    <string name="first_run_subtitle">Ramble scrive ciò che dici ed esclude tutti gli altri. La tua voce non lascia mai questo telefono.</string>
+    <string name="first_run_subtitle">Gira su questo telefono. Nessuna connessione richiesta.</string>
     <string name="first_run_you_say">Dici</string>
     <string name="first_run_it_types">Scrive</string>
     <string name="first_run_privacy">Le registrazioni rimangono su questo telefono.</string>
@@ -298,7 +298,7 @@
 
     <string name="notice_voice_lock_ignored">Voice Lock ha escluso un’altra voce.</string>
     <string name="settings_voice_lock">Voice Lock</string>
-    <string name="settings_voice_lock_note">Segue la tua voce ed esclude tutti gli altri.</string>
+    <string name="settings_voice_lock_note">Si concentra sulla tua voce. Disattivalo per parlare insieme ad altri.</string>
     <string name="settings_voice_lock_active">Attivo. Il tuo profilo vocale resta su questo telefono.</string>
     <string name="settings_voice_lock_learning">Apprendimento della tua voce: %1$d di 12 secondi.</string>
     <string name="settings_voice_lock_model_missing">Preparazione di Voice Lock…</string>
@@ -346,7 +346,7 @@
 
     <!-- Step 4: Voice Lock teaching -->
     <string name="teach_title">Insegna la tua voce a Ramble.</string>
-    <string name="teach_body">Leggi la riga ad alta voce. Ci vogliono circa 15 secondi, una volta sola, in un posto tranquillo.</string>
+    <string name="teach_body">In un posto tranquillo, leggi ad alta voce finché non avrai registrato 12 secondi di parlato.</string>
     <string name="teach_start">Inizia</string>
     <string name="teach_read_aloud">Leggi ad alta voce</string>
     <string name="teach_skip">Più tardi</string>

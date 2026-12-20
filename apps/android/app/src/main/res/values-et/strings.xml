@@ -125,7 +125,7 @@
 
     <!-- ===== How it works ===== -->
     <string name="guide_noisy_title">Mürarikkad ruumid</string>
-    <string name="guide_noisy_body">Voice Lock õpib su hääle selgeks umbes 15 sekundiga. Seejärel kirjutab see, mida sina ütled, ja jätab ümbritsevad hääled välja. Kui mõni hääl välja jäetakse, annab sellest märku lühike teade.</string>
+    <string name="guide_noisy_body">Räägite koos? Jätke Voice Lock välja lülitatuks. Üksi dikteerides õpetage sellele oma häält 12 sekundi kõnega.</string>
     <string name="guide_on_phone_title">Kõik toimub selles telefonis</string>
     <string name="guide_on_phone_body">Ramble muudab kõne tekstiks selles telefonis. Pärast ühekordset allalaadimist töötab see lennurežiimis.</string>
     <string name="guide_keyboard_title">Häälklaviatuur igas rakenduses</string>
@@ -145,7 +145,7 @@
     <string name="action_open_settings">Ava seaded</string>
     <string name="first_run_step">Samm %1$d, kokku %2$d</string>
     <string name="first_run_motto">Mõtle valjusti lärmakas ruumis.</string>
-    <string name="first_run_subtitle">Ramble kirjutab, mida sina ütled, ja jätab kõik teised välja. Sinu hääl ei lahku kunagi sellest telefonist.</string>
+    <string name="first_run_subtitle">Töötab selles telefonis. Ühendust pole vaja.</string>
     <string name="first_run_you_say">Teie ütlete</string>
     <string name="first_run_it_types">Kirja läheb</string>
     <string name="first_run_privacy">Salvestised jäävad sellesse telefoni.</string>
@@ -298,7 +298,7 @@
 
     <string name="notice_voice_lock_ignored">Voice Lock jättis teise hääle välja.</string>
     <string name="settings_voice_lock">Voice Lock</string>
-    <string name="settings_voice_lock_note">Järgib sinu häält ja jätab kõik teised välja.</string>
+    <string name="settings_voice_lock_note">Keskendub teie häälele. Koos rääkimiseks lülitage see välja.</string>
     <string name="settings_voice_lock_active">Sees. Sinu hääleprofiil jääb sellesse telefoni.</string>
     <string name="settings_voice_lock_learning">Õpib su häält: %1$d / 12 sekundit.</string>
     <string name="settings_voice_lock_model_missing">Voice Locki ettevalmistamine…</string>
@@ -346,7 +346,7 @@
 
     <!-- Step 4: Voice Lock teaching -->
     <string name="teach_title">Õpeta Ramble’ile oma hääl.</string>
-    <string name="teach_body">Loe rida valjusti ette. See võtab umbes 15 sekundit, ühe korra, vaikses kohas.</string>
+    <string name="teach_body">Lugege vaikses kohas valjusti, kuni olete salvestanud 12 sekundit kõnet.</string>
     <string name="teach_start">Alusta</string>
     <string name="teach_read_aloud">Loe see valjusti</string>
     <string name="teach_skip">Hiljem</string>

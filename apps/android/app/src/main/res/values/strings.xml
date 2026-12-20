@@ -253,7 +253,7 @@
     <string name="first_run_step">Step %1$d of %2$d</string>
     <!-- The big headline on the first screen: the gesture in a few words. Tap the record button, talk, tap it again. Short: it is drawn very large. -->
     <string name="first_run_motto">Think out loud in a loud room.</string>
-    <string name="first_run_subtitle">Think out loud, on your own or together. Ramble turns your words into text on this phone.</string>
+    <string name="first_run_subtitle">Runs on this phone. No connection needed.</string>
     <!-- Small label over the example sentence as it is spoken. -->
     <string name="first_run_you_say">You say</string>
     <!-- Small label over the same sentence as it lands in the text. “It” is OpenRamble. -->

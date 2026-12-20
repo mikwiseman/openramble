@@ -42,7 +42,6 @@
 "Click in a text field. Hold %@, speak, then let go." = "Spustelėkite teksto lauką. Laikykite nuspaudę %@, kalbėkite ir atleiskite klavišą.";
 "Choose a topic to see how it works." = "Pasirinkite temą ir sužinokite, kaip tai veikia.";
 "Set a shortcut in %@." = "Nustatykite spartųjį klavišą skiltyje „%@“.";
-"Voice Lock learns your voice on this Mac to filter out other voices." = "„Voice Lock“ šiame „Mac“ mokosi atpažinti jūsų balsą, kad galėtų filtruoti kitus balsus.";
 "Learning your voice · %@ / %@ s" = "Mokomasi atpažinti jūsų balsą · %@ iš %@ sek.";
 "Your voice profile" = "Jūsų balso profilis";
 "Saved only on this Mac." = "Išsaugotas tik šiame „Mac“.";
@@ -54,8 +53,8 @@
 "Don’t Allow" = "Neleisti";
 "A small speaker model, downloaded with the speech model, tells voices apart on this Mac." = "Mažas kalbėtojų modelis, atsisiunčiamas su kalbos modeliu, skiria balsus šiame Mac.";
 "Download again · %@ MB" = "Atsisiųsti iš naujo · %@ MB";
-"Follows your voice and leaves out everyone else, even when they talk during your pauses." = "Seka tavo balsą ir praleidžia kitus, net kai jie kalba per tavo pauzes.";
-"Hold a key and talk. Ramble types what you say into any app and leaves out everyone else. Your voice never leaves this Mac." = "Laikyk klavišą ir kalbėk. Ramble rašo tavo žodžius bet kurioje programoje ir praleidžia kitus. Tavo balsas niekada nepalieka šio Mac.";
+"Follows your voice and leaves out everyone else, even when they talk during your pauses." = "Sutelkia dėmesį į jūsų balsą. Išjunkite, kai kalbate kartu su kitais.";
+"Runs on this Mac. No connection needed." = "Veikia šiame Mac. Ryšys nereikalingas.";
 "If your cursor isn’t in a text field, Ramble copies your dictation straight to this Mac’s clipboard and shows a calm preview. Just click any field and press ⌘V, or find it later in History." = "Jei žymeklis ne teksto lauke, Ramble nukopijuoja diktavimą tiesiai į šio Mac kompiuterio iškarpinę ir parodo neįkyrią peržiūrą. Tiesiog spustelėkite bet kurį lauką ir paspauskite ⌘V arba vėliau raskite jį istorijoje.";
 "Learning your voice: %@ of %@ seconds." = "Mokosi tavo balso: %@ iš %@ sekundžių.";
 "Open History to search all dictations and recordings with %@, tap any word to jump playback, pin the dictations you want, or drop M4A, MP3, WAV, MP4, and MOV files to transcribe them offline. Optional local Spotlight search can be enabled in Settings." = "Atidarykite istoriją: ieškokite visuose diktavimuose ir įrašuose paspaudę %@, spustelėkite bet kurį žodį, kad perklausa peršoktų į tą vietą, išsaugokite reikalingus diktavimus arba nutempkite M4A, MP3, WAV, MP4 ir MOV failus, kad transkribuotumėte juos be interneto. Jei norite, Nustatymuose įjunkite vietinę Spotlight paiešką.";

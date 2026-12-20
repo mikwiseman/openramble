@@ -141,7 +141,7 @@ struct OnboardingView: View {
                 .accessibilityAddTraits(.isHeader)
                 .padding(.top, 16)
 
-            Text(L10n.mac("Hold a key and talk. Ramble types what you say into any app and leaves out everyone else. Your voice never leaves this Mac."))
+            Text(L10n.mac("Runs on this Mac. No connection needed."))
                 .bauspiel(Bauspiel.Typography.wordsSmall)
                 .foregroundStyle(Bauspiel.Palette.grey)
                 .multilineTextAlignment(.center)

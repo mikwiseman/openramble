@@ -149,7 +149,7 @@
     <string name="action_open_settings">Открыть настройки</string>
     <string name="first_run_step">Шаг %1$d из %2$d</string>
     <string name="first_run_motto">Думайте вслух даже в шумной комнате.</string>
-    <string name="first_run_subtitle">Думайте вслух, сами или вместе. Ramble превращает речь в текст прямо на телефоне.</string>
+    <string name="first_run_subtitle">Работает на этом телефоне. Подключение не нужно.</string>
     <string name="first_run_you_say">Вы говорите</string>
     <string name="first_run_it_types">В тексте</string>
     <string name="first_run_privacy">Аудиозаписи остаются на телефоне.</string>

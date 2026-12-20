@@ -20212,31 +20212,31 @@
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Следва вашия глас и пропуска всички останали."
+            "value": "Отделя вашия глас. Изключете го, когато говорите заедно с други."
           }
         },
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sleduje váš hlas a vynechává všechny ostatní."
+            "value": "Soustředí se na váš hlas. Když mluvíte s ostatními, vypněte ho."
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Følger din stemme og udelader alle andre."
+            "value": "Fokuserer på din stemme. Slå den fra, når I taler sammen."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Folgt deiner Stimme und blendet alle anderen aus."
+            "value": "Konzentriert sich auf deine Stimme. Schalte das aus, wenn ihr zusammen sprecht."
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ακολουθεί τη φωνή σας και αφήνει έξω όλους τους άλλους."
+            "value": "Εστιάζει στη φωνή σας. Απενεργοποιήστε το για να μιλάτε μαζί με άλλους."
           }
         },
         "en": {
@@ -20248,91 +20248,91 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sigue tu voz y deja fuera a los demás."
+            "value": "Se centra en tu voz. Desactívalo para hablar con otras personas."
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Järgib sinu häält ja jätab kõik teised välja."
+            "value": "Keskendub teie häälele. Koos rääkimiseks lülitage see välja."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Seuraa ääntäsi ja jättää kaikki muut pois."
+            "value": "Keskittyy ääneesi. Laita pois päältä, kun puhutte yhdessä."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Suit votre voix et écarte tous les autres."
+            "value": "Se concentre sur votre voix. Désactivez-le pour parler à plusieurs."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "עוקב אחרי הקול שלכם ומשאיר את כל השאר בחוץ."
+            "value": "מתמקד בקול שלך. לשיחה עם אחרים, יש לכבות אותו."
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Prati vaš glas i izostavlja sve ostale."
+            "value": "Izdvaja vaš glas. Isključite ga kad govorite s drugima."
           }
         },
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Követi a hangodat, és mindenki mást kihagy."
+            "value": "Az Ön hangjára összpontosít. Kapcsolja ki, ha együtt beszélnek."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Segue la tua voce ed esclude tutti gli altri."
+            "value": "Si concentra sulla tua voce. Disattivalo per parlare insieme ad altri."
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Seka jūsų balsą ir neįtraukia visų kitų."
+            "value": "Sutelkia dėmesį į jūsų balsą. Išjunkite, kai kalbate kartu su kitais."
           }
         },
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Seko jūsu balsij un izlaiž visus pārējos."
+            "value": "Izceļ jūsu balsi. Izslēdziet, ja runājat kopā ar citiem."
           }
         },
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Isegwi leħnek u jħalli barra lil kulħadd ieħor."
+            "value": "Jiffoka fuq il-vuċi tiegħek. Itfih biex titkellmu flimkien."
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Volgt je stem en laat iedereen om je heen weg."
+            "value": "Richt zich op jouw stem. Zet dit uit om samen te praten."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Podąża za Twoim głosem i pomija wszystkich innych."
+            "value": "Skupia się na Twoim głosie. Wyłącz, aby mówić razem z innymi."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Segue a sua voz e deixa todos os outros de fora."
+            "value": "Foca na sua voz. Desative para falar com outras pessoas."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Îți urmărește vocea și îi lasă pe toți ceilalți pe dinafară."
+            "value": "Se concentrează pe vocea dvs. Dezactivați-l ca să vorbiți împreună cu alții."
           }
         },
         "ru": {
@@ -20344,25 +20344,25 @@
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sleduje váš hlas a vynecháva všetkých ostatných."
+            "value": "Sústredí sa na váš hlas. Keď hovoríte s ostatnými, vypnite ho."
           }
         },
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sledi vašemu glasu in izpusti vse druge."
+            "value": "Osredotoči se na vaš glas. Izklopite ga, ko govorite skupaj z drugimi."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Följer din röst och utelämnar alla andra."
+            "value": "Fokuserar på din röst. Stäng av för att prata tillsammans med andra."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Стежить за вашим голосом і відсікає всіх інших."
+            "value": "Виділяє ваш голос. Говорите разом? Вимкніть Voice Lock."
           }
         }
       }
@@ -34477,196 +34477,36 @@
         }
       }
     },
-    "Ramble types what you say and leaves out everyone else. Your voice never leaves this %@.": {
-      "localizations": {
-        "bg": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ramble пише това, което казвате, и пропуска всички останали. Гласът ви никога не напуска този %@."
-          }
-        },
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ramble zapisuje, co říkáte, a vynechává všechny ostatní. Váš hlas nikdy neopustí tento %@."
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ramble skriver det, du siger, og udelader alle andre. Din stemme forlader aldrig denne %@."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ramble schreibt, was du sagst, und blendet alle anderen aus. Deine Stimme verlässt dieses %@ nie."
-          }
-        },
-        "el": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Το Ramble γράφει όσα λέτε και αφήνει έξω όλους τους άλλους. Η φωνή σας δεν φεύγει ποτέ από αυτό το %@."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Think out loud, on your own or together. Ramble turns your words into text on this %@."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ramble escribe lo que dices y deja fuera a los demás. Tu voz nunca sale de este %@."
-          }
-        },
-        "et": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ramble kirjutab, mida sina ütled, ja jätab kõik teised välja. Sinu hääl ei lahku kunagi sellest seadmest (%@)."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ramble kirjoittaa mitä sanot ja jättää kaikki muut pois. Äänesi ei koskaan poistu tästä laitteesta (%@)."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ramble écrit ce que vous dites et écarte tous les autres. Votre voix ne quitte jamais cet %@."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ramble כותב את מה שאתם אומרים ומשאיר את כל השאר בחוץ. הקול שלכם לעולם לא עוזב את ה-%@ הזה."
-          }
-        },
-        "hr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ramble piše ono što govorite i izostavlja sve ostale. Vaš glas nikad ne napušta ovaj %@."
-          }
-        },
-        "hu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A Ramble leírja, amit mondasz, és mindenki mást kihagy. A hangod sosem hagyja el ezt a(z) %@ eszközt."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ramble scrive ciò che dici ed esclude tutti gli altri. La tua voce non lascia mai questo %@."
-          }
-        },
-        "lt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ramble užrašo tai, ką sakote, ir neįtraukia visų kitų. Jūsų balsas niekada neišeina iš šio %@."
-          }
-        },
-        "lv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ramble raksta jūsu teikto un izlaiž visus pārējos. Jūsu balss nekad nepamet šo %@."
-          }
-        },
-        "mt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ramble jikteb dak li tgħid int u jħalli barra lil kulħadd ieħor. Leħnek qatt ma joħroġ minn dan l-%@."
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ramble typt wat jij zegt en laat iedereen om je heen weg. Je stem verlaat deze %@ nooit."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ramble zapisuje to, co mówisz, i pomija wszystkich innych. Twój głos nigdy nie opuszcza tego %@."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O Ramble escreve o que diz e deixa todos os outros de fora. A sua voz nunca sai deste %@."
-          }
-        },
-        "ro": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ramble scrie ce spui și îi lasă pe toți ceilalți pe dinafară. Vocea ta nu părăsește niciodată acest %@."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Думайте вслух, сами или вместе. Ramble превращает речь в текст прямо на %@."
-          }
-        },
-        "sk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ramble zapisuje, čo hovoríte, a vynecháva všetkých ostatných. Váš hlas nikdy neopustí tento %@."
-          }
-        },
-        "sl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ramble zapiše, kar rečete, in izpusti vse druge. Vaš glas nikoli ne zapusti tega %@."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ramble skriver det du säger och utelämnar alla andra. Din röst lämnar aldrig den här %@-enheten."
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ramble записує те, що ви кажете, і відсікає всіх інших. Ваш голос ніколи не залишає цей %@."
-          }
-        }
-      }
-    },
     "Read the line aloud. It takes about 15 seconds, once, somewhere quiet.": {
       "localizations": {
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Прочетете реда на глас. Отнема около 15 секунди, веднъж, на тихо място."
+            "value": "На тихо място четете на глас, докато запишете 12 секунди реч."
           }
         },
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Přečtěte větu nahlas. Zabere to asi 15 sekund, jednou, na tichém místě."
+            "value": "Na tichém místě čtěte nahlas, dokud nenahrajete 12 sekund řeči."
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Læs linjen højt. Det tager cirka 15 sekunder, én gang, et roligt sted."
+            "value": "Læs højt et roligt sted, indtil du har optaget 12 sekunders tale."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lies die Zeile laut vor. Das dauert einmalig etwa 15 Sekunden an einem ruhigen Ort."
+            "value": "Lies an einem ruhigen Ort laut vor, bis 12 Sekunden Sprache aufgenommen sind."
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Διάβασε τη γραμμή δυνατά. Χρειάζονται περίπου 15 δευτερόλεπτα, μία φορά, σε ήσυχο μέρος."
+            "value": "Σε ήσυχο μέρος, διαβάστε δυνατά μέχρι να ηχογραφηθούν 12 δευτερόλεπτα ομιλίας."
           }
         },
         "en": {
@@ -34678,91 +34518,91 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lee la frase en voz alta. Lleva unos 15 segundos, una sola vez, en un lugar tranquilo."
+            "value": "En un lugar tranquilo, lee en voz alta hasta grabar 12 segundos de habla."
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Loe rida valjusti ette. See võtab umbes 15 sekundit, ühe korra, vaikses kohas."
+            "value": "Lugege vaikses kohas valjusti, kuni olete salvestanud 12 sekundit kõnet."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lue rivi ääneen. Se vie noin 15 sekuntia, kerran, hiljaisessa paikassa."
+            "value": "Lue ääneen hiljaisessa paikassa, kunnes olet tallentanut 12 sekuntia puhetta."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lisez la ligne à voix haute. Cela prend environ 15 secondes, une fois, dans un endroit calme."
+            "value": "Dans un endroit calme, lisez à voix haute jusqu’à avoir enregistré 12 secondes de parole."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "קרא את השורה בקול. זה לוקח כ-15 שניות, פעם אחת, במקום שקט."
+            "value": "במקום שקט, יש לקרוא בקול עד שיוקלטו 12 שניות של דיבור."
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pročitaj redak naglas. Traje oko 15 sekundi, jednom, na tihom mjestu."
+            "value": "Na tihom mjestu čitajte naglas dok ne snimite 12 sekundi govora."
           }
         },
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Olvasd fel hangosan a sort. Körülbelül 15 másodperc, egyszer, csendes helyen."
+            "value": "Csendes helyen olvasson fel hangosan, amíg 12 másodpercnyi beszédet rögzít."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Leggi la riga ad alta voce. Ci vogliono circa 15 secondi, una volta sola, in un posto tranquillo."
+            "value": "In un posto tranquillo, leggi ad alta voce finché non avrai registrato 12 secondi di parlato."
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Perskaityk eilutę garsiai. Tai trunka apie 15 sekundžių, vieną kartą, ramioje vietoje."
+            "value": "Ramioje vietoje skaitykite garsiai, kol įrašysite 12 sekundžių kalbos."
           }
         },
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nolasi rindu skaļi. Tas aizņem apmēram 15 sekundes, vienu reizi, klusā vietā."
+            "value": "Klusā vietā lasiet skaļi, līdz ierakstītas 12 sekundes runas."
           }
         },
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aqra l-linja b’leħen għoli. Jieħu madwar 15-il sekonda, darba waħda, f’post kwiet."
+            "value": "F’post kwiet, aqra b’leħen għoli sakemm tirrekordja 12-il sekonda ta’ diskors."
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lees de regel hardop. Dit duurt ongeveer 15 seconden, één keer, op een rustige plek."
+            "value": "Lees op een rustige plek hardop voor tot je 12 seconden spraak hebt opgenomen."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Przeczytaj zdanie na głos. Zajmie to około 15 sekund, raz, w cichym miejscu."
+            "value": "W cichym miejscu czytaj na głos, aż nagrasz 12 sekund mowy."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lê a linha em voz alta. Demora cerca de 15 segundos, uma vez, num sítio calmo."
+            "value": "Em um lugar silencioso, leia em voz alta até gravar 12 segundos de fala."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Citește rândul cu voce tare. Durează aproximativ 15 secunde, o singură dată, într-un loc liniștit."
+            "value": "Într-un loc liniștit, citiți cu voce tare până înregistrați 12 secunde de vorbire."
           }
         },
         "ru": {
@@ -34774,25 +34614,25 @@
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Prečítajte riadok nahlas. Zaberie to asi 15 sekúnd, raz, na tichom mieste."
+            "value": "Na tichom mieste čítajte nahlas, kým nenahráte 12 sekúnd reči."
           }
         },
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Preberi vrstico na glas. Traja približno 15 sekund, enkrat, v mirnem prostoru."
+            "value": "Na mirnem mestu berite na glas, dokler ne posnamete 12 sekund govora."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Läs raden högt. Det tar ungefär 15 sekunder, en gång, på en lugn plats."
+            "value": "Läs högt på en lugn plats tills du har spelat in 12 sekunders tal."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Прочитайте рядок уголос. Це займе близько 15 секунд, один раз, у тихому місці."
+            "value": "У тихому місці читайте вголос, доки не запишеться 12 секунд мовлення."
           }
         }
       }
@@ -37226,7 +37066,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Funciona neste %@. Não precisa de ligação."
+            "value": "Funciona neste %@. Não precisa de conexão."
           }
         },
         "ro": {
@@ -68309,121 +68149,121 @@
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble научава гласа ви за около 15 секунди. След това записва какво казвате и оставя извън текста хората около вас."
+            "value": "Говорите заедно с други? Оставете Voice Lock изключен. Когато диктувате без други хора, научете го на гласа си с 12 секунди реч."
           }
         },
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble se váš hlas naučí asi za 15 sekund. Poté píše, co říkáte vy, a lidi mluvící kolem vás vynechá."
+            "value": "Mluvíte s ostatními? Nechte Voice Lock vypnutý. Když diktujete bez dalších lidí, nechte ho naučit se váš hlas z 12 sekund řeči."
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble lærer din stemme på omkring 15 sekunder. Derefter skriver den, hvad du siger, og udelader folk, der taler omkring dig."
+            "value": "Taler I sammen? Lad Voice Lock være slået fra. Når du dikterer alene, kan du lære den din stemme med 12 sekunders tale."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble lernt Ihre Stimme in etwa 15 Sekunden. Danach schreibt es, was Sie sagen, und blendet andere Stimmen in Ihrer Nähe aus."
+            "value": "Sprecht ihr zusammen? Lass Voice Lock aus. Wenn du allein diktierst, bring ihm deine Stimme mit 12 Sekunden Sprache bei."
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Το Ramble μαθαίνει τη φωνή σας σε περίπου 15 δευτερόλεπτα. Έπειτα γράφει όσα λέτε και παραλείπει όσους μιλούν κοντά σας."
+            "value": "Μιλάτε μαζί με άλλους; Αφήστε το Voice Lock απενεργοποιημένο. Για υπαγόρευση χωρίς άλλους, μάθετέ του τη φωνή σας με 12 δευτερόλεπτα ομιλίας."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble aprende tu voz en unos 15 segundos. Después escribe lo que dices y deja fuera a quienes hablan cerca de ti."
+            "value": "¿Hablan varias personas? Deja Voice Lock desactivado. Para dictar sin nadie más, enséñale tu voz con 12 segundos de habla."
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble õpib sinu hääle umbes 15 sekundiga. Pärast seda kirjutab ta sinu sõnad ja jätab lähedal rääkijad välja."
+            "value": "Räägite koos? Jätke Voice Lock välja lülitatuks. Üksi dikteerides õpetage sellele oma häält 12 sekundi kõnega."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble oppii äänesi noin 15 sekunnissa. Sen jälkeen se kirjoittaa sanomasi ja jättää lähellä puhuvat pois."
+            "value": "Puhutteko yhdessä? Pidä Voice Lock pois päältä. Kun sanelet yksin, opeta sille äänesi 12 sekunnin puheella."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble apprend votre voix en environ 15 secondes. Ensuite, il écrit ce que vous dites et écarte les voix autour de vous."
+            "value": "Vous parlez à plusieurs ? Laissez Voice Lock désactivé. Pour dicter en solo, apprenez-lui votre voix avec 12 secondes de parole."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble לומד את הקול שלכם בכ-15 שניות. לאחר מכן הוא כותב מה שאתם אומרים ומשאיר בחוץ אנשים שמדברים לידכם."
+            "value": "שיחה עם אחרים? כדאי להשאיר את Voice Lock כבוי. להכתבה לבד, אפשר ללמד אותו את הקול שלך עם 12 שניות של דיבור."
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble uči vaš glas za oko 15 sekundi. Nakon toga piše što govorite i izostavlja ljude koji pričaju blizu vas."
+            "value": "Govorite s drugima? Ostavite Voice Lock isključen. Kad diktirate bez drugih, neka nauči vaš glas iz 12 sekundi govora."
           }
         },
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A Ramble körülbelül 15 másodperc alatt megtanulja a hangodat. Ezután leírja, amit mondasz, és kihagyja a közeledben beszélőket."
+            "value": "Együtt beszélnek? Hagyja kikapcsolva a Voice Lockot. Ha egyedül diktál, tanítsa meg neki a hangját 12 másodpercnyi beszéddel."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble impara la tua voce in circa 15 secondi. Dopo scrive ciò che dici ed esclude chi parla vicino a te."
+            "value": "Parlate insieme? Lascia Voice Lock disattivato. Quando detti senza altre persone, insegnagli la tua voce con 12 secondi di parlato."
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble išmoksta jūsų balsą per maždaug 15 sekundžių. Po to jis rašo jūsų žodžius ir praleidžia šalia kalbančius žmones."
+            "value": "Kalbate kartu su kitais? Palikite Voice Lock išjungtą. Diktuodami be kitų, išmokykite jį atpažinti jūsų balsą iš 12 sekundžių kalbos."
           }
         },
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble apgūst jūsu balsi aptuveni 15 sekundēs. Pēc tam tas pieraksta jūsu teikto un izlaiž blakus runājošos."
+            "value": "Runājat kopā ar citiem? Atstājiet Voice Lock izslēgtu. Diktējot bez citiem, iemāciet tam savu balsi ar 12 sekunžu runu."
           }
         },
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble jitgħallem leħnek f’madwar 15-il sekonda. Wara jikteb dak li tgħid int u jħalli barra lil min jitkellem qribek."
+            "value": "Qed titkellmu flimkien? Ħalli Voice Lock mitfi. Meta tiddetta waħdek, għallmu l-vuċi tiegħek bi 12-il sekonda ta’ diskors."
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble leert je stem in ongeveer 15 seconden. Daarna typt het wat jij zegt en laat het mensen om je heen weg."
+            "value": "Praat je samen? Laat Voice Lock uit. Dicteer je alleen, leer het dan je stem met 12 seconden spraak."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble uczy się twojego głosu w około 15 sekund. Potem zapisuje to, co mówisz, i pomija osoby rozmawiające obok."
+            "value": "Mówicie razem? Zostaw Voice Lock wyłączony. Gdy dyktujesz w pojedynkę, nagraj 12 sekund mowy, aby poznał Twój głos."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "O Ramble aprende sua voz em cerca de 15 segundos. Depois escreve o que você diz e deixa de fora quem fala perto de você."
+            "value": "Falando com outras pessoas? Deixe o Voice Lock desativado. Ao ditar sem mais ninguém, ensine sua voz a ele com 12 segundos de fala."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble îți învață vocea în aproximativ 15 secunde. După aceea scrie ce spui și îi lasă pe dinafară pe cei care vorbesc lângă tine."
+            "value": "Vorbiți împreună cu alții? Lăsați Voice Lock dezactivat. Când dictați fără alte persoane, lăsați-l să vă învețe vocea din 12 secunde de vorbire."
           }
         },
         "ru": {
@@ -68435,25 +68275,25 @@
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble sa váš hlas naučí asi za 15 sekúnd. Potom píše, čo hovoríte, a ľudí okolo vás vynechá."
+            "value": "Hovoríte s ostatnými? Nechajte Voice Lock vypnutý. Keď diktujete bez ďalších ľudí, nechajte ho naučiť sa váš hlas z 12 sekúnd reči."
           }
         },
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble se vašega glasu nauči v približno 15 sekundah. Nato zapisuje vaše besede in izpusti ljudi, ki govorijo v bližini."
+            "value": "Govorite skupaj z drugimi? Pustite Voice Lock izklopljen. Ko narekujete brez drugih, ga naučite svojega glasu z 12 sekundami govora."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble lär sig din röst på omkring 15 sekunder. Sedan skriver den vad du säger och utelämnar personer som pratar nära dig."
+            "value": "Pratar ni tillsammans? Låt Voice Lock vara avstängt. När du dikterar ensam kan du lära den din röst med 12 sekunders tal."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble вивчає ваш голос приблизно за 15 секунд. Після цього він записує сказане вами й не додає голоси поруч."
+            "value": "Говорите разом? Залиште Voice Lock вимкненим. Якщо диктуєте самі, запишіть 12 секунд мовлення, щоб Ramble упізнавав ваш голос."
           }
         }
       }

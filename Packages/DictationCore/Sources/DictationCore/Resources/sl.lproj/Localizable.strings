@@ -1195,7 +1195,7 @@
 "Fewer stray words when the room is loud." = "Čistejši premori s šumom";
 "Finish downloading the speech model in Settings → Setup first (14 MB speaker model)." = "Najprej dokončajte prenos Ramble Voice v Nastavitve → Priprava (14 MB za prepoznavanje govorcev).";
 "Finish setup…" = "Dokončaj pripravo …";
-"Follows your voice and leaves out everyone else." = "Sledi vašemu glasu in izpusti vse ostale.";
+"Follows your voice and leaves out everyone else." = "Osredotoči se na vaš glas. Izklopite ga, ko govorite skupaj z drugimi.";
 "Formatted" = "Proza";
 "Get started" = "Začni";
 "Getting Voice Lock ready…" = "Priprava Voice Lock…";
@@ -1250,7 +1250,7 @@
 "Quit Ramble" = "Končaj Ramble";
 "Ramble Dictionary" = "Slovar Ramble";
 "Ramble always stays visible in at least one place." = "Ramble vedno ostane viden vsaj na enem mestu.";
-"Ramble learns your voice in about 15 seconds. After that it writes what you say and leaves out people talking near you." = "Ramble se nauči vašega glasu v približno 15 sekundah. Nato zapiše, kar rečete, in izpusti ljudi v bližini.";
+"Ramble learns your voice in about 15 seconds. After that it writes what you say and leaves out people talking near you." = "Govorite skupaj z drugimi? Pustite Voice Lock izklopljen. Ko narekujete brez drugih, ga naučite svojega glasu z 12 sekundami govora.";
 "Ramble listens for every word here and spells it your way. Add “heard as” variants if a word still gets misheard. Common technical terms are built in." = "Ramble prisluhne vsaki besedi s tega seznama in jo zapiše po vaše. Če je beseda še vedno napačno slišana, dodajte različice „slišano kot“. Pogosti tehnični izrazi so vgrajeni.";
 "Ramble needs its speech model to understand you. It downloads once and then works without the internet." = "Ramble potrebuje govorni model, da vas razume. Prenese se enkrat, nato deluje brez interneta.";
 "Ramble needs microphone access for your voice." = "Ramble potrebuje dostop do mikrofona, da sliši vaš glas.";
@@ -1412,8 +1412,8 @@
 "Teach Ramble your voice" = "Nauči Ramble svojega glasu";
 "Knows your voice" = "Pozna tvoj glas";
 "Learned on %@ · 12 of 12 s" = "Naučeno na %@ · 12 od 12 s";
-"Read the line aloud. It takes about 15 seconds, once, somewhere quiet." = "Preberi vrstico na glas. Traja približno 15 sekund, enkrat, v mirnem prostoru.";
-"After that Voice Lock follows you and leaves out other voices." = "Nato Voice Lock sledi tebi in izpusti druge glasove.";
+"Read the line aloud. It takes about 15 seconds, once, somewhere quiet." = "Na mirnem mestu berite na glas, dokler ne posnamete 12 sekund govora.";
+"After that Voice Lock follows you and leaves out other voices." = "Tako v besedilo pride manj tujih glasov.";
 "Your voice profile is about 1 KB. It stays on this Mac, and you can delete it in Settings." = "Tvoj glasovni profil je velik približno 1 KB. Ostane na tem Macu in ga lahko izbrišeš v Nastavitvah.";
 "Your voice profile is about 1 KB and is saved only on this Mac. It is never uploaded." = "Tvoj glasovni profil je velik približno 1 KB in je shranjen samo na tem Macu. Nikoli se ne naloži.";
 "Delete your voice profile?" = "Izbrisati tvoj glasovni profil?";

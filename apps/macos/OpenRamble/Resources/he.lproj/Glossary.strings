@@ -42,7 +42,6 @@
 "Click in a text field. Hold %@, speak, then let go." = "לוחצים בשדה טקסט, מחזיקים את %@, מדברים ומשחררים.";
 "Choose a topic to see how it works." = "בוחרים נושא כדי לראות איך זה עובד.";
 "Set a shortcut in %@." = "אפשר להגדיר קיצור מקשים תחת %@.";
-"Voice Lock learns your voice on this Mac to filter out other voices." = "Voice Lock לומד לזהות את הקול שלך ב‑Mac הזה כדי לסנן קולות אחרים.";
 "Learning your voice · %@ / %@ s" = "לומד לזהות את הקול שלך · %@ מתוך %@ שנ׳";
 "Your voice profile" = "פרופיל הקול שלך";
 "Saved only on this Mac." = "נשמר ב‑Mac הזה בלבד.";
@@ -54,8 +53,8 @@
 "Don’t Allow" = "סירוב";
 "A small speaker model, downloaded with the speech model, tells voices apart on this Mac." = "מודל דוברים קטן, שמורד יחד עם מודל הדיבור, מבחין בין קולות על ה-Mac הזה.";
 "Download again · %@ MB" = "הורדה מחדש · %@ מ״ב";
-"Follows your voice and leaves out everyone else, even when they talk during your pauses." = "עוקב אחרי הקול שלך ומשאיר את האחרים בחוץ, גם כשהם מדברים בהפסקות שלך.";
-"Hold a key and talk. Ramble types what you say into any app and leaves out everyone else. Your voice never leaves this Mac." = "החזק מקש ודבר. Ramble מקליד מה שאתה אומר בכל אפליקציה ומשאיר את האחרים בחוץ. הקול שלך לעולם לא עוזב את ה-Mac הזה.";
+"Follows your voice and leaves out everyone else, even when they talk during your pauses." = "מתמקד בקול שלך. לשיחה עם אחרים, יש לכבות אותו.";
+"Runs on this Mac. No connection needed." = "פועל על ה-Mac הזה. אין צורך בחיבור.";
 "If your cursor isn’t in a text field, Ramble copies your dictation straight to this Mac’s clipboard and shows a calm preview. Just click any field and press ⌘V, or find it later in History." = "אם הסמן לא נמצא בשדה טקסט, Ramble מעתיק את ההכתבה ישר ללוח ההעתקה של Mac זה ומציג תצוגה מקדימה שקטה. אפשר פשוט ללחוץ על שדה כלשהו ואז על ⌘V, או למצוא אותה מאוחר יותר בהיסטוריה.";
 "Learning your voice: %@ of %@ seconds." = "לומד את הקול שלך: %@ מתוך %@ שניות.";
 "Open History to search all dictations and recordings with %@, tap any word to jump playback, pin the dictations you want, or drop M4A, MP3, WAV, MP4, and MOV files to transcribe them offline. Optional local Spotlight search can be enabled in Settings." = "בהיסטוריה אפשר לחפש בכל ההכתבות וההקלטות עם %@, ללחוץ על מילה כדי לקפוץ לאותו רגע בניגון, לשמור את ההכתבות הרצויות, או לגרור קובצי M4A, MP3, WAV, MP4 ו-MOV כדי לתמלל אותם בלי אינטרנט. אם רוצים, אפשר להפעיל בהגדרות חיפוש מקומי ב-Spotlight.";

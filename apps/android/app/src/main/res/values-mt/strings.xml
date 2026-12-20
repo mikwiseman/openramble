@@ -131,7 +131,7 @@
 
     <!-- ===== How it works ===== -->
     <string name="guide_noisy_title">Kmamar storbjużi</string>
-    <string name="guide_noisy_body">Voice Lock jitgħallem leħnek f’madwar 15-il sekonda. Wara dan jikteb dak li tgħid int u jħalli barra lil min jitkellem qrib tiegħek. Meta leħen ieħor jitħalla barra, nota qasira tgħidlek.</string>
+    <string name="guide_noisy_body">Qed titkellmu flimkien? Ħalli Voice Lock mitfi. Meta tiddetta waħdek, għallmu l-vuċi tiegħek bi 12-il sekonda ta’ diskors.</string>
     <string name="guide_on_phone_title">Kollox isir fuq dan it-telefon</string>
     <string name="guide_on_phone_body">Ramble jibdel it-taħdit f’test fuq dan it-telefon. Wara t-tniżżil darba jaħdem fil-modalità ajruplan.</string>
     <string name="guide_keyboard_title">Tastiera bil-vuċi f\'kull app</string>
@@ -151,7 +151,7 @@
     <string name="action_open_settings">Iftaħ Settings</string>
     <string name="first_run_step">Pass %1$d minn %2$d</string>
     <string name="first_run_motto">Aħseb b’leħen għoli f’kamra storbjuża.</string>
-    <string name="first_run_subtitle">Ramble jikteb dak li tgħid int u jħalli barra lil kulħadd ieħor. Leħnek qatt ma joħroġ minn dan it-telefon.</string>
+    <string name="first_run_subtitle">Jaħdem fuq dan it-telefon. M’hemmx bżonn konnessjoni.</string>
     <string name="first_run_you_say">Int tgħid</string>
     <string name="first_run_it_types">Hu jikteb</string>
     <string name="first_run_privacy">Ir-reġistrazzjonijiet jibqgħu fuq dan it-telefon.</string>
@@ -310,7 +310,7 @@
 
     <string name="notice_voice_lock_ignored">Voice Lock ħalla barra leħen ieħor.</string>
     <string name="settings_voice_lock">Voice Lock</string>
-    <string name="settings_voice_lock_note">Isegwi leħnek u jħalli barra lil kulħadd ieħor.</string>
+    <string name="settings_voice_lock_note">Jiffoka fuq il-vuċi tiegħek. Itfih biex titkellmu flimkien.</string>
     <string name="settings_voice_lock_active">Mixgħul. Il-profil tal-leħen tiegħek jibqa’ fuq dan it-telefon.</string>
     <string name="settings_voice_lock_learning">Qed jitgħallem leħnek: %1$d minn 12-il sekonda.</string>
     <string name="settings_voice_lock_model_missing">Qed iħejji Voice Lock…</string>
@@ -358,7 +358,7 @@
 
     <!-- Step 4: Voice Lock teaching -->
     <string name="teach_title">Għallem lil Ramble leħnek.</string>
-    <string name="teach_body">Aqra l-linja b’leħen għoli. Jieħu madwar 15-il sekonda, darba waħda, f’post kwiet.</string>
+    <string name="teach_body">F’post kwiet, aqra b’leħen għoli sakemm tirrekordja 12-il sekonda ta’ diskors.</string>
     <string name="teach_start">Ibda</string>
     <string name="teach_read_aloud">Aqra dan b’leħen għoli</string>
     <string name="teach_skip">Aktar tard</string>

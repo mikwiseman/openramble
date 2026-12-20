@@ -1195,7 +1195,7 @@
 "Fewer stray words when the room is loud." = "Καθαρότερες παύσεις με θόρυβο";
 "Finish downloading the speech model in Settings → Setup first (14 MB speaker model)." = "Ολοκληρώστε πρώτα τη λήψη του Ramble Voice στις Ρυθμίσεις → Εγκατάσταση (πακέτο ομιλητών 14 MB).";
 "Finish setup…" = "Ολοκλήρωση ρύθμισης…";
-"Follows your voice and leaves out everyone else." = "Ακολουθεί τη φωνή σας και αφήνει έξω τους άλλους.";
+"Follows your voice and leaves out everyone else." = "Εστιάζει στη φωνή σας. Απενεργοποιήστε το για να μιλάτε μαζί με άλλους.";
 "Formatted" = "Πρόζα";
 "Get started" = "Έναρξη";
 "Getting Voice Lock ready…" = "Προετοιμασία Voice Lock…";
@@ -1250,7 +1250,7 @@
 "Quit Ramble" = "Έξοδος από Ramble";
 "Ramble Dictionary" = "Λεξικό Ramble";
 "Ramble always stays visible in at least one place." = "Το Ramble παραμένει πάντα ορατό σε τουλάχιστον ένα σημείο.";
-"Ramble learns your voice in about 15 seconds. After that it writes what you say and leaves out people talking near you." = "Το Ramble μαθαίνει τη φωνή σας σε περίπου 15 δευτερόλεπτα. Μετά γράφει όσα λέτε και αφήνει έξω όσους μιλούν δίπλα σας.";
+"Ramble learns your voice in about 15 seconds. After that it writes what you say and leaves out people talking near you." = "Μιλάτε μαζί με άλλους; Αφήστε το Voice Lock απενεργοποιημένο. Για υπαγόρευση χωρίς άλλους, μάθετέ του τη φωνή σας με 12 δευτερόλεπτα ομιλίας.";
 "Ramble listens for every word here and spells it your way. Add “heard as” variants if a word still gets misheard. Common technical terms are built in." = "Το Ramble προσέχει κάθε λέξη αυτής της λίστας και τη γράφει όπως θέλετε. Προσθέστε παραλλαγές «ακούγεται ως» αν μια λέξη εξακολουθεί να ακούγεται λάθος. Οι συνηθισμένοι τεχνικοί όροι είναι ενσωματωμένοι.";
 "Ramble needs its speech model to understand you. It downloads once and then works without the internet." = "Για να σας καταλαβαίνει, το Ramble χρειάζεται το μοντέλο ομιλίας του. Η λήψη του γίνεται μία φορά και μετά όλα λειτουργούν χωρίς διαδίκτυο.";
 "Ramble needs microphone access for your voice." = "Το Ramble χρειάζεται πρόσβαση στο μικρόφωνο για να ακούει τη φωνή σας.";
@@ -1412,8 +1412,8 @@
 "Teach Ramble your voice" = "Μάθε στο Ramble τη φωνή σου";
 "Knows your voice" = "Γνωρίζει τη φωνή σου";
 "Learned on %@ · 12 of 12 s" = "Έμαθε στο %@ · 12 από 12 δ.";
-"Read the line aloud. It takes about 15 seconds, once, somewhere quiet." = "Διάβασε τη γραμμή δυνατά. Χρειάζονται περίπου 15 δευτερόλεπτα, μία φορά, σε ήσυχο μέρος.";
-"After that Voice Lock follows you and leaves out other voices." = "Μετά το Voice Lock ακολουθεί εσένα και αφήνει έξω τις άλλες φωνές.";
+"Read the line aloud. It takes about 15 seconds, once, somewhere quiet." = "Σε ήσυχο μέρος, διαβάστε δυνατά μέχρι να ηχογραφηθούν 12 δευτερόλεπτα ομιλίας.";
+"After that Voice Lock follows you and leaves out other voices." = "Έτσι στο κείμενο περνούν λιγότερες φωνές άλλων.";
 "Your voice profile is about 1 KB. It stays on this Mac, and you can delete it in Settings." = "Το φωνητικό σου προφίλ είναι περίπου 1 KB. Μένει σε αυτό το Mac και μπορείς να το διαγράψεις στις Ρυθμίσεις.";
 "Your voice profile is about 1 KB and is saved only on this Mac. It is never uploaded." = "Το φωνητικό σου προφίλ είναι περίπου 1 KB και αποθηκεύεται μόνο σε αυτό το Mac. Δεν ανεβαίνει ποτέ.";
 "Delete your voice profile?" = "Διαγραφή του φωνητικού σου προφίλ;";

@@ -129,7 +129,7 @@
 
     <!-- ===== How it works ===== -->
     <string name="guide_noisy_title">Hlučné prostředí</string>
-    <string name="guide_noisy_body">Voice Lock se naučí váš hlas asi za 15 sekund. Potom zapisuje to, co říkáte, a vynechává lidi kolem vás. Když jiný hlas vynechá, krátká poznámka vám to řekne.</string>
+    <string name="guide_noisy_body">Mluvíte s ostatními? Nechte Voice Lock vypnutý. Když diktujete bez dalších lidí, nechte ho naučit se váš hlas z 12 sekund řeči.</string>
     <string name="guide_on_phone_title">Vše probíhá v tomto telefonu</string>
     <string name="guide_on_phone_body">Ramble převádí řeč na text v tomto telefonu. Po jednorázovém stažení funguje i v režimu letadlo.</string>
     <string name="guide_keyboard_title">Hlasová klávesnice v jakékoli aplikaci</string>
@@ -149,7 +149,7 @@
     <string name="action_open_settings">Otevřít nastavení</string>
     <string name="first_run_step">Krok %1$d z %2$d</string>
     <string name="first_run_motto">Přemýšlejte nahlas i v hlučné místnosti.</string>
-    <string name="first_run_subtitle">Ramble zapisuje, co říkáte, a vynechává všechny ostatní. Váš hlas nikdy neopustí tento telefon.</string>
+    <string name="first_run_subtitle">Běží v tomto telefonu. Není potřeba připojení.</string>
     <string name="first_run_you_say">Řeknete</string>
     <string name="first_run_it_types">Napíše se</string>
     <string name="first_run_privacy">Nahrávky zůstávají v tomto telefonu.</string>
@@ -306,7 +306,7 @@
 
     <string name="notice_voice_lock_ignored">Voice Lock vynechal jiný hlas.</string>
     <string name="settings_voice_lock">Voice Lock</string>
-    <string name="settings_voice_lock_note">Sleduje váš hlas a vynechává všechny ostatní.</string>
+    <string name="settings_voice_lock_note">Soustředí se na váš hlas. Když mluvíte s ostatními, vypněte ho.</string>
     <string name="settings_voice_lock_active">Zapnuto. Váš hlasový profil zůstává v tomto telefonu.</string>
     <string name="settings_voice_lock_learning">Učí se váš hlas: %1$d z 12 sekund.</string>
     <string name="settings_voice_lock_model_missing">Příprava Voice Lock…</string>
@@ -354,7 +354,7 @@
 
     <!-- Step 4: Voice Lock teaching -->
     <string name="teach_title">Naučte Ramble svůj hlas.</string>
-    <string name="teach_body">Přečtěte větu nahlas. Zabere to asi 15 sekund, jednou, na tichém místě.</string>
+    <string name="teach_body">Na tichém místě čtěte nahlas, dokud nenahrajete 12 sekund řeči.</string>
     <string name="teach_start">Spustit</string>
     <string name="teach_read_aloud">Přečtěte nahlas</string>
     <string name="teach_skip">Později</string>

@@ -125,7 +125,7 @@
 
     <!-- ===== How it works ===== -->
     <string name="guide_noisy_title">Ambientes barulhentos</string>
-    <string name="guide_noisy_body">O Voice Lock aprende a sua voz em cerca de 15 segundos. Depois escreve o que diz e deixa de fora quem fala por perto. Quando outra voz é deixada de fora, uma breve nota avisa.</string>
+    <string name="guide_noisy_body">Falando com outras pessoas? Deixe o Voice Lock desativado. Ao ditar sem mais ninguém, ensine sua voz a ele com 12 segundos de fala.</string>
     <string name="guide_on_phone_title">Tudo acontece neste celular</string>
     <string name="guide_on_phone_body">O Ramble transforma a fala em texto neste telemóvel. Após a transferência única, funciona em modo de avião.</string>
     <string name="guide_keyboard_title">Teclado por voz em qualquer app</string>
@@ -145,7 +145,7 @@
     <string name="action_open_settings">Abrir configurações</string>
     <string name="first_run_step">Etapa %1$d de %2$d</string>
     <string name="first_run_motto">Pense em voz alta numa sala barulhenta.</string>
-    <string name="first_run_subtitle">O Ramble escreve o que diz e deixa todos os outros de fora. A sua voz nunca sai deste telemóvel.</string>
+    <string name="first_run_subtitle">Funciona neste celular. Não precisa de conexão.</string>
     <string name="first_run_you_say">Você diz</string>
     <string name="first_run_it_types">O app digita</string>
     <string name="first_run_privacy">As gravações ficam neste celular.</string>
@@ -298,7 +298,7 @@
 
     <string name="notice_voice_lock_ignored">O Voice Lock deixou outra voz de fora.</string>
     <string name="settings_voice_lock">Voice Lock</string>
-    <string name="settings_voice_lock_note">Segue a sua voz e deixa todos os outros de fora.</string>
+    <string name="settings_voice_lock_note">Foca na sua voz. Desative para falar com outras pessoas.</string>
     <string name="settings_voice_lock_active">Ativo. O seu perfil de voz fica neste telemóvel.</string>
     <string name="settings_voice_lock_learning">A aprender a sua voz: %1$d de 12 segundos.</string>
     <string name="settings_voice_lock_model_missing">A preparar o Voice Lock…</string>
@@ -346,7 +346,7 @@
 
     <!-- Step 4: Voice Lock teaching -->
     <string name="teach_title">Ensina a tua voz ao Ramble.</string>
-    <string name="teach_body">Lê a linha em voz alta. Demora cerca de 15 segundos, uma vez, num sítio calmo.</string>
+    <string name="teach_body">Em um lugar silencioso, leia em voz alta até gravar 12 segundos de fala.</string>
     <string name="teach_start">Começar</string>
     <string name="teach_read_aloud">Lê isto em voz alta</string>
     <string name="teach_skip">Mais Tarde</string>

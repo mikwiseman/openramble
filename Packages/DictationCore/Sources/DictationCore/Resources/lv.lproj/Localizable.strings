@@ -1195,7 +1195,7 @@
 "Fewer stray words when the room is loud." = "Tīrākas pauzes ar fona troksni";
 "Finish downloading the speech model in Settings → Setup first (14 MB speaker model)." = "Vispirms pabeidziet Ramble Voice lejupielādi sadaļā Iestatījumi → Iestatīšana (runātāju pakotne, 14 MB).";
 "Finish setup…" = "Pabeigt iestatīšanu…";
-"Follows your voice and leaves out everyone else." = "Seko tavai balsij un atstāj pārējos ārpusē.";
+"Follows your voice and leaves out everyone else." = "Izceļ jūsu balsi. Izslēdziet, ja runājat kopā ar citiem.";
 "Formatted" = "Proza";
 "Get started" = "Sākt";
 "Getting Voice Lock ready…" = "Sagatavo Voice Lock…";
@@ -1250,7 +1250,7 @@
 "Quit Ramble" = "Iziet no Ramble";
 "Ramble Dictionary" = "Ramble vārdnīca";
 "Ramble always stays visible in at least one place." = "Ramble vienmēr paliek redzams vismaz vienā vietā.";
-"Ramble learns your voice in about 15 seconds. After that it writes what you say and leaves out people talking near you." = "Ramble iemācās tavu balsi apmēram 15 sekundēs. Pēc tam raksta tevis teikto un izlaiž blakus runājošos.";
+"Ramble learns your voice in about 15 seconds. After that it writes what you say and leaves out people talking near you." = "Runājat kopā ar citiem? Atstājiet Voice Lock izslēgtu. Diktējot bez citiem, iemāciet tam savu balsi ar 12 sekunžu runu.";
 "Ramble listens for every word here and spells it your way. Add “heard as” variants if a word still gets misheard. Common technical terms are built in." = "Ramble ieklausās katrā šeit esošajā vārdā un raksta to tā, kā norādījāt. Ja vārds joprojām tiek sadzirdēts nepareizi, pievienojiet variantus „dzirdēts kā”. Bieži lietoti tehniskie termini jau ir iebūvēti.";
 "Ramble needs its speech model to understand you. It downloads once and then works without the internet." = "Lai jūs saprastu, lietotnei Ramble ir vajadzīgs runas modelis. Tas tiek lejupielādēts vienreiz un pēc tam darbojas bez interneta.";
 "Ramble needs microphone access for your voice." = "Ramble ir vajadzīga piekļuve mikrofonam, lai dzirdētu jūsu balsi.";
@@ -1412,8 +1412,8 @@
 "Teach Ramble your voice" = "Iemāci Ramble savu balsi";
 "Knows your voice" = "Pazīst tavu balsi";
 "Learned on %@ · 12 of 12 s" = "Iemācīts ar %@ · 12 no 12 s";
-"Read the line aloud. It takes about 15 seconds, once, somewhere quiet." = "Nolasi rindu skaļi. Tas aizņem apmēram 15 sekundes, vienu reizi, klusā vietā.";
-"After that Voice Lock follows you and leaves out other voices." = "Pēc tam Voice Lock seko tev un atstāj citas balsis ārpus teksta.";
+"Read the line aloud. It takes about 15 seconds, once, somewhere quiet." = "Klusā vietā lasiet skaļi, līdz ierakstītas 12 sekundes runas.";
+"After that Voice Lock follows you and leaves out other voices." = "Tā tekstā nonāk mazāk citu balsu.";
 "Your voice profile is about 1 KB. It stays on this Mac, and you can delete it in Settings." = "Tavs balss profils ir apmēram 1 KB. Tas paliek šajā Mac, un to vari dzēst Iestatījumos.";
 "Your voice profile is about 1 KB and is saved only on this Mac. It is never uploaded." = "Tavs balss profils ir apmēram 1 KB un tiek saglabāts tikai šajā Mac. Tas nekad netiek augšupielādēts.";
 "Delete your voice profile?" = "Dzēst tavu balss profilu?";

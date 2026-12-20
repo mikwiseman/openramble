@@ -1195,7 +1195,7 @@
 "Fewer stray words when the room is loud." = "Schonere pauzes bij achtergrondgeluid";
 "Finish downloading the speech model in Settings → Setup first (14 MB speaker model)." = "Rond eerst de download van Ramble Voice af in Instellingen → Installatie (14 MB voor sprekerherkenning).";
 "Finish setup…" = "Rond installatie af…";
-"Follows your voice and leaves out everyone else." = "Volgt jouw stem en laat iedereen verder weg.";
+"Follows your voice and leaves out everyone else." = "Richt zich op jouw stem. Zet dit uit om samen te praten.";
 "Formatted" = "Lopende tekst";
 "Get started" = "Aan de slag";
 "Getting Voice Lock ready…" = "Voice Lock voorbereiden…";
@@ -1250,7 +1250,7 @@
 "Quit Ramble" = "Stop Ramble";
 "Ramble Dictionary" = "Ramble-woordenboek";
 "Ramble always stays visible in at least one place." = "Ramble blijft altijd op minstens één plek zichtbaar.";
-"Ramble learns your voice in about 15 seconds. After that it writes what you say and leaves out people talking near you." = "Ramble leert je stem in ongeveer 15 seconden. Daarna typt het wat jij zegt en laat het mensen naast je weg.";
+"Ramble learns your voice in about 15 seconds. After that it writes what you say and leaves out people talking near you." = "Praat je samen? Laat Voice Lock uit. Dicteer je alleen, leer het dan je stem met 12 seconden spraak.";
 "Ramble listens for every word here and spells it your way. Add “heard as” variants if a word still gets misheard. Common technical terms are built in." = "Ramble let op elk woord hier en schrijft het zoals jij wilt. Voeg varianten toe bij “gehoord als” als een woord nog verkeerd wordt verstaan. Veelgebruikte technische termen zitten er al in.";
 "Ramble needs its speech model to understand you. It downloads once and then works without the internet." = "Ramble heeft zijn spraakmodel nodig om je te verstaan. Dat wordt één keer gedownload en werkt daarna zonder internet.";
 "Ramble needs microphone access for your voice." = "Ramble heeft toegang tot de microfoon nodig om je stem te horen.";
@@ -1412,8 +1412,8 @@
 "Teach Ramble your voice" = "Leer Ramble jouw stem";
 "Knows your voice" = "Kent jouw stem";
 "Learned on %@ · 12 of 12 s" = "Geleerd op %@ · 12 van 12 s";
-"Read the line aloud. It takes about 15 seconds, once, somewhere quiet." = "Lees de regel hardop. Dit duurt ongeveer 15 seconden, één keer, op een rustige plek.";
-"After that Voice Lock follows you and leaves out other voices." = "Daarna volgt Voice Lock jou en laat andere stemmen weg.";
+"Read the line aloud. It takes about 15 seconds, once, somewhere quiet." = "Lees op een rustige plek hardop voor tot je 12 seconden spraak hebt opgenomen.";
+"After that Voice Lock follows you and leaves out other voices." = "Zo komen er minder andere stemmen in je tekst.";
 "Your voice profile is about 1 KB. It stays on this Mac, and you can delete it in Settings." = "Je stemprofiel is ongeveer 1 KB. Het blijft op deze Mac staan en je kunt het verwijderen in Instellingen.";
 "Your voice profile is about 1 KB and is saved only on this Mac. It is never uploaded." = "Je stemprofiel is ongeveer 1 KB en wordt alleen op deze Mac bewaard. Het wordt nooit geüpload.";
 "Delete your voice profile?" = "Je stemprofiel verwijderen?";

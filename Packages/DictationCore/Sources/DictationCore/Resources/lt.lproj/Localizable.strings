@@ -1195,7 +1195,7 @@
 "Fewer stray words when the room is loud." = "Švaresnės pauzės triukšme";
 "Finish downloading the speech model in Settings → Setup first (14 MB speaker model)." = "Pirmiausia užbaikite Ramble Voice atsisiuntimą: Nustatymai → Sąranka (14 MB kalbėtojų paketas).";
 "Finish setup…" = "Užbaigti sąranką…";
-"Follows your voice and leaves out everyone else." = "Seka tavo balsą ir palieka visus kitus nuošalyje.";
+"Follows your voice and leaves out everyone else." = "Sutelkia dėmesį į jūsų balsą. Išjunkite, kai kalbate kartu su kitais.";
 "Formatted" = "Proza";
 "Get started" = "Pradėti";
 "Getting Voice Lock ready…" = "Ruošiamas Voice Lock…";
@@ -1250,7 +1250,7 @@
 "Quit Ramble" = "Išeiti iš Ramble";
 "Ramble Dictionary" = "Ramble žodynas";
 "Ramble always stays visible in at least one place." = "Ramble visada lieka matomas bent vienoje vietoje.";
-"Ramble learns your voice in about 15 seconds. After that it writes what you say and leaves out people talking near you." = "Ramble išmoksta tavo balsą per maždaug 15 sekundžių. Vėliau rašo tik tavo žodžius ir praleidžia aplinkinius.";
+"Ramble learns your voice in about 15 seconds. After that it writes what you say and leaves out people talking near you." = "Kalbate kartu su kitais? Palikite Voice Lock išjungtą. Diktuodami be kitų, išmokykite jį atpažinti jūsų balsą iš 12 sekundžių kalbos.";
 "Ramble listens for every word here and spells it your way. Add “heard as” variants if a word still gets misheard. Common technical terms are built in." = "Ramble įsiklauso į kiekvieną šio sąrašo žodį ir rašo jį taip, kaip nurodėte. Jei žodis vis tiek išgirstamas klaidingai, pridėkite „girdima kaip“ variantų. Dažni techniniai terminai jau įtraukti.";
 "Ramble needs its speech model to understand you. It downloads once and then works without the internet." = "Kad jus suprastų, programai Ramble reikia kalbos modelio. Jis atsisiunčiamas vieną kartą ir tada veikia be interneto.";
 "Ramble needs microphone access for your voice." = "Programai Ramble reikia prieigos prie mikrofono jūsų balsui įrašyti.";
@@ -1412,8 +1412,8 @@
 "Teach Ramble your voice" = "Išmokyk Ramble savo balso";
 "Knows your voice" = "Pažįsta tavo balsą";
 "Learned on %@ · 12 of 12 s" = "Išmokta per %@ · 12 iš 12 s";
-"Read the line aloud. It takes about 15 seconds, once, somewhere quiet." = "Perskaityk eilutę garsiai. Tai trunka apie 15 sekundžių, vieną kartą, ramioje vietoje.";
-"After that Voice Lock follows you and leaves out other voices." = "Po to Voice Lock seka tave ir palieka kitus balsus nuošalyje.";
+"Read the line aloud. It takes about 15 seconds, once, somewhere quiet." = "Ramioje vietoje skaitykite garsiai, kol įrašysite 12 sekundžių kalbos.";
+"After that Voice Lock follows you and leaves out other voices." = "Taip į tekstą patenka mažiau kitų balsų.";
 "Your voice profile is about 1 KB. It stays on this Mac, and you can delete it in Settings." = "Tavo balso profilis užima apie 1 KB. Jis lieka šiame Mac ir jį gali ištrinti Nustatymuose.";
 "Your voice profile is about 1 KB and is saved only on this Mac. It is never uploaded." = "Tavo balso profilis užima apie 1 KB ir saugomas tik šiame Mac. Jis niekada neįkeliamas.";
 "Delete your voice profile?" = "Ištrinti tavo balso profilį?";

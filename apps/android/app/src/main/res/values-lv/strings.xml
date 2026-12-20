@@ -127,7 +127,7 @@
 
     <!-- ===== How it works ===== -->
     <string name="guide_noisy_title">Trokšņainas telpas</string>
-    <string name="guide_noisy_body">Voice Lock iemācās jūsu balsi aptuveni 15 sekundēs. Pēc tam tas pieraksta jūsu teikto un izlaiž blakus runājošos. Kad cita balss tiek izlaista, par to paziņo īsa piezīme.</string>
+    <string name="guide_noisy_body">Runājat kopā ar citiem? Atstājiet Voice Lock izslēgtu. Diktējot bez citiem, iemāciet tam savu balsi ar 12 sekunžu runu.</string>
     <string name="guide_on_phone_title">Viss notiek šajā tālrunī</string>
     <string name="guide_on_phone_body">Ramble pārvērš runu tekstā šajā tālrunī. Pēc vienreizējās lejupielādes tas darbojas lidojuma režīmā.</string>
     <string name="guide_keyboard_title">Balss tastatūra jebkurā lietotnē</string>
@@ -147,7 +147,7 @@
     <string name="action_open_settings">Atvērt iestatījumus</string>
     <string name="first_run_step">Solis %1$d no %2$d</string>
     <string name="first_run_motto">Domājiet skaļi trokšņainā telpā.</string>
-    <string name="first_run_subtitle">Ramble raksta jūsu teikto un izlaiž visus pārējos. Jūsu balss nekad nepamet šo tālruni.</string>
+    <string name="first_run_subtitle">Darbojas šajā tālrunī. Savienojums nav nepieciešams.</string>
     <string name="first_run_you_say">Jūs sakāt</string>
     <string name="first_run_it_types">Tekstā</string>
     <string name="first_run_privacy">Ieraksti paliek šajā tālrunī.</string>
@@ -302,7 +302,7 @@
 
     <string name="notice_voice_lock_ignored">Voice Lock izlaida citu balsi.</string>
     <string name="settings_voice_lock">Voice Lock</string>
-    <string name="settings_voice_lock_note">Seko jūsu balsij un izlaiž visus pārējos.</string>
+    <string name="settings_voice_lock_note">Izceļ jūsu balsi. Izslēdziet, ja runājat kopā ar citiem.</string>
     <string name="settings_voice_lock_active">Ieslēgts. Jūsu balss profils paliek šajā tālrunī.</string>
     <string name="settings_voice_lock_learning">Mācās jūsu balsi: %1$d no 12 sekundēm.</string>
     <string name="settings_voice_lock_model_missing">Sagatavo Voice Lock…</string>
@@ -350,7 +350,7 @@
 
     <!-- Step 4: Voice Lock teaching -->
     <string name="teach_title">Iemāci Ramble savu balsi.</string>
-    <string name="teach_body">Nolasi rindu skaļi. Tas aizņem apmēram 15 sekundes, vienu reizi, klusā vietā.</string>
+    <string name="teach_body">Klusā vietā lasiet skaļi, līdz ierakstītas 12 sekundes runas.</string>
     <string name="teach_start">Sākt</string>
     <string name="teach_read_aloud">Nolasi skaļi</string>
     <string name="teach_skip">Vēlāk</string>

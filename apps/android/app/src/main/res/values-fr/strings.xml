@@ -125,7 +125,7 @@
 
     <!-- ===== How it works ===== -->
     <string name="guide_noisy_title">Lieux bruyants</string>
-    <string name="guide_noisy_body">Voice Lock apprend votre voix en environ 15 secondes. Ensuite, il écrit ce que vous dites et écarte les personnes qui parlent autour de vous. Lorsqu’une autre voix est écartée, une courte note l’indique.</string>
+    <string name="guide_noisy_body">Vous parlez à plusieurs ? Laissez Voice Lock désactivé. Pour dicter en solo, apprenez-lui votre voix avec 12 secondes de parole.</string>
     <string name="guide_on_phone_title">Tout se passe sur ce téléphone</string>
     <string name="guide_on_phone_body">Ramble transforme la parole en texte sur ce téléphone. Après le téléchargement unique, il fonctionne en mode avion.</string>
     <string name="guide_keyboard_title">Un clavier vocal dans toutes les applications</string>
@@ -145,7 +145,7 @@
     <string name="action_open_settings">Ouvrir les paramètres</string>
     <string name="first_run_step">Étape %1$d sur %2$d</string>
     <string name="first_run_motto">Pensez à voix haute dans une pièce bruyante.</string>
-    <string name="first_run_subtitle">Ramble écrit ce que vous dites et écarte tous les autres. Votre voix ne quitte jamais ce téléphone.</string>
+    <string name="first_run_subtitle">Fonctionne sur ce téléphone. Aucune connexion requise.</string>
     <string name="first_run_you_say">Vous dites</string>
     <string name="first_run_it_types">Il écrit</string>
     <string name="first_run_privacy">Vos enregistrements restent sur ce téléphone.</string>
@@ -298,7 +298,7 @@
 
     <string name="notice_voice_lock_ignored">Voice Lock a écarté une autre voix.</string>
     <string name="settings_voice_lock">Voice Lock</string>
-    <string name="settings_voice_lock_note">Suit votre voix et écarte tous les autres.</string>
+    <string name="settings_voice_lock_note">Se concentre sur votre voix. Désactivez-le pour parler à plusieurs.</string>
     <string name="settings_voice_lock_active">Activé. Votre profil vocal reste sur ce téléphone.</string>
     <string name="settings_voice_lock_learning">Apprentissage de votre voix : %1$d sur 12 secondes.</string>
     <string name="settings_voice_lock_model_missing">Préparation de Voice Lock…</string>
@@ -346,7 +346,7 @@
 
     <!-- Step 4: Voice Lock teaching -->
     <string name="teach_title">Apprenez votre voix à Ramble.</string>
-    <string name="teach_body">Lisez la ligne à voix haute. Cela prend environ 15 secondes, une fois, dans un endroit calme.</string>
+    <string name="teach_body">Dans un endroit calme, lisez à voix haute jusqu’à avoir enregistré 12 secondes de parole.</string>
     <string name="teach_start">Commencer</string>
     <string name="teach_read_aloud">Lisez à voix haute</string>
     <string name="teach_skip">Plus tard</string>

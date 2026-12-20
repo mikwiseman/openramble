@@ -42,7 +42,6 @@
 "Click in a text field. Hold %@, speak, then let go." = "Haz clic en un campo de texto. Mantén pulsada la tecla %@, habla y suéltala.";
 "Choose a topic to see how it works." = "Elige un tema para ver cómo funciona.";
 "Set a shortcut in %@." = "Configura un atajo de teclado en %@.";
-"Voice Lock learns your voice on this Mac to filter out other voices." = "Voice Lock aprende a reconocer tu voz en este Mac para filtrar otras voces.";
 "Learning your voice · %@ / %@ s" = "Aprendiendo a reconocer tu voz · %@ de %@ s";
 "Your voice profile" = "Tu perfil de voz";
 "Saved only on this Mac." = "Solo se guarda en este Mac.";
@@ -54,8 +53,8 @@
 "Don’t Allow" = "No permitir";
 "A small speaker model, downloaded with the speech model, tells voices apart on this Mac." = "Un pequeño modelo de hablantes, descargado con el modelo de voz, distingue voces en este Mac.";
 "Download again · %@ MB" = "Volver a descargar · %@ MB";
-"Follows your voice and leaves out everyone else, even when they talk during your pauses." = "Sigue tu voz y deja fuera a los demás, incluso cuando hablan en tus pausas.";
-"Hold a key and talk. Ramble types what you say into any app and leaves out everyone else. Your voice never leaves this Mac." = "Mantén pulsada una tecla y habla. Ramble escribe lo que dices en cualquier app y deja fuera a los demás. Tu voz nunca sale de este Mac.";
+"Follows your voice and leaves out everyone else, even when they talk during your pauses." = "Se centra en tu voz. Desactívalo para hablar con otras personas.";
+"Runs on this Mac. No connection needed." = "Funciona en este Mac. No necesita conexión.";
 "If your cursor isn’t in a text field, Ramble copies your dictation straight to this Mac’s clipboard and shows a calm preview. Just click any field and press ⌘V, or find it later in History." = "Si el cursor no está en un campo de texto, Ramble copia el dictado directamente al portapapeles de este Mac y muestra una vista previa discreta. Haz clic en cualquier campo y pulsa ⌘V, o búscalo más tarde en el historial.";
 "Learning your voice: %@ of %@ seconds." = "Aprendiendo tu voz: %@ de %@ segundos.";
 "Open History to search all dictations and recordings with %@, tap any word to jump playback, pin the dictations you want, or drop M4A, MP3, WAV, MP4, and MOV files to transcribe them offline. Optional local Spotlight search can be enabled in Settings." = "Abre el historial para buscar en todos los dictados y grabaciones con %@, hacer clic en cualquier palabra para oír ese momento, conservar los dictados que quieras o soltar archivos M4A, MP3, WAV, MP4 y MOV para transcribirlos sin conexión. La búsqueda local con Spotlight es opcional y se activa en Ajustes.";
