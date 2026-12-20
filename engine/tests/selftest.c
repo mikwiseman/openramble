@@ -981,6 +981,13 @@ static void test_boost_beam_and_span_score(void) {
           s.dec.n_raw > 1 ? s.dec.raw[1].id : -1,
           s.dec.n_raw > 2 ? s.dec.raw[2].id : -1);
 
+    // 1b. The second look at a missing passage keeps a taught word's spelling,
+    //     as the first pass does.
+    CHECK(ore_decode_gap(&s, 0, 4) && s.dec.n_raw == 3 && s.dec.raw[0].id == 0 && s.dec.raw[1].id == 1 &&
+              s.dec.raw[2].id == 2,
+          "boost: the gap look lost the taught spelling, got n=%d first=%d", s.dec.n_raw,
+          s.dec.n_raw > 0 ? s.dec.raw[0].id : -1);
+
     // 2. ore_score_span scores "Qwen" much higher than "Quen" on frames where "w" is strong.
     float sc_qwen = -999.0f, sc_quen = -999.0f;
     CHECK(ore_score_span(&s, "Qwen", 0, 240, &sc_qwen) == ORE_OK, "span: score 'Qwen' failed");
@@ -988,6 +995,37 @@ static void test_boost_beam_and_span_score(void) {
     CHECK(sc_qwen > sc_quen + 0.5f, "span: expected Qwen (%.3f) > Quen (%.3f)", sc_qwen, sc_quen);
     CHECK(ore_score_span(&s, "unknown_xyz", 0, 240, &sc_quen) == ORE_ERR_INVALID,
           "span: unwritable text should return ORE_ERR_INVALID");
+
+    // 1c. With the voice lock on, a second look is checked against the same
+    //     look without taught words. "apple" exists only under the onset bias;
+    //     checking against a plain first pass threw it away for anyone with a
+    //     taught word. Without the lock the stricter check stays.
+    {
+        float look[8 * JH];
+        memset(look, 0, sizeof look);
+        for (int t = 0; t < 8; ++t) look[t * JH + NT + 1] = 10.0f;
+        look[0 * JH + 4] = 8.0f;  // "▁apple", just under blank
+        look[0 * JH + 6] = 8.5f;
+        look[1 * JH + 3] = 9.0f;  // "▁Qu" ahead of "▁Q": the taught word steers it
+        look[1 * JH + 0] = 7.5f;
+        look[1 * JH + 6] = 1.0f;
+        look[2 * JH + 1] = 8.5f;
+        look[2 * JH + 6] = 1.0f;
+        look[3 * JH + 2] = 9.0f;
+        look[3 * JH + 6] = 1.0f;
+        for (int t = 4; t < 8; ++t) look[t * JH + 6] = 10.0f;
+        s.dec.ext_enc_proj = look;
+        s.has_owner        = 1;
+        CHECK(ore_decode_onset_rescue(&s, NULL, 8, 0.8f, 1), "boost: onset look failed");
+        CHECK(s.dec.n_raw == 4 && s.dec.raw[0].id == 4 && s.dec.raw[1].id == 0,
+              "boost: the onset look lost its first word or the taught spelling, got n=%d [%d,%d]", s.dec.n_raw,
+              s.dec.n_raw > 0 ? s.dec.raw[0].id : -1, s.dec.n_raw > 1 ? s.dec.raw[1].id : -1);
+        s.has_owner = 0;
+        CHECK(ore_decode_onset_rescue(&s, NULL, 8, 0.8f, 1), "boost: unlocked onset look failed");
+        CHECK(s.dec.n_raw < 4 || s.dec.raw[0].id != 4,
+              "boost: without the voice lock the onset look skipped the strict check (n=%d)", s.dec.n_raw);
+        s.dec.ext_enc_proj = proj;
+    }
 
     // 3. Silence safety: first-piece bonus must NEVER override blank.
     memset(proj, 0, sizeof proj);

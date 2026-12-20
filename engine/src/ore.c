@@ -1239,13 +1239,22 @@ int ore_refill_gap(ore_session * s, int split, int begin, int end, const float *
     return ok;
 }
 
+// The second looks below keep one plain guess whatever the session's search
+// width, so Windows, Linux and the server (four guesses) get them too.
+// Returns the width to put back.
+static int narrow_search(ore_session * s) {
+    const int width = s->beam_width;
+    s->beam_width = 1;
+    return width;
+}
+
 // A partially successful decode can hide a whole sentence. Check just
 // the longest gap, once per piece. Never reopen an intentionally blank take.
 static ore_status retry_gap(ore_session * s, const float * samples, int n_samples, int frames, double offset_ms) {
     const ore_dec * d = &s->dec;
     const ore_model * m = s->m;
     const int hop = ore_model_vad_frame_samples(m);
-    if (!hop || !d->n_raw || s->beam_width > 1 || d->boost || s->bpe_lm) return ORE_OK;
+    if (!hop || !d->n_raw || s->bpe_lm) return ORE_OK;
     int split = 0, begin = 0, end = 0;
     for (int i = 0; i <= d->n_raw; ++i) {
         if (i < d->n_raw && !ore_piece_starts_word(m, d->raw[i].id)) continue;
@@ -1266,7 +1275,10 @@ static ore_status retry_gap(ore_session * s, const float * samples, int n_sample
                                                   offset_ms + 1000.0 * start / m->mel.sample_rate, NULL, NULL, NULL);
     if (speech == RECOVERY_ERROR) return failure(s);
     if (speech == RECOVERY_NONE) return ORE_OK;
-    return ore_refill_gap(s, split, begin, end, samples + start, length, offset) ? ORE_OK : failure(s);
+    const int width = narrow_search(s);
+    const int ok = ore_refill_gap(s, split, begin, end, samples + start, length, offset);
+    s->beam_width = width;
+    return ok ? ORE_OK : failure(s);
 }
 
 // Plain first pass, leading foreground recovery when the first pass started
@@ -1413,10 +1425,13 @@ static ore_status run_piece_window(ore_session * s, const float * samples, int n
     // decoder already rescanned without bias. For a sustained enrolled
     // speaker, try the same onset bias as the full-piece rescue once,
     // before a successful neighbouring span hides this omission.
-    if (depth > 0 && s->has_owner && n_samples >= 6 * sr && s->beam_width <= 1 &&
-        !s->dec.boost && !s->bpe_lm && ore_owner_supports_gap(s, frame_offset, frame_offset + T)) {
+    if (depth > 0 && s->has_owner && n_samples >= 6 * sr && !s->bpe_lm &&
+        ore_owner_supports_gap(s, frame_offset, frame_offset + T)) {
         const double td0 = ore_now_ms();
-        if (!ore_decode_onset_rescue(s, NULL, T, 0.8f, 1)) return failure(s);
+        const int width = narrow_search(s);
+        const int ok = ore_decode_onset_rescue(s, NULL, T, 0.8f, 1);
+        s->beam_width = width;
+        if (!ok) return failure(s);
         s->t_decode += ore_now_ms() - td0;
         if (ore_gap_candidate(m, s->dec.raw, s->dec.n_raw, T) &&
             !result_append_window(s, offset_ms, end_ms, keep_lo_ms, keep_hi_ms, dedup_boundary)) return ORE_ERR_MEMORY;
