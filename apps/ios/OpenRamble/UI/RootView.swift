@@ -169,7 +169,7 @@ struct SetupView: View {
                     }
                 }
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Voice model")
+                .accessibilityLabel("Speech model")
                 .accessibilityValue(spokenSizes(received, total, stalled: stalled))
                 if stalled {
                     Text("Waiting for the network")
@@ -197,7 +197,7 @@ struct SetupView: View {
     @ViewBuilder private var downloadActions: some View {
         Button("Cancel") { setup.cancel() }
             .buttonStyle(.quiet)
-        Button("How It Works") { showsGuide = true }
+        Button("How Ramble works") { showsGuide = true }
             .buttonStyle(.quiet)
     }
 

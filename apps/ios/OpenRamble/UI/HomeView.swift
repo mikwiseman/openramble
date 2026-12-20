@@ -505,21 +505,24 @@ private struct HistoryTabView: View {
                     TakeView(id: id)
                         .id(id)
                 } else {
+                    let covered = dictation.coverHistoryText && !showCoveredText
                     VStack(spacing: 12) {
-                        Image("il-eye-off")
+                        Image(covered ? "il-eye-off" : "il-history")
                             .resizable()
                             .scaledToFit()
                             .frame(width: 44, height: 44)
                             .foregroundStyle(Bauspiel.Palette.grey)
                             .accessibilityHidden(true)
-                        Text("Nothing is on show.")
+                        Text("History")
                             .typeset(Bauspiel.Typography.title)
                             .foregroundStyle(Bauspiel.Palette.ink)
-                        Text("Pick a dictation to read it. Ramble opens here every time, with the text covered.")
-                            .typeset(Bauspiel.Typography.note)
-                            .foregroundStyle(Bauspiel.Palette.grey)
-                            .multilineTextAlignment(.center)
-                            .frame(maxWidth: 340)
+                        if covered {
+                            Text("Text stays covered until you ask for it.")
+                                .typeset(Bauspiel.Typography.note)
+                                .foregroundStyle(Bauspiel.Palette.grey)
+                                .multilineTextAlignment(.center)
+                                .frame(maxWidth: 340)
+                        }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(Bauspiel.Palette.page)
@@ -605,7 +608,7 @@ private struct HistoryTabView: View {
     }
 
     @ViewBuilder private func historySections(useSelection: Bool) -> some View {
-        if dictation.coverHistoryText, !coverNoteDismissed {
+        if dictation.coverHistoryText, !showCoveredText, !coverNoteDismissed {
             Section {
                 HStack(alignment: .top, spacing: 10) {
                     Text("Text is covered. Tap a dictation to read it, or the eye to show all.")
@@ -1233,7 +1236,7 @@ struct ContinueBlock: View {
         }
         .buttonStyle(.iconBlock)
         .accessibilityLabel("Continue recording")
-        .accessibilityHint("Records more audio onto the end of this take.")
+        .accessibilityHint("Records more audio onto the end of this dictation.")
     }
 }
 

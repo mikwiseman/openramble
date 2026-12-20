@@ -302,7 +302,7 @@ struct TakeView: View {
                         Button {
                             startContinuing(take)
                         } label: {
-                            Label { Text("Continue dictating") } icon: { Image("il-microphone") }
+                            Label { Text("Continue recording") } icon: { Image("il-microphone") }
                         }
                     }
                     if store.audioURL(for: take) != nil, take.state != .writing, take.pendingContinuation == nil {

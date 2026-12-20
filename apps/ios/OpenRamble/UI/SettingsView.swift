@@ -393,7 +393,7 @@ struct SettingsView: View {
 
     private var voiceLockStateHeadline: String {
         if dictation.isVoiceLockActiveForCurrentMicrophone {
-            return String(localized: "Knows your voice")
+            return String(localized: "Following your voice")
         }
         if dictation.voiceLockProfileForActiveDevice == nil, !dictation.voiceLockProfiles.isEmpty {
             return String(localized: "Voice Lock off on this microphone")
@@ -405,7 +405,7 @@ struct SettingsView: View {
             ).rounded(.down))
             return String(localized: "Learning your voice: \(learned) of 12 seconds.")
         }
-        return String(localized: "Teach Ramble your voice")
+        return String(localized: "Teach Ramble your voice.")
     }
 
     private var voiceLockFooter: String {
