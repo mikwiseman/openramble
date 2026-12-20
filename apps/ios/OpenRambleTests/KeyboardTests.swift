@@ -390,6 +390,28 @@ final class KeyboardTakesTests: XCTestCase {
         withExtendedLifetime(writer) {}
     }
 
+    func testOnlyOneReaderClaimsAPendingTake() async throws {
+        let root = URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        for i in 1...12 {
+            let text = "Take \(i)"
+            KeyboardBridge.writePendingInsertion(text, container: root)
+            let deliveries = await withTaskGroup(of: String?.self) { group in
+                for _ in 0..<8 {
+                    group.addTask { KeyboardBridge.consumePendingInsertion(container: root) }
+                }
+                var results: [String] = []
+                for await result in group {
+                    if let result { results.append(result) }
+                }
+                return results
+            }
+            XCTAssertEqual(deliveries, [text])
+        }
+    }
+
     func testTheKeyboardReadsTheWordsTheAppSaved() throws {
         let container = URL.temporaryDirectory.appending(path: "words-\(UUID().uuidString)", directoryHint: .isDirectory)
         defer { try? FileManager.default.removeItem(at: container) }

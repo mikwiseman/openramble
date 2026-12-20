@@ -138,8 +138,16 @@ public enum KeyboardBridge {
     ) -> String? {
         guard let folder = bridgeDirectory(container: container) else { return nil }
         let url = folder.appending(path: pendingFileName)
-        guard let data = FileManager.default.contents(atPath: url.path) else { return nil }
-        try? FileManager.default.removeItem(at: url)
+        // One reader claims this version. A second reader cannot insert
+        // it again, and a new pending take cannot be erased by the first.
+        let claimed = folder.appending(path: "reading-\(UUID().uuidString).json")
+        do {
+            try FileManager.default.moveItem(at: url, to: claimed)
+        } catch {
+            return nil
+        }
+        defer { try? FileManager.default.removeItem(at: claimed) }
+        guard let data = FileManager.default.contents(atPath: claimed.path) else { return nil }
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         guard let pending = try? decoder.decode(PendingInsertion.self, from: data) else { return nil }

@@ -80,6 +80,7 @@ final class KeyboardViewController: UIInputViewController {
         // Words still being heard are taken out of the field; the take is
         // kept and offered above the block next time.
         clearMarkedWords()
+        composing = nil
         visit += 1
         press = PressRule()
         state.inserted = nil
@@ -170,24 +171,32 @@ final class KeyboardViewController: UIInputViewController {
         }
         state.statusBanner = nil
         state.inserted = nil
-        composing = Composing(before: textDocumentProxy.documentContextBeforeInput, place: place)
+        let take = Composing(before: textDocumentProxy.documentContextBeforeInput, place: place)
+        composing = take
         Task { [weak self] in
-            guard let self else { return }
+            guard let self, composing?.id == take.id else { return }
             if await dictation.start() { return }
+            guard composing?.id == take.id else { return }
             composing = nil
             openMainAppForDictation()
         }
     }
 
     private func finishTake() {
-        let place = place
+        // A microphone interruption and a finger lifting can end the same
+        // take. Claim it once, before either asynchronous call can yield.
+        guard let take = composing, !take.finishing else { return }
+        composing?.finishing = true
+        let stoppedHere = take.place == place
         Task { [weak self] in
-            guard let self else { return }
-            switch await dictation.finish() {
+            guard let self, composing?.id == take.id else { return }
+            let result = await dictation.finish()
+            guard composing?.id == take.id else { return }
+            switch result {
             case let .words(text):
-                if place == self.place {
+                if stoppedHere && take.place == place {
                     land(text)
-                } else if place.visit == visit {
+                } else if take.place.visit == visit {
                     clearMarkedWords()
                     say(String(localized: "The field changed. Your words are above."))
                 }
@@ -225,7 +234,8 @@ final class KeyboardViewController: UIInputViewController {
 
     /// Takes the words still being heard out of the field.
     private func clearMarkedWords() {
-        guard composing?.marked == true else { return }
+        // Marked text in a different document belongs to that document.
+        guard composing?.marked == true, composing?.place == place else { return }
         textDocumentProxy.setMarkedText("", selectedRange: NSRange(location: 0, length: 0))
         textDocumentProxy.unmarkText()
         composing = nil
@@ -312,6 +322,8 @@ final class KeyboardViewController: UIInputViewController {
 
     /// A take whose words go into the field as they are heard.
     private struct Composing {
+        let id = UUID()
+        var finishing = false
         /// What stood before the cursor when the take began.
         let before: String?
         let place: Place
