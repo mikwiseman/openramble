@@ -30,7 +30,7 @@ public enum CallDetectionEvent: Sendable, Equatable {
     case dismiss
 }
 
-/// Pure, deterministic state machine for opt-in botless call detection.
+/// Pure, deterministic state machine for botless call detection.
 ///
 /// Requires sustained microphone activity alongside a known calling app or
 /// browser while OpenRamble itself is idle. Once dismissed or once recording
@@ -154,10 +154,10 @@ public struct CallDetectionPolicy: Sendable {
     }
 }
 
-/// Watches locally for active conferencing calls when the user opts in.
+/// Watches locally for active conferencing calls, on by default.
 ///
 /// Zero bots, zero calendar access, zero audio captured until the user clicks
-/// Record. When disabled (the default), no timer exists at all.
+/// Record. When the person turns it off, no timer exists at all.
 @MainActor
 final class CallDetector {
     private let pollInterval: TimeInterval

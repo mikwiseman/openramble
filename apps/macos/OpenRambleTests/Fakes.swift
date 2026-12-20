@@ -622,6 +622,9 @@ final class AppHarness {
             throw CocoaError(.fileNoSuchFile)
         }
         self.defaults = defaults
+        // The call offer watches this Mac's real microphone and apps. A test
+        // must never put its banner on the screen of whoever runs the suite.
+        defaults.set(false, forKey: "detectCalls")
 
         Self.sweepStaleTestDomains(except: suiteName)
     }
