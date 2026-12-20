@@ -296,8 +296,9 @@ final class Dictation {
     private var quietLastLook: TimeInterval = 0
     /// Off in tests, which drive the watch's clock by hand.
     var watchesQuietWhileRecording = true
-    /// A voice at arm's length is louder than this; a quiet room is not.
-    static let quietThreshold = AudioSink.normalized(decibels: -40)
+    /// Loudness that counts as sound: -48 dB, under a voice across a room,
+    /// over a quiet room. Low on purpose; cutting words is the worse mistake.
+    static let quietThreshold = AudioSink.normalized(decibels: -48)
     private var noticeToken = 0
     private var activeWrites: [Take.ID: Task<Writer.Words, any Error>] = [:]
     private var backgroundPaused: Set<Take.ID> = []

@@ -43,9 +43,11 @@ public struct LongRecordingWatch: Sendable {
     /// Another app must hold the microphone this long to count as a call,
     /// so a voice memo or a moment of another dictation app is not one.
     public static let callSeenAfter: TimeInterval = 20
-    /// A peak at or above this is a sound worth keeping the recording for.
-    /// The room's own hum stays below it; a voice at a desk does not.
-    public static let soundPeak: Float = 0.02
+    /// A peak at or above this is a sound worth keeping the recording for:
+    /// about -44 dBFS, under a voice across a room, over a quiet room's
+    /// hum. Set low on purpose: a recording that is cut wrongly loses words,
+    /// one that asks once too seldom only runs on.
+    public static let soundPeak: Float = 0.006
 
     private var lastHeard: TimeInterval = 0
     private var asking: (reason: Reason, since: TimeInterval)?
