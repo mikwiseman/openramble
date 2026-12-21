@@ -221,28 +221,71 @@ private struct GeneralSettings: View {
         }
     }
 
-    // MARK: App modes
+    // MARK: Tone & casing profiles
+
+    private static let builtInToneApps: [(bundleID: String, name: String)] = [
+        ("com.apple.mobilesms", "Messages"),
+        ("ru.keepcoder.telegram", "Telegram"),
+        ("net.whatsapp.whatsapp", "WhatsApp"),
+        ("com.twitter.twitter-mac", "X"),
+        ("com.tinyspeck.slackmacgap", "Slack"),
+        ("com.hnc.discord", "Discord"),
+        ("com.apple.mail", "Mail"),
+        ("com.apple.notes", "Notes"),
+        ("notion.id", "Notion"),
+        ("com.apple.terminal", "Terminal"),
+        ("com.mitchellh.ghostty", "Ghostty"),
+        ("dev.warp.warp-stable", "Warp"),
+        ("com.googlecode.iterm2", "iTerm2"),
+        ("com.todesktop.230313mzl4w4u92", "Cursor"),
+        ("com.microsoft.vscode", "VS Code"),
+        ("com.apple.dt.xcode", "Xcode"),
+    ]
+
+    private func toneLabel(_ profile: ToneProfile) -> String {
+        switch profile {
+        case .casual: return L10n.tr("Casual")
+        case .prose: return L10n.tr("Prose")
+        case .codeTerminal: return L10n.tr("Code / Terminal")
+        case .literal: return L10n.tr("Literal")
+        }
+    }
 
     private var appModesSection: some View {
-        let sortedOverrides = state.appModeOverrides.sorted { $0.key < $1.key }
+        let overrides = state.toneProfilePolicy.overrides
+        let sortedOverrides = overrides.sorted { $0.key < $1.key }
         let runningApps = NSWorkspace.shared.runningApplications
             .filter { $0.activationPolicy == .regular && $0.bundleIdentifier != nil && $0.bundleIdentifier != Bundle.main.bundleIdentifier }
             .sorted { ($0.localizedName ?? "") < ($1.localizedName ?? "") }
 
         return BlockSection(
-            L10n.tr("App modes"),
-            footer: L10n.tr("Code editors and terminals get one plain line. Writing apps get paragraphs and lists.")
+            L10n.tr("Tone & casing"),
+            footer: L10n.tr("Zero-LLM formatting profiles applied instantly per app. Built-in defaults: chat/social use Casual, Mail/Notes/Docs/Notion use Prose, and terminals/IDEs use Code / Terminal.")
         ) {
-            if sortedOverrides.isEmpty {
-                BlockRow(
-                    title: L10n.tr("Automatic per app"),
-                    symbol: "app.badge.checkmark"
-                ) {
-                    addAppModeMenu(runningApps: runningApps)
+            BlockRow(
+                title: L10n.tr("Fallback for other apps"),
+                detail: L10n.tr("Used when an app has no built-in default or override."),
+                symbol: "textformat"
+            ) {
+                HStack(spacing: 8) {
+                    Picker("", selection: $state.defaultToneProfile) {
+                        ForEach(ToneProfile.allCases, id: \.self) { profile in
+                            Text(toneLabel(profile)).tag(profile)
+                        }
+                    }
+                    .labelsHidden()
+                    .frame(width: 144)
+
+                    RevertToDefault(
+                        isChanged: state.defaultToneProfile != SettingsDefaults.defaultToneProfile,
+                        revert: { state.defaultToneProfile = SettingsDefaults.defaultToneProfile }
+                    )
                 }
-            } else {
-                ForEach(Array(sortedOverrides.enumerated()), id: \.element.key) { index, entry in
-                    if index > 0 { BlockDivider(inset: 54) }
+            }
+
+            if !sortedOverrides.isEmpty {
+                ForEach(sortedOverrides, id: \.key) { entry in
+                    BlockDivider(inset: 54)
                     BlockRow(
                         title: Self.displayName(for: entry.key),
                         symbol: "app"
@@ -250,16 +293,17 @@ private struct GeneralSettings: View {
                         HStack(spacing: 8) {
                             Picker("", selection: Binding(
                                 get: { entry.value },
-                                set: { state.setAppMode($0, for: entry.key) }
+                                set: { state.setAppToneProfile($0, for: entry.key) }
                             )) {
-                                Text(L10n.tr("Plain")).tag(PromptMode.verbatim)
-                                Text(L10n.tr("Formatted")).tag(PromptMode.prose)
+                                ForEach(ToneProfile.allCases, id: \.self) { profile in
+                                    Text(toneLabel(profile)).tag(profile)
+                                }
                             }
                             .labelsHidden()
-                            .frame(width: 112)
+                            .frame(width: 144)
 
                             Button {
-                                state.setAppMode(nil, for: entry.key)
+                                state.setAppToneProfile(nil, for: entry.key)
                             } label: {
                                 ToolIcon(symbol: "xmark", size: 12)
                                     .foregroundStyle(Bauspiel.Palette.grey)
@@ -270,28 +314,43 @@ private struct GeneralSettings: View {
                         }
                     }
                 }
-                BlockDivider(inset: 54)
-                BlockRow(
-                    title: L10n.tr("Add app override"),
-                    symbol: "plus.app"
-                ) {
-                    addAppModeMenu(runningApps: runningApps)
-                }
+            }
+
+            BlockDivider(inset: 54)
+            BlockRow(
+                title: sortedOverrides.isEmpty ? L10n.tr("Automatic per app") : L10n.tr("Add app override"),
+                symbol: sortedOverrides.isEmpty ? "app.badge.checkmark" : "plus.app"
+            ) {
+                addAppModeMenu(runningApps: runningApps)
             }
         }
     }
 
     private func addAppModeMenu(runningApps: [NSRunningApplication]) -> some View {
         Menu {
-            if runningApps.isEmpty {
-                Text(L10n.tr("No other open apps"))
-            } else {
-                ForEach(runningApps, id: \.processIdentifier) { app in
-                    if let bundleID = app.bundleIdentifier {
-                        let name = app.localizedName ?? bundleID
-                        Menu(name) {
-                            Button(L10n.tr("Verbatim")) { state.setAppMode(.verbatim, for: bundleID) }
-                            Button(L10n.tr("Prose")) { state.setAppMode(.prose, for: bundleID) }
+            if !runningApps.isEmpty {
+                Section(L10n.tr("Open apps")) {
+                    ForEach(runningApps, id: \.processIdentifier) { app in
+                        if let bundleID = app.bundleIdentifier {
+                            let name = app.localizedName ?? bundleID
+                            Menu(name) {
+                                ForEach(ToneProfile.allCases, id: \.self) { profile in
+                                    Button(toneLabel(profile)) {
+                                        state.setAppToneProfile(profile, for: bundleID)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            Section(L10n.tr("Common apps")) {
+                ForEach(Self.builtInToneApps, id: \.bundleID) { item in
+                    Menu(item.name) {
+                        ForEach(ToneProfile.allCases, id: \.self) { profile in
+                            Button(toneLabel(profile)) {
+                                state.setAppToneProfile(profile, for: item.bundleID)
+                            }
                         }
                     }
                 }
@@ -307,6 +366,9 @@ private struct GeneralSettings: View {
         if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleIdentifier) {
             return FileManager.default.displayName(atPath: url.path)
                 .replacingOccurrences(of: ".app", with: "")
+        }
+        if let known = builtInToneApps.first(where: { $0.bundleID == bundleIdentifier.lowercased() }) {
+            return known.name
         }
         return bundleIdentifier
     }

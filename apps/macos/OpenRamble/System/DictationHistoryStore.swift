@@ -36,6 +36,9 @@ public struct HistoryEntry: Identifiable, Equatable, Codable, Sendable {
     /// again keeps to the same voice whatever the switch says by then.
     public let voiceLockDeviceKey: String?
 
+    /// Per-word timestamps from recognition, when kept. Optional for older histories.
+    public let words: [WordTimestamp]?
+
     /// What stands where the words would be when the take has none.
     public var wordlessTitle: String {
         voiceLockDeviceKey == nil ? L10n.tr("Nothing recognized") : L10n.tr("Your voice wasn’t heard")
@@ -51,7 +54,8 @@ public struct HistoryEntry: Identifiable, Equatable, Codable, Sendable {
         durationSeconds: Double? = nil,
         language: String? = nil,
         appName: String? = nil,
-        voiceLockDeviceKey: String? = nil
+        voiceLockDeviceKey: String? = nil,
+        words: [WordTimestamp]? = nil
     ) {
         self.id = id
         self.date = date
@@ -63,6 +67,7 @@ public struct HistoryEntry: Identifiable, Equatable, Codable, Sendable {
         self.language = language
         self.appName = appName
         self.voiceLockDeviceKey = voiceLockDeviceKey
+        self.words = words
     }
 
     public init(from decoder: any Decoder) throws {
@@ -77,6 +82,7 @@ public struct HistoryEntry: Identifiable, Equatable, Codable, Sendable {
         language = try container.decodeIfPresent(String.self, forKey: .language)
         appName = try container.decodeIfPresent(String.self, forKey: .appName)
         voiceLockDeviceKey = try container.decodeIfPresent(String.self, forKey: .voiceLockDeviceKey)
+        words = try container.decodeIfPresent([WordTimestamp].self, forKey: .words)
     }
 }
 
@@ -169,7 +175,8 @@ public struct DictationHistoryStore: Sendable {
         durationSeconds: Double? = nil,
         language: String? = nil,
         appName: String? = nil,
-        voiceLockDeviceKey: String? = nil
+        voiceLockDeviceKey: String? = nil,
+        words: [WordTimestamp]? = nil
     ) throws -> [HistoryEntry] {
         let trimmedText = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedText.isEmpty || audio != nil else { return load() }
@@ -202,7 +209,8 @@ public struct DictationHistoryStore: Sendable {
                 durationSeconds: resolvedDuration,
                 language: language,
                 appName: appName,
-                voiceLockDeviceKey: voiceLockDeviceKey
+                voiceLockDeviceKey: voiceLockDeviceKey,
+                words: words
             ),
             at: 0
         )
@@ -311,7 +319,8 @@ public struct DictationHistoryStore: Sendable {
             durationSeconds: existing.durationSeconds,
             language: existing.language,
             appName: existing.appName,
-            voiceLockDeviceKey: existing.voiceLockDeviceKey
+            voiceLockDeviceKey: existing.voiceLockDeviceKey,
+            words: existing.words
         )
         try write(entries)
         return entries

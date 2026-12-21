@@ -1348,9 +1348,26 @@ public final class AppState: ObservableObject {
     /// Per-app formatting mode overrides keyed by lowercased bundle identifier.
     @Published public private(set) var appModeOverrides: [String: PromptMode]
 
+    /// Per-app deterministic tone & casing overrides keyed by lowercased bundle identifier.
+    @Published public private(set) var appToneOverrides: [String: ToneProfile]
+
+    /// Global fallback tone profile for unrecognized apps.
+    @Published public var defaultToneProfile: ToneProfile {
+        didSet { defaults.set(defaultToneProfile.rawValue, forKey: Keys.defaultToneProfile) }
+    }
+
     /// Resolved policy governing Verbatim vs Prose per active application.
     public var promptModePolicy: PromptModePolicy {
         PromptModePolicy(overrides: appModeOverrides)
+    }
+
+    /// Resolved tone/casing policy: explicit tone overrides → legacy mode overrides → category defaults → fallback.
+    public var toneProfilePolicy: ToneProfilePolicy {
+        var merged = appModeOverrides.mapValues(ToneProfile.fromLegacy)
+        for (bundleID, profile) in appToneOverrides {
+            merged[bundleID] = profile
+        }
+        return ToneProfilePolicy(overrides: merged, fallback: defaultToneProfile)
     }
 
     /// Sets or removes a custom formatting mode override for an app bundle ID.
@@ -1362,6 +1379,21 @@ public final class AppState: ObservableObject {
         } else {
             appModeOverrides.removeValue(forKey: key)
         }
+        defaults.set(appModeOverrides.mapValues(\.rawValue), forKey: Keys.appModeOverrides)
+    }
+
+    /// Sets or removes a deterministic tone & casing override for an app bundle ID.
+    public func setAppToneProfile(_ profile: ToneProfile?, for bundleIdentifier: String) {
+        let key = bundleIdentifier.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !key.isEmpty else { return }
+        if let profile {
+            appToneOverrides[key] = profile
+            appModeOverrides[key] = profile.promptMode
+        } else {
+            appToneOverrides.removeValue(forKey: key)
+            appModeOverrides.removeValue(forKey: key)
+        }
+        defaults.set(appToneOverrides.mapValues(\.rawValue), forKey: Keys.appToneOverrides)
         defaults.set(appModeOverrides.mapValues(\.rawValue), forKey: Keys.appModeOverrides)
     }
 
@@ -1435,6 +1467,8 @@ public final class AppState: ObservableObject {
         static let spotlightIndexingEnabled = "spotlightIndexingEnabled"
         static let voiceLockEnabled = "voiceLockEnabled"
         static let appModeOverrides = "appModeOverrides"
+        static let appToneOverrides = "appToneOverrides"
+        static let defaultToneProfile = "defaultToneProfile"
         static let replacements = "replacements"
         static let snippets = "voiceSnippets"
         static let seenVoiceUpgradeModelID = "seenVoiceUpgradeModelID"
@@ -1821,6 +1855,20 @@ public final class AppState: ObservableObject {
         } else {
             appModeOverrides = [:]
         }
+        if let rawToneOverrides = environment.defaults.dictionary(forKey: Keys.appToneOverrides) as? [String: String] {
+            var parsed: [String: ToneProfile] = [:]
+            for (bundleID, toneRaw) in rawToneOverrides {
+                if let profile = ToneProfile(rawValue: toneRaw) {
+                    parsed[bundleID.lowercased()] = profile
+                }
+            }
+            appToneOverrides = parsed
+        } else {
+            appToneOverrides = [:]
+        }
+        defaultToneProfile = ToneProfile(
+            rawValue: environment.defaults.string(forKey: Keys.defaultToneProfile) ?? ""
+        ) ?? SettingsDefaults.defaultToneProfile
         let loaded = replacementsStore.load()
         replacements = loaded.replacements
         dictionaryProblem = loaded.problem
@@ -2313,7 +2361,8 @@ public final class AppState: ObservableObject {
                           language: self.keyboardLanguages().current,
                           voiceLockDeviceKey: locked
                               ? VoiceLockProfileStore.deviceKey(for: self.activeInputDeviceUID(self.preferredInputDeviceID))
-                              : nil
+                              : nil,
+                          words: self.controller?.lastTakeWords
                       )
                 else { return false }
                 // Counted, never described: a take kept with no words, once
@@ -2639,7 +2688,8 @@ public final class AppState: ObservableObject {
         appCategory: ApplicationCategory,
         appName: String? = nil,
         language: String? = nil,
-        voiceLockDeviceKey: String? = nil
+        voiceLockDeviceKey: String? = nil,
+        words: [WordTimestamp]? = nil
     ) -> Bool {
         guard historyRetention != .never else { return false }
         guard let historyStore else { return false }
@@ -2651,7 +2701,8 @@ public final class AppState: ObservableObject {
                 appCategory: appCategory,
                 language: language,
                 appName: appName,
-                voiceLockDeviceKey: voiceLockDeviceKey
+                voiceLockDeviceKey: voiceLockDeviceKey,
+                words: (words?.isEmpty == false) ? words : nil
             )
             if let maxAge = historyRetention.maxAgeSeconds {
                 history = (try? historyStore.prune(olderThan: maxAge)) ?? history
@@ -2808,6 +2859,67 @@ public final class AppState: ObservableObject {
     public func setHistoryEntryKept(_ isKept: Bool, for entry: HistoryEntry) {
         guard let historyStore else { return }
         history = (try? historyStore.setKept(isKept, for: entry)) ?? history
+    }
+
+    /// Saves a `spoken -> written` correction to the dictionary (immediately
+    /// updating decoder vocabulary bias) and rewrites the history entry text.
+    public func fixWordInHistory(
+        entry: HistoryEntry,
+        wordIndex: Int,
+        spoken: String,
+        written: String,
+        replaceAll: Bool
+    ) {
+        let cleanSpoken = spoken.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanWritten = written.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleanWritten.isEmpty else { return }
+        addDictionaryWord(written: cleanWritten, heardAs: cleanSpoken)
+        guard let historyStore else { return }
+        let updatedText = replaceAll
+            ? WordFix.rewriteAll(in: entry.text, spoken: cleanSpoken.isEmpty ? cleanWritten : cleanSpoken, to: cleanWritten)
+            : WordFix.rewrite(in: entry.text, wordIndex: wordIndex, to: cleanWritten)
+        guard updatedText != entry.text else { return }
+        history = (try? historyStore.replaceText(updatedText, for: entry)) ?? history
+    }
+
+    /// Saves a `spoken -> written` correction to the dictionary and rewrites
+    /// the targeted word (or every matching whole word) inside a saved recording.
+    public func fixWordInRecording(
+        recordingID: UUID,
+        utteranceID: UUID,
+        wordIndex: Int,
+        spoken: String,
+        written: String,
+        replaceAll: Bool
+    ) {
+        let cleanSpoken = spoken.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanWritten = written.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleanWritten.isEmpty else { return }
+        addDictionaryWord(written: cleanWritten, heardAs: cleanSpoken)
+        guard let store = meetingStore else { return }
+        var utterances = loadedTranscripts[recordingID] ?? store.transcript(for: recordingID)?.utterances ?? []
+        guard !utterances.isEmpty else { return }
+        var changed = false
+        let needle = cleanSpoken.isEmpty ? cleanWritten : cleanSpoken
+        for index in utterances.indices where !utterances[index].isFailed {
+            let current = utterances[index].text
+            let next: String
+            if replaceAll {
+                next = WordFix.rewriteAll(in: current, spoken: needle, to: cleanWritten)
+            } else if utterances[index].id == utteranceID {
+                next = WordFix.rewrite(in: current, wordIndex: wordIndex, to: cleanWritten)
+            } else {
+                continue
+            }
+            if next != current {
+                utterances[index].text = next
+                changed = true
+            }
+        }
+        guard changed else { return }
+        loadedTranscripts[recordingID] = utterances
+        try? store.write(MeetingTranscript(utterances: utterances), for: recordingID)
+        indexRecordingInSpotlight(recordingID)
     }
 
     /// The newest History entry whose words are `text`, trimmed as History
@@ -7405,13 +7517,15 @@ public final class AppState: ObservableObject {
         spokenCorrections: Bool = true
     ) -> any TextProcessing {
         let category = PromptModePolicy.category(for: target)
-        let mode = promptModePolicy.mode(for: target)
+        let toneProfile = toneProfilePolicy.profile(for: target)
+        let mode = toneProfile.promptMode
         let contextCategory = PromptModePolicy.contextCategory(for: target)
         return makePipeline(
             for: category,
             mode: mode,
             contextCategory: contextCategory,
-            spokenCorrections: spokenCorrections
+            spokenCorrections: spokenCorrections,
+            toneProfile: toneProfile
         )
     }
 
@@ -7419,7 +7533,8 @@ public final class AppState: ObservableObject {
         for category: ApplicationCategory = .unknown,
         mode: PromptMode? = nil,
         contextCategory: ContextAppCategory? = nil,
-        spokenCorrections: Bool = true
+        spokenCorrections: Bool = true,
+        toneProfile: ToneProfile? = nil
     ) -> any TextProcessing {
         let resolvedContextCategory: ContextAppCategory
         if let contextCategory {
@@ -7451,7 +7566,8 @@ public final class AppState: ObservableObject {
                     fieldTerms: activeFieldContextTerms,
                     appCategory: resolvedContextCategory,
                     useBuiltInPack: true
-                )
+                ),
+                toneProfile: toneProfile
             ),
             appendsSpace: appendsTrailingSpace
         )

@@ -444,6 +444,28 @@ struct RecordingDetail: View {
                             to: name,
                             saveAsVoiceprint: saveVP
                         )
+                    },
+                    hasAudioForWordFix: state.recordingAudioURL(recording.id) != nil || player.videoPlayer != nil,
+                    onPlayWordSlice: { utterance, wordIndex in
+                        let raw = WordAudioSlice.estimateWordRange(
+                            wordIndex: wordIndex,
+                            in: utterance.text,
+                            start: utterance.start,
+                            end: utterance.end
+                        )
+                        let duration = player.duration > 0 ? player.duration : recording.duration
+                        let slice = WordAudioSlice.range(start: raw.lowerBound, end: raw.upperBound, duration: duration)
+                        player.playSlice(range: slice)
+                    },
+                    onFixWord: { utterance, wordIndex, spoken, written, replaceAll in
+                        state.fixWordInRecording(
+                            recordingID: recording.id,
+                            utteranceID: utterance.id,
+                            wordIndex: wordIndex,
+                            spoken: spoken,
+                            written: written,
+                            replaceAll: replaceAll
+                        )
                     }
                 )
             } else if player.failedToLoad && player.videoPlayer == nil {

@@ -1,3 +1,4 @@
+import DictationCore
 import Foundation
 
 /// What every setting is before anyone touches it.
@@ -26,6 +27,7 @@ public enum SettingsDefaults {
     public static let detectCalls = true
     public static let spotlightIndexingEnabled = false
     public static let voiceLockEnabled = false
+    public static let defaultToneProfile: ToneProfile = ToneProfilePolicy.defaultFallback
 }
 
 /// Where the app lives on screen.

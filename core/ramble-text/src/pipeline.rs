@@ -47,6 +47,7 @@ use crate::polish;
 use crate::punctuation;
 use crate::snippets::{self, VoiceSnippet};
 use crate::span::{self, ProtectedSpan};
+use crate::tone::{self, ToneProfile};
 use crate::typography;
 use crate::written;
 use crate::yo;
@@ -277,6 +278,8 @@ pub struct TextPipeline {
     pub mode: clean::PromptMode,
     /// Context for gated built-in pack and English phonetic candidate retrieval.
     pub context: DictationContext,
+    /// Optional deterministic tone/casing profile (`None` preserves legacy output).
+    pub tone_profile: Option<ToneProfile>,
 }
 
 impl Default for TextPipeline {
@@ -289,6 +292,7 @@ impl Default for TextPipeline {
             spoken_corrections: true,
             mode: clean::PromptMode::Verbatim,
             context: DictationContext::default(),
+            tone_profile: None,
         }
     }
 }
@@ -388,7 +392,8 @@ impl TextPipeline {
         // Stage 7: folding typography outside spans.
         let folded = typography::fold(&listed, &span::detect(&listed));
         // Stage 8: the polisher, which recomputes spans itself.
-        let polished = polish::polish(&folded);
+        let capitalize_first = self.tone_profile != Some(ToneProfile::CodeTerminal);
+        let polished = polish::polish_with_options(&folded, capitalize_first);
         // Stage 8.2: ё where a Russian word is never written without it. It
         // reads the finished words: invisible characters are gone and a name
         // has its capital. Words the person taught stay as they taught them.
@@ -398,8 +403,20 @@ impl TextPipeline {
                 .map(|replacement| replacement.written.as_str()),
         );
         let restored = yo::restore(&polished, &taught);
+        // Stage 8.3: deterministic tone & casing profile (zero-LLM), before
+        // voice snippets so snippet expansions stay verbatim.
+        let toned = if let Some(profile) = self.tone_profile {
+            let terms: Vec<&str> = self
+                .replacements
+                .iter()
+                .map(|replacement| replacement.written.as_str())
+                .collect();
+            tone::apply(&restored, profile, &terms, &span::detect(&restored))
+        } else {
+            restored
+        };
         // Stage 8.5: voice snippets expand verbatim outside spans.
-        let expanded = snippets::apply(&self.snippets, &restored, &span::detect(&restored));
+        let expanded = snippets::apply(&self.snippets, &toned, &span::detect(&toned));
         (after_dictionary, expanded)
     }
 
@@ -455,13 +472,31 @@ impl TextPipeline {
         // everywhere else.
         let marked = recognized.replace(
             PARAGRAPH_MARK,
-            if self.mode == clean::PromptMode::Prose {
+            if self.tone_profile != Some(ToneProfile::Literal)
+                && self.mode == clean::PromptMode::Prose
+            {
                 "\n\n"
             } else {
                 " "
             },
         );
         let recognized = marked.as_str();
+        // Literal profile bypasses every cleanup/formatting stage and command parser.
+        if self.tone_profile == Some(ToneProfile::Literal) {
+            let output = Output {
+                text: recognized.to_string(),
+                command: None,
+            };
+            let spans = span::detect(&output.text);
+            return Run {
+                provenance: Provenance {
+                    after_dictionary: recognized.to_string(),
+                    final_text: output.text.clone(),
+                    spans,
+                },
+                output,
+            };
+        }
         let mut parsed = parse_trailing_command(recognized);
         // Return is pressed only where the caller allows it (terminals) and only
         // for a command said as its own final sentence: "…first. Send it." One

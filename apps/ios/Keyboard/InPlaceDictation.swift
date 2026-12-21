@@ -62,6 +62,7 @@ final class InPlaceDictation {
         transcriber: LocalTranscriber(engine: OreAdapter(gpuEnabled: false))
     )
     @ObservationIgnored private var polish = Polish()
+    @ObservationIgnored private var toneProfile: ToneProfile = .prose
     /// The model being opened, or open. Once for all the takes of one visit.
     @ObservationIgnored private var opening: Task<Void, any Error>?
     @ObservationIgnored private var take: Running?
@@ -92,7 +93,7 @@ final class InPlaceDictation {
     func arrive(in view: UIView) {
         isAway = false
         microphone.attach(to: view)
-        polish = Self.book()
+        polish = Self.book(toneProfile: toneProfile)
         #if DEBUG
         microphone.replay = KeyboardBridge.bridgeDirectory()
             .flatMap { FileManager.default.contents(atPath: $0.appending(path: "replay.wav").path) }
@@ -281,12 +282,18 @@ final class InPlaceDictation {
         }
     }
 
+    /// Updates the Quick Style profile immediately for the next/live keyboard take.
+    func setToneProfile(_ profile: ToneProfile) {
+        toneProfile = profile
+        polish = Self.book(toneProfile: profile)
+    }
+
     /// The person's dictionary and snippets, as the app last saved them.
-    private static func book() -> Polish {
+    private static func book(toneProfile: ToneProfile = .prose) -> Polish {
         guard let file = KeyboardBridge.loadWords(), let book = try? DictionaryTransfer.readBundle(file) else {
-            return Polish()
+            return Polish(toneProfile: toneProfile)
         }
-        return Polish(replacements: book.replacements, snippets: book.snippets)
+        return Polish(replacements: book.replacements, snippets: book.snippets, toneProfile: toneProfile)
     }
 
     /// Opens the model while the microphone opens, so neither waits for the other.

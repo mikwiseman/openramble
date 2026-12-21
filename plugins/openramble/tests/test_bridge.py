@@ -190,6 +190,59 @@ class BridgeRuntimeTests(unittest.TestCase):
             self.assertTrue(installed_script.is_file())
             self.assertEqual(len(json.loads(second.stdout)["codex"]), 3)
 
+    def test_install_plugin_wires_stdio_mcp_configs_without_clobbering(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            fake_home = Path(tmp)
+            agy_dir = fake_home / ".gemini" / "config"
+            agy_dir.mkdir(parents=True)
+            agy_cfg = agy_dir / "mcp_config.json"
+            agy_cfg.write_text(json.dumps({"mcpServers": {"other": {"command": "echo"}}}), encoding="utf-8")
+
+            claude_cfg = fake_home / ".claude.json"
+            claude_cfg.write_text(json.dumps({"theme": "dark", "mcpServers": {"existing": {"command": "cat"}}}), encoding="utf-8")
+
+            codex_dir = fake_home / ".codex"
+            codex_dir.mkdir(parents=True)
+            codex_cfg = codex_dir / "config.toml"
+            codex_cfg.write_text('model = "gpt-5"\n\n[mcp_servers.figma]\ncommand = "figma"\n', encoding="utf-8")
+
+            env = dict(os.environ)
+            env["HOME"] = str(fake_home)
+
+            subprocess.run(
+                [sys.executable, str(BRIDGE_SCRIPT), "install-plugin", "--all"],
+                env=env,
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            # Idempotent second run must not duplicate TOML sections.
+            subprocess.run(
+                [sys.executable, str(BRIDGE_SCRIPT), "install-plugin", "--all"],
+                env=env,
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+
+            expected_mcp = str(agy_dir / "plugins" / "openramble" / "scripts" / "openramble-mcp.py")
+            agy_data = json.loads(agy_cfg.read_text(encoding="utf-8"))
+            self.assertIn("other", agy_data["mcpServers"])
+            self.assertEqual(agy_data["mcpServers"]["openramble"]["command"], "python3")
+            self.assertEqual(agy_data["mcpServers"]["openramble"]["args"], [expected_mcp])
+
+            claude_data = json.loads(claude_cfg.read_text(encoding="utf-8"))
+            self.assertEqual(claude_data["theme"], "dark")
+            self.assertIn("existing", claude_data["mcpServers"])
+            self.assertEqual(claude_data["mcpServers"]["openramble"]["type"], "stdio")
+            self.assertEqual(claude_data["mcpServers"]["openramble"]["args"], [expected_mcp])
+
+            codex_text = codex_cfg.read_text(encoding="utf-8")
+            self.assertIn('model = "gpt-5"', codex_text)
+            self.assertIn("[mcp_servers.figma]", codex_text)
+            self.assertEqual(codex_text.count("[mcp_servers.openramble]"), 1)
+            self.assertIn(f'args = ["{expected_mcp}"]', codex_text)
+
 
 if __name__ == "__main__":
     unittest.main()

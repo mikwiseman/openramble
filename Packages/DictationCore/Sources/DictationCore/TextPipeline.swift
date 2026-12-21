@@ -179,6 +179,8 @@ public struct TextPipeline: Sendable, TextProcessing {
     private let mode: PromptMode
     /// Context for gated built-in pack and English phonetic candidate retrieval.
     private let context: DictationContext
+    /// Optional deterministic tone/casing profile (`nil` keeps legacy `PromptMode` output).
+    private let toneProfile: ToneProfile?
 
     public init(
         replacements: [DictionaryReplacement] = [],
@@ -187,7 +189,8 @@ public struct TextPipeline: Sendable, TextProcessing {
         phoneticMatching: Bool = true,
         spokenCorrections: Bool = true,
         mode: PromptMode = .verbatim,
-        context: DictationContext = .empty
+        context: DictationContext = .empty,
+        toneProfile: ToneProfile? = nil
     ) {
         self.replacements = replacements
         self.snippets = snippets
@@ -196,6 +199,7 @@ public struct TextPipeline: Sendable, TextProcessing {
         self.spokenCorrections = spokenCorrections
         self.mode = mode
         self.context = context
+        self.toneProfile = toneProfile
     }
 
     /// Whether `text` closes with a full stop, question mark, exclamation or
@@ -290,17 +294,31 @@ public struct TextPipeline: Sendable, TextProcessing {
             protecting: ProtectedSpanDetector.detect(in: listed)
         )
         // Stage 8: polisher (recalculates spans itself).
-        let polished = TranscriptPolisher.polish(folded)
+        let capitalizeFirst = toneProfile != .codeTerminal
+        let polished = TranscriptPolisher.polish(folded, capitalizeFirst: capitalizeFirst)
         // Stage 8.2: ё where a Russian word is never written without it. It
         // reads the finished words: invisible characters are gone and a name
         // has its capital. Words the person taught stay as they taught them.
         let yo = YoRestoration.restore(polished, taught: YoRestoration.taughtWords(from: replacements))
+        // Stage 8.3: deterministic tone & casing profile (zero-LLM), before
+        // voice snippets so snippet expansions always land verbatim.
+        let toned: String
+        if let toneProfile {
+            toned = ToneFormatter.apply(
+                yo,
+                profile: toneProfile,
+                protectedTerms: Set(replacements.map(\.written)),
+                protecting: ProtectedSpanDetector.detect(in: yo)
+            )
+        } else {
+            toned = yo
+        }
         // Stage 8.5: voice snippets expand verbatim outside spans so URLs,
         // e-mail addresses, templates, and exact casing survive untouched.
         let expanded = VoiceSnippets.apply(
             snippets,
-            to: yo,
-            protecting: ProtectedSpanDetector.detect(in: yo)
+            to: toned,
+            protecting: ProtectedSpanDetector.detect(in: toned)
         )
         return (afterDictionary, expanded)
     }
@@ -345,8 +363,20 @@ public struct TextPipeline: Sendable, TextProcessing {
         // prose is going and a plain space everywhere else.
         let recognized = recognized.replacingOccurrences(
             of: String(ParagraphBreaks.marker),
-            with: mode == .prose ? "\n\n" : " "
+            with: (toneProfile != .literal && mode == .prose) ? "\n\n" : " "
         )
+        // Literal profile bypasses every cleanup/formatting stage and command parser.
+        if toneProfile == .literal {
+            let output = Output(text: recognized, command: nil)
+            return Run(
+                output: output,
+                provenance: PipelineProvenance(
+                    afterDictionary: recognized,
+                    finalText: output.text,
+                    spans: ProtectedSpanDetector.detect(in: output.text)
+                )
+            )
+        }
         var parsed = TrailingCommandParser.parse(recognized)
         // Return is pressed only where the caller allows it (terminals) and
         // only for a command said as its own final sentence: "…first. Send it."

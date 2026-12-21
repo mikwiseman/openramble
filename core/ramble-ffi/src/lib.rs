@@ -25,7 +25,7 @@ use ramble_text::dictionary::DictionaryReplacement;
 use ramble_text::pipeline::{TextPipeline, TrailingCommand};
 use ramble_text::snippets::VoiceSnippet;
 use ramble_text::span::SpanKind;
-use ramble_text::{ContextAppCategory, DictationContext, PromptMode, TimedWordSpan};
+use ramble_text::{ContextAppCategory, DictationContext, PromptMode, TimedWordSpan, ToneProfile};
 
 uniffi::setup_scaffolding!();
 
@@ -74,6 +74,26 @@ impl From<FfiPromptMode> for PromptMode {
         match value {
             FfiPromptMode::Verbatim => PromptMode::Verbatim,
             FfiPromptMode::Prose => PromptMode::Prose,
+        }
+    }
+}
+
+/// Deterministic zero-LLM formatting profile. Mirrors [`ramble_text::ToneProfile`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum FfiToneProfile {
+    Casual,
+    Prose,
+    CodeTerminal,
+    Literal,
+}
+
+impl From<FfiToneProfile> for ToneProfile {
+    fn from(value: FfiToneProfile) -> Self {
+        match value {
+            FfiToneProfile::Casual => ToneProfile::Casual,
+            FfiToneProfile::Prose => ToneProfile::Prose,
+            FfiToneProfile::CodeTerminal => ToneProfile::CodeTerminal,
+            FfiToneProfile::Literal => ToneProfile::Literal,
         }
     }
 }
@@ -558,6 +578,66 @@ pub fn process_text_with_acoustic(
     timed_words: Vec<FfiTimedWordSpan>,
     scorer: Option<Box<dyn FfiAcousticSpanScorer>>,
 ) -> FfiTextResult {
+    process_text_with_acoustic_and_tone(
+        recognized,
+        replacements,
+        snippets,
+        allow_press_return_command,
+        phonetic_matching,
+        spoken_corrections,
+        mode,
+        context,
+        timed_words,
+        scorer,
+        None,
+    )
+}
+
+/// Run the text pipeline with context and an explicit deterministic tone profile.
+#[allow(clippy::too_many_arguments)]
+#[uniffi::export]
+pub fn process_text_with_tone(
+    recognized: String,
+    replacements: Vec<FfiReplacement>,
+    snippets: Vec<FfiSnippet>,
+    allow_press_return_command: bool,
+    phonetic_matching: bool,
+    spoken_corrections: bool,
+    mode: FfiPromptMode,
+    context: FfiDictationContext,
+    tone_profile: Option<FfiToneProfile>,
+) -> FfiTextResult {
+    process_text_with_acoustic_and_tone(
+        recognized,
+        replacements,
+        snippets,
+        allow_press_return_command,
+        phonetic_matching,
+        spoken_corrections,
+        mode,
+        context,
+        Vec::new(),
+        None,
+        tone_profile,
+    )
+}
+
+/// Run the text pipeline with context, optional acoustic verification, and optional tone profile.
+#[allow(clippy::too_many_arguments)]
+#[uniffi::export]
+pub fn process_text_with_acoustic_and_tone(
+    recognized: String,
+    replacements: Vec<FfiReplacement>,
+    snippets: Vec<FfiSnippet>,
+    allow_press_return_command: bool,
+    phonetic_matching: bool,
+    spoken_corrections: bool,
+    mode: FfiPromptMode,
+    context: FfiDictationContext,
+    timed_words: Vec<FfiTimedWordSpan>,
+    scorer: Option<Box<dyn FfiAcousticSpanScorer>>,
+    tone_profile: Option<FfiToneProfile>,
+) -> FfiTextResult {
     let pipeline = TextPipeline {
         replacements: replacements.into_iter().map(Into::into).collect(),
         snippets: snippets.into_iter().map(Into::into).collect(),
@@ -566,6 +646,7 @@ pub fn process_text_with_acoustic(
         spoken_corrections,
         mode: mode.into(),
         context: context.into(),
+        tone_profile: tone_profile.map(Into::into),
     };
     let words: Vec<TimedWordSpan> = timed_words.into_iter().map(Into::into).collect();
     let run = match scorer {

@@ -25,7 +25,7 @@ struct AIWorkflowSettings: View {
     var body: some View {
         BlockSection(
             L10n.tr("AI apps & auto-publish"),
-            footer: L10n.tr("Connecting adds a plugin on this Mac. Your AI app can then learn your names and publish the recordings you choose. Ramble itself still sends nothing.")
+            footer: L10n.tr("Connect adds the local plugin and zero-socket stdio MCP server (last, search, meetings, listen) to Antigravity, Claude Code, and Codex. Ramble itself still sends nothing.")
         ) {
             // Row 1: One-click connect for Antigravity, Claude, and Codex
             BlockCell {

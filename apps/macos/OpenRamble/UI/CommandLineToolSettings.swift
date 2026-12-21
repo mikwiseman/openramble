@@ -30,7 +30,12 @@ struct CommandLineToolSettings: View {
                 BlockDivider(inset: 54)
                 BlockCell {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text(L10n.tr("Run: openramble audio.m4a"))
+                        Text(verbatim: """
+openramble last --json
+openramble search "release notes"
+openramble listen
+openramble audio.m4a
+""")
                             .font(.system(size: 11.5, design: .monospaced))
                             .textSelection(.enabled)
                             .padding(.horizontal, 10)
@@ -40,6 +45,11 @@ struct CommandLineToolSettings: View {
                                 SurfacePalette.recessed(for: colorScheme),
                                 in: RoundedRectangle(cornerRadius: 8, style: .continuous)
                             )
+
+                        Text(L10n.tr("Pure local CLI and stdio MCP (openramble-mcp) — zero localhost ports, zero cloud endpoints."))
+                            .font(.detail)
+                            .foregroundStyle(Bauspiel.Palette.grey)
+                            .fixedSize(horizontal: false, vertical: true)
 
                         Text(L10n.tr("If your terminal says 'command not found', add this line to your shell startup file, such as ~/.zshrc, then open a new terminal:"))
                             .font(.detail)

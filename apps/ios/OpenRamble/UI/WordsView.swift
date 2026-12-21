@@ -48,7 +48,7 @@ struct WordsView: View {
                         .accessibilityAddTraits(.isHeader)
                     Text(
                         tab == .words
-                            ? "Save names and terms the way you want them written."
+                            ? "Save names and terms the way you want them written, or tap any word in a dictation to hear and fix it."
                             : "Say a short trigger phrase such as “my calendar” to expand it into a link, email, or template."
                     )
                     .typeset(Bauspiel.Typography.note)

@@ -21,7 +21,7 @@
 
 use ramble_text::dictionary::DictionaryReplacement;
 use ramble_text::pipeline::{TextPipeline, TrailingCommand};
-use ramble_text::{ContextAppCategory, DictationContext};
+use ramble_text::{ContextAppCategory, DictationContext, ToneProfile};
 use serde::Deserialize;
 
 #[derive(Deserialize)]
@@ -70,6 +70,8 @@ struct Fixture {
     mode: Option<String>,
     #[serde(default)]
     context: Option<FixtureContext>,
+    #[serde(default)]
+    tone_profile: Option<String>,
     input: String,
     text: String,
     command: Option<String>,
@@ -150,6 +152,13 @@ fn the_rust_pipeline_matches_what_macos_produced() {
                 _ => ramble_text::PromptMode::Verbatim,
             },
             context,
+            tone_profile: match fixture.tone_profile.as_deref() {
+                Some("casual") => Some(ToneProfile::Casual),
+                Some("prose") => Some(ToneProfile::Prose),
+                Some("codeTerminal") => Some(ToneProfile::CodeTerminal),
+                Some("literal") => Some(ToneProfile::Literal),
+                _ => None,
+            },
         };
         let run = pipeline.run(&fixture.input);
 

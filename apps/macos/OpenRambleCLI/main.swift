@@ -16,6 +16,7 @@ let usage = """
 Usage: openramble AUDIO_FILE [--format txt|json|srt|vtt]
        openramble AUDIO_FILE... --output-dir DIRECTORY [--format FORMAT]
        openramble last [--json]
+       openramble search <query> [--limit N] [--json]
        openramble history search <query> [--limit N] [--json]
        openramble listen [--timeout SEC] [--json]
        openramble meetings list [--json] [--limit N] [--completed-only]
@@ -61,9 +62,10 @@ Prints the most recent dictated take from local History, completely offline.
 """
 
 let historyUsage = """
-Usage: openramble history search <query> [--limit N] [--json]
+Usage: openramble search <query> [--limit N] [--json]
+       openramble history search <query> [--limit N] [--json]
 
-Searches saved dictation history offline (case-insensitive substring and token match).
+Searches saved dictations and meeting transcripts offline (case-insensitive substring and token match).
 """
 
 let listenUsage = """
@@ -362,17 +364,87 @@ func searchHistoryEntries(_ entries: [HistoryEntry], query: String) -> [HistoryE
     return exactMatches + tokenMatches
 }
 
+struct CLISearchRecord: Codable, Sendable {
+    let kind: String
+    let id: String
+    let text: String
+    let timestamp: Date
+    let durationSeconds: Double?
+    let language: String?
+    let app: String?
+    let title: String?
+    let speaker: String?
+    let startSeconds: Double?
+    let endSeconds: Double?
+}
+
+func searchUnifiedRecords(query: String, limit: Int?) throws -> [CLISearchRecord] {
+    let loweredQuery = query.lowercased()
+    let tokens = loweredQuery.split(whereSeparator: \.isWhitespace).map(String.init)
+    guard !tokens.isEmpty else { return [] }
+
+    var results: [CLISearchRecord] = []
+    if let histRoot = try? resolveHistoryRoot() {
+        let store = DictationHistoryStore(directory: histRoot)
+        for entry in searchHistoryEntries(store.load(), query: query) {
+            let record = makeCLIDictationRecord(entry, store: store)
+            results.append(CLISearchRecord(
+                kind: "dictation",
+                id: record.id,
+                text: record.text,
+                timestamp: record.timestamp,
+                durationSeconds: record.durationSeconds,
+                language: record.language,
+                app: record.app,
+                title: nil,
+                speaker: nil,
+                startSeconds: nil,
+                endSeconds: nil
+            ))
+        }
+    }
+    if let recRoot = try? resolveRecordingsRoot() {
+        let meetings = loadLocalMeetings(from: recRoot)
+        for meeting in meetings {
+            let utterances = loadLocalTranscript(for: meeting.id, from: recRoot)
+            for utterance in utterances where !utterance.isFailed {
+                let speaker = MeetingTranscriptFormatter.speakerDisplayName(
+                    for: utterance,
+                    speakerNames: meeting.speakerNames
+                )
+                let haystack = [utterance.text, meeting.title ?? "", speaker]
+                    .joined(separator: " ")
+                    .lowercased()
+                let matches = haystack.contains(loweredQuery)
+                    || (tokens.count > 1 && tokens.allSatisfy { haystack.contains($0) })
+                guard matches else { continue }
+                results.append(CLISearchRecord(
+                    kind: "meeting",
+                    id: meeting.id.uuidString,
+                    text: utterance.text,
+                    timestamp: meeting.startedAt,
+                    durationSeconds: max(0, utterance.end - utterance.start),
+                    language: nil,
+                    app: nil,
+                    title: meeting.title,
+                    speaker: speaker,
+                    startSeconds: utterance.start,
+                    endSeconds: utterance.end
+                ))
+            }
+        }
+    }
+    results.sort { $0.timestamp > $1.timestamp }
+    return limit.map { Array(results.prefix($0)) } ?? results
+}
+
 func runHistory(_ command: HistoryCommand) throws -> Int32 {
     switch command {
     case .help:
         print(historyUsage)
         return 0
     case let .search(query, limit, asJSON):
-        let root = try resolveHistoryRoot()
-        let store = DictationHistoryStore(directory: root)
-        let matches = searchHistoryEntries(store.load(), query: query)
-        let slice = limit.map { Array(matches.prefix($0)) } ?? matches
-        let records = slice.map { makeCLIDictationRecord($0, store: store) }
+        let records = try searchUnifiedRecords(query: query, limit: limit)
         if asJSON {
             try writeJSON(records)
         } else {
@@ -382,8 +454,8 @@ func runHistory(_ command: HistoryCommand) throws -> Int32 {
                     .replacingOccurrences(of: "\r\n", with: " ")
                     .replacingOccurrences(of: "\n", with: " ")
                     .replacingOccurrences(of: "\t", with: " ")
-                let app = record.app ?? "-"
-                let line = "\(iso.string(from: record.timestamp))\t\(formatDurationBrief(record.durationSeconds))\t\(app)\t\(singleLine)\n"
+                let label = record.app ?? record.title ?? record.speaker ?? "-"
+                let line = "\(record.kind)\t\(iso.string(from: record.timestamp))\t\(formatDurationBrief(record.durationSeconds))\t\(label)\t\(singleLine)\n"
                 try FileHandle.standardOutput.write(contentsOf: Data(line.utf8))
             }
         }
@@ -1356,6 +1428,11 @@ do {
     if rawArgs.first == "last" {
         let cmd = try parseLastCommand(Array(rawArgs.dropFirst()))
         let code = try runLast(cmd)
+        exit(code)
+    }
+    if rawArgs.first == "search" {
+        let cmd = try parseHistoryCommand(["search"] + Array(rawArgs.dropFirst()))
+        let code = try runHistory(cmd)
         exit(code)
     }
     if rawArgs.first == "history" {

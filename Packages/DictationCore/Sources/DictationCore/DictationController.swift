@@ -266,6 +266,8 @@ public final class DictationController {
     /// Returns whether the take was kept. With no words, the notice tells the
     /// person where the take went, and only the owner knows.
     public var onTakeFinished: (@MainActor (String, URL, TargetApplication?, Bool) -> Bool)?
+    /// Word timestamps captured for the take handed to `onTakeFinished`.
+    public private(set) var lastTakeWords: [WordTimestamp] = []
     /// The name of the microphone the takes are recorded from, for the one
     /// message that needs it: a take that heard only silence.
     public var microphoneName: (@MainActor () -> String?)?
@@ -1248,6 +1250,7 @@ public final class DictationController {
             if source.rebuiltFromPCM { RecordingFileDisposer.shared.submit(source.url) }
             return false
         }
+        lastTakeWords = []
         guard onTakeFinished?("", source.url, target, leftOutByLock) == true else {
             // Left where automatic recovery looks. A copy rebuilt from the
             // samples is the whole take, and the writer's partial file beside
@@ -2052,6 +2055,7 @@ public final class DictationController {
             // correction or only hesitation. That is not a failure, so no alarm
             // — and the take stays in History with what was heard, so a
             // take-back the person did not mean can be undone.
+            lastTakeWords = effectiveWords.map { WordTimestamp(text: $0.text, start: $0.start, end: $0.end) }
             _ = onTakeFinished?(effectiveText, recording.url, insertionTarget, wordsLeftOut)
             await discard(recording.url, session: session)
             let notice = DictationNotice(
@@ -2134,6 +2138,7 @@ public final class DictationController {
         // The last moment the take still exists. Whoever keeps a history has to
         // take its copy now; the next line deletes the original, and that
         // deletion is the promise that a recording does not outlive its use.
+        lastTakeWords = effectiveWords.map { WordTimestamp(text: $0.text, start: $0.start, end: $0.end) }
         _ = onTakeFinished?(finalOutput.text, recording.url, insertionTarget, wordsLeftOut)
         await discard(recording.url, session: session)
         guard case let .ended(notice) = outcome else { return }
