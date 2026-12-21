@@ -442,7 +442,6 @@ class OpenRambleImeService : InputMethodService() {
             PackageManager.PERMISSION_GRANTED
         if (!c.dictation.ui.value.isRecording && (!hasMic || !c.modelSetup.isReady)) {
             // Only the clearly labelled setup action may leave the host field.
-            statusView?.announceForAccessibility(statusView?.text)
             return
         }
         if (c.dictation.ui.value.isRecording) {
@@ -515,7 +514,10 @@ class OpenRambleImeService : InputMethodService() {
                     } else null)
                     statusView?.isClickable = setupNeeded
                     statusView?.isFocusable = setupNeeded
-                    recordButton?.alpha = if (setupNeeded) 0.45f else 1f
+                    statusView?.minimumHeight = if (setupNeeded) dp(48f) else 0
+                    statusView?.gravity = Gravity.CENTER_VERTICAL
+                    recordButton?.isEnabled = rec || (!setupNeeded && !writing)
+                    recordButton?.alpha = if (setupNeeded || writing) 0.45f else 1f
                     recordButton?.contentDescription =
                         text(if (rec) R.string.record_stop else R.string.tile_label)
 
