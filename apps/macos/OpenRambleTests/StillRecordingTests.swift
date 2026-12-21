@@ -1,3 +1,4 @@
+import AVFoundation
 import DictationAudio
 import DictationCore
 import XCTest
@@ -71,8 +72,11 @@ final class StillRecordingTests: XCTestCase {
         let filed = try XCTUnwrap(state.recordings.first)
         XCTAssertEqual(filed.duration, 5, accuracy: 0.001, "the last sound plus two seconds")
         let store = MeetingStore(root: try AppPaths(root: harness.root).recordings())
+        // Transcription may already have swapped the WAV for the compact AAC
+        // archive, so measure whichever file the recording kept.
         let audio = try XCTUnwrap(store.audioURL(for: filed.id))
-        XCTAssertEqual(MeetingWriter.frameCount(at: audio), 5 * MeetingWriter.sampleRate)
+        let kept = try AVAudioFile(forReading: audio)
+        XCTAssertEqual(Double(kept.length) / kept.fileFormat.sampleRate, 5, accuracy: 0.25, "AAC may add a few frames")
         XCTAssertEqual(state.stillRecordingPrompt, .stopped)
         XCTAssertEqual(harness.stillRecordingPrompts.last, .stopped)
 

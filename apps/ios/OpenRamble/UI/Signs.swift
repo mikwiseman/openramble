@@ -120,10 +120,9 @@ enum Sign: String {
     /// Something stopped. Look here.
     case needsYou = "need"
 
-    /// The asset: its own 16 pt drawing at 18 and under, in one colour when
-    /// asked (a template that takes the ink around it).
-    func image(size: CGFloat, mono: Bool = false) -> Image {
-        let name = "sg-\(rawValue)\(mono ? "-mono" : "")\(size <= 18 ? "-16" : "")"
+    /// The asset: its own 16 pt drawing at 18 and under.
+    func image(size: CGFloat) -> Image {
+        let name = "sg-\(rawValue)\(size <= 18 ? "-16" : "")"
         // A sign always stands beside its word, so it says nothing itself.
         return Image(decorative: name)
     }
@@ -133,10 +132,9 @@ enum Sign: String {
 struct SignView: View {
     let sign: Sign
     var size: CGFloat = 20
-    var mono = false
 
     var body: some View {
-        sign.image(size: size, mono: mono)
+        sign.image(size: size)
             .resizable()
             .scaledToFit()
             .frame(height: size)
