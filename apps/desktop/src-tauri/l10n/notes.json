@@ -1,6 +1,10 @@
 {
   "about.tagline": "Short tagline shown under Ramble in About.",
   "about.title": "Settings sub-page title for About.",
+  "appearance.title": "Settings label for the app's color scheme.",
+  "appearance.system": "Follow the operating system's light or dark appearance.",
+  "appearance.light": "Always use the light appearance.",
+  "appearance.dark": "Always use the dark appearance.",
   "cancel": "Button: stops the download of the speech model.",
   "cleanVerbatim": "Name of the filler-removal and spoken-command feature.",
   "commands.newLine.en": "KEEP",
