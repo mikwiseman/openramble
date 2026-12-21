@@ -1,6 +1,9 @@
 import AVFoundation
 import DictationCore
 import SwiftUI
+#if canImport(Translation)
+import Translation
+#endif
 
 /// The selected sentence is the focus. Copy stays beside it at any
 /// length. Playback and recognition require the original audio.
@@ -8,11 +11,17 @@ struct DictationDetail: View {
     @ObservedObject var state: AppState
     let entry: HistoryEntry
     @ObservedObject var player: HistoryAudioPlayer
+    @State private var showsTranslationPopover = false
+    @State private var translationTrigger = UUID()
+    @State private var isTranslationActive = false
+    @State private var copiedTranslation = false
 
     private var isPlaying: Bool { player.playingID == entry.id }
+    private var activeRecipe: ShapeRecipe? { state.shapedRambles[entry.id]?.recipe }
+    private var displayedText: String { state.activeText(for: entry) }
     private var readingRole: Bauspiel.Typography.Role {
-        if entry.text.count <= 140 { return Bauspiel.Typography.wordsLarge }
-        if entry.text.count <= 600 { return Bauspiel.Typography.words }
+        if displayedText.count <= 140 { return Bauspiel.Typography.wordsLarge }
+        if displayedText.count <= 600 { return Bauspiel.Typography.words }
         return Bauspiel.Typography.wordsSmall
     }
 
@@ -42,6 +51,12 @@ struct DictationDetail: View {
                         .foregroundStyle(Bauspiel.Palette.secondary)
                         .textSelection(.enabled)
                         .fixedSize(horizontal: false, vertical: true)
+                } else if activeRecipe != nil {
+                    Text(displayedText)
+                        .bauspiel(readingRole)
+                        .foregroundStyle(Bauspiel.Palette.ink)
+                        .textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
                 } else {
                     ClickableWordText(
                         text: entry.text,
@@ -63,17 +78,30 @@ struct DictationDetail: View {
                     )
                 }
 
+                if !entry.text.isEmpty {
+                    shapeRecipeBar
+                }
+
+                if let translated = state.translatedTexts[entry.id], !translated.isEmpty {
+                    translatedCard(translated)
+                } else if let status = state.translationStatusMessage, !status.isEmpty {
+                    Text(status)
+                        .bauspiel(Bauspiel.Typography.note)
+                        .foregroundStyle(Bauspiel.Palette.grey)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
                 BlockDivider(inset: 0)
 
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 12) {
                         playback
                         Spacer(minLength: 0)
-                        keepButton
+                        detailActions
                     }
                     VStack(alignment: .leading, spacing: 12) {
                         playback
-                        keepButton
+                        detailActions
                     }
                 }
             }
@@ -82,6 +110,151 @@ struct DictationDetail: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .onDisappear { player.stopIfPlaying(entry.id) }
+        .modifier(
+            OfflineTranslationBridgeModifier(
+                trigger: translationTrigger,
+                isActive: $isTranslationActive,
+                sourceText: displayedText,
+                targetLanguageCode: state.translateTargetLanguage,
+                onTranslated: { translated in
+                    state.recordTranslatedText(translated, for: entry.id)
+                },
+                onUnavailable: {
+                    state.translateHistoryEntry(entry)
+                }
+            )
+        )
+    }
+
+    private static let recipeChips: [(title: String, recipe: ShapeRecipe?)] = [
+        ("Original", nil),
+        ("Bullets", .bullets),
+        ("Tasks", .actionItems),
+        ("Spec", .spec),
+        ("Email", .email),
+        ("Post", .post),
+        ("Shorten", .shorten),
+    ]
+
+    private var shapeRecipeBar: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                ForEach(Self.recipeChips, id: \.title) { chip in
+                    let isSelected = activeRecipe == chip.recipe
+                    Button {
+                        state.shapeHistoryEntry(entry, recipe: chip.recipe)
+                    } label: {
+                        Text(L10n.tr(chip.title))
+                            .bauspiel(Bauspiel.Typography.meta, weight: isSelected ? .semibold : .medium)
+                            .foregroundStyle(isSelected ? Bauspiel.Palette.onInk : Bauspiel.Palette.ink)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 5)
+                            .background(
+                                isSelected ? Bauspiel.Palette.ink : Bauspiel.Palette.soft,
+                                in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous)
+                            )
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(state.shapingEntryID == entry.id)
+                    .accessibilityAddTraits(isSelected ? .isSelected : [])
+                }
+
+                if state.shapingEntryID == entry.id {
+                    ProgressView()
+                        .controlSize(.small)
+                        .padding(.leading, 4)
+                }
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(L10n.tr("Shape It recipes"))
+    }
+
+    private func translatedCard(_ translated: String) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                LabelText(
+                    L10n.tr("Translated (%@)", state.translateTargetLanguage.uppercased()),
+                    role: Bauspiel.Typography.smallLabel
+                )
+                .foregroundStyle(Bauspiel.Palette.secondary)
+                Spacer()
+                Button {
+                    try? HostOnlyPasteboard().copyHostOnly(translated)
+                    copiedTranslation = true
+                    Task { @MainActor in
+                        try? await Task.sleep(for: .seconds(1.5))
+                        copiedTranslation = false
+                    }
+                } label: {
+                    ToolLabel(
+                        copiedTranslation ? L10n.tr("Copied") : L10n.tr("Copy"),
+                        symbol: "doc.on.doc",
+                        done: copiedTranslation
+                    )
+                }
+                .buttonStyle(QuietButtonStyle())
+            }
+            Text(translated)
+                .bauspiel(Bauspiel.Typography.body)
+                .foregroundStyle(Bauspiel.Palette.ink)
+                .textSelection(.enabled)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentBlock(padding: 14)
+    }
+
+    private var detailActions: some View {
+        HStack(spacing: 8) {
+            if !entry.text.isEmpty, state.canContinueHistoryEntry(entry) {
+                Button {
+                    state.beginContinueLastTake(entry: entry)
+                } label: {
+                    ToolLabel(L10n.tr("Continue"), symbol: "plus.bubble")
+                }
+                .buttonStyle(SoftButtonStyle())
+                .disabled(state.dictationState != .idle)
+                .help(L10n.tr("Append another spoken segment onto this take"))
+            }
+
+            if !entry.text.isEmpty {
+                Menu {
+                    ForEach(OfflineTranslationLanguage.supported) { language in
+                        Button {
+                            state.translateTargetLanguage = language.code
+                            triggerOfflineTranslation()
+                        } label: {
+                            if state.translateTargetLanguage == language.code {
+                                Label(language.displayName, systemImage: "checkmark")
+                            } else {
+                                Text(language.displayName)
+                            }
+                        }
+                    }
+                } label: {
+                    ToolLabel(L10n.tr("Translate"), symbol: "translate")
+                } primaryAction: {
+                    triggerOfflineTranslation()
+                }
+                .menuStyle(.borderlessButton)
+                .fixedSize()
+                .help(L10n.tr("Translate locally on this Mac"))
+            }
+
+            keepButton
+        }
+    }
+
+    private func triggerOfflineTranslation() {
+        #if canImport(Translation)
+        if #available(macOS 15.0, *) {
+            isTranslationActive = true
+            translationTrigger = UUID()
+            return
+        }
+        #endif
+        state.translateHistoryEntry(entry)
     }
 
     private func playWordSlice(wordIndex: Int) {
@@ -280,6 +453,18 @@ final class HistoryAudioPlayer: NSObject, ObservableObject, AVAudioPlayerDelegat
         }
     }
 
+    /// Plays from `offset` seconds onward (used by Ask My Rambles `[mm:ss]` citations).
+    func playFrom(_ id: UUID, url: URL, offset: TimeInterval) {
+        stop()
+        guard let created = try? AVAudioPlayer(contentsOf: url) else { return }
+        let clamped = max(0, min(created.duration, offset))
+        created.delegate = self
+        created.currentTime = clamped
+        player = created
+        playingID = id
+        created.play()
+    }
+
     func stop() {
         sliceStopTask?.cancel()
         sliceStopTask = nil
@@ -297,3 +482,80 @@ final class HistoryAudioPlayer: NSObject, ObservableObject, AVAudioPlayerDelegat
         Task { @MainActor [weak self] in self?.stop() }
     }
 }
+
+/// Bridges macOS 15+ strictly on-device `Translation` framework without ever making network calls.
+private struct OfflineTranslationBridgeModifier: ViewModifier {
+    let trigger: UUID
+    @Binding var isActive: Bool
+    let sourceText: String
+    let targetLanguageCode: String
+    let onTranslated: @MainActor (String) -> Void
+    let onUnavailable: @MainActor () -> Void
+
+    func body(content: Content) -> some View {
+        #if canImport(Translation)
+        if #available(macOS 15.0, *) {
+            content.modifier(
+                MacOS15TranslationBridge(
+                    trigger: trigger,
+                    isActive: $isActive,
+                    sourceText: sourceText,
+                    targetLanguageCode: targetLanguageCode,
+                    onTranslated: onTranslated,
+                    onUnavailable: onUnavailable
+                )
+            )
+        } else {
+            content
+        }
+        #else
+        content
+        #endif
+    }
+}
+
+#if canImport(Translation)
+@available(macOS 15.0, *)
+private struct SendableTranslationSession: @unchecked Sendable {
+    let session: TranslationSession
+
+    nonisolated func translateText(_ text: String) async throws -> String {
+        try await session.translate(text).targetText
+    }
+}
+
+@available(macOS 15.0, *)
+private struct MacOS15TranslationBridge: ViewModifier {
+    let trigger: UUID
+    @Binding var isActive: Bool
+    let sourceText: String
+    let targetLanguageCode: String
+    let onTranslated: @MainActor (String) -> Void
+    let onUnavailable: @MainActor () -> Void
+    @State private var configuration: TranslationSession.Configuration?
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: trigger) { _, _ in
+                guard isActive else { return }
+                let target = Locale.Language(identifier: targetLanguageCode)
+                configuration = TranslationSession.Configuration(source: nil, target: target)
+            }
+            .translationTask(configuration) { session in
+                defer {
+                    isActive = false
+                    configuration = nil
+                }
+                let trimmed = sourceText.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !trimmed.isEmpty else { return }
+                let box = SendableTranslationSession(session: session)
+                do {
+                    let translated = try await box.translateText(trimmed)
+                    onTranslated(translated)
+                } catch {
+                    onUnavailable()
+                }
+            }
+    }
+}
+#endif

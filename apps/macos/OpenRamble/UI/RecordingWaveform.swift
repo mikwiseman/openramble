@@ -12,6 +12,15 @@ enum RecordingWaveformLayout {
         guard count > 1 else { return 1 }
         return 0.35 + 0.65 * Double(index + 1) / Double(count)
     }
+
+    /// Maps normalized `[0, 1]` Moment Flag positions onto horizontal canvas points.
+    static func markerXPositions(normalizedPositions: [Double], width: CGFloat) -> [CGFloat] {
+        guard width > 0 else { return [] }
+        return normalizedPositions.map { position in
+            let clamped = min(1, max(0, CGFloat(position)))
+            return clamped * width
+        }
+    }
 }
 
 /// A rolling acoustic view of the microphone signal. Samples are drawn directly:
@@ -22,6 +31,8 @@ struct RecordingWaveform: View {
     let samples: [Float]
     let color: Color
     var height: CGFloat = 32
+    /// Normalized `[0, 1]` Moment Flag positions rendered as crisp red Bauspiel pins.
+    var flagPositions: [Double] = []
 
     var body: some View {
         Canvas { context, size in
@@ -53,6 +64,22 @@ struct RecordingWaveform: View {
                     Path(roundedRect: rect, cornerRadius: min(barWidth, barHeight) / 2),
                     with: .color(color.opacity(baseOpacity * energyBoost))
                 )
+            }
+
+            if !flagPositions.isEmpty {
+                let xs = RecordingWaveformLayout.markerXPositions(
+                    normalizedPositions: flagPositions,
+                    width: size.width
+                )
+                for rawX in xs {
+                    let x = min(max(2, rawX), max(2, size.width - 2))
+                    var stem = Path()
+                    stem.move(to: CGPoint(x: x, y: 2))
+                    stem.addLine(to: CGPoint(x: x, y: size.height - 2))
+                    context.stroke(stem, with: .color(Bauspiel.Palette.live), lineWidth: 1.5)
+                    let cap = CGRect(x: x - 2.5, y: 1, width: 5, height: 5)
+                    context.fill(Path(ellipseIn: cap), with: .color(Bauspiel.Palette.live))
+                }
             }
         }
         .frame(height: height)
