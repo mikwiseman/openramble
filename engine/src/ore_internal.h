@@ -243,6 +243,9 @@ int ore_decode(struct ore_session * s, const float * enc, int T, ore_scan scan);
 // tokens at split - 1 and split. Leave the first pass intact on rejection.
 int ore_decode_gap(struct ore_session * s, int begin, int end);
 int ore_refill_gap(struct ore_session * s, int split, int begin, int end, const float * crop, int length, int offset);
+// Whether a piece may look again at its longest gap. With four guesses the
+// gap holds whatever the room said, so it stays as found.
+int ore_gap_retry_allowed(const struct ore_session * s);
 int ore_gap_candidate(const struct ore_model * m, const ore_raw_token * raw, int count, int frames);
 
 // Greedy onset rescue over [T][d_model] encoder frames: advances blank one
@@ -284,6 +287,9 @@ typedef struct {
 // (catching steady tones and swept chirps on recovery paths).
 int ore_is_pure_tone(const float * samples, int n, int hop);
 int ore_is_isolated_click(const float * samples, int n, int hop);
+// Returns 1 when a piece stays under the speech peak (0.02) throughout and
+// the speech detector is never sure of a voice in it (no frame at 0.95).
+int ore_is_quiet_room(const float * samples, int n, const float * probs, int n_probs);
 
 // Groups VAD-active frames into pause-bounded speech islands (>= 240 ms pause
 // splits islands; runs < 160 ms are dropped; up to 240 ms context per side).

@@ -774,6 +774,28 @@ int ore_is_pure_tone(const float * samples, int n, int hop) {
     return energy > 0.0 && residual <= 1e-5 * energy;
 }
 
+// A quiet room can make the model write words nobody said: 31 words in four
+// quiet recordings of everyday sounds in the crowded-rooms DEV set. Only a
+// piece that never reaches the speech peak asks the speech detector, so
+// ordinary dictation pays nothing. The detector does not depend on level: all
+// 200 phone questions it was tried on kept a sure frame when made 25 and 35 dB
+// quieter, which is what lets a quiet microphone keep its words.
+static int stays_quiet(const float * samples, int n) {
+    if (!samples || n <= 0) return 0;
+    for (int i = 0; i < n; ++i) {
+        if (fabsf(samples[i]) >= 0.02f) return 0;
+    }
+    return 1;
+}
+
+int ore_is_quiet_room(const float * samples, int n, const float * probs, int n_probs) {
+    if (!stays_quiet(samples, n) || !probs || n_probs <= 0) return 0;
+    for (int i = 0; i < n_probs; ++i) {
+        if (probs[i] >= 0.95f) return 0;
+    }
+    return 1;
+}
+
 // A single impact can decode as an acknowledgement. Only reject it if
 // every sample above -60 dBFS fits in one 10 ms hop and the peak is loud.
 // Any other audible activity, including a short reply, keeps the take.
@@ -1239,13 +1261,31 @@ int ore_refill_gap(ore_session * s, int split, int begin, int end, const float *
     return ok;
 }
 
+// The voice-lock rescue below keeps one plain guess whatever the session's
+// search width, so Windows, Linux and the server (four guesses) get it too.
+// Returns the width to put back.
+static int narrow_search(ore_session * s) {
+    const int width = s->beam_width;
+    s->beam_width = 1;
+    return width;
+}
+
+// With four guesses, a gap the search left empty is often a pause where other
+// people talked. Looking again there wrote 43 of their words into 4 of the 320
+// crowded-rooms DEV café pauses without the voice lock, and with the lock still
+// 18 words into 2 Russian pauses of 1,600 clips while finding nothing it had
+// lost. So four guesses leave the gap as found.
+int ore_gap_retry_allowed(const ore_session * s) {
+    return !s->bpe_lm && s->beam_width <= 1;
+}
+
 // A partially successful decode can hide a whole sentence. Check just
 // the longest gap, once per piece. Never reopen an intentionally blank take.
 static ore_status retry_gap(ore_session * s, const float * samples, int n_samples, int frames, double offset_ms) {
     const ore_dec * d = &s->dec;
     const ore_model * m = s->m;
     const int hop = ore_model_vad_frame_samples(m);
-    if (!hop || !d->n_raw || s->beam_width > 1 || d->boost || s->bpe_lm) return ORE_OK;
+    if (!hop || !d->n_raw || !ore_gap_retry_allowed(s)) return ORE_OK;
     int split = 0, begin = 0, end = 0;
     for (int i = 0; i <= d->n_raw; ++i) {
         if (i < d->n_raw && !ore_piece_starts_word(m, d->raw[i].id)) continue;
@@ -1303,6 +1343,15 @@ static ore_status run_piece_window(ore_session * s, const float * samples, int n
 
     recovery_level  support   = RECOVERY_FULL;
     int             has_words = count_non_special(m, &s->dec);
+    if (has_words && depth == 0 && m->has_vad && stays_quiet(samples, n_samples)) {
+        const float * probs = NULL;
+        int           n     = 0;
+        if (!ore_speech_probs(s, samples, n_samples, &probs, &n)) return failure(s);
+        if (ore_is_quiet_room(samples, n_samples, probs, n)) {
+            s->dec.n_raw = 0;
+            return ORE_OK;
+        }
+    }
     ore_speech_span isolated  = { 0 };
     ore_speech_span islands[MAX_VAD_ISLANDS];
     int             n_islands = 0;
@@ -1413,10 +1462,13 @@ static ore_status run_piece_window(ore_session * s, const float * samples, int n
     // decoder already rescanned without bias. For a sustained enrolled
     // speaker, try the same onset bias as the full-piece rescue once,
     // before a successful neighbouring span hides this omission.
-    if (depth > 0 && s->has_owner && n_samples >= 6 * sr && s->beam_width <= 1 &&
-        !s->dec.boost && !s->bpe_lm && ore_owner_supports_gap(s, frame_offset, frame_offset + T)) {
+    if (depth > 0 && s->has_owner && n_samples >= 6 * sr && !s->bpe_lm &&
+        ore_owner_supports_gap(s, frame_offset, frame_offset + T)) {
         const double td0 = ore_now_ms();
-        if (!ore_decode_onset_rescue(s, NULL, T, 0.8f, 1)) return failure(s);
+        const int width = narrow_search(s);
+        const int ok = ore_decode_onset_rescue(s, NULL, T, 0.8f, 1);
+        s->beam_width = width;
+        if (!ok) return failure(s);
         s->t_decode += ore_now_ms() - td0;
         if (ore_gap_candidate(m, s->dec.raw, s->dec.n_raw, T) &&
             !result_append_window(s, offset_ms, end_ms, keep_lo_ms, keep_hi_ms, dedup_boundary)) return ORE_ERR_MEMORY;
