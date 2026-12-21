@@ -11,6 +11,32 @@ final class CallDetectionTests: XCTestCase {
         XCTAssertEqual(policy.evaluate(simultaneous), .present(appName: nil))
     }
 
+    func testCodexDictationNeverInvitesARecordingEvenWithAnotherMicClient() {
+        for id in ["com.openai.codex", "com.openai.codex.helper", "com.openai.chat"] {
+            var policy = CallDetectionPolicy(requiredConsecutiveTicks: 1)
+            let dictating = CallDetectionSignal(microphoneUsers: [id])
+            XCTAssertEqual(policy.evaluate(dictating), .none)
+            XCTAssertEqual(policy.evaluate(whatsapp), .present(appName: "WhatsApp"))
+            let mixed = CallDetectionSignal(microphoneUsers: [id, "net.whatsapp.WhatsApp"])
+            XCTAssertEqual(policy.evaluate(mixed), .dismiss)
+            XCTAssertEqual(policy.evaluate(mixed), .none)
+            XCTAssertEqual(policy.evaluate(dictating), .none)
+        }
+    }
+
+    func testAnUnrelatedHelperCannotImpersonateACallingApp() {
+        var policy = CallDetectionPolicy(requiredConsecutiveTicks: 1)
+        XCTAssertEqual(policy.evaluate(.init(microphoneUsers: ["net.whatsapp.WhatsApp.helperTool"])), .none)
+    }
+
+    func testDismissalDoesNotSpreadThroughOverlappingCalls() {
+        var policy = CallDetectionPolicy(requiredConsecutiveTicks: 1)
+        XCTAssertEqual(policy.evaluate(whatsapp), .present(appName: "WhatsApp"))
+        policy.snooze()
+        XCTAssertEqual(policy.evaluate(.init(microphoneUsers: whatsapp.microphoneUsers + telegram.microphoneUsers)), .none)
+        XCTAssertEqual(policy.evaluate(telegram), .present(appName: "Telegram"))
+    }
+
     func testTelegramDesktopHasItsOwnBundleID() {
         var policy = CallDetectionPolicy(requiredConsecutiveTicks: 1)
         let desktop = CallDetectionSignal(microphoneUsers: ["com.tdesktop.Telegram"])

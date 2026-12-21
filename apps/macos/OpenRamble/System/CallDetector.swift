@@ -61,7 +61,7 @@ public struct CallDetectionPolicy: Sendable {
     private var activeTicks = 0
     private(set) var isPresented = false
     private var source: Source?
-    private var snoozed = false
+    private var snoozedApps = Set<String>()
 
     private struct Source: Equatable, Sendable {
         let apps: Set<String>
@@ -78,13 +78,13 @@ public struct CallDetectionPolicy: Sendable {
         let dismiss = isPresented && (changed || signal.openRambleBusy)
         if changed {
             // An overlapping client must not make a snoozed call nag again.
-            snoozed = snoozed && !(source?.apps.isDisjoint(with: next?.apps ?? []) ?? true)
+            snoozedApps.formIntersection(next?.apps ?? [])
             source = next
             activeTicks = 0
             isPresented = false
         }
         if signal.openRambleBusy, next != nil { snooze() }
-        guard let next, !snoozed, !isPresented else {
+        guard let next, snoozedApps.isEmpty, !isPresented else {
             return dismiss ? .dismiss : .none
         }
         activeTicks += 1
@@ -97,7 +97,7 @@ public struct CallDetectionPolicy: Sendable {
 
     public mutating func snooze() {
         isPresented = false
-        snoozed = true
+        snoozedApps = source?.apps ?? []
         activeTicks = 0
     }
 
@@ -112,13 +112,16 @@ public struct CallDetectionPolicy: Sendable {
         for id in signal.microphoneUsers {
             guard let id else { hasUnknown = true; continue }
             // Some Chromium/Electron builds put input in an audio helper.
-            let bundle = id.components(separatedBy: ".helper").first ?? id
-            if let name = dedicatedCallApps[bundle] {
+            let bundle = id.components(separatedBy: ".helper.").first ?? id
+            let base = bundle.hasSuffix(".helper") ? String(bundle.dropLast(".helper".count)) : bundle
+            // A second, identified recorder (e.g. Codex dictation) is not
+            // evidence of a call, even while a messenger retains its input.
+            if let name = dedicatedCallApps[base] {
                 apps.insert(name)
-            } else if browserBundleIDs.contains(bundle) {
-                apps.insert(bundle)
+            } else if browserBundleIDs.contains(base) {
+                apps.insert(base)
             } else {
-                hasUnknown = true
+                return nil
             }
         }
         guard !apps.isEmpty else { return nil }
@@ -204,12 +207,9 @@ final class CallDetector {
             )
         } else {
             // Older macOS only reports device activity. Never guess a name.
-            let possibleCall = !busy && AudioInputDevices.isAnyMicrophoneActive()
-                && NSWorkspace.shared.runningApplications.contains { app in
-                    guard let id = app.bundleIdentifier else { return false }
-                    return CallDetectionPolicy.dedicatedCallApps[id] != nil
-                        || CallDetectionPolicy.browserBundleIDs.contains(id)
-                }
+            let front = NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? ""
+            let possibleCall = CallDetectionPolicy.dedicatedCallApps[front] != nil
+                && AudioInputDevices.isAnyMicrophoneActive()
             signal = CallDetectionSignal(microphoneUsers: [], openRambleBusy: busy, unidentifiedCall: possibleCall)
         }
         let event = policy.evaluate(signal)
