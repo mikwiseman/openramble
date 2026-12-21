@@ -15,8 +15,11 @@ import Foundation
 ///   quoted ("he said Tuesday, no, Wednesday"), or part of a vote ("one, no,
 ///   two, yes");
 /// - the second value says less than the first: "two thousand, no, three",
-///   "$200, no, 300", "5 p.m., no, 6", "twenty-five, no, six";
-/// - "that is" may be an explanation: "on Friday, that is, tomorrow";
+///   "$200, no, 300", "5 p.m., no, 6", "5:30, no, 45";
+/// - one of the two is a part of something longer: "from 3 to 5, no, from 4 to
+///   6", "at the end of March, no, in April";
+/// - the words between them have another use: "on Friday, that is, tomorrow",
+///   "press 1, wait, 5 seconds";
 /// - the second value opens a sentence of its own: "he likes Monday, no,
 ///   Tuesday is better".
 enum ChangeOfMind {
@@ -25,15 +28,59 @@ enum ChangeOfMind {
     struct Value {
         let kind: Kind
         /// The last token of the value.
-        let end: Int
+        var end: Int
         /// A currency sign, a percent, "p.m." or "тысяч": what the second
         /// value has to say again for the first one to go.
         var unit = false
         var scale = false
-        /// "twenty-five" or 25: a number whose last digit alone can be corrected.
-        var hasOnes = false
-        /// Below ten, said alone.
-        var isOnes = false
+        var length = Length()
+    }
+
+    /// How many digits a number takes, and how many of its last ones are free
+    /// for a smaller number: 150 is three and one.
+    struct Length {
+        private(set) var digits = 0
+        private var free = 0
+        /// The digits since the last "thousand": the next "hundred" or
+        /// "thousand" makes these longer.
+        private var group = 0
+
+        init() {}
+
+        /// Of "150", "5:30", "21st".
+        init(figures word: String) {
+            let figures = word.filter(isDigit).drop { $0 == "0" }
+            digits = max(1, figures.count)
+            group = digits
+            free = figures.reversed().prefix { $0 == "0" }.count
+            // 5:00 has room for "6" and none for "30".
+            if word.contains(":") { free = min(free, 1) }
+            // 15 is one word, so "15, no, 9" is not about its last digit.
+            if digits == 2, figures.first == "1", !word.contains(where: { ".,:".contains($0) }) { free = 1 }
+        }
+
+        /// The next word of a number said in words.
+        mutating func add(_ word: String) {
+            if let zeros = scales[word] {
+                group = max(group, 1) + zeros
+                digits = max(digits, group)
+                free += zeros
+                if zeros > 2 { group = 0 }
+                return
+            }
+            let size = ones.contains(word) ? 1 : hundreds.contains(word) ? 3 : 2
+            if size > free {
+                // It does not fit in the zeros: "thirty" in "five thirty".
+                digits += size
+                group += size
+            } else if group == 0 {
+                group = size
+            }
+            free = size - 1
+        }
+
+        /// "150, no, 60" may mean 160, "twenty-five, no, six" twenty-six.
+        func mayEnd(in other: Length) -> Bool { other.digits < digits && free < other.digits }
     }
 
     struct Cue {
@@ -44,9 +91,12 @@ enum ChangeOfMind {
         var bare = false
         /// It may open the next sentence: "On Monday. No, on Tuesday."
         var opens = false
-        /// It also explains, so the two must be of exactly one kind and never
-        /// a number: "в 15, то есть в 3 часа".
-        var explains = false
+        /// It has another use, so the two must be of exactly one kind and never
+        /// a number: "в 15, то есть в 3 часа", "press 1, wait, 5 seconds", "if
+        /// it is 12, make that 14".
+        var ambiguous = false
+        /// It may make the first value more exact: "over 200, actually 230".
+        var refines: Bool { loose && !["no", "нет", "sorry"].contains(words[0]) }
     }
 
     /// Longest first, so "no wait" is read before "no".
@@ -67,11 +117,11 @@ enum ChangeOfMind {
         Cue(words: ["or", "rather"], loose: true, bare: true),
         Cue(words: ["or", "actually"], loose: true, bare: true),
         Cue(words: ["i", "mean"], loose: true, opens: true),
-        Cue(words: ["make", "that"], loose: true),
+        Cue(words: ["make", "that"], loose: true, ambiguous: true),
         Cue(words: ["no"], opens: true),
         Cue(words: ["sorry"], opens: true),
         Cue(words: ["oops"]),
-        Cue(words: ["wait"]),
+        Cue(words: ["wait"], ambiguous: true),
         Cue(words: ["rather"]),
         Cue(words: ["actually"], loose: true),
         Cue(words: ["ой", "то", "есть"], loose: true),
@@ -84,7 +134,7 @@ enum ChangeOfMind {
         Cue(words: ["нет", "извини"]),
         Cue(words: ["нет", "вернее"], loose: true, opens: true),
         Cue(words: ["нет", "точнее"], loose: true, opens: true),
-        Cue(words: ["то", "есть"], loose: true, explains: true),
+        Cue(words: ["то", "есть"], loose: true, ambiguous: true),
         Cue(words: ["нет"], opens: true),
         Cue(words: ["ой"]),
         Cue(words: ["вернее"], loose: true, bare: true),
@@ -92,7 +142,7 @@ enum ChangeOfMind {
         Cue(words: ["извини"]),
         Cue(words: ["извините"]),
         Cue(words: ["стоп"]),
-        Cue(words: ["подожди"]),
+        Cue(words: ["подожди"], ambiguous: true),
     ]
 
     static let weekdays: Set<String> = [
@@ -133,11 +183,15 @@ enum ChangeOfMind {
         "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety",
         "двадцать", "двадцати", "тридцать", "тридцати", "сорок", "сорока", "пятьдесят", "пятидесяти",
         "шестьдесят", "шестидесяти", "семьдесят", "семидесяти", "восемьдесят", "восьмидесяти", "девяносто",
+    ]
+    static let hundreds: Set<String> = [
         "сто", "ста", "двести", "триста", "четыреста", "пятьсот", "шестьсот", "семьсот", "восемьсот", "девятьсот",
     ]
-    static let scales: Set<String> = [
-        "hundred", "thousand", "million", "billion",
-        "тысяча", "тысячи", "тысяч", "тысячу", "миллион", "миллиона", "миллионов", "миллиард", "миллиарда", "миллиардов",
+    /// With the zeros each one adds.
+    static let scales: [String: Int] = [
+        "hundred": 2, "thousand": 3, "million": 6, "billion": 9,
+        "тысяча": 3, "тысячи": 3, "тысяч": 3, "тысячу": 3, "миллион": 6, "миллиона": 6, "миллионов": 6,
+        "миллиард": 9, "миллиарда": 9, "миллиардов": 9,
     ]
     static let units: Set<String> = [
         "am", "pm", "a.m", "p.m", "o'clock", "o’clock", "percent", "dollars", "euros", "pounds",
@@ -157,15 +211,31 @@ enum ChangeOfMind {
     /// Prepositions a day like "tomorrow" stands without.
     static let droppedBeforeRelativeDay: Set<String> = ["on", "next", "this", "last", "в", "во", "эту", "этот", "это"]
 
+    /// Words that join a value to another, besides the prepositions.
+    static let joiners: Set<String> = ["and", "or", "through", "x", "и", "или", "х"]
+    /// "Over 200" stays true when the number turns out to be 230.
+    static let approximate: Set<String> = [
+        "over", "under", "about", "around", "almost", "nearly", "than",
+        "около", "примерно", "почти", "больше", "меньше", "более", "менее", "свыше", "чем",
+    ]
+
+    /// A day that is taken is as good as denied: "closed on Sunday, sorry, Monday".
     static let negations: Set<String> = [
         "not", "never", "cannot", "without", "neither", "nor", "не", "ни", "нельзя", "без", "нет", "no",
+        "closed", "busy", "full", "unlikely", "hardly", "doubt", "instead",
+        "закрыт", "закрыта", "закрыто", "закрыты", "занят", "занята", "занято", "заняты", "вряд", "вместо",
     ]
     static let votes: Set<String> = ["yes", "yeah", "yep", "yup", "да", "ага", "угу"]
-    /// Words that make the second value the subject of its own sentence.
+    /// An answer, when it stands alone after the second value.
+    static let answers: Set<String> = ["maybe", "perhaps", "sure", "fine", "возможно", "наверное", "можно"]
+    /// Words that give the second value a sentence of its own or add it to the
+    /// first.
     static let verbsAfterValue: Set<String> = [
         "is", "isn't", "isn’t", "are", "aren't", "aren’t", "was", "wasn't", "were", "will", "won't", "won’t",
         "would", "works", "doesn't", "doesn’t", "does", "has", "can", "can't", "can’t", "might", "should", "sounds",
         "seems", "looks", "suits", "лучше", "удобнее", "подходит", "будет", "был", "была", "было", "не", "занят", "занята",
+        "i", "we", "he", "she", "they", "you", "it", "there", "too", "also", "as",
+        "я", "мы", "он", "она", "они", "ты", "вы", "мне", "нам", "меня", "нас", "могу", "смогу", "тоже", "также",
     ]
     /// What "one" follows when it is a number and not "the big one".
     static let beforeOne: Set<String> = [
@@ -263,7 +333,9 @@ enum ChangeOfMind {
                 guard match.value.end + 1 < tokens.count, tokens[match.value.end].trail.isEmpty,
                       sameNoun(tokens[end].word, tokens[match.value.end + 1].word) else { continue }
             }
-            guard isSafe(from: match.from, new: match.value, end: end, in: tokens) else { return nil }
+            guard !isPart(old, at: start, from: match.from, new: match.value, in: tokens),
+                  isSafe(old, at: start, from: match.from, new: match.value, end: end, cue: cue, in: tokens)
+            else { return nil }
             return match.from..<match.keptFrom
         }
         return nil
@@ -295,8 +367,12 @@ enum ChangeOfMind {
         guard lead > 0 else {
             guard before > 0 else { return (new, start, afterCue) }
             let last = tokens[start - 1].word
+            // "The day after tomorrow, no, Friday" would leave "the day after Friday".
+            if old.kind == .relativeDay, ["after", "before"].contains(last) { return nil }
             if new.kind == .relativeDay {
-                return (new, droppedBeforeRelativeDay.contains(last) ? start - 1 : start, afterCue)
+                if droppedBeforeRelativeDay.contains(last) { return (new, start - 1, afterCue) }
+                // "С понедельника, нет, завтра" would leave "с завтра".
+                return ["с", "со", "к", "ко", "the"].contains(last) ? nil : (new, start, afterCue)
             }
             // "во вторник, нет, среду" would leave "во среду".
             let next = tokens[afterCue].word
@@ -305,7 +381,12 @@ enum ChangeOfMind {
         }
         let first = tokens[afterCue].word
         if let same = earlier.first(where: { sameLead(tokens[$0].word, first) }) { return (new, same, afterCue) }
-        if prepositions.contains(first) { return (new, earlier.lowerBound, afterCue) }
+        if prepositions.contains(first) {
+            // Another preposition does not say how much goes with the first
+            // value: "at the end of March, no, in April".
+            let isAlone = before == 0 && (start == 0 || endsSentence(tokens[start - 1]) || old.kind == .relativeDay)
+            return isAlone ? (new, start, afterCue) : nil
+        }
         let determinersOnly = earlier.first { index in (index..<start).allSatisfy { determiners.contains(tokens[$0].word) } }
         return (new, determinersOnly ?? start, afterCue)
     }
@@ -314,23 +395,52 @@ enum ChangeOfMind {
         _ old: Value, at start: Int, _ new: Value, at newStart: Int, _ cue: Cue, _ tokens: [Token]
     ) -> Bool {
         let days: [Kind] = [.weekday, .relativeDay]
-        guard old.kind == new.kind || (days.contains(old.kind) && days.contains(new.kind) && !cue.explains) else {
+        guard old.kind == new.kind || (days.contains(old.kind) && days.contains(new.kind) && !cue.ambiguous) else {
             return false
         }
-        if cue.explains { guard old.kind == .weekday || old.kind == .month else { return false } }
+        if cue.ambiguous { guard old.kind == .weekday || old.kind == .month else { return false } }
         // The same value again corrects nothing.
         let first = tokens[start...old.end].map(\.word), second = tokens[newStart...new.end].map(\.word)
         guard first != second else { return false }
         if old.unit, !new.unit { return false }
         if old.scale, !new.scale { return false }
-        if old.hasOnes, new.isOnes { return false }
-        return true
+        return !old.length.mayEnd(in: new.length)
     }
 
-    private static func isSafe(from: Int, new: Value, end: Int, in tokens: [Token]) -> Bool {
+    /// Whether one of the two is a part of something longer: then it is not
+    /// clear how much of it goes.
+    private static func isPart(_ old: Value, at start: Int, from: Int, new: Value, in tokens: [Token]) -> Bool {
+        // "3 to 5, no, 4 to 6": the second goes on.
+        var next = new.end + 1
+        while next < min(tokens.count, new.end + 4), tokens[next - 1].trail.isEmpty,
+              isLead(tokens[next]) || joiners.contains(tokens[next].word) { next += 1 }
+        if next < tokens.count, tokens[next - 1].trail.isEmpty, value(at: next, in: tokens)?.kind == new.kind { return true }
+
+        // "Monday and Tuesday, no, Wednesday", "10 000, нет, 15 000".
+        guard from > 0 else { return false }
+        let isJoined = joiners.contains(tokens[from - 1].word) && tokens[from - 1].trail.isEmpty
+        let previous = isJoined ? from - 2 : from - 1
+        guard isJoined || from == start, previous >= 0, tokens[previous].trail.isEmpty, !isLead(tokens[previous]) else {
+            return false
+        }
+        if value(at: previous, in: tokens)?.kind == old.kind { return true }
+        guard old.kind == .number else { return false }
+        // "тысяча пятьсот, нет, две тысячи"
+        if isNumberWord(tokens[previous].word) { return true }
+        // "1 hour 30, no, 2 hours": the unit is said again.
+        let unit = new.unit ? new.end : new.end + 1
+        return unit < tokens.count && tokens[previous].word.count >= 3
+            && tokens[unit].word.hasPrefix(String(tokens[previous].word.prefix(3)))
+    }
+
+    private static func isSafe(
+        _ old: Value, at start: Int, from: Int, new: Value, end: Int, cue: Cue, in tokens: [Token]
+    ) -> Bool {
         guard !tokens[from...new.end].contains(where: \.isProtected) else { return false }
         // A bracket or a quote among them has its pair somewhere else.
         guard tokens[from...new.end].allSatisfy(\.isPlain) else { return false }
+        // With no comma it may compare: "GPT 5 точнее 4".
+        if tokens[end].trail.isEmpty, old.kind == .number, from == start { return false }
         // A correction in the next sentence has to be all of that sentence.
         if tokens[end].trail == "." {
             guard endsSentence(tokens[new.end]) else { return false }
@@ -345,8 +455,15 @@ enum ChangeOfMind {
             tokens[index].word == "есть" && (index == 0 || tokens[index - 1].word != "то")
         }
         guard !says else { return false }
+        // "Question one, no, question two, no", "Monday, no, Tuesday, maybe".
+        let isAnswered = (new.end + 1..<sentenceEnd + 1).contains { index in
+            guard tokens[index - 1].trail == "," else { return false }
+            return answers.contains(tokens[index].word)
+                || (index == sentenceEnd && ["no", "нет"].contains(tokens[index].word))
+        }
+        guard !isAnswered else { return false }
 
-        var clause = from - 1
+        var clause = start - 1
         while clause >= sentenceStart, tokens[clause].trail.isEmpty {
             let word = tokens[clause].word
             if negations.contains(word) || word.hasSuffix("n't") || word.hasSuffix("n’t") { return false }
@@ -354,10 +471,15 @@ enum ChangeOfMind {
         }
         if from > sentenceStart, tokens[from - 1].trail.isEmpty || tokens[from - 1].trail == ":" {
             if CleanVerbatim.speechVerbs.contains(tokens[from - 1].word) { return false }
+            if cue.refines, approximate.contains(tokens[from - 1].word) { return false }
         }
-        if from > sentenceStart, tokens[new.end].trail.isEmpty, new.end + 1 < tokens.count,
-           verbsAfterValue.contains(tokens[new.end + 1].word) {
-            return false
+        if from > sentenceStart, tokens[new.end].trail.isEmpty, new.end + 1 < tokens.count {
+            // "У меня врач" says whose day it is, as "I" does.
+            let next = tokens[new.end + 1].word == "у" ? min(new.end + 2, tokens.count - 1) : new.end + 1
+            let word = tokens[next].word
+            // "I'm" counts as "I".
+            let stem = String(word.prefix { $0 != "'" && $0 != "’" })
+            if verbsAfterValue.contains(word) || verbsAfterValue.contains(stem) { return false }
         }
         return true
     }
@@ -372,67 +494,64 @@ enum ChangeOfMind {
         if months.contains(token.word), token.isCapitalized || !token.word.utf8.allSatisfy({ $0 < 128 }) {
             return Value(kind: .month, end: index)
         }
-        if isDigitOrdinal(token.word) { return Value(kind: .ordinal, end: index) }
+        if isDigitOrdinal(token.word) {
+            return Value(kind: .ordinal, end: index, length: Length(figures: token.word))
+        }
         return number(at: index, in: tokens)
     }
 
     private static func number(at index: Int, in tokens: [Token]) -> Value? {
-        var end = index
         var result = Value(kind: .number, end: index)
-        if let digits = digits(tokens[index].word) {
-            result.unit = digits.unit
-            result.hasOnes = digits.plain > 20 && digits.plain % 10 != 0
-            result.isOnes = digits.plain >= 0 && digits.plain < 10
+        if let unit = signedDigits(tokens[index].word) {
+            result.unit = unit
+            result.length = Length(figures: tokens[index].word)
         } else {
-            var words = 0
-            var last = ""
+            var end = index, words = 0
             while end < tokens.count, isNumberWord(tokens[end].word) {
-                last = tokens[end].word
-                words += last.split(separator: "-").count
-                if scales.contains(last) { result.scale = true }
+                for part in tokens[end].word.split(separator: "-") {
+                    result.length.add(String(part))
+                    words += 1
+                }
+                if scales[tokens[end].word] != nil { result.scale = true }
                 end += 1
                 if !tokens[end - 1].trail.isEmpty { break }
             }
-            guard words > 0, !scales.contains(tokens[index].word) || words == 1 else { return nil }
-            end -= 1
-            let final = last.split(separator: "-").last.map(String.init) ?? last
-            result.isOnes = words == 1 && ones.contains(final)
-            result.hasOnes = words > 1 && ones.contains(final)
+            guard words > 0, scales[tokens[index].word] == nil || words == 1 else { return nil }
+            result.end = end - 1
         }
-        if tokens[end].trail.isEmpty, end + 1 < tokens.count, scales.contains(tokens[end + 1].word) {
-            end += 1
+        if tokens[result.end].trail.isEmpty, result.end + 1 < tokens.count, scales[tokens[result.end + 1].word] != nil {
+            result.end += 1
             result.scale = true
-            result.isOnes = false
+            result.length.add(tokens[result.end].word)
         }
-        if tokens[end].trail.isEmpty, end + 1 < tokens.count, units.contains(tokens[end + 1].word) {
-            end += 1
+        if tokens[result.end].trail.isEmpty, result.end + 1 < tokens.count, units.contains(tokens[result.end + 1].word) {
+            result.end += 1
             result.unit = true
         }
-        return Value(
-            kind: .number, end: end, unit: result.unit, scale: result.scale,
-            hasOnes: result.hasOnes, isOnes: result.isOnes && !result.scale
-        )
+        return result
     }
 
     private static func isNumberWord(_ word: String) -> Bool {
         !word.isEmpty && word.split(separator: "-", omittingEmptySubsequences: false).allSatisfy { part in
             let part = String(part)
-            return ones.contains(part) || teens.contains(part) || tens.contains(part) || scales.contains(part)
+            return ones.contains(part) || teens.contains(part) || tens.contains(part) || hundreds.contains(part)
+                || scales[part] != nil
         }
     }
 
-    /// "200", "$300", "5:30", "20%", "1,500".
-    private static func digits(_ word: String) -> (plain: Int, unit: Bool)? {
+    /// "200", "$300", "5:30", "20%", "1,500": whether it carries a sign.
+    private static func signedDigits(_ word: String) -> Bool? {
         var body = Substring(word)
         var unit = false
         if let first = body.first, "$€£₽".contains(first) { unit = true; body = body.dropFirst() }
         if let last = body.last, "%$€£₽".contains(last) { unit = true; body = body.dropLast() }
         guard let first = body.first, isDigit(first), let last = body.last, isDigit(last),
               body.allSatisfy({ isDigit($0) || $0 == "," || $0 == "." || $0 == ":" }) else { return nil }
-        return (body.allSatisfy(isDigit) ? Int(body) ?? -1 : -1, unit)
+        return unit
     }
 
-    private static func isDigit(_ character: Character) -> Bool { ("0"..."9").contains(character) }
+    /// A range of characters would take the keycap 5️⃣ for a digit.
+    private static func isDigit(_ character: Character) -> Bool { character.isASCII && character.isNumber }
 
     /// "5th", "22nd", "5-го".
     private static func isDigitOrdinal(_ word: String) -> Bool {

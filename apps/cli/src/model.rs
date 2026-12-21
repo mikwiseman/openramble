@@ -36,11 +36,11 @@ const MANIFESTS: [(&str, &str); 10] = [
     ),
     (
         "the Voice v3 Q4_K_M manifest",
-        r#"{"modelID":"openramble-voice-v3-gguf","repository":"mikwiseman/openramble-voice-v3-gguf","revision":"9015ceba6c82d1963692cb0c86e3eed13a3c0592","runtimeVersion":"transcribe.cpp 0.4.1","quantization":"Q4_K_M","license":"CC-BY-4.0","files":[{"path":"openramble-voice-v3-Q4_K_M.gguf","byteCount":486280128,"sha256":"4ef379619b29be34d896d6b56958e30c607f57ff0e76bf690328dc21c97dd49e"}],"mirror":{"repository":"mikwiseman/openramble","releaseTag":"models-9015ceba"}}"#,
+        r#"{"modelID":"openramble-voice-v3-gguf","repository":"mikwiseman/openramble-voice-v3-gguf","revision":"9015ceba6c82d1963692cb0c86e3eed13a3c0592","runtimeVersion":"transcribe.cpp 0.4.1","quantization":"Q4_K_M","license":"CC-BY-4.0","files":[{"path":"openramble-voice-v3-Q4_K_M.gguf","byteCount":486280128,"sha256":"ef6e64d593d261ad2110925d0fe08c3b8cce0ea331852c886c4aa8baa2af83d2"}],"mirror":{"repository":"mikwiseman/openramble","releaseTag":"models-ef6e64d5"}}"#,
     ),
     (
         "the Voice v3 Q8_0 manifest",
-        r#"{"modelID":"openramble-voice-v3-gguf","repository":"mikwiseman/openramble-voice-v3-gguf","revision":"9015ceba6c82d1963692cb0c86e3eed13a3c0592","runtimeVersion":"transcribe.cpp 0.4.1","quantization":"Q8_0","license":"CC-BY-4.0","files":[{"path":"openramble-voice-v3-Q8_0.gguf","byteCount":740363200,"sha256":"5fb60843c1a24e1f7101857d768fd913d2e84b9651944926c471b2266810d9a3"}],"mirror":{"repository":"mikwiseman/openramble","releaseTag":"models-9015ceba"}}"#,
+        r#"{"modelID":"openramble-voice-v3-gguf","repository":"mikwiseman/openramble-voice-v3-gguf","revision":"9015ceba6c82d1963692cb0c86e3eed13a3c0592","runtimeVersion":"transcribe.cpp 0.4.1","quantization":"Q8_0","license":"CC-BY-4.0","files":[{"path":"openramble-voice-v3-Q8_0.gguf","byteCount":740363200,"sha256":"943aac994d64e06f0af6da8203ca14bd62889ace9f63a8239d769a194b451b2f"}],"mirror":{"repository":"mikwiseman/openramble","releaseTag":"models-ef6e64d5"}}"#,
     ),
     (
         "the earlier Mac Voice v3 packaging",
@@ -151,9 +151,18 @@ mod tests {
         assert_eq!(source_v4_q8, "the Voice v4 Q8_0 manifest");
         let (v3_q4, source_v3_q4) = expected("openramble-voice-v3-Q4_K_M.gguf").unwrap();
         assert_eq!(v3_q4.byte_count, 486_280_128);
+        // The two published files themselves, read back from Hugging Face.
+        assert_eq!(
+            v3_q4.sha256,
+            "ef6e64d593d261ad2110925d0fe08c3b8cce0ea331852c886c4aa8baa2af83d2"
+        );
         assert_eq!(source_v3_q4, "the Voice v3 Q4_K_M manifest");
         let (v3_q8, source_v3_q8) = expected("openramble-voice-v3-Q8_0.gguf").unwrap();
         assert_eq!(v3_q8.byte_count, 740_363_200);
+        assert_eq!(
+            v3_q8.sha256,
+            "943aac994d64e06f0af6da8203ca14bd62889ace9f63a8239d769a194b451b2f"
+        );
         assert_eq!(source_v3_q8, "the Voice v3 Q8_0 manifest");
         let (legacy_q4, _) = expected("parakeet-ultra-Q4_K_M.gguf").unwrap();
         assert_eq!(legacy_q4.byte_count, 486_280_032);

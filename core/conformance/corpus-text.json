@@ -14683,5 +14683,180 @@
     "allowPressReturnCommand": false,
     "phoneticMatching": true,
     "input": "На среду, нет, на четверг есть."
+  },
+  {
+    "name": "change of mind kept: Let's meet from 3 to 5, no, from 4 to 6.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Let's meet from 3 to 5, no, from 4 to 6."
+  },
+  {
+    "name": "change of mind kept: We meet on Monday and Wednesday, no, Tuesday and Thursday.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "We meet on Monday and Wednesday, no, Tuesday and Thursday."
+  },
+  {
+    "name": "change of mind kept: We launch at the end of March, no, in April.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "We launch at the end of March, no, in April."
+  },
+  {
+    "name": "change of mind kept: Meet me at 5:30, no, 45.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Meet me at 5:30, no, 45."
+  },
+  {
+    "name": "change of mind kept: We had two hundred and fifty, no, three hundred.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "We had two hundred and fifty, no, three hundred."
+  },
+  {
+    "name": "change of mind kept: Let's meet the day after tomorrow, no, Friday.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Let's meet the day after tomorrow, no, Friday."
+  },
+  {
+    "name": "change of mind kept: We are closed on Sunday, sorry, Monday at nine we open again.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "We are closed on Sunday, sorry, Monday at nine we open again."
+  },
+  {
+    "name": "change of mind kept: We have over 200, actually 230 users.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "We have over 200, actually 230 users."
+  },
+  {
+    "name": "change of mind kept: If the font size is 12, make that 14.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "If the font size is 12, make that 14."
+  },
+  {
+    "name": "change of mind kept: Question one, no, question two, no, question three, no.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Question one, no, question two, no, question three, no."
+  },
+  {
+    "name": "change of mind kept: Встреча с 3 до 5, нет, с 4 до 6.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Встреча с 3 до 5, нет, с 4 до 6."
+  },
+  {
+    "name": "change of mind kept: Мы запускаемся в конце марта, нет, в апреле.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Мы запускаемся в конце марта, нет, в апреле."
+  },
+  {
+    "name": "change of mind kept: Это стоит сто двадцать, нет, тридцать.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Это стоит сто двадцать, нет, тридцать."
+  },
+  {
+    "name": "change of mind kept: Это займёт час тридцать, нет, два часа.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Это займёт час тридцать, нет, два часа."
+  },
+  {
+    "name": "change of mind kept: Бюджет 10 000, нет, 15 000.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Бюджет 10 000, нет, 15 000."
+  },
+  {
+    "name": "change of mind kept: Давай в понедельник, нет, во вторник у меня врач.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Давай в понедельник, нет, во вторник у меня врач."
+  },
+  {
+    "name": "change of mind kept: Нужно сдать до пятницы, то есть в четверг.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Нужно сдать до пятницы, то есть в четверг."
+  },
+  {
+    "name": "change of mind kept: Не в пятницу, нет, не в субботу.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Не в пятницу, нет, не в субботу."
+  },
+  {
+    "name": "change of mind kept: GPT 5 точнее 4.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "GPT 5 точнее 4."
+  },
+  {
+    "name": "change of mind settled: We had one hundred and twenty, no, one hundred and thirty.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "We had one hundred and twenty, no, one hundred and thirty."
+  },
+  {
+    "name": "change of mind settled: Meet me at 5:30, no, 6.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Meet me at 5:30, no, 6."
+  },
+  {
+    "name": "change of mind settled: I need 15, no, 9 chairs.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "I need 15, no, 9 chairs."
+  },
+  {
+    "name": "change of mind settled: С понедельника по среду, нет, по четверг.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "С понедельника по среду, нет, по четверг."
+  },
+  {
+    "name": "change of mind settled: Это займёт час тридцать, нет, час сорок.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Это займёт час тридцать, нет, час сорок."
+  },
+  {
+    "name": "change of mind settled: Пригласи двадцать пять, нет, тридцать человек.",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "input": "Пригласи двадцать пять, нет, тридцать человек."
   }
 ]

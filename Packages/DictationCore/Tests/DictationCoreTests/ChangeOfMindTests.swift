@@ -103,6 +103,114 @@ final class ChangeOfMindTests: XCTestCase {
         check(kept.map { ($0, $0) })
     }
 
+    /// It has to be clear which words the person takes back.
+    func testKeepsEveryWordWhenThePartTakenBackIsNotClear() {
+        let kept = [
+            // A range or a pair said again: how much of the first goes is not said.
+            "Let's meet from 3 to 5, no, from 4 to 6.",
+            "Change lines 10 to 20, no, 30 to 40.",
+            "We meet on Monday and Wednesday, no, Tuesday and Thursday.",
+            "It takes five or six, no, seven or eight days.",
+            "Встреча с 3 до 5, нет, с 4 до 6.",
+            "Занятия в понедельник и среду, нет, во вторник и четверг.",
+            "Размер 5 на 10, нет, 6 на 12.",
+            "Занятия в понедельник и в среду, нет, в четверг и в пятницу.",
+            // Another preposition does not answer to the words before the first value.
+            "We launch at the end of March, no, in April.",
+            "We need it by the end of May, no, by June.",
+            "We finish in early March, no, in April.",
+            "Мы запускаемся в конце марта, нет, в апреле.",
+            "Приеду 25 декабря, нет, в январе.",
+            "Сдадим к концу мая, нет, к июню.",
+            // The second may be only the end of the first.
+            "Meet me at 5:30, no, 45.",
+            "The bill was 230, no, 40.",
+            "It happened in 2015, no, 16.",
+            "My flight is at six fifteen, no, twenty.",
+            "On May 21st, no, 2nd.",
+            "Это стоит сто двадцать, нет, тридцать.",
+            "Самолёт в шесть пятнадцать, нет, двадцать.",
+            "Номер восемь девятьсот двенадцать, нет, тринадцать.",
+            "Приеду 25-го, нет, 6-го.",
+            // The first is only the end of a bigger one.
+            "We had two hundred and fifty, no, three hundred.",
+            "It takes 1 hour 30, no, 2 hours.",
+            "He is 6 foot 2, no, 5 foot 11.",
+            "Это стоит тысяча пятьсот, нет, две тысячи.",
+            "Бюджет 10 000, нет, 15 000.",
+            "Бюджет 10\u{00a0}000, нет, 15\u{00a0}000.",
+            "Это займёт час тридцать, нет, два часа.",
+            // What is left would name another day, or no day.
+            "Let's meet the day after tomorrow, no, Friday.",
+            "He called the day before yesterday, no, Monday.",
+            "Let's meet the day after tomorrow, no, on Friday.",
+            "Начнём с понедельника, нет, завтра.",
+            "Сдадим к понедельнику, нет, завтра.",
+            // An apology, or a day that is taken.
+            "We are closed on Sunday, sorry, Monday at nine we open again.",
+            "I'm busy on Monday, sorry, Tuesday I can do.",
+            "Я занят в понедельник, извини, во вторник смогу.",
+            "Мы закрыты в воскресенье, извините, в понедельник открываемся в девять.",
+            "Вряд ли в понедельник, нет, во вторник.",
+            // The second opens its own clause, or joins the first.
+            "Let's do Monday, no, Tuesday I'm busy.",
+            "I work on Saturday, actually Sunday too.",
+            "Давай в понедельник, нет, во вторник я занят.",
+            "Давай в понедельник, нет, во вторник у меня врач.",
+            // More exact, not another: the words before the first would become false.
+            "We have over 200, actually 230 users.",
+            "It took less than 10, actually 7 minutes.",
+            "Пришло почти 100, точнее 97 человек.",
+            "Уложимся меньше чем в 10, точнее в 7 минут.",
+            // "То есть" that explains.
+            "Нужно сдать до пятницы, то есть в четверг.",
+            "На следующий день после вторника, то есть в среду.",
+            // Words that also give an order.
+            "If the font size is 12, make that 14.",
+            "If the value is 0, make that 1.",
+            "Press 1, wait, 5 seconds, then press 2.",
+            "Нажми 1, подожди, 5 секунд, потом нажми 2.",
+            // A "not" said again.
+            "Not five, no, not six.",
+            "No meetings Monday, no, no meetings Tuesday.",
+            "Не в пятницу, нет, не в субботу.",
+            "Не пять, нет, не шесть, а семь.",
+            // An answer to each.
+            "Question one, no, question two, no, question three, no.",
+            "Monday, no, Tuesday, no, Wednesday, maybe.",
+            "Вопрос 1, нет, вопрос 2, нет, вопрос 3, нет.",
+            "Понедельник, нет, вторник, нет, среда, возможно.",
+            // "Точнее" that compares.
+            "GPT 5 точнее 4.",
+            "Метод 2 точнее 1.",
+            // A keycap is a picture, not a digit.
+            "5\u{fe0f}\u{20e3}, no, 6\u{fe0f}\u{20e3}.",
+        ]
+        check(kept.map { ($0, $0) })
+    }
+
+    func testOneWholeValueForAnotherStillGoes() {
+        check([
+            ("Let's meet from 3 to 5, no, 6.", "Let's meet from 3 to 6."),
+            ("From Monday to Wednesday, no, to Thursday.", "From Monday to Thursday."),
+            ("We had one hundred and twenty, no, one hundred and thirty.", "We had one hundred and thirty."),
+            ("It costs 100, no, 50 dollars.", "It costs 50 dollars."),
+            ("I need 15, no, 9 chairs.", "I need 9 chairs."),
+            ("Invite twenty-five, no, thirty people.", "Invite thirty people."),
+            ("Meet me at 5:30, no, 6.", "Meet me at 6."),
+            ("On May 5, no, 6.", "On May 6."),
+            ("On the 15th, no, the 9th.", "On the 9th."),
+            ("Come at around 5, no, 6.", "Come at around 6."),
+            ("Two thousand five hundred, no, three thousand.", "Three thousand."),
+            ("С понедельника по среду, нет, по четверг.", "С понедельника по четверг."),
+            ("Созвонимся завтра, нет, в четверг.", "Созвонимся в четверг."),
+            ("Счёт на сто пятьдесят, нет, двести рублей.", "Счёт на двести рублей."),
+            ("Это займёт час тридцать, нет, час сорок.", "Это займёт час сорок."),
+            ("5 мая, нет, июня.", "5 июня."),
+            ("Пригласи двадцать пять, нет, тридцать человек.", "Пригласи тридцать человек."),
+        ])
+    }
+
     func testLayoutAndQuotesSurvive() {
         check([
             ("Plan:\nTuesday, no, Wednesday.\nDone.", "Plan:\nWednesday.\nDone."),

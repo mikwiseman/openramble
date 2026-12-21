@@ -15,8 +15,11 @@
 //!   quoted ("he said Tuesday, no, Wednesday"), or part of a vote ("one, no,
 //!   two, yes");
 //! - the second value says less than the first: "two thousand, no, three",
-//!   "$200, no, 300", "5 p.m., no, 6", "twenty-five, no, six";
-//! - "that is" may be an explanation: "on Friday, that is, tomorrow";
+//!   "$200, no, 300", "5 p.m., no, 6", "5:30, no, 45";
+//! - one of the two is a part of something longer: "from 3 to 5, no, from 4 to
+//!   6", "at the end of March, no, in April";
+//! - the words between them have another use: "on Friday, that is, tomorrow",
+//!   "press 1, wait, 5 seconds";
 //! - the second value opens a sentence of its own: "he likes Monday, no,
 //!   Tuesday is better".
 
@@ -42,10 +45,7 @@ struct Value {
     /// has to say again for the first one to go.
     unit: bool,
     scale: bool,
-    /// "twenty-five" or 25: a number whose last digit alone can be corrected.
-    has_ones: bool,
-    /// Below ten, said alone.
-    is_ones: bool,
+    length: Length,
 }
 
 impl Value {
@@ -55,9 +55,75 @@ impl Value {
             end,
             unit: false,
             scale: false,
-            has_ones: false,
-            is_ones: false,
+            length: Length::default(),
         }
+    }
+}
+
+/// How many digits a number takes, and how many of its last ones are free for
+/// a smaller number: 150 is three and one.
+#[derive(Clone, Copy, Default)]
+struct Length {
+    digits: usize,
+    free: usize,
+    /// The digits since the last "thousand": the next "hundred" or "thousand"
+    /// makes these longer.
+    group: usize,
+}
+
+impl Length {
+    /// Of "150", "5:30", "21st".
+    fn of_figures(word: &str) -> Self {
+        let figures: String = word.chars().filter(char::is_ascii_digit).collect();
+        let figures = figures.trim_start_matches('0');
+        let digits = figures.len().max(1);
+        let mut free = figures.len() - figures.trim_end_matches('0').len();
+        // 5:00 has room for "6" and none for "30".
+        if word.contains(':') {
+            free = free.min(1);
+        }
+        // 15 is one word, so "15, no, 9" is not about its last digit.
+        if digits == 2 && figures.starts_with('1') && !word.contains(['.', ',', ':']) {
+            free = 1;
+        }
+        Length {
+            digits,
+            free,
+            group: digits,
+        }
+    }
+
+    /// The next word of a number said in words.
+    fn add(&mut self, word: &str) {
+        if let Some(zeros) = zeros(word) {
+            self.group = self.group.max(1) + zeros;
+            self.digits = self.digits.max(self.group);
+            self.free += zeros;
+            if zeros > 2 {
+                self.group = 0;
+            }
+            return;
+        }
+        let size = if ONES.contains(&word) {
+            1
+        } else if HUNDREDS.contains(&word) {
+            3
+        } else {
+            2
+        };
+        if size > self.free {
+            // It does not fit in the zeros: "thirty" in "five thirty".
+            self.digits += size;
+            self.group += size;
+        } else if self.group == 0 {
+            self.group = size;
+        }
+        self.free = size - 1;
+    }
+
+    /// "150, no, 60" may mean 160, "twenty-five, no, six" twenty-six.
+    fn may_end_in(&self, other: &Length) -> bool {
+        other.digits < self.digits && self.free < other.digits
     }
 }
 
@@ -69,9 +135,17 @@ struct Cue {
     bare: bool,
     /// It may open the next sentence: "On Monday. No, on Tuesday."
     opens: bool,
-    /// It also explains, so the two must be of exactly one kind and never a
-    /// number: "в 15, то есть в 3 часа".
-    explains: bool,
+    /// It has another use, so the two must be of exactly one kind and never a
+    /// number: "в 15, то есть в 3 часа", "press 1, wait, 5 seconds", "if it is
+    /// 12, make that 14".
+    ambiguous: bool,
+}
+
+impl Cue {
+    /// It may make the first value more exact: "over 200, actually 230".
+    fn refines(&self) -> bool {
+        self.loose && !["no", "нет", "sorry"].contains(&self.words[0])
+    }
 }
 
 const fn cue(
@@ -79,14 +153,14 @@ const fn cue(
     loose: bool,
     bare: bool,
     opens: bool,
-    explains: bool,
+    ambiguous: bool,
 ) -> Cue {
     Cue {
         words,
         loose,
         bare,
         opens,
-        explains,
+        ambiguous,
     }
 }
 
@@ -108,11 +182,11 @@ const CUES: &[Cue] = &[
     cue(&["or", "rather"], true, true, false, false),
     cue(&["or", "actually"], true, true, false, false),
     cue(&["i", "mean"], true, false, true, false),
-    cue(&["make", "that"], true, false, false, false),
+    cue(&["make", "that"], true, false, false, true),
     cue(&["no"], false, false, true, false),
     cue(&["sorry"], false, false, true, false),
     cue(&["oops"], false, false, false, false),
-    cue(&["wait"], false, false, false, false),
+    cue(&["wait"], false, false, false, true),
     cue(&["rather"], false, false, false, false),
     cue(&["actually"], true, false, false, false),
     cue(&["ой", "то", "есть"], true, false, false, false),
@@ -133,7 +207,7 @@ const CUES: &[Cue] = &[
     cue(&["извини"], false, false, false, false),
     cue(&["извините"], false, false, false, false),
     cue(&["стоп"], false, false, false, false),
-    cue(&["подожди"], false, false, false, false),
+    cue(&["подожди"], false, false, false, true),
 ];
 
 const WEEKDAYS: &[&str] = &[
@@ -337,6 +411,8 @@ const TENS: &[&str] = &[
     "восемьдесят",
     "восьмидесяти",
     "девяносто",
+];
+const HUNDREDS: &[&str] = &[
     "сто",
     "ста",
     "двести",
@@ -348,21 +424,22 @@ const TENS: &[&str] = &[
     "восемьсот",
     "девятьсот",
 ];
-const SCALES: &[&str] = &[
-    "hundred",
-    "thousand",
-    "million",
-    "billion",
-    "тысяча",
-    "тысячи",
-    "тысяч",
-    "тысячу",
-    "миллион",
-    "миллиона",
-    "миллионов",
-    "миллиард",
-    "миллиарда",
-    "миллиардов",
+/// With the zeros each one adds.
+const SCALES: &[(&str, usize)] = &[
+    ("hundred", 2),
+    ("thousand", 3),
+    ("million", 6),
+    ("billion", 9),
+    ("тысяча", 3),
+    ("тысячи", 3),
+    ("тысяч", 3),
+    ("тысячу", 3),
+    ("миллион", 6),
+    ("миллиона", 6),
+    ("миллионов", 6),
+    ("миллиард", 9),
+    ("миллиарда", 9),
+    ("миллиардов", 9),
 ];
 const UNITS: &[&str] = &[
     "am",
@@ -445,6 +522,28 @@ const DETERMINERS: &[&str] = &[
 const DROPPED_BEFORE_RELATIVE_DAY: &[&str] = &[
     "on", "next", "this", "last", "в", "во", "эту", "этот", "это",
 ];
+/// Words that join a value to another, besides the prepositions.
+const JOINERS: &[&str] = &["and", "or", "through", "x", "и", "или", "х"];
+/// "Over 200" stays true when the number turns out to be 230.
+const APPROXIMATE: &[&str] = &[
+    "over",
+    "under",
+    "about",
+    "around",
+    "almost",
+    "nearly",
+    "than",
+    "около",
+    "примерно",
+    "почти",
+    "больше",
+    "меньше",
+    "более",
+    "менее",
+    "свыше",
+    "чем",
+];
+/// A day that is taken is as good as denied: "closed on Sunday, sorry, Monday".
 const NEGATIONS: &[&str] = &[
     "not",
     "never",
@@ -458,9 +557,37 @@ const NEGATIONS: &[&str] = &[
     "без",
     "нет",
     "no",
+    "closed",
+    "busy",
+    "full",
+    "unlikely",
+    "hardly",
+    "doubt",
+    "instead",
+    "закрыт",
+    "закрыта",
+    "закрыто",
+    "закрыты",
+    "занят",
+    "занята",
+    "занято",
+    "заняты",
+    "вряд",
+    "вместо",
 ];
 const VOTES: &[&str] = &["yes", "yeah", "yep", "yup", "да", "ага", "угу"];
-/// Words that make the second value the subject of its own sentence.
+/// An answer, when it stands alone after the second value.
+const ANSWERS: &[&str] = &[
+    "maybe",
+    "perhaps",
+    "sure",
+    "fine",
+    "возможно",
+    "наверное",
+    "можно",
+];
+/// Words that give the second value a sentence of its own or add it to the
+/// first.
 const VERBS_AFTER_VALUE: &[&str] = &[
     "is",
     "isn't",
@@ -499,6 +626,32 @@ const VERBS_AFTER_VALUE: &[&str] = &[
     "не",
     "занят",
     "занята",
+    "i",
+    "we",
+    "he",
+    "she",
+    "they",
+    "you",
+    "it",
+    "there",
+    "too",
+    "also",
+    "as",
+    "я",
+    "мы",
+    "он",
+    "она",
+    "они",
+    "ты",
+    "вы",
+    "мне",
+    "нам",
+    "меня",
+    "нас",
+    "могу",
+    "смогу",
+    "тоже",
+    "также",
 ];
 /// What "one" follows when it is a number and not "the big one".
 const BEFORE_ONE: &[&str] = &[
@@ -697,7 +850,9 @@ fn correction_by(
                 continue;
             }
         }
-        return is_safe(from, &new, end, tokens).then_some(from..after_cue);
+        let clear = !is_part(&old, start, from, &new, tokens)
+            && is_safe(&old, start, from, &new, end, cue, tokens);
+        return clear.then_some(from..after_cue);
     }
     None
 }
@@ -755,9 +910,18 @@ fn replacement(
             return Some((new, start));
         }
         let last = tokens[start - 1].word.as_str();
+        // "The day after tomorrow, no, Friday" would leave "the day after
+        // Friday".
+        if old.kind == Kind::RelativeDay && matches!(last, "after" | "before") {
+            return None;
+        }
         if new.kind == Kind::RelativeDay {
-            let dropped = DROPPED_BEFORE_RELATIVE_DAY.contains(&last);
-            return Some((new, if dropped { start - 1 } else { start }));
+            if DROPPED_BEFORE_RELATIVE_DAY.contains(&last) {
+                return Some((new, start - 1));
+            }
+            // "С понедельника, нет, завтра" would leave "с завтра".
+            let fits = !matches!(last, "с" | "со" | "к" | "ко" | "the");
+            return fits.then_some((new, start));
         }
         // "во вторник, нет, среду" would leave "во среду".
         let next = tokens[after_cue].word.as_str();
@@ -774,7 +938,11 @@ fn replacement(
         return Some((new, same));
     }
     if PREPOSITIONS.contains(&first) {
-        return Some((new, earlier.start));
+        // Another preposition does not say how much goes with the first value:
+        // "at the end of March, no, in April".
+        let is_alone = before == 0
+            && (start == 0 || tokens[start - 1].ends_sentence() || old.kind == Kind::RelativeDay);
+        return is_alone.then_some((new, start));
     }
     let determiners_only = earlier.clone().find(|&index| {
         (index..start).all(|index| DETERMINERS.contains(&tokens[index].word.as_str()))
@@ -791,10 +959,10 @@ fn corrects(
     tokens: &[Token],
 ) -> bool {
     let is_day = |kind| matches!(kind, Kind::Weekday | Kind::RelativeDay);
-    if old.kind != new.kind && !(is_day(old.kind) && is_day(new.kind) && !cue.explains) {
+    if old.kind != new.kind && !(is_day(old.kind) && is_day(new.kind) && !cue.ambiguous) {
         return false;
     }
-    if cue.explains && !matches!(old.kind, Kind::Weekday | Kind::Month) {
+    if cue.ambiguous && !matches!(old.kind, Kind::Weekday | Kind::Month) {
         return false;
     }
     // The same value again corrects nothing.
@@ -802,15 +970,78 @@ fn corrects(
         .iter()
         .map(|token| &token.word)
         .eq(tokens[new_start..=new.end].iter().map(|token| &token.word));
-    !(same || (old.unit && !new.unit) || (old.scale && !new.scale) || (old.has_ones && new.is_ones))
+    !(same
+        || (old.unit && !new.unit)
+        || (old.scale && !new.scale)
+        || old.length.may_end_in(&new.length))
 }
 
-fn is_safe(from: usize, new: &Value, end: usize, tokens: &[Token]) -> bool {
+/// Whether one of the two is a part of something longer: then it is not clear
+/// how much of it goes.
+fn is_part(old: &Value, start: usize, from: usize, new: &Value, tokens: &[Token]) -> bool {
+    let is_joiner = |token: &Token| JOINERS.contains(&token.word.as_str());
+    let kind = |index: usize| value(index, tokens).map(|value| value.kind);
+    // "3 to 5, no, 4 to 6": the second goes on.
+    let mut next = new.end + 1;
+    while next < tokens.len().min(new.end + 4)
+        && tokens[next - 1].trail.is_empty()
+        && (tokens[next].is_lead() || is_joiner(&tokens[next]))
+    {
+        next += 1;
+    }
+    if next < tokens.len() && tokens[next - 1].trail.is_empty() && kind(next) == Some(new.kind) {
+        return true;
+    }
+
+    // "Monday and Tuesday, no, Wednesday", "10 000, нет, 15 000".
+    if from == 0 {
+        return false;
+    }
+    let is_joined = is_joiner(&tokens[from - 1]) && tokens[from - 1].trail.is_empty();
+    let Some(previous) = from.checked_sub(if is_joined { 2 } else { 1 }) else {
+        return false;
+    };
+    let before = &tokens[previous];
+    if !(is_joined || from == start) || !before.trail.is_empty() || before.is_lead() {
+        return false;
+    }
+    if kind(previous) == Some(old.kind) {
+        return true;
+    }
+    if old.kind != Kind::Number {
+        return false;
+    }
+    // "тысяча пятьсот, нет, две тысячи"
+    if is_number_word(&before.word) {
+        return true;
+    }
+    // "1 hour 30, no, 2 hours": the unit is said again.
+    let unit = if new.unit { new.end } else { new.end + 1 };
+    let stem: String = before.word.chars().take(3).collect();
+    stem.chars().count() == 3
+        && tokens
+            .get(unit)
+            .is_some_and(|token| token.word.starts_with(&stem))
+}
+
+fn is_safe(
+    old: &Value,
+    start: usize,
+    from: usize,
+    new: &Value,
+    end: usize,
+    cue: &Cue,
+    tokens: &[Token],
+) -> bool {
     // A bracket or a quote among them has its pair somewhere else.
     if tokens[from..=new.end]
         .iter()
         .any(|token| token.is_protected || !token.is_plain)
     {
+        return false;
+    }
+    // With no comma it may compare: "GPT 5 точнее 4".
+    if tokens[end].trail.is_empty() && old.kind == Kind::Number && from == start {
         return false;
     }
     // A correction in the next sentence has to be all of that sentence.
@@ -838,8 +1069,17 @@ fn is_safe(from: usize, new: &Value, end: usize, tokens: &[Token]) -> bool {
     if says {
         return false;
     }
+    // "Question one, no, question two, no", "Monday, no, Tuesday, maybe".
+    let is_answered = (new.end + 1..=sentence_end).any(|index| {
+        let word = tokens[index].word.as_str();
+        tokens[index - 1].trail == ","
+            && (ANSWERS.contains(&word) || (index == sentence_end && matches!(word, "no" | "нет")))
+    });
+    if is_answered {
+        return false;
+    }
 
-    for token in tokens[sentence_start..from].iter().rev() {
+    for token in tokens[sentence_start..start].iter().rev() {
         if !token.trail.is_empty() {
             break;
         }
@@ -850,16 +1090,25 @@ fn is_safe(from: usize, new: &Value, end: usize, tokens: &[Token]) -> bool {
     }
     if from > sentence_start {
         let before = &tokens[from - 1];
-        if matches!(before.trail.as_str(), "" | ":") && SPEECH_VERBS.contains(&before.word.as_str())
-        {
-            return false;
+        if matches!(before.trail.as_str(), "" | ":") {
+            let word = before.word.as_str();
+            if SPEECH_VERBS.contains(&word) || (cue.refines() && APPROXIMATE.contains(&word)) {
+                return false;
+            }
         }
-        if tokens[new.end].trail.is_empty()
-            && tokens
-                .get(new.end + 1)
-                .is_some_and(|token| VERBS_AFTER_VALUE.contains(&token.word.as_str()))
-        {
-            return false;
+        if tokens[new.end].trail.is_empty() && new.end + 1 < tokens.len() {
+            // "У меня врач" says whose day it is, as "I" does.
+            let next = if tokens[new.end + 1].word == "у" {
+                (new.end + 2).min(tokens.len() - 1)
+            } else {
+                new.end + 1
+            };
+            let word = tokens[next].word.as_str();
+            // "I'm" counts as "I".
+            let stem = word.split(['\'', '’']).next().unwrap_or(word);
+            if VERBS_AFTER_VALUE.contains(&word) || VERBS_AFTER_VALUE.contains(&stem) {
+                return false;
+            }
         }
     }
     true
@@ -881,72 +1130,75 @@ fn value(index: usize, tokens: &[Token]) -> Option<Value> {
         return Some(Value::plain(Kind::Month, index));
     }
     if is_digit_ordinal(word) {
-        return Some(Value::plain(Kind::Ordinal, index));
+        let mut result = Value::plain(Kind::Ordinal, index);
+        result.length = Length::of_figures(word);
+        return Some(result);
     }
     number(index, tokens)
 }
 
 fn number(index: usize, tokens: &[Token]) -> Option<Value> {
     let mut result = Value::plain(Kind::Number, index);
-    let mut end = index;
-    if let Some((plain, unit)) = digits(&tokens[index].word) {
+    if let Some(unit) = signed_digits(&tokens[index].word) {
         result.unit = unit;
-        result.has_ones = plain.is_some_and(|plain| plain > 20 && plain % 10 != 0);
-        result.is_ones = plain.is_some_and(|plain| plain < 10);
+        result.length = Length::of_figures(&tokens[index].word);
     } else {
+        let mut end = index;
         let mut words = 0;
-        let mut last = "";
         while end < tokens.len() && is_number_word(&tokens[end].word) {
-            last = tokens[end].word.as_str();
-            words += last.split('-').count();
-            result.scale |= SCALES.contains(&last);
+            for part in tokens[end].word.split('-') {
+                result.length.add(part);
+                words += 1;
+            }
+            result.scale |= zeros(&tokens[end].word).is_some();
             end += 1;
             if !tokens[end - 1].trail.is_empty() {
                 break;
             }
         }
-        if words == 0 || (SCALES.contains(&tokens[index].word.as_str()) && words != 1) {
+        if words == 0 || (zeros(&tokens[index].word).is_some() && words != 1) {
             return None;
         }
-        end -= 1;
-        let is_ones = last
-            .split('-')
-            .next_back()
-            .is_some_and(|part| ONES.contains(&part));
-        result.is_ones = words == 1 && is_ones;
-        result.has_ones = words > 1 && is_ones;
+        result.end = end - 1;
     }
-    let next_is = |end: usize, list: &[&str]| {
-        tokens[end].trail.is_empty()
-            && tokens
-                .get(end + 1)
-                .is_some_and(|token| list.contains(&token.word.as_str()))
+    let next = |end: usize| {
+        tokens
+            .get(end + 1)
+            .filter(|_| tokens[end].trail.is_empty())
+            .map_or("", |token| token.word.as_str())
     };
-    if next_is(end, SCALES) {
-        end += 1;
+    if zeros(next(result.end)).is_some() {
+        result.length.add(next(result.end));
+        result.end += 1;
         result.scale = true;
     }
-    if next_is(end, UNITS) {
-        end += 1;
+    if UNITS.contains(&next(result.end)) {
+        result.end += 1;
         result.unit = true;
     }
-    result.end = end;
-    result.is_ones &= !result.scale;
     Some(result)
+}
+
+/// How many zeros "hundred" or "thousand" adds.
+fn zeros(word: &str) -> Option<usize> {
+    SCALES
+        .iter()
+        .find(|(scale, _)| *scale == word)
+        .map(|(_, zeros)| *zeros)
 }
 
 fn is_number_word(word: &str) -> bool {
     !word.is_empty()
         && word.split('-').all(|part| {
-            [ONES, TEENS, TENS, SCALES]
-                .iter()
-                .any(|list| list.contains(&part))
+            zeros(part).is_some()
+                || [ONES, TEENS, TENS, HUNDREDS]
+                    .iter()
+                    .any(|list| list.contains(&part))
         })
 }
 
-/// "200", "$300", "5:30", "20%", "1,500": the plain number, when it is one,
-/// and whether it carries a sign.
-fn digits(word: &str) -> Option<(Option<i64>, bool)> {
+/// "200", "$300", "5:30", "20%", "1,500": whether it carries a sign.
+fn signed_digits(word: &str) -> Option<bool> {
     let mut body = word;
     let mut unit = false;
     if let Some(rest) = body.strip_prefix(['$', '€', '£', '₽']) {
@@ -963,14 +1215,7 @@ fn digits(word: &str) -> Option<(Option<i64>, bool)> {
         && body
             .chars()
             .all(|c| is_digit(c) || matches!(c, ',' | '.' | ':'));
-    reads.then(|| {
-        let plain = body
-            .chars()
-            .all(is_digit)
-            .then(|| body.parse().ok())
-            .flatten();
-        (plain, unit)
-    })
+    reads.then_some(unit)
 }
 
 /// "5th", "22nd", "5-го".
@@ -1231,6 +1476,146 @@ mod tests {
             "Tuesday, no, ",
         ] {
             assert_eq!(apply(said), said);
+        }
+    }
+
+    /// It has to be clear which words the person takes back.
+    #[test]
+    fn keeps_every_word_when_the_part_taken_back_is_not_clear() {
+        for said in [
+            // A range or a pair said again: how much of the first goes is not said.
+            "Let's meet from 3 to 5, no, from 4 to 6.",
+            "Change lines 10 to 20, no, 30 to 40.",
+            "We meet on Monday and Wednesday, no, Tuesday and Thursday.",
+            "It takes five or six, no, seven or eight days.",
+            "Встреча с 3 до 5, нет, с 4 до 6.",
+            "Занятия в понедельник и среду, нет, во вторник и четверг.",
+            "Размер 5 на 10, нет, 6 на 12.",
+            "Занятия в понедельник и в среду, нет, в четверг и в пятницу.",
+            // Another preposition does not answer to the words before the first value.
+            "We launch at the end of March, no, in April.",
+            "We need it by the end of May, no, by June.",
+            "We finish in early March, no, in April.",
+            "Мы запускаемся в конце марта, нет, в апреле.",
+            "Приеду 25 декабря, нет, в январе.",
+            "Сдадим к концу мая, нет, к июню.",
+            // The second may be only the end of the first.
+            "Meet me at 5:30, no, 45.",
+            "The bill was 230, no, 40.",
+            "It happened in 2015, no, 16.",
+            "My flight is at six fifteen, no, twenty.",
+            "On May 21st, no, 2nd.",
+            "Это стоит сто двадцать, нет, тридцать.",
+            "Самолёт в шесть пятнадцать, нет, двадцать.",
+            "Номер восемь девятьсот двенадцать, нет, тринадцать.",
+            "Приеду 25-го, нет, 6-го.",
+            // The first is only the end of a bigger one.
+            "We had two hundred and fifty, no, three hundred.",
+            "It takes 1 hour 30, no, 2 hours.",
+            "He is 6 foot 2, no, 5 foot 11.",
+            "Это стоит тысяча пятьсот, нет, две тысячи.",
+            "Бюджет 10 000, нет, 15 000.",
+            "Бюджет 10\u{00a0}000, нет, 15\u{00a0}000.",
+            "Это займёт час тридцать, нет, два часа.",
+            // What is left would name another day, or no day.
+            "Let's meet the day after tomorrow, no, Friday.",
+            "He called the day before yesterday, no, Monday.",
+            "Let's meet the day after tomorrow, no, on Friday.",
+            "Начнём с понедельника, нет, завтра.",
+            "Сдадим к понедельнику, нет, завтра.",
+            // An apology, or a day that is taken.
+            "We are closed on Sunday, sorry, Monday at nine we open again.",
+            "I'm busy on Monday, sorry, Tuesday I can do.",
+            "Я занят в понедельник, извини, во вторник смогу.",
+            "Мы закрыты в воскресенье, извините, в понедельник открываемся в девять.",
+            "Вряд ли в понедельник, нет, во вторник.",
+            // The second opens its own clause, or joins the first.
+            "Let's do Monday, no, Tuesday I'm busy.",
+            "I work on Saturday, actually Sunday too.",
+            "Давай в понедельник, нет, во вторник я занят.",
+            "Давай в понедельник, нет, во вторник у меня врач.",
+            // More exact, not another: the words before the first would become false.
+            "We have over 200, actually 230 users.",
+            "It took less than 10, actually 7 minutes.",
+            "Пришло почти 100, точнее 97 человек.",
+            "Уложимся меньше чем в 10, точнее в 7 минут.",
+            // "То есть" that explains.
+            "Нужно сдать до пятницы, то есть в четверг.",
+            "На следующий день после вторника, то есть в среду.",
+            // Words that also give an order.
+            "If the font size is 12, make that 14.",
+            "If the value is 0, make that 1.",
+            "Press 1, wait, 5 seconds, then press 2.",
+            "Нажми 1, подожди, 5 секунд, потом нажми 2.",
+            // A "not" said again.
+            "Not five, no, not six.",
+            "No meetings Monday, no, no meetings Tuesday.",
+            "Не в пятницу, нет, не в субботу.",
+            "Не пять, нет, не шесть, а семь.",
+            // An answer to each.
+            "Question one, no, question two, no, question three, no.",
+            "Monday, no, Tuesday, no, Wednesday, maybe.",
+            "Вопрос 1, нет, вопрос 2, нет, вопрос 3, нет.",
+            "Понедельник, нет, вторник, нет, среда, возможно.",
+            // "Точнее" that compares.
+            "GPT 5 точнее 4.",
+            "Метод 2 точнее 1.",
+            // A keycap is a picture, not a digit.
+            "5\u{fe0f}\u{20e3}, no, 6\u{fe0f}\u{20e3}.",
+        ] {
+            assert_eq!(apply(said), said);
+        }
+    }
+
+    #[test]
+    fn one_whole_value_for_another_still_goes() {
+        for (said, meant) in [
+            ("Let's meet from 3 to 5, no, 6.", "Let's meet from 3 to 6."),
+            (
+                "From Monday to Wednesday, no, to Thursday.",
+                "From Monday to Thursday.",
+            ),
+            (
+                "We had one hundred and twenty, no, one hundred and thirty.",
+                "We had one hundred and thirty.",
+            ),
+            ("It costs 100, no, 50 dollars.", "It costs 50 dollars."),
+            ("I need 15, no, 9 chairs.", "I need 9 chairs."),
+            (
+                "Invite twenty-five, no, thirty people.",
+                "Invite thirty people.",
+            ),
+            ("Meet me at 5:30, no, 6.", "Meet me at 6."),
+            ("On May 5, no, 6.", "On May 6."),
+            ("On the 15th, no, the 9th.", "On the 9th."),
+            ("Come at around 5, no, 6.", "Come at around 6."),
+            (
+                "Two thousand five hundred, no, three thousand.",
+                "Three thousand.",
+            ),
+            (
+                "С понедельника по среду, нет, по четверг.",
+                "С понедельника по четверг.",
+            ),
+            (
+                "Созвонимся завтра, нет, в четверг.",
+                "Созвонимся в четверг.",
+            ),
+            (
+                "Счёт на сто пятьдесят, нет, двести рублей.",
+                "Счёт на двести рублей.",
+            ),
+            (
+                "Это займёт час тридцать, нет, час сорок.",
+                "Это займёт час сорок.",
+            ),
+            ("5 мая, нет, июня.", "5 июня."),
+            (
+                "Пригласи двадцать пять, нет, тридцать человек.",
+                "Пригласи тридцать человек.",
+            ),
+        ] {
+            assert_eq!(apply(said), meant);
         }
     }
 }
