@@ -21,6 +21,7 @@ ramble-core = { path = "../../../core/ramble-core" }
 ramble-engine = { path = "../../../core/ramble-engine" }
 ramble-history = { path = "../../../core/ramble-history" }
 ramble-model = { path = "../../../core/ramble-model" }
+ramble-recall = { path = "../../../core/ramble-recall" }
 ramble-text = { path = "../../../core/ramble-text" }
 
 arboard = "3"

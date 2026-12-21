@@ -10,6 +10,7 @@ pub mod dictation;
 pub mod l10n;
 pub mod meetings;
 pub mod preferences;
+pub mod roadmap;
 pub mod runner;
 pub mod session;
 pub mod stream;
@@ -233,6 +234,22 @@ pub fn run() {
             commands::take_block_act,
             commands::take_block_later,
             commands::take_block_type_anyway,
+            commands::set_ghost_mode,
+            commands::set_whisper_mode,
+            commands::set_tone_profile,
+            commands::set_vault_settings,
+            commands::set_media_auto_pause,
+            commands::set_rolling_window_minutes,
+            commands::ask_my_rambles,
+            commands::get_ramble_stats,
+            commands::export_bauspiel_stats_svg,
+            commands::add_moment_flag,
+            commands::get_moment_flags,
+            commands::continue_rolling_ramble,
+            commands::shape_ramble,
+            commands::export_continuity_pack,
+            commands::import_continuity_pack,
+            commands::export_markdown_vault_entry,
         ])
         .setup(move |app| {
             let (status_line, copy_last_line, meeting_line, open_line, leave) = {
