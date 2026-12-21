@@ -349,6 +349,8 @@ class MCPServerEndToEndTests(unittest.TestCase):
                 "list_meetings",
                 "get_meeting",
                 "search_meetings",
+                "search",
+                "listen",
                 "personalize_verify",
             ],
         )
@@ -742,6 +744,114 @@ class SearchMeetingsTests(unittest.TestCase):
 
         support_override = mcp.recordings_root(platform="linux", env={"OPENRAMBLE_SUPPORT_ROOT": "/tmp/custom-support"})
         self.assertEqual(support_override, Path("/tmp/custom-support/OpenRamble/Recordings"))
+
+
+class UnifiedSearchAndListenTests(unittest.TestCase):
+    def test_search_combines_dictations_and_meetings_offline(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            hist_dir = root / "OpenRamble" / "History"
+            hist_dir.mkdir(parents=True)
+            (hist_dir / "history.json").write_text(
+                json.dumps(
+                    [
+                        {
+                            "id": "aaaaaaaa-1111-2222-3333-444444444444",
+                            "date": 818586000.0,
+                            "text": "Ship bauspiel keyboard style pill",
+                            "appName": "Cursor",
+                            "durationSeconds": 2.4,
+                            "isKept": False,
+                        }
+                    ]
+                ),
+                encoding="utf-8",
+            )
+            rec_id = "bbbbbbbb-1111-2222-3333-444444444444"
+            rec_dir = root / "OpenRamble" / "Recordings" / rec_id
+            rec_dir.mkdir(parents=True)
+            (rec_dir / "meta.json").write_text(
+                json.dumps(
+                    {
+                        "id": rec_id,
+                        "title": "Design Review",
+                        "startedAt": "2026-12-20T12:00:00Z",
+                        "duration": 60.0,
+                        "transcriptionState": "complete",
+                        "isMeeting": True,
+                        "speakerNames": {"SPEAKER_00": "Mik"},
+                    }
+                ),
+                encoding="utf-8",
+            )
+            (rec_dir / "transcript.json").write_text(
+                json.dumps(
+                    {
+                        "utterances": [
+                            {"start": 5.0, "end": 8.0, "speakerID": "SPEAKER_00", "text": "Keep bauspiel clean and minimal."}
+                        ]
+                    }
+                ),
+                encoding="utf-8",
+            )
+
+            env = dict(os.environ)
+            env["OPENRAMBLE_SUPPORT_ROOT"] = str(root)
+            responses = rpc_session(
+                [{"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "search", "arguments": {"query": "bauspiel", "limit": 10}}}],
+                env,
+            )
+            res = responses[0]["result"]
+            self.assertFalse(res["isError"])
+            payload = res["structuredContent"]
+            self.assertEqual(payload["count"], 2)
+            kinds = {item["kind"] for item in payload["results"]}
+            self.assertEqual(kinds, {"dictation", "meeting"})
+
+    def test_listen_invokes_local_cli_and_returns_spoken_text(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            cli = Path(tmp) / "fake-openramble"
+            cli.write_text(
+                "#!/usr/bin/env python3\n"
+                "import json, sys\n"
+                "assert sys.argv[1:] == ['listen', '--json', '--timeout', '15'], sys.argv\n"
+                "print(json.dumps({'id': '123', 'text': 'ship the green branch', 'timestamp': '2026-12-21T19:00:00Z', 'durationSeconds': 1.8}))\n",
+                encoding="utf-8",
+            )
+            os.chmod(cli, 0o755)
+            env = dict(os.environ)
+            env["OPENRAMBLE_CLI"] = str(cli)
+
+            responses = rpc_session(
+                [{"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "listen", "arguments": {"timeout_seconds": 15}}}],
+                env,
+            )
+            res = responses[0]["result"]
+            self.assertFalse(res["isError"])
+            self.assertEqual(res["structuredContent"]["text"], "ship the green branch")
+            self.assertEqual(res["structuredContent"]["durationSeconds"], 1.8)
+
+    def test_listen_surfaces_cli_error_without_swallowing(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            cli = Path(tmp) / "fake-openramble"
+            cli.write_text(
+                "#!/usr/bin/env python3\n"
+                "import sys\n"
+                "print('OpenRamble is not running.', file=sys.stderr)\n"
+                "sys.exit(69)\n",
+                encoding="utf-8",
+            )
+            os.chmod(cli, 0o755)
+            env = dict(os.environ)
+            env["OPENRAMBLE_CLI"] = str(cli)
+
+            responses = rpc_session(
+                [{"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "listen", "arguments": {}}}],
+                env,
+            )
+            res = responses[0]["result"]
+            self.assertTrue(res["isError"])
+            self.assertIn("not running", res["content"][0]["text"])
 
 
 if __name__ == "__main__":

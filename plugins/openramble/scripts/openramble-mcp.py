@@ -1077,6 +1077,105 @@ def tool_search_meetings(args: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _find_openramble_cli() -> str | None:
+    override = os.environ.get("OPENRAMBLE_CLI", "").strip()
+    if override and os.path.isfile(override) and os.access(override, os.X_OK):
+        return override
+    for candidate in (
+        "~/.local/bin/openramble",
+        "/Applications/OpenRamble.app/Contents/MacOS/openramble-cli",
+        "/Applications/Ramble.app/Contents/MacOS/openramble-cli",
+    ):
+        expanded = os.path.expanduser(candidate)
+        if os.path.isfile(expanded) and os.access(expanded, os.X_OK):
+            return expanded
+    for name in ("openramble", "openramble-cli"):
+        for directory in os.environ.get("PATH", "").split(os.pathsep):
+            if not directory:
+                continue
+            path = os.path.join(directory, name)
+            if os.path.isfile(path) and os.access(path, os.X_OK):
+                return path
+    return None
+
+
+def tool_search(args: dict[str, Any]) -> dict[str, Any]:
+    query = str(args.get("query") or "").strip()
+    if not query:
+        raise ValueError("query must be a non-empty string")
+    raw_limit = args.get("limit", 20)
+    limit = max(1, min(int(raw_limit), 100))
+
+    dictations = tool_search_dictations({"query": query, "limit": limit})
+    meetings = tool_search_meetings({"query": query, "limit": limit})
+
+    combined: list[dict[str, Any]] = []
+    for item in dictations.get("results", []):
+        combined.append(
+            {
+                "kind": "dictation",
+                "id": item.get("id"),
+                "timestamp": item.get("timestamp"),
+                "durationSeconds": item.get("durationSeconds"),
+                "app": item.get("app"),
+                "text": item.get("text"),
+            }
+        )
+    for item in meetings.get("matches", []):
+        combined.append(
+            {
+                "kind": "meeting",
+                "id": item.get("recording_id"),
+                "title": item.get("title"),
+                "timestamp": item.get("created_at"),
+                "speaker": item.get("speaker"),
+                "startSeconds": item.get("start_seconds"),
+                "endSeconds": item.get("end_seconds"),
+                "text": item.get("passage"),
+            }
+        )
+    combined.sort(key=lambda row: str(row.get("timestamp") or ""), reverse=True)
+    sliced = combined[:limit]
+    return {
+        "query": query,
+        "count": len(sliced),
+        "dictationCount": dictations.get("count", 0),
+        "meetingCount": meetings.get("count", 0),
+        "results": sliced,
+    }
+
+
+def tool_listen(args: dict[str, Any]) -> dict[str, Any]:
+    cli = _find_openramble_cli()
+    if not cli:
+        raise RuntimeError(
+            "OpenRamble CLI not found. Install it from OpenRamble Settings → Setup → Command line."
+        )
+    raw_timeout = args.get("timeout_seconds", 120)
+    timeout_seconds = max(1, min(int(round(float(raw_timeout))), 600))
+    cmd = [cli, "listen", "--json", "--timeout", str(timeout_seconds)]
+    proc = subprocess.run(
+        cmd,
+        capture_output=True,
+        text=True,
+        timeout=timeout_seconds + 15,
+        check=False,
+    )
+    if proc.returncode != 0:
+        detail = (proc.stderr or proc.stdout or "").strip()
+        raise RuntimeError(detail or f"openramble listen exited with status {proc.returncode}")
+    raw = proc.stdout.strip()
+    if not raw:
+        raise RuntimeError("openramble listen returned no transcript.")
+    try:
+        payload = json.loads(raw)
+        if isinstance(payload, dict):
+            return payload
+    except json.JSONDecodeError:
+        pass
+    return {"text": raw}
+
+
 def tool_personalize_verify(args: dict[str, Any]) -> dict[str, Any]:
     candidates = _normalize_replacement_list(args.get("replacements", []))
     if "baseline_replacements" in args and args["baseline_replacements"] is not None:
@@ -1294,6 +1393,43 @@ TOOLS: list[dict[str, Any]] = [
         },
     },
     {
+        "name": "search",
+        "description": "Search both local OpenRamble dictation history and meeting transcripts offline in one call.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "query": {
+                    "type": "string",
+                    "description": "Search query (case-insensitive substring or tokens).",
+                },
+                "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100,
+                    "default": 20,
+                },
+            },
+            "required": ["query"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "listen",
+        "description": "Trigger interactive local spoken capture via `openramble listen` (Darwin distributed notification, zero sockets) and return the spoken answer.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "timeout_seconds": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 600,
+                    "default": 120,
+                },
+            },
+            "additionalProperties": False,
+        },
+    },
+    {
         "name": "personalize_verify",
         "description": "Replay local saved dictation takes before and after candidate dictionary entries to verify fixed project terms (e.g. '18 of 18 project terms fixed') and audit false-positive collisions.",
         "inputSchema": {
@@ -1351,6 +1487,8 @@ TOOL_HANDLERS = {
     "list_meetings": tool_list_meetings,
     "get_meeting": tool_get_meeting,
     "search_meetings": tool_search_meetings,
+    "search": tool_search,
+    "listen": tool_listen,
     "personalize_verify": tool_personalize_verify,
 }
 
