@@ -100,6 +100,17 @@ final class MenuSectionsTests: XCTestCase {
         )
     }
 
+    /// Whose words are written stands beside the microphone, and only on a
+    /// Mac that can tell voices apart.
+    func testWhoseWordsStandsBesideTheMicrophone() {
+        let rows = MenuSections.sections(
+            state: .idle, isDictationReady: true, wordsAreWaiting: false,
+            recoveryStorageFaulted: false, takes: 0, canTellVoicesApart: true
+        )
+        XCTAssertEqual(rows[1], [.startRecording, .startScreenRecording, .microphonePicker, .voicePicker])
+        XCTAssertFalse(sections().flatMap(\.self).contains(.voicePicker))
+    }
+
     /// Everything on at once — four sections, and the last take leads.
     func testScenario002() {
         XCTAssertEqual(

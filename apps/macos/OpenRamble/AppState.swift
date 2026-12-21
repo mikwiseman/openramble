@@ -729,6 +729,16 @@ public final class AppState: ObservableObject {
         }
         return profile.isReady(requiredSeconds: voiceLockGate.requiredEnrolledSeconds)
     }
+
+    /// Choose whose words are written. Returns whether the voice is still to be
+    /// taught on this microphone, with the page that does it already asked for.
+    func writeOnlyMe(_ onlyMe: Bool) -> Bool {
+        voiceLockEnabled = onlyMe
+        guard onlyMe, !isVoiceLockActiveForCurrentMicrophone else { return false }
+        requestedSettingsPane = .voiceLock
+        return true
+    }
+
     /// How much the installation button will download: the full volume or additional volume after the update.
     /// Published from the bundled manifest as soon as it is read, before any
     /// view can draw the button.
