@@ -41,7 +41,7 @@ struct Options {
 
 fn usage() -> &'static str {
     "usage: openramble [options] <audio>...\n\
-            openramble serve --keys FILE [--listen HOST:PORT] [--engines N] [--model-dir DIR]\n\
+            openramble serve --keys FILE [--listen HOST:PORT] [--engines N] [--model-dir DIR] [--realtime]\n\
             openramble bench speed [--model PATH] [--clips DIR | --seconds 10] [--runs 5] [--json]\n\
             openramble bench two-voices --audio PATH --enroll-a PATH --enroll-b PATH [options]\n\
      \n\
@@ -58,11 +58,12 @@ fn usage() -> &'static str {
                                 (default $OPENRAMBLE_MODEL_DIR or ~/opt/openramble-models/parakeet-ultra-gguf)\n\
        --check-model            check the model's size and SHA-256, load it, report the backend and exit\n\
      \n\
-     serve: answer POST /v1/speech-to-text (ElevenLabs Scribe's shape) and GET /health\n\
-       --keys FILE              lines of `label sha256-of-key`; callers send the key as xi-api-key\n\
+     serve: answer POST /v1/speech-to-text (ElevenLabs Scribe's shape), GET /health, and optional WS /v1/realtime\n\
+       --keys FILE              lines of `label sha256-of-key`; callers send the key as xi-api-key or Bearer\n\
        --listen HOST:PORT       where to listen (default 127.0.0.1:8080)\n\
        --engines N              parallel engines (default: one per core)\n\
        --vocabulary FILE        words and names to favour, one per line\n\
+       --realtime               enable OpenAI-Realtime compatible WebSocket at GET /v1/realtime\n\
        --model-dir DIR          as above\n\
      \n\
      bench: reproducible speed and byte-identical two-voice verification\n\
@@ -308,6 +309,7 @@ fn serve(args: Vec<String>) -> Result<(), String> {
     let mut engines = cores();
     let mut keys_file = None;
     let mut vocab_file = None;
+    let mut realtime = false;
     let mut args = args.into_iter();
     while let Some(arg) = args.next() {
         let mut value = |name: &str| args.next().ok_or_else(|| format!("{name} needs a value"));
@@ -324,6 +326,7 @@ fn serve(args: Vec<String>) -> Result<(), String> {
             }
             "--keys" => keys_file = Some(PathBuf::from(value("--keys")?)),
             "--vocabulary" => vocab_file = Some(PathBuf::from(value("--vocabulary")?)),
+            "--realtime" => realtime = true,
             other => return Err(format!("serve does not take {other}")),
         }
     }
@@ -354,6 +357,7 @@ fn serve(args: Vec<String>) -> Result<(), String> {
             keys,
             temp: std::env::temp_dir(),
             model: model.clone(),
+            realtime,
             log: log.clone(),
         },
         || {

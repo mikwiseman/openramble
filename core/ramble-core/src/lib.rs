@@ -9,7 +9,9 @@
 //! of its own. Time arrives as a parameter and effects leave as values, which is
 //! what makes the whole thing testable without a machine attached.
 
+pub mod ghost;
 pub mod hotkey;
+pub mod pause;
 pub mod segmenter;
 pub mod session;
 pub mod voice_lock;
