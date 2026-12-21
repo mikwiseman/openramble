@@ -126,6 +126,16 @@ targets:
             CFBundleTypeRole: Viewer
             LSHandlerRank: Alternate
             LSItemContentTypes: [public.json]
+          - CFBundleTypeName: OpenRamble Continuity Pack
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Owner
+            LSItemContentTypes: [is.waiwai.dictation.ramblepack]
+        UTImportedTypeDeclarations:
+          - UTTypeIdentifier: is.waiwai.dictation.ramblepack
+            UTTypeDescription: OpenRamble Continuity Pack
+            UTTypeConformsTo: [public.data]
+            UTTypeTagSpecification:
+              public.filename-extension: [ramblepack]
         LSSupportsOpeningDocumentsInPlace: true
         CFBundleURLTypes:
           - CFBundleURLName: is.waiwai.dictation.open
@@ -208,6 +218,12 @@ targets:
       # drawings, compiled into this extension as well as the app.
       - path: OpenRamble/UI/Tokens.swift
       - path: OpenRamble/UI/Signs.swift
+      - path: OpenRamble/System/Clipboard.swift
+      - path: OpenRamble/System/Writer.swift
+      - path: OpenRamble/Model/WordTimeline.swift
+      - path: OpenRamble/Model/Take.swift
+      - path: OpenRamble/Model/SpokenReminderExtractor.swift
+      - path: OpenRamble/Model/RoadmapPolicies.swift
       - path: ../../design/Neutral.swift
       - path: ../../design/OnestCascade.swift
       - path: ../../design/fonts/Onest.ttf
@@ -218,6 +234,10 @@ targets:
       # The label face: this extension draws labels in it.
     dependencies:
       - package: OpenRambleKit
+      - package: DictationCore
+        product: DictationCore
+      - package: LocalASR
+        product: LocalASR
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: is.waiwai.dictation.share

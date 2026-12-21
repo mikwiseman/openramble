@@ -41,6 +41,8 @@ final class InPlaceDictation {
 
     private(set) var phase = Phase.idle
     private(set) var startProblem: String?
+    /// True while the engine weights are mapped and warmed up for instant follow-up takes.
+    private(set) var isSessionWarm = false
     @ObservationIgnored private var windowSeconds: Int?
     /// The voice's loudness, 0 to 1, twenty times a second, newest last.
     private(set) var levels = InPlaceDictation.quiet
@@ -65,6 +67,7 @@ final class InPlaceDictation {
     @ObservationIgnored private var toneProfile: ToneProfile = .prose
     /// The model being opened, or open. Once for all the takes of one visit.
     @ObservationIgnored private var opening: Task<Void, any Error>?
+    @ObservationIgnored private var idleMonitor: Task<Void, Never>?
     @ObservationIgnored private var take: Running?
     @ObservationIgnored private var metering: Task<Void, Never>?
     @ObservationIgnored private var isAway = true
@@ -129,6 +132,8 @@ final class InPlaceDictation {
     /// model, too little memory, or no microphone.
     func start() async -> Bool {
         startProblem = nil
+        idleMonitor?.cancel()
+        idleMonitor = nil
         guard phase == .idle, !isAway else { return false }
         let models = Self.models()
         guard !models.isEmpty else {
@@ -197,8 +202,35 @@ final class InPlaceDictation {
     /// Ends the take and answers with its words.
     func finish() async -> Outcome {
         let outcome = await end()
-        await rest()
+        if isAway {
+            await rest()
+        } else {
+            // Trim temporary scratch if headroom is tight, and start battery-safe idle timer.
+            let headroom = Int(os_proc_available_memory())
+            if KeyboardSessionPolicy.decision(idleSeconds: 0, headroomBytes: headroom, isModelOpen: opening != nil) == .trimScratch {
+                await writer.trimMemory()
+            }
+            scheduleIdleSessionLifecycle()
+        }
         return outcome
+    }
+
+    /// Invoked on `UIInputViewController.didReceiveMemoryWarning()`: frees scratch
+    /// buffers (`ore_session_trim`) immediately without killing an idle warm session
+    /// unless memory headroom falls below the keyboard's minimum budget.
+    func handleMemoryWarning() {
+        guard phase == .idle, opening != nil else { return }
+        let headroom = Int(os_proc_available_memory())
+        Task { [weak self] in
+            guard let self else { return }
+            if headroom > 0 && KeyboardMemory.maxSeconds(headroom: headroom) == nil {
+                self.opening = nil
+                self.isSessionWarm = false
+                await self.writer.unload()
+            } else {
+                await self.writer.trimMemory()
+            }
+        }
     }
 
     // File retries use the full twenty-second decoder. Under a smaller memory
@@ -252,6 +284,7 @@ final class InPlaceDictation {
             // The recording is in its file, and the app writes it when it
             // next opens. The engine is opened afresh for the next take.
             opening = nil
+            isSessionWarm = false
             await writer.unload()
             return .nothing(String(localized: "Couldn’t write here. The dictation is saved in Ramble."))
         }
@@ -301,20 +334,62 @@ final class InPlaceDictation {
         if let opening { return opening }
         let writer = writer
         let terms = polish.vocabulary
-        let task = Task {
+        let task = Task { @MainActor [weak self] in
             try await writer.prepareFirstAvailable(models)
             await writer.setActiveCPUThreads(Self.threads)
             await writer.know(terms)
             await writer.warmUp()
+            if let self, !self.isAway {
+                self.isSessionWarm = true
+                if self.phase == .idle {
+                    self.scheduleIdleSessionLifecycle()
+                }
+            }
         }
         opening = task
         return task
     }
 
+    /// Battery-safe idle session timer: trims scratch after `idleTrimAfter`
+    /// and puts the engine to sleep after `idleSleepAfter` when unused.
+    private func scheduleIdleSessionLifecycle() {
+        idleMonitor?.cancel()
+        guard !isAway, phase == .idle, opening != nil else { return }
+        idleMonitor = Task { @MainActor [weak self] in
+            let trimWait = KeyboardSessionPolicy.idleTrimAfter
+            let sleepGap = max(1, KeyboardSessionPolicy.idleSleepAfter - trimWait)
+            try? await Task.sleep(for: .seconds(trimWait))
+            guard !Task.isCancelled, let self, !self.isAway, self.phase == .idle, self.opening != nil else { return }
+            let decision1 = KeyboardSessionPolicy.decision(
+                idleSeconds: trimWait,
+                headroomBytes: Int(os_proc_available_memory()),
+                isModelOpen: self.opening != nil
+            )
+            if decision1 == .trimScratch {
+                await self.writer.trimMemory()
+            }
+            try? await Task.sleep(for: .seconds(sleepGap))
+            guard !Task.isCancelled, !self.isAway, self.phase == .idle, self.opening != nil else { return }
+            let decision2 = KeyboardSessionPolicy.decision(
+                idleSeconds: KeyboardSessionPolicy.idleSleepAfter,
+                headroomBytes: Int(os_proc_available_memory()),
+                isModelOpen: self.opening != nil
+            )
+            if decision2 == .sleepEngine {
+                self.opening = nil
+                self.isSessionWarm = false
+                await self.writer.unload()
+            }
+        }
+    }
+
     /// Puts the model down once the keyboard is away and nothing is being written.
     private func rest() async {
+        idleMonitor?.cancel()
+        idleMonitor = nil
         guard isAway, phase == .idle, opening != nil else { return }
         opening = nil
+        isSessionWarm = false
         await writer.unload()
     }
 

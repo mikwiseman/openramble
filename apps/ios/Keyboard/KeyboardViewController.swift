@@ -106,6 +106,11 @@ final class KeyboardViewController: UIInputViewController {
         dictation.leave()
     }
 
+    override func didReceiveMemoryWarning() {
+        super.didReceiveMemoryWarning()
+        dictation.handleMemoryWarning()
+    }
+
     override func textDidChange(_ textInput: (any UITextInput)?) {
         super.textDidChange(textInput)
         // Even a brief trip to another field ends our ownership of the
@@ -605,15 +610,23 @@ private struct KeyboardBarView: View {
         case .codeTerminal: String(localized: "Code")
         }
         return Button(action: onCycleToneProfile) {
-            Text(title)
-                .typeset(Bauspiel.Typography.smallLabel)
-                .foregroundStyle(Bauspiel.Palette.ink)
-                .lineLimit(1)
-                .padding(.horizontal, 10)
-                .frame(height: Bauspiel.Size.iconBlock)
-                .modifier(KeyboardKey())
-                .frame(height: Bauspiel.Size.target)
-                .contentShape(.rect)
+            HStack(spacing: 5) {
+                if dictation.isSessionWarm {
+                    Circle()
+                        .fill(Bauspiel.Brand.dot)
+                        .frame(width: 5, height: 5)
+                        .accessibilityHidden(true)
+                }
+                Text(title)
+                    .typeset(Bauspiel.Typography.smallLabel)
+                    .foregroundStyle(Bauspiel.Palette.ink)
+                    .lineLimit(1)
+            }
+            .padding(.horizontal, 10)
+            .frame(height: Bauspiel.Size.iconBlock)
+            .modifier(KeyboardKey())
+            .frame(height: Bauspiel.Size.target)
+            .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Writing style: \(title)")
