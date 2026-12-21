@@ -1,0 +1,213 @@
+package com.waiwai.openramble.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.waiwai.openramble.R
+import com.waiwai.openramble.model.DictationController
+import com.waiwai.openramble.model.TakeState
+import com.waiwai.openramble.model.TimeFormatting
+import com.waiwai.openramble.model.Wording
+import com.waiwai.openramble.model.WritingLine
+import com.waiwai.openramble.system.AudioPlayer
+import com.waiwai.openramble.ui.components.IconBlock
+import com.waiwai.openramble.ui.components.InkButton
+import com.waiwai.openramble.ui.components.QuietButton
+import com.waiwai.openramble.ui.components.SoftButton
+import com.waiwai.openramble.ui.components.WritingDots
+import com.waiwai.openramble.ui.theme.Bauspiel
+import com.waiwai.openramble.ui.theme.BauspielPaletteCurrent
+import com.waiwai.openramble.ui.theme.contentStyle
+import com.waiwai.openramble.ui.theme.textStyle
+
+/**
+ * Inline Voice-Note Reader sheet (#19): opens directly when an audio voice message
+ * is shared to OpenRamble via `ACTION_SEND`, offering local playback, 1-tap Copy
+ * (strictly marked `EXTRA_IS_SENSITIVE`), and Save / Open Take.
+ */
+@Composable
+fun VoiceNoteSheet(
+    takeId: String,
+    dictation: DictationController,
+    onOpenFullTake: (String) -> Unit,
+    onDismiss: (keepInHistory: Boolean) -> Unit,
+) {
+    val palette = BauspielPaletteCurrent
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val takes by dictation.store.takes.collectAsState()
+    val ui by dictation.ui.collectAsState()
+    val take = takes.firstOrNull { it.id == takeId }
+    val player = remember { AudioPlayer(scope) }
+    val playback by player.state.collectAsState()
+
+    DisposableEffect(Unit) {
+        onDispose { player.stop() }
+    }
+
+    Box(
+        contentAlignment = Alignment.BottomCenter,
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.45f))
+            .clickable { onDismiss(true) },
+    ) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
+                .background(palette.page)
+                .border(1.dp, palette.divider, RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
+                .clickable(enabled = false) {}
+                .navigationBarsPadding()
+                .padding(20.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Voice note",
+                        style = Bauspiel.Typography.heading.textStyle(),
+                        color = palette.ink,
+                    )
+                    if (take != null && take.durationSec >= 0.5) {
+                        Text(
+                            text = "${TimeFormatting.duration(take.durationSec)} · 100% offline",
+                            style = Bauspiel.Typography.meta.textStyle(),
+                            color = palette.grey,
+                        )
+                    }
+                }
+                val audioFile = take?.let { dictation.store.audioFileFor(it) }
+                if (audioFile != null) {
+                    IconBlock(
+                        iconRes = if (playback.isPlaying) R.drawable.bs_il_pause else R.drawable.bs_il_play,
+                        contentDesc = stringResource(if (playback.isPlaying) R.string.action_pause else R.string.action_play),
+                        onClick = { player.toggle(audioFile) },
+                    )
+                }
+                IconBlock(
+                    iconRes = R.drawable.bs_il_close,
+                    contentDesc = stringResource(R.string.action_cancel),
+                    onClick = { onDismiss(true) },
+                )
+            }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 100.dp, max = 340.dp)
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                when {
+                    take == null || take.state == TakeState.WRITING -> {
+                        val progress = take?.let { WritingLine.percent(ui.progressByTakeId[it.id]) }
+                        val draft = take?.let { ui.draftsByTakeId[it.id] }
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                WritingDots(dotSize = 6.dp)
+                                Text(
+                                    text = progress?.let { "Transcribing locally · $it%" } ?: "Transcribing locally…",
+                                    style = Bauspiel.Typography.label.textStyle(),
+                                    color = palette.secondary,
+                                )
+                            }
+                            if (!draft.isNullOrBlank()) {
+                                Text(
+                                    text = draft,
+                                    style = Bauspiel.Typography.words.contentStyle(),
+                                    color = palette.grey,
+                                )
+                            }
+                        }
+                    }
+                    take.state == TakeState.WRITTEN -> {
+                        Text(
+                            text = take.text,
+                            style = Bauspiel.Typography.words.contentStyle(),
+                            color = palette.ink,
+                        )
+                    }
+                    take.state == TakeState.SILENT -> {
+                        Text(
+                            text = stringResource(R.string.take_nothing_heard),
+                            style = Bauspiel.Typography.body.textStyle(),
+                            color = palette.grey,
+                        )
+                    }
+                    take.state == TakeState.FAILED -> {
+                        Text(
+                            text = stringResource(Wording.failure(take.failure)),
+                            style = Bauspiel.Typography.body.textStyle(),
+                            color = palette.danger,
+                        )
+                    }
+                }
+            }
+
+            if (take != null && take.hasWords) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    InkButton(
+                        text = stringResource(R.string.action_copy),
+                        onClick = { dictation.copyTake(take) },
+                        modifier = Modifier.weight(1f),
+                    )
+                    SoftButton(
+                        text = "Save",
+                        onClick = { onOpenFullTake(take.id) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                Row(
+                    horizontalArrangement = Arrangement.End,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    QuietButton(
+                        text = stringResource(R.string.action_discard),
+                        onClick = { onDismiss(false) },
+                    )
+                }
+            } else {
+                Spacer(Modifier.height(4.dp))
+            }
+        }
+    }
+}

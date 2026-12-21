@@ -39,6 +39,8 @@ import com.waiwai.openramble.R
 import com.waiwai.openramble.model.LabelCase
 import com.waiwai.openramble.model.Skyline
 import com.waiwai.openramble.model.TimeFormatting
+import com.waiwai.openramble.model.ToneProfileEngine
+import com.waiwai.openramble.model.ToneStyle
 import com.waiwai.openramble.ui.components.voiceBarHeight
 import com.waiwai.openramble.ui.theme.Bauspiel
 import kotlinx.coroutines.CoroutineScope
@@ -76,6 +78,8 @@ class OpenRambleImeService : InputMethodService() {
     private var chipsRow: LinearLayout? = null
     private var snippetsKey: TextView? = null
     private var recentKey: TextView? = null
+    private var stylePillKey: TextView? = null
+    private var currentHostPackage: String? = null
 
     /** The keyboard's words: a context in the language chosen in the app. */
     private var strings: Context = this
@@ -177,6 +181,25 @@ class OpenRambleImeService : InputMethodService() {
         }
         recentKey = recentBtn
         stripRow.addView(recentBtn)
+
+        // #13 Quick Style Pill: 1-tap Auto / Casual / Prose / Literal toggle right on the IME bar.
+        val initialStyle = container()?.settings?.state?.value?.toneStyle ?: ToneStyle.AUTO
+        val stylePill = makeSoftKey(this, initialStyle.pillLabel, labelFont, 12f).apply {
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36f)).apply {
+                marginEnd = dp(6f)
+            }
+            setPadding(dp(10f), 0, dp(10f), 0)
+            contentDescription = "Style: ${initialStyle.pillLabel}"
+            setOnClickListener {
+                val settings = container()?.settings ?: return@setOnClickListener
+                val next = settings.state.value.toneStyle.nextPill()
+                settings.setToneStyle(next)
+                updateStylePill(next)
+            }
+        }
+        stylePillKey = stylePill
+        updateStylePill(initialStyle)
+        stripRow.addView(stylePill)
 
         val scroll = HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
@@ -395,11 +418,13 @@ class OpenRambleImeService : InputMethodService() {
 
     override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
         super.onStartInput(attribute, restarting)
+        currentHostPackage = attribute?.packageName
         if (restarting) editor.current(currentInputConnection) else editor.finish()
     }
 
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
+        currentHostPackage = info?.packageName ?: currentHostPackage
         editor.start(currentInputConnection, restarting)
         // The language may have been changed in the app since the keys were drawn.
         if (AppLanguage.current(this) != builtInLanguage || builtInDark != isDark()) {
@@ -448,11 +473,19 @@ class OpenRambleImeService : InputMethodService() {
             var target = recordingEditor?.takeIf { it === editor.current(currentInputConnection) }
             recordingEditor = null
             val service = WeakReference(this)
+            val hostPkg = currentHostPackage
             c.dictation.stopAndTranscribe { written ->
                 val once = target
                 target = null
                 if (once != null && written.isNotBlank()) {
-                    service.get()?.insertText(written, once)
+                    val style = c.settings.state.value.toneStyle
+                    val formatted = ToneProfileEngine.format(
+                        text = written,
+                        style = style,
+                        protectedTerms = c.wordBook.acousticVocabulary(),
+                        targetPackage = hostPkg,
+                    )
+                    service.get()?.insertText(formatted, once)
                 }
             }
         } else {
@@ -542,7 +575,21 @@ class OpenRambleImeService : InputMethodService() {
             launch {
                 c.wordBook.snippets.collect { rebuildChips(textFont) }
             }
+            launch {
+                c.settings.state.collect { s ->
+                    updateStylePill(s.toneStyle)
+                }
+            }
         }
+    }
+
+    private fun updateStylePill(style: ToneStyle) {
+        val pill = stylePillKey ?: return
+        pill.text = style.pillLabel
+        pill.contentDescription = "Style: ${style.pillLabel}"
+        val active = style != ToneStyle.AUTO
+        pill.setTextColor((if (active) palette.onInk else palette.ink).toArgb())
+        (pill.background as? GradientDrawable)?.setColor((if (active) palette.ink else palette.soft).toArgb())
     }
 
     private fun styleModeKey(key: TextView?, active: Boolean) {

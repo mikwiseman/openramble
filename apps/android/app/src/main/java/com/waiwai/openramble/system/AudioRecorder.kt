@@ -176,6 +176,11 @@ class AudioRecorder {
     private var worker: Thread? = null
     private var audioRecord: AudioRecord? = null
     private var outputFile: File? = null
+    private val whisperProcessor = WhisperGainProcessor()
+    private val ramLock = Any()
+    private var ramSamples = FloatArray(0)
+    private var ramLen = 0
+    private var inMemoryMode = false
 
     @Volatile
     private var currentLevel: Float = 0f
@@ -218,7 +223,12 @@ class AudioRecorder {
     }
 
     @SuppressLint("MissingPermission")
-    fun start(destination: File, append: Boolean = false, onFrame: ((FloatArray) -> Unit)? = null) {
+    fun start(
+        destination: File,
+        append: Boolean = false,
+        whisperMode: Boolean = false,
+        onFrame: ((FloatArray) -> Unit)? = null,
+    ) {
         if (recording.get()) return
         destination.parentFile?.mkdirs()
 
@@ -244,6 +254,8 @@ class AudioRecorder {
         currentLevel = 0f
         activeInputDeviceUid = null
         activeInputDeviceName = null
+        inMemoryMode = false
+        whisperProcessor.reset()
         outputFile = destination
         audioRecord = record
         try {
@@ -257,7 +269,61 @@ class AudioRecorder {
         activeInputDeviceUid = formatRoutedDevice(record)
         activeInputDeviceName = formatRoutedDeviceName(record)
         worker = thread(name = "openramble-audio-capture", isDaemon = true) {
-            captureLoop(record, destination, previousBytes, onFrame)
+            captureLoop(record, destination, previousBytes, whisperMode, onFrame)
+        }
+    }
+
+    /**
+     * Streams 16 kHz mono audio strictly into RAM without creating or touching
+     * any file on disk (Ghost Mode 0-byte persistence guarantee).
+     */
+    @SuppressLint("MissingPermission")
+    fun startInMemory(
+        append: Boolean = false,
+        whisperMode: Boolean = false,
+        onFrame: ((FloatArray) -> Unit)? = null,
+    ) {
+        if (recording.get()) return
+        val minBuf = AudioRecord.getMinBufferSize(
+            WavFile.SAMPLE_RATE,
+            AudioFormat.CHANNEL_IN_MONO,
+            AudioFormat.ENCODING_PCM_16BIT,
+        )
+        val bufferSize = maxOf(minBuf * 2, 8192)
+        val record = createAudioRecord(bufferSize)
+            ?: throw IllegalStateException("Microphone is unavailable on this device.")
+
+        synchronized(ringLock) {
+            ringWritePos = 0
+            ringCount = 0
+        }
+        synchronized(ramLock) {
+            if (!append) {
+                ramSamples.fill(0f)
+                ramSamples = FloatArray(WavFile.SAMPLE_RATE * 10)
+                ramLen = 0
+            }
+        }
+        totalSamplesWritten = ramLen.toLong()
+        currentLevel = 0f
+        activeInputDeviceUid = null
+        activeInputDeviceName = null
+        inMemoryMode = true
+        whisperProcessor.reset()
+        outputFile = null
+        audioRecord = record
+        try {
+            record.startRecording()
+        } catch (failure: Throwable) {
+            record.release()
+            audioRecord = null
+            throw failure
+        }
+        recording.set(true)
+        activeInputDeviceUid = formatRoutedDevice(record)
+        activeInputDeviceName = formatRoutedDeviceName(record)
+        worker = thread(name = "openramble-audio-ram-capture", isDaemon = true) {
+            captureLoopInMemory(record, whisperMode, onFrame)
         }
     }
 
@@ -299,6 +365,7 @@ class AudioRecorder {
         record: AudioRecord,
         destination: File,
         previousBytes: Long,
+        whisperMode: Boolean,
         onFrame: ((FloatArray) -> Unit)?,
     ) {
         val shortBuf = ShortArray(1600) // 100 ms chunks at 16 kHz
@@ -316,15 +383,20 @@ class AudioRecorder {
                         activeInputDeviceName = formatRoutedDeviceName(record)
                     }
 
+                    val rawFloats = FloatArray(read) { i -> shortBuf[i] / 32768f }
+                    val processed = if (whisperMode) {
+                        whisperProcessor.processFrame(rawFloats, enabled = true)
+                    } else {
+                        rawFloats
+                    }
+
                     byteBuf.clear()
                     var sumSq = 0.0
-                    val frameFloats = if (onFrame != null) FloatArray(read) else null
                     synchronized(ringLock) {
                         for (i in 0 until read) {
-                            val s = shortBuf[i]
+                            val f = processed[i].coerceIn(-1f, 1f)
+                            val s = (f * 32767f).toInt().toShort()
                             byteBuf.putShort(s)
-                            val f = s / 32768f
-                            frameFloats?.set(i, f)
                             sumSq += (f * f).toDouble()
                             previewRing[ringWritePos] = f
                             ringWritePos = (ringWritePos + 1) % previewRing.size
@@ -335,8 +407,8 @@ class AudioRecorder {
                     dataBytes += read * 2L
                     totalSamplesWritten += read
 
-                    if (frameFloats != null) {
-                        onFrame?.invoke(frameFloats)
+                    if (onFrame != null) {
+                        onFrame.invoke(processed)
                     }
 
                     val rms = sqrt(sumSq / read).toFloat()
@@ -347,6 +419,59 @@ class AudioRecorder {
                 out.flush()
             }
             WavFile.patchHeader(destination, dataBytes)
+        } finally {
+            runCatching { record.stop() }
+            runCatching { record.release() }
+            currentLevel = 0f
+        }
+    }
+
+    private fun captureLoopInMemory(
+        record: AudioRecord,
+        whisperMode: Boolean,
+        onFrame: ((FloatArray) -> Unit)?,
+    ) {
+        val shortBuf = ShortArray(1600)
+        try {
+            while (recording.get()) {
+                val read = record.read(shortBuf, 0, shortBuf.size)
+                if (read <= 0) continue
+                if (activeInputDeviceUid == null) {
+                    activeInputDeviceUid = formatRoutedDevice(record)
+                    activeInputDeviceName = formatRoutedDeviceName(record)
+                }
+                val rawFloats = FloatArray(read) { i -> shortBuf[i] / 32768f }
+                val processed = if (whisperMode) {
+                    whisperProcessor.processFrame(rawFloats, enabled = true)
+                } else {
+                    rawFloats
+                }
+                var sumSq = 0.0
+                synchronized(ringLock) {
+                    for (i in 0 until read) {
+                        val f = processed[i].coerceIn(-1f, 1f)
+                        sumSq += (f * f).toDouble()
+                        previewRing[ringWritePos] = f
+                        ringWritePos = (ringWritePos + 1) % previewRing.size
+                        if (ringCount < previewRing.size) ringCount++
+                    }
+                }
+                synchronized(ramLock) {
+                    val needed = ramLen + read
+                    if (needed > ramSamples.size) {
+                        val grown = FloatArray(maxOf(needed, ramSamples.size * 2, WavFile.SAMPLE_RATE * 10))
+                        System.arraycopy(ramSamples, 0, grown, 0, ramLen)
+                        ramSamples.fill(0f)
+                        ramSamples = grown
+                    }
+                    System.arraycopy(processed, 0, ramSamples, ramLen, read)
+                    ramLen = needed
+                }
+                totalSamplesWritten += read
+                onFrame?.invoke(processed)
+                val rms = sqrt(sumSq / read).toFloat()
+                currentLevel = (rms * 5.2f).coerceIn(0f, 1f)
+            }
         } finally {
             runCatching { record.stop() }
             runCatching { record.release() }
@@ -365,7 +490,30 @@ class AudioRecorder {
         return file to dur
     }
 
+    fun stopInMemory(wipeAfterCopy: Boolean = true): Pair<FloatArray, Double> {
+        recording.set(false)
+        worker?.join(3_000L)
+        worker = null
+        audioRecord = null
+        val dur = durationSeconds
+        val out = synchronized(ramLock) {
+            val copy = ramSamples.copyOf(ramLen)
+            if (wipeAfterCopy) {
+                ramSamples.fill(0f)
+                ramSamples = FloatArray(0)
+                ramLen = 0
+            }
+            copy
+        }
+        inMemoryMode = false
+        return out to dur
+    }
+
     fun discard() {
+        if (inMemoryMode) {
+            stopInMemory(wipeAfterCopy = true)
+            return
+        }
         val (file, _) = stop()
         file?.delete()
     }

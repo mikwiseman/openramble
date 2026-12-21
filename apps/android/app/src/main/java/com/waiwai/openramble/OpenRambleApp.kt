@@ -6,8 +6,10 @@ import android.net.Uri
 import com.waiwai.openramble.engine.SpeechEngine
 import com.waiwai.openramble.model.AppSettings
 import com.waiwai.openramble.model.DictationController
+import com.waiwai.openramble.model.GhostModeController
 import com.waiwai.openramble.model.ModelManifest
 import com.waiwai.openramble.model.ModelSetup
+import com.waiwai.openramble.model.RambleStatsStore
 import com.waiwai.openramble.model.TakeStore
 import com.waiwai.openramble.model.WordBook
 import com.waiwai.openramble.system.AppLanguage
@@ -23,6 +25,8 @@ class AppContainer(app: Application) {
     val settings = AppSettings(app)
     val engine = SpeechEngine()
     val takeStore = TakeStore(File(app.filesDir, "takes"))
+    val statsStore = RambleStatsStore(File(app.filesDir, "stats/ramble-stats.json"))
+    val ghostMode = GhostModeController()
     lateinit var dictation: DictationController
         private set
 
@@ -57,6 +61,8 @@ class AppContainer(app: Application) {
             wordBook = wordBook,
             settings = settings,
             engine = engine,
+            statsStore = statsStore,
+            ghostMode = ghostMode,
         )
         modelSetup = ModelSetup(
             manifest = manifest,
@@ -75,6 +81,13 @@ class AppContainer(app: Application) {
         scope.launch {
             startup.join()
             dictation.importAudioUri(uri)
+        }
+    }
+
+    fun importVoiceNoteUri(uri: Uri) {
+        scope.launch {
+            startup.join()
+            dictation.importVoiceNoteUri(uri)
         }
     }
 }

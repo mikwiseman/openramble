@@ -19,6 +19,7 @@ import com.waiwai.openramble.system.AudioRecorder
 import com.waiwai.openramble.system.Clipboard
 import com.waiwai.openramble.system.RecordingService
 import com.waiwai.openramble.system.WavFile
+import com.waiwai.openramble.system.WhisperGain
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -82,6 +83,10 @@ data class DictationUiState(
     val lastDictationSummary: Pair<Long, String>? = null,
     val notice: Notice? = null,
     val kernels: String = "",
+    val activeFlags: List<MomentFlag> = emptyList(),
+    val continuingTakeId: String? = null,
+    val pendingVoiceNoteTakeId: String? = null,
+    val ghostSessionActive: Boolean = false,
 )
 
 /**
@@ -99,6 +104,8 @@ class DictationController(
         store = VoiceLockProfileStore(File(context.filesDir, "voice-lock-profile.json")),
         embedder = NativeSpeakerEmbedder(File(context.filesDir, "models")),
     ),
+    val statsStore: RambleStatsStore = RambleStatsStore(File(context.filesDir, "stats/ramble-stats.json")),
+    val ghostMode: GhostModeController = GhostModeController(),
 ) {
     private val recorder = AudioRecorder()
     private val skyline = Skyline()
@@ -532,34 +539,99 @@ class DictationController(
     }
 
     private var pausedAudio: Pair<File?, Double>? = null
+    private var pausedGhostAudio: Pair<FloatArray, Double>? = null
+    private var activeGhostRecording: Boolean = false
+    private var pauseTracker: PauseTracker? = null
+    private var continuationTargetId: String? = null
     private var previousRoute: String? = null
     private var mixedRoutes = false
     private val requiresMatch: Boolean
         get() = settings.state.value.voiceLockEnabled && voiceLock.hasEnrolledVoice
 
-    // A hold ends the actual AudioRecord session. Keep the completed WAV
-    // and append new PCM after its existing header on the next contact.
+    fun dropMomentFlag(label: String? = null): MomentFlag? {
+        if (!_ui.value.isRecording) return null
+        val offsetMs = (recorder.durationSeconds * 1000.0).toLong().coerceAtLeast(0L)
+        val flag = MomentFlag(
+            id = UUID.randomUUID().toString(),
+            offsetMs = offsetMs,
+            label = label,
+            createdAtMs = System.currentTimeMillis(),
+        )
+        _ui.value = _ui.value.copy(activeFlags = _ui.value.activeFlags + flag)
+        return flag
+    }
+
+    fun startContinuation(takeId: String): Boolean {
+        if (store.take(takeId) == null) return false
+        continuationTargetId = takeId
+        val started = startRecording(forIme = false)
+        if (!started) {
+            continuationTargetId = null
+        } else {
+            _ui.value = _ui.value.copy(continuingTakeId = takeId)
+        }
+        return started
+    }
+
+    fun fixTakeWord(takeId: String, wordIndex: Int, correctedWritten: String): Take? {
+        val current = store.take(takeId) ?: return null
+        val updated = TapWordFixer.applyFix(current, wordIndex, correctedWritten, wordBook)
+        store.update(takeId) { updated }
+        return updated
+    }
+
+    fun dismissVoiceNoteSheet(keepInHistory: Boolean = true) {
+        val id = _ui.value.pendingVoiceNoteTakeId ?: return
+        _ui.value = _ui.value.copy(pendingVoiceNoteTakeId = null)
+        if (!keepInHistory) {
+            store.delete(id)
+        }
+    }
+
+    // A hold ends the actual AudioRecord session. Keep the completed WAV (or RAM
+    // buffer in Ghost Mode) and append new PCM on resume across infinite pauses.
     fun pauseRecording() {
         if (!_ui.value.isRecording || _ui.value.paused || recordingForIme) return
         stopMeteringAndPreview()
         liveStream?.cancel()
         liveStream = null
         previousRoute = recorder.activeInputDeviceUid
-        pausedAudio = recorder.stop()
+        pauseTracker?.pause(System.currentTimeMillis())
+        if (activeGhostRecording) {
+            pausedGhostAudio = recorder.stopInMemory(wipeAfterCopy = false)
+        } else {
+            pausedAudio = recorder.stop()
+        }
         RecordingService.stop(context)
-        _ui.value = _ui.value.copy(paused = true, elapsedSec = recorder.durationSeconds,
-            skylineHeights = List(Skyline.COLUMNS) { 1 })
+        _ui.value = _ui.value.copy(
+            paused = true,
+            elapsedSec = recorder.durationSeconds,
+            skylineHeights = List(Skyline.COLUMNS) { 1 },
+        )
     }
 
     fun resumeRecording() {
-        val file = pausedAudio?.first ?: return
-        try {
-            recorder.start(file, append = true)
-        } catch (_: Exception) {
-            showNotice(Notice.Error(text(R.string.notice_microphone_failed)), 3200L)
-            return
+        val whisper = settings.state.value.whisperMode
+        if (activeGhostRecording) {
+            if (pausedGhostAudio == null) return
+            try {
+                recorder.startInMemory(append = true, whisperMode = whisper)
+            } catch (_: Exception) {
+                showNotice(Notice.Error(text(R.string.notice_microphone_failed)), 3200L)
+                return
+            }
+            pausedGhostAudio = null
+        } else {
+            val file = pausedAudio?.first ?: return
+            try {
+                recorder.start(file, append = true, whisperMode = whisper)
+            } catch (_: Exception) {
+                showNotice(Notice.Error(text(R.string.notice_microphone_failed)), 3200L)
+                return
+            }
+            pausedAudio = null
         }
-        pausedAudio = null
+        pauseTracker?.resume(System.currentTimeMillis())
         RecordingService.start(context)
         _ui.value = _ui.value.copy(paused = false)
         startMetering()
@@ -573,6 +645,17 @@ class DictationController(
         return result
     }
 
+    private fun closeGhostAudio(): Pair<FloatArray, Double> {
+        val result = pausedGhostAudio ?: recorder.stopInMemory(wipeAfterCopy = true)
+        if (pausedGhostAudio != null) {
+            // Ensure underlying recorder RAM buffer is wiped too.
+            recorder.stopInMemory(wipeAfterCopy = true)
+        }
+        pausedGhostAudio = null
+        previousRoute = null
+        return result
+    }
+
     fun startRecording(forIme: Boolean = false): Boolean {
         if (_ui.value.isRecording) return true
         if (!engine.isReady) {
@@ -582,18 +665,37 @@ class DictationController(
         finalizePendingDiscard()
 
         val id = UUID.randomUUID().toString()
-        val wavFile = store.newAudioFile(id)
+        val isGhost = ghostMode.isActive.value && continuationTargetId == null
+        val whisper = settings.state.value.whisperMode
         val stream = runCatching { LiveSegmentStream() }.getOrNull()
+        var wavFile: File? = null
         try {
-            recorder.start(wavFile, onFrame = stream?.let { s -> { frame -> s.onFrame(frame) } })
+            if (isGhost) {
+                recorder.startInMemory(
+                    append = false,
+                    whisperMode = whisper,
+                    onFrame = stream?.let { s -> { frame -> s.onFrame(frame) } },
+                )
+            } else {
+                val dest = store.newAudioFile(id)
+                wavFile = dest
+                recorder.start(
+                    destination = dest,
+                    append = false,
+                    whisperMode = whisper,
+                    onFrame = stream?.let { s -> { frame -> s.onFrame(frame) } },
+                )
+            }
         } catch (t: Throwable) {
             stream?.cancel()
-            wavFile.delete()
+            wavFile?.delete()
             showNotice(Notice.Error(text(R.string.notice_microphone_failed)), 3200L)
             return false
         }
 
         mixedRoutes = false
+        activeGhostRecording = isGhost
+        pauseTracker = PauseTracker(id).apply { start(System.currentTimeMillis()) }
         liveStream = stream
         activeTakeId = id
         activeAudioFile = wavFile
@@ -607,11 +709,14 @@ class DictationController(
 
         _ui.value = _ui.value.copy(
             isRecording = true,
+            paused = false,
             elapsedSec = 0.0,
             liveDraft = "",
             skylineHeights = List(Skyline.COLUMNS) { 1 },
             stageResult = null,
             notice = null,
+            activeFlags = emptyList(),
+            ghostSessionActive = isGhost,
         )
 
         startMetering()
@@ -632,12 +737,19 @@ class DictationController(
 
         val id = activeTakeId ?: UUID.randomUUID().toString()
         val wasIme = recordingForIme
+        val wasGhost = activeGhostRecording
+        val targetContinueId = continuationTargetId
+        val capturedFlags = _ui.value.activeFlags
         val lastDraft = _ui.value.liveDraft
         val deviceUid = if (mixedRoutes || (previousRoute != null && previousRoute != recorder.activeInputDeviceUid)) null
             else recorder.activeInputDeviceUid
-        val (wavFile, duration) = closeAudio()
+
+        pauseTracker?.finish(System.currentTimeMillis())
+        pauseTracker = null
         activeTakeId = null
         activeAudioFile = null
+        activeGhostRecording = false
+        continuationTargetId = null
         recordingForIme = false
 
         if (!wasIme) {
@@ -650,8 +762,36 @@ class DictationController(
             elapsedSec = 0.0,
             liveDraft = "",
             skylineHeights = List(Skyline.COLUMNS) { 1 },
+            activeFlags = emptyList(),
+            continuingTakeId = null,
+            ghostSessionActive = false,
         )
 
+        // Ghost Mode: RAM-only recognition with guaranteed 0 bytes written to disk.
+        if (wasGhost) {
+            val (ramSamples, duration) = closeGhostAudio()
+            if (ramSamples.isEmpty() || duration < 0.25) {
+                stream?.cancel()
+                ramSamples.fill(0f)
+                if (wasIme) onImeResult?.invoke("") else showNotice(Notice.Message(text(R.string.notice_too_short)), 1800L)
+                return
+            }
+            scope.launch {
+                val streamed = stream?.finishAndDrain()
+                val written = transcribeGhostInMemory(
+                    id = id,
+                    rawSamples = ramSamples,
+                    duration = duration,
+                    autoCopy = !wasIme && settings.state.value.autoCopy,
+                    streamed = streamed,
+                    deviceUid = deviceUid,
+                )
+                if (wasIme) onImeResult?.invoke(written.orEmpty())
+            }
+            return
+        }
+
+        val (wavFile, duration) = closeAudio()
         if (wavFile == null || !wavFile.exists() || duration < 0.25) {
             stream?.cancel()
             wavFile?.delete()
@@ -668,6 +808,7 @@ class DictationController(
             createdAtMs = System.currentTimeMillis(),
             durationSec = duration,
             audioFileName = wavFile.name,
+            flags = capturedFlags,
             state = TakeState.WRITING,
         )
         store.add(take)
@@ -683,6 +824,7 @@ class DictationController(
                 streamed = streamed,
                 fromMicrophone = true,
                 deviceUid = deviceUid,
+                continuationTargetTakeId = targetContinueId,
             )
             if (wasIme) {
                 onImeResult?.invoke(written.orEmpty())
@@ -702,12 +844,16 @@ class DictationController(
         engine.abortCurrent()
         val id = activeTakeId ?: UUID.randomUUID().toString()
         val wasIme = recordingForIme
+        val wasGhost = activeGhostRecording
         val lastDraft = _ui.value.liveDraft
         val deviceUid = if (mixedRoutes || (previousRoute != null && previousRoute != recorder.activeInputDeviceUid)) null
             else recorder.activeInputDeviceUid
-        val (wavFile, duration) = closeAudio()
+        pauseTracker?.abort(DraftRecoveryReason.USER_CANCELLED, System.currentTimeMillis())
+        pauseTracker = null
         activeTakeId = null
         activeAudioFile = null
+        activeGhostRecording = false
+        continuationTargetId = null
         recordingForIme = false
         if (!wasIme) {
             RecordingService.stop(context)
@@ -718,7 +864,17 @@ class DictationController(
             elapsedSec = 0.0,
             liveDraft = "",
             skylineHeights = List(Skyline.COLUMNS) { 1 },
+            activeFlags = emptyList(),
+            continuingTakeId = null,
+            ghostSessionActive = false,
         )
+        if (wasGhost) {
+            val (ram, _) = closeGhostAudio()
+            ram.fill(0f)
+            ghostMode.buffer.wipe()
+            return
+        }
+        val (wavFile, duration) = closeAudio()
         finalizePendingDiscard()
         if (!wasIme && wavFile != null && wavFile.exists() && duration >= 0.25) {
             pendingDiscard = PendingDiscard(
@@ -776,6 +932,18 @@ class DictationController(
     }
 
     fun importAudioUri(uri: Uri) {
+        importExternalAudioUri(uri, asVoiceNoteSheet = false)
+    }
+
+    /**
+     * Imports a shared voice message (`ACTION_SEND` from messaging apps) and
+     * immediately opens the inline Voice-Note Reader sheet with 1-tap Copy & Save.
+     */
+    fun importVoiceNoteUri(uri: Uri) {
+        importExternalAudioUri(uri, asVoiceNoteSheet = true)
+    }
+
+    private fun importExternalAudioUri(uri: Uri, asVoiceNoteSheet: Boolean) {
         if (!engine.isReady) {
             showNotice(Notice.Message(text(R.string.notice_model_needed_for_files)), 2800L)
             return
@@ -788,8 +956,12 @@ class DictationController(
             durationSec = 0.0,
             audioFileName = wavFile.name,
             state = TakeState.WRITING,
+            sourceKind = if (asVoiceNoteSheet) "voice_note" else "import",
         )
         store.add(placeholder)
+        if (asVoiceNoteSheet) {
+            _ui.value = _ui.value.copy(pendingVoiceNoteTakeId = id)
+        }
 
         scope.launch {
             try {
@@ -911,12 +1083,99 @@ class DictationController(
         return anyChunk && allConditioned
     }
 
+    /**
+     * RAM-only Ghost Mode transcription: zero disk writes to TakeStore,
+     * Markdown Vault, or numeric Stats; wipes PCM buffer immediately in finally.
+     */
+    private suspend fun transcribeGhostInMemory(
+        id: String,
+        rawSamples: FloatArray,
+        duration: Double,
+        autoCopy: Boolean,
+        streamed: StreamedResult?,
+        deviceUid: String?,
+    ): String? {
+        _ui.value = _ui.value.copy(isTranscribing = true)
+        return try {
+            val samples = WhisperGain.apply(rawSamples, enabled = settings.state.value.whisperMode)
+            val allText = StringBuilder()
+            val allWords = mutableListOf<NativeTimedWord>()
+            val speakerCond = if (settings.state.value.voiceLockEnabled && engine.hasSpeakerCond) {
+                withContext(Dispatchers.Default) {
+                    voiceLock.prepareSpeakerConditioning(
+                        enabled = true,
+                        samples16k = samples,
+                        activeDeviceUID = deviceUid,
+                    )
+                }
+            } else {
+                null
+            }
+
+            var usedStreamed = false
+            if (streamed != null && !streamed.failed && streamed.texts.isNotEmpty() &&
+                streamed.texts.size == streamed.sampleCounts.size
+            ) {
+                val (kept, tailStart) = NativeBridge.tailStart(
+                    samples.size,
+                    streamed.sampleCounts.toIntArray(),
+                    3 * WavFile.SAMPLE_RATE,
+                )
+                if (tailStart <= samples.size) {
+                    val ok = runCatching {
+                        streamed.appendTo(samples.size, kept, tailStart, allText, allWords) {
+                            recognizeRange(id, samples, tailStart, allText, allWords, speakerCond)
+                        }
+                    }.isSuccess
+                    if (ok) usedStreamed = true else {
+                        allText.clear()
+                        allWords.clear()
+                    }
+                }
+            }
+            if (!usedStreamed) {
+                recognizeRange(id, samples, 0, allText, allWords, speakerCond = speakerCond)
+            }
+
+            val raw = allText.toString().trim()
+            if (raw.isEmpty()) return ""
+            val polished = runTextPipeline(raw, allWords)
+            if (polished.isBlank()) return ""
+
+            val ephemeralTake = Take(
+                id = id,
+                createdAtMs = System.currentTimeMillis(),
+                durationSec = duration,
+                audioFileName = null,
+                text = polished,
+                rawVerbatimText = polished,
+                words = allWords.map { TimedWord(it.text, it.t0Ms / 1000.0, it.t1Ms / 1000.0) },
+                state = TakeState.WRITTEN,
+                sourceKind = "ghost",
+            )
+            _ui.value = _ui.value.copy(stageResult = ephemeralTake)
+            if (autoCopy) {
+                Clipboard.copy(context, polished)
+                showNotice(Notice.Copied, 1800L)
+            }
+            polished
+        } catch (_: Throwable) {
+            null
+        } finally {
+            rawSamples.fill(0f)
+            ghostMode.buffer.wipe()
+            clearProgressAndDraft(id)
+            _ui.value = _ui.value.copy(isTranscribing = false)
+        }
+    }
+
     private suspend fun transcribeTake(
         id: String,
         autoCopy: Boolean,
         streamed: StreamedResult? = null,
         fromMicrophone: Boolean = false,
         deviceUid: String? = null,
+        continuationTargetTakeId: String? = null,
     ): String? {
         val take = store.take(id) ?: return null
         val file = store.audioFileFor(take)
@@ -927,7 +1186,12 @@ class DictationController(
 
         _ui.value = _ui.value.copy(isTranscribing = true)
         return try {
-            val samples = withContext(Dispatchers.IO) { WavFile.readAsFloats(file) }
+            val loadedSamples = withContext(Dispatchers.IO) { WavFile.readAsFloats(file) }
+            val samples = if (fromMicrophone && settings.state.value.whisperMode) {
+                WhisperGain.apply(loadedSamples, enabled = true)
+            } else {
+                loadedSamples
+            }
             if (samples.isEmpty()) {
                 store.update(id) { it.copy(state = TakeState.SILENT) }
                 return ""
@@ -1039,9 +1303,45 @@ class DictationController(
             val timedWords = effectiveWords.map {
                 TimedWord(text = it.text, startSec = it.t0Ms / 1000.0, endSec = it.t1Ms / 1000.0)
             }
+
+            // Rolling Ramble continuation: merge segment onto the target Take!
+            if (continuationTargetTakeId != null && !suppressedAll && store.take(continuationTargetTakeId) != null) {
+                val merged = RollingRambleManager.appendSegmentToTake(
+                    store = store,
+                    takeId = continuationTargetTakeId,
+                    segmentText = polished,
+                    segmentWords = timedWords,
+                    segmentDurationSec = take.durationSec,
+                    segmentFlags = take.flags,
+                )
+                store.delete(id)
+                if (merged != null) {
+                    _ui.value = _ui.value.copy(
+                        stageResult = merged,
+                        lastDictationSummary = merged.createdAtMs to merged.text,
+                    )
+                    statsStore.recordTake(
+                        wordCount = RambleStatsStore.countWords(polished),
+                        speakingSeconds = take.durationSec,
+                        noisyRescue = settings.state.value.whisperMode,
+                        voiceLockRescue = partialFiltered,
+                        ghostModeActive = ghostMode.isActive.value,
+                    )
+                    maybeExportToVault(merged)
+                }
+                if (autoCopy) {
+                    Clipboard.copy(context, polished)
+                    showNotice(Notice.Copied, 1800L)
+                } else if (merged != null) {
+                    showKeptBadge(merged.id)
+                }
+                return polished
+            }
+
             store.update(id) {
                 it.copy(
                     text = polished,
+                    rawVerbatimText = polished,
                     words = timedWords,
                     state = TakeState.WRITTEN,
                     failure = null,
@@ -1053,6 +1353,16 @@ class DictationController(
             val limit = settings.state.value.maxTakesLimit
             if (limit > 0) store.enforceLimit(limit)
             val finishedTake = store.take(id)
+            if (finishedTake != null && !suppressedAll) {
+                statsStore.recordTake(
+                    wordCount = RambleStatsStore.countWords(polished),
+                    speakingSeconds = finishedTake.durationSec,
+                    noisyRescue = fromMicrophone && settings.state.value.whisperMode,
+                    voiceLockRescue = partialFiltered,
+                    ghostModeActive = ghostMode.isActive.value,
+                )
+                maybeExportToVault(finishedTake)
+            }
             if (finishedTake != null && fromMicrophone) {
                 _ui.value = _ui.value.copy(
                     stageResult = finishedTake,
@@ -1100,6 +1410,34 @@ class DictationController(
     private fun failureOf(status: String): TakeFailure =
         if (status == "aborted") TakeFailure.INTERRUPTED else TakeFailure.NOT_WRITTEN
 
+    private fun maybeExportToVault(take: Take) {
+        if (ghostMode.isActive.value) return
+        val s = settings.state.value
+        if (!s.vaultAutoDropEnabled) return
+        val treeUriStr = s.vaultTreeUri ?: return
+        val treeUri = runCatching { Uri.parse(treeUriStr) }.getOrNull() ?: return
+        val meta = VaultTakeMetadata(
+            id = take.id,
+            timestampUnixSecs = take.createdAtMs / 1_000L,
+            durationSecs = take.durationSec,
+            language = AppLanguage.current(context),
+            mode = s.toneStyle.key,
+            tags = if (take.sourceKind == "voice_note") listOf("voice-note") else emptyList(),
+            flags = take.flags,
+            audioFileName = take.audioFileName,
+        )
+        scope.launch(Dispatchers.IO) {
+            MarkdownVaultExporter.exportToDocumentTree(
+                context = context,
+                treeUri = treeUri,
+                meta = meta,
+                transcript = take.cleanVerbatimText(),
+                mode = s.vaultMode,
+                ghostModeActive = ghostMode.isActive.value,
+            )
+        }
+    }
+
     private fun runTextPipeline(raw: String, words: List<NativeTimedWord>): String {
         val s = settings.state.value
         val cfg = PipelineConfigInput(
@@ -1121,6 +1459,7 @@ class DictationController(
             proseMode = s.proseMode,
             spokenCorrections = s.spokenCorrections,
             allowPressReturn = false,
+            toneProfile = if (s.toneStyle == ToneStyle.AUTO) null else s.toneStyle.key,
         )
         return NativeBridge.processText(raw, cfg).text
     }

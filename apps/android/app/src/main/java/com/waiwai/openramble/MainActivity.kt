@@ -19,13 +19,18 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.core.view.WindowCompat
+import com.waiwai.openramble.model.ContinuityPackStore
 import com.waiwai.openramble.model.DictionarySyncLink
 import com.waiwai.openramble.model.Wording
 import com.waiwai.openramble.system.AppLanguage
 import com.waiwai.openramble.ui.screens.RootScreen
 import com.waiwai.openramble.ui.theme.BauspielTheme
 import kotlinx.coroutines.flow.MutableStateFlow
+import java.io.File
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 
 object IncomingIntentPolicy {
     fun shouldHandleOnCreate(savedInstanceStatePresent: Boolean): Boolean = !savedInstanceStatePresent
@@ -64,13 +69,19 @@ class MainActivity : ComponentActivity() {
         get() = (application as OpenRambleApp).container
 
     private var pendingRecordAfterPermission = false
+    private var pendingContinueTakeId: String? = null
     private val pendingRoute = MutableStateFlow<String?>(null)
 
     private val micPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
         val micGranted = granted || hasMicPermission()
-        if (micGranted && pendingRecordAfterPermission) {
+        val continueId = pendingContinueTakeId
+        pendingContinueTakeId = null
+        if (micGranted && continueId != null) {
+            pendingRecordAfterPermission = false
+            container.dictation.startContinuation(continueId)
+        } else if (micGranted && pendingRecordAfterPermission) {
             pendingRecordAfterPermission = false
             container.dictation.startRecording(forIme = false)
         } else if (!micGranted) {
@@ -85,6 +96,40 @@ class MainActivity : ComponentActivity() {
         if (uri != null) {
             container.importAudioUri(uri)
             pendingRoute.value = ROUTE_HISTORY
+        }
+    }
+
+    private val vaultFolderPicker = registerForActivityResult(
+        ActivityResultContracts.OpenDocumentTree(),
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                )
+            }
+            container.settings.setVaultTreeUri(uri.toString())
+            container.settings.setVaultAutoDropEnabled(true)
+            container.dictation.showMessage("Local Markdown vault connected")
+        }
+    }
+
+    private val continuityPackPicker = registerForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                val raw = contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                    ?: error("Empty continuity pack")
+                val bundle = ContinuityPackStore.verifyAndParse(raw)
+                val merged = ContinuityPackStore.mergeInto(bundle, container.takeStore, container.wordBook)
+                container.dictation.showMessage(
+                    "Imported ${merged.addedTakes} takes and ${merged.addedWords} words",
+                )
+            }.onFailure { err ->
+                container.dictation.showMessage(err.message ?: "Could not verify .ramblepack")
+            }
         }
     }
 
@@ -127,9 +172,17 @@ class MainActivity : ComponentActivity() {
                     pendingRoute = route,
                     onConsumeRoute = { pendingRoute.value = null },
                     onRequestRecordToggle = ::toggleRecording,
+                    onRequestContinueTake = ::startContinuingTake,
                     onRequestMicPermission = ::requestMicPermissionFromRoute,
                     onPickAudioFile = {
                         audioFilePicker.launch(arrayOf("audio/*", "video/*"))
+                    },
+                    onPickVaultFolder = {
+                        vaultFolderPicker.launch(null)
+                    },
+                    onExportContinuityPack = ::exportContinuityPack,
+                    onImportContinuityPack = {
+                        continuityPackPicker.launch(arrayOf("*/*"))
                     },
                     onOpenMicSettings = ::openAppSettings,
                     onChooseLanguage = { tag -> AppLanguage.choose(this, tag) },
@@ -180,6 +233,38 @@ class MainActivity : ComponentActivity() {
         // in the first run, where it says why.
         pendingRecordAfterPermission = true
         micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+    }
+
+    private fun startContinuingTake(takeId: String) {
+        if (hasMicPermission()) {
+            container.dictation.startContinuation(takeId)
+            return
+        }
+        pendingContinueTakeId = takeId
+        micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+    }
+
+    private fun exportContinuityPack() {
+        runCatching {
+            val packJson = ContinuityPackStore.exportPack(
+                takes = container.takeStore.takes.value,
+                wordBook = container.wordBook,
+                sourceDeviceLabel = Build.MODEL,
+            )
+            val stamp = LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE)
+            val exportsDir = File(cacheDir, "exports").apply { mkdirs() }
+            val file = File(exportsDir, "openramble-$stamp.${ContinuityPackStore.EXTENSION}")
+            file.writeText(packJson)
+            val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
+            val share = Intent(Intent.ACTION_SEND).apply {
+                type = "application/octet-stream"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            startActivity(Intent.createChooser(share, "Share .ramblepack"))
+        }.onFailure {
+            container.dictation.showMessage("Could not export .ramblepack")
+        }
     }
 
     private fun openAppSettings() {
@@ -233,8 +318,7 @@ class MainActivity : ComponentActivity() {
                     intent.getParcelableExtra(Intent.EXTRA_STREAM)
                 }
                 if (streamUri != null) {
-                    pendingRoute.value = ROUTE_HISTORY
-                    container.importAudioUri(streamUri)
+                    container.importVoiceNoteUri(streamUri)
                 }
             }
         }
