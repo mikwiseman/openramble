@@ -96,6 +96,7 @@ fun RootScreen(
     onOpenMicSettings: () -> Unit,
     onChooseLanguage: (String) -> Unit,
 ) {
+    val speakerDownloading by container.modelSetup.speakerDownloading.collectAsState()
     val modelPhase by container.modelSetup.phase.collectAsState()
     val activeManifest by container.modelSetup.activeManifest.collectAsState()
     val settingsState by container.settings.state.collectAsState()
@@ -249,6 +250,8 @@ fun RootScreen(
                     is Screen.VoiceLockTeaching -> VoiceLockTeachingScreen(
                         dictation = container.dictation,
                         fresh = current.fresh,
+                        speakerDownloading = speakerDownloading,
+                        onDownloadSpeakerModel = { container.modelSetup.downloadSpeakerModel() },
                         onOpenMicSettings = onOpenMicSettings,
                         onBack = { screen = if (current.returnToSettings) Screen.Settings else Screen.Home },
                         onSkip = { screen = if (current.returnToSettings) Screen.Settings else Screen.Home },

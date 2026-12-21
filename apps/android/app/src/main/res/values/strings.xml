@@ -608,4 +608,8 @@
     <string name="keyboard_card_title">Use Ramble in every app</string>
     <string name="keyboard_card_body">Add the Ramble keyboard to dictate wherever you type.</string>
     <string name="keyboard_card_action">Set up</string>
+    <string name="appearance_title">Appearance</string>
+    <string name="appearance_system">System</string>
+    <string name="appearance_light">Light</string>
+    <string name="appearance_dark">Dark</string>
 </resources>

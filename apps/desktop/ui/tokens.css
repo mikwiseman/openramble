@@ -220,61 +220,61 @@
   --size-capsule-radius: 22px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --page: #121316;
-    --card: #191A1E;
-    --soft: #22252A;
-    --soft-2: #292C32;
-    --soft-3: #31343A;
-    --divider: #3A3D44;
-    --edge: #8D939C;
-    --caption: #A9B0BA;
-    --secondary: #BCBFC5;
-    --grey: #BCBFC5;
-    --ink: #F5F5F6;
-    --ink-2: #D7DBE1;
-    --ink-3: #CACED5;
-    --on-ink: #121316;
-    --playback: #E7C788;
-    --live: #FF8171;
-    --danger: #FDB6AD;
-    --danger-tint: #36201D;
-    --red: #FF8171;
-    --red-rim: #FFA196;
-    --blue: #F5F5F6;
-    --green: #F5F5F6;
-    --yellow: #F5F5F6;
-    --yellow-rim: #BCBFC5;
-    --yellow-edge: #F5F5F6;
-    --on-yellow: #121316;
-    --key-face: #31343A;
-    --key-edge: #A9B0BA;
-    --on-key-edge: #121316;
-    --tone: #16181D;
-    --aura: rgba(89,96,111,.26);
-    --live-hi: #FF8171;
-    --glass: rgba(40,43,49,.46);
-    --glass-hi: rgba(77,82,91,.44);
-    --glass-thick: rgba(40,43,49,.74);
-    --glass-rim: rgba(255,255,255,.56);
-    --glass-rim-lo: rgba(255,255,255,.07);
-    --glass-edge: rgba(0,0,0,.42);
-    --glass-shade: rgba(0,0,0,.58);
-    --glass-press: rgba(255,255,255,.12);
-    --brand-tile-start: #FFE86A;
-    --brand-tile-end: #FFB418;
-    --brand-letter: #131322;
-    --brand-dot: #FF3B30;
-    --edge-hc: #BCBFC5;
-    --caption-hc: #BCBFC5;
-    --secondary-hc: #F5F5F6;
-    --grey-hc: #F5F5F6;
-    --live-hc: #FFA196;
-    --danger-hc: #FFCEC6;
-    --red-hc: #FFA196;
-    --red-rim-hc: #FFCEC6;
-  }
+:root.light { color-scheme: light; }
+:root.dark {
+  color-scheme: dark;
+  --page: #121316;
+  --card: #191A1E;
+  --soft: #22252A;
+  --soft-2: #292C32;
+  --soft-3: #31343A;
+  --divider: #3A3D44;
+  --edge: #8D939C;
+  --caption: #A9B0BA;
+  --secondary: #BCBFC5;
+  --grey: #BCBFC5;
+  --ink: #F5F5F6;
+  --ink-2: #D7DBE1;
+  --ink-3: #CACED5;
+  --on-ink: #121316;
+  --playback: #E7C788;
+  --live: #FF8171;
+  --danger: #FDB6AD;
+  --danger-tint: #36201D;
+  --red: #FF8171;
+  --red-rim: #FFA196;
+  --blue: #F5F5F6;
+  --green: #F5F5F6;
+  --yellow: #F5F5F6;
+  --yellow-rim: #BCBFC5;
+  --yellow-edge: #F5F5F6;
+  --on-yellow: #121316;
+  --key-face: #31343A;
+  --key-edge: #A9B0BA;
+  --on-key-edge: #121316;
+  --tone: #16181D;
+  --aura: rgba(89,96,111,.26);
+  --live-hi: #FF8171;
+  --glass: rgba(40,43,49,.46);
+  --glass-hi: rgba(77,82,91,.44);
+  --glass-thick: rgba(40,43,49,.74);
+  --glass-rim: rgba(255,255,255,.56);
+  --glass-rim-lo: rgba(255,255,255,.07);
+  --glass-edge: rgba(0,0,0,.42);
+  --glass-shade: rgba(0,0,0,.58);
+  --glass-press: rgba(255,255,255,.12);
+  --brand-tile-start: #FFE86A;
+  --brand-tile-end: #FFB418;
+  --brand-letter: #131322;
+  --brand-dot: #FF3B30;
+  --edge-hc: #BCBFC5;
+  --caption-hc: #BCBFC5;
+  --secondary-hc: #F5F5F6;
+  --grey-hc: #F5F5F6;
+  --live-hc: #FFA196;
+  --danger-hc: #FFCEC6;
+  --red-hc: #FFA196;
+  --red-rim-hc: #FFCEC6;
 }
 
 /* Increase Contrast: the same meanings, darker in light and brighter in dark.

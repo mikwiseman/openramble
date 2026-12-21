@@ -33,6 +33,7 @@ import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.waiwai.openramble.MainActivity
+import com.waiwai.openramble.model.Appearance
 import com.waiwai.openramble.OpenRambleApp
 import com.waiwai.openramble.R
 import com.waiwai.openramble.model.LabelCase
@@ -89,8 +90,13 @@ class OpenRambleImeService : InputMethodService() {
     /** A key or a state from the strings, written the way the app writes labels. */
     private fun label(@StringRes id: Int, vararg args: Any): String = LabelCase.text(text(id, *args))
 
-    private fun isDark(): Boolean =
-        (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+    private var builtInDark = false
+
+    private fun isDark(): Boolean = when (container()?.settings?.state?.value?.appearance) {
+        Appearance.DARK -> true
+        Appearance.LIGHT -> false
+        else -> (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+    }
 
     private val palette get() = if (isDark()) Bauspiel.DarkPalette else Bauspiel.LightPalette
 
@@ -106,6 +112,7 @@ class OpenRambleImeService : InputMethodService() {
         strings = AppLanguage.localized(this)
         val locale = AppLanguage.locale(strings)
         builtInLanguage = AppLanguage.current(this)
+        builtInDark = isDark()
         val rightToLeft = TextUtils.getLayoutDirectionFromLocale(locale) == View.LAYOUT_DIRECTION_RTL
         val direction = if (rightToLeft) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
         ownTextDirection = if (rightToLeft) View.TEXT_DIRECTION_RTL else View.TEXT_DIRECTION_LTR
@@ -395,11 +402,12 @@ class OpenRambleImeService : InputMethodService() {
         super.onStartInputView(info, restarting)
         editor.start(currentInputConnection, restarting)
         // The language may have been changed in the app since the keys were drawn.
-        if (AppLanguage.current(this) != builtInLanguage) {
+        if (AppLanguage.current(this) != builtInLanguage || builtInDark != isDark()) {
             setInputView(onCreateInputView())
         }
         lastInsertedCount = 0
         undoButton?.visibility = View.GONE
+        observeState(ResourcesCompat.getFont(this, R.font.onest_regular))
         rebuildChips(ResourcesCompat.getFont(this, R.font.onest_regular))
     }
 
@@ -432,12 +440,11 @@ class OpenRambleImeService : InputMethodService() {
         val c = container() ?: return
         val hasMic = ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) ==
             PackageManager.PERMISSION_GRANTED
-        if (!hasMic || !c.modelSetup.isReady) {
-            val route = if (!c.modelSetup.isReady) MainActivity.ROUTE_MODEL else MainActivity.ROUTE_MIC
-            startActivity(MainActivity.routeIntent(this, route))
+        if (!c.dictation.ui.value.isRecording && (!hasMic || !c.modelSetup.isReady)) {
+            // Only the clearly labelled setup action may leave the host field.
+            statusView?.announceForAccessibility(statusView?.text)
             return
         }
-
         if (c.dictation.ui.value.isRecording) {
             var target = recordingEditor?.takeIf { it === editor.current(currentInputConnection) }
             recordingEditor = null
@@ -501,6 +508,14 @@ class OpenRambleImeService : InputMethodService() {
                         Manifest.permission.RECORD_AUDIO,
                     ) == PackageManager.PERMISSION_GRANTED
 
+                    val setupNeeded = !rec && !writing && (!c.modelSetup.isReady || !hasMic)
+                    statusView?.setOnClickListener(if (setupNeeded) View.OnClickListener {
+                        val route = if (!c.modelSetup.isReady) MainActivity.ROUTE_MODEL else MainActivity.ROUTE_MIC
+                        startActivity(MainActivity.routeIntent(this@OpenRambleImeService, route))
+                    } else null)
+                    statusView?.isClickable = setupNeeded
+                    statusView?.isFocusable = setupNeeded
+                    recordButton?.alpha = if (setupNeeded) 0.45f else 1f
                     recordButton?.contentDescription =
                         text(if (rec) R.string.record_stop else R.string.tile_label)
 
@@ -510,8 +525,8 @@ class OpenRambleImeService : InputMethodService() {
                     statusView?.textDirection =
                         if (showsDraft) View.TEXT_DIRECTION_FIRST_STRONG else ownTextDirection
                     statusView?.text = when {
-                        !c.modelSetup.isReady -> label(R.string.ime_tap_download)
-                        !hasMic -> label(R.string.ime_tap_allow_mic)
+                        setupNeeded && !c.modelSetup.isReady -> label(R.string.ime_tap_download)
+                        setupNeeded -> label(R.string.ime_tap_allow_mic)
                         showsDraft -> ui.liveDraft
                         rec -> label(R.string.ime_listening, TimeFormatting.duration(ui.elapsedSec))
                         writing -> label(R.string.state_writing_now)

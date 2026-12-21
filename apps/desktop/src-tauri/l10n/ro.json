@@ -1,6 +1,10 @@
 {
   "about.tagline": "Te aude pe tine, nu camera.",
   "about.title": "Despre",
+  "appearance.title": "Aspect",
+  "appearance.system": "Sistem",
+  "appearance.light": "Luminos",
+  "appearance.dark": "Întunecat",
   "cancel": "Anulați",
   "cleanVerbatim": "Curățare",
   "computer.title": "Acest computer",

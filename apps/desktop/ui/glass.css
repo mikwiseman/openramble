@@ -13,18 +13,6 @@
   --glass-shade: rgba(27, 25, 22, .20);     /* drop shadow, inner weight */
   --glass-press: rgba(27, 25, 22, .075);    /* selected lozenge, fills on glass */
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --glass: rgba(44, 41, 38, .46);
-    --glass-hi: rgba(84, 79, 74, .44);
-    --glass-thick: rgba(44, 41, 38, .74);
-    --glass-rim: rgba(255, 255, 255, .56);
-    --glass-rim-lo: rgba(255, 255, 255, .07);
-    --glass-edge: rgba(0, 0, 0, .42);
-    --glass-shade: rgba(0, 0, 0, .58);
-    --glass-press: rgba(255, 255, 255, .12);
-  }
-}
 :root.dark {
   --glass: rgba(44, 41, 38, .46);
   --glass-hi: rgba(84, 79, 74, .44);
@@ -86,14 +74,6 @@
     inset 0 -6px 9px -6px rgba(0, 0, 0, .55),
     0 12px 24px -12px rgba(27, 25, 22, .6),
     0 3px 7px -3px rgba(27, 25, 22, .35);
-}
-@media (prefers-color-scheme: dark) {
-  .prom {
-    --glass-rim: rgba(255, 255, 255, 1);
-    --glass-rim-lo: rgba(255, 255, 255, .4);
-    background: linear-gradient(180deg, #fff 0%, var(--ink) 60%);
-    box-shadow: inset 0 -6px 9px -6px rgba(0, 0, 0, .25), 0 12px 24px -12px rgba(0, 0, 0, .7);
-  }
 }
 :root.dark .prom {
   --glass-rim: rgba(255, 255, 255, 1);

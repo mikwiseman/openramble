@@ -1,6 +1,10 @@
 {
   "about.tagline": "Téged hall, nem a szobát.",
   "about.title": "Névjegy",
+  "appearance.title": "Megjelenés",
+  "appearance.system": "Rendszer",
+  "appearance.light": "Világos",
+  "appearance.dark": "Sötét",
   "cancel": "Mégsem",
   "cleanVerbatim": "Tisztítás",
   "computer.title": "Ez a számítógép",

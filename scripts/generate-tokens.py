@@ -426,15 +426,15 @@ def css(tokens: dict) -> str:
         w(f"  --size-{kebab(name)}: {number(value)}px;\n")
     w("}\n")
 
-    w("\n@media (prefers-color-scheme: dark) {\n  :root {\n")
+    w("\n:root.light { color-scheme: light; }\n:root.dark {\n  color-scheme: dark;\n")
     for name, c in colours:
-        w(f"    --{kebab(name)}: {c['dark']};\n")
+        w(f"  --{kebab(name)}: {c['dark']};\n")
     for name, c in entries(tokens["brand"]):
-        w(f"    --brand-{kebab(name)}: {c['dark']};\n")
+        w(f"  --brand-{kebab(name)}: {c['dark']};\n")
     for name, c in colours:
         if "darkContrast" in c:
-            w(f"    --{kebab(name)}-hc: {c['darkContrast']};\n")
-    w("  }\n}\n")
+            w(f"  --{kebab(name)}-hc: {c['darkContrast']};\n")
+    w("}\n")
 
     w("\n/* Increase Contrast: the same meanings, darker in light and brighter in dark.\n"
       "   Every soft block also gains a var(--line-contrast-edge) edge in var(--edge). */\n"

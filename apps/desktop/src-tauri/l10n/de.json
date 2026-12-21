@@ -1,6 +1,10 @@
 {
   "about.tagline": "Hört dich, nicht den Raum.",
   "about.title": "Über",
+  "appearance.title": "Erscheinungsbild",
+  "appearance.system": "System",
+  "appearance.light": "Hell",
+  "appearance.dark": "Dunkel",
   "cancel": "Abbrechen",
   "cleanVerbatim": "Bereinigung",
   "computer.title": "Dieser Computer",

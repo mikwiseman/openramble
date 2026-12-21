@@ -1,6 +1,10 @@
 {
   "about.tagline": "Kuuleb sind, mitte ruumi.",
   "about.title": "Teave",
+  "appearance.title": "Välimus",
+  "appearance.system": "Süsteem",
+  "appearance.light": "Hele",
+  "appearance.dark": "Tume",
   "cancel": "Tühista",
   "cleanVerbatim": "Puhastus",
   "computer.title": "See arvuti",

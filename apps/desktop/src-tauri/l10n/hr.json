@@ -1,6 +1,10 @@
 {
   "about.tagline": "Čuje tebe, ne prostoriju.",
   "about.title": "O aplikaciji",
+  "appearance.title": "Izgled",
+  "appearance.system": "Sustav",
+  "appearance.light": "Svijetlo",
+  "appearance.dark": "Tamno",
   "cancel": "Odustani",
   "cleanVerbatim": "Čišćenje",
   "computer.title": "Ovo računalo",

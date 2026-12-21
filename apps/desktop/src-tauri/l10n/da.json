@@ -1,6 +1,10 @@
 {
   "about.tagline": "Hører dig, ikke rummet.",
   "about.title": "Om",
+  "appearance.title": "Udseende",
+  "appearance.system": "System",
+  "appearance.light": "Lys",
+  "appearance.dark": "Mørk",
   "cancel": "Annuller",
   "cleanVerbatim": "Oprydning",
   "computer.title": "Denne computer",

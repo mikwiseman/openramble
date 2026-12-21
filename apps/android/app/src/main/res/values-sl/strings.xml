@@ -392,4 +392,8 @@
     <string name="keyboard_card_title">Uporabljajte Ramble v vsaki aplikaciji</string>
     <string name="keyboard_card_body">Dodajte tipkovnico Ramble za narekovanje povsod, kjer pišete.</string>
     <string name="keyboard_card_action">Nastavi</string>
+    <string name="appearance_title">Videz</string>
+    <string name="appearance_system">Sistemski</string>
+    <string name="appearance_light">Svetel</string>
+    <string name="appearance_dark">Temen</string>
 </resources>

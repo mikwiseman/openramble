@@ -1,6 +1,10 @@
 {
   "about.tagline": "Ακούει εσένα, όχι το δωμάτιο.",
   "about.title": "Σχετικά",
+  "appearance.title": "Εμφάνιση",
+  "appearance.system": "Σύστημα",
+  "appearance.light": "Φωτεινή",
+  "appearance.dark": "Σκούρα",
   "cancel": "Ακύρωση",
   "cleanVerbatim": "Καθαρισμός",
   "computer.title": "Αυτός ο υπολογιστής",

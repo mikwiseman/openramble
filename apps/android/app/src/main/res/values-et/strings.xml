@@ -384,4 +384,8 @@
     <string name="keyboard_card_title">Kasuta Ramble’it igas rakenduses</string>
     <string name="keyboard_card_body">Lisa Ramble’i klaviatuur, et dikteerida kõikjal, kus kirjutad.</string>
     <string name="keyboard_card_action">Seadista</string>
+    <string name="appearance_title">Välimus</string>
+    <string name="appearance_system">Süsteem</string>
+    <string name="appearance_light">Hele</string>
+    <string name="appearance_dark">Tume</string>
 </resources>

@@ -1,6 +1,10 @@
 {
   "about.tagline": "Kuulee sinut, ei huonetta.",
   "about.title": "Tietoja",
+  "appearance.title": "Ulkoasu",
+  "appearance.system": "Järjestelmä",
+  "appearance.light": "Vaalea",
+  "appearance.dark": "Tumma",
   "cancel": "Peruuta",
   "cleanVerbatim": "Siivous",
   "computer.title": "Tämä tietokone",

@@ -384,4 +384,8 @@
     <string name="keyboard_card_title">Brug Ramble i alle apps</string>
     <string name="keyboard_card_body">Tilføj Ramble-tastaturet for at diktere overalt, hvor du skriver.</string>
     <string name="keyboard_card_action">Opsæt</string>
+    <string name="appearance_title">Udseende</string>
+    <string name="appearance_system">System</string>
+    <string name="appearance_light">Lys</string>
+    <string name="appearance_dark">Mørk</string>
 </resources>
