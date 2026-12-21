@@ -129,7 +129,7 @@ final class MenuRenderingTests: XCTestCase {
         XCTAssertFalse(screen.shortcut.isEmpty, "a bare function key is printed too")
     }
 
-    /// Hovering Microphone must reveal the device list directly, not a second
+    /// Hovering the microphone must reveal the device list directly, not a second
     /// nested Microphone submenu.
     func testMicrophoneSubmenuListsDevicesDirectlyWithoutDoubleNesting() async throws {
         guard #available(macOS 14.4, *) else { throw XCTSkip("needs a menu built from SwiftUI") }
@@ -139,7 +139,9 @@ final class MenuRenderingTests: XCTestCase {
 
         let menu = NSHostingMenu(rootView: MenuContent(state: state, showOnboarding: {}))
         menu.update()
-        let micItem = try XCTUnwrap(menu.items.first { $0.title == "Microphone" })
+        // The row is named after the microphone in use.
+        let name = state.activeMicrophoneDisplayName
+        let micItem = try XCTUnwrap(menu.items.first { $0.title == name }, "\(menu.items.map(\.title))")
         let submenu = try XCTUnwrap(micItem.submenu)
         submenu.update()
         let directTitles = submenu.items.filter { !$0.isSeparatorItem }.map(\.title)
@@ -148,7 +150,7 @@ final class MenuRenderingTests: XCTestCase {
             "Microphone submenu should list devices directly, got: \(directTitles)"
         )
         XCTAssertFalse(
-            submenu.items.contains { $0.title == "Microphone" && $0.submenu != nil },
+            submenu.items.contains { $0.submenu != nil },
             "Microphone submenu must not contain a redundant nested Microphone submenu"
         )
     }
