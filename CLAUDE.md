@@ -7,6 +7,18 @@ The complete August 2026 ASR performance/reliability state is archived in
 Read that prompt and its linked experiment ledger before starting or repeating
 any model, cache, benchmark, or streaming work.
 
+## Renting machines
+
+Before each rented run, compare the configurations that fit it: one small card,
+several small ones, eight big ones, spot and on demand. Take the cheapest for the
+whole job, at the same quality: same data, same effective batch size, same tests.
+The price of a job is hours of speech, divided by the hours of speech trained per
+hour, times the price per hour. Measured with the Voice 6 trainer on 21 December
+2026, at spot prices: one L40S trains 103 hours of speech an hour at $0.87, eight
+H200 train 979 at $19.80. A spot machine can be taken back in the middle of a run,
+so a run saves its state to the shared disk and can continue from it. Training
+needs 41 GB of card memory. A machine must switch itself off when its work ends.
+
 OpenRamble is local dictation for macOS: hold a key, speak, release it, and
 receive text in the active application.
 

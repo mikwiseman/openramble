@@ -1255,10 +1255,15 @@ final class Dictation {
             }
             guard var current = store.take(id) else { return }
             guard let (finalText, finalHeard) = accepted else {
-                // Only a new recording is disposable. A rewrite must leave
-                // the saved text, audio and timestamps exactly as they were.
+                // The lock can miss its own person, so a new recording keeps
+                // its sound and none of the words. A rewrite must leave the
+                // saved text, audio and timestamps exactly as they were.
                 if before.state == .writing && !before.hasWords {
-                    store.delete(id)
+                    current.state = .silent
+                    current.voiceLockDeviceKey = current.voiceLockDeviceKey ?? lockedKey ?? VoiceLockProfileStore.deviceKey(for: recordedDeviceUID)
+                    if current.duration == 0 { current.duration = words.audioDuration }
+                    store.update(current)
+                    if keepDictations == .never { store.delete(id) }
                 } else {
                     store.update(before)
                 }
@@ -1608,7 +1613,17 @@ final class Dictation {
             guard let (accepted, addedHeard) = await acceptedWords(
                 added, audio: partURL, deviceUID: recordedDeviceUID, capture: capture, locked: lockedKey != nil
             ) else {
-                clearPendingContinuation(for: id, removeFile: true)
+                // The addition's sound stays as a recording of its own. If
+                // that cannot be saved, it stays the addition it was.
+                guard var latest = store.take(id), latest.pendingContinuation == take.pendingContinuation else { return }
+                if keepDictations == .never {
+                    clearPendingContinuation(for: id, removeFile: true)
+                } else {
+                    var part = Take(duration: added.audioDuration, state: .silent, audioFileName: partURL.lastPathComponent)
+                    part.voiceLockDeviceKey = lockedKey ?? VoiceLockProfileStore.deviceKey(for: recordedDeviceUID)
+                    latest.pendingContinuation = nil
+                    try store.commitContinuation(latest, separating: part)
+                }
                 if phase == .idle { liveActivity?.cancel() }
                 return
             }

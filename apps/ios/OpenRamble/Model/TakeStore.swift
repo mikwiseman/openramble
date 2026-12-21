@@ -96,10 +96,17 @@ final class TakeStore {
     }
 
     /// Publish the merged take only when its index entry is durable.
-    func commitContinuation(_ take: Take) throws {
+    ///
+    /// `part` is an addition that became a recording of its own. Both change
+    /// in one save, so the addition's sound always belongs to one of them.
+    func commitContinuation(_ take: Take, separating part: Take? = nil) throws {
         guard let index = takes.firstIndex(where: { $0.id == take.id }) else { throw CocoaError(.fileNoSuchFile) }
         var updated = takes
         updated[index] = take
+        if let part {
+            updated.append(part)
+            updated.sort { $0.recordedAt < $1.recordedAt }
+        }
         try persist(updated)
         takes = updated
     }

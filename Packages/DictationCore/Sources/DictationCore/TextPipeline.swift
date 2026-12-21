@@ -262,9 +262,15 @@ public struct TextPipeline: Sendable, TextProcessing {
             mode: mode
         )
 
+        // Stage 5.2: a day, a month or a number taken back out loud: "Tuesday,
+        // no, Wednesday". After cleanup, so a hesitation does not hide the
+        // correction, and before numbers are written in digits. A meeting
+        // transcript keeps what was said.
+        let settled = spokenCorrections ? ChangeOfMind.apply(cleaned) : cleaned
+
         // Stage 5.5: Russian punctuation said aloud, as marks: "запятая" ",".
         // After cleanup, so a hesitation cannot sit between a word and its mark.
-        let punctuated = SpokenPunctuation.apply(cleaned, mode: mode, appCategory: context.appCategory)
+        let punctuated = SpokenPunctuation.apply(settled, mode: mode, appCategory: context.appCategory)
 
         // Stage 6: a spoken e-mail address or link in its written form, and
         // a Russian number said in words in digits. It rewrites only the

@@ -93,4 +93,9 @@ struct Take: Codable, Identifiable, Equatable, Sendable {
     var hasWords: Bool {
         state == .written && !text.isEmpty
     }
+
+    /// Voice Lock was on and heard nothing of its person here.
+    var leftOutByLock: Bool {
+        state == .silent && voiceLockDeviceKey != nil
+    }
 }

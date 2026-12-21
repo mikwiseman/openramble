@@ -473,7 +473,7 @@ private struct CoveredHistoryRow: View {
                     .typeset(Bauspiel.Typography.note)
                     .foregroundStyle(Bauspiel.Palette.grey)
             } else if take.state == .silent {
-                Text("No speech detected")
+                Text(take.leftOutByLock ? "Your voice wasn’t heard" : "No speech detected")
                     .typeset(Bauspiel.Typography.note)
                     .foregroundStyle(Bauspiel.Palette.grey)
             } else {

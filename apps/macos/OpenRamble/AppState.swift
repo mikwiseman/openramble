@@ -1539,6 +1539,9 @@ public final class AppState: ObservableObject {
     private var voiceLockTeachingSource: MicrophoneAudioSource?
     private var voiceLockResetGeneration: UInt64 = 0
     private var voiceLockTakeGeneration: UInt64?
+    /// The microphone the take is being recorded on, noted once sound arrives:
+    /// it may be unplugged before the words are ready.
+    private var voiceLockTakeDeviceKey: String?
     private let speakerDiarizer = CoreMLSpeakerDiarizer()
     private let callDetector = CallDetector()
     private let callDetectionBanner = CallDetectionBanner()
@@ -2157,6 +2160,7 @@ public final class AppState: ObservableObject {
             }
             controller.onStateChange = { [weak self] state in
                 if state == .preparing { self?.beginVoiceLockCapture() }
+                if state == .listening { self?.noteVoiceLockMicrophone() }
                 self?.dictationState = state
                 self?.flushNoticeAfterSession(state)
                 // A take that ended without saying anything leaves nothing
@@ -2300,14 +2304,29 @@ public final class AppState: ObservableObject {
                     characterCount: self?.lastDictation?.insertedText.count ?? 0
                 )
             }
-            controller.onTakeFinished = { [weak self] text, audio, target in
-                guard let self,
-                      self.archive(
+            controller.takeMicrophone = { [weak self] in
+                guard let self, self.voiceLockEnabled else { return nil }
+                return self.voiceLockTakeDeviceKey
+                    ?? VoiceLockProfileStore.deviceKey(for: self.activeInputDeviceUID(self.preferredInputDeviceID))
+            }
+            controller.onTakeFinished = { [weak self] text, audio, target, leftOutByLock, microphone in
+                guard let self else { return false }
+                // With History off, a take of another voice has nowhere to
+                // stay and nobody to be told about it: it goes, as asked.
+                if leftOutByLock, text.isEmpty, self.historyRetention == .never { return true }
+                // Nothing heard while the lock was on counts too: a second
+                // look may find words, and they may be somebody else's.
+                let locked = leftOutByLock || (text.isEmpty && self.requiresSpeakerMatch)
+                guard self.archive(
                           text: text,
                           audio: audio,
                           appCategory: PromptModePolicy.category(for: target),
                           appName: target?.localizedName,
-                          language: self.keyboardLanguages().current
+                          language: self.keyboardLanguages().current,
+                          voiceLockDeviceKey: locked
+                              ? microphone
+                                  ?? VoiceLockProfileStore.deviceKey(for: self.activeInputDeviceUID(self.preferredInputDeviceID))
+                              : nil
                       )
                 else { return false }
                 // Counted, never described: a take kept with no words, once
@@ -2632,7 +2651,8 @@ public final class AppState: ObservableObject {
         audio: URL,
         appCategory: ApplicationCategory,
         appName: String? = nil,
-        language: String? = nil
+        language: String? = nil,
+        voiceLockDeviceKey: String? = nil
     ) -> Bool {
         guard historyRetention != .never else { return false }
         guard let historyStore else { return false }
@@ -2643,7 +2663,8 @@ public final class AppState: ObservableObject {
                 limit: historyLimit,
                 appCategory: appCategory,
                 language: language,
-                appName: appName
+                appName: appName,
+                voiceLockDeviceKey: voiceLockDeviceKey
             )
             if let maxAge = historyRetention.maxAgeSeconds {
                 history = (try? historyStore.prune(olderThan: maxAge)) ?? history
@@ -2738,6 +2759,8 @@ public final class AppState: ObservableObject {
     /// take was: paragraphs (spoken and at pauses) where it went to prose,
     /// "Send it." left off where it went to a terminal. Only the text is kept;
     /// nothing is pressed or inserted.
+    ///
+    /// A take Voice Lock left words out of stays held to the same voice.
     public func retranscribeHistoryEntry(_ entry: HistoryEntry) {
         guard !isRetranscribing else { return }
         guard let audio = historyAudioURL(for: entry) else {
@@ -2753,9 +2776,10 @@ public final class AppState: ObservableObject {
             defer { Task { @MainActor in self?.isRetranscribing = false } }
             do {
                 let result = try await transcriber.transcribe(fileURL: audio)
+                guard let own = await self?.wordsAllowed(in: result, of: entry, audio: audio) else { return }
                 let text = self?.makePipeline(for: entry.appCategory ?? .unknown)
-                    .run(ParagraphBreaks.mark(result.text, words: result.words))
-                    .output.text ?? result.text
+                    .run(ParagraphBreaks.mark(own.text, words: own.words))
+                    .output.text ?? own.text
                 await MainActor.run {
                     guard let self, let store = self.historyStore else { return }
                     // A take that never had words says so again, rather than
@@ -2768,7 +2792,7 @@ public final class AppState: ObservableObject {
                     // An empty run keeps the words already there rather than
                     // blanking a record of something the person said.
                     guard !text.isEmpty else {
-                        let heard = !result.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                        let heard = !own.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                         self.notify(DictationNotice(
                             kind: .info,
                             message: heard
@@ -6738,6 +6762,12 @@ public final class AppState: ObservableObject {
 
     private func beginVoiceLockCapture() {
         voiceLockTakeGeneration = voiceLockEnabled ? voiceLockResetGeneration : nil
+        voiceLockTakeDeviceKey = nil
+    }
+
+    private func noteVoiceLockMicrophone() {
+        guard voiceLockEnabled, voiceLockTakeDeviceKey == nil else { return }
+        voiceLockTakeDeviceKey = VoiceLockProfileStore.deviceKey(for: activeInputDeviceUID(preferredInputDeviceID))
     }
 
     private func invalidateVoiceLockEnrollment() {
@@ -6800,7 +6830,6 @@ public final class AppState: ObservableObject {
         let currentProfile = voiceLockProfiles[key]
         let hadOtherDeviceProfile = currentProfile == nil && !voiceLockProfiles.isEmpty
         let gate = voiceLockGate
-        let diarizer = speakerDiarizer
 
         let stats = await Task.detached(priority: .userInitiated) {
             VoiceLockGate.analyzeAudio(samples: audio)
@@ -6833,10 +6862,64 @@ public final class AppState: ObservableObject {
             return .passThrough(failOpenReason)
         }
 
-        guard let enrolledEmbedding = currentProfile?.embedding else {
+        guard let currentProfile else {
             return .passThrough(.profileNotReady)
         }
+        return await speakerDecision(
+            words: words, audio: audio, stats: stats,
+            deviceUID: deviceUID, profile: currentProfile, modelDirectory: modelDir
+        )
+    }
 
+    /// The words of a take taken up again from History that may be shown.
+    ///
+    /// Voice Lock left words out of this take, and its recording still holds
+    /// them. It is checked against the voice taught on the microphone it was
+    /// recorded on, whatever the switch says now. A check that cannot run
+    /// allows nothing, as in a live take.
+    private func wordsAllowed(
+        in result: ASRResult, of entry: HistoryEntry, audio: URL
+    ) async -> (text: String, words: [ASRResult.Word]) {
+        guard let key = entry.voiceLockDeviceKey else { return (result.text, result.words) }
+        let gate = voiceLockGate
+        guard let profile = voiceLockProfiles[key], diarizationModelState.isReady,
+              let modelDirectory = diarizationModelDirectory,
+              let samples = try? await AudioFileReader().samplesOnDiskQueue(from: audio), !samples.isEmpty
+        else { return ("", []) }
+        let stats = await Task.detached(priority: .userInitiated) {
+            VoiceLockGate.analyzeAudio(samples: samples)
+        }.value
+        let deviceUID = profile.enrolledDeviceUID
+        guard gate.precheckFailOpen(stats: stats, activeDeviceUID: deviceUID, profile: profile) == nil
+        else { return ("", []) }
+        switch await speakerDecision(
+            words: result.words, audio: samples, stats: stats,
+            deviceUID: deviceUID, profile: profile, modelDirectory: modelDirectory
+        ) {
+        case .passThrough(.speakerMatched):
+            return (result.text, result.words)
+        case .passThrough, .suppressAll:
+            return ("", [])
+        case let .keepSubset(indices):
+            let words = indices.compactMap { result.words.indices.contains($0) ? result.words[$0] : nil }
+            let text = words.map { $0.text.trimmingCharacters(in: .whitespacesAndNewlines) }
+                .filter { !$0.isEmpty }.joined(separator: " ")
+            return (text, words)
+        }
+    }
+
+    /// Whose voice the words are in, by the enrolled profile.
+    private func speakerDecision(
+        words: [ASRResult.Word],
+        audio: [Float],
+        stats: VoiceLockAudioStats,
+        deviceUID: String?,
+        profile currentProfile: VoiceLockProfile,
+        modelDirectory modelDir: URL
+    ) async -> VoiceLockWordFilterResult {
+        let gate = voiceLockGate
+        let diarizer = speakerDiarizer
+        let enrolledEmbedding = currentProfile.embedding
         if !words.isEmpty,
            let scanned = await diarizer.voiceScan(
                samples: audio,

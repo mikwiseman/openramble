@@ -7559,7 +7559,7 @@
     "spans" : [
 
     ],
-    "text" : "Let's meet on Tuesday, I mean Wednesday, at three."
+    "text" : "Let's meet on Wednesday, at three."
   },
   {
     "afterDictionary" : "I like the idea, I mean, we'd just need to check it with legal first.",
@@ -19900,5 +19900,1462 @@
 
     ],
     "text" : "Собери это в код мэджик сегодня"
+  },
+  {
+    "afterDictionary" : "Let's meet on Tuesday, no, Wednesday.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Let's meet on Tuesday, no, Wednesday.",
+    "name" : "change of mind settled: Let's meet on Tuesday, no, Wednesday.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Let's meet on Wednesday."
+  },
+  {
+    "afterDictionary" : "Let's meet on Tuesday, no, on Wednesday at 5.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Let's meet on Tuesday, no, on Wednesday at 5.",
+    "name" : "change of mind settled: Let's meet on Tuesday, no, on Wednesday at 5.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Let's meet on Wednesday at 5."
+  },
+  {
+    "afterDictionary" : "Send it on Monday, sorry, Tuesday morning.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Send it on Monday, sorry, Tuesday morning.",
+    "name" : "change of mind settled: Send it on Monday, sorry, Tuesday morning.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Send it on Tuesday morning."
+  },
+  {
+    "afterDictionary" : "Call me on Friday, wait, no, Thursday.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Call me on Friday, wait, no, Thursday.",
+    "name" : "change of mind settled: Call me on Friday, wait, no, Thursday.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Call me on Thursday."
+  },
+  {
+    "afterDictionary" : "The demo is on Thursday, no wait, Friday.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "The demo is on Thursday, no wait, Friday.",
+    "name" : "change of mind settled: The demo is on Thursday, no wait, Friday.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "The demo is on Friday."
+  },
+  {
+    "afterDictionary" : "I fly out on Sunday, or rather, Saturday.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "I fly out on Sunday, or rather, Saturday.",
+    "name" : "change of mind settled: I fly out on Sunday, or rather, Saturday.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "I fly out on Saturday."
+  },
+  {
+    "afterDictionary" : "The release is on Monday, I mean Tuesday.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "The release is on Monday, I mean Tuesday.",
+    "name" : "change of mind settled: The release is on Monday, I mean Tuesday.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "The release is on Tuesday."
+  },
+  {
+    "afterDictionary" : "The release is on Monday. I mean Tuesday.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "The release is on Monday. I mean Tuesday.",
+    "name" : "change of mind settled: The release is on Monday. I mean Tuesday.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "The release is on Tuesday."
+  },
+  {
+    "afterDictionary" : "It is on Monday. No, on Tuesday.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "It is on Monday. No, on Tuesday.",
+    "name" : "change of mind settled: It is on Monday. No, on Tuesday.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "It is on Tuesday."
+  },
+  {
+    "afterDictionary" : "Tuesday, no, Wednesday works for me.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Tuesday, no, Wednesday works for me.",
+    "name" : "change of mind settled: Tuesday, no, Wednesday works for me.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Wednesday works for me."
+  },
+  {
+    "afterDictionary" : "By next Monday, no, by Tuesday.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "By next Monday, no, by Tuesday.",
+    "name" : "change of mind settled: By next Monday, no, by Tuesday.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "By Tuesday."
+  },
+  {
+    "afterDictionary" : "Let's meet on Tuesday, no, tomorrow.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Let's meet on Tuesday, no, tomorrow.",
+    "name" : "change of mind settled: Let's meet on Tuesday, no, tomorrow.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Let's meet tomorrow."
+  },
+  {
+    "afterDictionary" : "Do it by Tuesday, no, tomorrow.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Do it by Tuesday, no, tomorrow.",
+    "name" : "change of mind settled: Do it by Tuesday, no, tomorrow.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Do it by tomorrow."
+  },
+  {
+    "afterDictionary" : "Monday, no, Tuesday, no, Wednesday.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Monday, no, Tuesday, no, Wednesday.",
+    "name" : "change of mind settled: Monday, no, Tuesday, no, Wednesday.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Wednesday."
+  },
+  {
+    "afterDictionary" : "The deadline is March, no, April.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "The deadline is March, no, April.",
+    "name" : "change of mind settled: The deadline is March, no, April.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "The deadline is April."
+  },
+  {
+    "afterDictionary" : "It starts in June, sorry, in July.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "It starts in June, sorry, in July.",
+    "name" : "change of mind settled: It starts in June, sorry, in July.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "It starts in July."
+  },
+  {
+    "afterDictionary" : "Book a table for six, no, eight people.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Book a table for six, no, eight people.",
+    "name" : "change of mind settled: Book a table for six, no, eight people.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Book a table for eight people."
+  },
+  {
+    "afterDictionary" : "Book a table for six people, no, eight people.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Book a table for six people, no, eight people.",
+    "name" : "change of mind settled: Book a table for six people, no, eight people.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Book a table for eight people."
+  },
+  {
+    "afterDictionary" : "Move the call to 3, no, 4 p.m.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Move the call to 3, no, 4 p.m.",
+    "name" : "change of mind settled: Move the call to 3, no, 4 p.m.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Move the call to 4 p.m."
+  },
+  {
+    "afterDictionary" : "We need five, I mean, six laptops.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "We need five, I mean, six laptops.",
+    "name" : "change of mind settled: We need five, I mean, six laptops.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "We need six laptops."
+  },
+  {
+    "afterDictionary" : "The budget is 200, no, $300.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "The budget is 200, no, $300.",
+    "name" : "change of mind settled: The budget is 200, no, $300.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "The budget is $300."
+  },
+  {
+    "afterDictionary" : "Let's do it at 10, actually, 11.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Let's do it at 10, actually, 11.",
+    "name" : "change of mind settled: Let's do it at 10, actually, 11.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Let's do it at 11."
+  },
+  {
+    "afterDictionary" : "Set the timer for 20, no, 30 minutes.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Set the timer for 20, no, 30 minutes.",
+    "name" : "change of mind settled: Set the timer for 20, no, 30 minutes.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Set the timer for 30 minutes."
+  },
+  {
+    "afterDictionary" : "Give me one, no, two copies.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Give me one, no, two copies.",
+    "name" : "change of mind settled: Give me one, no, two copies.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Give me two copies."
+  },
+  {
+    "afterDictionary" : "Open chapter three, no, chapter four.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Open chapter three, no, chapter four.",
+    "name" : "change of mind settled: Open chapter three, no, chapter four.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Open chapter four."
+  },
+  {
+    "afterDictionary" : "On the 5th, no, the 6th of May.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "On the 5th, no, the 6th of May.",
+    "name" : "change of mind settled: On the 5th, no, the 6th of May.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "On the 6th of May."
+  },
+  {
+    "afterDictionary" : "Давай встретимся во вторник, нет, в среду.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Давай встретимся во вторник, нет, в среду.",
+    "name" : "change of mind settled: Давай встретимся во вторник, нет, в среду.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Давай встретимся в среду."
+  },
+  {
+    "afterDictionary" : "Перенеси звонок на три, нет, на четыре.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Перенеси звонок на три, нет, на четыре.",
+    "name" : "change of mind settled: Перенеси звонок на три, нет, на четыре.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Перенеси звонок на четыре."
+  },
+  {
+    "afterDictionary" : "Забронируй стол на шесть, нет, на восемь человек.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Забронируй стол на шесть, нет, на восемь человек.",
+    "name" : "change of mind settled: Забронируй стол на шесть, нет, на восемь человек.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Забронируй стол на восемь человек."
+  },
+  {
+    "afterDictionary" : "Дедлайн в марте, нет, в апреле.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Дедлайн в марте, нет, в апреле.",
+    "name" : "change of mind settled: Дедлайн в марте, нет, в апреле.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Дедлайн в апреле."
+  },
+  {
+    "afterDictionary" : "Отправь это в понедельник, ой, во вторник утром.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Отправь это в понедельник, ой, во вторник утром.",
+    "name" : "change of mind settled: Отправь это в понедельник, ой, во вторник утром.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Отправь это во вторник утром."
+  },
+  {
+    "afterDictionary" : "Нам нужно 5, точнее, 6 ноутбуков.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Нам нужно 5, точнее, 6 ноутбуков.",
+    "name" : "change of mind settled: Нам нужно 5, точнее, 6 ноутбуков.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Нам нужно 6 ноутбуков."
+  },
+  {
+    "afterDictionary" : "Позвони мне в пятницу, хотя нет, в четверг.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Позвони мне в пятницу, хотя нет, в четверг.",
+    "name" : "change of mind settled: Позвони мне в пятницу, хотя нет, в четверг.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Позвони мне в четверг."
+  },
+  {
+    "afterDictionary" : "Бюджет 200, нет, триста тысяч.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Бюджет 200, нет, триста тысяч.",
+    "name" : "change of mind settled: Бюджет 200, нет, триста тысяч.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Бюджет 300 тысяч."
+  },
+  {
+    "afterDictionary" : "Презентация в четверг, то есть в пятницу.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Презентация в четверг, то есть в пятницу.",
+    "name" : "change of mind settled: Презентация в четверг, то есть в пятницу.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Презентация в пятницу."
+  },
+  {
+    "afterDictionary" : "я улетаю в воскресенье вернее в субботу",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "я улетаю в воскресенье вернее в субботу",
+    "name" : "change of mind settled: я улетаю в воскресенье вернее в субботу",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Я улетаю в субботу"
+  },
+  {
+    "afterDictionary" : "Закажи три варианта, нет, пять вариантов.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Закажи три варианта, нет, пять вариантов.",
+    "name" : "change of mind settled: Закажи три варианта, нет, пять вариантов.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Закажи пять вариантов."
+  },
+  {
+    "afterDictionary" : "Мы встречаемся завтра, нет, послезавтра.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Мы встречаемся завтра, нет, послезавтра.",
+    "name" : "change of mind settled: Мы встречаемся завтра, нет, послезавтра.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Мы встречаемся послезавтра."
+  },
+  {
+    "afterDictionary" : "Plan:\nTuesday, no, Wednesday.\nDone.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Plan:\nTuesday, no, Wednesday.\nDone.",
+    "name" : "change of mind settled: Plan: Tuesday, no, Wednesday. Done.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Plan:\nWednesday.\nDone."
+  },
+  {
+    "afterDictionary" : "At five, no, at six.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "  At five, no, at six.  ",
+    "name" : "change of mind settled: At five, no, at six.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "At six."
+  },
+  {
+    "afterDictionary" : "(On Tuesday, no, on Wednesday.)",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "(On Tuesday, no, on Wednesday.)",
+    "name" : "change of mind settled: (On Tuesday, no, on Wednesday.)",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "(On Tuesday, no, on Wednesday.)"
+  },
+  {
+    "afterDictionary" : "See “five, no, six”.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "See “five, no, six”.",
+    "name" : "change of mind settled: See “five, no, six”.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "See \"five, no, six\"."
+  },
+  {
+    "afterDictionary" : "Not on Tuesday, no, on Wednesday.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Not on Tuesday, no, on Wednesday.",
+    "name" : "change of mind kept: Not on Tuesday, no, on Wednesday.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Not on Tuesday, no, on Wednesday."
+  },
+  {
+    "afterDictionary" : "I can't do Tuesday, no, Wednesday.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "I can't do Tuesday, no, Wednesday.",
+    "name" : "change of mind kept: I can't do Tuesday, no, Wednesday.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "I can't do Tuesday, no, Wednesday."
+  },
+  {
+    "afterDictionary" : "He said Tuesday, no, Wednesday.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "He said Tuesday, no, Wednesday.",
+    "name" : "change of mind kept: He said Tuesday, no, Wednesday.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "He said Tuesday, no, Wednesday."
+  },
+  {
+    "afterDictionary" : "Say Tuesday, no, Wednesday.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Say Tuesday, no, Wednesday.",
+    "name" : "change of mind kept: Say Tuesday, no, Wednesday.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Say Tuesday, no, Wednesday."
+  },
+  {
+    "afterDictionary" : "One, no, two, yes, three, no.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "One, no, two, yes, three, no.",
+    "name" : "change of mind kept: One, no, two, yes, three, no.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "One, no, two, yes, three, no."
+  },
+  {
+    "afterDictionary" : "Let's do Monday, no, Tuesday is better.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Let's do Monday, no, Tuesday is better.",
+    "name" : "change of mind kept: Let's do Monday, no, Tuesday is better.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Let's do Monday, no, Tuesday is better."
+  },
+  {
+    "afterDictionary" : "It costs $200, no, 300.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "It costs $200, no, 300.",
+    "name" : "change of mind kept: It costs $200, no, 300.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "It costs $200, no, 300."
+  },
+  {
+    "afterDictionary" : "Come at 5 p.m., no, 6.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Come at 5 p.m., no, 6.",
+    "name" : "change of mind kept: Come at 5 p.m., no, 6.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Come at 5 p.m., no, 6."
+  },
+  {
+    "afterDictionary" : "Send two thousand, no, three.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Send two thousand, no, three.",
+    "name" : "change of mind kept: Send two thousand, no, three.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Send two thousand, no, three."
+  },
+  {
+    "afterDictionary" : "He is twenty-five, no, six.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "He is twenty-five, no, six.",
+    "name" : "change of mind kept: He is twenty-five, no, six.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "He is twenty-five, no, six."
+  },
+  {
+    "afterDictionary" : "He is 25, no, 6.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "He is 25, no, 6.",
+    "name" : "change of mind kept: He is 25, no, 6.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "He is 25, no, 6."
+  },
+  {
+    "afterDictionary" : "I like the big one, no, two of them.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "I like the big one, no, two of them.",
+    "name" : "change of mind kept: I like the big one, no, two of them.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "I like the big one, no, two of them."
+  },
+  {
+    "afterDictionary" : "On Friday, that is, tomorrow.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "On Friday, that is, tomorrow.",
+    "name" : "change of mind kept: On Friday, that is, tomorrow.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "On Friday, that is, tomorrow."
+  },
+  {
+    "afterDictionary" : "We may, no, March is better.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "We may, no, March is better.",
+    "name" : "change of mind kept: We may, no, March is better.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "We may, no, March is better."
+  },
+  {
+    "afterDictionary" : "Tuesday, no Wednesday meeting this week.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Tuesday, no Wednesday meeting this week.",
+    "name" : "change of mind kept: Tuesday, no Wednesday meeting this week.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Tuesday, no Wednesday meeting this week."
+  },
+  {
+    "afterDictionary" : "Five, no six people came.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Five, no six people came.",
+    "name" : "change of mind kept: Five, no six people came.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Five, no six people came."
+  },
+  {
+    "afterDictionary" : "Is it Tuesday? No, Wednesday.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Is it Tuesday? No, Wednesday.",
+    "name" : "change of mind kept: Is it Tuesday? No, Wednesday.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Is it Tuesday? No, Wednesday."
+  },
+  {
+    "afterDictionary" : "It is Tuesday. No, Wednesday is my day off.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "It is Tuesday. No, Wednesday is my day off.",
+    "name" : "change of mind kept: It is Tuesday. No, Wednesday is my day off.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "It is Tuesday. No, Wednesday is my day off."
+  },
+  {
+    "afterDictionary" : "On Tuesday, no, on Tuesday.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "On Tuesday, no, on Tuesday.",
+    "name" : "change of mind kept: On Tuesday, no, on Tuesday.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "On Tuesday, no, on Tuesday."
+  },
+  {
+    "afterDictionary" : "At three, no, on Friday.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "At three, no, on Friday.",
+    "name" : "change of mind kept: At three, no, on Friday.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "At three, no, on Friday."
+  },
+  {
+    "afterDictionary" : "There are five, no, blue ones.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "There are five, no, blue ones.",
+    "name" : "change of mind kept: There are five, no, blue ones.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "There are five, no, blue ones."
+  },
+  {
+    "afterDictionary" : "I need milk, no, bread.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "I need milk, no, bread.",
+    "name" : "change of mind kept: I need milk, no, bread.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "I need milk, no, bread."
+  },
+  {
+    "afterDictionary" : "Не во вторник, нет, в среду.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Не во вторник, нет, в среду.",
+    "name" : "change of mind kept: Не во вторник, нет, в среду.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Не во вторник, нет, в среду."
+  },
+  {
+    "afterDictionary" : "Встреча в 15, то есть в 3 часа.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Встреча в 15, то есть в 3 часа.",
+    "name" : "change of mind kept: Встреча в 15, то есть в 3 часа.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Встреча в 15, то есть в 3 часа."
+  },
+  {
+    "afterDictionary" : "Приеду в пятницу, то есть завтра.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Приеду в пятницу, то есть завтра.",
+    "name" : "change of mind kept: Приеду в пятницу, то есть завтра.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Приеду в пятницу, то есть завтра."
+  },
+  {
+    "afterDictionary" : "Он сказал вторник, нет, среда.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Он сказал вторник, нет, среда.",
+    "name" : "change of mind kept: Он сказал вторник, нет, среда.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Он сказал вторник, нет, среда."
+  },
+  {
+    "afterDictionary" : "Во вторник, нет, среду.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Во вторник, нет, среду.",
+    "name" : "change of mind kept: Во вторник, нет, среду.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Во вторник, нет, среду."
+  },
+  {
+    "afterDictionary" : "Двести тысяч, нет, триста.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Двести тысяч, нет, триста.",
+    "name" : "change of mind kept: Двести тысяч, нет, триста.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "200 тысяч, нет, 300."
+  },
+  {
+    "afterDictionary" : "Двадцать пять, нет, шесть.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Двадцать пять, нет, шесть.",
+    "name" : "change of mind kept: Двадцать пять, нет, шесть.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "25, нет, шесть."
+  },
+  {
+    "afterDictionary" : "Вопрос один, нет, два, да.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Вопрос один, нет, два, да.",
+    "name" : "change of mind kept: Вопрос один, нет, два, да.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Вопрос один, нет, два, да."
+  },
+  {
+    "afterDictionary" : "Tuesday,",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Tuesday,",
+    "name" : "change of mind kept: Tuesday,",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Tuesday,"
+  },
+  {
+    "afterDictionary" : "Tuesday, no,",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Tuesday, no,",
+    "name" : "change of mind kept: Tuesday, no,",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Tuesday, no,"
+  },
+  {
+    "afterDictionary" : "Tuesday, no,",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Tuesday, no, ",
+    "name" : "change of mind kept: Tuesday, no,",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Tuesday, no,"
+  },
+  {
+    "afterDictionary" : "Let's meet on Tuesday, um, no, Wednesday.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Let's meet on Tuesday, um, no, Wednesday.",
+    "name" : "change of mind behind a hesitation: Let's meet on Tuesday, um, no, Wednesday",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Let's meet on Wednesday."
+  },
+  {
+    "afterDictionary" : "Встреча в двадцать, э, нет, в двадцать один час.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Встреча в двадцать, э, нет, в двадцать один час.",
+    "name" : "change of mind behind a hesitation: Встреча в двадцать, э, нет, в двадцать о",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Встреча в 20 нет, в 21 час."
+  },
+  {
+    "afterDictionary" : "Let's meet on Tuesday, no, Wednesday.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Let's meet on Tuesday, no, Wednesday.",
+    "name" : "change of mind: a meeting keeps what was said",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "spokenCorrections" : false,
+    "text" : "Let's meet on Tuesday, no, Wednesday."
+  },
+  {
+    "afterDictionary" : "На среду, нет, на четверг есть.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "На среду, нет, на четверг есть.",
+    "name" : "change of mind kept: what there is and is not",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "На среду, нет, на четверг есть."
+  },
+  {
+    "afterDictionary" : "Let's meet from 3 to 5, no, from 4 to 6.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Let's meet from 3 to 5, no, from 4 to 6.",
+    "name" : "change of mind kept: Let's meet from 3 to 5, no, from 4 to 6.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Let's meet from 3 to 5, no, from 4 to 6."
+  },
+  {
+    "afterDictionary" : "We meet on Monday and Wednesday, no, Tuesday and Thursday.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "We meet on Monday and Wednesday, no, Tuesday and Thursday.",
+    "name" : "change of mind kept: We meet on Monday and Wednesday, no, Tuesday and Thursday.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "We meet on Monday and Wednesday, no, Tuesday and Thursday."
+  },
+  {
+    "afterDictionary" : "We launch at the end of March, no, in April.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "We launch at the end of March, no, in April.",
+    "name" : "change of mind kept: We launch at the end of March, no, in April.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "We launch at the end of March, no, in April."
+  },
+  {
+    "afterDictionary" : "Meet me at 5:30, no, 45.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Meet me at 5:30, no, 45.",
+    "name" : "change of mind kept: Meet me at 5:30, no, 45.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Meet me at 5:30, no, 45."
+  },
+  {
+    "afterDictionary" : "We had two hundred and fifty, no, three hundred.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "We had two hundred and fifty, no, three hundred.",
+    "name" : "change of mind kept: We had two hundred and fifty, no, three hundred.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "We had two hundred and fifty, no, three hundred."
+  },
+  {
+    "afterDictionary" : "Let's meet the day after tomorrow, no, Friday.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Let's meet the day after tomorrow, no, Friday.",
+    "name" : "change of mind kept: Let's meet the day after tomorrow, no, Friday.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Let's meet the day after tomorrow, no, Friday."
+  },
+  {
+    "afterDictionary" : "We are closed on Sunday, sorry, Monday at nine we open again.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "We are closed on Sunday, sorry, Monday at nine we open again.",
+    "name" : "change of mind kept: We are closed on Sunday, sorry, Monday at nine we open again.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "We are closed on Sunday, sorry, Monday at nine we open again."
+  },
+  {
+    "afterDictionary" : "We have over 200, actually 230 users.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "We have over 200, actually 230 users.",
+    "name" : "change of mind kept: We have over 200, actually 230 users.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "We have over 200, actually 230 users."
+  },
+  {
+    "afterDictionary" : "If the font size is 12, make that 14.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "If the font size is 12, make that 14.",
+    "name" : "change of mind kept: If the font size is 12, make that 14.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "If the font size is 12, make that 14."
+  },
+  {
+    "afterDictionary" : "Question one, no, question two, no, question three, no.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Question one, no, question two, no, question three, no.",
+    "name" : "change of mind kept: Question one, no, question two, no, question three, no.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Question one, no, question two, no, question three, no."
+  },
+  {
+    "afterDictionary" : "Встреча с 3 до 5, нет, с 4 до 6.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Встреча с 3 до 5, нет, с 4 до 6.",
+    "name" : "change of mind kept: Встреча с 3 до 5, нет, с 4 до 6.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Встреча с 3 до 5, нет, с 4 до 6."
+  },
+  {
+    "afterDictionary" : "Мы запускаемся в конце марта, нет, в апреле.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Мы запускаемся в конце марта, нет, в апреле.",
+    "name" : "change of mind kept: Мы запускаемся в конце марта, нет, в апреле.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Мы запускаемся в конце марта, нет, в апреле."
+  },
+  {
+    "afterDictionary" : "Это стоит сто двадцать, нет, тридцать.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Это стоит сто двадцать, нет, тридцать.",
+    "name" : "change of mind kept: Это стоит сто двадцать, нет, тридцать.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Это стоит 120, нет, 30."
+  },
+  {
+    "afterDictionary" : "Это займёт час тридцать, нет, два часа.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Это займёт час тридцать, нет, два часа.",
+    "name" : "change of mind kept: Это займёт час тридцать, нет, два часа.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Это займёт час 30, нет, два часа."
+  },
+  {
+    "afterDictionary" : "Бюджет 10 000, нет, 15 000.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Бюджет 10 000, нет, 15 000.",
+    "name" : "change of mind kept: Бюджет 10 000, нет, 15 000.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Бюджет 10 000, нет, 15 000."
+  },
+  {
+    "afterDictionary" : "Давай в понедельник, нет, во вторник у меня врач.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Давай в понедельник, нет, во вторник у меня врач.",
+    "name" : "change of mind kept: Давай в понедельник, нет, во вторник у меня врач.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Давай в понедельник, нет, во вторник у меня врач."
+  },
+  {
+    "afterDictionary" : "Нужно сдать до пятницы, то есть в четверг.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Нужно сдать до пятницы, то есть в четверг.",
+    "name" : "change of mind kept: Нужно сдать до пятницы, то есть в четверг.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Нужно сдать до пятницы, то есть в четверг."
+  },
+  {
+    "afterDictionary" : "Не в пятницу, нет, не в субботу.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Не в пятницу, нет, не в субботу.",
+    "name" : "change of mind kept: Не в пятницу, нет, не в субботу.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Не в пятницу, нет, не в субботу."
+  },
+  {
+    "afterDictionary" : "GPT 5 точнее 4.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "GPT 5 точнее 4.",
+    "name" : "change of mind kept: GPT 5 точнее 4.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "GPT 5 точнее 4."
+  },
+  {
+    "afterDictionary" : "We had one hundred and twenty, no, one hundred and thirty.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "We had one hundred and twenty, no, one hundred and thirty.",
+    "name" : "change of mind settled: We had one hundred and twenty, no, one hundred and thirty.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "We had one hundred and thirty."
+  },
+  {
+    "afterDictionary" : "Meet me at 5:30, no, 6.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Meet me at 5:30, no, 6.",
+    "name" : "change of mind settled: Meet me at 5:30, no, 6.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Meet me at 6."
+  },
+  {
+    "afterDictionary" : "I need 15, no, 9 chairs.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "I need 15, no, 9 chairs.",
+    "name" : "change of mind settled: I need 15, no, 9 chairs.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "I need 9 chairs."
+  },
+  {
+    "afterDictionary" : "С понедельника по среду, нет, по четверг.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "С понедельника по среду, нет, по четверг.",
+    "name" : "change of mind settled: С понедельника по среду, нет, по четверг.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "С понедельника по четверг."
+  },
+  {
+    "afterDictionary" : "Это займёт час тридцать, нет, час сорок.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Это займёт час тридцать, нет, час сорок.",
+    "name" : "change of mind settled: Это займёт час тридцать, нет, час сорок.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Это займёт час 40."
+  },
+  {
+    "afterDictionary" : "Пригласи двадцать пять, нет, тридцать человек.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Пригласи двадцать пять, нет, тридцать человек.",
+    "name" : "change of mind settled: Пригласи двадцать пять, нет, тридцать человек.",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Пригласи 30 человек."
   }
 ]

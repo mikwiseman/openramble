@@ -5,6 +5,7 @@
 //! clock, no platform. The Swift sources and their tests are the specification;
 //! where this port departs from them, the reason is written at the departure.
 
+pub mod change_of_mind;
 pub mod clean;
 pub mod context_gate;
 pub mod correction_learning;

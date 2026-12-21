@@ -32,6 +32,7 @@
 
 use std::collections::HashSet;
 
+use crate::change_of_mind;
 use crate::clean;
 use crate::context_gate::{
     self, AcousticSpanScorer, AcousticVerificationConfig, AcousticVerifier, DictationContext,
@@ -362,9 +363,19 @@ impl TextPipeline {
             self.mode,
         );
 
+        // Stage 5.2: a day, a month or a number taken back out loud: "Tuesday,
+        // no, Wednesday". After cleanup, so a hesitation does not hide the
+        // correction, and before numbers are written in digits. A meeting
+        // transcript keeps what was said.
+        let settled = if self.spoken_corrections {
+            change_of_mind::apply(&cleaned)
+        } else {
+            cleaned
+        };
+
         // Stage 5.5: Russian punctuation said aloud, as marks: "запятая" ",".
         // After cleanup, so a hesitation cannot sit between a word and its mark.
-        let punctuated = punctuation::apply(&cleaned, self.mode, self.context.app_category);
+        let punctuated = punctuation::apply(&settled, self.mode, self.context.app_category);
 
         // Stage 6: a spoken e-mail address or link in its written form, and
         // a Russian number said in words in digits. It rewrites only the
