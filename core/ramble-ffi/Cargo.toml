@@ -22,7 +22,9 @@ path = "src/bin/uniffi-bindgen.rs"
 ramble-core = { path = "../ramble-core" }
 ramble-history = { path = "../ramble-history" }
 ramble-model = { path = "../ramble-model" }
+ramble-recall = { path = "../ramble-recall" }
 ramble-text = { path = "../ramble-text" }
+serde_json = "1"
 thiserror = "2"
 uniffi = { version = "0.32", features = ["cli"] }
 
