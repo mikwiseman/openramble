@@ -31,6 +31,8 @@ public struct HistoryEntry: Identifiable, Equatable, Codable, Sendable {
     public let language: String?
     /// Display name of the frontmost app receiving the take (e.g. "Cursor"), when known.
     public let appName: String?
+    /// Per-word timestamps from recognition, when kept. Optional for older histories.
+    public let words: [WordTimestamp]?
 
     public init(
         id: UUID = UUID(),
@@ -41,7 +43,8 @@ public struct HistoryEntry: Identifiable, Equatable, Codable, Sendable {
         appCategory: ApplicationCategory? = nil,
         durationSeconds: Double? = nil,
         language: String? = nil,
-        appName: String? = nil
+        appName: String? = nil,
+        words: [WordTimestamp]? = nil
     ) {
         self.id = id
         self.date = date
@@ -52,6 +55,7 @@ public struct HistoryEntry: Identifiable, Equatable, Codable, Sendable {
         self.durationSeconds = durationSeconds
         self.language = language
         self.appName = appName
+        self.words = words
     }
 
     public init(from decoder: any Decoder) throws {
@@ -65,6 +69,7 @@ public struct HistoryEntry: Identifiable, Equatable, Codable, Sendable {
         durationSeconds = try container.decodeIfPresent(Double.self, forKey: .durationSeconds)
         language = try container.decodeIfPresent(String.self, forKey: .language)
         appName = try container.decodeIfPresent(String.self, forKey: .appName)
+        words = try container.decodeIfPresent([WordTimestamp].self, forKey: .words)
     }
 }
 
@@ -156,7 +161,8 @@ public struct DictationHistoryStore: Sendable {
         appCategory: ApplicationCategory? = nil,
         durationSeconds: Double? = nil,
         language: String? = nil,
-        appName: String? = nil
+        appName: String? = nil,
+        words: [WordTimestamp]? = nil
     ) throws -> [HistoryEntry] {
         let trimmedText = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedText.isEmpty || audio != nil else { return load() }
@@ -188,7 +194,8 @@ public struct DictationHistoryStore: Sendable {
                 appCategory: appCategory,
                 durationSeconds: resolvedDuration,
                 language: language,
-                appName: appName
+                appName: appName,
+                words: words
             ),
             at: 0
         )
@@ -296,7 +303,8 @@ public struct DictationHistoryStore: Sendable {
             appCategory: existing.appCategory,
             durationSeconds: existing.durationSeconds,
             language: existing.language,
-            appName: existing.appName
+            appName: existing.appName,
+            words: existing.words
         )
         try write(entries)
         return entries

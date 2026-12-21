@@ -1,3 +1,4 @@
+import DictationCore
 import Foundation
 
 /// A word the engine heard and when, in seconds from the start of the take.
@@ -48,6 +49,8 @@ enum Reading {
 struct WordTimeline: Equatable, Sendable {
     /// When each shown word begins, in order. Never decreases.
     let starts: [TimeInterval]
+    /// When each shown word ends, in order. Never less than its start.
+    let ends: [TimeInterval]
 
     /// How far ahead a shown word may look for the heard word it came from.
     /// Wide enough to step over a run of removed hesitations or a spoken
@@ -60,6 +63,7 @@ struct WordTimeline: Equatable, Sendable {
         guard !shown.isEmpty, !heard.isEmpty else { return nil }
         let heardKeys = heard.map { Self.key($0.text) }
         var times = [TimeInterval?](repeating: nil, count: shown.count)
+        var rawEnds = [TimeInterval?](repeating: nil, count: shown.count)
         var next = 0
         var readable = 0
         var matched = 0
@@ -70,11 +74,19 @@ struct WordTimeline: Equatable, Sendable {
             let limit = min(heard.count, next + Self.reach)
             guard next < limit, let found = (next..<limit).first(where: { heardKeys[$0] == key }) else { continue }
             times[index] = heard[found].start
+            rawEnds[index] = max(heard[found].start, heard[found].end)
             next = found + 1
             matched += 1
         }
         guard readable > 0, Double(matched) >= Double(readable) * Self.leastMatched else { return nil }
-        starts = Self.filled(times, end: heard[heard.count - 1].end)
+        let filledStarts = Self.filled(times, end: heard[heard.count - 1].end)
+        starts = filledStarts
+        let lastEnd = heard[heard.count - 1].end
+        ends = filledStarts.indices.map { idx in
+            if let explicit = rawEnds[idx] { return max(filledStarts[idx], explicit) }
+            let nextStart = idx + 1 < filledStarts.count ? filledStarts[idx + 1] : lastEnd
+            return max(filledStarts[idx], nextStart)
+        }
     }
 
     /// How many of the shown words have begun by `time`.
@@ -91,6 +103,12 @@ struct WordTimeline: Equatable, Sendable {
     /// Where to play from to hear the word at `index`.
     func start(of index: Int) -> TimeInterval {
         starts[min(max(index, 0), starts.count - 1)]
+    }
+
+    /// ~0.6s padded audio slice around the word at `index`.
+    func slice(of index: Int, duration: TimeInterval?) -> Range<TimeInterval> {
+        let clamped = min(max(index, 0), starts.count - 1)
+        return WordAudioSlice.range(start: starts[clamped], end: ends[clamped], duration: duration)
     }
 
     /// Letters and digits only, in lower case: "Years." and "years" are one word.

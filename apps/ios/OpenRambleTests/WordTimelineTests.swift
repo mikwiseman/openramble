@@ -96,4 +96,26 @@ final class WordTimelineTests: XCTestCase {
         XCTAssertEqual(lines.map(\.first), [0, 3, 3])
         XCTAssertEqual(lines.map(\.id), [0, 1, 2])
     }
+
+    func testSlicePadsAroundWordAndClampsToTakeDuration() throws {
+        let timeline = try XCTUnwrap(WordTimeline(
+            shown: Reading.words("hello rambel world"),
+            heard: [
+                TimedWord(text: "hello", start: 0.1, end: 0.4),
+                TimedWord(text: "rambel", start: 1.0, end: 1.2),
+                TimedWord(text: "world", start: 1.6, end: 1.9),
+            ]
+        ))
+        let mid = timeline.slice(of: 1, duration: 2.0)
+        XCTAssertEqual(mid.lowerBound, 0.7, accuracy: 0.001)
+        XCTAssertEqual(mid.upperBound, 1.5, accuracy: 0.001)
+
+        let head = timeline.slice(of: 0, duration: 2.0)
+        XCTAssertEqual(head.lowerBound, 0.0, accuracy: 0.001)
+        XCTAssertEqual(head.upperBound, 0.7, accuracy: 0.001)
+
+        let tail = timeline.slice(of: 2, duration: 2.0)
+        XCTAssertEqual(tail.lowerBound, 1.3, accuracy: 0.001)
+        XCTAssertEqual(tail.upperBound, 2.0, accuracy: 0.001)
+    }
 }

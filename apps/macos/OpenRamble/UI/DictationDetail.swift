@@ -36,11 +36,31 @@ struct DictationDetail: View {
                     .bauspiel(Bauspiel.Typography.meta)
                     .foregroundStyle(Bauspiel.Palette.secondary)
 
-                Text(entry.text.isEmpty ? L10n.tr("Nothing recognized") : entry.text)
-                    .bauspiel(readingRole)
-                    .foregroundStyle(entry.text.isEmpty ? Bauspiel.Palette.secondary : Bauspiel.Palette.ink)
-                    .textSelection(.enabled)
-                    .fixedSize(horizontal: false, vertical: true)
+                if entry.text.isEmpty {
+                    Text(L10n.tr("Nothing recognized"))
+                        .bauspiel(readingRole)
+                        .foregroundStyle(Bauspiel.Palette.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    ClickableWordText(
+                        text: entry.text,
+                        role: readingRole,
+                        occurrenceSource: entry.text,
+                        hasAudio: state.historyAudioURL(for: entry) != nil,
+                        onPlaySlice: { wordIndex in
+                            playWordSlice(wordIndex: wordIndex)
+                        },
+                        onCommit: { wordIndex, spoken, written, replaceAll in
+                            state.fixWordInHistory(
+                                entry: entry,
+                                wordIndex: wordIndex,
+                                spoken: spoken,
+                                written: written,
+                                replaceAll: replaceAll
+                            )
+                        }
+                    )
+                }
 
                 BlockDivider(inset: 0)
 
@@ -61,6 +81,30 @@ struct DictationDetail: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .onDisappear { player.stopIfPlaying(entry.id) }
+    }
+
+    private func playWordSlice(wordIndex: Int) {
+        guard let audioURL = state.historyAudioURL(for: entry) else { return }
+        let duration = entry.durationSeconds ?? DictationHistoryStore.wavDurationSeconds(at: audioURL)
+        let range: Range<TimeInterval>
+        if let stored = entry.words, !stored.isEmpty {
+            let tokens = WordFix.tokens(in: entry.text)
+            let target = tokens.indices.contains(wordIndex)
+                ? WordFix.stripPunctuation(tokens[wordIndex].text).core.lowercased()
+                : ""
+            let match = (!target.isEmpty ? stored.first(where: { WordFix.stripPunctuation($0.text).core.lowercased() == target }) : nil)
+                ?? stored[min(max(wordIndex, 0), stored.count - 1)]
+            range = WordAudioSlice.range(start: match.start, end: match.end, duration: duration)
+        } else {
+            let raw = WordAudioSlice.estimateWordRange(
+                wordIndex: wordIndex,
+                in: entry.text,
+                start: 0,
+                end: duration ?? 1
+            )
+            range = WordAudioSlice.range(start: raw.lowerBound, end: raw.upperBound, duration: duration)
+        }
+        player.playSlice(entry.id, url: audioURL, range: range)
     }
 
     @ViewBuilder
@@ -200,6 +244,7 @@ struct UnfinishedDictationsNote: View {
 final class HistoryAudioPlayer: NSObject, ObservableObject, AVAudioPlayerDelegate {
     @Published private(set) var playingID: UUID?
     private var player: AVAudioPlayer?
+    private var sliceStopTask: Task<Void, Never>?
 
     func toggle(_ id: UUID, url: URL) {
         if playingID == id {
@@ -214,7 +259,29 @@ final class HistoryAudioPlayer: NSObject, ObservableObject, AVAudioPlayerDelegat
         created.play()
     }
 
+    /// Plays a bounded slice (e.g. ~0.6s padded around a clicked word) and stops cleanly.
+    func playSlice(_ id: UUID, url: URL, range: Range<TimeInterval>) {
+        stop()
+        guard let created = try? AVAudioPlayer(contentsOf: url) else { return }
+        let maxEnd = created.duration > 0 ? created.duration : range.upperBound
+        let start = max(0, min(maxEnd, range.lowerBound))
+        let end = max(start, min(maxEnd, range.upperBound))
+        let span = max(0.1, end - start)
+        created.delegate = self
+        created.currentTime = start
+        player = created
+        playingID = id
+        created.play()
+        sliceStopTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(Int((span * 1_000).rounded(.up))))
+            guard !Task.isCancelled, let self, self.playingID == id else { return }
+            self.stop()
+        }
+    }
+
     func stop() {
+        sliceStopTask?.cancel()
+        sliceStopTask = nil
         player?.stop()
         player = nil
         playingID = nil

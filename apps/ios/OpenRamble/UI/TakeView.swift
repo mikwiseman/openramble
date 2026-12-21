@@ -15,6 +15,7 @@ struct TakeView: View {
     @Environment(TakeStore.self) private var store
     @Environment(Dictation.self) private var dictation
     @Environment(DiarizationSetup.self) private var diarization
+    @Environment(WordBook.self) private var wordBook
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var text = ""
@@ -32,6 +33,7 @@ struct TakeView: View {
     @State private var previousBeforeRewrite: String?
     @State private var lastTransformWasSpeakers = false
     @State private var activeSummary: MeetingSummary?
+    @State private var fixingWord: WordFixSheetItem?
     @State private var intelligenceError: String?
     @FocusState private var editorFocused: Bool
 
@@ -109,6 +111,20 @@ struct TakeView: View {
                 set: { if $0 == nil { activeSummary = nil } }
             )) { item in
                 TakeSummarySheet(summary: item.summary)
+            }
+            .sheet(item: $fixingWord) { item in
+                WordFixSheet(
+                    item: item,
+                    hasAudio: store.audioURL(for: take) != nil,
+                    onReplay: {
+                        if let audio = store.audioURL(for: take) {
+                            player.playSlice(audio, range: item.slice)
+                        }
+                    },
+                    onSave: { written, replaceAll in
+                        applyWordFix(item: item, written: written, replaceAll: replaceAll)
+                    }
+                )
             }
             .confirmationDialog(
                 "Discard the new recording?",
@@ -408,8 +424,7 @@ struct TakeView: View {
                         spoken: player.position.flatMap { position in timeline.map { $0.spoken(by: position) } },
                         tappable: timeline != nil && store.audioURL(for: take) != nil
                     ) { word in
-                        guard let timeline, let audio = store.audioURL(for: take) else { return }
-                        player.play(audio, from: timeline.start(of: word))
+                        openWordFix(word, for: take)
                     }
                     .frame(maxWidth: 680)
                     .frame(maxWidth: .infinity)
@@ -522,6 +537,46 @@ struct TakeView: View {
     private func align() {
         lines = Reading.lines(text)
         timeline = WordTimeline(shown: Reading.words(text), heard: store.times(for: id))
+    }
+
+    private func openWordFix(_ wordIndex: Int, for take: Take) {
+        let tokens = WordFix.tokens(in: text)
+        guard tokens.indices.contains(wordIndex) else { return }
+        let split = WordFix.stripPunctuation(tokens[wordIndex].text)
+        let spoken = split.core.isEmpty ? tokens[wordIndex].text : split.core
+        let duration = take.duration > 0 ? take.duration : nil
+        let slice: Range<TimeInterval>
+        if let timeline {
+            slice = timeline.slice(of: wordIndex, duration: duration)
+        } else {
+            let raw = WordAudioSlice.estimateWordRange(
+                wordIndex: wordIndex,
+                in: text,
+                start: 0,
+                end: duration ?? 1
+            )
+            slice = WordAudioSlice.range(start: raw.lowerBound, end: raw.upperBound, duration: duration)
+        }
+        if let audio = store.audioURL(for: take) {
+            player.playSlice(audio, range: slice)
+        }
+        fixingWord = WordFixSheetItem(
+            wordIndex: wordIndex,
+            spoken: spoken,
+            occurrenceCount: WordFix.occurrenceCount(of: spoken, in: text),
+            slice: slice
+        )
+    }
+
+    private func applyWordFix(item: WordFixSheetItem, written: String, replaceAll: Bool) {
+        let cleanWritten = written.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleanWritten.isEmpty else { return }
+        wordBook.add(spoken: item.spoken, written: cleanWritten)
+        text = replaceAll
+            ? WordFix.rewriteAll(in: text, spoken: item.spoken, to: cleanWritten)
+            : WordFix.rewrite(in: text, wordIndex: item.wordIndex, to: cleanWritten)
+        save()
+        align()
     }
 
     private func runRewrite(_ preset: OnDeviceIntelligence.RewritePreset) async {
@@ -778,12 +833,28 @@ final class AudioPlayer: NSObject, AVAudioPlayerDelegate {
     @ObservationIgnored private var mediaDuration: TimeInterval?
     @ObservationIgnored private var endObserver: (any NSObjectProtocol)?
     @ObservationIgnored private var following: Task<Void, Never>?
+    @ObservationIgnored private var sliceStopTask: Task<Void, Never>?
 
     func toggle(_ url: URL) {
+        sliceStopTask?.cancel()
+        sliceStopTask = nil
         if isPlaying {
             pause()
         } else {
             play(url, from: position ?? 0)
+        }
+    }
+
+    /// Plays a bounded slice (e.g. ~0.6s padded around a tapped word) and stops cleanly.
+    func playSlice(_ url: URL, range: Range<TimeInterval>) {
+        sliceStopTask?.cancel()
+        sliceStopTask = nil
+        let span = max(0.1, range.upperBound - range.lowerBound)
+        play(url, from: range.lowerBound)
+        sliceStopTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(Int((span * 1_000).rounded(.up))))
+            guard !Task.isCancelled, let self else { return }
+            self.pause()
         }
     }
 
@@ -858,6 +929,8 @@ final class AudioPlayer: NSObject, AVAudioPlayerDelegate {
     }
 
     func stop() {
+        sliceStopTask?.cancel()
+        sliceStopTask = nil
         following?.cancel()
         following = nil
         if let endObserver {
@@ -903,6 +976,104 @@ final class AudioPlayer: NSObject, AVAudioPlayerDelegate {
 private struct SummarySheetItem: Identifiable {
     let id = UUID()
     let summary: MeetingSummary
+}
+
+private struct WordFixSheetItem: Identifiable {
+    let id = UUID()
+    let wordIndex: Int
+    let spoken: String
+    let occurrenceCount: Int
+    let slice: Range<TimeInterval>
+}
+
+private struct WordFixSheet: View {
+    let item: WordFixSheetItem
+    let hasAudio: Bool
+    let onReplay: () -> Void
+    let onSave: (_ written: String, _ replaceAll: Bool) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var written: String
+    @State private var replaceAll: Bool
+    @FocusState private var isFocused: Bool
+
+    init(
+        item: WordFixSheetItem,
+        hasAudio: Bool,
+        onReplay: @escaping () -> Void,
+        onSave: @escaping (_ written: String, _ replaceAll: Bool) -> Void
+    ) {
+        self.item = item
+        self.hasAudio = hasAudio
+        self.onReplay = onReplay
+        self.onSave = onSave
+        _written = State(initialValue: item.spoken)
+        _replaceAll = State(initialValue: item.occurrenceCount > 1)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Fix word")
+                        .typeset(Bauspiel.Typography.heading)
+                        .foregroundStyle(Bauspiel.Palette.ink)
+                    Text("Heard as “\(item.spoken)”")
+                        .typeset(Bauspiel.Typography.note)
+                        .foregroundStyle(Bauspiel.Palette.grey)
+                }
+                Spacer(minLength: 8)
+                if hasAudio {
+                    Button(action: onReplay) {
+                        Label { Text("Hear again") } icon: { Image("il-play") }
+                            .typeset(Bauspiel.Typography.smallLabel)
+                    }
+                    .buttonStyle(.quiet)
+                }
+            }
+
+            FieldBlock(focused: isFocused) {
+                TextField(
+                    "Preferred spelling",
+                    text: $written,
+                    prompt: Text("Preferred spelling").foregroundStyle(Bauspiel.Palette.grey)
+                )
+                .focused($isFocused)
+                .autocorrectionDisabled()
+                .submitLabel(.done)
+                .onSubmit(commit)
+            }
+
+            if item.occurrenceCount > 1 {
+                Toggle("Rewrite all \(item.occurrenceCount) matches", isOn: $replaceAll)
+                    .typeset(Bauspiel.Typography.note)
+                    .tint(Bauspiel.Palette.ink)
+            }
+
+            HStack(spacing: 10) {
+                Button("Cancel") { dismiss() }
+                    .buttonStyle(.quiet)
+                Spacer(minLength: 0)
+                Button("Save & fix", action: commit)
+                    .buttonStyle(.ink)
+                    .disabled(written.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background { NeutralSurface() }
+        .tint(Bauspiel.Palette.ink)
+        .presentationDetents([.height(276), .medium])
+        .presentationDragIndicator(.visible)
+        .onAppear { isFocused = true }
+    }
+
+    private func commit() {
+        let trimmed = written.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        onSave(trimmed, replaceAll)
+        dismiss()
+    }
 }
 
 private struct TakeSummarySheet: View {

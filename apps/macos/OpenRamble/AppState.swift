@@ -2355,7 +2355,8 @@ public final class AppState: ObservableObject {
                           audio: audio,
                           appCategory: PromptModePolicy.category(for: target),
                           appName: target?.localizedName,
-                          language: self.keyboardLanguages().current
+                          language: self.keyboardLanguages().current,
+                          words: self.controller?.lastTakeWords
                       )
                 else { return false }
                 // Counted, never described: a take kept with no words, once
@@ -2680,7 +2681,8 @@ public final class AppState: ObservableObject {
         audio: URL,
         appCategory: ApplicationCategory,
         appName: String? = nil,
-        language: String? = nil
+        language: String? = nil,
+        words: [WordTimestamp]? = nil
     ) -> Bool {
         guard historyRetention != .never else { return false }
         guard let historyStore else { return false }
@@ -2691,7 +2693,8 @@ public final class AppState: ObservableObject {
                 limit: historyLimit,
                 appCategory: appCategory,
                 language: language,
-                appName: appName
+                appName: appName,
+                words: (words?.isEmpty == false) ? words : nil
             )
             if let maxAge = historyRetention.maxAgeSeconds {
                 history = (try? historyStore.prune(olderThan: maxAge)) ?? history
@@ -2845,6 +2848,67 @@ public final class AppState: ObservableObject {
     public func setHistoryEntryKept(_ isKept: Bool, for entry: HistoryEntry) {
         guard let historyStore else { return }
         history = (try? historyStore.setKept(isKept, for: entry)) ?? history
+    }
+
+    /// Saves a `spoken -> written` correction to the dictionary (immediately
+    /// updating decoder vocabulary bias) and rewrites the history entry text.
+    public func fixWordInHistory(
+        entry: HistoryEntry,
+        wordIndex: Int,
+        spoken: String,
+        written: String,
+        replaceAll: Bool
+    ) {
+        let cleanSpoken = spoken.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanWritten = written.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleanWritten.isEmpty else { return }
+        addDictionaryWord(written: cleanWritten, heardAs: cleanSpoken)
+        guard let historyStore else { return }
+        let updatedText = replaceAll
+            ? WordFix.rewriteAll(in: entry.text, spoken: cleanSpoken.isEmpty ? cleanWritten : cleanSpoken, to: cleanWritten)
+            : WordFix.rewrite(in: entry.text, wordIndex: wordIndex, to: cleanWritten)
+        guard updatedText != entry.text else { return }
+        history = (try? historyStore.replaceText(updatedText, for: entry)) ?? history
+    }
+
+    /// Saves a `spoken -> written` correction to the dictionary and rewrites
+    /// the targeted word (or every matching whole word) inside a saved recording.
+    public func fixWordInRecording(
+        recordingID: UUID,
+        utteranceID: UUID,
+        wordIndex: Int,
+        spoken: String,
+        written: String,
+        replaceAll: Bool
+    ) {
+        let cleanSpoken = spoken.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanWritten = written.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleanWritten.isEmpty else { return }
+        addDictionaryWord(written: cleanWritten, heardAs: cleanSpoken)
+        guard let store = meetingStore else { return }
+        var utterances = loadedTranscripts[recordingID] ?? store.transcript(for: recordingID)?.utterances ?? []
+        guard !utterances.isEmpty else { return }
+        var changed = false
+        let needle = cleanSpoken.isEmpty ? cleanWritten : cleanSpoken
+        for index in utterances.indices where !utterances[index].isFailed {
+            let current = utterances[index].text
+            let next: String
+            if replaceAll {
+                next = WordFix.rewriteAll(in: current, spoken: needle, to: cleanWritten)
+            } else if utterances[index].id == utteranceID {
+                next = WordFix.rewrite(in: current, wordIndex: wordIndex, to: cleanWritten)
+            } else {
+                continue
+            }
+            if next != current {
+                utterances[index].text = next
+                changed = true
+            }
+        }
+        guard changed else { return }
+        loadedTranscripts[recordingID] = utterances
+        try? store.write(MeetingTranscript(utterances: utterances), for: recordingID)
+        indexRecordingInSpotlight(recordingID)
     }
 
     /// The newest History entry whose words are `text`, trimmed as History
