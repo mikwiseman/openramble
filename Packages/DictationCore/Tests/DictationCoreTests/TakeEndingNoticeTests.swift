@@ -53,7 +53,7 @@ final class TakeEndingNoticeTests: XCTestCase {
         var reported: [DictationNotice] = []
 
         let controller = await dictate("Ship it Friday.", inserter: inserter, overlay: overlay) { controller in
-            controller.onTakeFinished = { _, _, _, _ in
+            controller.onTakeFinished = { _, _, _, _, _ in
                 events.append("kept")
                 return true
             }
@@ -111,7 +111,7 @@ final class TakeEndingNoticeTests: XCTestCase {
         var events: [String] = []
 
         _ = await dictate("Ship it Friday. Scratch that.", inserter: inserter, overlay: overlay) { controller in
-            controller.onTakeFinished = { _, _, _, _ in
+            controller.onTakeFinished = { _, _, _, _, _ in
                 events.append("kept")
                 return true
             }

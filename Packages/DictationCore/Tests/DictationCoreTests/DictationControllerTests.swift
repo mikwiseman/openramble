@@ -907,7 +907,7 @@ final class DictationControllerTests: XCTestCase {
         await inserter.setError(.pasteNotRead)
         let controller = makeController(recognized: "nobody read this")
         var archived: [String] = []
-        controller.onTakeFinished = { text, _, _, _ in
+        controller.onTakeFinished = { text, _, _, _, _ in
             archived.append(text)
             return true
         }

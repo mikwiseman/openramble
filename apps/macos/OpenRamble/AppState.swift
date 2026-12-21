@@ -2304,7 +2304,12 @@ public final class AppState: ObservableObject {
                     characterCount: self?.lastDictation?.insertedText.count ?? 0
                 )
             }
-            controller.onTakeFinished = { [weak self] text, audio, target, leftOutByLock in
+            controller.takeMicrophone = { [weak self] in
+                guard let self, self.voiceLockEnabled else { return nil }
+                return self.voiceLockTakeDeviceKey
+                    ?? VoiceLockProfileStore.deviceKey(for: self.activeInputDeviceUID(self.preferredInputDeviceID))
+            }
+            controller.onTakeFinished = { [weak self] text, audio, target, leftOutByLock, microphone in
                 guard let self else { return false }
                 // With History off, a take of another voice has nowhere to
                 // stay and nobody to be told about it: it goes, as asked.
@@ -2319,7 +2324,7 @@ public final class AppState: ObservableObject {
                           appName: target?.localizedName,
                           language: self.keyboardLanguages().current,
                           voiceLockDeviceKey: locked
-                              ? self.voiceLockTakeDeviceKey
+                              ? microphone
                                   ?? VoiceLockProfileStore.deviceKey(for: self.activeInputDeviceUID(self.preferredInputDeviceID))
                               : nil
                       )

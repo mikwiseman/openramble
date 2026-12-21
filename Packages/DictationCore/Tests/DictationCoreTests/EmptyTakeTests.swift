@@ -15,6 +15,7 @@ final class EmptyTakeTests: XCTestCase {
     private var overlay: FakeOverlay!
     private var sounds: FakeSounds!
     private var controller: DictationController!
+    private var microphones: [String?] = []
     private var archived: [(text: String, url: URL)] = []
     /// What the handed-over file held at the moment of the handover, which is
     /// the only moment History gets to copy it.
@@ -33,6 +34,7 @@ final class EmptyTakeTests: XCTestCase {
         overlay = FakeOverlay()
         sounds = FakeSounds()
         archived = []
+        microphones = []
         handedOverFrames = []
         historyKeeps = true
         controller = makeController(capture: capture)
@@ -55,9 +57,10 @@ final class EmptyTakeTests: XCTestCase {
             pipeline: { _ in TextPipeline() },
             recordingReadableDeadline: recordingReadableDeadline
         )
-        controller.onTakeFinished = { [weak self] text, url, _, _ in
+        controller.onTakeFinished = { [weak self] text, url, _, _, microphone in
             guard let self, historyKeeps else { return false }
             archived.append((text, url))
+            microphones.append(microphone)
             handedOverFrames.append(try? AVAudioFile(forReading: url).length)
             return true
         }
@@ -150,6 +153,32 @@ final class EmptyTakeTests: XCTestCase {
         XCTAssertTrue(notices.isEmpty)
     }
 
+    /// Words were recognized and the lock took them all out, so the take was
+    /// speech, even when it never got as loud as the silence floor.
+    func testQuietSpeechTheLockRejectedIsNotCalledSilence() async throws {
+        for wordFilter in [true, false] {
+            await capture.setBufferedSamples(quiet + [0.012] + quiet)
+            archived = []
+            controller = makeController(
+                capture: capture,
+                transcribeSamples: { _ in
+                    ASRResult(text: "Can I get a latte?", audioDuration: 2, processingDuration: 0.1)
+                }
+            )
+            if wordFilter {
+                controller.filterVoiceLockWords = { _, _ in .suppressAll(score: 0.08) }
+            } else {
+                controller.evaluateVoiceLock = { _ in .suppressStranger(score: 0.08) }
+            }
+            try await dictate(expectsNotice: false)
+            let inserted = await inserter.insertedTexts
+            let notices = await overlay.notices
+            XCTAssertTrue(inserted.isEmpty)
+            XCTAssertEqual(archived.map(\.text), [""], "the sound, without a word")
+            XCTAssertEqual(notices.map(\.message), [], "word filter: \(wordFilter)")
+        }
+    }
+
     func testAMutedMicrophoneIsNamedWithTheLockOnToo() async throws {
         await capture.setBufferedSamples([Float](repeating: 0, count: 32_000))
         controller = lockedController()
@@ -217,12 +246,16 @@ final class EmptyTakeTests: XCTestCase {
             recordingReadableDeadline: .milliseconds(500)
         )
 
+        var microphone = "Desk microphone"
+        controller.takeMicrophone = { microphone }
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
         try await waitUntil { controller.state == .listening }
         let released = ContinuousClock.now
         controller.stop()
         try await waitUntil { controller.state == .idle }
         XCTAssertLessThan(released.duration(to: .now), .seconds(2), "the take waited on the writer")
+        XCTAssertTrue(archived.isEmpty, "the file is not here yet")
+        microphone = "Headset"
 
         try await Task.sleep(until: released.advanced(by: .seconds(1)), clock: .continuous)
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
@@ -232,6 +265,7 @@ final class EmptyTakeTests: XCTestCase {
 
         try await waitUntil { !self.archived.isEmpty }
         XCTAssertEqual(archived.map(\.text), [""])
+        XCTAssertEqual(microphones, ["Desk microphone"], "a late file belongs to the take it was recorded for")
         XCTAssertEqual(
             handedOverFrames,
             [AVAudioFramePosition(samples.count)],
@@ -320,7 +354,7 @@ final class EmptyTakeTests: XCTestCase {
         await capture.setBufferedSamples(quiet + [0.1] + quiet)
         let escape = EscapeKey()
         escape.controller = controller
-        controller.onTakeFinished = { [weak self] text, url, _, _ in
+        controller.onTakeFinished = { [weak self] text, url, _, _, _ in
             self?.archived.append((text, url))
             // The Escape key event, handled on the main queue right after
             // History made its copy.
