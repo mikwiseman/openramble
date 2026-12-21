@@ -1,4 +1,5 @@
 import AVFoundation
+import DictationCore
 import Foundation
 import LocalASR
 
@@ -22,6 +23,15 @@ protocol VoiceRecording: AnyObject {
     /// Stable identifier of the active input route (built-in mic, AirPods,
     /// wired headset) so Voice Lock fails open cleanly on microphone switches.
     var activeInputDeviceUID: String? { get }
+    /// Whether capture is temporarily paused mid-take without closing the file.
+    var isPaused: Bool { get }
+    /// Pauses or resumes audio capture cleanly mid-take.
+    func setPaused(_ paused: Bool)
+    /// Prefers the iPhone's built-in microphone over Bluetooth HFP AirPods mic
+    /// so walking/running stays crisp and stereo A2DP output stays intact.
+    var preferBuiltInMicOverAirPods: Bool { get set }
+    /// Ducks background audio while recording and restores it on stop.
+    var duckBackgroundAudio: Bool { get set }
 }
 
 /// The iPhone's microphone.
@@ -34,17 +44,28 @@ protocol VoiceRecording: AnyObject {
 @MainActor
 final class MicrophoneRecorder: VoiceRecording {
     var onInterruption: (() -> Void)?
+    var preferBuiltInMicOverAirPods: Bool = false
+    var duckBackgroundAudio: Bool = true
     private let engine = AVAudioEngine()
     private var sink: AudioSink?
     private var url: URL?
     private var observers: [any NSObjectProtocol] = []
+    private var mediaPolicy = MediaAutoPausePolicy()
 
     var isAllowed: Bool {
         AVAudioApplication.shared.recordPermission == .granted
     }
 
+    var isPaused: Bool {
+        sink?.isPaused ?? false
+    }
+
     var activeInputDeviceUID: String? {
         AVAudioSession.sharedInstance().currentRoute.inputs.first?.uid
+    }
+
+    func setPaused(_ paused: Bool) {
+        sink?.isPaused = paused
     }
 
     func start(to url: URL) async throws -> AsyncStream<[Float]> {
@@ -52,10 +73,37 @@ final class MicrophoneRecorder: VoiceRecording {
             throw RecordingError.microphoneDenied
         }
         let session = AVAudioSession.sharedInstance()
+        let availableInputs = (session.availableInputs ?? []).map {
+            IOSAudioRoutePlanner.descriptor(
+                for: $0,
+                isDefault: $0.uid == session.currentRoute.inputs.first?.uid,
+                isOutput: false
+            )
+        }
+        let activeOutput = session.currentRoute.outputs.first.map {
+            IOSAudioRoutePlanner.descriptor(for: $0, isDefault: true, isOutput: true)
+        }
+        let plan = IOSAudioRoutePlanner.plan(
+            preferBuiltInMicOverAirPods: preferBuiltInMicOverAirPods,
+            duckBackgroundAudio: duckBackgroundAudio,
+            availableInputs: availableInputs,
+            activeOutput: activeOutput
+        )
+        _ = mediaPolicy.onDictationStarted(
+            isMediaActivelyPlaying: session.isOtherAudioPlaying,
+            outputRoute: plan.outputRoute
+        )
         do {
-            try session.setCategory(.playAndRecord, mode: .spokenAudio, options: [.defaultToSpeaker, .allowBluetoothHFP])
+            try session.setCategory(.playAndRecord, mode: .spokenAudio, options: plan.sessionOptions)
+            if plan.prefersBuiltInMicPort,
+               let builtIn = session.availableInputs?.first(where: { $0.portType == .builtInMic }) {
+                try? session.setPreferredInput(builtIn)
+            } else {
+                try? session.setPreferredInput(nil)
+            }
             try session.setActive(true)
         } catch {
+            mediaPolicy.reset()
             throw RecordingError.couldNotStart(error.localizedDescription)
         }
         let (stream, continuation) = AsyncStream<[Float]>.makeStream()
@@ -67,6 +115,7 @@ final class MicrophoneRecorder: VoiceRecording {
             continuation.finish()
             try? FileManager.default.removeItem(at: url)
             try? session.setActive(false, options: .notifyOthersOnDeactivation)
+            mediaPolicy.reset()
             if let error = error as? RecordingError { throw error }
             throw RecordingError.couldNotStart(error.localizedDescription)
         }
@@ -117,6 +166,8 @@ final class MicrophoneRecorder: VoiceRecording {
         engine.stop()
         self.sink = nil
         let frames = sink.close()
+        _ = mediaPolicy.onDictationEnded(isMediaCurrentlyPlaying: false)
+        try? AVAudioSession.sharedInstance().setPreferredInput(nil)
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         return frames
     }
@@ -164,12 +215,20 @@ final class ReplayRecorder: VoiceRecording {
     var onInterruption: (() -> Void)?
     let isAllowed = true
     var activeInputDeviceUID: String? { "ReplayRecorder" }
+    var preferBuiltInMicOverAirPods: Bool = false
+    var duckBackgroundAudio: Bool = true
+    private(set) var isPaused: Bool = false
     private let source: URL
     private var writer: WaveFileWriter?
     private var continuation: AsyncStream<[Float]>.Continuation?
     private var playing: Task<Void, Never>?
     private var destination: URL?
     private var loudness: Float = 0
+
+    func setPaused(_ paused: Bool) {
+        isPaused = paused
+        if paused { loudness = 0 }
+    }
 
     init(source: URL) {
         self.source = source
@@ -231,7 +290,7 @@ final class ReplayRecorder: VoiceRecording {
     func level() -> Float { loudness }
 
     private func deliver(_ samples: [Float]) {
-        guard let writer, let continuation else { return }
+        guard !isPaused, let writer, let continuation else { return }
         let stored = samples.map(WaveFileWriter.stored)
         let heard = stored.map(WaveFileWriter.heard)
         guard (try? writer.append(stored)) != nil else { return }
