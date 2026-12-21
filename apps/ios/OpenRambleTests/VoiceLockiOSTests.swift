@@ -128,6 +128,35 @@ final class VoiceLockiOSTests: XCTestCase {
         XCTAssertEqual(rig.store.takes.last?.text, "Hello there, world")
     }
 
+    func testChangingTheLockDoesNotExposeAnEarlierProtectedRecordingOrAddition() async throws {
+        var copies: [String] = []
+        let rig = await Rig(voiceLockBackend: Self.pitchBackend(), autoCopy: { copies.append($0) })
+        defer { rig.clean() }
+        let app = rig.dictation
+        let owner = Self.voicedSignal(durationSeconds: 4.2)
+        for _ in 0..<3 {
+            _ = try await app.learnSample(owner, deviceUID: try XCTUnwrap(rig.recorder.activeInputDeviceUID)).get()
+        }
+        app.copiesEachTake = true
+        rig.recorder.recordedSamples = Self.voicedSignal(durationSeconds: 2, fundamentalHz: 290)
+        await rig.engine.say("Not mine")
+        await app.start()
+        app.voiceLockEnabled = false
+        await app.finish()
+        XCTAssertTrue(rig.store.takes.isEmpty)
+        let base = Take(duration: 2, text: "Keep this", state: .written)
+        rig.store.insert(base)
+        app.voiceLockEnabled = true
+        await app.continueRecording(base.id)
+        app.voiceLockEnabled = false
+        await app.finish()
+        XCTAssertEqual(rig.store.take(base.id), base)
+        XCTAssertTrue(copies.isEmpty)
+        await app.start()
+        await app.finish()
+        XCTAssertEqual(copies, ["Not mine"])
+    }
+
     func testUnmatchedAdditionKeepsOnlyTheOriginalWithoutAClipboardOrRetry() async throws {
         var copies: [String] = []
         let rig = await Rig(voiceLockBackend: Self.pitchBackend(), autoCopy: { copies.append($0) })

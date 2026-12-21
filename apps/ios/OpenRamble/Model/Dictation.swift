@@ -803,6 +803,7 @@ final class Dictation {
         var take = draft
         finalizePendingDiscard()
         take.audioFileName = url.lastPathComponent
+        take.voiceLockDeviceKey = captureVoiceLockKey
         store.insert(take)
         current = take
         if let uid = recorder.activeInputDeviceUID {
@@ -884,7 +885,8 @@ final class Dictation {
         updated.pendingContinuation = Take.PendingContinuation(
             audioFileName: partName,
             baseText: updated.text,
-            baseDuration: updated.duration
+            baseDuration: updated.duration,
+            voiceLockDeviceKey: captureVoiceLockKey
         )
         store.update(updated)
         current = updated
@@ -1201,7 +1203,8 @@ final class Dictation {
 
         let polish = polish
         let writer = writer
-        let recordedDeviceUID = takeDeviceUIDs.removeValue(forKey: id)
+        let lockedKey = take.voiceLockDeviceKey
+        let recordedDeviceUID = takeDeviceUIDs.removeValue(forKey: id) ?? (capture == nil ? lockedKey : nil)
         let precomputedSpeakerCond: SpeakerConditioning?
         if heard == nil,
            take.source == .microphone,
@@ -1241,10 +1244,12 @@ final class Dictation {
             let words = try await work.value
             // Finish the decision before exposing a written take to the keyboard.
             guard store.take(id) != nil else { return }
-            let microphone = take.source == .microphone && take.fromKeyboard != true
+            let microphone = lockedKey != nil || (take.source == .microphone && take.fromKeyboard != true)
             let accepted: (String, [TimedWord])?
             if microphone {
-                accepted = await acceptedWords(words, audio: audio, deviceUID: recordedDeviceUID, capture: capture)
+                accepted = await acceptedWords(
+                    words, audio: audio, deviceUID: recordedDeviceUID, capture: capture, locked: lockedKey != nil
+                )
             } else {
                 accepted = (words.text, words.heard)
             }
@@ -1332,11 +1337,13 @@ final class Dictation {
     /// One decision for both new recordings and additions. Only the owner's
     /// words and their matching timestamps may reach History or the keyboard.
     private func acceptedWords(
-        _ words: Writer.Words, audio: URL, deviceUID: String?, capture: UInt64?
+        _ words: Writer.Words, audio: URL, deviceUID: String?, capture: UInt64?, locked: Bool
     ) async -> (String, [TimedWord])? {
         let all = (words.text, words.heard)
+        let requiresMatch = locked || hasEnrolledVoice
+        guard requiresMatch || voiceLockEnabled else { return all }
         if words.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            return hasEnrolledVoice || words.usedSpeakerConditioning ? nil : all
+            return requiresMatch || words.usedSpeakerConditioning ? nil : all
         }
         let result = await evaluateVoiceLockWords(
             audioURL: audio, words: words.heard, deviceUID: deviceUID, capture: capture
@@ -1345,7 +1352,7 @@ final class Dictation {
         case .suppressAll:
             return nil
         case .passThrough(let reason):
-            guard hasEnrolledVoice && reason != .speakerMatched else { return all }
+            guard requiresMatch && reason != .speakerMatched else { return all }
             if reason == .microphoneChanged || reason == .profileNotReady {
                 show(.message(String(localized: "Teach Voice Lock this microphone before dictating.")), for: 3)
             } else if reason == .similarityUnavailable {
@@ -1373,7 +1380,9 @@ final class Dictation {
             take.duration = update.audioDuration
             store.update(take)
         }
-        if !update.text.isEmpty, !(voiceLockEnabled && store.take(id)?.source == .microphone) {
+        if !update.text.isEmpty, let take = store.take(id),
+           take.voiceLockDeviceKey == nil, take.pendingContinuation?.voiceLockDeviceKey == nil,
+           !(voiceLockEnabled && (take.source == .microphone || take.pendingContinuation != nil)) {
             drafts[id] = update.text
         }
     }
@@ -1560,7 +1569,8 @@ final class Dictation {
 
         let polish = polish
         let writer = writer
-        let recordedDeviceUID = takeDeviceUIDs.removeValue(forKey: id)
+        let lockedKey = take.pendingContinuation?.voiceLockDeviceKey
+        let recordedDeviceUID = takeDeviceUIDs.removeValue(forKey: id) ?? (capture == nil ? lockedKey : nil)
         let precomputedSpeakerCond: SpeakerConditioning?
         if heard == nil, writer.hasSpeakerConditioning {
             precomputedSpeakerCond = await prepareSpeakerConditioning(
@@ -1596,7 +1606,7 @@ final class Dictation {
         do {
             let added = try await work.value
             guard let (accepted, addedHeard) = await acceptedWords(
-                added, audio: partURL, deviceUID: recordedDeviceUID, capture: capture
+                added, audio: partURL, deviceUID: recordedDeviceUID, capture: capture, locked: lockedKey != nil
             ) else {
                 clearPendingContinuation(for: id, removeFile: true)
                 if phase == .idle { liveActivity?.cancel() }
@@ -1639,6 +1649,7 @@ final class Dictation {
             latest.duration = merge.totalDuration
             latest.audioFileName = mergedURL.lastPathComponent
             latest.state = joined.isEmpty ? .silent : .written
+            latest.voiceLockDeviceKey = latest.voiceLockDeviceKey ?? lockedKey
             latest.pendingContinuation = nil
             latest.speakerSegments = nil
             latest.writtenIn = Self.seconds(stoppedAt.duration(to: .now))
@@ -1730,6 +1741,10 @@ final class Dictation {
         return await prepareSpeakerConditioning(samples: samples, deviceUID: deviceUID)
     }
 
+    private var captureVoiceLockKey: String? {
+        hasEnrolledVoice ? VoiceLockProfileStore.deviceKey(for: recorder.activeInputDeviceUID) : nil
+    }
+
     private var hasEnrolledVoice: Bool {
         voiceLockEnabled && voiceLockProfiles.values.contains { $0.isReady }
     }
@@ -1752,8 +1767,6 @@ final class Dictation {
     private func evaluateVoiceLockWords(
         audioURL: URL, words: [TimedWord], deviceUID: String?, capture: UInt64?
     ) async -> VoiceLockWordFilterResult {
-        // Opt-in only: zero overhead when disabled.
-        guard voiceLockEnabled else { return .passThrough(.profileNotReady) }
         guard let backend = voiceLockBackend, backend.isModelReady() else {
             return .passThrough(.similarityUnavailable)
         }
