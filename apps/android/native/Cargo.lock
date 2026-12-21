@@ -189,7 +189,7 @@ dependencies = [
 
 [[package]]
 name = "ramble-audio"
-version = "0.62.0"
+version = "0.63.0"
 dependencies = [
  "hound",
  "rubato",
@@ -197,14 +197,14 @@ dependencies = [
 
 [[package]]
 name = "ramble-core"
-version = "0.62.0"
+version = "0.63.0"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "ramble-text"
-version = "0.62.0"
+version = "0.63.0"
 dependencies = [
  "serde",
  "serde_json",
