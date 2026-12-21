@@ -2,6 +2,7 @@ import AVFoundation
 import DictationCore
 import Foundation
 import LocalASR
+import os
 
 // MARK: - #4 AirPods Built-In Mic Override & Music Ducking
 
@@ -305,5 +306,103 @@ enum ShareTranscriptionPolicy {
             return .transcribeInline(maxSegmentSeconds: 8)
         }
         return .openContainingApp
+    }
+}
+
+/// Thread-safe lifecycle coordinator for the iOS Share Extension so both
+/// `viewDidDisappear` and `deinit` (interactive swipe-down dismissal without
+/// tapping Save) deterministically cancel in-flight work, delete unsaved staged
+/// files from `SharedImports`, and release/unload the local speech engine.
+final class ShareSessionCleanup: Sendable {
+    private struct State: Sendable {
+        var stagedURLs: [URL] = []
+        var savedToLibrary = false
+        var isDismissed = false
+        var resourcesReleased = false
+        var activeTask: Task<Void, Never>?
+    }
+
+    private let state = OSAllocatedUnfairLock(initialState: State())
+    private let onReleaseResources: @Sendable () -> Void
+
+    init(onReleaseResources: @escaping @Sendable () -> Void) {
+        self.onReleaseResources = onReleaseResources
+    }
+
+    deinit {
+        cleanupOnDismiss()
+    }
+
+    var isDismissed: Bool {
+        state.withLock { $0.isDismissed }
+    }
+
+    var isSavedToLibrary: Bool {
+        state.withLock { $0.savedToLibrary }
+    }
+
+    func setActiveTask(_ task: Task<Void, Never>?) {
+        let shouldCancel = state.withLock { state -> Bool in
+            if state.isDismissed {
+                return true
+            }
+            state.activeTask = task
+            return false
+        }
+        if shouldCancel {
+            task?.cancel()
+        }
+    }
+
+    /// Registers a file staged into `SharedImports`. If the extension was already
+    /// dismissed without saving, removes the late-arriving file immediately and
+    /// returns `false`.
+    @discardableResult
+    func registerStagedURL(_ url: URL) -> Bool {
+        let accepted = state.withLock { state -> Bool in
+            if state.isDismissed && !state.savedToLibrary {
+                return false
+            }
+            state.stagedURLs.append(url)
+            return true
+        }
+        if !accepted {
+            try? FileManager.default.removeItem(at: url)
+        }
+        return accepted
+    }
+
+    func markSavedToLibrary() {
+        state.withLock { state in
+            state.savedToLibrary = true
+        }
+    }
+
+    /// Idempotent cleanup executed from Done, `viewDidDisappear`, and `deinit`.
+    /// Cancels in-flight transcription, deletes any unsaved staged files from
+    /// `SharedImports`, and triggers engine unload once.
+    func cleanupOnDismiss() {
+        let (task, urlsToDelete, shouldRelease) = state.withLock { state -> (Task<Void, Never>?, [URL], Bool) in
+            state.isDismissed = true
+            let task = state.activeTask
+            state.activeTask = nil
+            let urls: [URL]
+            if state.savedToLibrary {
+                urls = []
+            } else {
+                urls = state.stagedURLs
+                state.stagedURLs = []
+            }
+            let release = !state.resourcesReleased
+            state.resourcesReleased = true
+            return (task, urls, release)
+        }
+        task?.cancel()
+        for url in urlsToDelete {
+            try? FileManager.default.removeItem(at: url)
+        }
+        if shouldRelease {
+            onReleaseResources()
+        }
     }
 }

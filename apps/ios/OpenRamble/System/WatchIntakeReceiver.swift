@@ -22,6 +22,50 @@ final class WatchIntakeReceiver: NSObject {
         }
         #endif
     }
+
+    /// Copies an incoming WatchConnectivity file synchronously into temporary
+    /// storage before `WCSessionDelegate` returns and reclaims the source URL.
+    nonisolated func stageTemporaryCopy(
+        from sourceURL: URL,
+        metadata: WatchTransferMetadata,
+        temporaryDirectory: URL = FileManager.default.temporaryDirectory
+    ) -> URL? {
+        let ext = sourceURL.pathExtension.isEmpty ? "m4a" : sourceURL.pathExtension
+        let staged = temporaryDirectory
+            .appending(path: "watch-\(metadata.clipID.uuidString).\(ext)")
+        do {
+            try? FileManager.default.removeItem(at: staged)
+            try FileManager.default.copyItem(at: sourceURL, to: staged)
+            return staged
+        } catch {
+            return nil
+        }
+    }
+
+    /// Delivers a staged temporary copy to `onClip` and always removes the
+    /// temporary file afterward so clips never accumulate on device.
+    func deliverStagedClip(at stagedURL: URL, metadata: WatchTransferMetadata) async {
+        defer { try? FileManager.default.removeItem(at: stagedURL) }
+        await onClip?(stagedURL, metadata)
+    }
+
+    /// Runs the full stage -> deliver -> cleanup lifecycle for an incoming watch clip.
+    @discardableResult
+    func ingestReceivedFile(
+        at sourceURL: URL,
+        metadata: WatchTransferMetadata,
+        temporaryDirectory: URL = FileManager.default.temporaryDirectory
+    ) async -> URL? {
+        guard let staged = stageTemporaryCopy(
+            from: sourceURL,
+            metadata: metadata,
+            temporaryDirectory: temporaryDirectory
+        ) else {
+            return nil
+        }
+        await deliverStagedClip(at: staged, metadata: metadata)
+        return staged
+    }
 }
 
 #if canImport(WatchConnectivity)
@@ -42,17 +86,11 @@ extension WatchIntakeReceiver: WCSessionDelegate {
         // WatchConnectivity deletes `file.fileURL` as soon as this callback returns;
         // copy synchronously into temporary storage before hopping to MainActor.
         let metadata = WatchTransferMetadata.from(userInfo: file.metadata)
-        let ext = file.fileURL.pathExtension.isEmpty ? "m4a" : file.fileURL.pathExtension
-        let staged = FileManager.default.temporaryDirectory
-            .appending(path: "watch-\(metadata.clipID.uuidString).\(ext)")
-        do {
-            try? FileManager.default.removeItem(at: staged)
-            try FileManager.default.copyItem(at: file.fileURL, to: staged)
-        } catch {
+        guard let staged = stageTemporaryCopy(from: file.fileURL, metadata: metadata) else {
             return
         }
         Task { @MainActor in
-            await WatchIntakeReceiver.shared.onClip?(staged, metadata)
+            await self.deliverStagedClip(at: staged, metadata: metadata)
         }
     }
 }
