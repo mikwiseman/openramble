@@ -51,7 +51,7 @@ struct LanguageMenu: View {
             HStack(spacing: 6) {
                 ToolIcon(symbol: "globe", size: 16)
                 Text(L10n.shared.language.title)
-                    .font(.system(size: 13, weight: .medium))
+                    .bauspiel(Bauspiel.Typography.label)
                 ToolIcon(symbol: "chevron.down", size: 10)
             }
             .foregroundStyle(Bauspiel.Palette.ink)

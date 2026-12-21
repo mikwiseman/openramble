@@ -95,6 +95,11 @@ enum KeyboardTakes {
         .sorted { $0.recordedAt < $1.recordedAt }
     }
 
+    static func hasUnfinishedAudio(in folder: URL) -> Bool {
+        let files = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+        return files.contains { $0.hasSuffix(".wav") }
+    }
+
     /// Removes notes whose recording has gone. The keyboard can be put to
     /// sleep in the middle of writing a take, and wake to finish its note
     /// after the app took the recording and wrote the take itself.

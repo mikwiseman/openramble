@@ -74,7 +74,7 @@ struct CallDetectionBannerView: View {
                 .foregroundStyle(Bauspiel.Palette.ink)
 
             Text(title)
-                .font(.system(size: 13, weight: .semibold))
+                .bauspiel(Bauspiel.Typography.label, weight: .semibold)
                 .foregroundStyle(Bauspiel.Palette.ink)
                 .lineLimit(1)
 

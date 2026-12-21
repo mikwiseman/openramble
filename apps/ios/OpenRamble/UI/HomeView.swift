@@ -148,7 +148,6 @@ struct HomeView: View {
                 history
                     .mask {
                         // Fade the last line before it reaches the controls.
-                        // Keep the reflection underneath the dock visible.
                         VStack(spacing: 0) {
                             Color.black
                             LinearGradient(stops: [.init(color: .black, location: 0),
@@ -162,7 +161,7 @@ struct HomeView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .animation(still || hidden ? nil : .smooth(duration: 0.24), value: active)
-        .background { NeutralSurface(recording: active, showsWave: true) }
+        .background { NeutralSurface() }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) { voiceLock }
@@ -205,29 +204,26 @@ struct HomeView: View {
     }
 
     private var voiceLock: some View {
-        let ready = dictation.isVoiceLockActiveForCurrentMicrophone
-        let hasProfile = dictation.voiceLockProfileForActiveDevice?.isReady == true
-        let title: LocalizedStringKey
-        if ready {
-            title = "Voice Lock"
-        } else if dictation.voiceLockEnabled && diarization.isReady {
-            title = dictation.voiceLockProfileForActiveDevice == nil && !dictation.voiceLockProfiles.isEmpty
-                ? "Teach" : "Learning your voice"
-        } else {
-            title = "Voice Lock off"
-        }
+        let action = VoiceLockShortcut(
+            enabled: dictation.voiceLockEnabled, modelReady: diarization.isReady,
+            profileReady: dictation.voiceLockProfileForActiveDevice?.isReady == true
+        )
+        let value: LocalizedStringKey = dictation.isVoiceLockActiveForCurrentMicrophone
+            ? "Voice Lock is on." : (dictation.voiceLockEnabled ? "Learning your voice" : "Voice Lock off")
         return Button {
-            if ready { showsSettings = true }
-            else if hasProfile && diarization.isReady { dictation.voiceLockEnabled = true }
-            else { teachesVoice = true }
-        } label: {
-            HStack(spacing: 6) {
-                Image(systemName: ready ? "lock.fill" : "lock.open")
-                Text(title).typeset(Bauspiel.Typography.labelCompact).lineLimit(1)
+            switch action {
+            case .turnOff: dictation.voiceLockEnabled = false
+            case .turnOn: dictation.voiceLockEnabled = true
+            case .teach: teachesVoice = true
             }
+        } label: {
+            Image(systemName: dictation.isVoiceLockActiveForCurrentMicrophone ? "lock.fill" :
+                    (dictation.voiceLockEnabled ? "lock" : "lock.open"))
         }
         .disabled(active)
-        .accessibilityLabel(ready ? "Voice Lock is on." : title)
+        .accessibilityLabel("Voice Lock")
+        .accessibilityValue(Text(value))
+        .accessibilityIdentifier("voice-lock")
     }
 
     @ViewBuilder private var history: some View {

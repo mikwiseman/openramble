@@ -103,6 +103,7 @@ struct SettingsView: View {
 /// Two tactile hardware instrument cards at the top (the dictation key and the
 /// active microphone), followed by calm elevated grouped sections.
 private struct GeneralSettings: View {
+    @AppStorage(RambleAppearance.key) private var appearance: RambleAppearance = .system
     @ObservedObject var state: AppState
     let showSetup: () -> Void
     @State private var isMicHovered = false
@@ -174,6 +175,18 @@ private struct GeneralSettings: View {
             appModesSection
 
             BlockSection("Ramble", footer: PrivacySentence.text) {
+                BlockRow(title: L10n.mac("Appearance"), symbol: "circle.lefthalf.filled") {
+                    Picker(L10n.mac("Appearance"), selection: $appearance) {
+                        Text(L10n.mac("System")).tag(RambleAppearance.system)
+                        Text(L10n.mac("Light")).tag(RambleAppearance.light)
+                        Text(L10n.mac("Dark")).tag(RambleAppearance.dark)
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.segmented)
+                    .fixedSize()
+                    .onChange(of: appearance) { _, choice in choice.apply() }
+                }
+                BlockDivider(inset: 54)
                 BlockRow(
                     title: L10n.tr("App language"),
                     symbol: "globe"
@@ -506,45 +519,27 @@ private struct VoiceLockSettings: View {
             BlockSection {
                 if state.isDiarizationModelAvailable, state.diarizationModelState.isReady {
                     BlockRow(
-                        title: state.isVoiceLockActiveForCurrentMicrophone
+                        title: activeMicrophoneLearned
                             ? L10n.tr("Knows your voice")
                             : activeMicrophoneName,
-                        detail: state.isVoiceLockActiveForCurrentMicrophone
+                        detail: activeMicrophoneLearned
                             ? L10n.tr("Learned on %@ · 12 of 12 s", activeMicrophoneName)
                             : (state.voiceLockProfileForActiveDevice == nil && !state.voiceLockProfiles.isEmpty
                                 ? L10n.tr("Teach each microphone you use. Ramble tells you when it has not heard you on one yet.")
                                 : L10n.tr("Read the line aloud. It takes about 15 seconds, once, somewhere quiet.")),
-                        symbol: state.isVoiceLockActiveForCurrentMicrophone ? "checkmark.circle" : "mic"
+                        symbol: activeMicrophoneLearned ? "checkmark.circle" : "mic"
                     ) {
                         Button(
-                            state.isVoiceLockActiveForCurrentMicrophone
+                            activeMicrophoneLearned
                                 ? L10n.tr("Teach again")
                                 : L10n.tr("Teach")
                         ) {
-                            teachingFresh = state.isVoiceLockActiveForCurrentMicrophone
+                            teachingFresh = activeMicrophoneLearned
                             showsTeaching = true
                         }
                         .buttonStyle(SoftButtonStyle())
                     }
 
-                    ForEach(otherConnectedDevices) { device in
-                        let learned = state.voiceLockProfiles[device.uid]?.isReady == true
-                        BlockDivider(inset: 54)
-                        BlockRow(
-                            title: device.name,
-                            detail: learned
-                                ? L10n.tr("Learned on %@ · 12 of 12 s", device.name)
-                                : L10n.tr("Teach each microphone you use. Ramble tells you when it has not heard you on one yet."),
-                            symbol: learned ? "checkmark.circle" : "mic"
-                        ) {
-                            Button(learned ? L10n.tr("Teach again") : L10n.tr("Teach")) {
-                                state.inputDeviceUID = device.uid
-                                teachingFresh = learned
-                                showsTeaching = true
-                            }
-                            .buttonStyle(SoftButtonStyle())
-                        }
-                    }
                     BlockDivider(inset: 54)
                 }
 
@@ -606,9 +601,8 @@ private struct VoiceLockSettings: View {
         }
     }
 
-    private var otherConnectedDevices: [AudioInputDevice] {
-        let currentName = activeMicrophoneName
-        return state.availableInputDevices.filter { $0.name != currentName }
+    private var activeMicrophoneLearned: Bool {
+        state.voiceLockProfileForActiveDevice?.isReady == true
     }
 
     private var voiceLockStatusDetail: String? {
@@ -1022,7 +1016,7 @@ private struct PrivacySettings: View {
                     HStack(alignment: .top, spacing: 12) {
                         RowIconBadge(symbol: "laptopcomputer")
                         Text(PrivacySentence.text)
-                            .font(.system(size: 13.5))
+                            .bauspiel(Bauspiel.Typography.body)
                             .lineSpacing(3)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -1186,7 +1180,7 @@ private struct DictionarySettings: View {
                     SetupStateBadge(glyph: .attention)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(L10n.tr("Dictionary can't be edited"))
-                            .font(.system(size: 14, weight: .semibold))
+                            .bauspiel(Bauspiel.Typography.label, weight: .semibold)
                         Text(problem.message)
                             .font(.detail)
                             .foregroundStyle(Bauspiel.Palette.grey)
@@ -1214,7 +1208,7 @@ private struct DictionarySettings: View {
                         ToolIcon(symbol: "character.book.closed", size: 24)
                             .foregroundStyle(Bauspiel.Palette.grey)
                         Text(L10n.tr("No personal words yet"))
-                            .font(.system(size: 14, weight: .medium))
+                            .bauspiel(Bauspiel.Typography.label)
                             .foregroundStyle(Bauspiel.Palette.grey)
                         Text(L10n.tr("Add a name or term below so Ramble listens for it. Include “heard as” if it gets spelled differently."))
                             .font(.detail)
@@ -1357,7 +1351,7 @@ private struct DictionarySettings: View {
                         ToolIcon(symbol: "text.badge.plus", size: 24)
                             .foregroundStyle(Bauspiel.Palette.grey)
                         Text(L10n.tr("No voice snippets yet"))
-                            .font(.system(size: 14, weight: .medium))
+                            .bauspiel(Bauspiel.Typography.label)
                             .foregroundStyle(Bauspiel.Palette.grey)
                         Text(L10n.tr("Add a trigger phrase on the left and the exact text or link to insert on the right."))
                             .font(.detail)
@@ -1570,7 +1564,7 @@ private struct VoiceSnippetRow: View {
     var body: some View {
         HStack(spacing: 10) {
             Text(snippet.trigger)
-                .font(.system(size: 13, weight: .medium))
+                .bauspiel(Bauspiel.Typography.label)
                 .foregroundStyle(Bauspiel.Palette.grey)
                 .padding(.horizontal, 8)
                 .padding(.vertical, 3)
@@ -1615,7 +1609,7 @@ private struct DictionaryWordRow: View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 8) {
                 Text(group.written)
-                    .font(.system(size: 13.5, weight: .medium))
+                    .bauspiel(Bauspiel.Typography.label)
                     .foregroundStyle(Bauspiel.Palette.ink)
                 Spacer(minLength: 8)
                 if group.isTextOnly {
@@ -1687,7 +1681,7 @@ private struct DictionaryVariantChip: View {
     var body: some View {
         HStack(spacing: 4) {
             Text(spoken)
-                .font(.system(size: 12.5))
+                .bauspiel(Bauspiel.Typography.note)
                 .foregroundStyle(Bauspiel.Palette.grey)
                 .lineLimit(1)
             if canRemove {
@@ -1815,7 +1809,7 @@ struct DictionarySyncPopover: View {
     var body: some View {
         VStack(alignment: .center, spacing: 14) {
             Text(L10n.tr("Sync to iPhone or another Mac"))
-                .font(.system(size: 14, weight: .semibold))
+                .bauspiel(Bauspiel.Typography.label, weight: .semibold)
 
             if let qrImage {
                 Image(nsImage: qrImage)
@@ -2124,7 +2118,7 @@ private struct AboutView: View {
                         .lineSpacing(2)
                         .padding(.top, 8)
                     }
-                    .font(.system(size: 13.5, weight: .medium))
+                    .bauspiel(Bauspiel.Typography.label)
                 }
                 BlockDivider(inset: 16)
                 BlockRow(

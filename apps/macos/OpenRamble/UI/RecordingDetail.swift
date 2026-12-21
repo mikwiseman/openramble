@@ -76,6 +76,11 @@ struct RecordingDetail: View {
                         MenuLabel(L10n.tr("Copy for agent"), symbol: "terminal")
                     }
                     .disabled(state.transcript(for: recording.id).isEmpty)
+                    if let text = state.transcriptMarkdown(recording.id), !text.isEmpty {
+                        ShareLink(item: text) {
+                            MenuLabel(L10n.tr("Share…"), symbol: "square.and.arrow.up")
+                        }
+                    }
                     Button { saveTranscript() } label: {
                         MenuLabel(L10n.tr("Save transcript…"), symbol: "doc.text")
                     }
@@ -102,14 +107,16 @@ struct RecordingDetail: View {
                         MenuLabel(L10n.tr("Move to Trash"), symbol: "trash")
                     }
                 } label: {
-                    MenuLabel(L10n.tr("More recording actions"), symbol: "ellipsis.circle")
+                    MenuLabel(L10n.tr("More recording actions"), symbol: "ellipsis")
                 }
+                .menuIndicator(.hidden)
+                .accessibilityIdentifier("history-more")
                 .help(L10n.tr("Recording details and actions"))
                 .accessibilityLabel(L10n.tr("More recording actions"))
                 .popover(isPresented: $showsInfo) {
                     VStack(alignment: .leading, spacing: 10) {
                         Text(L10n.tr("Recording details"))
-                            .font(.system(size: 14, weight: .semibold))
+                            .bauspiel(Bauspiel.Typography.label)
                         Text(metadataLine)
                             .font(.detail)
                             .foregroundStyle(Bauspiel.Palette.grey)

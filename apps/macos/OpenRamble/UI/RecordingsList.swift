@@ -401,14 +401,14 @@ struct RecordingRow: View {
                             prompt: Text(RecordingsPlaceholder.defaultTitle(for: recording.startedAt))
                         )
                         .textFieldStyle(.plain)
-                        .font(.system(size: 13.5, weight: .medium))
+                        .bauspiel(Bauspiel.Typography.label)
                         .focused(focusedEditingID, equals: recording.id)
                         .onSubmit { onCommit?() }
                         .onExitCommand { onCancel?() }
                         .accessibilityLabel(L10n.tr("Recording name"))
                     } else {
                         Text(recording.title ?? kind)
-                            .font(.system(size: 13.5, weight: .medium))
+                            .bauspiel(Bauspiel.Typography.label)
                             .foregroundStyle(Bauspiel.Palette.ink)
                             .lineLimit(1)
                     }

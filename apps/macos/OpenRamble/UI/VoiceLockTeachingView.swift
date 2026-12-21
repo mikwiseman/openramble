@@ -186,19 +186,38 @@ struct VoiceLockTeachingView: View {
                 .frame(maxWidth: 420)
             }
 
-            progressRing
-            levelBars
+            if state.diarizationModelState.isReady {
+                progressRing
+                levelBars
 
-            if !isCompleted {
-                readAloudCard(alignment: .center)
-                    .frame(maxWidth: 440)
+                if !isCompleted {
+                    readAloudCard(alignment: .center)
+                        .frame(maxWidth: 440)
+                }
+
+                if let feedbackText {
+                    feedbackRow(feedbackText)
+                }
+
+                microphoneRow
+            } else if let supplement = ModelStatus.speakerSupplement(
+                for: state.diarizationModelState, megabytes: max(1, state.diarizationModelMegabytes)
+            ) {
+                Text(supplement.title).bauspiel(Bauspiel.Typography.label)
+                if let progress = supplement.progressLabel {
+                    ProgressView(value: supplement.progress) { Text(progress) }
+                        .frame(maxWidth: 300)
+                }
+                if let title = supplement.actionTitle, let role = supplement.actionRole {
+                    Button(title) {
+                        switch role {
+                        case .install: state.installDiarizationModel()
+                        case .cancel: state.cancelDiarizationModelInstall()
+                        }
+                    }
+                    .buttonStyle(SoftButtonStyle())
+                }
             }
-
-            if let feedbackText {
-                feedbackRow(feedbackText)
-            }
-
-            microphoneRow
 
             Text(L10n.tr("Your voice profile is about 1 KB. It stays on this Mac, and you can delete it in Settings."))
                 .bauspiel(Bauspiel.Typography.meta)

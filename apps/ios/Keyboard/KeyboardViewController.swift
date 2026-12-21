@@ -10,9 +10,7 @@ import UIKit
 /// press it again. The words stand in the field as they are heard, marked as
 /// the system marks words still being written (`setMarkedText`), and become
 /// ordinary text when the take ends (`InPlaceDictation`). Right after a take,
-/// delete takes the whole take back. Where the keyboard cannot listen, the
-/// block opens OpenRamble to listen there, and the words are put in when the
-/// person comes back.
+/// delete takes the whole take back. A mic press never switches apps.
 @MainActor
 @objc(KeyboardViewController)
 final class KeyboardViewController: UIInputViewController {
@@ -38,6 +36,7 @@ final class KeyboardViewController: UIInputViewController {
             dictation: dictation,
             onBlockPress: { [weak self] down in self?.blockPressed(down) },
             onBlockActivate: { [weak self] in self?.blockActivated() },
+            onUnlockedTake: { [weak self] in self?.startTake(allowAllVoices: true) },
             onWords: { [weak self] words in self?.show(words) },
             onInsert: { [weak self] text in self?.insert(text) },
             onReturn: { [weak self] in self?.type("\n") },
@@ -77,8 +76,8 @@ final class KeyboardViewController: UIInputViewController {
         super.viewDidAppear(animated)
         // During preloading the proxy has no document identifier yet. Wait for
         // the host field before claiming the one-shot handoff or recording undo.
-        guard hasFullAccess, let pending = KeyboardBridge.claimPendingInsertion(),
-              composing == nil, dictation.phase == .idle else { return }
+        guard hasFullAccess, composing == nil, dictation.phase == .idle,
+              let pending = KeyboardBridge.claimPendingInsertion() else { return }
         if pending.field == place.field {
             insert(pending.text)
             say(String(localized: "Inserted."))
@@ -101,7 +100,8 @@ final class KeyboardViewController: UIInputViewController {
         press = PressRule()
         state.inserted = nil
         state.offer = nil
-        Task { [dictation] in await dictation.leave() }
+        state.confirmWithoutLock = false
+        dictation.leave()
     }
 
     override func textDidChange(_ textInput: (any UITextInput)?) {
@@ -109,6 +109,7 @@ final class KeyboardViewController: UIInputViewController {
         // Even a brief trip to another field ends our ownership of the
         // marked text. The old field can have a new composition on return.
         if let take = composing, take.place != place { composing?.moved = true }
+        if state.confirmWithoutLock, confirmationField != place.field { state.confirmWithoutLock = false }
         // Returning to a matching suffix does not restore whole-take undo.
         if let last = state.inserted, last.field != place.field { state.inserted = nil }
         state.showsGlobe = needsInputModeSwitchKey
@@ -117,7 +118,10 @@ final class KeyboardViewController: UIInputViewController {
     private func refreshBridgeState() {
         state.showsGlobe = needsInputModeSwitchKey
         state.hasFullAccess = hasFullAccess
-        guard hasFullAccess else { return }
+        guard hasFullAccess else {
+            overrideUserInterfaceStyle = .unspecified
+            return
+        }
         state.hasVoice = InPlaceDictation.hasVoice
         KeyboardBridge.noteKeyboardArrived()
         refreshTakes()
@@ -125,6 +129,11 @@ final class KeyboardViewController: UIInputViewController {
 
     private func refreshTakes() {
         let snapshot = KeyboardBridge.loadSnapshot()
+        switch RambleAppearance(rawValue: snapshot.appearance ?? "") ?? .system {
+        case .light: overrideUserInterfaceStyle = .light
+        case .dark: overrideUserInterfaceStyle = .dark
+        case .system: overrideUserInterfaceStyle = .unspecified
+        }
         let allowRecent = snapshot.showsRecentTakes == true
         state.showsRecentTakes = allowRecent
         if allowRecent {
@@ -140,6 +149,7 @@ final class KeyboardViewController: UIInputViewController {
             state.stripMode = .snippets
         }
         state.snippets = snapshot.snippets
+        if state.snippets.isEmpty && allowRecent { state.stripMode = .recent }
     }
 
     // MARK: - The Speak key
@@ -174,23 +184,28 @@ final class KeyboardViewController: UIInputViewController {
         }
     }
 
-    private func startTake() {
-        state.offer = nil
-        // The host verifies the speaker. Loading that second model here
-        // would exceed the keyboard extension's memory budget.
-        guard hasFullAccess, KeyboardBridge.loadSnapshot().requiresHostDictation != true else {
-            openMainAppForDictation()
-            return
-        }
-        // Without the voice model the keyboard has nothing to listen with:
-        // the note above says so, and the block opens OpenRamble at its
-        // download.
-        state.hasVoice = InPlaceDictation.hasVoice
-        guard state.hasVoice else {
-            openMainAppForDictation()
-            return
-        }
+    private var confirmationField: UUID?
+
+    private func startTake(allowAllVoices: Bool = false) {
+        guard composing == nil, dictation.phase == .idle else { return }
+        let confirmed = allowAllVoices && state.confirmWithoutLock && confirmationField == place.field
         state.statusBanner = nil
+        state.confirmWithoutLock = false
+        state.hasFullAccess = hasFullAccess
+        state.hasVoice = hasFullAccess && InPlaceDictation.hasVoice
+        let route = KeyboardStart(
+            fullAccess: state.hasFullAccess, model: state.hasVoice,
+            locked: hasFullAccess && KeyboardBridge.loadSnapshot().requiresHostDictation == true
+        )
+        switch route {
+        case .needsAccess, .needsModel: return
+        case .confirmWithoutLock where !confirmed:
+            confirmationField = place.field
+            state.confirmWithoutLock = true
+            return
+        case .confirmWithoutLock, .inPlace: break
+        }
+        state.offer = nil
         state.inserted = nil
         let take = Composing(before: textDocumentProxy.documentContextBeforeInput, place: place)
         composing = take
@@ -199,7 +214,8 @@ final class KeyboardViewController: UIInputViewController {
             if await dictation.start() { return }
             guard let current = composing, current.id == take.id else { return }
             composing = nil
-            if !current.moved, current.place == place { openMainAppForDictation() }
+            guard !current.moved, current.place == place else { return }
+            if let problem = dictation.startProblem { say(problem) }
         }
     }
 
@@ -321,23 +337,6 @@ final class KeyboardViewController: UIInputViewController {
         }
     }
 
-    /// Listens in OpenRamble itself, where the keyboard cannot; without the
-    /// voice model, OpenRamble opens at its download.
-    private func openMainAppForDictation() {
-        guard hasFullAccess else {
-            state.statusBanner = String(localized: "Turn on Allow Full Access for Ramble in iOS Settings, under Keyboards.")
-            return
-        }
-        var responder: UIResponder? = self
-        while let current = responder {
-            if let application = current as? UIApplication {
-                application.open(KeyboardBridge.requestURL(for: place.field), options: [:], completionHandler: nil)
-                return
-            }
-            responder = current.next
-        }
-    }
-
     private struct Place: Equatable {
         let visit: Int
         let field: UUID
@@ -374,6 +373,7 @@ private final class KeyboardState {
     var inserted: Insertion?
     var offer: KeyboardBridge.PendingInsertion?
     var statusBanner: String?
+    var confirmWithoutLock = false
 }
 
 private struct KeyboardBarView: View {
@@ -382,6 +382,7 @@ private struct KeyboardBarView: View {
     let dictation: InPlaceDictation
     let onBlockPress: (Bool) -> Void
     let onBlockActivate: () -> Void
+    let onUnlockedTake: () -> Void
     let onWords: (String) -> Void
     let onInsert: (String) -> Void
     let onReturn: () -> Void
@@ -436,7 +437,7 @@ private struct KeyboardBarView: View {
         .padding(.horizontal, Self.padding)
         .padding(.top, Self.padding)
         .padding(.bottom, 2 * Self.padding)
-        .background { NeutralSurface(recording: phase == .listening, showsWave: true) }
+        .background { NeutralSurface() }
         .animation(still ? nil : .easeOut(duration: Bauspiel.Motion.Seconds.crossFade), value: phase)
         .sensoryFeedback(trigger: phase == .listening) { _, listening in
             listening ? .start : .stop
@@ -455,9 +456,8 @@ private struct KeyboardBarView: View {
             RecordDisc(active: active, diameter: min(width, 62))
                 .opacity(busy ? 0.4 : 1)
                 .overlay { if busy { ProgressView() } }
-                .frame(width: width, height: 60)
-            .frame(height: Self.keyHeight)
-            .contentShape(.rect)
+                .frame(width: width, height: Self.keyHeight)
+                .contentShape(.rect)
         }
         .buttonStyle(CapturePress(onPress: onBlockPress))
         .disabled(busy)
@@ -473,8 +473,10 @@ private struct KeyboardBarView: View {
         switch dictation.phase {
         case .idle:
             Color.clear
-        case .starting, .listening:
-            LiveSkyline(levels: dictation.levels, live: dictation.phase == .listening)
+        case .starting:
+            ProgressView()
+        case .listening:
+            LiveSkyline(levels: dictation.levels, live: true)
                 .transition(.opacity)
         case .writing:
             WritingStatus(title: String(localized: "Writing your words"))
@@ -489,6 +491,17 @@ private struct KeyboardBarView: View {
             note(banner, in: Bauspiel.Palette.ink)
         } else if !state.hasFullAccess {
             note(String(localized: "Turn on Allow Full Access for Ramble in iOS Settings, under Keyboards."), in: Bauspiel.Palette.grey)
+        } else if state.confirmWithoutLock {
+            Button(action: onUnlockedTake) {
+                Label("Dictate once without Voice Lock", systemImage: "lock.open")
+                    .typeset(Bauspiel.Typography.labelCompact)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: Bauspiel.Size.target)
+                    .modifier(KeyboardKey())
+            }
+            .buttonStyle(.plain)
         } else if let offer = state.offer {
             chip(String(localized: "Insert dictation")) {
                 guard state.offer == offer else { return }
@@ -511,7 +524,7 @@ private struct KeyboardBarView: View {
             // The extension fixes this strip at 44 pt. Let longer
             // instructions use both lines even at accessibility sizes.
             .lineLimit(2)
-            .minimumScaleFactor(0.32)
+            .minimumScaleFactor(0.72)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .padding(.horizontal, 8)
     }
@@ -539,7 +552,7 @@ private struct KeyboardBarView: View {
             if showingRecent && state.recentTakes.isEmpty {
                 note(String(localized: "Your recent dictations appear here, one press to insert."), in: Bauspiel.Palette.grey)
             } else if !showingRecent && state.snippets.isEmpty {
-                note(String(localized: "Your snippets appear here."), in: Bauspiel.Palette.grey)
+                note(String(localized: "Tap and talk"), in: Bauspiel.Palette.grey)
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 4) {

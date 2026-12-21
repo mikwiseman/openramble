@@ -5,6 +5,7 @@ import SwiftUI
 /// Settings: the system's own list and switches, tinted ink, on the page
 /// colour. Section heads are short labels; the version is the last line.
 struct SettingsView: View {
+    @AppStorage(RambleAppearance.key) private var appearance: RambleAppearance = .system
     var showsCloseButton = true
     @Environment(Dictation.self) private var dictation
     @Environment(TakeStore.self) private var store
@@ -52,30 +53,20 @@ struct SettingsView: View {
                         } label: {
                             row(
                                 verbatim: voiceLockStateHeadline,
-                                tool: dictation.isVoiceLockActiveForCurrentMicrophone ? "il-check" : "il-microphone"
+                                tool: dictation.voiceLockProfileForActiveDevice?.isReady == true ? "il-check" : "il-microphone"
                             )
                         }
 
                         Button {
-                            voiceLockTeachingFresh = dictation.isVoiceLockActiveForCurrentMicrophone
+                            voiceLockTeachingFresh = dictation.voiceLockProfileForActiveDevice?.isReady == true
                             showsVoiceLockTeaching = true
                         } label: {
                             row(
-                                dictation.isVoiceLockActiveForCurrentMicrophone ? "Teach again" : "Teach",
+                                dictation.voiceLockProfileForActiveDevice?.isReady == true ? "Teach again" : "Teach",
                                 tool: "il-voice"
                             )
                         }
                     }
-
-                    Toggle(isOn: $dictation.notifyWhenVoiceLeftOut) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Tell me when a voice is left out")
-                            Text("A short note after the dictation.")
-                                .typeset(Bauspiel.Typography.note)
-                                .foregroundStyle(Bauspiel.Palette.grey)
-                        }
-                    }
-                    .tint(Self.switchOn)
 
                     if dictation.voiceLockProfile != nil {
                         Button { confirmsVoiceReset = true } label: {
@@ -90,7 +81,7 @@ struct SettingsView: View {
                         }
                     }
                 } footer: {
-                    noteText(Text(verbatim: voiceLockFooter))
+                    if let voiceLockFooter { noteText(Text(verbatim: voiceLockFooter)) }
                 }
 
                 // Dictation
@@ -119,7 +110,7 @@ struct SettingsView: View {
                         WordsView()
                     } label: {
                         LabeledContent {
-                            let count = words.entries.count + words.snippets.count
+                            let count = Set(words.entries.map(\.written)).count + words.snippets.count
                             Group {
                                 if count == 0 {
                                     Text("None yet")
@@ -231,8 +222,15 @@ struct SettingsView: View {
                     note("Runs on this \(DeviceName.current). No connection needed.")
                 }
 
-                // About
                 Section {
+                    Picker(selection: $appearance) {
+                        Text("System").tag(RambleAppearance.system)
+                        Text("Light").tag(RambleAppearance.light)
+                        Text("Dark").tag(RambleAppearance.dark)
+                    } label: {
+                        Label("Appearance", systemImage: "circle.lefthalf.filled")
+                    }
+
                     Button { Self.openSettings() } label: {
                         leaving(LabeledContent {
                             Text(verbatim: Self.languageName)
@@ -267,8 +265,7 @@ struct SettingsView: View {
             .background { NeutralSurface() }
             // The same air above every section head, after a note or not.
             .listSectionSpacing(24)
-            .scrollContentBackground(.hidden)
-            .background(Bauspiel.Palette.soft)
+            .preferredColorScheme(appearance.scheme)
             .foregroundStyle(Bauspiel.Palette.ink)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -397,6 +394,9 @@ struct SettingsView: View {
         if dictation.isVoiceLockActiveForCurrentMicrophone {
             return String(localized: "Following your voice")
         }
+        if dictation.voiceLockProfileForActiveDevice?.isReady == true {
+            return String(localized: "Microphone")
+        }
         if dictation.voiceLockProfileForActiveDevice == nil, !dictation.voiceLockProfiles.isEmpty {
             return String(localized: "Teach Ramble your voice.")
         }
@@ -410,28 +410,12 @@ struct SettingsView: View {
         return String(localized: "Teach Ramble your voice.")
     }
 
-    private var voiceLockFooter: String {
-        if !diarization.isReady {
-            if case .downloading = diarization.phase {
-                return String(localized: "Getting Voice Lock ready…")
-            }
-            return String(localized: "Follows your voice and leaves out everyone else.")
-        }
-        if dictation.voiceLockProfileForActiveDevice == nil, !dictation.voiceLockProfiles.isEmpty {
+    private var voiceLockFooter: String? {
+        if case .downloading = diarization.phase { return String(localized: "Getting Voice Lock ready…") }
+        if diarization.isReady, dictation.voiceLockProfileForActiveDevice == nil, !dictation.voiceLockProfiles.isEmpty {
             return String(localized: "Teach each microphone you use. Ramble tells you when it has not heard you on one yet.")
         }
-        guard dictation.voiceLockEnabled else {
-            return String(localized: "Follows your voice and leaves out everyone else.")
-        }
-        if dictation.isVoiceLockActiveForCurrentMicrophone {
-            if dictation.activeMicrophoneDisplayName.isEmpty { return String(localized: "Voice Lock is on.") }
-            return String(localized: "On. Following your voice on \(dictation.activeMicrophoneDisplayName).")
-        }
-        let learned = Int(min(
-            VoiceLockGate.defaultRequiredEnrolledSeconds,
-            dictation.voiceLockProfileForActiveDevice?.enrolledSeconds ?? 0
-        ).rounded(.down))
-        return String(localized: "Learning your voice: \(learned) of 12 seconds.")
+        return nil
     }
 
     private static func modelVersion(from name: String) -> String {
