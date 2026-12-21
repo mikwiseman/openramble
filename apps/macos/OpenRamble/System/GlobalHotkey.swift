@@ -525,8 +525,17 @@ public final class GlobalHotkeyMonitor: HotkeyMonitoring {
             onEscape?()
             return
         }
-        // Spacebar in hands-free mode pauses/resumes long rambles cleanly.
-        if event.keyCode == UInt16(kVK_Space), isHandsFreeActive {
+        // Spacebar in hands-free mode pauses/resumes long rambles cleanly,
+        // but only for bare Spacebar (never Cmd+Space Spotlight, Ctrl+Space
+        // input source switching, Option+Space, or Shift+Space).
+        let spacebarModifierMask: UInt =
+            NSEvent.ModifierFlags.command.rawValue
+            | NSEvent.ModifierFlags.control.rawValue
+            | NSEvent.ModifierFlags.option.rawValue
+            | NSEvent.ModifierFlags.shift.rawValue
+        if event.keyCode == UInt16(kVK_Space),
+           isHandsFreeActive,
+           event.rawFlags & spacebarModifierMask == 0 {
             if onSpacebar?() == true { return }
         }
         // Any other key early in the hold is a shortcut (Ctrl+C), not

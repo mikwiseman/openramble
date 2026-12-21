@@ -99,6 +99,7 @@ extension AppState {
         (overlay as? any OverlayModePresenting)?.setRamblePaused(false)
 
         guard ghostModePolicy.allowsCrashRecoveryDraftWrite,
+              historyRetention != .never,
               let store = crashRecoveryDraftStore else {
             return
         }
@@ -124,6 +125,7 @@ extension AppState {
 
     func persistActiveRecoveryCheckpoint(at now: Date = Date()) {
         guard ghostModePolicy.allowsCrashRecoveryDraftWrite,
+              historyRetention != .never,
               ramblePauseState.isActive,
               let startedAt = ramblePauseState.startedAt,
               let store = crashRecoveryDraftStore else {
@@ -201,7 +203,7 @@ extension AppState {
         }
     }
 
-    private func stopRecoveryCheckpointTimer() {
+    func stopRecoveryCheckpointTimer() {
         recoveryCheckpointTask?.cancel()
         recoveryCheckpointTask = nil
     }
@@ -276,6 +278,7 @@ extension AppState {
     /// Applies deterministic coding/roadmap post-processing (`SpokenShellIdioms` +
     /// `RepoAtFileFormatter`) for a given target without touching non-coding apps.
     public func applyRoadmapPostProcessing(to text: String, target: TargetApplication?) -> String {
+        guard toneProfilePolicy.profile(for: target) != .literal else { return text }
         let category = PromptModePolicy.category(for: target)
         var working = text
         if formatSpokenShellIdioms {
@@ -1024,8 +1027,8 @@ extension AppState {
         case .ignore:
             break
         case let .start(mode, handsFree):
-            activeActionMode = mode
             guard dictationState == .idle, explainIfNotReady() else { return }
+            activeActionMode = mode
             controller?.begin(
                 handsFree: handsFree,
                 isEnabled: isDictationReady,
@@ -1041,8 +1044,8 @@ extension AppState {
             stopCurrentRecording()
             return
         }
-        activeActionMode = .shapeOrCommand
         guard explainIfNotReady() else { return }
+        activeActionMode = .shapeOrCommand
         controller?.begin(
             handsFree: true,
             isEnabled: isDictationReady,

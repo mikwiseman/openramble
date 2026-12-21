@@ -15,6 +15,7 @@ import Foundation
 public enum ContinuityBundle {
     public static let fileExtension = "ramblepack"
     public static let formatVersion = 1
+    public static let jsonFormatIdentifier = "openramble.ramblepack.v1"
 
     private static let magicBytes: [UInt8] = [0x4F, 0x52, 0x50, 0x4B] // "ORPK"
     private static let headerSize = 4 + 4 + 1 + 32
@@ -178,11 +179,22 @@ public enum ContinuityBundle {
     }
 
     public static func decode(_ data: Data) throws -> DecodedBundle {
+        if data.count >= 4, Array(data.prefix(4)) == magicBytes {
+            return try decodeBinaryORPK(data)
+        }
+        if let firstNonWhitespace = data.first(where: { !isJSONWhitespace($0) }),
+           firstNonWhitespace == 0x7B { // '{'
+            return try decodeJSONV1(data)
+        }
         guard data.count >= headerSize else {
             throw BundleError.truncatedData
         }
-        guard Array(data.prefix(4)) == magicBytes else {
-            throw BundleError.invalidMagic
+        throw BundleError.invalidMagic
+    }
+
+    private static func decodeBinaryORPK(_ data: Data) throws -> DecodedBundle {
+        guard data.count >= headerSize else {
+            throw BundleError.truncatedData
         }
 
         let versionBytes = data.subdata(in: 4..<8)
@@ -228,6 +240,422 @@ public enum ContinuityBundle {
         } catch {
             throw BundleError.decodingFailed(error.localizedDescription)
         }
+    }
+
+    // MARK: - Cross-platform openramble.ramblepack.v1 JSON decoder
+
+    private struct CrossPlatformV1Envelope: Decodable {
+        let format: String
+        let schemaVersion: Int
+        let payloadCRC32: UInt32?
+        let payloadSHA256: String
+        let payload: CrossPlatformV1Payload
+
+        private enum CodingKeys: String, CodingKey {
+            case format
+            case schemaVersion = "schema_version"
+            case payloadCRC32 = "payload_crc32"
+            case payloadSHA256 = "payload_sha256"
+            case payload
+        }
+    }
+
+    private struct CrossPlatformV1Payload: Decodable {
+        let exportedAtUnixSecs: Int64
+        let sourceDeviceLabel: String?
+        let takes: [CrossPlatformV1Take]
+        let momentFlags: [CrossPlatformV1TakeFlags]
+        let wordbook: [CrossPlatformV1WordBookItem]
+        let voiceLock: CrossPlatformV1VoiceLockMetadata?
+
+        private enum CodingKeys: String, CodingKey {
+            case exportedAtUnixSecs = "exported_at_unix_secs"
+            case sourceDeviceLabel = "source_device_label"
+            case takes
+            case momentFlags = "moment_flags"
+            case wordbook
+            case voiceLock = "voice_lock"
+        }
+
+        init(from decoder: any Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            exportedAtUnixSecs = try container.decode(Int64.self, forKey: .exportedAtUnixSecs)
+            sourceDeviceLabel = try container.decodeIfPresent(String.self, forKey: .sourceDeviceLabel)
+            takes = try container.decodeIfPresent([CrossPlatformV1Take].self, forKey: .takes) ?? []
+            momentFlags = try container.decodeIfPresent([CrossPlatformV1TakeFlags].self, forKey: .momentFlags) ?? []
+            wordbook = try container.decodeIfPresent([CrossPlatformV1WordBookItem].self, forKey: .wordbook) ?? []
+            voiceLock = try container.decodeIfPresent(CrossPlatformV1VoiceLockMetadata.self, forKey: .voiceLock)
+        }
+    }
+
+    private struct CrossPlatformV1Take: Decodable {
+        let id: String
+        let date: Double
+        let text: String
+        let audioFileName: String?
+
+        private enum CodingKeys: String, CodingKey {
+            case id
+            case date
+            case text
+            case audioFileName
+            case audioFileNameSnake = "audio_file_name"
+        }
+
+        init(from decoder: any Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            id = try container.decode(String.self, forKey: .id)
+            date = try container.decode(Double.self, forKey: .date)
+            text = try container.decode(String.self, forKey: .text)
+            audioFileName = try container.decodeIfPresent(String.self, forKey: .audioFileName)
+                ?? container.decodeIfPresent(String.self, forKey: .audioFileNameSnake)
+        }
+    }
+
+    private struct CrossPlatformV1TakeFlags: Decodable {
+        let takeID: String
+        let flags: [CrossPlatformV1MomentFlag]
+
+        private enum CodingKeys: String, CodingKey {
+            case takeID = "take_id"
+            case flags
+        }
+    }
+
+    private struct CrossPlatformV1MomentFlag: Decodable {
+        let id: String
+        let offsetMs: UInt64
+        let label: String?
+        let createdAtMs: Int64
+
+        private enum CodingKeys: String, CodingKey {
+            case id
+            case offsetMs = "offset_ms"
+            case label
+            case createdAtMs = "created_at_ms"
+        }
+    }
+
+    private struct CrossPlatformV1WordBookItem: Decodable {
+        let id: String
+        let spoken: String
+        let written: String
+        let inflects: Bool?
+        let noAcousticBoost: Bool?
+        let allowsPhoneticMatching: Bool?
+
+        private enum CodingKeys: String, CodingKey {
+            case id
+            case spoken
+            case written
+            case inflects
+            case noAcousticBoost = "no_acoustic_boost"
+            case allowsPhoneticMatching = "allows_phonetic_matching"
+        }
+    }
+
+    private struct CrossPlatformV1VoiceLockMetadata: Decodable {
+        let profileID: String
+        let enrolledAtUnixSecs: Int64
+        let embeddingDim: UInt32
+        let embeddingSHA256: String
+        let threshold: Float
+        let enabled: Bool
+
+        private enum CodingKeys: String, CodingKey {
+            case profileID = "profile_id"
+            case enrolledAtUnixSecs = "enrolled_at_unix_secs"
+            case embeddingDim = "embedding_dim"
+            case embeddingSHA256 = "embedding_sha256"
+            case threshold
+            case enabled
+        }
+    }
+
+    private static func decodeJSONV1(_ data: Data) throws -> DecodedBundle {
+        guard data.count <= maxDecodedPayloadBytes else {
+            throw BundleError.payloadTooLarge
+        }
+
+        let envelope: CrossPlatformV1Envelope
+        do {
+            envelope = try JSONDecoder().decode(CrossPlatformV1Envelope.self, from: data)
+        } catch {
+            throw BundleError.decodingFailed(error.localizedDescription)
+        }
+
+        guard envelope.format == jsonFormatIdentifier else {
+            throw BundleError.invalidMagic
+        }
+        guard envelope.schemaVersion >= 1, envelope.schemaVersion <= formatVersion else {
+            throw BundleError.unsupportedVersion(envelope.schemaVersion)
+        }
+
+        guard let rawPayloadSlice = extractTopLevelJSONValue(named: "payload", from: data) else {
+            throw BundleError.decodingFailed("missing payload object")
+        }
+        let canonicalPayload = compactJSONWhitespace(rawPayloadSlice)
+
+        if let expectedCRC = envelope.payloadCRC32 {
+            let actualCRC = crc32IEEE(of: canonicalPayload)
+            guard actualCRC == expectedCRC else {
+                throw BundleError.checksumMismatch(
+                    expected: String(format: "crc32:%08x", expectedCRC),
+                    actual: String(format: "crc32:%08x", actualCRC)
+                )
+            }
+        }
+
+        let expectedSHA = envelope.payloadSHA256.lowercased()
+        let actualSHA = sha256Hex(of: canonicalPayload)
+        guard actualSHA == expectedSHA else {
+            throw BundleError.checksumMismatch(expected: expectedSHA, actual: actualSHA)
+        }
+
+        var flagsByTakeID: [String: [MomentFlag]] = [:]
+        for group in envelope.payload.momentFlags {
+            let mapped = group.flags.map { flag in
+                MomentFlag(
+                    id: UUID(uuidString: flag.id) ?? deterministicUUID(namespace: "flag", raw: flag.id),
+                    offsetSeconds: TimeInterval(flag.offsetMs) / 1_000.0,
+                    label: flag.label,
+                    createdAt: Date(timeIntervalSince1970: TimeInterval(flag.createdAtMs) / 1_000.0)
+                )
+            }
+            flagsByTakeID[group.takeID, default: []].append(contentsOf: mapped)
+        }
+
+        let takes: [TakeItem] = envelope.payload.takes.map { take in
+            let audioExt: String? = take.audioFileName.flatMap { name in
+                let ext = URL(fileURLWithPath: name).pathExtension
+                return ext.isEmpty ? nil : ext
+            }
+            return TakeItem(
+                id: UUID(uuidString: take.id) ?? deterministicUUID(namespace: "take", raw: take.id),
+                rambleID: nil,
+                createdAt: Date(timeIntervalSinceReferenceDate: take.date),
+                duration: 0,
+                text: take.text,
+                shapedText: nil,
+                shapeRecipeID: nil,
+                language: nil,
+                momentFlags: flagsByTakeID[take.id] ?? [],
+                audioData: nil,
+                audioFileExtension: audioExt
+            )
+        }
+
+        let dictionaryEntries: [DictionaryReplacement] = envelope.payload.wordbook.map { item in
+            DictionaryReplacement(
+                id: UUID(uuidString: item.id) ?? deterministicUUID(namespace: "wordbook", raw: item.id),
+                spoken: item.spoken,
+                written: item.written,
+                inflects: item.inflects ?? true,
+                noAcousticBoost: item.noAcousticBoost ?? false,
+                allowsPhoneticMatching: item.allowsPhoneticMatching ?? true
+            )
+        }
+
+        let voiceLock: VoiceLockMetadata? = envelope.payload.voiceLock.map { meta in
+            VoiceLockMetadata(
+                enrolledSeconds: 0,
+                sampleCount: 0,
+                prototypeCount: 0,
+                updatedAt: Date(timeIntervalSince1970: TimeInterval(meta.enrolledAtUnixSecs)),
+                profile: nil
+            )
+        }
+
+        let trimmedSource = envelope.payload.sourceDeviceLabel?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let sourcePlatform = (trimmedSource?.isEmpty == false ? trimmedSource : nil) ?? "OpenRamble"
+        let payload = Payload(
+            bundleID: deterministicUUID(namespace: "bundle", raw: actualSHA),
+            createdAt: Date(timeIntervalSince1970: TimeInterval(envelope.payload.exportedAtUnixSecs)),
+            sourcePlatform: sourcePlatform,
+            takes: takes,
+            dictionaryEntries: dictionaryEntries,
+            snippets: [],
+            voiceLock: voiceLock
+        )
+        return DecodedBundle(formatVersion: envelope.schemaVersion, sha256Hex: actualSHA, payload: payload)
+    }
+
+    private static func isJSONWhitespace(_ byte: UInt8) -> Bool {
+        byte == 0x20 || byte == 0x09 || byte == 0x0A || byte == 0x0D
+    }
+
+    /// Standard IEEE 802.3 CRC-32 matching `core/ramble-history/src/continuity.rs`.
+    private static func crc32IEEE(of data: Data) -> UInt32 {
+        var crc: UInt32 = 0xFFFF_FFFF
+        for byte in data {
+            crc ^= UInt32(byte)
+            for _ in 0..<8 {
+                let mask = UInt32(0) &- (crc & 1)
+                crc = (crc >> 1) ^ (0xEDB8_8320 & mask)
+            }
+        }
+        return ~crc
+    }
+
+    /// Stable UUID derived from a non-UUID cross-platform identifier so repeated
+    /// imports deduplicate deterministically.
+    private static func deterministicUUID(namespace: String, raw: String) -> UUID {
+        let digest = Array(SHA256.hash(data: Data("\(jsonFormatIdentifier):\(namespace):\(raw)".utf8)))
+        var bytes = Array(digest.prefix(16))
+        bytes[6] = (bytes[6] & 0x0F) | 0x50 // version 5 marker
+        bytes[8] = (bytes[8] & 0x3F) | 0x80 // RFC 4122 variant
+        return UUID(uuid: (
+            bytes[0], bytes[1], bytes[2], bytes[3],
+            bytes[4], bytes[5], bytes[6], bytes[7],
+            bytes[8], bytes[9], bytes[10], bytes[11],
+            bytes[12], bytes[13], bytes[14], bytes[15]
+        ))
+    }
+
+    /// Extracts the exact raw UTF-8 slice for a top-level object member value without
+    /// altering field order, number literals, or string escapes.
+    private static func extractTopLevelJSONValue(named targetKey: String, from data: Data) -> Data? {
+        let bytes = Array(data)
+        let count = bytes.count
+        var index = 0
+
+        func skipWhitespace() {
+            while index < count, isJSONWhitespace(bytes[index]) {
+                index += 1
+            }
+        }
+
+        func readStringLiteralRange() -> Range<Int>? {
+            guard index < count, bytes[index] == 0x22 else { return nil } // '"'
+            let start = index
+            index += 1
+            var escaped = false
+            while index < count {
+                let byte = bytes[index]
+                index += 1
+                if escaped {
+                    escaped = false
+                } else if byte == 0x5C { // '\'
+                    escaped = true
+                } else if byte == 0x22 { // '"'
+                    return start..<index
+                }
+            }
+            return nil
+        }
+
+        func skipValue() -> Bool {
+            skipWhitespace()
+            guard index < count else { return false }
+            switch bytes[index] {
+            case 0x22: // '"'
+                return readStringLiteralRange() != nil
+            case 0x7B, 0x5B: // '{' or '['
+                var depth = 0
+                var inString = false
+                var escaped = false
+                while index < count {
+                    let byte = bytes[index]
+                    index += 1
+                    if inString {
+                        if escaped {
+                            escaped = false
+                        } else if byte == 0x5C {
+                            escaped = true
+                        } else if byte == 0x22 {
+                            inString = false
+                        }
+                    } else {
+                        if byte == 0x22 {
+                            inString = true
+                        } else if byte == 0x7B || byte == 0x5B {
+                            depth += 1
+                        } else if byte == 0x7D || byte == 0x5D {
+                            depth -= 1
+                            if depth == 0 {
+                                return true
+                            }
+                        }
+                    }
+                }
+                return false
+            default:
+                let start = index
+                while index < count {
+                    let byte = bytes[index]
+                    if isJSONWhitespace(byte) || byte == 0x2C || byte == 0x7D || byte == 0x5D {
+                        break
+                    }
+                    index += 1
+                }
+                return index > start
+            }
+        }
+
+        skipWhitespace()
+        guard index < count, bytes[index] == 0x7B else { return nil } // '{'
+        index += 1
+
+        while index < count {
+            skipWhitespace()
+            if index < count, bytes[index] == 0x7D { return nil } // '}'
+
+            guard let keyRange = readStringLiteralRange() else { return nil }
+            let keyData = Data(bytes[keyRange])
+            let decodedKey = try? JSONDecoder().decode(String.self, from: keyData)
+
+            skipWhitespace()
+            guard index < count, bytes[index] == 0x3A else { return nil } // ':'
+            index += 1
+
+            skipWhitespace()
+            let valueStart = index
+            guard skipValue() else { return nil }
+            let valueEnd = index
+
+            if decodedKey == targetKey {
+                return Data(bytes[valueStart..<valueEnd])
+            }
+
+            skipWhitespace()
+            guard index < count else { return nil }
+            if bytes[index] == 0x2C { // ','
+                index += 1
+            } else if bytes[index] == 0x7D { // '}'
+                return nil
+            } else {
+                return nil
+            }
+        }
+        return nil
+    }
+
+    /// Strips insignificant JSON whitespace outside strings so pretty-printed
+    /// `serde_json::to_vec_pretty` output reproduces the exact `serde_json::to_vec` bytes.
+    private static func compactJSONWhitespace(_ data: Data) -> Data {
+        var out = Data()
+        out.reserveCapacity(data.count)
+        var inString = false
+        var escaped = false
+        for byte in data {
+            if inString {
+                out.append(byte)
+                if escaped {
+                    escaped = false
+                } else if byte == 0x5C {
+                    escaped = true
+                } else if byte == 0x22 {
+                    inString = false
+                }
+            } else {
+                if isJSONWhitespace(byte) { continue }
+                out.append(byte)
+                if byte == 0x22 {
+                    inString = true
+                }
+            }
+        }
+        return out
     }
 
     @discardableResult

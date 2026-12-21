@@ -542,18 +542,30 @@ private struct MacOS15TranslationBridge: ViewModifier {
                 configuration = TranslationSession.Configuration(source: nil, target: target)
             }
             .translationTask(configuration) { session in
-                defer {
-                    isActive = false
-                    configuration = nil
+                let trimmed = await MainActor.run {
+                    sourceText.trimmingCharacters(in: .whitespacesAndNewlines)
                 }
-                let trimmed = sourceText.trimmingCharacters(in: .whitespacesAndNewlines)
-                guard !trimmed.isEmpty else { return }
+                guard !trimmed.isEmpty else {
+                    await MainActor.run {
+                        isActive = false
+                        configuration = nil
+                    }
+                    return
+                }
                 let box = SendableTranslationSession(session: session)
                 do {
                     let translated = try await box.translateText(trimmed)
-                    onTranslated(translated)
+                    await MainActor.run {
+                        isActive = false
+                        configuration = nil
+                        onTranslated(translated)
+                    }
                 } catch {
-                    onUnavailable()
+                    await MainActor.run {
+                        isActive = false
+                        configuration = nil
+                        onUnavailable()
+                    }
                 }
             }
     }

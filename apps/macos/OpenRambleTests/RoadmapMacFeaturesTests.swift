@@ -1,4 +1,5 @@
 import AppKit
+import Carbon.HIToolbox
 import CoreAudio
 import DictationCore
 import LocalASR
@@ -680,5 +681,432 @@ final class RoadmapMacFeaturesTests: XCTestCase {
         XCTAssertTrue(reloadedTriggers.isMouseSideButtonsEnabled)
         XCTAssertTrue(reloadedTriggers.isFootPedalEnabled)
         XCTAssertTrue(reloadedTriggers.isBluetoothClickerEnabled)
+    }
+
+    // MARK: - 17. Polish Regression Suite (Spacebar, Idle Cleanup, Shape Sync, Literal, Ghost, Offline Translate, Clicker, A2DP Notice, Continuity UTI)
+
+    func testSpacebarPauseIgnoresModifierChordsAndResistsSilenceStopWhilePaused() async throws {
+        // 1. GlobalHotkeyMonitor must NOT trigger onSpacebar when modifiers (Cmd/Ctrl/Opt/Shift) are held.
+        let source = FakeHotkeyEventSource()
+        let monitor = GlobalHotkeyMonitor(source: source, hotkey: .rightCommand)
+        monitor.isHandsFreeActive = true
+        var spacebarCount = 0
+        monitor.onSpacebar = {
+            spacebarCount += 1
+            return true
+        }
+        monitor.start()
+
+        let disallowedModifiers: [NSEvent.ModifierFlags] = [.command, .control, .option, .shift]
+        for mod in disallowedModifiers {
+            source.sendKeyDown(HotkeyEvent(keyCode: UInt16(kVK_Space), rawFlags: mod.rawValue, at: Date()))
+        }
+        XCTAssertEqual(spacebarCount, 0, "Modifier+Space shortcuts (Spotlight, Input Switch, etc.) must never pause dictation")
+
+        // Bare Spacebar fires onSpacebar cleanly.
+        source.sendKeyDown(HotkeyEvent(keyCode: UInt16(kVK_Space), rawFlags: 0, at: Date()))
+        XCTAssertEqual(spacebarCount, 1)
+
+        // 2. Pausing a hands-free ramble must prevent stopsOnSilence from ending recording.
+        try harness.installModelMarker()
+        let state = harness.makeState()
+        await state.refreshModelState()
+        state.stopsOnSilence = true
+
+        harness.monitor.onDoubleTap?()
+        await settle()
+        XCTAssertTrue(state.isHandsFreeActive)
+        XCTAssertEqual(state.dictationState, .listening)
+
+        let t0 = ContinuousClock.now
+        state.registerInputLevel(0.25, at: t0)
+        state.registerInputLevel(0.0, at: t0 + .milliseconds(200))
+        XCTAssertEqual(state.dictationState, .listening)
+
+        XCTAssertTrue(state.handleHandsFreeSpacebar(at: Date()))
+        XCTAssertTrue(state.isRamblePaused)
+
+        // Long silence while paused MUST NOT trigger silence stop.
+        state.registerInputLevel(0.0, at: t0 + .seconds(5))
+        state.registerInputLevel(0.0, at: t0 + .seconds(15))
+        await settle()
+        XCTAssertEqual(state.dictationState, .listening)
+        XCTAssertTrue(state.isRamblePaused)
+
+        // Resuming starts a fresh silence window (no immediate stop from pre-pause speech).
+        XCTAssertTrue(state.handleHandsFreeSpacebar(at: Date().addingTimeInterval(2)))
+        XCTAssertFalse(state.isRamblePaused)
+        state.registerInputLevel(0.0, at: t0 + .seconds(20))
+        await settle()
+        XCTAssertEqual(state.dictationState, .listening)
+
+        // After hearing speech again and >2s of silence while unpaused, stopsOnSilence finishes the take.
+        state.registerInputLevel(0.25, at: t0 + .seconds(21))
+        state.registerInputLevel(0.0, at: t0 + .seconds(21.1))
+        state.registerInputLevel(0.0, at: t0 + .seconds(24))
+        for _ in 0..<200 where state.dictationState != .idle {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        XCTAssertEqual(state.dictationState, .idle)
+
+        // 3. SystemSpacebarPauseInterceptor must not have a self-retain cycle.
+        weak var weakInterceptor: SystemSpacebarPauseInterceptor?
+        do {
+            let interceptor = SystemSpacebarPauseInterceptor()
+            weakInterceptor = interceptor
+            interceptor.onSpacebar = { true }
+            interceptor.setActive(true)
+            interceptor.stop()
+        }
+        XCTAssertNil(weakInterceptor, "SystemSpacebarPauseInterceptor must deallocate cleanly with no retain cycle")
+    }
+
+    func testIdleCleanupResetsPauseStateMomentFlagsAndCheckpointTimer() async throws {
+        try harness.installModelMarker()
+        let state = harness.makeState()
+        await state.refreshModelState()
+
+        harness.monitor.onDoubleTap?()
+        await settle()
+        XCTAssertEqual(state.dictationState, .listening)
+
+        XCTAssertTrue(state.handleHandsFreeSpacebar(at: Date()))
+        _ = state.dropMomentFlag(label: "Aborted marker", at: 3.5)
+        XCTAssertTrue(state.isRamblePaused)
+        XCTAssertEqual(state.ramblePauseState.phase, .paused)
+        XCTAssertEqual(state.activeMomentFlags.flags.count, 1)
+        XCTAssertNotNil(state.recoveryCheckpointTask)
+
+        // Abrupt abort transitions straight to .idle without calling finishRambleSessionTracking.
+        harness.monitor.onAbortShortcut?()
+        for _ in 0..<200 where state.dictationState != .idle {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+
+        XCTAssertEqual(state.dictationState, .idle)
+        XCTAssertFalse(state.isRamblePaused)
+        XCTAssertEqual(state.ramblePauseState.phase, .idle)
+        XCTAssertTrue(state.activeMomentFlags.flags.isEmpty)
+        XCTAssertNil(state.recoveryCheckpointTask)
+    }
+
+    func testSpokenShapeSuffixAndShapeActionModePopulateShapedRamblesSynchronously() async throws {
+        try harness.installModelMarker()
+        let state = harness.makeState()
+        await state.refreshModelState()
+
+        // 1. Spoken shape suffix populates shapedRambles synchronously without racing onTakeFinished.
+        try await dictate("Ship the beta. Fix the audio bug as bullets.", state)
+        let firstEntry = try XCTUnwrap(state.history.first)
+        XCTAssertEqual(firstEntry.text, "Ship the beta. Fix the audio bug")
+        let firstShaped = try XCTUnwrap(state.shapedRambles[firstEntry.id])
+        XCTAssertEqual(firstShaped.original, "Ship the beta. Fix the audio bug")
+        XCTAssertEqual(firstShaped.recipe, .bullets)
+        XCTAssertTrue(firstShaped.activeText.contains("- Ship the beta"))
+        let insertedAfterSuffix = await harness.inserter.insertedTexts.last
+        XCTAssertEqual(insertedAfterSuffix, firstShaped.activeText)
+
+        // 2. Triggering Shape action mode (shortcut or side button 5) shapes with default .bullets
+        // even without a spoken suffix while keeping untouched verbatim original in History.
+        harness.transcription.text = "Review the plan. Publish the release."
+        state.handleShapeDictationShortcut()
+        await settle()
+        XCTAssertEqual(state.activeActionMode, .shapeOrCommand)
+        XCTAssertEqual(state.dictationState, .listening)
+
+        state.handleShapeDictationShortcut() // stops hands-free take
+        for _ in 0..<400 where state.dictationState != .idle {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+
+        XCTAssertEqual(state.activeActionMode, .cleanVerbatim)
+        let secondEntry = try XCTUnwrap(state.history.first)
+        XCTAssertEqual(secondEntry.text, "Review the plan. Publish the release.")
+        let secondShaped = try XCTUnwrap(state.shapedRambles[secondEntry.id])
+        XCTAssertEqual(secondShaped.original, "Review the plan. Publish the release.")
+        XCTAssertEqual(secondShaped.recipe, .bullets)
+        XCTAssertTrue(secondShaped.activeText.contains("- Review the plan"))
+        let insertedAfterShapeShortcut = await harness.inserter.insertedTexts.last
+        XCTAssertEqual(insertedAfterShapeShortcut, secondShaped.activeText)
+    }
+
+    func testLiteralToneProfileBypassesAllRoadmapPostProcessing() async throws {
+        try harness.installModelMarker()
+        let repoDir = harness.root.appending(path: "literal-repo", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: repoDir.appending(path: ".git", directoryHint: .isDirectory), withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: repoDir.appending(path: "Sources", directoryHint: .isDirectory), withIntermediateDirectories: true)
+        try Data("struct KestrelRouter {}\n".utf8).write(to: repoDir.appending(path: "Sources/KestrelRouter.swift"))
+
+        let state = harness.makeState()
+        await state.refreshModelState()
+
+        let terminal = TargetApplication(bundleIdentifier: "com.apple.Terminal", processIdentifier: 401, localizedName: "Terminal")
+        let claude = TargetApplication(bundleIdentifier: "com.anthropic.claudefordesktop", processIdentifier: 402, localizedName: "Claude")
+        state.refreshRepoContext(for: terminal, workingDirectory: repoDir.appending(path: "Sources"))
+        state.setSendItEnabled(true, forBundleIdentifier: "com.anthropic.claudefordesktop")
+        state.setAppToneProfile(.literal, for: "com.apple.Terminal")
+        state.setAppToneProfile(.literal, for: "com.anthropic.claudefordesktop")
+
+        // Direct post-processing helper respects .literal
+        let directLiteral = state.applyRoadmapPostProcessing(
+            to: "open KestrelRouter.swift and run git push force with lease",
+            target: terminal
+        )
+        XCTAssertFalse(directLiteral.contains("@Sources/KestrelRouter.swift"))
+        XCTAssertFalse(directLiteral.contains("--force-with-lease"))
+
+        // Full dictation pipeline into Terminal with .literal skips SpokenShellIdioms + RepoAtFileFormatter + ShapeSuffixDetector
+        harness.inserter.frontmost = terminal
+        harness.transcription.text = "open KestrelRouter.swift and run git push force with lease as bullets"
+        harness.monitor.onPress?()
+        await settle()
+        // Re-populate ephemeral repo snapshot while listening (fake PID 401 has no AX window).
+        state.refreshRepoContext(for: terminal, workingDirectory: repoDir.appending(path: "Sources"))
+        harness.monitor.onRelease?()
+        for _ in 0..<400 where state.dictationState != .idle {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        let lastTerminalText = await harness.inserter.insertedTexts.last
+        let terminalInserted = try XCTUnwrap(lastTerminalText)
+        XCTAssertFalse(terminalInserted.contains("@Sources/KestrelRouter.swift"), "got: \(terminalInserted)")
+        XCTAssertFalse(terminalInserted.contains("--force-with-lease"), "got: \(terminalInserted)")
+        XCTAssertFalse(terminalInserted.hasPrefix("- "), "got: \(terminalInserted)")
+        XCTAssertTrue(terminalInserted.lowercased().contains("as bullets"), "got: \(terminalInserted)")
+        if let entry = state.history.first {
+            XCTAssertNil(state.shapedRambles[entry.id])
+        }
+
+        // Full dictation pipeline into opt-in Send It app with .literal skips SendItTargetPolicy + ShapeSuffixDetector
+        harness.inserter.frontmost = claude
+        let returnsBefore = await harness.inserter.returnPresses
+        try await dictate("Summarize the diff. Send it.", state)
+        let returnsAfter = await harness.inserter.returnPresses
+        XCTAssertEqual(returnsAfter, returnsBefore, "Literal profile must never trigger SendItTargetPolicy submit")
+        let lastClaudeText = await harness.inserter.insertedTexts.last
+        let claudeInserted = try XCTUnwrap(lastClaudeText)
+        XCTAssertTrue(claudeInserted.lowercased().contains("send it"), "got: \(claudeInserted)")
+    }
+
+    func testGhostModeBlocksEditWatcherLastDictationEarlierTakesAndVoiceLockEnrollment() async throws {
+        try harness.installModelMarker()
+        let state = harness.makeState()
+        await state.refreshModelState()
+
+        // Establish a pre-ghost dictation so we can prove Ghost Mode leaves lastDictation & earlierTakes untouched.
+        try await dictate("Public baseline take.", state)
+        XCTAssertEqual(state.lastDictation?.insertedText, "Public baseline take.")
+        XCTAssertTrue(state.earlierTakes.isEmpty)
+
+        state.learnFromEdits = true
+        state.voiceLockEnabled = true
+        state.ghostModeEnabled = true
+
+        let capturedBefore = harness.focusedField.captured
+        try await dictate("Strictly confidential ghost dictation.", state)
+
+        XCTAssertEqual(harness.focusedField.captured, capturedBefore, "Ghost Mode must never start editWatcher")
+        XCTAssertEqual(state.lastDictation?.insertedText, "Public baseline take.", "Ghost Mode must never overwrite lastDictation")
+        XCTAssertFalse(
+            state.earlierTakes.contains { $0.insertedText.contains("confidential ghost") },
+            "Ghost Mode must never retain ghost takes in earlierTakes"
+        )
+
+        // Background Voice Lock enrollment must be completely blocked in Ghost Mode.
+        let stats = VoiceLockAudioStats(rmsDBFS: -20, voicingRatio: 0.8, spectralFlatness: 0.1, voicedSeconds: 4.0)
+        state.scheduleBackgroundVoiceLockEnrollment(
+            audio: [Float](repeating: 0.1, count: 16_000),
+            stats: stats,
+            deviceUID: "test-mic",
+            modelDirectory: harness.root,
+            generation: 0
+        )
+        XCTAssertNil(state.voiceLockEnrollmentTask, "Ghost Mode must block background Voice Lock enrollment")
+        XCTAssertNil(state.voiceLockProfile)
+    }
+
+    func testHistoryRetentionNeverSkipsCrashRecoveryCheckpoints() async throws {
+        try harness.installModelMarker()
+        let state = harness.makeState()
+        await state.refreshModelState()
+
+        state.historyRetention = .never
+
+        harness.monitor.onDoubleTap?()
+        await settle()
+        XCTAssertEqual(state.dictationState, .listening)
+
+        state.recordRecoveryCheckpoint(partialTranscript: "Ephemeral words when history is off.")
+        XCTAssertTrue(state.handleHandsFreeSpacebar(at: Date()))
+        state.cancelCurrentDictation()
+        await settle()
+
+        XCTAssertTrue(state.pendingRecoveryDrafts.isEmpty)
+        let relaunched = harness.makeState()
+        XCTAssertTrue(relaunched.pendingRecoveryDrafts.isEmpty)
+    }
+
+    func testOfflineTranslatorInfersLatinLanguagesWithoutAssumingRussian() {
+        let french = SystemOfflineTranslator.inferredSourceLanguage(
+            for: "Bonjour tout le monde, comment allez-vous aujourd'hui ?",
+            fallbackTarget: "en"
+        )
+        XCTAssertEqual(french.languageCode?.identifier, "fr")
+
+        let german = SystemOfflineTranslator.inferredSourceLanguage(
+            for: "Guten Morgen, wie geht es Ihnen heute?",
+            fallbackTarget: "en"
+        )
+        XCTAssertEqual(german.languageCode?.identifier, "de")
+
+        let spanish = SystemOfflineTranslator.inferredSourceLanguage(
+            for: "Hola amigos, ¿cómo están todos hoy?",
+            fallbackTarget: "en"
+        )
+        XCTAssertEqual(spanish.languageCode?.identifier, "es")
+
+        let english = SystemOfflineTranslator.inferredSourceLanguage(
+            for: "Hello world, how are you doing today?",
+            fallbackTarget: "en"
+        )
+        XCTAssertEqual(english.languageCode?.identifier, "en")
+
+        let russian = SystemOfflineTranslator.inferredSourceLanguage(
+            for: "Привет мир, как твои дела сегодня?",
+            fallbackTarget: "en"
+        )
+        XCTAssertEqual(russian.languageCode?.identifier, "ru")
+
+        let hebrew = SystemOfflineTranslator.inferredSourceLanguage(
+            for: "שלום עולם, מה שלומך היום?",
+            fallbackTarget: "en"
+        )
+        XCTAssertEqual(hebrew.languageCode?.identifier, "he")
+    }
+
+    func testHardwareClickerIgnoresKeyRepeatsAndModifierChords() throws {
+        let controller = HardwareTriggerController(defaults: harness.defaults)
+        controller.setBluetoothClickerEnabled(true, keyCode: 0x74)
+        var commands: [HardwareTriggerCommand] = []
+        controller.onCommand = { commands.append($0) }
+
+        // Key-repeat events while holding PageUp must be ignored.
+        let repeatEvent = try XCTUnwrap(NSEvent.keyEvent(
+            with: .keyDown,
+            location: .zero,
+            modifierFlags: [.function],
+            timestamp: 1.0,
+            windowNumber: 0,
+            context: nil,
+            characters: "",
+            charactersIgnoringModifiers: "",
+            isARepeat: true,
+            keyCode: 0x74
+        ))
+        controller.handleClickerKeyEvent(repeatEvent)
+        XCTAssertTrue(commands.isEmpty)
+
+        // Modifier chords (Cmd, Ctrl, Opt + PageUp) must be ignored.
+        for mod: NSEvent.ModifierFlags in [.command, .control, .option] {
+            let chord = try XCTUnwrap(NSEvent.keyEvent(
+                with: .keyDown,
+                location: .zero,
+                modifierFlags: [mod, .function],
+                timestamp: 2.0,
+                windowNumber: 0,
+                context: nil,
+                characters: "",
+                charactersIgnoringModifiers: "",
+                isARepeat: false,
+                keyCode: 0x74
+            ))
+            controller.handleClickerKeyEvent(chord)
+        }
+        XCTAssertTrue(commands.isEmpty)
+
+        // Bare PageUp (including system .function flag) triggers cleanly.
+        let bareDown = try XCTUnwrap(NSEvent.keyEvent(
+            with: .keyDown,
+            location: .zero,
+            modifierFlags: [.function],
+            timestamp: 3.0,
+            windowNumber: 0,
+            context: nil,
+            characters: "",
+            charactersIgnoringModifiers: "",
+            isARepeat: false,
+            keyCode: 0x74
+        ))
+        controller.handleClickerKeyEvent(bareDown)
+        XCTAssertEqual(commands, [.start(mode: .cleanVerbatim, handsFree: true)])
+
+        // KeyUp must be handled cleanly without crashing on NSEvent.isARepeat.
+        let bareUp = try XCTUnwrap(NSEvent.keyEvent(
+            with: .keyUp,
+            location: .zero,
+            modifierFlags: [.function],
+            timestamp: 3.1,
+            windowNumber: 0,
+            context: nil,
+            characters: "",
+            charactersIgnoringModifiers: "",
+            isARepeat: false,
+            keyCode: 0x74
+        ))
+        controller.handleClickerKeyEvent(bareUp)
+        XCTAssertEqual(commands.count, 1)
+    }
+
+    func testInputDeviceNoticeStillWarnsWhenChosenMicUnpluggedUnderA2DPShield() {
+        // Chosen USB mic is unplugged, while A2DP Shield resolves a built-in fallback device ID (88).
+        harness.inputDevices = { _ in nil }
+        harness.protectedInputDeviceOverride = { _ in AudioDeviceID(88) }
+        let state = harness.makeState()
+        state.inputDeviceUID = "unplugged-usb-mic"
+
+        XCTAssertEqual(state.preferredInputDeviceID, AudioDeviceID(88))
+        XCTAssertNotNil(
+            state.inputDeviceNotice,
+            "Unplugged chosen mic must still surface a notice even when A2DP Shield supplies a fallback"
+        )
+
+        // Once the chosen mic IS connected, notice clears.
+        harness.inputDevices = { uid in uid == "connected-usb-mic" ? AudioDeviceID(42) : nil }
+        let connectedState = harness.makeState()
+        connectedState.inputDeviceUID = "connected-usb-mic"
+        XCTAssertEqual(connectedState.preferredInputDeviceID, AudioDeviceID(42))
+        XCTAssertNil(connectedState.inputDeviceNotice)
+    }
+
+    func testReceiveOpenedFilesImportsCrossPlatformRamblepackWithoutQueueingAsAudio() throws {
+        let state = harness.makeState()
+        let compactPayload =
+            #"{"exported_at_unix_secs":1797863405,"source_device_label":"Android","takes":[{"id":"E621E1F8-C36C-495A-93FC-0C247A3E6E5F","date":800000000.0,"text":"Imported from cross-platform pack."}],"moment_flags":[],"wordbook":[{"id":"wb-1","spoken":"баушпиль","written":"Bauspiel","inflects":true,"no_acoustic_boost":false,"allows_phonetic_matching":true}]}"#
+        let payloadData = Data(compactPayload.utf8)
+        let sha = ContinuityBundle.sha256Hex(of: payloadData)
+        var crc: UInt32 = 0xFFFF_FFFF
+        for byte in payloadData {
+            crc ^= UInt32(byte)
+            for _ in 0..<8 {
+                let mask = UInt32(0) &- (crc & 1)
+                crc = (crc >> 1) ^ (0xEDB8_8320 & mask)
+            }
+        }
+        crc = ~crc
+        let bundleJSON = """
+        {
+          "format": "openramble.ramblepack.v1",
+          "schema_version": 1,
+          "payload_crc32": \(crc),
+          "payload_sha256": "\(sha)",
+          "payload": \(compactPayload)
+        }
+        """
+        let packURL = harness.root.appending(path: "cross-platform.ramblepack")
+        try Data(bundleJSON.utf8).write(to: packURL)
+
+        state.receiveOpenedFiles([packURL])
+        XCTAssertTrue(state.takePendingOpenedFiles().isEmpty, ".ramblepack must not be queued as an audio recording")
+        XCTAssertTrue(state.history.contains { $0.text == "Imported from cross-platform pack." })
+        XCTAssertTrue(state.replacements.contains { $0.written == "Bauspiel" })
     }
 }

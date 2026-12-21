@@ -192,12 +192,30 @@ public final class HardwareTriggerController: ObservableObject {
         _ = process(triggerEvent, isRecording: isRecordingProvider())
     }
 
-    private func handleClickerKeyEvent(_ event: NSEvent) {
+    func handleClickerKeyEvent(_ event: NSEvent) {
+        let isKeyDown = event.type == .keyDown
+        let isRepeat = isKeyDown ? event.isARepeat : false
+        guard Self.shouldAcceptClickerKeyEvent(
+            isKeyDown: isKeyDown,
+            isARepeat: isRepeat,
+            modifierFlags: event.modifierFlags
+        ) else { return }
         let source = HardwareTriggerSource.bluetoothClicker(keyCode: event.keyCode)
-        let triggerEvent: HardwareTriggerEvent = event.type == .keyDown
+        let triggerEvent: HardwareTriggerEvent = isKeyDown
             ? .down(source: source, timestamp: event.timestamp)
             : .up(source: source, timestamp: event.timestamp)
         _ = process(triggerEvent, isRecording: isRecordingProvider())
+    }
+
+    static func shouldAcceptClickerKeyEvent(
+        isKeyDown: Bool,
+        isARepeat: Bool,
+        modifierFlags: NSEvent.ModifierFlags
+    ) -> Bool {
+        if isKeyDown && isARepeat { return false }
+        let disallowedModifiers: NSEvent.ModifierFlags = [.command, .control, .option]
+        if !modifierFlags.intersection(disallowedModifiers).isEmpty { return false }
+        return true
     }
 
     private func persist() {

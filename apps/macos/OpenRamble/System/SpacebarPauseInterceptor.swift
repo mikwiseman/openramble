@@ -22,14 +22,13 @@ public final class NoOpSpacebarPauseInterceptor: SpacebarPauseIntercepting {
 public final class SystemSpacebarPauseInterceptor: SpacebarPauseIntercepting {
     public var onSpacebar: (() -> Bool)?
 
-    private var eventTap: CFMachPort?
-    private var runLoopSource: CFRunLoopSource?
-    private var retainedSelf: Unmanaged<SystemSpacebarPauseInterceptor>?
+    nonisolated(unsafe) private var eventTap: CFMachPort?
+    nonisolated(unsafe) private var runLoopSource: CFRunLoopSource?
 
     public init() {}
 
     deinit {
-        // Teardown happens via setActive(false) on MainActor before deallocation.
+        stop()
     }
 
     public func setActive(_ active: Bool) {
@@ -43,7 +42,7 @@ public final class SystemSpacebarPauseInterceptor: SpacebarPauseIntercepting {
     private func startIfNeeded() {
         guard eventTap == nil, AXIsProcessTrusted() else { return }
         let mask = CGEventMask(1 << CGEventType.keyDown.rawValue)
-        let ref = Unmanaged.passRetained(self)
+        let ref = Unmanaged.passUnretained(self)
         let callback: CGEventTapCallBack = { _, type, event, userInfo in
             guard let userInfo else { return Unmanaged.passUnretained(event) }
             let interceptor = Unmanaged<SystemSpacebarPauseInterceptor>.fromOpaque(userInfo).takeUnretainedValue()
@@ -74,7 +73,6 @@ public final class SystemSpacebarPauseInterceptor: SpacebarPauseIntercepting {
             callback: callback,
             userInfo: ref.toOpaque()
         ) else {
-            ref.release()
             return
         }
         let source = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, tap, 0)
@@ -82,10 +80,9 @@ public final class SystemSpacebarPauseInterceptor: SpacebarPauseIntercepting {
         CGEvent.tapEnable(tap: tap, enable: true)
         self.eventTap = tap
         self.runLoopSource = source
-        self.retainedSelf = ref
     }
 
-    private func stop() {
+    nonisolated public func stop() {
         if let tap = eventTap {
             CGEvent.tapEnable(tap: tap, enable: false)
             CFMachPortInvalidate(tap)
@@ -95,7 +92,5 @@ public final class SystemSpacebarPauseInterceptor: SpacebarPauseIntercepting {
         }
         eventTap = nil
         runLoopSource = nil
-        retainedSelf?.release()
-        retainedSelf = nil
     }
 }
