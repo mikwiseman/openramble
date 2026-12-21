@@ -6,13 +6,13 @@
     <description>OpenRamble updates</description>
     <language>en</language>
     <item>
-      <title>0.59.0</title>
-      <pubDate>Mon, 21 Dec 2026 00:28:54 +0300</pubDate>
-      <sparkle:version>124</sparkle:version>
-      <sparkle:shortVersionString>0.59.0</sparkle:shortVersionString>
+      <title>0.60.0</title>
+      <pubDate>Mon, 21 Dec 2026 04:13:08 +0300</pubDate>
+      <sparkle:version>125</sparkle:version>
+      <sparkle:shortVersionString>0.60.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description>&lt;h2&gt;Ramble 0.59.0&lt;/h2&gt;&lt;p&gt;Start recording right beside your recent takes. Hold the red button to talk, release to pause, and press again to continue the same recording. A short click keeps recording until you stop.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Read recent transcripts as soon as you open History. Cover them with the eye button when you want privacy.&lt;/li&gt;&lt;li&gt;The new Neutral design keeps the controls close and gives your words more room.&lt;/li&gt;&lt;li&gt;Voice Lock keeps unverified speech out of solo dictation after you teach it your voice. Meetings still include everyone.&lt;/li&gt;&lt;/ul&gt;</description>
-      <enclosure url="https://github.com/mikwiseman/openramble/releases/download/v0.59.0/OpenRamble-0.59.0.dmg" length="18674617" type="application/octet-stream" sparkle:edSignature="bdQJBzn4vGKTFSPRrxWr72wvIFL10Fb0XOlHOikiGp20WnHZQQVcQLAjVob62RzhZVR8EjyDP6r1mqBeqg34CQ==" />
+      <description>&lt;h2&gt;Ramble 0.60.0&lt;/h2&gt;&lt;p&gt;When you record a call or a meeting, Ramble now asks &amp;quot;Still recording?&amp;quot; once the call ends or the room stays quiet for two minutes. If nobody answers and nothing is heard for five more minutes, the recording stops, and the quiet at the end is cut.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;History keeps every dictation with its audio unless you choose a limit. Settings adds All next to 5, 10, 20 and 50.&lt;/li&gt;&lt;li&gt;When a call starts, Ramble offers to record it. Nothing is recorded until you click Record.&lt;/li&gt;&lt;li&gt;Fewer stuck or repeated words when you switch languages or talk in a noisy room.&lt;/li&gt;&lt;li&gt;Fewer invented words in long pauses and in a quiet room.&lt;/li&gt;&lt;li&gt;With Voice Lock on, the words you taught Ramble no longer cost you other words.&lt;/li&gt;&lt;li&gt;Speaker labels no longer add a second speaker at the end of a recording.&lt;/li&gt;&lt;li&gt;Text is typed only into the field where you started dictating, even when takes queue up.&lt;/li&gt;&lt;li&gt;The first run explains that letting go pauses and a click stops.&lt;/li&gt;&lt;li&gt;Greek and Hebrew letters use a matching typeface.&lt;/li&gt;&lt;/ul&gt;</description>
+      <enclosure url="https://github.com/mikwiseman/openramble/releases/download/v0.60.0/OpenRamble-0.60.0.dmg" length="18752697" type="application/octet-stream" sparkle:edSignature="MJ+coMCvJFgKHd+0+THlZtjvbVVcrBE7EAFu8XrhAPlOv+mM1vjtsGhbWgu4ocuimtWfNLPj2YBxBw9XB+MiBw==" />
     </item>
   </channel>
 </rss>
