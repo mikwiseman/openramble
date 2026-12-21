@@ -16,6 +16,7 @@ final class EmptyTakeTests: XCTestCase {
     private var sounds: FakeSounds!
     private var controller: DictationController!
     private var microphones: [String?] = []
+    private var microphoneInUse: String?
     private var archived: [(text: String, url: URL)] = []
     /// What the handed-over file held at the moment of the handover, which is
     /// the only moment History gets to copy it.
@@ -246,8 +247,8 @@ final class EmptyTakeTests: XCTestCase {
             recordingReadableDeadline: .milliseconds(500)
         )
 
-        var microphone = "Desk microphone"
-        controller.takeMicrophone = { microphone }
+        microphoneInUse = "Desk microphone"
+        controller.takeMicrophone = { [weak self] in self?.microphoneInUse }
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
         try await waitUntil { controller.state == .listening }
         let released = ContinuousClock.now
@@ -255,7 +256,7 @@ final class EmptyTakeTests: XCTestCase {
         try await waitUntil { controller.state == .idle }
         XCTAssertLessThan(released.duration(to: .now), .seconds(2), "the take waited on the writer")
         XCTAssertTrue(archived.isEmpty, "the file is not here yet")
-        microphone = "Headset"
+        microphoneInUse = "Headset"
 
         try await Task.sleep(until: released.advanced(by: .seconds(1)), clock: .continuous)
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
