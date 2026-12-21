@@ -16,6 +16,7 @@ set(ORE_SOURCES
     src/ore.c
     src/ore_cpu.c
     src/ore_decoder.c
+    src/ore_dsp.c
     src/ore_encoder.c
     src/ore_gguf.c
     src/ore_kernels_generic.c
@@ -128,6 +129,16 @@ if(UNIX AND NOT APPLE)
     target_compile_definitions(test_speaker_multi PRIVATE _POSIX_C_SOURCE=200809L _DEFAULT_SOURCE)
 endif()
 add_test(NAME test_speaker_multi COMMAND test_speaker_multi)
+
+add_executable(test_roadmap_engine tests/test_roadmap_engine.c)
+target_link_libraries(test_roadmap_engine PRIVATE ore)
+if(NOT MSVC)
+    target_compile_options(test_roadmap_engine PRIVATE -Wall -Wextra -ffp-contract=off)
+endif()
+if(UNIX AND NOT APPLE)
+    target_compile_definitions(test_roadmap_engine PRIVATE _POSIX_C_SOURCE=200809L _DEFAULT_SOURCE)
+endif()
+add_test(NAME test_roadmap_engine COMMAND test_roadmap_engine ${CMAKE_CURRENT_BINARY_DIR}/roadmap_selftest.gguf)
 
 # Comparison tools need an installed transcribe.cpp (cmake --install with
 # TRANSCRIBE_INSTALL=ON); they are not part of the library.
