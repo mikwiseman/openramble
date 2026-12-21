@@ -931,10 +931,57 @@ def cmd_sync_phone(args: argparse.Namespace) -> int:
     return proc.returncode
 
 
+def _atomic_write_text(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    mode = None
+    if path.exists():
+        mode = os.stat(path).st_mode & 0o777
+    tmp = path.with_name(f".{path.name}.tmp-{os.getpid()}")
+    tmp.write_text(text, encoding="utf-8")
+    if mode is not None:
+        os.chmod(tmp, mode)
+    os.replace(tmp, path)
+
+
+def _register_json_mcp_server(path: Path, entry: dict[str, Any]) -> bool:
+    if path.is_file():
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            return False
+        if not isinstance(data, dict):
+            return False
+    else:
+        data = {}
+    servers = data.get("mcpServers")
+    if not isinstance(servers, dict):
+        servers = {}
+        data["mcpServers"] = servers
+    servers["openramble"] = entry
+    _atomic_write_text(path, json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+    return True
+
+
+def _register_codex_mcp_server(path: Path, mcp_script: str) -> bool:
+    escaped = mcp_script.replace("\\", "\\\\").replace('"', '\\"')
+    section = f'[mcp_servers.openramble]\ncommand = "python3"\nargs = ["{escaped}"]\n'
+    existing = path.read_text(encoding="utf-8") if path.is_file() else ""
+    pattern = re.compile(
+        r"(?ms)^\[mcp_servers\.openramble\]\s*\n.*?(?=^\[|\Z)"
+    )
+    if pattern.search(existing):
+        updated = pattern.sub(section, existing, count=1)
+    else:
+        sep = "" if not existing or existing.endswith("\n\n") else ("\n" if existing.endswith("\n") else "\n\n")
+        updated = f"{existing}{sep}{section}"
+    _atomic_write_text(path, updated)
+    return True
+
+
 def cmd_install_plugin(args: argparse.Namespace) -> int:
     plugin_root = Path(__file__).resolve().parent.parent
     skills_root = plugin_root / "skills"
-    installed: dict[str, list[str]] = {"antigravity": [], "claude": [], "codex": []}
+    installed: dict[str, list[str]] = {"antigravity": [], "claude": [], "codex": [], "mcpConfigs": []}
 
     do_all = args.all or not (args.antigravity or args.claude or args.codex)
 
@@ -983,6 +1030,20 @@ def cmd_install_plugin(args: argparse.Namespace) -> int:
             mcp_launcher.unlink()
         mcp_launcher.symlink_to(target_mcp)
         installed["mcpCli"] = [str(mcp_launcher)]
+
+        mcp_path = str(target_mcp)
+        if do_all or args.antigravity:
+            agy_mcp = Path("~/.gemini/config/mcp_config.json").expanduser()
+            if _register_json_mcp_server(agy_mcp, {"command": "python3", "args": [mcp_path]}):
+                installed["mcpConfigs"].append(str(agy_mcp))
+        if do_all or args.claude:
+            claude_mcp = Path("~/.claude.json").expanduser()
+            if _register_json_mcp_server(claude_mcp, {"type": "stdio", "command": "python3", "args": [mcp_path]}):
+                installed["mcpConfigs"].append(str(claude_mcp))
+        if do_all or args.codex:
+            codex_mcp = Path("~/.codex/config.toml").expanduser()
+            if _register_codex_mcp_server(codex_mcp, mcp_path):
+                installed["mcpConfigs"].append(str(codex_mcp))
 
     if do_all or args.claude:
         claude_skills = Path("~/.claude/skills").expanduser()

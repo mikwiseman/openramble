@@ -1,6 +1,7 @@
 import DictationCore
 import Foundation
 import LocalASR
+import os
 
 /// Pure iPhone compute policy for `ore` on Apple mobile silicon (2P + 4E cores).
 ///
@@ -42,12 +43,19 @@ struct Polish: Sendable, Equatable {
     /// What the person taught, and nothing else.
     let replacements: [DictionaryReplacement]
     let snippets: [VoiceSnippet]
+    /// Deterministic zero-LLM tone/casing profile (`.prose` in the app; switchable on the keyboard).
+    let toneProfile: ToneProfile
     /// The built-in spellings with the person's own after them, which win.
     private let corrections: [DictionaryReplacement]
 
-    init(replacements: [DictionaryReplacement] = [], snippets: [VoiceSnippet] = []) {
+    init(
+        replacements: [DictionaryReplacement] = [],
+        snippets: [VoiceSnippet] = [],
+        toneProfile: ToneProfile = .prose
+    ) {
         self.replacements = replacements
         self.snippets = snippets
+        self.toneProfile = toneProfile
         corrections = Self.builtIn.filter { entry in
             !replacements.contains { $0.spoken.lowercased() == entry.spoken.lowercased() }
         } + replacements
@@ -57,11 +65,15 @@ struct Polish: Sendable, Equatable {
     private static let builtIn = StarterDictionary.developer
 
     func callAsFunction(_ heard: String, words: [ASRResult.Word] = []) -> String {
-        TextPipeline(
+        if toneProfile == .literal {
+            return heard
+        }
+        return TextPipeline(
             replacements: corrections,
             snippets: snippets,
-            mode: .prose,
-            context: DictationContext(useBuiltInPack: true)
+            mode: toneProfile.promptMode,
+            context: DictationContext(useBuiltInPack: true),
+            toneProfile: toneProfile
         )
             .run(ParagraphBreaks.mark(heard, words: words))
             .output.text
@@ -204,14 +216,26 @@ actor Writer {
     }
 
     /// A whole recording: a file the person opened, a take whose writing was
-    /// interrupted, or a take written again.
+    /// interrupted, or a take written again. Passing `maxSegmentSeconds` caps
+    /// every streamed inference window (used by the Share Extension under tight
+    /// memory headroom).
     func write(
         fileURL: URL,
         polish: Polish,
         speakerConditioning: SpeakerConditioning? = nil,
+        maxSegmentSeconds: Int? = nil,
         onProgress: (@Sendable (FileTranscriptionProgress) -> Void)? = nil
     ) async throws -> Words {
         guard isReady else { throw Failure.notReady }
+        if let maxSegmentSeconds {
+            return try await writeSegmented(
+                fileURL: fileURL,
+                polish: polish,
+                speakerConditioning: speakerConditioning,
+                maxSegmentSeconds: maxSegmentSeconds,
+                onProgress: onProgress
+            )
+        }
         let heard = try await transcriber.transcribeTimed(
             fileURL: fileURL,
             speakerConditioning: speakerConditioning,
@@ -222,6 +246,116 @@ actor Writer {
             heard: heard.words.map(TimedWord.init),
             audioDuration: heard.audioDuration,
             usedSpeakerConditioning: heard.usedSpeakerConditioning
+        )
+    }
+
+    private func writeSegmented(
+        fileURL: URL,
+        polish: Polish,
+        speakerConditioning: SpeakerConditioning?,
+        maxSegmentSeconds: Int,
+        onProgress: (@Sendable (FileTranscriptionProgress) -> Void)?
+    ) async throws -> Words {
+        let cappedSeconds = max(1, min(30, maxSegmentSeconds))
+        let maxSamplesPerSegment = cappedSeconds * Int(AudioFileReader.targetSampleRate)
+        let stream: AudioFileStream
+        do {
+            stream = try await AudioFileStream(url: fileURL)
+        } catch let failure as AudioFileReader.Failure {
+            throw ASREngineError.unsupportedAudioFormat(String(describing: failure))
+        }
+        let totalDuration = stream.duration
+        onProgress?(FileTranscriptionProgress(fraction: 0, audioDuration: totalDuration, text: "", words: []))
+
+        var combinedText = ""
+        var combinedWords: [ASRResult.Word] = []
+        var processedFrames = 0
+        var allConditioned = true
+        var decodedSegments = 0
+
+        while true {
+            try Task.checkCancellation()
+            var segment: [Float] = []
+            segment.reserveCapacity(min(maxSamplesPerSegment, 16_384))
+            while segment.count < maxSamplesPerSegment {
+                try Task.checkCancellation()
+                let remaining = maxSamplesPerSegment - segment.count
+                let chunk: [Float]
+                do {
+                    chunk = try await stream.read(frames: min(16_384, remaining))
+                } catch let failure as AudioFileReader.Failure {
+                    throw ASREngineError.unsupportedAudioFormat(String(describing: failure))
+                }
+                if chunk.isEmpty { break }
+                segment.append(contentsOf: chunk)
+            }
+            guard !segment.isEmpty else { break }
+
+            let segmentStartFrame = processedFrames
+            let segmentEndFrame = segmentStartFrame + segment.count
+            let segmentOffset = Double(segmentStartFrame) / AudioFileReader.targetSampleRate
+            processedFrames = segmentEndFrame
+
+            let segmentConditioning = speakerConditioning?.sliced(
+                startSample: segmentStartFrame,
+                endSample: segmentEndFrame
+            )
+            let cancelled = OSAllocatedUnfairLock(initialState: false)
+            let result = try await withTaskCancellationHandler {
+                try await transcriber.transcribeTimed(
+                    samples: segment,
+                    speakerConditioning: segmentConditioning,
+                    shouldYield: { cancelled.withLock { $0 } }
+                )
+            } onCancel: {
+                cancelled.withLock { $0 = true }
+            }
+            decodedSegments += 1
+            allConditioned = allConditioned && result.usedSpeakerConditioning
+
+            let trimmed = result.text.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !trimmed.isEmpty {
+                combinedText = combinedText.isEmpty ? trimmed : combinedText + " " + trimmed
+            }
+            var previousStart = combinedWords.last?.start ?? 0
+            for word in result.words {
+                let rawStart = segmentOffset + word.start
+                let clampedStart = totalDuration > 0 ? min(totalDuration, rawStart) : rawStart
+                let start = max(previousStart, clampedStart)
+                let rawEnd = segmentOffset + word.end
+                let clampedEnd = totalDuration > 0 ? min(totalDuration, rawEnd) : rawEnd
+                combinedWords.append(ASRResult.Word(
+                    text: word.text,
+                    start: start,
+                    end: max(start, clampedEnd),
+                    confidence: word.confidence
+                ))
+                previousStart = start
+            }
+
+            let position = Double(processedFrames) / AudioFileReader.targetSampleRate
+            let fraction = totalDuration > 0 ? min(1, position / totalDuration) : 1
+            onProgress?(FileTranscriptionProgress(
+                fraction: fraction,
+                audioDuration: totalDuration,
+                text: combinedText,
+                words: combinedWords
+            ))
+
+            if cappedSeconds <= 8 {
+                await transcriber.trimMemory()
+            }
+        }
+
+        guard processedFrames > 0 else {
+            throw ASREngineError.unsupportedAudioFormat("emptyFile")
+        }
+
+        return Words(
+            text: polish(combinedText, words: combinedWords),
+            heard: combinedWords.map(TimedWord.init),
+            audioDuration: max(totalDuration, Double(processedFrames) / AudioFileReader.targetSampleRate),
+            usedSpeakerConditioning: decodedSegments > 0 && allConditioned
         )
     }
 }

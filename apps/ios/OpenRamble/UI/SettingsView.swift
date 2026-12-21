@@ -1,6 +1,7 @@
 import DictationCore
 import OpenRambleKit
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// Settings: the system's own list and switches, tinted ink, on the page
 /// colour. Section heads are short labels; the version is the last line.
@@ -19,6 +20,9 @@ struct SettingsView: View {
     @State private var showsVoiceLockTeaching = false
     @State private var voiceLockTeachingFresh = false
     @State private var showsGuide = false
+    @State private var importingContinuityPack = false
+    @State private var pickingVaultFolder = false
+    @State private var statusMessage: String?
     @ScaledMetric(relativeTo: .body) private var iconSide: CGFloat = 22
 
     var body: some View {
@@ -147,10 +151,138 @@ struct SettingsView: View {
                         }
                     }
                     .tint(Self.switchOn)
+
+                    Toggle(isOn: $dictation.preferBuiltInMicOverAirPods) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Prefer iPhone Mic over AirPods")
+                            Text("Keeps stereo playback clear and cuts wind noise while walking.")
+                                .typeset(Bauspiel.Typography.note)
+                                .foregroundStyle(Bauspiel.Palette.grey)
+                        }
+                    }
+                    .tint(Self.switchOn)
+
+                    Toggle(isOn: $dictation.duckBackgroundAudio) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Duck background audio")
+                            Text("Lowers music or podcasts while you speak, then restores them.")
+                                .typeset(Bauspiel.Typography.note)
+                                .foregroundStyle(Bauspiel.Palette.grey)
+                        }
+                    }
+                    .tint(Self.switchOn)
+
+                    Toggle(isOn: $dictation.whisperModeEnabled) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Whisper Mode")
+                            Text("Boosts quiet speech cleanly for late-night dictation.")
+                                .typeset(Bauspiel.Typography.note)
+                                .foregroundStyle(Bauspiel.Palette.grey)
+                        }
+                    }
+                    .tint(Self.switchOn)
                 } header: {
                     header("Dictation")
                 } footer: {
                     note("Copies it when it is ready. The clipboard stays on this \(DeviceName.current).")
+                }
+
+                // Weekly Pulse (Local Telemetry)
+                Section {
+                    BauspielStatsSectionCard(
+                        snapshot: dictation.statsSnapshot,
+                        onShare: {
+                            if let pngURL = BauspielStatsCardRenderer.stageSharePNG(snapshot: dictation.statsSnapshot) {
+                                ShareSheetPresenter.present(items: [pngURL])
+                            }
+                        },
+                        onReset: {
+                            dictation.resetStats()
+                        }
+                    )
+                } header: {
+                    header("Weekly Pulse")
+                } footer: {
+                    note("Strictly numeric counters on this device. Zero words are ever stored in stats.")
+                }
+
+                // Zero-Cloud Continuity & Local Markdown Vault
+                Section {
+                    Button {
+                        let url = ContinuityPackService.defaultExportURL()
+                        do {
+                            _ = try ContinuityPackService.exportPack(
+                                to: url,
+                                store: store,
+                                words: words,
+                                voiceLockProfile: dictation.voiceLockProfile
+                            )
+                            ShareSheetPresenter.present(items: [url])
+                        } catch {
+                            statusMessage = error.localizedDescription
+                        }
+                    } label: {
+                        row("Export Continuity Pack (.ramblepack)", tool: "il-export")
+                    }
+
+                    Button {
+                        importingContinuityPack = true
+                    } label: {
+                        row("Import Continuity Pack (.ramblepack)", tool: "il-download")
+                    }
+
+                    Toggle(isOn: $dictation.markdownVaultAutoExportEnabled) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Auto-export Markdown vault")
+                            Text("Skipped automatically in Ghost Mode.")
+                                .typeset(Bauspiel.Typography.note)
+                                .foregroundStyle(Bauspiel.Palette.grey)
+                        }
+                    }
+                    .tint(Self.switchOn)
+
+                    Button {
+                        pickingVaultFolder = true
+                    } label: {
+                        LabeledContent {
+                            Text(verbatim: dictation.markdownVaultFolderName ?? "On My iPhone")
+                                .foregroundStyle(Bauspiel.Palette.grey)
+                        } label: {
+                            row("Vault folder", tool: "il-folder")
+                        }
+                    }
+
+                    Picker(selection: $dictation.markdownVaultLayout) {
+                        Text("One File Per Take").tag(MarkdownVaultLayout.oneFilePerTake)
+                        Text("Daily Log (YYYY-MM-DD.md)").tag(MarkdownVaultLayout.dailyVoiceLog)
+                    } label: {
+                        row("Vault layout", tool: "il-file")
+                    }
+
+                    Toggle(isOn: $dictation.markdownVaultUseObsidianWikilinks) {
+                        Text("Use Obsidian wikilinks")
+                    }
+                    .tint(Self.switchOn)
+
+                    Button {
+                        let count = dictation.exportAllTakesToMarkdownVault()
+                        statusMessage = count > 0
+                            ? "Exported \(count) dictations to Markdown vault."
+                            : "No dictations exported."
+                    } label: {
+                        row("Export all to vault now", tool: "il-share")
+                    }
+                    .disabled(store.takes.isEmpty || dictation.ghostModeEnabled)
+
+                    if let statusMessage {
+                        Text(statusMessage)
+                            .typeset(Bauspiel.Typography.note)
+                            .foregroundStyle(Bauspiel.Palette.grey)
+                    }
+                } header: {
+                    header("Continuity & Vault")
+                } footer: {
+                    note("Sync takes, flags, and your dictionary with Mac via AirDrop or Files — zero cloud, SHA-256 verified.")
                 }
 
                 // Privacy
@@ -300,6 +432,37 @@ struct SettingsView: View {
                     onSkip: { showsVoiceLockTeaching = false },
                     onCompleted: { showsVoiceLockTeaching = false }
                 )
+            }
+            .fileImporter(isPresented: $importingContinuityPack, allowedContentTypes: [.data, .item]) { result in
+                switch result {
+                case let .success(url):
+                    do {
+                        let report = try ContinuityPackService.importPack(
+                            from: url,
+                            into: store,
+                            words: words,
+                            onVoiceLockProfile: { dictation.importVoiceLockProfile($0) }
+                        )
+                        statusMessage = report.summary
+                    } catch {
+                        statusMessage = error.localizedDescription
+                    }
+                case let .failure(error):
+                    statusMessage = error.localizedDescription
+                }
+            }
+            .fileImporter(isPresented: $pickingVaultFolder, allowedContentTypes: [.folder]) { result in
+                switch result {
+                case let .success(url):
+                    do {
+                        try dictation.setMarkdownVaultFolder(url)
+                        statusMessage = "Vault folder set to \(url.lastPathComponent)."
+                    } catch {
+                        statusMessage = error.localizedDescription
+                    }
+                case let .failure(error):
+                    statusMessage = error.localizedDescription
+                }
             }
         }
         .tint(Bauspiel.Palette.ink)

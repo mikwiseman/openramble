@@ -63,6 +63,30 @@ struct Take: Codable, Identifiable, Equatable, Sendable {
     /// True when Voice Lock left out part of another voice from this dictation.
     var voiceLockPartialFiltered: Bool?
 
+    /// Shared rolling-ramble identifier grouping continued segments under one take.
+    var rambleID: UUID?
+
+    /// When a continuation segment was last appended (for the 45-min Rolling Ramble window).
+    var lastAppendedAt: Date?
+
+    /// Immutable rolling segments belonging to this take.
+    var segments: [RambleSegment]?
+
+    /// Timestamped Moment Flags dropped during live recording or review.
+    var momentFlags: [MomentFlag]?
+
+    /// Manual meeting notes anchored alongside the transcript.
+    var manualNotes: [ManualNoteBullet]?
+
+    /// Optional shaped text layer (Two-Layer Ramble); `text` stays untouched Clean Verbatim.
+    var shapedText: String?
+
+    /// Identifier of the active `ShapeRecipe` used to produce `shapedText`.
+    var shapeRecipeID: String?
+
+    /// Locally pinned reminders detected from spoken action items.
+    var pinnedReminders: [SpokenReminder]?
+
     enum Source: String, Codable, Sendable {
         case microphone
         case file
@@ -97,5 +121,29 @@ struct Take: Codable, Identifiable, Equatable, Sendable {
     /// Voice Lock was on and heard nothing of its person here.
     var leftOutByLock: Bool {
         state == .silent && voiceLockDeviceKey != nil
+    }
+
+    /// True when at least one Moment Flag is attached to this take.
+    var hasFlags: Bool {
+        !(momentFlags ?? []).isEmpty
+    }
+
+    /// Two-layer representation preserving untouched Clean Verbatim (`text`)
+    /// alongside any locally shaped view.
+    var shapedRamble: ShapedRamble {
+        let recipe = shapeRecipeID.flatMap { id in
+            ShapeRecipe.builtIn.first { $0.recipeID == id }
+        }
+        return ShapedRamble(
+            original: text,
+            shaped: shapedText,
+            recipe: recipe
+        )
+    }
+
+    /// Latest activity timestamp used by `RollingRamblePolicy` (45-min window).
+    var rollingUpdatedAt: Date {
+        if let lastAppendedAt { return lastAppendedAt }
+        return recordedAt.addingTimeInterval(max(0, duration))
     }
 }

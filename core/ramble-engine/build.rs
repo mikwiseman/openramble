@@ -8,12 +8,15 @@
 
 use std::path::Path;
 
-const SOURCES: [&str; 14] = [
+const SOURCES: [&str; 19] = [
     "ore.c",
+    "ore_backend.c",
     "ore_cpu.c",
     "ore_decoder.c",
+    "ore_dsp.c",
     "ore_encoder.c",
     "ore_gguf.c",
+    "ore_heads.c",
     "ore_kernels_generic.c",
     "ore_kernels_neon.c",
     "ore_kernels_sse.c",
@@ -22,7 +25,9 @@ const SOURCES: [&str; 14] = [
     "ore_mel.c",
     "ore_model.c",
     "ore_speaker.c",
+    "ore_stream.c",
     "ore_threads.c",
+    "ore_trie.c",
 ];
 /// The one file MSVC must be told the instruction set of: every other
 /// compiler takes it from a function attribute.

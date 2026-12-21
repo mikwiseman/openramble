@@ -116,6 +116,17 @@ struct ore_model {
     float   vad_threshold;
     double  vad_min_speech, vad_min_gap;          // seconds
     double  seg_max, seg_min, seg_min_pause, seg_scan_block;
+    // Decoder architecture (ORE_DECODER_*) & optional zero-copy GGUF side heads.
+    int           decoder_arch;
+    uint32_t      side_head_mask;  // ORE_HEAD_EOT | ORE_HEAD_AFFECT | ORE_HEAD_BURSTS | ORE_HEAD_SPEAKER
+    const float * eot_w;           // [d_model]
+    const float * eot_b;           // [1]
+    const float * affect_w;        // [2][d_model]
+    const float * affect_b;        // [2]
+    const float * burst_w;         // [3][d_model]
+    const float * burst_b;         // [3]
+    const float * spk_head_w;      // [256][d_model]
+    const float * spk_head_b;      // [256]
 #if ORE_HAS_METAL
     ore_metal_model * metal;
     int               metal_failed;
@@ -161,7 +172,7 @@ typedef struct {
     int   duration;  // frames the model said it spans
 } ore_raw_token;
 
-struct ore_boost;
+struct ore_trie;
 struct ore_bpe_lm;
 
 typedef struct {
@@ -173,7 +184,7 @@ typedef struct {
     int             span_pre_ids[8];
     ore_raw_token * raw;
     int             n_raw, cap_raw;
-    struct ore_boost * boost;  // NULL when no vocabulary is set
+    struct ore_trie * boost;   // NULL when no vocabulary is set
     int *           pm_slot;   // lazily cached vocab piece hash table (NULL until first use)
     uint32_t        pm_mask;
     const float *   ext_enc_proj;  // non-NULL when Metal already computed joint.enc
@@ -221,6 +232,23 @@ struct ore_session {
     void *      dump_user;
     ore_dec dec;
     void *  res;  // the public result, see ore.c
+    // Lazy single-pass multi-head state (zero allocations when unused).
+    void *  pass_words;      // ore_word * array mirroring s->res
+    int     pass_words_cap;
+    float * pass_vad;
+    int     pass_vad_cap;
+    int     pass_vad_n;
+    int     pass_heads_valid;
+    uint32_t pass_active_heads;
+    float   pass_eot_prob;
+    float   pass_affect[2];
+    float   pass_spk_emb[256];
+    int     pass_has_spk_emb;
+    int     pass_n_bursts;
+    int     pass_burst_kind[16];
+    float   pass_burst_conf[16];
+    int64_t pass_burst_t0_ms[16];
+    int64_t pass_burst_t1_ms[16];
 #if ORE_HAS_METAL
     ore_metal_session * metal;
 #endif
@@ -306,10 +334,11 @@ int ore_should_split_blank_take(int depth, int n_samples, int sr, int edges, int
 int ore_has_tail_burst(const struct ore_model * m, const ore_raw_token * raw, int n_raw, int frames);
 int ore_isolated_tokens_ok(const struct ore_model * m, const ore_raw_token * raw, int n_raw);
 
-// Builds the automaton that favours `terms`; replaces any previous one.
+// Builds the prefix-trie automaton that favours `terms`; replaces any previous one.
 // Returns 0 when out of memory.
 int  ore_boost_set(struct ore_session * s, const char * const * terms, int n_terms);
-void ore_boost_free(struct ore_boost * b);
+int  ore_boost_set_weighted(struct ore_session * s, const void * entries, int n_entries);
+void ore_boost_free(struct ore_trie * b);
 
 // Forced-aligns `text` over the cached single-segment projection frames covering
 // [t0_ms, t1_ms]. Returns ORE_OK, ORE_ERR_INVALID, or ORE_ERR_MEMORY.
@@ -363,6 +392,19 @@ int ore_recovery_speech(struct ore_session * s, const float * samples, int n_sam
                         ore_speech_span * islands, int * out_n_islands);
 int ore_append_window_for_test(struct ore_session * s, double offset_ms, double end_ms, double keep_lo_ms,
                                double keep_hi_ms, int dedup_boundary);
+
+struct ore_stream;
+// Streaming agreement & two-pass reconciliation helper exposed for unit tests.
+int ore_stream_submit_words_for_test(struct ore_stream * st, const char * const * words, const int64_t * t1_ms,
+                                     int n_words, int is_fast, int is_final);
+int ore_stream_audio_len_for_test(const struct ore_stream * st);
+int ore_stream_audio_cap_for_test(const struct ore_stream * st);
+
+// Single-pass side-head evaluator invoked right after ore_encode when optional
+// side-head tensors exist in the model (zero-cost skipped otherwise).
+void ore_heads_eval_encoder(struct ore_session * s, const float * enc, int T, double offset_ms);
+void ore_heads_reset_session(struct ore_session * s);
+void ore_heads_free_session(struct ore_session * s);
 
 // Speaker engine internal test helpers (defined in ore_speaker.c).
 void ore_speaker_sha256(const uint8_t * data, size_t len, uint8_t out[32]);

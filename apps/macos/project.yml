@@ -168,6 +168,16 @@ targets:
             CFBundleTypeRole: Viewer
             LSHandlerRank: Alternate
             LSItemContentTypes: [public.json]
+          - CFBundleTypeName: OpenRamble Continuity Pack
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Owner
+            LSItemContentTypes: [is.waiwai.dictation.ramblepack]
+        UTImportedTypeDeclarations:
+          - UTTypeIdentifier: is.waiwai.dictation.ramblepack
+            UTTypeDescription: OpenRamble Continuity Pack
+            UTTypeConformsTo: [public.data]
+            UTTypeTagSpecification:
+              public.filename-extension: [ramblepack]
         CFBundleURLTypes:
           - CFBundleURLName: is.waiwai.dictation.open
             CFBundleURLSchemes: [openramble]

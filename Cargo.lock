@@ -3172,6 +3172,7 @@ dependencies = [
  "ramble-engine",
  "ramble-history",
  "ramble-model",
+ "ramble-recall",
  "ramble-text",
  "rdev",
  "reqwest",
@@ -3653,7 +3654,9 @@ dependencies = [
  "ramble-core",
  "ramble-history",
  "ramble-model",
+ "ramble-recall",
  "ramble-text",
+ "serde_json",
  "thiserror 2.0.20",
  "uniffi",
 ]
@@ -3665,6 +3668,7 @@ dependencies = [
  "ramble-model",
  "serde",
  "serde_json",
+ "sha2 0.11.0",
  "tempfile",
 ]
 
@@ -3676,6 +3680,14 @@ dependencies = [
  "serde_json",
  "sha2 0.11.0",
  "tempfile",
+]
+
+[[package]]
+name = "ramble-recall"
+version = "0.63.0"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

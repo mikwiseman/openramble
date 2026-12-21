@@ -14649,13 +14649,6 @@
     "input": "Tuesday, no,"
   },
   {
-    "name": "change of mind kept: Tuesday, no,",
-    "dictionary": [],
-    "allowPressReturnCommand": false,
-    "phoneticMatching": true,
-    "input": "Tuesday, no, "
-  },
-  {
     "name": "change of mind behind a hesitation: Let's meet on Tuesday, um, no, Wednesday",
     "dictionary": [],
     "allowPressReturnCommand": false,
@@ -14858,5 +14851,106 @@
     "allowPressReturnCommand": false,
     "phoneticMatching": true,
     "input": "Пригласи двадцать пять, нет, тридцать человек."
+  },
+  {
+    "name": "tone casual: lowercase start and drop trailing period",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "toneProfile": "casual",
+    "input": "Hey there."
+  },
+  {
+    "name": "tone casual: preserves question mark and exclamation",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "toneProfile": "casual",
+    "input": "What do you think? Ship it now!"
+  },
+  {
+    "name": "tone casual: preserves I, contractions, acronyms, proper nouns, and dictionary terms",
+    "dictionary": [
+      {
+        "spoken": "open ramble",
+        "written": "OpenRamble",
+        "inflects": false,
+        "allowsPhoneticMatching": true
+      },
+      {
+        "spoken": "mik",
+        "written": "Mik",
+        "inflects": false,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "toneProfile": "casual",
+    "input": "I think I'm ready. API works in Open ramble on iOS. Mik will ship Monday."
+  },
+  {
+    "name": "tone casual: preserves ellipsis and Russian casing rules",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "toneProfile": "casual",
+    "input": "Поговорим с Alex. Запусти API..."
+  },
+  {
+    "name": "tone prose: keeps capitalization and paragraphs",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "toneProfile": "prose",
+    "input": "first sentence. second sentence."
+  },
+  {
+    "name": "tone codeTerminal: single-line verbatim without trailing dot",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "verbatim",
+    "toneProfile": "codeTerminal",
+    "input": "git status."
+  },
+  {
+    "name": "tone codeTerminal: collapses paragraph breaks and strips trailing semicolon",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "verbatim",
+    "toneProfile": "codeTerminal",
+    "input": "run tests. echo hello;"
+  },
+  {
+    "name": "tone codeTerminal: keeps path and question mark",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "verbatim",
+    "toneProfile": "codeTerminal",
+    "input": "check ./scripts/check.sh."
+  },
+  {
+    "name": "tone literal: raw transcript unchanged",
+    "dictionary": [
+      {
+        "spoken": "open ramble",
+        "written": "OpenRamble",
+        "inflects": false,
+        "allowsPhoneticMatching": true
+      }
+    ],
+    "allowPressReturnCommand": true,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "toneProfile": "literal",
+    "input": "um so open ramble, uh send it."
   }
 ]

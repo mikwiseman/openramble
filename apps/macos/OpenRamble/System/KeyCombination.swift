@@ -55,6 +55,18 @@ public struct KeyCombination: Sendable, Equatable, Hashable {
         modifiers: [.command, .control]
     )
 
+    /// Drops a timestamped Moment Flag during an active dictation or recording.
+    public static let controlCommandM = KeyCombination(
+        keyCode: UInt16(kVK_ANSI_M),
+        modifiers: [.command, .control]
+    )
+
+    /// Dual-action Shape / Command dictation shortcut.
+    public static let controlCommandS = KeyCombination(
+        keyCode: UInt16(kVK_ANSI_S),
+        modifiers: [.command, .control]
+    )
+
     public var modifierFlags: NSEvent.ModifierFlags {
         NSEvent.ModifierFlags(rawValue: modifiers)
     }

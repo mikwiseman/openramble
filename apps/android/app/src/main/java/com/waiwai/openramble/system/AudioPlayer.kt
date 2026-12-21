@@ -23,6 +23,7 @@ class AudioPlayer(
 ) {
     private var player: MediaPlayer? = null
     private var pollJob: Job? = null
+    private var sliceStopAtSec: Double? = null
 
     private val _state = MutableStateFlow(PlaybackState())
     val state: StateFlow<PlaybackState> = _state.asStateFlow()
@@ -48,6 +49,17 @@ class AudioPlayer(
     }
 
     fun playFrom(file: File, seconds: Double) {
+        sliceStopAtSec = null
+        playRange(file, seconds, stopAtSec = null)
+    }
+
+    /** Plays a bounded audio slice (used by Tap-Word Fix ~0.6 s padded preview) and auto-pauses at [endSec]. */
+    fun playSlice(file: File, startSec: Double, endSec: Double) {
+        playRange(file, startSec, stopAtSec = endSec.coerceAtLeast(startSec + 0.15))
+    }
+
+    private fun playRange(file: File, seconds: Double, stopAtSec: Double?) {
+        sliceStopAtSec = stopAtSec
         val current = player
         if (current != null && _state.value.loadedFile == file.absolutePath) {
             val targetMs = (seconds * 1000.0).toInt().coerceIn(0, current.duration.coerceAtLeast(0))
@@ -61,6 +73,7 @@ class AudioPlayer(
         }
 
         stop()
+        sliceStopAtSec = stopAtSec
         val mp = MediaPlayer()
         try {
             mp.setDataSource(file.absolutePath)
@@ -69,6 +82,7 @@ class AudioPlayer(
             val targetMs = (seconds * 1000.0).toInt().coerceIn(0, mp.duration.coerceAtLeast(0))
             if (targetMs > 0) mp.seekTo(targetMs)
             mp.setOnCompletionListener {
+                sliceStopAtSec = null
                 stopPolling()
                 _state.value = _state.value.copy(isPlaying = false, positionSec = 0.0)
             }
@@ -82,6 +96,7 @@ class AudioPlayer(
             )
             startPolling()
         } catch (_: Exception) {
+            sliceStopAtSec = null
             runCatching { mp.release() }
         }
     }
@@ -98,6 +113,7 @@ class AudioPlayer(
     }
 
     fun stop() {
+        sliceStopAtSec = null
         stopPolling()
         player?.let { mp ->
             runCatching { if (mp.isPlaying) mp.stop() }
@@ -114,9 +130,16 @@ class AudioPlayer(
                 val mp = player ?: break
                 val playing = runCatching { mp.isPlaying }.getOrDefault(false)
                 val pos = runCatching { mp.currentPosition / 1000.0 }.getOrDefault(0.0)
+                val endCap = sliceStopAtSec
+                if (playing && endCap != null && pos >= endCap) {
+                    runCatching { mp.pause() }
+                    sliceStopAtSec = null
+                    _state.value = _state.value.copy(isPlaying = false, positionSec = endCap)
+                    break
+                }
                 _state.value = _state.value.copy(isPlaying = playing, positionSec = pos)
                 if (!playing) break
-                delay(50L)
+                delay(40L)
             }
         }
     }

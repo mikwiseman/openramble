@@ -417,6 +417,8 @@ public protocol HotkeyMonitoring: AnyObject {
     /// The hold turned out to be a shortcut - end the recording quietly.
     var onAbortShortcut: (() -> Void)? { get set }
     var onEscape: (() -> Void)? { get set }
+    /// Spacebar pressed while hands-free dictation is active; returns `true` when consumed to pause/resume.
+    var onSpacebar: (() -> Bool)? { get set }
 
     /// Is recording currently taking place without holding.
     var isHandsFreeActive: Bool { get set }
@@ -435,6 +437,7 @@ public final class GlobalHotkeyMonitor: HotkeyMonitoring {
     public var onSingleTapWhileHandsFree: (() -> Void)?
     public var onAbortShortcut: (() -> Void)?
     public var onEscape: (() -> Void)?
+    public var onSpacebar: (() -> Bool)?
 
     public var isHandsFreeActive: Bool {
         get { machine.isHandsFreeActive }
@@ -521,6 +524,19 @@ public final class GlobalHotkeyMonitor: HotkeyMonitoring {
         if event.keyCode == UInt16(kVK_Escape) {
             onEscape?()
             return
+        }
+        // Spacebar in hands-free mode pauses/resumes long rambles cleanly,
+        // but only for bare Spacebar (never Cmd+Space Spotlight, Ctrl+Space
+        // input source switching, Option+Space, or Shift+Space).
+        let spacebarModifierMask: UInt =
+            NSEvent.ModifierFlags.command.rawValue
+            | NSEvent.ModifierFlags.control.rawValue
+            | NSEvent.ModifierFlags.option.rawValue
+            | NSEvent.ModifierFlags.shift.rawValue
+        if event.keyCode == UInt16(kVK_Space),
+           isHandsFreeActive,
+           event.rawFlags & spacebarModifierMask == 0 {
+            if onSpacebar?() == true { return }
         }
         // Any other key early in the hold is a shortcut (Ctrl+C), not
         // dictation: the started gesture ends quietly. Later, the machine

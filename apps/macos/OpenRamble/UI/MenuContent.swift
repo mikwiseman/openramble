@@ -37,7 +37,8 @@ struct MenuContent: View {
                     isHandsFreeActive: state.isHandsFreeActive,
                     hotkeyTitle: state.hotkey.title,
                     waitingReason: state.waitingWords?.reason(key: state.hotkey.shortTitle),
-                    voiceLockActive: state.isVoiceLockActiveForCurrentMicrophone
+                    voiceLockActive: state.isVoiceLockActiveForCurrentMicrophone,
+                    ghostModeActive: state.ghostModeEnabled
                 )
             )
 
@@ -181,6 +182,63 @@ struct MenuContent: View {
             .accessibilityValue(
                 state.isVoiceLockActiveForCurrentMicrophone ? L10n.mac("Only me") : L10n.mac("Everyone here")
             )
+
+        case .recoverDrafts:
+            Button {
+                if let draft = state.pendingRecoveryDrafts.first {
+                    state.restoreRecoveryDraft(draft)
+                }
+            } label: {
+                MenuLabel(
+                    L10n.tr("Recover interrupted draft (%@)", String(describing: state.pendingRecoveryDrafts.count)),
+                    symbol: "arrow.uturn.backward.circle"
+                )
+            }
+
+        case .continueLastTake:
+            Button {
+                state.beginContinueLastTake()
+            } label: {
+                MenuLabel(L10n.tr("Continue last take"), symbol: "plus.bubble")
+            }
+            .disabled(state.dictationState != .idle)
+
+        case .whisperMode:
+            Toggle(isOn: $state.whisperModeEnabled) {
+                MenuLabel(L10n.tr("Whisper Mode"), symbol: "waveform.path.ecg")
+            }
+
+        case .ghostMode:
+            Toggle(isOn: $state.ghostModeEnabled) {
+                MenuLabel(
+                    state.ghostModeEnabled ? L10n.tr("Ghost Mode (0 B saved)") : L10n.tr("Ghost Mode"),
+                    symbol: "eye.slash"
+                )
+            }
+
+        case .pinTargetApp:
+            if let pinned = state.pinnedTargetApp {
+                Button {
+                    state.unpinTargetApplication()
+                } label: {
+                    MenuLabel(L10n.tr("Unpin target (%@)", pinned.displayName), symbol: "pin.slash")
+                }
+            } else {
+                Button {
+                    state.pinFrontmostApplication()
+                } label: {
+                    MenuLabel(L10n.tr("Pin target app"), symbol: "pin")
+                }
+            }
+
+        case .rambleStats:
+            Button {
+                state.showsStatsSheet = true
+                openWindow(id: RecordingsWindow.windowID)
+                WindowFronting.raiseOpenedWindow(id: RecordingsWindow.windowID)
+            } label: {
+                MenuLabel(L10n.tr("Ramble Stats…"), symbol: "chart.bar.xaxis")
+            }
 
         case .pauseRecording:
             Button { state.pauseRecording() } label: {
@@ -387,7 +445,10 @@ extension MenuSections {
             takes: state.menuTakes.count,
             recordingState: state.meetingState,
             hasVoiceUpgrade: state.voiceUpgradeMenuCue != nil,
-            canTellVoicesApart: state.diarizationModelState.isReady
+            canTellVoicesApart: state.diarizationModelState.isReady,
+            pendingRecoveryDrafts: state.pendingRecoveryDrafts.count,
+            canContinueLastTake: state.latestContinuableEntry != nil,
+            includeQuickModes: true
         )
     }
 }

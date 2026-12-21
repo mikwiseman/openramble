@@ -18,6 +18,11 @@ use crate::span::{self, ProtectedSpan};
 /// offsets, and a floating range is exactly the class of bug that rots systems
 /// like this. Detection is pure and idempotent, so recomputing costs nothing.
 pub fn polish(text: &str) -> String {
+    polish_with_options(text, true)
+}
+
+/// Transform recognized text with optional first-letter capitalization.
+pub fn polish_with_options(text: &str, capitalize_first: bool) -> String {
     let trimmed = text.trim_matches(|c: char| c.is_whitespace());
     if trimmed.is_empty() {
         return String::new();
@@ -25,7 +30,11 @@ pub fn polish(text: &str) -> String {
 
     let collapsed = collapse_whitespace(trimmed, &span::detect(trimmed));
     let spaced = fix_spacing_around_punctuation(&collapsed, &span::detect(&collapsed));
-    capitalize_first_letter(&spaced, &span::detect(&spaced))
+    if capitalize_first {
+        capitalize_first_letter(&spaced, &span::detect(&spaced))
+    } else {
+        spaced
+    }
 }
 
 /// Collapse repeated spaces, keeping newlines.

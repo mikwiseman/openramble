@@ -15,6 +15,7 @@ struct RecordingsWindow: View {
     @State private var selection = Set<UUID>()
     @State private var scope = LibraryScope.all
     @State private var query = ""
+    @State private var isAskMode = false
     @State private var isSearchPresented = false
     @State private var isChoosingFiles = false
     @State private var isDropTargeted = false
@@ -39,18 +40,26 @@ struct RecordingsWindow: View {
 
     var body: some View {
         NavigationSplitView {
-            RecordingsList(
-                state: state,
-                selection: $selection,
-                days: days,
-                isTextCovered: isHistoryCovered,
-                onRename: { id, title in state.renameRecording(id, title: title) },
-                onDelete: deleteItems
-            )
+            Group {
+                if isAskMode, !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    askRecallSidebar
+                } else {
+                    RecordingsList(
+                        state: state,
+                        selection: $selection,
+                        days: days,
+                        isTextCovered: isHistoryCovered,
+                        onRename: { id, title in state.renameRecording(id, title: title) },
+                        onDelete: deleteItems
+                    )
+                }
+            }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 HStack {
                     Button { isChoosingFiles = true } label: { ToolIcon(symbol: "folder") }
                         .help(L10n.tr("Import audio or video…"))
+                    Button { state.showsStatsSheet = true } label: { ToolIcon(symbol: "chart.bar.xaxis") }
+                        .help(L10n.tr("Ramble Stats"))
                     Spacer()
                     LibraryRecorder(state: state)
                     Spacer()
@@ -70,6 +79,48 @@ struct RecordingsWindow: View {
                     LibraryScopePicker(selection: $scope)
                         .frame(maxWidth: .infinity, alignment: .leading)
 
+                    HStack(spacing: 6) {
+                        Button {
+                            isAskMode.toggle()
+                            if isAskMode { isSearchPresented = true }
+                        } label: {
+                            HStack(spacing: 5) {
+                                Image(systemName: "sparkles")
+                                    .font(.system(size: 11, weight: .medium))
+                                Text(isAskMode ? L10n.tr("Ask mode on") : L10n.tr("Ask my rambles"))
+                                    .bauspiel(Bauspiel.Typography.meta, weight: isAskMode ? .semibold : .medium)
+                            }
+                            .foregroundStyle(isAskMode ? Bauspiel.Palette.onInk : Bauspiel.Palette.ink)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 5)
+                            .background(
+                                isAskMode ? Bauspiel.Palette.ink : Bauspiel.Palette.soft,
+                                in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous)
+                            )
+                        }
+                        .buttonStyle(.plain)
+                        .help(L10n.tr("Local semantic recall across dictations and meetings with clickable audio citations"))
+
+                        Spacer(minLength: 0)
+
+                        if state.ghostModeEnabled {
+                            HStack(spacing: 4) {
+                                Image(systemName: "eye.slash")
+                                    .font(.system(size: 10, weight: .semibold))
+                                Text(L10n.tr("Ghost"))
+                                    .bauspiel(Bauspiel.Typography.meta)
+                            }
+                            .foregroundStyle(Bauspiel.Palette.secondary)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                            .background(Bauspiel.Palette.soft, in: Capsule())
+                        }
+                    }
+
+                    if !state.pendingRecoveryDrafts.isEmpty {
+                        CrashRecoveryDraftBanner(state: state)
+                    }
+
                     if state.recoveredRecordingCount > 0 || state.recordingRecoveryStorageFaulted {
                         UnfinishedDictationsNote(state: state)
                     }
@@ -82,7 +133,7 @@ struct RecordingsWindow: View {
                 text: $query,
                 isPresented: $isSearchPresented,
                 placement: .sidebar,
-                prompt: Text(L10n.mac("Search History"))
+                prompt: Text(isAskMode ? L10n.tr("Ask across rambles & meetings…") : L10n.mac("Search History"))
             )
             .background {
                 Button("") { isSearchPresented = true }
@@ -286,6 +337,9 @@ struct RecordingsWindow: View {
             VoiceLockTeachingView(state: state, fresh: false, onSkip: { state.showsHistoryVoiceTeaching = false },
                                   onCompleted: { state.showsHistoryVoiceTeaching = false })
         }
+        .sheet(isPresented: $state.showsStatsSheet) {
+            BauspielStatsSheet(state: state)
+        }
         .fileImporter(
             isPresented: $isChoosingFiles,
             allowedContentTypes: [.audio, .movie, .audiovisualContent],
@@ -361,6 +415,107 @@ struct RecordingsWindow: View {
             if !selection.isSubset(of: available) {
                 player.unload()
                 self.selection = selection.intersection(available)
+            }
+        }
+    }
+
+    private var askRecallSidebar: some View {
+        let recall = state.askMyRambles(query)
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                if recall.hits.isEmpty {
+                    Text(L10n.tr("No matching dictations or meetings found locally."))
+                        .font(.detail)
+                        .foregroundStyle(Bauspiel.Palette.grey)
+                        .padding(12)
+                } else {
+                    if !recall.summary.isEmpty {
+                        VStack(alignment: .leading, spacing: 6) {
+                            LabelText(L10n.tr("Local recall"), role: Bauspiel.Typography.smallLabel)
+                                .foregroundStyle(Bauspiel.Palette.secondary)
+                            Text(recall.summary)
+                                .font(.detail)
+                                .foregroundStyle(Bauspiel.Palette.ink)
+                                .textSelection(.enabled)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentBlock(padding: 12)
+                    }
+
+                    ForEach(recall.hits, id: \.documentID) { hit in
+                        VStack(alignment: .leading, spacing: 6) {
+                            Button {
+                                selection = [hit.documentID]
+                            } label: {
+                                HStack {
+                                    Text(hit.title ?? hit.kind.rawValue.capitalized)
+                                        .font(.detail.weight(.semibold))
+                                        .foregroundStyle(Bauspiel.Palette.ink)
+                                        .lineLimit(1)
+                                    Spacer()
+                                    Text(hit.createdAt.formatted(date: .abbreviated, time: .shortened))
+                                        .font(.small)
+                                        .foregroundStyle(Bauspiel.Palette.grey)
+                                }
+                            }
+                            .buttonStyle(.plain)
+
+                            ForEach(Array(hit.citations.enumerated()), id: \.offset) { _, chip in
+                                Button {
+                                    jumpToCitation(chip, kind: hit.kind)
+                                } label: {
+                                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                                        Text(chip.formattedTimestamp)
+                                            .font(.small.monospacedDigit().weight(.semibold))
+                                            .foregroundStyle(Bauspiel.Palette.onInk)
+                                            .padding(.horizontal, 6)
+                                            .padding(.vertical, 2)
+                                            .background(
+                                                Bauspiel.Palette.ink,
+                                                in: RoundedRectangle(cornerRadius: Bauspiel.Radius.small, style: .continuous)
+                                            )
+                                        Text(chip.excerpt)
+                                            .font(.small)
+                                            .foregroundStyle(Bauspiel.Palette.secondary)
+                                            .lineLimit(2)
+                                            .multilineTextAlignment(.leading)
+                                    }
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                }
+                                .buttonStyle(.plain)
+                                .help(L10n.tr("Jump to %@ in audio playback", chip.formattedTimestamp))
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentBlock(padding: 10)
+                    }
+                }
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+        }
+    }
+
+    private func jumpToCitation(_ chip: AudioCitationChip, kind: RecallDocument.SourceKind) {
+        scope = .all
+        selection = [chip.documentID]
+        switch kind {
+        case .dictation:
+            if let entry = state.history.first(where: { $0.id == chip.documentID }),
+               let audioURL = state.historyAudioURL(for: entry) {
+                dictationPlayer.playFrom(entry.id, url: audioURL, offset: chip.startSeconds)
+            }
+        case .meeting, .voiceNote:
+            if let recording = state.recordings.first(where: { $0.id == chip.documentID }) {
+                state.loadTranscript(recording.id)
+                player.load(
+                    id: recording.id,
+                    url: state.recordingAudioURL(recording.id),
+                    videoURL: recording.captureKind == .screen ? state.recordingVideoURL(recording.id) : nil
+                )
+                player.seek(to: chip.startSeconds)
+                if !player.isPlaying { player.toggle() }
             }
         }
     }
@@ -490,6 +645,47 @@ struct RecordingsWindow: View {
         if previous.isSubset(of: removed), let neighbour = LibraryIndex.neighbour(to: removed, in: order) {
             player.unload()
             selection = [neighbour]
+        }
+    }
+}
+
+/// Calm inline recovery banner shown when an interrupted or canceled ramble draft exists.
+private struct CrashRecoveryDraftBanner: View {
+    @ObservedObject var state: AppState
+
+    var body: some View {
+        if let draft = state.pendingRecoveryDrafts.first {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 6) {
+                    StateGlyphView(glyph: .attention, size: 14)
+                    Text(
+                        state.pendingRecoveryDrafts.count == 1
+                            ? L10n.tr("Recoverable ramble draft")
+                            : L10n.tr("Recoverable drafts (%@)", String(describing: state.pendingRecoveryDrafts.count))
+                    )
+                    .font(.detail.weight(.semibold))
+                    .foregroundStyle(Bauspiel.Palette.ink)
+                }
+                if !draft.partialTranscript.isEmpty {
+                    Text(draft.partialTranscript)
+                        .font(.small)
+                        .foregroundStyle(Bauspiel.Palette.grey)
+                        .lineLimit(2)
+                }
+                HStack(spacing: 8) {
+                    Button(L10n.tr("Restore")) {
+                        state.restoreRecoveryDraft(draft)
+                    }
+                    .buttonStyle(SoftButtonStyle())
+
+                    Button(L10n.tr("Dismiss")) {
+                        state.dismissRecoveryDraft(draft)
+                    }
+                    .buttonStyle(QuietButtonStyle())
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentBlock(padding: 12)
         }
     }
 }

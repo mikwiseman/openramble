@@ -56,6 +56,15 @@ public protocol LivePreviewPresenting: AnyObject {
     func setLivePreview(_ text: String?)
 }
 
+/// Optional status flags shown calmly inside the active dictation capsule:
+/// mid-take pause state, Whisper Mode badge, and Ghost Mode zero-trace badge.
+@MainActor
+public protocol OverlayModePresenting: AnyObject {
+    func setRamblePaused(_ paused: Bool)
+    func setWhisperMode(_ enabled: Bool)
+    func setGhostMode(_ enabled: Bool)
+}
+
 /// A block that can hold words that could not land, and say how that ended.
 ///
 /// Outside the session fence like the two protocols above: the application
@@ -83,7 +92,7 @@ protocol WaitingWordsPresenting: AnyObject {
 /// decoration: the application does not have its own window, and there is no other way to find out what
 /// the microphone is on, the blind person doesn’t have one either.
 @MainActor
-public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, HandsFreePresenting, LivePreviewPresenting {
+public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, HandsFreePresenting, LivePreviewPresenting, OverlayModePresenting {
     private var panel: NSPanel?
     var activePanel: NSPanel? { panel }
     private let model: OverlayModel
@@ -166,6 +175,21 @@ public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, Ha
     @MainActor
     public func setLivePreview(_ text: String?) {
         model.setLivePreview(text)
+    }
+
+    @MainActor
+    public func setRamblePaused(_ paused: Bool) {
+        model.setRamblePaused(paused)
+    }
+
+    @MainActor
+    public func setWhisperMode(_ enabled: Bool) {
+        model.setWhisperMode(enabled)
+    }
+
+    @MainActor
+    public func setGhostMode(_ enabled: Bool) {
+        model.setGhostMode(enabled)
     }
 
     nonisolated public func presentNotice(_ notice: DictationNotice) async {
@@ -437,6 +461,12 @@ final class OverlayModel: ObservableObject {
 
     /// The key that finishes a hands-free take, while one runs.
     @Published private(set) var handsFreeFinishKey: String?
+    /// True while hands-free dictation is paused via Spacebar.
+    @Published private(set) var isRamblePaused = false
+    /// Subtle indicator when Whisper Mode is enabled.
+    @Published private(set) var isWhisperMode = false
+    /// Subtle zero-trace indicator when Ghost Mode is enabled.
+    @Published private(set) var isGhostMode = false
 
     /// Words that could not land. The application owns them; the block only
     /// shows them.
@@ -482,7 +512,10 @@ final class OverlayModel: ObservableObject {
             waiting: waiting,
             outcome: outcome,
             livePreview: livePreview,
-            key: key
+            key: key,
+            isPaused: isRamblePaused,
+            isWhisperMode: isWhisperMode,
+            isGhostMode: isGhostMode
         )
     }
 
@@ -612,6 +645,24 @@ final class OverlayModel: ObservableObject {
         let normalized = (cleaned?.isEmpty == false) ? cleaned : nil
         guard livePreview != normalized else { return }
         livePreview = normalized
+    }
+
+    func setRamblePaused(_ paused: Bool) {
+        guard isRamblePaused != paused else { return }
+        isRamblePaused = paused
+        if state == .listening {
+            setElapsed(elapsed, ticking: !paused)
+        }
+    }
+
+    func setWhisperMode(_ enabled: Bool) {
+        guard isWhisperMode != enabled else { return }
+        isWhisperMode = enabled
+    }
+
+    func setGhostMode(_ enabled: Bool) {
+        guard isGhostMode != enabled else { return }
+        isGhostMode = enabled
     }
 
     /// Show dictation status.
@@ -745,6 +796,7 @@ final class OverlayModel: ObservableObject {
         hasCuedHandsFree = false
         // Hands-free belongs to one take, like the model wait.
         handsFreeFinishKey = nil
+        isRamblePaused = false
         livePreview = nil
     }
 
@@ -919,6 +971,12 @@ struct OverlayView: View {
                         .lineLimit(1)
                         .fixedSize()
                 }
+                if content.isWhisperMode {
+                    capsuleBadge(L10n.tr("Whisper"), symbol: "waveform.path.ecg")
+                }
+                if content.isGhostMode {
+                    capsuleBadge(L10n.tr("Ghost"), symbol: "eye.slash")
+                }
                 if content.showsKeyCap {
                     KeyCap(title: model.key.shortTitle, isPressed: model.isKeyDown)
                         .accessibilityHidden(true)
@@ -945,6 +1003,20 @@ struct OverlayView: View {
                     .padding(.bottom, 12)
             }
         }
+    }
+
+    private func capsuleBadge(_ title: String, symbol: String) -> some View {
+        HStack(spacing: 3) {
+            Image(systemName: symbol)
+                .font(.system(size: 9, weight: .semibold))
+            Text(title)
+                .bauspiel(Bauspiel.Typography.meta)
+        }
+        .foregroundStyle(Bauspiel.Palette.secondary)
+        .padding(.horizontal, 6)
+        .padding(.vertical, 2)
+        .background(Bauspiel.Palette.soft, in: Capsule())
+        .fixedSize()
     }
 
     // MARK: A notice, or how waiting ended

@@ -13,6 +13,9 @@ struct TranscriptView: View {
     var speakerNames: [String: String] = [:]
     var canSaveVoiceprint: (String) -> Bool = { _ in false }
     var onRenameSpeaker: ((_ speakerID: String, _ name: String, _ saveAsVoiceprint: Bool) -> Void)?
+    var hasAudioForWordFix = false
+    var onPlayWordSlice: ((_ utterance: MeetingUtterance, _ wordIndex: Int) -> Void)?
+    var onFixWord: ((_ utterance: MeetingUtterance, _ wordIndex: Int, _ spoken: String, _ written: String, _ replaceAll: Bool) -> Void)?
 
     @State private var follow = TranscriptFollowState()
     @State private var contentHeight: CGFloat = 0
@@ -20,6 +23,7 @@ struct TranscriptView: View {
     private let bottomID = "transcript-bottom"
 
     var body: some View {
+        let fullTranscriptText = utterances.filter { !$0.isFailed }.map(\.text).joined(separator: "\n")
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 2, pinnedViews: [.sectionHeaders]) {
@@ -31,7 +35,11 @@ struct TranscriptView: View {
                                     isCurrent: isCurrent(utterance),
                                     onTap: onSeek.map { seek in { seek(utterance.start) } },
                                     namesSpeaker: showsSpeakers || utterance.speakerID != nil,
-                                    speakerNames: speakerNames
+                                    speakerNames: speakerNames,
+                                    fullTranscriptText: fullTranscriptText,
+                                    hasAudioForWordFix: hasAudioForWordFix,
+                                    onPlayWordSlice: onPlayWordSlice.map { handler in { idx in handler(utterance, idx) } },
+                                    onFixWord: onFixWord.map { handler in { idx, spoken, written, all in handler(utterance, idx, spoken, written, all) } }
                                 )
                                 .id(utterance.id)
                             }
@@ -207,6 +215,10 @@ struct TranscriptTurnView: View {
     var onTap: (() -> Void)?
     var namesSpeaker = true
     var speakerNames: [String: String] = [:]
+    var fullTranscriptText: String?
+    var hasAudioForWordFix = false
+    var onPlayWordSlice: ((_ wordIndex: Int) -> Void)?
+    var onFixWord: ((_ wordIndex: Int, _ spoken: String, _ written: String, _ replaceAll: Bool) -> Void)?
 
     @State private var isTimeHovered = false
     @Environment(\.colorSchemeContrast) private var contrast
@@ -236,6 +248,15 @@ struct TranscriptTurnView: View {
                     Text(L10n.tr("Couldn't transcribe this part"))
                         .italic()
                         .foregroundStyle(Bauspiel.Palette.grey)
+                } else if let onFixWord {
+                    ClickableWordText(
+                        text: utterance.text,
+                        role: Bauspiel.Typography.wordsSmall,
+                        occurrenceSource: fullTranscriptText ?? utterance.text,
+                        hasAudio: hasAudioForWordFix,
+                        onPlaySlice: { idx in onPlayWordSlice?(idx) },
+                        onCommit: { idx, spoken, written, all in onFixWord(idx, spoken, written, all) }
+                    )
                 } else {
                     Text(utterance.text)
                         .textSelection(.enabled)

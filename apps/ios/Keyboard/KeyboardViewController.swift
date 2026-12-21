@@ -1,3 +1,4 @@
+import DictationCore
 import OpenRambleKit
 import SwiftUI
 import UIKit
@@ -42,7 +43,8 @@ final class KeyboardViewController: UIInputViewController {
             onReturn: { [weak self] in self?.type("\n") },
             onBackspaceTap: { [weak self] in self?.backspace() },
             onBackspacePressChanged: { [weak self] pressing in self?.setBackspaceRepeating(pressing) },
-            onNextKeyboard: { [weak self] in self?.advanceToNextInputMode() }
+            onNextKeyboard: { [weak self] in self?.advanceToNextInputMode() },
+            onCycleToneProfile: { [weak self] in self?.cycleToneProfile() }
         )
 
         let host = UIHostingController(rootView: rootView)
@@ -104,6 +106,11 @@ final class KeyboardViewController: UIInputViewController {
         dictation.leave()
     }
 
+    override func didReceiveMemoryWarning() {
+        super.didReceiveMemoryWarning()
+        dictation.handleMemoryWarning()
+    }
+
     override func textDidChange(_ textInput: (any UITextInput)?) {
         super.textDidChange(textInput)
         // Even a brief trip to another field ends our ownership of the
@@ -123,8 +130,24 @@ final class KeyboardViewController: UIInputViewController {
             return
         }
         state.hasVoice = InPlaceDictation.hasVoice
+        let savedStyle = KeyboardBridge.loadToneProfile().flatMap(ToneProfile.init(rawValue:))
+        if let savedStyle, KeyboardState.quickStyles.contains(savedStyle) {
+            state.toneProfile = savedStyle
+        }
+        dictation.setToneProfile(state.toneProfile)
         KeyboardBridge.noteKeyboardArrived()
         refreshTakes()
+    }
+
+    private func cycleToneProfile() {
+        let styles = KeyboardState.quickStyles
+        let currentIndex = styles.firstIndex(of: state.toneProfile) ?? 0
+        let next = styles[(currentIndex + 1) % styles.count]
+        state.toneProfile = next
+        dictation.setToneProfile(next)
+        if hasFullAccess {
+            KeyboardBridge.saveToneProfile(next.rawValue)
+        }
     }
 
     private func refreshTakes() {
@@ -363,7 +386,10 @@ private final class KeyboardState {
         case snippets
     }
 
+    static let quickStyles: [ToneProfile] = [.casual, .prose, .literal]
+
     var stripMode: StripMode = .snippets
+    var toneProfile: ToneProfile = .prose
     var showsRecentTakes = false
     var recentTakes: [KeyboardBridge.RecentTake] = []
     var snippets: [KeyboardBridge.Snippet] = []
@@ -389,6 +415,7 @@ private struct KeyboardBarView: View {
     let onBackspaceTap: () -> Void
     let onBackspacePressChanged: (Bool) -> Void
     let onNextKeyboard: () -> Void
+    let onCycleToneProfile: () -> Void
 
     /// Keep a full-height touch target even when the key label is short.
     private static let keyHeight = Bauspiel.Size.record
@@ -532,6 +559,8 @@ private struct KeyboardBarView: View {
     private var chips: some View {
         let showingRecent = state.showsRecentTakes && state.stripMode == .recent
         return HStack(spacing: 4) {
+            quickStylePill
+
             if state.showsRecentTakes && !state.snippets.isEmpty {
                 Button {
                     state.stripMode = state.stripMode == .recent ? .snippets : .recent
@@ -571,6 +600,37 @@ private struct KeyboardBarView: View {
                 .scrollEdgeEffectHidden()
             }
         }
+    }
+
+    private var quickStylePill: some View {
+        let title: String = switch state.toneProfile {
+        case .casual: String(localized: "Casual")
+        case .prose: String(localized: "Prose")
+        case .literal: String(localized: "Literal")
+        case .codeTerminal: String(localized: "Code")
+        }
+        return Button(action: onCycleToneProfile) {
+            HStack(spacing: 5) {
+                if dictation.isSessionWarm {
+                    Circle()
+                        .fill(Bauspiel.Brand.dot)
+                        .frame(width: 5, height: 5)
+                        .accessibilityHidden(true)
+                }
+                Text(title)
+                    .typeset(Bauspiel.Typography.smallLabel)
+                    .foregroundStyle(Bauspiel.Palette.ink)
+                    .lineLimit(1)
+            }
+            .padding(.horizontal, 10)
+            .frame(height: Bauspiel.Size.iconBlock)
+            .modifier(KeyboardKey())
+            .frame(height: Bauspiel.Size.target)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Writing style: \(title)")
+        .accessibilityHint("Switches between Casual, Prose, and Literal.")
     }
 
     private func chip(_ title: String, action: @escaping () -> Void) -> some View {

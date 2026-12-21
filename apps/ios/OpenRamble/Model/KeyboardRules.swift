@@ -126,6 +126,39 @@ enum KeyboardMemory {
     }
 }
 
+/// Battery-safe idle session lifecycle & low-memory scratch-trim (`ore_session_trim`)
+/// policy for the iOS Dictation Keyboard so follow-up takes stay instant inside
+/// host apps without exceeding memory limits or draining battery.
+enum KeyboardSessionPolicy {
+    enum Decision: Equatable, Sendable {
+        case stayWarm
+        case trimScratch
+        case sleepEngine
+    }
+
+    static let idleTrimAfter: TimeInterval = 45
+    static let idleSleepAfter: TimeInterval = 180
+    static let lowMemoryTrimHeadroomBytes = 88 * KeyboardMemory.megabyte
+
+    static func decision(
+        idleSeconds: TimeInterval,
+        headroomBytes: Int,
+        isModelOpen: Bool
+    ) -> Decision {
+        guard isModelOpen else { return .stayWarm }
+        if idleSeconds >= idleSleepAfter {
+            return .sleepEngine
+        }
+        if headroomBytes > 0 && headroomBytes < lowMemoryTrimHeadroomBytes {
+            return .trimScratch
+        }
+        if idleSeconds >= idleTrimAfter {
+            return .trimScratch
+        }
+        return .stayWarm
+    }
+}
+
 /// Hands the engine a take's audio in stretches it has room for.
 ///
 /// Memory grows with the length of what the engine is given at once, so in

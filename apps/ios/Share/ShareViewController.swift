@@ -1,26 +1,59 @@
+import DictationCore
 import Foundation
+import LocalASR
 import OpenRambleKit
+import os
 import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
-/// Receives audio and video files from the iOS Share Sheet (Voice Memos,
-/// Files, Messages, Telegram, WhatsApp, Photos) and stages them directly to
-/// disk in the shared App Group container without loading large recordings
-/// into memory. Then opens OpenRamble to transcribe them.
+/// Inline Voice-Note Reader Share Extension:
+/// Receives WhatsApp, Telegram, Signal, Voice Memos, and Files audio/video
+/// messages (Ogg/Opus, M4A, WAV, MP3, MP4), transcribes them right inline inside
+/// the Share Sheet using the local speech engine on 2 CPU threads, and offers
+/// 1-tap `.localOnly` Copy and 1-tap Save to Library. Falls back smoothly to
+/// opening the main app when multiple files arrive or extension memory is tight.
 @MainActor
 @objc(ShareViewController)
 final class ShareViewController: UIViewController {
     private let status = ShareStatus()
+    private let writer: Writer
+    private let cleanup: ShareSessionCleanup
     private var started = false
+
+    override init(nibName nibNameOrNil: String?, bundle nibBundleOrNil: Bundle?) {
+        let writer = Writer(transcriber: LocalTranscriber(engine: OreAdapter(gpuEnabled: false)))
+        self.writer = writer
+        self.cleanup = ShareSessionCleanup(onReleaseResources: {
+            Task { await writer.unload() }
+        })
+        super.init(nibName: nibNameOrNil, bundle: nibBundleOrNil)
+    }
+
+    required init?(coder: NSCoder) {
+        let writer = Writer(transcriber: LocalTranscriber(engine: OreAdapter(gpuEnabled: false)))
+        self.writer = writer
+        self.cleanup = ShareSessionCleanup(onReleaseResources: {
+            Task { await writer.unload() }
+        })
+        super.init(coder: coder)
+    }
+
+    deinit {
+        cleanup.cleanupOnDismiss()
+    }
 
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = Bauspiel.UIPalette.page
 
-        let host = UIHostingController(rootView: ShareStatusView(status: status) { [weak self] in
-            self?.finish()
-        })
+        let host = UIHostingController(rootView: ShareStatusView(
+            status: status,
+            onCopy: { [weak self] in self?.copyTranscript() },
+            onSaveToLibrary: { [weak self] in self?.saveToLibrary() },
+            onOpenApp: { [weak self] in self?.openContainingApp() },
+            onDone: { [weak self] in self?.dismissExtension() }
+        ))
         host.view.backgroundColor = .clear
         host.view.translatesAutoresizingMaskIntoConstraints = false
         addChild(host)
@@ -38,49 +71,143 @@ final class ShareViewController: UIViewController {
         super.viewDidAppear(animated)
         guard !started else { return }
         started = true
-        Task { await handleSharedItems() }
+        let task = Task { await handleSharedItems() }
+        cleanup.setActiveTask(task)
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        cleanup.cleanupOnDismiss()
+    }
+
+    override func didReceiveMemoryWarning() {
+        super.didReceiveMemoryWarning()
+        Task { [writer] in await writer.trimMemory() }
     }
 
     private func handleSharedItems() async {
         let items = (extensionContext?.inputItems as? [NSExtensionItem]) ?? []
         let providers = items.flatMap { $0.attachments ?? [] }
 
-        var stagedCount = 0
+        var staged: [URL] = []
         var lastError: Error?
 
         for provider in providers {
+            guard !Task.isCancelled, !cleanup.isDismissed else { return }
             do {
-                if try await stageAttachment(from: provider) {
-                    stagedCount += 1
+                if let url = try await stageAttachment(from: provider) {
+                    if cleanup.registerStagedURL(url) {
+                        staged.append(url)
+                    } else {
+                        return
+                    }
                 }
             } catch {
                 lastError = error
             }
         }
 
-        guard stagedCount > 0 else {
+        guard !Task.isCancelled, !cleanup.isDismissed else { return }
+
+        guard !staged.isEmpty else {
             showFailure(lastError.map(Self.describe) ?? String(localized: "No audio or video file found."))
             return
         }
 
+        let models = Self.availableModels()
+        let route = ShareTranscriptionPolicy.route(
+            modelReady: !models.isEmpty,
+            headroomBytes: Int(os_proc_available_memory())
+        )
+
+        // Single voice note + ready local model + healthy headroom -> transcribe right inline!
+        if staged.count == 1,
+           case let .transcribeInline(maxSegmentSeconds) = route,
+           ShareTranscriptionPolicy.isSupportedAudioExtension(staged[0].pathExtension) {
+            await transcribeInline(url: staged[0], models: models, maxSegmentSeconds: maxSegmentSeconds)
+            return
+        }
+
+        cleanup.markSavedToLibrary()
         openContainingApp()
     }
 
-    private func stageAttachment(from provider: NSItemProvider) async throws -> Bool {
+    private func transcribeInline(url: URL, models: [URL], maxSegmentSeconds: Int) async {
+        status.phase = .transcribing(progress: 0)
+        do {
+            try await writer.prepareFirstAvailable(models)
+            try Task.checkCancellation()
+            await writer.setActiveCPUThreads(2)
+            let polish = Self.loadPolish()
+            await writer.know(polish.vocabulary)
+
+            let words = try await writer.write(
+                fileURL: url,
+                polish: polish,
+                maxSegmentSeconds: maxSegmentSeconds,
+                onProgress: { [weak self] update in
+                    Task { @MainActor [weak self] in
+                        self?.status.phase = .transcribing(progress: update.fraction)
+                    }
+                }
+            )
+            await writer.unload()
+            guard !Task.isCancelled, !cleanup.isDismissed else { return }
+            let clean = words.text.trimmingCharacters(in: .whitespacesAndNewlines)
+            if clean.isEmpty {
+                status.phase = .transcript(text: String(localized: "No speech detected"), isEmptySpeech: true)
+            } else {
+                status.phase = .transcript(text: clean, isEmptySpeech: false)
+            }
+        } catch is CancellationError {
+            await writer.unload()
+        } catch ASREngineError.cancelled {
+            await writer.unload()
+        } catch {
+            await writer.unload()
+            guard !Task.isCancelled, !cleanup.isDismissed else { return }
+            // Never lose a shared voice note: if inline decode fails (e.g. tight memory
+            // or container format), hand it straight to the main app.
+            cleanup.markSavedToLibrary()
+            openContainingApp()
+        }
+    }
+
+    private func copyTranscript() {
+        guard case let .transcript(text, isEmptySpeech) = status.phase, !isEmptySpeech else { return }
+        Clipboard.copy(text)
+        status.copied = true
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(1.5))
+            self?.status.copied = false
+        }
+    }
+
+    private func saveToLibrary() {
+        cleanup.markSavedToLibrary()
+        status.saved = true
+    }
+
+    private func dismissExtension() {
+        cleanup.cleanupOnDismiss()
+        finish()
+    }
+
+    private func stageAttachment(from provider: NSItemProvider) async throws -> URL? {
         if let match = Self.preferredMediaType(for: provider) {
             return try await stageFileRepresentation(provider: provider, typeIdentifier: match.identifier, suggestedExtension: match.ext)
         }
         if provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) {
             return try await stageFileURL(provider: provider)
         }
-        return false
+        return nil
     }
 
     private func stageFileRepresentation(
         provider: NSItemProvider,
         typeIdentifier: String,
         suggestedExtension: String?
-    ) async throws -> Bool {
+    ) async throws -> URL? {
         let nameExtension = provider.suggestedName.flatMap { URL(fileURLWithPath: $0).pathExtension }
         let preferredExt = (nameExtension?.isEmpty == false) ? nameExtension : suggestedExtension
         return try await withCheckedThrowingContinuation { continuation in
@@ -90,12 +217,12 @@ final class ShareViewController: UIViewController {
                     return
                 }
                 guard let url else {
-                    continuation.resume(returning: false)
+                    continuation.resume(returning: nil)
                     return
                 }
                 do {
-                    try SharedImports.stage(from: url, suggestedExtension: preferredExt)
-                    continuation.resume(returning: true)
+                    let staged = try SharedImports.stage(from: url, suggestedExtension: preferredExt)
+                    continuation.resume(returning: staged)
                 } catch {
                     continuation.resume(throwing: error)
                 }
@@ -103,7 +230,7 @@ final class ShareViewController: UIViewController {
         }
     }
 
-    private func stageFileURL(provider: NSItemProvider) async throws -> Bool {
+    private func stageFileURL(provider: NSItemProvider) async throws -> URL? {
         let nameExtension = provider.suggestedName.flatMap { URL(fileURLWithPath: $0).pathExtension }
         return try await withCheckedThrowingContinuation { continuation in
             provider.loadItem(forTypeIdentifier: UTType.fileURL.identifier, options: nil) { item, error in
@@ -120,14 +247,14 @@ final class ShareViewController: UIViewController {
                     fileURL = nil
                 }
                 guard let fileURL, fileURL.isFileURL else {
-                    continuation.resume(returning: false)
+                    continuation.resume(returning: nil)
                     return
                 }
                 let scoped = fileURL.startAccessingSecurityScopedResource()
                 defer { if scoped { fileURL.stopAccessingSecurityScopedResource() } }
                 do {
-                    try SharedImports.stage(from: fileURL, suggestedExtension: nameExtension)
-                    continuation.resume(returning: true)
+                    let staged = try SharedImports.stage(from: fileURL, suggestedExtension: nameExtension)
+                    continuation.resume(returning: staged)
                 } catch {
                     continuation.resume(throwing: error)
                 }
@@ -136,6 +263,8 @@ final class ShareViewController: UIViewController {
     }
 
     private func openContainingApp() {
+        cleanup.markSavedToLibrary()
+        cleanup.cleanupOnDismiss()
         var responder: UIResponder? = self
         while let current = responder {
             if let application = current as? UIApplication {
@@ -150,11 +279,28 @@ final class ShareViewController: UIViewController {
     }
 
     private func showFailure(_ message: String) {
-        status.failure = message
+        status.phase = .failed(message)
     }
 
     private func finish() {
         extensionContext?.completeRequest(returningItems: nil)
+    }
+
+    private static func availableModels() -> [URL] {
+        guard let current = try? ModelManifest.bundled(),
+              let root = SharedModel.root() else { return [] }
+        let previous = (try? ModelManifest.bundledPreviousList()) ?? []
+        return ([current] + previous).compactMap {
+            ModelInstallLayout.readyEngineDirectory(manifests: [$0], root: root)
+        }
+    }
+
+    private static func loadPolish() -> Polish {
+        guard let file = KeyboardBridge.loadWords(),
+              let book = try? DictionaryTransfer.readBundle(file) else {
+            return Polish()
+        }
+        return Polish(replacements: book.replacements, snippets: book.snippets)
     }
 
     private static func preferredMediaType(for provider: NSItemProvider) -> (identifier: String, ext: String?)? {
@@ -194,27 +340,102 @@ final class ShareViewController: UIViewController {
 @MainActor
 @Observable
 private final class ShareStatus {
-    /// Set when nothing could be handed to OpenRamble.
-    var failure: String?
+    enum Phase: Equatable {
+        case opening
+        case transcribing(progress: Double)
+        case transcript(text: String, isEmptySpeech: Bool)
+        case failed(String)
+    }
+
+    var phase: Phase = .opening
+    var copied = false
+    var saved = false
 }
 
-/// The writing sign and "Opening in OpenRamble" while the file is handed
-/// over; the needs-you sign, one sentence and "Done" when it cannot be.
 private struct ShareStatusView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let status: ShareStatus
-    let done: () -> Void
+    let onCopy: () -> Void
+    let onSaveToLibrary: () -> Void
+    let onOpenApp: () -> Void
+    let onDone: () -> Void
 
     var body: some View {
         VStack(spacing: 16) {
-            if let failure = status.failure {
+            switch status.phase {
+            case .opening:
+                SignView(sign: .writing, size: 24)
+                Text("Opening in Ramble")
+                    .typeset(Bauspiel.Typography.labelCompact)
+                    .foregroundStyle(Bauspiel.Palette.ink)
+
+            case let .transcribing(progress):
+                SignView(sign: .writing, size: 24)
+                Text(progress > 0 ? "Transcribing · \(Int((progress * 100).rounded(.down)))%" : "Transcribing voice note")
+                    .typeset(Bauspiel.Typography.labelCompact)
+                    .foregroundStyle(Bauspiel.Palette.ink)
+                if progress > 0 {
+                    ProgressView(value: min(1, max(0, progress)))
+                        .tint(Bauspiel.Palette.ink)
+                        .frame(maxWidth: 220)
+                }
+                Button("Open in Ramble", action: onOpenApp)
+                    .typeset(Bauspiel.Typography.smallLabel)
+                    .foregroundStyle(Bauspiel.Palette.grey)
+
+            case let .transcript(text, isEmptySpeech):
+                HStack {
+                    Text("Voice Note")
+                        .typeset(Bauspiel.Typography.label)
+                        .foregroundStyle(Bauspiel.Palette.ink)
+                    Spacer()
+                    Button("Done", action: onDone)
+                        .typeset(Bauspiel.Typography.labelCompact)
+                        .foregroundStyle(Bauspiel.Palette.ink)
+                }
+                .padding(.top, 12)
+
+                ScrollView {
+                    Text(text)
+                        .typeset(Bauspiel.Typography.words)
+                        .foregroundStyle(isEmptySpeech ? Bauspiel.Palette.grey : Bauspiel.Palette.ink)
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .frame(maxHeight: .infinity)
+
+                HStack(spacing: 10) {
+                    if !isEmptySpeech {
+                        Button(action: onCopy) {
+                            Text(status.copied ? "Copied" : "Copy")
+                                .typeset(Bauspiel.Typography.label)
+                                .foregroundStyle(Bauspiel.Palette.onInk)
+                                .frame(maxWidth: .infinity, minHeight: Bauspiel.Size.control)
+                                .background(Bauspiel.Palette.ink, in: Capsule())
+                        }
+                        .buttonStyle(CapturePress())
+                    }
+
+                    Button(action: onSaveToLibrary) {
+                        Text(status.saved ? "Saved" : "Save to Library")
+                            .typeset(Bauspiel.Typography.label)
+                            .foregroundStyle(Bauspiel.Palette.ink)
+                            .frame(maxWidth: .infinity, minHeight: Bauspiel.Size.control)
+                            .background(Bauspiel.Palette.soft, in: Capsule())
+                    }
+                    .buttonStyle(CapturePress())
+                    .disabled(status.saved)
+                }
+                .padding(.bottom, 12)
+
+            case let .failed(failure):
                 SignView(sign: .needsYou, size: 32)
                 Text(failure)
                     .typeset(Bauspiel.Typography.body)
                     .foregroundStyle(Bauspiel.Palette.ink)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
-                Button(action: done) {
+                Button(action: onDone) {
                     Text("Done")
                         .typeset(Bauspiel.Typography.label)
                         .foregroundStyle(Bauspiel.Palette.onInk)
@@ -223,14 +444,9 @@ private struct ShareStatusView: View {
                         .background(Bauspiel.Palette.ink, in: Capsule())
                 }
                 .buttonStyle(CapturePress())
-            } else {
-                SignView(sign: .writing, size: 24)
-                Text("Opening in Ramble")
-                    .typeset(Bauspiel.Typography.labelCompact)
-                    .foregroundStyle(Bauspiel.Palette.ink)
             }
         }
-        .padding(.horizontal, dynamicTypeSize.isAccessibilitySize ? 12 : 32)
+        .padding(.horizontal, dynamicTypeSize.isAccessibilitySize ? 12 : 24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background { NeutralSurface() }
     }

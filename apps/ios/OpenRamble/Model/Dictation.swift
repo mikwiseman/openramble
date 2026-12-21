@@ -23,6 +23,7 @@ final class Dictation {
         case idle
         case starting
         case recording(since: Date)
+        case paused(elapsed: TimeInterval)
     }
 
     enum Notice: Hashable {
@@ -272,6 +273,109 @@ final class Dictation {
     /// Take ID requested from an iOS Spotlight search tap.
     var pendingSpotlightTakeID: Take.ID?
 
+    // MARK: - Roadmap settings & live state
+
+    /// Prefers the iPhone's built-in microphone over AirPods Bluetooth HFP
+    /// (preserves stereo A2DP output and eliminates headset wind noise).
+    var preferBuiltInMicOverAirPods: Bool {
+        didSet {
+            defaults.set(preferBuiltInMicOverAirPods, forKey: Self.preferBuiltInMicKey)
+            recorder.preferBuiltInMicOverAirPods = preferBuiltInMicOverAirPods
+        }
+    }
+
+    /// Ducks background audio while dictating and restores it cleanly on stop.
+    var duckBackgroundAudio: Bool {
+        didSet {
+            defaults.set(duckBackgroundAudio, forKey: Self.duckBackgroundAudioKey)
+            recorder.duckBackgroundAudio = duckBackgroundAudio
+        }
+    }
+
+    /// True Whisper Mode: lowers quiet-speech VAD floor and applies safe
+    /// adaptive whisper gain (`WhisperCalibration.whisper`).
+    var whisperModeEnabled: Bool {
+        didSet {
+            defaults.set(whisperModeEnabled, forKey: Self.whisperModeKey)
+        }
+    }
+
+    /// RAM-only Ghost Mode: writes zero bytes to TakeStore, Crash Recovery,
+    /// Markdown Vault, Spotlight, or Stats. Intentionally not persisted.
+    var ghostModeEnabled: Bool = false {
+        didSet {
+            if ghostModeEnabled {
+                persistedBytesInGhostSession = 0
+            }
+        }
+    }
+
+    var ghostModePolicy: GhostModePolicy {
+        GhostModePolicy(isEnabled: ghostModeEnabled)
+    }
+
+    /// Auto-export completed takes to a user-chosen local Markdown vault folder.
+    var markdownVaultAutoExportEnabled: Bool {
+        didSet { defaults.set(markdownVaultAutoExportEnabled, forKey: MarkdownVaultExporter.enabledKey) }
+    }
+
+    var markdownVaultLayout: MarkdownVaultLayout {
+        didSet { defaults.set(markdownVaultLayout.rawValue, forKey: MarkdownVaultExporter.layoutKey) }
+    }
+
+    var markdownVaultUseObsidianWikilinks: Bool {
+        didSet { defaults.set(markdownVaultUseObsidianWikilinks, forKey: MarkdownVaultExporter.wikilinksKey) }
+    }
+
+    var markdownVaultFolderName: String? {
+        defaults.string(forKey: MarkdownVaultExporter.folderNameKey)
+    }
+
+    var markdownVaultConfig: MarkdownVaultConfig {
+        MarkdownVaultConfig(
+            layout: markdownVaultLayout,
+            includeFrontmatter: true,
+            useObsidianWikilinks: markdownVaultUseObsidianWikilinks
+        )
+    }
+
+    /// Pure pause/resume state machine tracking active speech duration.
+    private(set) var pauseState = RamblePauseState()
+    var pauseCount: Int { pauseState.pauseSpans.count }
+    var isPaused: Bool {
+        if case .paused = phase { return true }
+        return false
+    }
+
+    /// Timestamped Moment Flags dropped during the active recording.
+    private(set) var activeMomentFlags: [MomentFlag] = []
+    /// Incremented whenever a Moment Flag is dropped (drives haptic feedback).
+    private(set) var flagDroppedCount = 0
+
+    /// Strictly local crash-recovery draft index for interrupted rambles.
+    let crashRecoveryStore: CrashRecoveryDraftStore
+    private(set) var pendingRecoveryDrafts: [CrashRecoveryDraft] = []
+
+    /// Strictly numeric local dictation stats store (zero words ever stored).
+    let statsStore: RambleStatsStore
+    private(set) var statsSnapshot: RambleStatsSnapshot
+
+    static let rollingPolicy = RollingRamblePolicy(
+        continuationWindow: RollingRamblePolicy.defaultContinuationWindow,
+        joinStyle: .paragraph
+    )
+    /// Lower quiet threshold used when True Whisper Mode is active.
+    static let whisperQuietThreshold = AudioSink.normalized(decibels: -62)
+    static let preferBuiltInMicKey = "preferBuiltInMicOverAirPods"
+    static let duckBackgroundAudioKey = "duckBackgroundAudio"
+    static let whisperModeKey = "whisperModeEnabled"
+
+    private var activeGhostTake: Take?
+    private var activeGhostAudioURL: URL?
+    private var persistedBytesInGhostSession: Int = 0
+    private var continuationBaseDuration: TimeInterval = 0
+    private var pendingFlagsByTake: [Take.ID: [MomentFlag]] = [:]
+
     let store: TakeStore
     private let writer: Writer
     private let recorder: any VoiceRecording
@@ -349,6 +453,13 @@ final class Dictation {
         )
         self.voiceLockStore = resolvedStore
         self.voiceLockBackend = voiceLockBackend
+        self.crashRecoveryStore = CrashRecoveryDraftStore(
+            indexURL: store.root.appending(path: "crash-recovery.json", directoryHint: .notDirectory)
+        )
+        self.statsStore = RambleStatsStore(
+            fileURL: store.root.appending(path: "ramble-stats.json", directoryHint: .notDirectory)
+        )
+        self.statsSnapshot = statsStore.load()
         copiesEachTake = defaults.object(forKey: Self.copiesKey) as? Bool ?? true
         voiceLockEnabled = defaults.bool(forKey: Self.voiceLockKey)
         showRecentDictationsOnKeyboard = defaults.bool(forKey: Self.keyboardRecentKey)
@@ -357,9 +468,19 @@ final class Dictation {
         keepDictations = KeepDictations(
             rawValue: defaults.string(forKey: Self.keepDictationsKey) ?? ""
         ) ?? .forever
+        preferBuiltInMicOverAirPods = defaults.object(forKey: Self.preferBuiltInMicKey) as? Bool ?? true
+        duckBackgroundAudio = defaults.object(forKey: Self.duckBackgroundAudioKey) as? Bool ?? true
+        whisperModeEnabled = defaults.bool(forKey: Self.whisperModeKey)
+        markdownVaultAutoExportEnabled = defaults.bool(forKey: MarkdownVaultExporter.enabledKey)
+        markdownVaultLayout = MarkdownVaultLayout(
+            rawValue: defaults.string(forKey: MarkdownVaultExporter.layoutKey) ?? ""
+        ) ?? .oneFilePerTake
+        markdownVaultUseObsidianWikilinks = defaults.bool(forKey: MarkdownVaultExporter.wikilinksKey)
         voiceLockProfiles = resolvedStore.loadAll()
         voiceLockProfile = resolvedStore.load()
         spotlightIndexingEnabled = defaults.bool(forKey: Self.spotlightKey)
+        recorder.preferBuiltInMicOverAirPods = preferBuiltInMicOverAirPods
+        recorder.duckBackgroundAudio = duckBackgroundAudio
         self.recorder.onInterruption = { [weak self] in
             if let self, self.voiceLockTeachingTask != nil {
                 self.interruptTeaching()
@@ -368,6 +489,7 @@ final class Dictation {
             }
         }
         applyRetention()
+        refreshPendingRecoveryDrafts()
     }
 
     func clearStageResult() {
@@ -589,8 +711,8 @@ final class Dictation {
 
     /// Whether new audio can be appended to this take right now.
     func canContinue(_ take: Take) -> Bool {
-        guard phase == .idle, !writing.contains(take.id), take.pendingContinuation == nil,
-              take.voiceLockSuppressed != true, continuingID != take.id else {
+        guard ghostModePolicy.allowsHistoryStoreWrite, phase == .idle, !writing.contains(take.id),
+              take.pendingContinuation == nil, take.voiceLockSuppressed != true, continuingID != take.id else {
             return false
         }
         return take.state == .written || take.state == .silent
@@ -728,7 +850,7 @@ final class Dictation {
     private(set) var heldTakeID: Take.ID?
 
     var heldTake: Take? {
-        guard let heldTakeID, let take = store.take(heldTakeID),
+        guard ghostModePolicy.allowsHistoryStoreWrite, let heldTakeID, let take = store.take(heldTakeID),
               take.voiceLockSuppressed != true, keepDictations != .never else { return nil }
         return take
     }
@@ -774,8 +896,348 @@ final class Dictation {
     func toggle() async {
         switch phase {
         case .idle: await start()
-        case .recording, .starting: await finish()
+        case .recording, .starting, .paused: await finish()
         }
+    }
+
+    /// Pauses an active recording without ending the take or closing its audio file.
+    func pauseRecording(at now: Date = .now) {
+        guard case .recording = phase else { return }
+        guard pauseState.pause(at: now) else { return }
+        recorder.setPaused(true)
+        let elapsed = continuationBaseDuration + pauseState.activeSpeechDuration(asOf: now)
+        phase = .paused(elapsed: elapsed)
+        levels = Array(repeating: 0, count: Self.levelCount)
+        if notice == .stillRecording { notice = nil }
+        saveCrashRecoveryCheckpoint(at: now)
+    }
+
+    /// Resumes a paused recording seamlessly onto the same take.
+    func resumeRecording(at now: Date = .now) {
+        guard case let .paused(elapsed) = phase else { return }
+        guard pauseState.resume(at: now) else { return }
+        recorder.setPaused(false)
+        let since = now.addingTimeInterval(-max(0, elapsed))
+        phase = .recording(since: since)
+        liveActivity?.listening(since: since)
+        saveCrashRecoveryCheckpoint(at: now)
+    }
+
+    func togglePauseRecording(at now: Date = .now) {
+        switch phase {
+        case .recording: pauseRecording(at: now)
+        case .paused: resumeRecording(at: now)
+        case .idle, .starting: break
+        }
+    }
+
+    /// Drops a timestamped Moment Flag during an active or paused recording.
+    @discardableResult
+    func dropMomentFlag(label: String? = nil, at now: Date = .now) -> MomentFlag? {
+        guard isRecording || isPaused else { return nil }
+        let offset = max(0, continuationBaseDuration + pauseState.activeSpeechDuration(asOf: now))
+        let flag = MomentFlag(offsetSeconds: offset, label: label, createdAt: now)
+        activeMomentFlags.append(flag)
+        flagDroppedCount += 1
+        return flag
+    }
+
+    /// Adds a Moment Flag to an already-saved take (e.g. during playback review).
+    @discardableResult
+    func addMomentFlag(to takeID: Take.ID, at offset: TimeInterval, label: String? = nil) -> MomentFlag? {
+        guard var take = store.take(takeID) else { return nil }
+        var timeline = MomentFlagTimeline(flags: take.momentFlags ?? [])
+        let flag = timeline.addFlag(at: offset, label: label)
+        take.momentFlags = timeline.flags
+        store.update(take)
+        return flag
+    }
+
+    func removeMomentFlag(_ flagID: UUID, from takeID: Take.ID) {
+        guard var take = store.take(takeID) else { return }
+        var timeline = MomentFlagTimeline(flags: take.momentFlags ?? [])
+        timeline.remove(id: flagID)
+        take.momentFlags = timeline.flags.isEmpty ? nil : timeline.flags
+        store.update(take)
+    }
+
+    /// Adds a manual hybrid-meeting note bullet to a saved take.
+    func addManualNote(_ text: String, at offset: TimeInterval? = nil, to takeID: Take.ID) {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, var take = store.take(takeID) else { return }
+        var notes = take.manualNotes ?? []
+        notes.append(ManualNoteBullet(text: trimmed, offsetSeconds: offset))
+        take.manualNotes = notes
+        store.update(take)
+    }
+
+    func removeManualNote(_ noteID: UUID, from takeID: Take.ID) {
+        guard var take = store.take(takeID) else { return }
+        var notes = take.manualNotes ?? []
+        notes.removeAll { $0.id == noteID }
+        take.manualNotes = notes.isEmpty ? nil : notes
+        store.update(take)
+    }
+
+    /// Pins or unpins a detected spoken reminder on a saved take (local only).
+    func togglePinnedReminder(_ reminder: SpokenReminder, on takeID: Take.ID) {
+        guard var take = store.take(takeID) else { return }
+        var pinned = take.pinnedReminders ?? []
+        if let index = pinned.firstIndex(where: { $0.title.lowercased() == reminder.title.lowercased() }) {
+            pinned.remove(at: index)
+        } else {
+            var copy = reminder
+            copy.isPinned = true
+            pinned.append(copy)
+        }
+        take.pinnedReminders = pinned.isEmpty ? nil : pinned
+        store.update(take)
+    }
+
+    // MARK: - Rolling Ramble (45-minute continuation window)
+
+    func rollingChain(for take: Take) -> RollingRambleChain {
+        if let segments = take.segments, !segments.isEmpty {
+            return RollingRambleChain(
+                rambleID: take.rambleID ?? take.id,
+                segments: segments,
+                joinStyle: .paragraph
+            )
+        }
+        let initial = RambleSegment(
+            id: take.id,
+            index: 0,
+            createdAt: take.recordedAt,
+            duration: take.duration,
+            transcript: take.text,
+            audioRelativePath: take.audioFileName
+        )
+        return RollingRambleChain(
+            rambleID: take.rambleID ?? take.id,
+            segments: [initial],
+            joinStyle: .paragraph
+        )
+    }
+
+    func canContinueRolling(_ take: Take, at now: Date = .now) -> Bool {
+        guard canContinue(take) else { return false }
+        return Self.rollingPolicy.canContinue(rollingChain(for: take), at: now)
+    }
+
+    func latestContinuableTake(at now: Date = .now) -> Take? {
+        store.takes.last { canContinueRolling($0, at: now) }
+    }
+
+    /// Continues the latest take within the 45-minute rolling window, or starts fresh.
+    func continueLastTake(at now: Date = .now) async {
+        if let target = latestContinuableTake(at: now) {
+            await continueRecording(target.id)
+        } else {
+            await start()
+        }
+    }
+
+    // MARK: - Two-Layer Shape It
+
+    @discardableResult
+    func shapeTake(
+        _ id: Take.ID,
+        recipe: ShapeRecipe,
+        intelligence: (any OnDeviceIntelligenceServicing)? = OnDeviceIntelligence()
+    ) async -> ShapedRamble? {
+        guard let take = store.take(id), take.hasWords else { return nil }
+        let shaped = await RambleShaper.shape(take.text, recipe: recipe, intelligence: intelligence)
+        guard var latest = store.take(id) else { return shaped }
+        // `latest.text` stays strictly untouched Clean Verbatim.
+        latest.shapedText = shaped.shaped
+        latest.shapeRecipeID = recipe.recipeID
+        store.update(latest)
+        return shaped
+    }
+
+    func revertShape(_ id: Take.ID) {
+        guard var take = store.take(id) else { return }
+        take.shapedText = nil
+        take.shapeRecipeID = nil
+        store.update(take)
+    }
+
+    // MARK: - Crash Recovery, Stats, Vault, Ghost Audit, Watch Intake
+
+    func refreshPendingRecoveryDrafts() {
+        let activeIDs = Set([current?.id].compactMap { $0 })
+        pendingRecoveryDrafts = crashRecoveryStore.pendingRecoveryDrafts(excludingActiveIDs: activeIDs)
+    }
+
+    func recoverCrashDraft(_ id: UUID) async {
+        guard let draft = crashRecoveryStore.loadAll().first(where: { $0.id == id }) else {
+            refreshPendingRecoveryDrafts()
+            return
+        }
+        if let existing = store.take(id) {
+            if existing.state == .writing && isModelOpen {
+                await write(existing.id, copies: false)
+            }
+        } else if let audioName = draft.audioRelativePath,
+                  FileManager.default.fileExists(atPath: store.audioFolder.appending(path: audioName).path) {
+            try? WaveFileWriter.mend(store.audioFolder.appending(path: audioName))
+            let recovered = Take(
+                id: draft.id,
+                recordedAt: draft.startedAt,
+                duration: draft.activeSpeechDuration,
+                text: draft.partialTranscript,
+                state: isModelOpen ? .writing : (draft.partialTranscript.isEmpty ? .writing : .written),
+                audioFileName: audioName,
+                source: .microphone
+            )
+            store.insert(recovered)
+            if isModelOpen {
+                await write(recovered.id, copies: false)
+            }
+        } else if !draft.partialTranscript.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            let recovered = Take(
+                id: draft.id,
+                recordedAt: draft.startedAt,
+                duration: draft.activeSpeechDuration,
+                text: draft.partialTranscript,
+                state: .written,
+                audioFileName: nil,
+                source: .microphone
+            )
+            store.insert(recovered)
+        }
+        try? crashRecoveryStore.remove(id: id)
+        refreshPendingRecoveryDrafts()
+    }
+
+    func dismissCrashDraft(_ id: UUID) {
+        try? crashRecoveryStore.remove(id: id)
+        refreshPendingRecoveryDrafts()
+    }
+
+    func resetStats() {
+        try? statsStore.reset()
+        statsSnapshot = statsStore.load()
+    }
+
+    func ghostPersistenceAudit() -> PersistenceAuditStatus {
+        ghostModePolicy.auditStatus(persistedBytesDuringSession: persistedBytesInGhostSession)
+    }
+
+    func setMarkdownVaultFolder(_ url: URL) throws {
+        try MarkdownVaultExporter.saveFolderBookmark(for: url, defaults: defaults)
+    }
+
+    @discardableResult
+    func exportAllTakesToMarkdownVault() -> Int {
+        guard ghostModePolicy.allowsMarkdownVaultWrite else { return 0 }
+        var exported = 0
+        for take in store.takes where take.hasWords && take.voiceLockSuppressed != true {
+            if (try? MarkdownVaultExporter.exportToConfiguredFolder(
+                take: take,
+                config: markdownVaultConfig,
+                ghostMode: ghostModePolicy,
+                defaults: defaults
+            )) != nil {
+                exported += 1
+            }
+        }
+        return exported
+    }
+
+    @discardableResult
+    func importVoiceLockProfile(_ profile: VoiceLockProfile) -> Bool {
+        let key = VoiceLockProfileStore.deviceKey(for: profile.enrolledDeviceUID)
+        guard voiceLockProfiles[key] == nil else { return false }
+        guard (try? voiceLockStore.save(profile)) != nil else { return false }
+        voiceLockProfiles[key] = profile
+        voiceLockProfile = profile
+        return true
+    }
+
+    /// Imports an offline audio clip transferred from Apple Watch via WatchConnectivity.
+    @discardableResult
+    func importWatchClip(at fileURL: URL, metadata: WatchTransferMetadata) async -> Take? {
+        guard ghostModePolicy.allowsHistoryStoreWrite else {
+            return nil
+        }
+        if let existing = store.take(metadata.clipID) {
+            return existing
+        }
+        let audioFolder = store.audioFolder
+        let stagedName: String
+        do {
+            stagedName = try await Self.stageImportedFile(from: fileURL, id: metadata.clipID, into: audioFolder)
+        } catch {
+            show(.message(String(localized: "Watch recording could not be imported.")), for: 3.5)
+            return nil
+        }
+        var take = Take(
+            id: metadata.clipID,
+            recordedAt: metadata.recordedAt,
+            duration: metadata.durationSeconds,
+            state: .writing,
+            audioFileName: stagedName,
+            source: .microphone
+        )
+        if !metadata.flaggedOffsets.isEmpty {
+            take.momentFlags = metadata.flaggedOffsets
+                .sorted()
+                .map { MomentFlag(offsetSeconds: $0, createdAt: metadata.recordedAt.addingTimeInterval($0)) }
+        }
+        store.insert(take)
+        guard isModelOpen else {
+            return store.take(take.id)
+        }
+        await write(take.id, copies: false)
+        return store.take(take.id)
+    }
+
+    private func saveCrashRecoveryCheckpoint(at now: Date = .now) {
+        guard ghostModePolicy.allowsCrashRecoveryDraftWrite,
+              keepDictations != .never,
+              let take = current,
+              activeGhostTake == nil else { return }
+        let draft = CrashRecoveryDraft(
+            id: take.id,
+            rambleID: take.rambleID ?? take.id,
+            startedAt: take.recordedAt,
+            lastCheckpointAt: now,
+            activeSpeechDuration: continuationBaseDuration + pauseState.activeSpeechDuration(asOf: now),
+            pauseSpans: pauseState.pauseSpans,
+            audioRelativePath: take.audioFileName,
+            partialTranscript: live?.text ?? "",
+            status: .inProgress
+        )
+        try? crashRecoveryStore.saveCheckpoint(draft, ghostMode: ghostModePolicy)
+    }
+
+    private func recordStatsIfAllowed(for take: Take) {
+        guard take.hasWords, take.voiceLockSuppressed != true else { return }
+        let words = RambleTakeMetrics.countWords(in: take.text)
+        guard words > 0 else { return }
+        let metrics = RambleTakeMetrics(
+            wordCount: words,
+            audioSeconds: take.duration,
+            wasNoisyVoiceLockRescue: take.voiceLockPartialFiltered == true,
+            recordedAt: take.recordedAt
+        )
+        if let updated = try? statsStore.record(metrics, ghostMode: ghostModePolicy) {
+            statsSnapshot = updated
+        }
+    }
+
+    private func autoExportToMarkdownVaultIfEnabled(for take: Take) {
+        guard markdownVaultAutoExportEnabled,
+              ghostModePolicy.allowsMarkdownVaultWrite,
+              take.hasWords,
+              take.voiceLockSuppressed != true else { return }
+        _ = try? MarkdownVaultExporter.exportToConfiguredFolder(
+            take: take,
+            config: markdownVaultConfig,
+            ghostMode: ghostModePolicy,
+            defaults: defaults
+        )
     }
 
     func start() async {
@@ -786,10 +1248,14 @@ final class Dictation {
         phase = .starting
         continuingID = nil
         endHoldSession()
+        let isGhost = ghostModeEnabled
         let draft = Take(duration: 0, state: .writing)
-        let url = store.newAudioURL(for: draft.id)
+        let url = isGhost
+            ? FileManager.default.temporaryDirectory.appending(path: "ghost-\(draft.id.uuidString).wav")
+            : store.newAudioURL(for: draft.id)
         let heard: AsyncStream<[Float]>
         do {
+            recorder.setPaused(false)
             heard = try await recorder.start(to: url)
         } catch RecordingError.microphoneDenied {
             phase = .idle
@@ -802,39 +1268,54 @@ final class Dictation {
         }
         var take = draft
         finalizePendingDiscard()
-        take.audioFileName = url.lastPathComponent
-        take.voiceLockDeviceKey = captureVoiceLockKey
-        store.insert(take)
-        current = take
+        activeMomentFlags = []
+        continuationBaseDuration = 0
+        if isGhost {
+            activeGhostTake = take
+            activeGhostAudioURL = url
+            current = take
+        } else {
+            activeGhostTake = nil
+            activeGhostAudioURL = nil
+            take.audioFileName = url.lastPathComponent
+            take.voiceLockDeviceKey = captureVoiceLockKey
+            store.insert(take)
+            current = take
+        }
         if let uid = recorder.activeInputDeviceUID {
             takeDeviceUIDs[take.id] = uid
         }
         let since = Date.now
+        pauseState.start(sessionID: take.id, at: since)
         phase = .recording(since: since)
         stageResult = nil
         notice = nil
         liveActivity?.listening(since: since)
+        saveCrashRecoveryCheckpoint(at: since)
         startMetering()
         Task { await writer.warmUp() }
         let activeDeviceUID = recorder.activeInputDeviceUID
+        let whisperEnabled = whisperModeEnabled
         let live = LiveWriting(
             listen: { [weak self, writer] samples, shouldYield in
+                let prepared = WhisperAudioPreprocessor.apply(samples, enabled: whisperEnabled).samples
                 let speakerCond: SpeakerConditioning?
                 if writer.hasSpeakerConditioning, let self {
                     speakerCond = await self.prepareSpeakerConditioning(
-                        samples: samples,
+                        samples: prepared,
                         deviceUID: activeDeviceUID
                     )
                 } else {
                     speakerCond = nil
                 }
                 return try await writer.hear(
-                    samples,
+                    prepared,
                     speakerConditioning: speakerCond,
                     shouldYield: shouldYield
                 )
             },
-            polish: polish
+            polish: polish,
+            rule: LiveTake(parameters: whisperEnabled ? .whisper : LiveTake.Parameters())
         )
         checkLiveSpeaker(live, deviceUID: activeDeviceUID)
         live.hasReader = hasReader
@@ -852,16 +1333,20 @@ final class Dictation {
     /// audio stay untouched until the new part finishes, so discarding or
     /// cancelling leaves the original take intact.
     func continueRecording(_ id: Take.ID) async {
-        guard phase == .idle, voiceLockTeachingTask == nil, let existing = store.take(id), canContinue(existing) else { return }
+        guard ghostModePolicy.allowsHistoryStoreWrite, phase == .idle, voiceLockTeachingTask == nil,
+              let existing = store.take(id), canContinue(existing) else { return }
         beginVoiceLockCapture()
         stopOnStart = false
         pauseOnStart = false
         continuingID = id
         phase = .starting
+        activeGhostTake = nil
+        activeGhostAudioURL = nil
         let partName = "\(id.uuidString)-part-\(UUID().uuidString).wav"
         let partURL = store.audioFolder.appending(path: partName)
         let heard: AsyncStream<[Float]>
         do {
+            recorder.setPaused(false)
             heard = try await recorder.start(to: partURL)
         } catch RecordingError.microphoneDenied {
             continuingID = nil
@@ -890,34 +1375,42 @@ final class Dictation {
         )
         store.update(updated)
         current = updated
+        activeMomentFlags = []
+        continuationBaseDuration = max(0, updated.duration)
         if let uid = recorder.activeInputDeviceUID {
             takeDeviceUIDs[id] = uid
         }
-        let since = Date.now.addingTimeInterval(-max(0, updated.duration))
+        let now = Date.now
+        pauseState.start(sessionID: updated.id, at: now)
+        let since = now.addingTimeInterval(-max(0, updated.duration))
         phase = .recording(since: since)
         notice = nil
         liveActivity?.listening(since: since)
+        saveCrashRecoveryCheckpoint(at: now)
         startMetering()
         Task { await writer.warmUp() }
         let activeDeviceUID = recorder.activeInputDeviceUID
+        let whisperEnabled = whisperModeEnabled
         let live = LiveWriting(
             listen: { [weak self, writer] samples, shouldYield in
+                let prepared = WhisperAudioPreprocessor.apply(samples, enabled: whisperEnabled).samples
                 let speakerCond: SpeakerConditioning?
                 if writer.hasSpeakerConditioning, let self {
                     speakerCond = await self.prepareSpeakerConditioning(
-                        samples: samples,
+                        samples: prepared,
                         deviceUID: activeDeviceUID
                     )
                 } else {
                     speakerCond = nil
                 }
                 return try await writer.hear(
-                    samples,
+                    prepared,
                     speakerConditioning: speakerCond,
                     shouldYield: shouldYield
                 )
             },
-            polish: polish
+            polish: polish,
+            rule: LiveTake(parameters: whisperEnabled ? .whisper : LiveTake.Parameters())
         )
         checkLiveSpeaker(live, deviceUID: activeDeviceUID)
         live.hasReader = hasReader
@@ -935,7 +1428,72 @@ final class Dictation {
         clearHoldHint()
         if phase == .starting { stopOnStart = true; return }
         press = PressRule()
-        guard case .recording = phase, var take = current else { return }
+        let activeCapture: Bool
+        switch phase {
+        case .recording, .paused: activeCapture = true
+        case .idle, .starting: activeCapture = false
+        }
+        guard activeCapture, var take = current else { return }
+        recorder.setPaused(false)
+        _ = pauseState.finish(at: .now)
+        let capturedFlags = activeMomentFlags
+        activeMomentFlags = []
+        continuationBaseDuration = 0
+
+        // Ghost Mode: RAM-only transcription, zero bytes persisted to TakeStore/Crash/Stats/Vault.
+        if activeGhostTake?.id == take.id {
+            let ghostURL = activeGhostAudioURL
+            activeGhostTake = nil
+            activeGhostAudioURL = nil
+            stopMetering()
+            let segmentDuration = recorder.stop()
+            let stoppedAt = ContinuousClock.now
+            let live = live
+            let listening = listening
+            self.live = nil
+            self.listening = nil
+            current = nil
+            phase = .idle
+            takeDeviceUIDs.removeValue(forKey: take.id)
+            defer {
+                if let ghostURL { try? FileManager.default.removeItem(at: ghostURL) }
+            }
+            guard segmentDuration >= Self.shortestTake else {
+                live?.cancel()
+                liveActivity?.cancel()
+                show(.message(String(localized: "Recording too short. Try again.")))
+                return
+            }
+            await listening?.value
+            let heard = await live?.finish()
+            var finalText = ""
+            if let heard {
+                let polish = polish
+                finalText = await Task.detached { polish(heard.text, words: heard.words) }.value
+            } else if let ghostURL, isModelOpen {
+                finalText = (try? await writer.write(fileURL: ghostURL, polish: polish).text) ?? ""
+            }
+            var ephemeral = take
+            ephemeral.duration = segmentDuration
+            ephemeral.text = finalText
+            ephemeral.state = finalText.isEmpty ? .silent : .written
+            ephemeral.writtenIn = Self.seconds(stoppedAt.duration(to: .now))
+            if !capturedFlags.isEmpty { ephemeral.momentFlags = capturedFlags }
+            if ephemeral.hasWords {
+                if copiesEachTake {
+                    autoCopy(ephemeral.text)
+                    show(.copied)
+                }
+                wordsArrived += 1
+                stageResult = ephemeral
+                lastDictationSummary = (ephemeral.recordedAt, ephemeral.text)
+            } else {
+                show(.message(String(localized: "No words were heard in this recording.")), for: 3)
+            }
+            liveActivity?.written(wordCount: Self.wordCount(ephemeral.text), copied: copiesEachTake && ephemeral.hasWords, duration: ephemeral.duration)
+            return
+        }
+
         let isContinuation = continuingID == take.id && take.pendingContinuation != nil
         if let uid = recorder.activeInputDeviceUID {
             if hasEnrolledVoice && takeDeviceUIDs[take.id] != uid {
@@ -965,6 +1523,8 @@ final class Dictation {
         self.listening = nil
         current = nil
         phase = .idle
+        try? crashRecoveryStore.markCleanFinish(id: take.id)
+        refreshPendingRecoveryDrafts()
         guard segmentDuration >= Self.shortestTake else {
             live?.cancel()
             if isContinuation {
@@ -979,6 +1539,9 @@ final class Dictation {
             return
         }
         if isContinuation {
+            if !capturedFlags.isEmpty {
+                pendingFlagsByTake[take.id] = capturedFlags
+            }
             let baseDuration = take.pendingContinuation?.baseDuration ?? take.duration
             liveActivity?.writing(duration: baseDuration + segmentDuration)
             await listening?.value
@@ -988,6 +1551,9 @@ final class Dictation {
             if continuingID == take.id { continuingID = nil }
         } else {
             take.duration = segmentDuration
+            if !capturedFlags.isEmpty {
+                take.momentFlags = capturedFlags
+            }
             store.update(take)
             liveActivity?.writing(duration: take.duration)
             // The recorder has stopped, so its stream ends: wait until the page
@@ -1014,9 +1580,13 @@ final class Dictation {
     /// Stops recording and throws the take away, holding non-continuation audio
     /// behind Undo for five seconds before permanent deletion.
     func discard() {
-        guard isRecording, let take = current else { return }
+        guard (isRecording || isPaused), let take = current else { return }
         clearHoldHint()
         press = PressRule()
+        recorder.setPaused(false)
+        _ = pauseState.cancel(at: .now)
+        activeMomentFlags = []
+        continuationBaseDuration = 0
         let isContinuation = continuingID == take.id
         stopMetering()
         live?.cancel()
@@ -1026,6 +1596,17 @@ final class Dictation {
         continuingID = nil
         phase = .idle
         liveActivity?.cancel()
+        if activeGhostTake?.id == take.id {
+            let ghostURL = activeGhostAudioURL
+            activeGhostTake = nil
+            activeGhostAudioURL = nil
+            recorder.discard()
+            if let ghostURL { try? FileManager.default.removeItem(at: ghostURL) }
+            takeDeviceUIDs.removeValue(forKey: take.id)
+            return
+        }
+        try? crashRecoveryStore.remove(id: take.id)
+        refreshPendingRecoveryDrafts()
         if isContinuation {
             recorder.discard()
             clearPendingContinuation(for: take.id, removeFile: true)
@@ -1304,6 +1885,8 @@ final class Dictation {
                 lastWritten = current.id
                 stageResult = current
                 lastDictationSummary = (current.recordedAt, current.text)
+                recordStatsIfAllowed(for: current)
+                autoExportToMarkdownVaultIfEnabled(for: current)
             } else if capture == voiceLockCaptureNumber, phase == .idle {
                 show(.message(String(localized: "No words were heard in this recording.")), for: 3)
             }
@@ -1660,6 +2243,16 @@ final class Dictation {
                 offset: merge.segmentOffset
             )
 
+            let existingChain = rollingChain(for: latest)
+            let segmentDuration = max(0, merge.totalDuration - merge.segmentOffset)
+            let now = Date.now
+            let updatedChain = existingChain.appending(
+                createdAt: now.addingTimeInterval(-segmentDuration),
+                duration: segmentDuration,
+                transcript: trimmedAdded,
+                audioRelativePath: mergedURL.lastPathComponent
+            )
+
             latest.text = joined
             latest.duration = merge.totalDuration
             latest.audioFileName = mergedURL.lastPathComponent
@@ -1668,6 +2261,17 @@ final class Dictation {
             latest.pendingContinuation = nil
             latest.speakerSegments = nil
             latest.writtenIn = Self.seconds(stoppedAt.duration(to: .now))
+            latest.rambleID = updatedChain.rambleID
+            latest.segments = updatedChain.segments
+            latest.lastAppendedAt = now
+            if let droppedFlags = pendingFlagsByTake.removeValue(forKey: id), !droppedFlags.isEmpty {
+                var timeline = MomentFlagTimeline(flags: latest.momentFlags ?? [])
+                for flag in droppedFlags {
+                    // `flag.offsetSeconds` already includes base duration; keep chronological order.
+                    timeline.addFlag(at: max(0, flag.offsetSeconds), label: flag.label, createdAt: flag.createdAt)
+                }
+                latest.momentFlags = timeline.flags
+            }
             try store.commitContinuation(latest)
             committed = true
             store.setTimes(mergedTimes, for: latest.id)
@@ -1688,6 +2292,8 @@ final class Dictation {
                 lastWritten = latest.id
                 stageResult = latest
                 lastDictationSummary = (latest.recordedAt, latest.text)
+                recordStatsIfAllowed(for: latest)
+                autoExportToMarkdownVaultIfEnabled(for: latest)
             }
             liveActivity?.written(wordCount: Self.wordCount(latest.text), copied: copied, duration: latest.duration)
         } catch {
@@ -1988,6 +2594,10 @@ final class Dictation {
             var ticks = 0
             while !Task.isCancelled {
                 guard let self else { return }
+                if self.isPaused {
+                    try? await Task.sleep(for: .milliseconds(50))
+                    continue
+                }
                 if self.hasEnrolledVoice, let id = self.recordingID,
                    let uid = self.recorder.activeInputDeviceUID, self.takeDeviceUIDs[id] != uid {
                     await self.finish()
@@ -2001,12 +2611,16 @@ final class Dictation {
                 self.levels = levels
                 loudest = max(loudest, level)
                 ticks += 1
+                if ticks % 200 == 0 {
+                    self.saveCrashRecoveryCheckpoint()
+                }
                 if ticks % 20 == 0, self.watchesQuietWhileRecording {
                     let seconds = (ContinuousClock.now - began) / .seconds(1)
-                    let heard = loudest >= Self.quietThreshold
+                    let threshold = self.whisperModeEnabled ? Self.whisperQuietThreshold : Self.quietThreshold
+                    let heard = loudest >= threshold
                     loudest = 0
                     await self.observeQuiet(at: seconds, heard: heard)
-                    if !self.isRecording { return }
+                    if !self.isRecording && !self.isPaused { return }
                 }
                 try? await Task.sleep(for: .milliseconds(50))
             }

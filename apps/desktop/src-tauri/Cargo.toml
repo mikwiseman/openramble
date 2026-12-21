@@ -21,6 +21,7 @@ ramble-core = { path = "../../../core/ramble-core" }
 ramble-engine = { path = "../../../core/ramble-engine" }
 ramble-history = { path = "../../../core/ramble-history" }
 ramble-model = { path = "../../../core/ramble-model" }
+ramble-recall = { path = "../../../core/ramble-recall" }
 ramble-text = { path = "../../../core/ramble-text" }
 
 arboard = "3"
@@ -48,7 +49,7 @@ x11rb = "0.13"
 # and clipboard history, and that exclusion is a product promise rather than a
 # nicety.
 clipboard-win = "5"
-winapi = { version = "0.3", features = ["libloaderapi", "winuser"] }
+winapi = { version = "0.3", features = ["handleapi", "libloaderapi", "processthreadsapi", "winbase", "winnt", "winuser"] }
 # Whether the taskbar is light, so the tray picture is drawn in the right ink,
 # and whether Windows lets desktop apps use the microphone.
 winreg = "0.55"

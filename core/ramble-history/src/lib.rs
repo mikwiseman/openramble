@@ -10,6 +10,12 @@
 //! differently from its decoder produces a history that reads back empty —
 //! silently, with no error. That has already happened once in this codebase.
 
+pub mod continuity;
+pub mod flags;
+pub mod markdown_vault;
+pub mod rolling;
+pub mod stats;
+
 pub use ramble_model::ReferenceDate;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};

@@ -38,6 +38,7 @@ use crate::decode::{self, DecodeError};
 use crate::http::{self, Body, Head, HttpError, Input};
 use crate::listen::{Conn, Listener};
 use crate::pool::{Health, Pool, Recognize};
+use crate::realtime;
 use crate::schedule::{Class, JobError, JobId, Refusal};
 use crate::scribe::{self, ApiError, Format};
 use crate::{output, plan, verbatim};
@@ -159,6 +160,8 @@ pub struct Config {
     pub temp: PathBuf,
     /// The model's name, for `output_format=openramble`.
     pub model: String,
+    /// Enable the OpenAI-Realtime compatible WebSocket endpoint at `GET /v1/realtime`.
+    pub realtime: bool,
     pub log: Log,
 }
 
@@ -427,7 +430,18 @@ fn handle(shared: &Shared, conn: Conn) {
         ("POST", "/v1/speech-to-text") => {
             transcribe(shared, &mut input, &head, &id, started, &mut record);
         }
+        ("GET", "/v1/realtime") if shared.config.realtime => {
+            transcribe_realtime(shared, &mut input, &head, &id, &mut record);
+        }
         (_, "/health" | "/v1/speech-to-text") => {
+            fail_early(
+                &mut input,
+                &id,
+                &ApiError::method_not_allowed(),
+                &mut record,
+            );
+        }
+        (_, "/v1/realtime") if shared.config.realtime => {
             fail_early(
                 &mut input,
                 &id,
@@ -696,6 +710,115 @@ fn transcribe(
     };
     record.status = 200;
     let _ = respond(input.get_mut(), 200, id, &body, None);
+}
+
+fn realtime_caller<'a>(shared: &'a Shared, head: &Head) -> Option<&'a Caller> {
+    if let Some(key) = head.header("xi-api-key") {
+        if let Some(caller) = shared.config.keys.check(key) {
+            return Some(caller);
+        }
+    }
+    if let Some(auth) = head.header("authorization") {
+        let token = auth
+            .strip_prefix("Bearer ")
+            .or_else(|| auth.strip_prefix("bearer "))
+            .unwrap_or(auth);
+        if let Some(caller) = shared.config.keys.check(token) {
+            return Some(caller);
+        }
+    }
+    if let Ok(params) = http::query(&head.query) {
+        for (k, v) in params {
+            if k == "api_key" {
+                if let Some(caller) = shared.config.keys.check(&v) {
+                    return Some(caller);
+                }
+            }
+        }
+    }
+    None
+}
+
+fn transcribe_realtime(
+    shared: &Shared,
+    input: &mut Input<Conn>,
+    head: &Head,
+    id: &str,
+    record: &mut Record,
+) {
+    let Some(caller) = realtime_caller(shared, head) else {
+        return fail_early(input, id, &ApiError::invalid_key(), record);
+    };
+    record.label = caller.label.clone();
+
+    let Some(pool) = shared.pool.get() else {
+        return fail_early(input, id, &ApiError::starting(), record);
+    };
+
+    let accept = match realtime::validate_upgrade(head) {
+        Ok(accept) => accept,
+        Err(message) => return fail_early(input, id, &ApiError::invalid(message), record),
+    };
+
+    if realtime::write_handshake_response(input.get_mut(), &accept).is_err() {
+        record.code = "client_left";
+        return;
+    }
+
+    // Long-lived WebSocket connection: allow idle pauses between utterances.
+    let _ = input.get_ref().set_read_timeout(Some(BODY_IDLE));
+    record.status = 101;
+    record.class = "realtime";
+
+    let temp_dir = shared.config.temp.clone();
+    let model = shared.config.model.clone();
+    let deadline_s = caller.deadline_s.unwrap_or(scribe::DEFAULT_DEADLINE_S);
+    let mut total_samples: u64 = 0;
+    let mut total_pieces: usize = 0;
+
+    let outcome = realtime::serve_session(input, id, &model, |samples| {
+        if samples.is_empty() {
+            return Ok(Recognized::default());
+        }
+        let mut pcm_file = tempfile::tempfile_in(&temp_dir)
+            .map_err(|e| format!("cannot allocate temporary audio buffer: {e}"))?;
+        let mut bytes = Vec::with_capacity(samples.len() * 4);
+        for &s in samples {
+            bytes.extend_from_slice(&s.to_le_bytes());
+        }
+        pcm_file
+            .write_all(&bytes)
+            .map_err(|e| format!("cannot write temporary audio buffer: {e}"))?;
+        pcm_file
+            .flush()
+            .map_err(|e| format!("cannot flush temporary audio buffer: {e}"))?;
+
+        let sample_count = samples.len() as u64;
+        total_samples = total_samples.saturating_add(sample_count);
+        let pieces: Vec<Range<u64>> = std::iter::once(0..sample_count).collect();
+        total_pieces += 1;
+
+        let job_id = pool
+            .open()
+            .map_err(|r| format!("server busy or shutting down: {r:?}"))?;
+        let _job = Job { pool, id: job_id };
+        pool.admit(job_id, Arc::new(pcm_file), pieces, 0.0, deadline_s)
+            .map_err(|r| format!("cannot admit realtime turn: {r:?}"))?;
+        match pool.wait(job_id, &|| shared.stopping.load(Ordering::SeqCst)) {
+            Some(Ok(mut results)) => Ok(results.pop().unwrap_or_default()),
+            Some(Err(err)) => Err(format!("engine error: {err:?}")),
+            None => Err("cancelled".to_string()),
+        }
+    });
+
+    record.audio_s = total_samples as f64 / decode::RATE as f64;
+    record.voiced_s = record.audio_s;
+    record.pieces = total_pieces;
+    if let Err(err) = outcome {
+        if !matches!(err, realtime::RealtimeError::Closed) {
+            record.code = "ws_error";
+        }
+    }
 }
 
 #[cfg(test)]

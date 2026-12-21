@@ -286,6 +286,35 @@ impl MeetingService {
                         meta.transcription_state = MeetingTranscriptionState::Failed;
                         let _ = store.write_metadata(&meta, false);
                     }
+                } else {
+                    let prefs = dictation.preferences().get();
+                    if !prefs.ghost_mode {
+                        if let (Some(meta), Some(tx)) = (store.metadata(&id), store.transcript(&id))
+                        {
+                            let plain = format_plain_text(&tx.utterances, "You", "Them");
+                            if !plain.trim().is_empty() {
+                                let vault_meta =
+                                    ramble_history::markdown_vault::VaultTakeMetadata {
+                                        id: meta.id.clone(),
+                                        timestamp_unix_secs: meta.started_at_unix().round() as i64,
+                                        duration_secs: meta.duration,
+                                        language: None,
+                                        mode: "meeting".into(),
+                                        tags: vec!["meeting".into()],
+                                        flags: dictation.roadmap().get_moment_flags(&meta.id),
+                                        speaker_labels: vec!["You".into(), "Them".into()],
+                                        audio_file_name: None,
+                                    };
+                                let _ = dictation.roadmap().export_markdown_vault_entry(
+                                    &prefs,
+                                    &vault_meta,
+                                    &plain,
+                                    None,
+                                    None,
+                                );
+                            }
+                        }
+                    }
                 }
                 transcribing
                     .lock()

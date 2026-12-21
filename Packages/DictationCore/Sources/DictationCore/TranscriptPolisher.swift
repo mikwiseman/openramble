@@ -18,13 +18,15 @@ public enum TranscriptPolisher {
     /// the previous step could have shifted the offsets, and the “floating” range is exactly that
     /// class of error due to which such systems rot. Detection is clean and
     /// idempotent, so recalculation costs nothing and changes nothing.
-    public static func polish(_ text: String) -> String {
+    public static func polish(_ text: String, capitalizeFirst: Bool = true) -> String {
         var result = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !result.isEmpty else { return "" }
 
         result = collapseWhitespace(in: result, protecting: spans(of: result))
         result = fixSpacingAroundPunctuation(in: result, protecting: spans(of: result))
-        result = capitalizeFirstLetter(of: result, protecting: spans(of: result))
+        if capitalizeFirst {
+            result = capitalizeFirstLetter(of: result, protecting: spans(of: result))
+        }
         return result
     }
 

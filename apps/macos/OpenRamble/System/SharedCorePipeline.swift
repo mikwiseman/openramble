@@ -24,6 +24,8 @@ struct SharedCorePipeline: TextProcessing {
     let mode: PromptMode
     /// Context for gated built-in pack and English phonetic candidate retrieval.
     let context: DictationContext
+    /// Optional deterministic tone/casing profile (`nil` preserves legacy output).
+    let toneProfile: ToneProfile?
 
     init(
         replacements: [DictionaryReplacement],
@@ -31,7 +33,8 @@ struct SharedCorePipeline: TextProcessing {
         allowPressReturnCommand: Bool = false,
         spokenCorrections: Bool = true,
         mode: PromptMode = .verbatim,
-        context: DictationContext = .empty
+        context: DictationContext = .empty,
+        toneProfile: ToneProfile? = nil
     ) {
         self.replacements = replacements
         self.snippets = snippets
@@ -39,6 +42,7 @@ struct SharedCorePipeline: TextProcessing {
         self.spokenCorrections = spokenCorrections
         self.mode = mode
         self.context = context
+        self.toneProfile = toneProfile
     }
 
     func run(_ recognized: String) -> TextPipeline.Run {
@@ -56,6 +60,14 @@ struct SharedCorePipeline: TextProcessing {
         case .codeEditor: ffiAppCategory = .codeEditor
         case .terminal: ffiAppCategory = .terminal
         case .aiChat: ffiAppCategory = .aiChat
+        }
+        let ffiToneProfile: FfiToneProfile? = toneProfile.map {
+            switch $0 {
+            case .casual: return .casual
+            case .prose: return .prose
+            case .codeTerminal: return .codeTerminal
+            case .literal: return .literal
+            }
         }
         let ffiReplacements = replacements.map {
             FfiReplacement(
@@ -82,7 +94,7 @@ struct SharedCorePipeline: TextProcessing {
         )
         let result: FfiTextResult
         if let scoreSpan, !timedWords.isEmpty {
-            result = processTextWithAcoustic(
+            result = processTextWithAcousticAndTone(
                 recognized: recognized,
                 replacements: ffiReplacements,
                 snippets: ffiSnippets,
@@ -94,10 +106,11 @@ struct SharedCorePipeline: TextProcessing {
                 timedWords: timedWords.map {
                     FfiTimedWordSpan(text: $0.text, startMs: $0.startMs, endMs: $0.endMs)
                 },
-                scorer: ClosureAcousticSpanScorer(scoreSpan)
+                scorer: ClosureAcousticSpanScorer(scoreSpan),
+                toneProfile: ffiToneProfile
             )
         } else {
-            result = processTextWithContext(
+            result = processTextWithTone(
                 recognized: recognized,
                 replacements: ffiReplacements,
                 snippets: ffiSnippets,
@@ -105,7 +118,8 @@ struct SharedCorePipeline: TextProcessing {
                 phoneticMatching: true,
                 spokenCorrections: spokenCorrections,
                 mode: mode == .prose ? .prose : .verbatim,
-                context: ffiContext
+                context: ffiContext,
+                toneProfile: ffiToneProfile
             )
         }
 

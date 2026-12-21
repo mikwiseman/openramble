@@ -22,6 +22,7 @@ final class RecordingPlayer: ObservableObject {
     private var startFrame: AVAudioFramePosition = 0
     private var scheduleID = UUID()
     private var tick: Timer?
+    private var sliceStopTask: Task<Void, Never>?
     private var videoTimeObserver: Any?
     nonisolated(unsafe) private var configurationObserver: NSObjectProtocol?
 
@@ -56,6 +57,8 @@ final class RecordingPlayer: ObservableObject {
     }
 
     func unload() {
+        sliceStopTask?.cancel()
+        sliceStopTask = nil
         stopTicking()
         scheduleID = UUID()
         player.stop()
@@ -77,6 +80,8 @@ final class RecordingPlayer: ObservableObject {
     }
 
     func toggle() {
+        sliceStopTask?.cancel()
+        sliceStopTask = nil
         guard file != nil || videoPlayer != nil else { return }
         if isPlaying {
             pause()
@@ -87,6 +92,8 @@ final class RecordingPlayer: ObservableObject {
     }
 
     func pause() {
+        sliceStopTask?.cancel()
+        sliceStopTask = nil
         guard isPlaying else { return }
         if videoPlayer != nil {
             updateVideoTime()
@@ -127,6 +134,60 @@ final class RecordingPlayer: ObservableObject {
     func skip(by seconds: TimeInterval) {
         if isPlaying { updateTime() }
         seek(to: currentTime + seconds)
+    }
+
+    /// Plays a bounded slice (for example ~0.6s padded around a tapped word)
+    /// and stops cleanly at `range.upperBound`.
+    func playSlice(range: Range<TimeInterval>) {
+        guard file != nil || videoPlayer != nil else { return }
+        sliceStopTask?.cancel()
+        sliceStopTask = nil
+        let start = max(0, min(duration, range.lowerBound))
+        let end = max(start, min(duration, range.upperBound))
+        let span = end - start
+        guard span > 0 else { return }
+
+        if let videoPlayer {
+            let target = CMTime(seconds: start, preferredTimescale: 600)
+            videoPlayer.seek(to: target, toleranceBefore: .zero, toleranceAfter: .zero)
+            currentTime = start
+            playVideo()
+            let activeID = loadedID
+            sliceStopTask = Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .milliseconds(Int((span * 1_000).rounded(.up))))
+                guard !Task.isCancelled, let self, self.loadedID == activeID else { return }
+                self.pause()
+            }
+            return
+        }
+
+        guard let file else { return }
+        let sampleRate = file.processingFormat.sampleRate
+        let startFramePos = AVAudioFramePosition(start * sampleRate)
+        let maxRemaining = max(0, file.length - startFramePos)
+        let count = AVAudioFrameCount(min(Double(maxRemaining), max(1, span * sampleRate)))
+        guard count > 0 else { return }
+        let id = UUID()
+        scheduleID = id
+        self.startFrame = startFramePos
+        player.stop()
+        currentTime = start
+        player.scheduleSegment(
+            file,
+            startingFrame: startFramePos,
+            frameCount: count,
+            at: nil,
+            completionCallbackType: .dataPlayedBack
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                guard let self, self.scheduleID == id else { return }
+                self.currentTime = end
+                self.isPlaying = false
+                self.stopTicking()
+                self.engine.pause()
+            }
+        }
+        playAudio()
     }
 
     private func play() {

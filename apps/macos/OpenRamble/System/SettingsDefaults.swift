@@ -1,3 +1,4 @@
+import DictationCore
 import Foundation
 
 /// What every setting is before anyone touches it.
@@ -26,6 +27,20 @@ public enum SettingsDefaults {
     public static let detectCalls = true
     public static let spotlightIndexingEnabled = false
     public static let voiceLockEnabled = false
+    public static let defaultToneProfile: ToneProfile = ToneProfilePolicy.defaultFallback
+    public static let protectBluetoothA2DP = true
+    public static let autoPauseMedia = false
+    public static let preRollEnabled = true
+    public static let whisperModeEnabled = false
+    public static let useRepoContext = true
+    public static let formatSpokenShellIdioms = true
+    public static let cursorLandingDotEnabled = true
+    public static let targetAppLockEnabled = false
+    public static let translateModeEnabled = false
+    public static let translateTargetLanguage = "en"
+    public static let markdownVaultEnabled = false
+    public static let momentFlagShortcut: KeyCombination? = .controlCommandM
+    public static let shapeDictationShortcut: KeyCombination? = nil
 }
 
 /// Where the app lives on screen.

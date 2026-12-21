@@ -10,17 +10,30 @@ enum IntentBridge {
     static func install() {
         IntentActions.dictate = { try await dictate() }
         IntentActions.stop = { await AppModel.shared.dictation.finish() }
+        IntentActions.appendToLastTake = { try await appendToLastTake() }
     }
 
     static func dictate() async throws {
         let app = AppModel.shared
-        if app.dictation.isRecording {
+        if app.dictation.isRecording || app.dictation.isPaused {
             await app.dictation.finish()
             return
         }
         guard await app.waitUntilReady() else { throw IntentFailure.modelMissing }
         guard app.dictation.canRecordUnasked else { throw IntentFailure.microphone }
         await app.dictation.start()
+        guard app.dictation.isRecording else { throw IntentFailure.failed(String(localized: "The microphone did not start.")) }
+    }
+
+    static func appendToLastTake() async throws {
+        let app = AppModel.shared
+        if app.dictation.isRecording || app.dictation.isPaused {
+            await app.dictation.finish()
+            return
+        }
+        guard await app.waitUntilReady() else { throw IntentFailure.modelMissing }
+        guard app.dictation.canRecordUnasked else { throw IntentFailure.microphone }
+        await app.dictation.continueLastTake()
         guard app.dictation.isRecording else { throw IntentFailure.failed(String(localized: "The microphone did not start.")) }
     }
 }
@@ -108,6 +121,12 @@ struct OpenRambleShortcuts: AppShortcutsProvider {
             phrases: ["Dictate with \(.applicationName)", "Start \(.applicationName)"],
             shortTitle: "Dictate",
             systemImageName: "waveform"
+        )
+        AppShortcut(
+            intent: AppendToLastTakeIntent(),
+            phrases: ["Append to last take in \(.applicationName)", "Continue ramble in \(.applicationName)"],
+            shortTitle: "Append to Last Take",
+            systemImageName: "waveform.badge.plus"
         )
         AppShortcut(
             intent: TranscribeAudioIntent(),

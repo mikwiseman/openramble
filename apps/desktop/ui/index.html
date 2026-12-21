@@ -909,6 +909,100 @@
         @keyframes arrive { from { opacity:0; transform:translateY(5px) } }
       }
       @media (max-height:730px) { .recent-take:nth-child(n+3) { display:none } .stage { gap:8px } }
+
+      /* ---------- roadmap controls: Bauspiel restraint ---------- */
+      .stage-pills { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+      .mode-chip {
+        appearance: none; border: 0; margin: 0; height: 32px; padding: 0 12px;
+        border-radius: 999px; color: var(--ink); background: var(--soft);
+        display: inline-flex; align-items: center; gap: 6px;
+        font: var(--t-label-s); cursor: pointer;
+        transition: background-color var(--quick), color var(--quick);
+      }
+      .mode-chip:hover { background: var(--soft-2); }
+      .mode-chip[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); }
+      .mode-chip:focus-visible { outline: var(--line-focus-ring) solid var(--ink); outline-offset: var(--line-focus-gap); }
+      .stage-tone-pick select { min-width: 102px; height: 32px; min-height: 32px; border-radius: 999px; font: var(--t-label-s); padding-block: 0; }
+      .take-controls #take-flag { inset-inline-start: auto; inset-inline-end: calc(50% + 148px); }
+
+      /* Ask My Rambles bar & citations */
+      .recall-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+      .recall-bar .field { flex: 1 1 220px; height: 36px; border-radius: 999px; padding-inline: 14px; }
+      .recall-results {
+        display: grid; gap: calc(2.5 * var(--grid));
+        padding: calc(3.5 * var(--grid)) calc(4 * var(--grid));
+        border-radius: 12px; background: var(--card); box-shadow: inset 0 0 0 1px var(--divider);
+      }
+      .recall-answer { font: var(--t-words-s); color: var(--ink); white-space: pre-wrap; }
+      .recall-citations { display: flex; flex-wrap: wrap; gap: 6px; }
+      .cite-chip {
+        appearance: none; border: 0; margin: 0; padding: 4px 10px; border-radius: 999px;
+        background: var(--soft); color: var(--ink); font: var(--t-meta); cursor: pointer;
+        display: inline-flex; align-items: center; gap: 6px; max-width: 100%;
+        transition: background-color var(--quick);
+      }
+      .cite-chip:hover { background: var(--soft-2); }
+      .cite-chip b { font-variant-numeric: tabular-nums; color: var(--ink); }
+      .cite-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 34ch; color: var(--secondary); }
+
+      /* Two-Layer Shape It pills, Rolling Continue, Moment Flags */
+      .shape-row { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 6px; }
+      .shape-pill {
+        appearance: none; border: 0; margin: 0; padding: 3px 9px; border-radius: 999px;
+        background: var(--soft); color: var(--secondary); font: var(--t-meta); cursor: pointer;
+        transition: background-color var(--quick), color var(--quick);
+      }
+      .shape-pill:hover { background: var(--soft-2); color: var(--ink); }
+      .shape-pill[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); }
+      .flag-chips { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+      .flag-chip {
+        display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px;
+        border-radius: 999px; background: var(--soft); color: var(--secondary);
+        font: var(--t-meta); font-variant-numeric: tabular-nums;
+      }
+      .continue-box {
+        grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; margin-top: 6px;
+      }
+      .continue-box .field { flex: 1; height: 32px; }
+      .history li.is-highlighted { box-shadow: inset 3px 0 0 var(--ink); background: var(--soft); }
+      .item-mini-btn {
+        appearance: none; border: 0; margin: 0; height: 28px; padding: 0 9px; border-radius: 999px;
+        background: var(--soft); color: var(--ink); font: var(--t-meta); cursor: pointer;
+        transition: background-color var(--quick);
+      }
+      .item-mini-btn:hover { background: var(--soft-2); }
+      .history li:is(:hover, :focus-within) .item-mini-btn:not(:hover) { background: var(--page); }
+
+      /* Vault & Continuity inputs in Settings */
+      .path-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+      .path-row .field { flex: 1 1 100%; height: 32px; }
+
+      /* Your Numbers Bauspiel SVG modal */
+      .stats-backdrop {
+        position: fixed; inset: 0; z-index: 40;
+        background: color-mix(in srgb, var(--ink) 36%, transparent);
+        display: grid; place-items: center; padding: calc(5 * var(--grid));
+      }
+      .stats-dialog {
+        width: min(680px, 100%); max-height: calc(100vh - 48px); overflow-y: auto;
+        background: var(--page); color: var(--ink); border-radius: 16px;
+        box-shadow: 0 18px 48px #0004, inset 0 0 0 1px var(--divider);
+        padding: calc(5 * var(--grid)); display: grid; gap: calc(4 * var(--grid));
+      }
+      .stats-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+      .stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+      .stats-cell {
+        padding: 10px 12px; border-radius: 10px; background: var(--card);
+        box-shadow: inset 0 0 0 1px var(--divider); display: grid; gap: 2px;
+      }
+      .stats-cell strong { font: var(--t-head); font-variant-numeric: tabular-nums; }
+      .stats-svg-frame {
+        border-radius: 12px; overflow: hidden; background: var(--card);
+        box-shadow: inset 0 0 0 1px var(--divider);
+      }
+      .stats-svg-frame img { display: block; width: 100%; height: auto; }
+      .stats-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+      @media (max-width: 620px) { .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     </style>
   </head>
   <body>
@@ -944,10 +1038,18 @@
           <!-- The Stage: clean opening surface, never shows dictated words -->
           <div id="view-stage" class="stage" hidden>
             <div class="stage-top">
-              <button type="button" class="vl-chip glass" id="stage-voice-lock" data-state="off">
-                <span class="ic vl-sign" aria-hidden="true"></span>
-                <span id="stage-voice-lock-label"></span>
-              </button>
+              <div class="stage-pills">
+                <button type="button" class="vl-chip glass" id="stage-voice-lock" data-state="off">
+                  <span class="ic vl-sign" aria-hidden="true"></span>
+                  <span id="stage-voice-lock-label"></span>
+                </button>
+                <button type="button" class="mode-chip" id="stage-ghost-chip" aria-pressed="false" data-label="ghost.chip"></button>
+                <button type="button" class="mode-chip" id="stage-whisper-chip" aria-pressed="false" data-label="whisper.chip"></button>
+                <span class="pick stage-tone-pick">
+                  <select id="stage-tone-select" data-say-aria-label="tone.title"></select>
+                </span>
+                <button type="button" class="mode-chip" id="stage-stats-btn" data-label="stats.title"></button>
+              </div>
               <span class="stage-mic" id="stage-mic" hidden></span>
             </div>
             <div class="stage-center">
@@ -968,6 +1070,7 @@
             </div>
             <div class="stage-foot">
               <div class="take-controls">
+                <button type="button" class="btn soft" id="take-flag" hidden data-label="history.flag"></button>
                 <button class="btn soft" id="take-discard" hidden data-label="history.delete"></button>
                 <button id="take-record" disabled></button>
                 <button class="btn soft" id="take-done" hidden data-label="sign.done"></button>
@@ -1004,6 +1107,15 @@
                 <span class="dots3" aria-hidden="true"></span>
                 <b class="t-label" data-label="meetings.transcribing"></b>
               </div>
+            </div>
+            <div class="recall-bar">
+              <input type="search" class="field" id="recall-query" data-say-placeholder="recall.placeholder" data-say-aria-label="recall.placeholder" />
+              <button type="button" class="btn content" id="recall-ask" data-label="recall.ask"></button>
+              <button type="button" class="btn quiet" id="recall-clear" data-label="recall.clear" hidden></button>
+            </div>
+            <div class="recall-results" id="recall-results" hidden>
+              <p class="recall-answer" id="recall-answer" dir="auto"></p>
+              <div class="recall-citations" id="recall-citations"></div>
             </div>
             <p class="t-note" id="history-note"></p>
             <p class="state" id="meeting-problem" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
@@ -1249,6 +1361,48 @@
               </ul>
 
               <div class="settings-card">
+                <div class="settings-row">
+                  <div class="settings-row-text">
+                    <b class="t-label" data-label="tone.title"></b>
+                    <span class="t-note" data-say="tone.note"></span>
+                  </div>
+                  <div class="settings-row-end">
+                    <span class="pick content"><select id="settings-tone-profile" data-say-aria-label="tone.title"></select></span>
+                  </div>
+                </div>
+                <label class="settings-row is-switch">
+                  <span class="settings-row-text">
+                    <b class="t-label" data-label="whisper.title"></b>
+                    <span class="t-note" data-say="whisper.note"></span>
+                  </span>
+                  <input type="checkbox" class="tog" id="whisper-mode" />
+                </label>
+                <label class="settings-row is-switch">
+                  <span class="settings-row-text">
+                    <b class="t-label" data-label="dictating.mediaAutoPause"></b>
+                    <span class="t-note" data-say="dictating.mediaAutoPauseNote"></span>
+                  </span>
+                  <input type="checkbox" class="tog" id="media-auto-pause" />
+                </label>
+                <div class="settings-row">
+                  <div class="settings-row-text">
+                    <b class="t-label" data-label="dictating.rollingWindow"></b>
+                    <span class="t-note" data-say="dictating.rollingWindowNote"></span>
+                  </div>
+                  <div class="settings-row-end">
+                    <span class="pick content">
+                      <select id="rolling-window" data-say-aria-label="dictating.rollingWindow">
+                        <option value="15">15 min</option>
+                        <option value="30">30 min</option>
+                        <option value="45">45 min</option>
+                        <option value="60">60 min</option>
+                      </select>
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="settings-card">
                 <label class="settings-row is-switch">
                   <span class="settings-row-text">
                     <b class="t-label" data-label="dictating.showWords"></b>
@@ -1361,6 +1515,13 @@
               <div class="settings-card" id="privacy-section">
                 <label class="settings-row is-switch">
                   <span class="settings-row-text">
+                    <b class="t-label" data-label="ghost.title"></b>
+                    <span class="t-note" data-say="ghost.note"></span>
+                  </span>
+                  <input type="checkbox" class="tog" id="ghost-mode" />
+                </label>
+                <label class="settings-row is-switch">
+                  <span class="settings-row-text">
                     <b class="t-label" data-label="privacy.coverHistory"></b>
                     <span class="t-note" data-say="privacy.coverHistoryNote"></span>
                   </span>
@@ -1379,6 +1540,35 @@
                 </label>
               </div>
               <p class="state" id="preferences-problem" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
+
+              <div class="settings-card">
+                <div class="settings-card-body">
+                  <div class="settings-row-text">
+                    <b class="t-label" data-label="vault.title"></b>
+                    <span class="t-note" data-say="vault.note"></span>
+                  </div>
+                  <div class="path-row">
+                    <input class="field" id="vault-dir" data-say-placeholder="vault.folderPlaceholder" data-say-aria-label="vault.title" />
+                    <span class="pick content"><select id="vault-mode" data-say-aria-label="vault.title"></select></span>
+                    <button type="button" class="btn content" id="vault-save" data-label="vault.save"></button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="settings-card">
+                <div class="settings-card-body">
+                  <div class="settings-row-text">
+                    <b class="t-label" data-label="pack.title"></b>
+                    <span class="t-note" data-say="pack.note"></span>
+                  </div>
+                  <div class="path-row">
+                    <input class="field" id="pack-path" data-say-placeholder="pack.pathPlaceholder" data-say-aria-label="pack.title" />
+                    <button type="button" class="btn content" id="pack-export" data-label="pack.export"></button>
+                    <button type="button" class="btn content" id="pack-import" data-label="pack.import"></button>
+                  </div>
+                  <p class="t-meta" id="pack-status" hidden></p>
+                </div>
+              </div>
 
               <div class="settings-card" id="history-actions">
                 <button type="button" class="settings-danger-btn" id="clear-history">
@@ -1432,6 +1622,10 @@
               </div>
 
               <div class="settings-card">
+                <div class="settings-row">
+                  <span class="t-label" data-label="stats.title"></span>
+                  <button type="button" class="btn content" id="about-stats-btn" data-label="stats.title"></button>
+                </div>
                 <div class="settings-row">
                   <span class="t-label" data-label="guide.open"></span>
                   <button type="button" class="btn content" id="open-guide" data-label="guide"></button>
@@ -1579,6 +1773,31 @@
     </div>
     </div>
 
+    <!-- Your Numbers: Bauspiel SVG telemetry modal -->
+    <div class="stats-backdrop" id="stats-modal" role="dialog" aria-modal="true" aria-labelledby="stats-modal-title" hidden>
+      <div class="stats-dialog">
+        <div class="stats-head">
+          <div class="settings-row-text">
+            <h2 class="t-title" id="stats-modal-title" data-label="stats.title"></h2>
+            <p class="t-note" data-say="stats.note"></p>
+          </div>
+          <button type="button" class="btn quiet" id="stats-close" data-label="stats.close"></button>
+        </div>
+        <div class="stats-grid">
+          <div class="stats-cell"><span class="t-cap" data-label="stats.words"></span><strong id="stats-words-val">0</strong></div>
+          <div class="stats-cell"><span class="t-cap" data-label="stats.wpm"></span><strong id="stats-wpm-val">0</strong></div>
+          <div class="stats-cell"><span class="t-cap" data-label="stats.reclaimed"></span><strong id="stats-reclaimed-val">0m</strong></div>
+          <div class="stats-cell"><span class="t-cap" data-label="stats.streak"></span><strong id="stats-streak-val">0d</strong></div>
+        </div>
+        <div class="stats-svg-frame">
+          <img id="stats-svg-img" alt="OpenRamble Bauspiel telemetry card" />
+        </div>
+        <div class="stats-actions">
+          <button type="button" class="btn content" id="stats-copy-svg" data-label="stats.copySvg"></button>
+        </div>
+      </div>
+    </div>
+
     <script type="module">
       import { words } from "./l10n.mjs";
       import * as first from "./onboarding.mjs";
@@ -1683,11 +1902,28 @@
       let openMeetingId = null;
       let openMeetingTranscript = null;
       let showCleaned = true;
-      let preferences = { coverHistory: false, keepDictations: "forever", showWordsWhileTalking: false, notifyWhenVoiceLeftOut: true, solidSurfaces: false };
+      let preferences = {
+        coverHistory: false,
+        keepDictations: "forever",
+        showWordsWhileTalking: false,
+        notifyWhenVoiceLeftOut: true,
+        solidSurfaces: false,
+        toneProfile: "auto",
+        whisperMode: false,
+        ghostMode: false,
+        vaultDir: null,
+        vaultMode: "oneFilePerTake",
+        rollingWindowMinutes: 45,
+        mediaAutoPause: false,
+      };
       let preferencesProblem = null;
       let micName = null;
       let historyRows = [];
       let historyQuery = "";
+      let highlightedHistoryId = null;
+      let continuingEntryId = null;
+      const shapedByEntryId = new Map();
+      let lastStatsSvg = "";
       let currentMode = "stage";
       let stageStatusActionFn = null;
 
@@ -2210,6 +2446,7 @@
         recordButton.disabled = recordPhase === "working" || !(modelReport.ready || modelReport.previousReady);
         recordButton.setAttribute("aria-label", say.label(live ? "meetings.stop" : "nav.dictate"));
         el("take-done").hidden = el("take-discard").hidden = !paused;
+        el("take-flag").hidden = !(live || paused);
         clearInterval(meter);
         const tick = () => {
           const seconds = Math.floor((elapsed + (live ? performance.now() - started : 0)) / 1000);
@@ -2268,6 +2505,14 @@
       });
       el("take-done").onclick = () => recordAction("finish");
       el("take-discard").onclick = () => recordAction("discard");
+      el("take-flag").onclick = async () => {
+        const currentMs = Math.max(0, Math.round(elapsed + (recordPhase === "live" ? performance.now() - started : 0)));
+        try {
+          await invoke("add_moment_flag", { entryId: null, offsetMs: currentMs, label: null });
+          el("take-flag").textContent = say.label("history.flagAdded");
+          setTimeout(() => (el("take-flag").textContent = say.label("history.flag")), copiedHold());
+        } catch {}
+      };
       el("recent-all").onclick = () => showMode("history");
       el("stage-cover").onclick = () => el("cover-history").click();
       function paintRecent() {
@@ -2398,6 +2643,8 @@
 
       // ---------- privacy & dictation preferences ----------
       const KEEP_CHOICES = ["forever", "30d", "7d", "24h", "never"];
+      const TONE_CHOICES = ["auto", "casual", "prose", "code", "literal"];
+      const VAULT_MODES = ["oneFilePerTake", "dailyVoiceLog"];
       function paintPreferences() {
         if (!say) return;
         el("cover-history").checked = Boolean(preferences.coverHistory);
@@ -2405,6 +2652,37 @@
         el("show-words-while-talking").checked = Boolean(preferences.showWordsWhileTalking);
         el("notify-voice-left-out").checked = preferences.notifyWhenVoiceLeftOut !== false;
         el("solid-surfaces").checked = Boolean(preferences.solidSurfaces);
+        el("ghost-mode").checked = Boolean(preferences.ghostMode);
+        el("whisper-mode").checked = Boolean(preferences.whisperMode);
+        el("media-auto-pause").checked = Boolean(preferences.mediaAutoPause);
+        el("stage-ghost-chip").setAttribute("aria-pressed", String(Boolean(preferences.ghostMode)));
+        el("stage-whisper-chip").setAttribute("aria-pressed", String(Boolean(preferences.whisperMode)));
+        for (const selectId of ["settings-tone-profile", "stage-tone-select"]) {
+          const sel = el(selectId);
+          sel.replaceChildren(
+            ...TONE_CHOICES.map((id) => {
+              const opt = document.createElement("option");
+              opt.value = id;
+              opt.textContent = say.label(`tone.${id}`);
+              return opt;
+            }),
+          );
+          sel.value = TONE_CHOICES.includes(preferences.toneProfile) ? preferences.toneProfile : "auto";
+        }
+        el("rolling-window").value = String(preferences.rollingWindowMinutes || 45);
+        if (document.activeElement !== el("vault-dir")) {
+          el("vault-dir").value = preferences.vaultDir || "";
+        }
+        const vaultSel = el("vault-mode");
+        vaultSel.replaceChildren(
+          ...VAULT_MODES.map((id) => {
+            const opt = document.createElement("option");
+            opt.value = id;
+            opt.textContent = say.label(`vault.mode.${id}`);
+            return opt;
+          }),
+        );
+        vaultSel.value = VAULT_MODES.includes(preferences.vaultMode) ? preferences.vaultMode : "oneFilePerTake";
         syncSurfaceClasses();
         const keep = el("keep-dictations");
         keep.replaceChildren(
@@ -2419,6 +2697,141 @@
         el("preferences-problem").querySelector("span").textContent = line(preferencesProblem);
         show(el("preferences-problem"), Boolean(preferencesProblem));
       }
+      async function updateGhostMode(enabled) {
+        try {
+          preferences = await invoke("set_ghost_mode", { enabled: Boolean(enabled) });
+          preferencesProblem = null;
+        } catch (error) {
+          preferencesProblem = error;
+        }
+        paintPreferences();
+      }
+      async function updateWhisperMode(enabled) {
+        try {
+          preferences = await invoke("set_whisper_mode", { enabled: Boolean(enabled) });
+          preferencesProblem = null;
+        } catch (error) {
+          preferencesProblem = error;
+        }
+        paintPreferences();
+      }
+      async function updateToneProfile(profile) {
+        try {
+          preferences = await invoke("set_tone_profile", { profile });
+          preferencesProblem = null;
+        } catch (error) {
+          preferencesProblem = error;
+        }
+        paintPreferences();
+      }
+      el("ghost-mode").addEventListener("change", (event) => updateGhostMode(event.target.checked));
+      el("stage-ghost-chip").addEventListener("click", () => updateGhostMode(!preferences.ghostMode));
+      el("whisper-mode").addEventListener("change", (event) => updateWhisperMode(event.target.checked));
+      el("stage-whisper-chip").addEventListener("click", () => updateWhisperMode(!preferences.whisperMode));
+      el("settings-tone-profile").addEventListener("change", (event) => updateToneProfile(event.target.value));
+      el("stage-tone-select").addEventListener("change", (event) => updateToneProfile(event.target.value));
+      el("media-auto-pause").addEventListener("change", async (event) => {
+        try {
+          preferences = await invoke("set_media_auto_pause", { enabled: event.target.checked });
+          preferencesProblem = null;
+        } catch (error) {
+          preferencesProblem = error;
+        }
+        paintPreferences();
+      });
+      el("rolling-window").addEventListener("change", async (event) => {
+        try {
+          preferences = await invoke("set_rolling_window_minutes", { minutes: Number(event.target.value) || 45 });
+          preferencesProblem = null;
+        } catch (error) {
+          preferencesProblem = error;
+        }
+        paintPreferences();
+      });
+      el("vault-save").addEventListener("click", async () => {
+        const btn = el("vault-save");
+        const vaultDir = el("vault-dir").value.trim() || null;
+        const vaultMode = el("vault-mode").value;
+        try {
+          preferences = await invoke("set_vault_settings", { vaultDir, vaultMode });
+          preferencesProblem = null;
+          btn.textContent = say.label("vault.saved");
+          setTimeout(() => (btn.textContent = say.label("vault.save")), copiedHold());
+        } catch (error) {
+          preferencesProblem = error;
+        }
+        paintPreferences();
+        renderHistoryList();
+      });
+      el("pack-export").addEventListener("click", async () => {
+        const path = el("pack-path").value.trim();
+        if (!path) return;
+        try {
+          const res = await invoke("export_continuity_pack", { path });
+          preferencesProblem = null;
+          el("pack-status").textContent = say.say("pack.exported", { takes: String(res.takesCount), terms: String(res.wordbookCount) });
+          show(el("pack-status"), true);
+        } catch (error) {
+          preferencesProblem = error;
+        }
+        paintPreferences();
+      });
+      el("pack-import").addEventListener("click", async () => {
+        const path = el("pack-path").value.trim();
+        if (!path) return;
+        try {
+          const res = await invoke("import_continuity_pack", { path });
+          preferencesProblem = null;
+          el("pack-status").textContent = say.say("pack.imported", { takes: String(res.addedTakes), terms: String(res.addedWordbook) });
+          show(el("pack-status"), true);
+          refreshHistory();
+          refreshTerms();
+        } catch (error) {
+          preferencesProblem = error;
+        }
+        paintPreferences();
+      });
+
+      // ---------- Your Numbers Bauspiel SVG modal ----------
+      async function openStatsModal() {
+        try {
+          const [summary, svg] = await Promise.all([
+            invoke("get_ramble_stats"),
+            invoke("export_bauspiel_stats_svg", { width: 640, height: 360 }),
+          ]);
+          lastStatsSvg = svg || "";
+          el("stats-words-val").textContent = String(summary.totalWords ?? 0);
+          el("stats-wpm-val").textContent = String(Math.round(summary.averageWpm ?? 0));
+          const mins = summary.minutesReclaimed ?? 0;
+          el("stats-reclaimed-val").textContent = mins >= 60 ? `${(mins / 60).toFixed(1)}h` : `${Math.round(mins)}m`;
+          el("stats-streak-val").textContent = `${summary.currentStreakDays ?? 0}d`;
+          if (lastStatsSvg) {
+            el("stats-svg-img").src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(lastStatsSvg)}`;
+          }
+          show(el("stats-modal"), true);
+        } catch {}
+      }
+      function closeStatsModal() {
+        show(el("stats-modal"), false);
+      }
+      el("stage-stats-btn").addEventListener("click", openStatsModal);
+      el("about-stats-btn").addEventListener("click", openStatsModal);
+      el("stats-close").addEventListener("click", closeStatsModal);
+      el("stats-modal").addEventListener("click", (event) => {
+        if (event.target === el("stats-modal")) closeStatsModal();
+      });
+      window.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && !el("stats-modal").hidden) closeStatsModal();
+      });
+      el("stats-copy-svg").addEventListener("click", async () => {
+        if (!lastStatsSvg) return;
+        const btn = el("stats-copy-svg");
+        try {
+          await invoke("copy_history_text", { text: lastStatsSvg });
+          btn.textContent = say.label("history.copied");
+          setTimeout(() => (btn.textContent = say.label("stats.copySvg")), copiedHold());
+        } catch {}
+      });
       el("solid-surfaces").addEventListener("change", async (event) => {
         try {
           preferences = await invoke("set_solid_surfaces", { enabled: event.target.checked });
@@ -3348,6 +3761,78 @@
         paintStage();
       }
 
+      // ---------- Ask My Rambles (local hybrid recall) ----------
+      async function runRecallQuery() {
+        const query = el("recall-query").value.trim();
+        if (!query) {
+          show(el("recall-results"), false);
+          show(el("recall-clear"), false);
+          return;
+        }
+        try {
+          const res = await invoke("ask_my_rambles", { query, limit: 6 });
+          show(el("recall-clear"), true);
+          show(el("recall-results"), true);
+          const citations = res.citations || [];
+          el("recall-answer").textContent = res.answer || say.say("recall.empty");
+          const list = el("recall-citations");
+          list.replaceChildren();
+          for (const cite of citations) {
+            const chip = document.createElement("button");
+            chip.type = "button";
+            chip.className = "cite-chip";
+            const ts = document.createElement("b");
+            ts.textContent = cite.timestamp_label || "[00:00]";
+            const snip = document.createElement("span");
+            snip.dir = "auto";
+            snip.textContent = cite.snippet || cite.document_title || "";
+            chip.append(ts, snip);
+            chip.addEventListener("click", async () => {
+              if (historyRows.some((row) => row.id === cite.document_id)) {
+                highlightedHistoryId = cite.document_id;
+                revealedHistoryIds.add(cite.document_id);
+                renderHistoryList();
+              } else {
+                openMeetingId = cite.document_id;
+                try {
+                  openMeetingTranscript = await invoke("get_meeting_transcript", { id: cite.document_id });
+                } catch {}
+                refreshMeetings();
+              }
+            });
+            list.appendChild(chip);
+          }
+        } catch {}
+      }
+      el("recall-ask").addEventListener("click", runRecallQuery);
+      el("recall-query").addEventListener("keydown", (event) => {
+        if (event.key === "Enter") runRecallQuery();
+      });
+      el("recall-clear").addEventListener("click", () => {
+        el("recall-query").value = "";
+        highlightedHistoryId = null;
+        show(el("recall-results"), false);
+        show(el("recall-clear"), false);
+        renderHistoryList();
+      });
+
+      const SHAPE_RECIPES = [
+        ["original", "original"],
+        ["bullets", "bullets"],
+        ["actionItems", "action_items"],
+        ["email", "email"],
+        ["spec", "spec"],
+        ["shorten", "shorten"],
+        ["post", "post"],
+      ];
+
+      function formatFlagOffset(ms) {
+        const total = Math.floor(Math.max(0, ms || 0) / 1000);
+        const m = Math.floor(total / 60);
+        const s = total % 60;
+        return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+      }
+
       function renderHistoryList() {
         if (!say) return;
         const query = historyQuery.trim().toLowerCase();
@@ -3360,8 +3845,11 @@
         for (const row of rows) {
           const item = document.createElement("li");
           item.tabIndex = 0;
+          if (highlightedHistoryId === row.id) item.classList.add("is-highlighted");
           const suppressed = Boolean(row.voiceLockSuppressed);
           const revealed = (!suppressed && (!preferences.coverHistory || historyShowAll)) || revealedHistoryIds.has(row.id);
+          const shapedState = shapedByEntryId.get(row.id);
+          const activeText = shapedState ? shapedState.text : row.text;
 
           const when = document.createElement("span");
           when.className = "t-meta";
@@ -3379,7 +3867,7 @@
             const said = document.createElement("p");
             said.className = "said";
             said.dir = "auto";
-            said.textContent = row.text;
+            said.textContent = activeText;
             said.addEventListener("click", () => {
               if (!preferences.coverHistory && !suppressed) return;
               revealedHistoryIds.delete(row.id);
@@ -3420,7 +3908,7 @@
           copy.appendChild(done);
           copy.addEventListener("click", async () => {
             try {
-              await invoke("copy_history_text", { text: row.text });
+              await invoke("copy_history_text", { text: activeText });
             } catch {
               return;
             }
@@ -3432,8 +3920,30 @@
             }, copiedHold());
           });
 
+          const continueBtn = document.createElement("button");
+          continueBtn.type = "button";
+          continueBtn.className = "item-mini-btn";
+          continueBtn.textContent = say.label("history.continue");
+          continueBtn.addEventListener("click", () => {
+            continuingEntryId = continuingEntryId === row.id ? null : row.id;
+            renderHistoryList();
+          });
+
+          const flagBtn = document.createElement("button");
+          flagBtn.type = "button";
+          flagBtn.className = "item-mini-btn";
+          flagBtn.textContent = say.label("history.flag");
+          flagBtn.addEventListener("click", async () => {
+            try {
+              await invoke("add_moment_flag", { entryId: row.id, offsetMs: 0, label: null });
+              flagBtn.textContent = say.label("history.flagAdded");
+              setTimeout(() => refreshHistory(), 350);
+            } catch {}
+          });
+
           const removeEntry = async () => {
             revealedHistoryIds.delete(row.id);
+            shapedByEntryId.delete(row.id);
             await invoke("delete_history_entry", { id: row.id });
             refreshHistory();
             refreshTerms();
@@ -3449,8 +3959,98 @@
 
           const actions = document.createElement("span");
           actions.className = "acts";
+          actions.append(continueBtn, flagBtn);
+          if (preferences.vaultDir) {
+            const vaultBtn = document.createElement("button");
+            vaultBtn.type = "button";
+            vaultBtn.className = "item-mini-btn";
+            vaultBtn.textContent = say.label("history.exportVault");
+            vaultBtn.addEventListener("click", async () => {
+              try {
+                await invoke("export_markdown_vault_entry", { entryId: row.id, vaultDir: null, vaultMode: null });
+                vaultBtn.textContent = say.label("history.exported");
+                setTimeout(() => (vaultBtn.textContent = say.label("history.exportVault")), copiedHold());
+              } catch {}
+            });
+            actions.appendChild(vaultBtn);
+          }
           actions.append(copy, remove);
           item.append(when, actions, body);
+
+          if (revealed && !suppressed) {
+            const shapeRow = document.createElement("div");
+            shapeRow.className = "shape-row";
+            const activeKey = shapedState ? shapedState.key : "original";
+            for (const [labelKey, recipeId] of SHAPE_RECIPES) {
+              const pill = document.createElement("button");
+              pill.type = "button";
+              pill.className = "shape-pill";
+              pill.setAttribute("aria-pressed", String(activeKey === labelKey));
+              pill.textContent = say.label(`shape.${labelKey}`);
+              pill.addEventListener("click", async () => {
+                if (labelKey === "original") {
+                  shapedByEntryId.delete(row.id);
+                  renderHistoryList();
+                  return;
+                }
+                try {
+                  const res = await invoke("shape_ramble", { text: row.text, recipe: recipeId });
+                  shapedByEntryId.set(row.id, { key: labelKey, text: res.shaped });
+                  renderHistoryList();
+                } catch {}
+              });
+              shapeRow.appendChild(pill);
+            }
+            item.appendChild(shapeRow);
+
+            const flags = row.flags || [];
+            if (flags.length > 0) {
+              const flagRow = document.createElement("div");
+              flagRow.className = "flag-chips";
+              for (const flag of flags) {
+                const chip = document.createElement("span");
+                chip.className = "flag-chip";
+                chip.textContent = flag.label
+                  ? `[${formatFlagOffset(flag.offset_ms)}] ${flag.label}`
+                  : `[${formatFlagOffset(flag.offset_ms)}]`;
+                flagRow.appendChild(chip);
+              }
+              item.appendChild(flagRow);
+            }
+
+            if (continuingEntryId === row.id) {
+              const box = document.createElement("div");
+              box.className = "continue-box";
+              const input = document.createElement("input");
+              input.className = "field";
+              input.placeholder = say.say("history.continuePlaceholder");
+              const submit = document.createElement("button");
+              submit.type = "button";
+              submit.className = "btn content";
+              submit.textContent = say.label("history.append");
+              const sendContinuation = async () => {
+                const seg = input.value.trim();
+                if (!seg) return;
+                try {
+                  await invoke("continue_rolling_ramble", {
+                    entryId: row.id,
+                    segmentText: seg,
+                    durationSecs: 10,
+                  });
+                  continuingEntryId = null;
+                  shapedByEntryId.delete(row.id);
+                  refreshHistory();
+                } catch {}
+              };
+              submit.addEventListener("click", sendContinuation);
+              input.addEventListener("keydown", (event) => {
+                if (event.key === "Enter") sendContinuation();
+              });
+              box.append(input, submit);
+              item.appendChild(box);
+            }
+          }
+
           el("history").appendChild(item);
         }
       }

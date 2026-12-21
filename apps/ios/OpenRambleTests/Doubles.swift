@@ -11,7 +11,14 @@ final class FakeRecorder: VoiceRecording {
     var onInterruption: (() -> Void)?
     var isAllowed = true
     var activeInputDeviceUID: String? = "iPhoneBuiltInMic"
+    var preferBuiltInMicOverAirPods = false
+    var duckBackgroundAudio = true
+    private(set) var isPaused = false
     var seconds: TimeInterval = 2
+
+    func setPaused(_ paused: Bool) {
+        isPaused = paused
+    }
     var failure: (any Error)?
     /// Optional explicit 16 kHz mono samples written into the WAV file.
     var recordedSamples: [Float]?

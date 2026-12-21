@@ -24,6 +24,7 @@ final class AudioSink: @unchecked Sendable {
     private var converter: AVAudioConverter?
     private let continuation: AsyncStream<[Float]>.Continuation
     private var loudness: Float = 0
+    private var paused: Bool = false
 
     init(url: URL, continuation: AsyncStream<[Float]>.Continuation) throws {
         guard let format = AVAudioFormat(
@@ -36,7 +37,17 @@ final class AudioSink: @unchecked Sendable {
         self.continuation = continuation
     }
 
-    var level: Float { lock.withLock { loudness } }
+    var level: Float { lock.withLock { paused ? 0 : loudness } }
+
+    var isPaused: Bool {
+        get { lock.withLock { paused } }
+        set {
+            lock.withLock {
+                paused = newValue
+                if newValue { loudness = 0 }
+            }
+        }
+    }
 
     /// Speech sits between about -50 dB (a whisper across the room) and 0 dB;
     /// mapped so ordinary talking fills most of the range.
@@ -101,7 +112,7 @@ final class AudioSink: @unchecked Sendable {
 
     private func receive(_ buffer: AVAudioPCMBuffer) {
         lock.withLock {
-            guard let writer, let converter, buffer.frameLength > 0 else { return }
+            guard !paused, let writer, let converter, buffer.frameLength > 0 else { return }
             let ratio = format.sampleRate / buffer.format.sampleRate
             let capacity = AVAudioFrameCount(Double(buffer.frameLength) * ratio) + 64
             guard let output = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: capacity) else { return }

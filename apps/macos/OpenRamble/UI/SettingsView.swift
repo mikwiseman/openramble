@@ -174,6 +174,108 @@ private struct GeneralSettings: View {
 
             appModesSection
 
+            BlockSection(
+                L10n.tr("Audio & capture"),
+                footer: L10n.tr("Keeps Bluetooth headphones in stereo A2DP, pauses local playback only when Ramble paused it, buffers 400 ms before key-down, and boosts quiet whispered speech locally.")
+            ) {
+                toggleRow(
+                    L10n.tr("Protect Bluetooth audio (A2DP)"),
+                    symbol: "airpodspro",
+                    hint: L10n.tr("Prefer MacBook or USB microphone while Bluetooth headphones stay in stereo A2DP."),
+                    isOn: $state.protectBluetoothA2DP,
+                    default: SettingsDefaults.protectBluetoothA2DP
+                )
+                BlockDivider(inset: 54)
+                toggleRow(
+                    L10n.tr("Auto-pause media while dictating"),
+                    symbol: "playpause",
+                    hint: L10n.tr("Pauses local media when dictation starts and resumes only what Ramble paused."),
+                    isOn: $state.autoPauseMedia,
+                    default: SettingsDefaults.autoPauseMedia
+                )
+                BlockDivider(inset: 54)
+                toggleRow(
+                    L10n.tr("400 ms pre-roll buffer"),
+                    symbol: "waveform.and.magnifyingglass",
+                    hint: L10n.tr("Captures 400 ms leading audio so first syllables are never clipped."),
+                    isOn: $state.preRollEnabled,
+                    default: SettingsDefaults.preRollEnabled
+                )
+                BlockDivider(inset: 54)
+                toggleRow(
+                    L10n.tr("Whisper Mode"),
+                    symbol: "waveform.path.ecg",
+                    hint: L10n.tr("Raises sensitivity and local gain calibration for quiet late-night or shared-office speech."),
+                    isOn: $state.whisperModeEnabled,
+                    default: SettingsDefaults.whisperModeEnabled
+                )
+            }
+
+            BlockSection(
+                L10n.tr("Focus & coding"),
+                footer: L10n.tr("Repository context stays strictly in RAM for Terminal and IDE windows and is never persisted or logged.")
+            ) {
+                toggleRow(
+                    L10n.tr("Zero-config Git repo context"),
+                    symbol: "chevron.left.forwardslash.chevron.right",
+                    hint: L10n.tr("Reads the active repository's filenames and branch into RAM to bias recognition and @file mentions."),
+                    isOn: $state.useRepoContext,
+                    default: SettingsDefaults.useRepoContext
+                )
+                BlockDivider(inset: 54)
+                toggleRow(
+                    L10n.tr("Spoken shell idioms"),
+                    symbol: "terminal",
+                    hint: L10n.tr("Normalizes spoken flags like dash dash dry run and git push force with lease in coding apps."),
+                    isOn: $state.formatSpokenShellIdioms,
+                    default: SettingsDefaults.formatSpokenShellIdioms
+                )
+                BlockDivider(inset: 54)
+                toggleRow(
+                    L10n.tr("Cursor landing dot"),
+                    symbol: "cursorarrow.rays",
+                    hint: L10n.tr("Shows a minimal dot beside your focused text caret while dictating."),
+                    isOn: $state.cursorLandingDotEnabled,
+                    default: SettingsDefaults.cursorLandingDotEnabled
+                )
+                BlockDivider(inset: 54)
+                toggleRow(
+                    L10n.tr("Target-app lock while speaking"),
+                    symbol: "lock.rectangle",
+                    hint: L10n.tr("Keeps dictation landing in the origin app even if you click another window to read mid-ramble."),
+                    isOn: $state.targetAppLockEnabled,
+                    default: SettingsDefaults.targetAppLockEnabled
+                )
+            }
+
+            BlockSection(
+                L10n.tr("Offline translate"),
+                footer: state.offlineTranslator.availability.userMessage
+            ) {
+                toggleRow(
+                    L10n.tr("Offline translate helper"),
+                    symbol: "translate",
+                    hint: L10n.tr("Enables local on-device translation actions in History with zero network access."),
+                    isOn: $state.translateModeEnabled,
+                    default: SettingsDefaults.translateModeEnabled
+                )
+                BlockDivider(inset: 54)
+                BlockRow(
+                    title: L10n.tr("Target language"),
+                    symbol: "globe",
+                    isChanged: state.translateTargetLanguage != SettingsDefaults.translateTargetLanguage,
+                    revert: { state.translateTargetLanguage = SettingsDefaults.translateTargetLanguage }
+                ) {
+                    Picker("", selection: $state.translateTargetLanguage) {
+                        ForEach(OfflineTranslationLanguage.supported) { language in
+                            Text(language.displayName).tag(language.code)
+                        }
+                    }
+                    .labelsHidden()
+                    .frame(width: 170)
+                }
+            }
+
             BlockSection("Ramble", footer: PrivacySentence.text) {
                 BlockRow(title: L10n.mac("Appearance"), symbol: "circle.lefthalf.filled") {
                     Picker(L10n.mac("Appearance"), selection: $appearance) {
@@ -221,28 +323,71 @@ private struct GeneralSettings: View {
         }
     }
 
-    // MARK: App modes
+    // MARK: Tone & casing profiles
+
+    private static let builtInToneApps: [(bundleID: String, name: String)] = [
+        ("com.apple.mobilesms", "Messages"),
+        ("ru.keepcoder.telegram", "Telegram"),
+        ("net.whatsapp.whatsapp", "WhatsApp"),
+        ("com.twitter.twitter-mac", "X"),
+        ("com.tinyspeck.slackmacgap", "Slack"),
+        ("com.hnc.discord", "Discord"),
+        ("com.apple.mail", "Mail"),
+        ("com.apple.notes", "Notes"),
+        ("notion.id", "Notion"),
+        ("com.apple.terminal", "Terminal"),
+        ("com.mitchellh.ghostty", "Ghostty"),
+        ("dev.warp.warp-stable", "Warp"),
+        ("com.googlecode.iterm2", "iTerm2"),
+        ("com.todesktop.230313mzl4w4u92", "Cursor"),
+        ("com.microsoft.vscode", "VS Code"),
+        ("com.apple.dt.xcode", "Xcode"),
+    ]
+
+    private func toneLabel(_ profile: ToneProfile) -> String {
+        switch profile {
+        case .casual: return L10n.tr("Casual")
+        case .prose: return L10n.tr("Prose")
+        case .codeTerminal: return L10n.tr("Code / Terminal")
+        case .literal: return L10n.tr("Literal")
+        }
+    }
 
     private var appModesSection: some View {
-        let sortedOverrides = state.appModeOverrides.sorted { $0.key < $1.key }
+        let overrides = state.toneProfilePolicy.overrides
+        let sortedOverrides = overrides.sorted { $0.key < $1.key }
         let runningApps = NSWorkspace.shared.runningApplications
             .filter { $0.activationPolicy == .regular && $0.bundleIdentifier != nil && $0.bundleIdentifier != Bundle.main.bundleIdentifier }
             .sorted { ($0.localizedName ?? "") < ($1.localizedName ?? "") }
 
         return BlockSection(
-            L10n.tr("App modes"),
-            footer: L10n.tr("Code editors and terminals get one plain line. Writing apps get paragraphs and lists.")
+            L10n.tr("Tone & casing"),
+            footer: L10n.tr("Zero-LLM formatting profiles applied instantly per app. Built-in defaults: chat/social use Casual, Mail/Notes/Docs/Notion use Prose, and terminals/IDEs use Code / Terminal.")
         ) {
-            if sortedOverrides.isEmpty {
-                BlockRow(
-                    title: L10n.tr("Automatic per app"),
-                    symbol: "app.badge.checkmark"
-                ) {
-                    addAppModeMenu(runningApps: runningApps)
+            BlockRow(
+                title: L10n.tr("Fallback for other apps"),
+                detail: L10n.tr("Used when an app has no built-in default or override."),
+                symbol: "textformat"
+            ) {
+                HStack(spacing: 8) {
+                    Picker("", selection: $state.defaultToneProfile) {
+                        ForEach(ToneProfile.allCases, id: \.self) { profile in
+                            Text(toneLabel(profile)).tag(profile)
+                        }
+                    }
+                    .labelsHidden()
+                    .frame(width: 144)
+
+                    RevertToDefault(
+                        isChanged: state.defaultToneProfile != SettingsDefaults.defaultToneProfile,
+                        revert: { state.defaultToneProfile = SettingsDefaults.defaultToneProfile }
+                    )
                 }
-            } else {
-                ForEach(Array(sortedOverrides.enumerated()), id: \.element.key) { index, entry in
-                    if index > 0 { BlockDivider(inset: 54) }
+            }
+
+            if !sortedOverrides.isEmpty {
+                ForEach(sortedOverrides, id: \.key) { entry in
+                    BlockDivider(inset: 54)
                     BlockRow(
                         title: Self.displayName(for: entry.key),
                         symbol: "app"
@@ -250,16 +395,17 @@ private struct GeneralSettings: View {
                         HStack(spacing: 8) {
                             Picker("", selection: Binding(
                                 get: { entry.value },
-                                set: { state.setAppMode($0, for: entry.key) }
+                                set: { state.setAppToneProfile($0, for: entry.key) }
                             )) {
-                                Text(L10n.tr("Plain")).tag(PromptMode.verbatim)
-                                Text(L10n.tr("Formatted")).tag(PromptMode.prose)
+                                ForEach(ToneProfile.allCases, id: \.self) { profile in
+                                    Text(toneLabel(profile)).tag(profile)
+                                }
                             }
                             .labelsHidden()
-                            .frame(width: 112)
+                            .frame(width: 144)
 
                             Button {
-                                state.setAppMode(nil, for: entry.key)
+                                state.setAppToneProfile(nil, for: entry.key)
                             } label: {
                                 ToolIcon(symbol: "xmark", size: 12)
                                     .foregroundStyle(Bauspiel.Palette.grey)
@@ -270,28 +416,43 @@ private struct GeneralSettings: View {
                         }
                     }
                 }
-                BlockDivider(inset: 54)
-                BlockRow(
-                    title: L10n.tr("Add app override"),
-                    symbol: "plus.app"
-                ) {
-                    addAppModeMenu(runningApps: runningApps)
-                }
+            }
+
+            BlockDivider(inset: 54)
+            BlockRow(
+                title: sortedOverrides.isEmpty ? L10n.tr("Automatic per app") : L10n.tr("Add app override"),
+                symbol: sortedOverrides.isEmpty ? "app.badge.checkmark" : "plus.app"
+            ) {
+                addAppModeMenu(runningApps: runningApps)
             }
         }
     }
 
     private func addAppModeMenu(runningApps: [NSRunningApplication]) -> some View {
         Menu {
-            if runningApps.isEmpty {
-                Text(L10n.tr("No other open apps"))
-            } else {
-                ForEach(runningApps, id: \.processIdentifier) { app in
-                    if let bundleID = app.bundleIdentifier {
-                        let name = app.localizedName ?? bundleID
-                        Menu(name) {
-                            Button(L10n.tr("Verbatim")) { state.setAppMode(.verbatim, for: bundleID) }
-                            Button(L10n.tr("Prose")) { state.setAppMode(.prose, for: bundleID) }
+            if !runningApps.isEmpty {
+                Section(L10n.tr("Open apps")) {
+                    ForEach(runningApps, id: \.processIdentifier) { app in
+                        if let bundleID = app.bundleIdentifier {
+                            let name = app.localizedName ?? bundleID
+                            Menu(name) {
+                                ForEach(ToneProfile.allCases, id: \.self) { profile in
+                                    Button(toneLabel(profile)) {
+                                        state.setAppToneProfile(profile, for: bundleID)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            Section(L10n.tr("Common apps")) {
+                ForEach(Self.builtInToneApps, id: \.bundleID) { item in
+                    Menu(item.name) {
+                        ForEach(ToneProfile.allCases, id: \.self) { profile in
+                            Button(toneLabel(profile)) {
+                                state.setAppToneProfile(profile, for: item.bundleID)
+                            }
                         }
                     }
                 }
@@ -307,6 +468,9 @@ private struct GeneralSettings: View {
         if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleIdentifier) {
             return FileManager.default.displayName(atPath: url.path)
                 .replacingOccurrences(of: ".app", with: "")
+        }
+        if let known = builtInToneApps.first(where: { $0.bundleID == bundleIdentifier.lowercased() }) {
+            return known.name
         }
         return bundleIdentifier
     }
@@ -679,7 +843,35 @@ private struct ShortcutsSettings: View {
                     )
                 }
                 .accessibilityHint(L10n.tr("Press this shortcut to open the screen recording choices, or to stop a recording"))
+                BlockDivider(inset: 54)
+                BlockRow(
+                    title: L10n.tr("Drop Moment Flag"),
+                    symbol: "flag",
+                    isChanged: state.momentFlagShortcut != SettingsDefaults.momentFlagShortcut,
+                    revert: { state.momentFlagShortcut = SettingsDefaults.momentFlagShortcut }
+                ) {
+                    ShortcutRecorder(
+                        shortcut: $state.momentFlagShortcut,
+                        reserved: reservedShortcuts(except: \.momentFlagShortcut)
+                    )
+                }
+                .accessibilityHint(L10n.tr("Marks the current timestamp during dictations or meetings"))
+                BlockDivider(inset: 54)
+                BlockRow(
+                    title: L10n.tr("Shape / Command dictation"),
+                    symbol: "sparkles",
+                    isChanged: state.shapeDictationShortcut != SettingsDefaults.shapeDictationShortcut,
+                    revert: { state.shapeDictationShortcut = SettingsDefaults.shapeDictationShortcut }
+                ) {
+                    ShortcutRecorder(
+                        shortcut: $state.shapeDictationShortcut,
+                        reserved: reservedShortcuts(except: \.shapeDictationShortcut)
+                    )
+                }
+                .accessibilityHint(L10n.tr("Starts a dual-action shaped or command ramble from any app"))
             }
+
+            HardwareTriggersSection(controller: state.hardwareTriggers)
         }
     }
 
@@ -691,6 +883,8 @@ private struct ShortcutsSettings: View {
             (\.editSelectionShortcut, L10n.tr("Edit selected text")),
             (\.recordingShortcut, L10n.tr("Record")),
             (\.screenRecordingShortcut, L10n.tr("Record screen")),
+            (\.momentFlagShortcut, L10n.tr("Drop Moment Flag")),
+            (\.shapeDictationShortcut, L10n.tr("Shape / Command dictation")),
         ]
         var reserved: [KeyCombination: String] = [:]
         for (path, name) in all where path != own {
@@ -749,7 +943,229 @@ private struct IntegrationsSettings: View {
 
             AIWorkflowSettings()
 
+            SendItSettingsSection(state: state)
+
+            MarkdownVaultSettingsSection(state: state)
+
+            ContinuityPackSettingsSection(state: state)
+
             CommandLineToolSettings()
+        }
+    }
+}
+
+private struct HardwareTriggersSection: View {
+    @ObservedObject var controller: HardwareTriggerController
+
+    var body: some View {
+        BlockSection(
+            L10n.tr("Hardware triggers"),
+            footer: L10n.tr("Primary mouse clicks (left, right, middle) are never intercepted. Side Button 4 holds Clean Verbatim; Side Button 5 holds Shape / Command.")
+        ) {
+            BlockRow(
+                title: L10n.tr("Mouse side buttons (Buttons 4 & 5)"),
+                detail: L10n.tr("Hold Button 4 for Clean Verbatim or Button 5 for Shape / Command."),
+                symbol: "computermouse"
+            ) {
+                Toggle("", isOn: Binding(
+                    get: { controller.isMouseSideButtonsEnabled },
+                    set: { controller.setMouseSideButtonsEnabled($0) }
+                ))
+                .labelsHidden()
+                .toggleStyle(BlockSwitchStyle())
+                .accessibilityLabel(L10n.tr("Mouse side buttons"))
+            }
+            BlockDivider(inset: 54)
+            BlockRow(
+                title: L10n.tr("USB / Bluetooth foot pedal"),
+                detail: L10n.tr("Hold pedal down to dictate hands-free with your keyboard untouched."),
+                symbol: "figure.walk"
+            ) {
+                Toggle("", isOn: Binding(
+                    get: { controller.isFootPedalEnabled },
+                    set: { controller.setFootPedalEnabled($0) }
+                ))
+                .labelsHidden()
+                .toggleStyle(BlockSwitchStyle())
+                .accessibilityLabel(L10n.tr("Foot pedal"))
+            }
+            BlockDivider(inset: 54)
+            BlockRow(
+                title: L10n.tr("Bluetooth clicker (Page Up toggle)"),
+                detail: L10n.tr("Tap once to start hands-free dictation, tap again to finish."),
+                symbol: "dot.radiowaves.left.and.right"
+            ) {
+                Toggle("", isOn: Binding(
+                    get: { controller.isBluetoothClickerEnabled },
+                    set: { controller.setBluetoothClickerEnabled($0) }
+                ))
+                .labelsHidden()
+                .toggleStyle(BlockSwitchStyle())
+                .accessibilityLabel(L10n.tr("Bluetooth clicker"))
+            }
+        }
+    }
+}
+
+private struct SendItSettingsSection: View {
+    @ObservedObject var state: AppState
+
+    var body: some View {
+        BlockSection(
+            L10n.tr("Send it everywhere"),
+            footer: L10n.tr("Terminals always accept sentence-final “Send it.” Opt in individual AI chat, editor, or messaging apps below; mid-sentence mentions never submit.")
+        ) {
+            ForEach(Array(SendItTargetPolicy.defaultOptInAppCatalog.enumerated()), id: \.element.id) { index, rule in
+                if index > 0 { BlockDivider(inset: 54) }
+                BlockRow(
+                    title: rule.displayName,
+                    symbol: "paperplane"
+                ) {
+                    Toggle("", isOn: Binding(
+                        get: { state.sendItPolicy.enabledBundleIdentifiers.contains(rule.bundleIdentifier) },
+                        set: { state.setSendItEnabled($0, forBundleIdentifier: rule.bundleIdentifier) }
+                    ))
+                    .labelsHidden()
+                    .toggleStyle(BlockSwitchStyle())
+                    .accessibilityLabel(L10n.tr("Send it in %@", rule.displayName))
+                }
+            }
+        }
+    }
+}
+
+private struct MarkdownVaultSettingsSection: View {
+    @ObservedObject var state: AppState
+
+    var body: some View {
+        BlockSection(
+            L10n.tr("Markdown / Obsidian vault"),
+            footer: L10n.tr("Writes every finished dictation and meeting as local Markdown files. Automatically skipped while Ghost Mode is enabled.")
+        ) {
+            BlockRow(
+                title: L10n.tr("Auto-drop into local vault"),
+                symbol: "doc.plaintext",
+                isChanged: state.markdownVaultEnabled != SettingsDefaults.markdownVaultEnabled,
+                revert: { state.markdownVaultEnabled = SettingsDefaults.markdownVaultEnabled }
+            ) {
+                Toggle("", isOn: $state.markdownVaultEnabled)
+                    .labelsHidden()
+                    .toggleStyle(BlockSwitchStyle())
+                    .disabled(state.markdownVaultPath == nil)
+                    .accessibilityLabel(L10n.tr("Auto-drop into local vault"))
+            }
+            BlockDivider(inset: 54)
+            BlockRow(
+                title: L10n.tr("Vault folder"),
+                detail: state.markdownVaultPath ?? L10n.tr("No folder selected"),
+                symbol: "folder"
+            ) {
+                HStack(spacing: 8) {
+                    Button(L10n.tr("Choose…"), action: pickVaultFolder)
+                        .buttonStyle(SoftButtonStyle())
+                    if state.markdownVaultPath != nil {
+                        Button(L10n.tr("Clear")) {
+                            state.clearMarkdownVaultDirectory()
+                        }
+                        .buttonStyle(QuietButtonStyle())
+                    }
+                }
+            }
+            BlockDivider(inset: 54)
+            BlockRow(
+                title: L10n.tr("File layout"),
+                symbol: "list.bullet.rectangle"
+            ) {
+                Picker("", selection: $state.markdownVaultConfig.layout) {
+                    Text(L10n.tr("One File Per Take")).tag(MarkdownVaultLayout.oneFilePerTake)
+                    Text(L10n.tr("Daily Voice Log (YYYY-MM-DD.md)")).tag(MarkdownVaultLayout.dailyVoiceLog)
+                }
+                .labelsHidden()
+                .frame(width: 220)
+            }
+            BlockDivider(inset: 54)
+            BlockRow(
+                title: L10n.tr("Obsidian wikilinks"),
+                detail: L10n.tr("Format audio attachments as ![[filename]] instead of standard Markdown links."),
+                symbol: "link"
+            ) {
+                Toggle("", isOn: $state.markdownVaultConfig.useObsidianWikilinks)
+                    .labelsHidden()
+                    .toggleStyle(BlockSwitchStyle())
+                    .accessibilityLabel(L10n.tr("Obsidian wikilinks"))
+            }
+        }
+    }
+
+    private func pickVaultFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.canCreateDirectories = true
+        panel.allowsMultipleSelection = false
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        state.chooseMarkdownVaultDirectory(url)
+        state.markdownVaultEnabled = true
+    }
+}
+
+private struct ContinuityPackSettingsSection: View {
+    @ObservedObject var state: AppState
+    @State private var statusMessage: String?
+
+    var body: some View {
+        BlockSection(
+            L10n.tr("Continuity pack (.ramblepack)"),
+            footer: L10n.tr("Bundles recent takes, Moment Flags, dictionary, snippets, and Voice Lock metadata into one signed local file for AirDrop or Files — zero cloud, zero network.")
+        ) {
+            BlockRow(
+                title: L10n.tr("Transfer between Mac & iPhone"),
+                detail: statusMessage,
+                symbol: "shippingbox"
+            ) {
+                HStack(spacing: 8) {
+                    Button(L10n.tr("Export .ramblepack…"), action: exportPack)
+                        .buttonStyle(SoftButtonStyle())
+                    Button(L10n.tr("Import .ramblepack…"), action: importPack)
+                        .buttonStyle(SoftButtonStyle())
+                }
+            }
+        }
+    }
+
+    private func exportPack() {
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = "OpenRamble.ramblepack"
+        panel.allowedContentTypes = [UTType(filenameExtension: ContinuityBundle.fileExtension) ?? .data]
+        panel.canCreateDirectories = true
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            let sha = try state.exportContinuityBundle(to: url)
+            statusMessage = L10n.tr("Exported pack (%@…)", String(sha.prefix(8)))
+            NSWorkspace.shared.activateFileViewerSelecting([url])
+        } catch {
+            statusMessage = error.localizedDescription
+        }
+    }
+
+    private func importPack() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = false
+        panel.allowedContentTypes = [UTType(filenameExtension: ContinuityBundle.fileExtension) ?? .data]
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            let summary = try state.importContinuityBundle(from: url)
+            statusMessage = L10n.tr(
+                "Imported %@ takes, %@ words, %@ snippets, %@ flags.",
+                String(describing: summary.importedTakes),
+                String(describing: summary.importedDictionaryEntries),
+                String(describing: summary.importedSnippets),
+                String(describing: summary.importedFlags)
+            )
+        } catch {
+            statusMessage = error.localizedDescription
         }
     }
 }
@@ -860,6 +1276,26 @@ private struct PrivacySettings: View {
 
     var body: some View {
         BlockPage {
+            BlockSection(
+                L10n.tr("Ghost Mode"),
+                footer: L10n.tr("While Ghost Mode is on, dictations stay strictly in RAM — zero bytes are written to History, crash recovery, Markdown vaults, Spotlight, or Ramble Stats.")
+            ) {
+                BlockRow(
+                    title: L10n.tr("Ghost Mode (RAM-only)"),
+                    detail: state.ghostModeEnabled
+                        ? (state.ghostModeAuditStatus.isZeroTraceVerified
+                            ? L10n.tr("Active · 0 bytes persisted during this session.")
+                            : L10n.tr("Active"))
+                        : L10n.tr("Off · Finished dictations follow your History settings below."),
+                    symbol: "eye.slash"
+                ) {
+                    Toggle("", isOn: $state.ghostModeEnabled)
+                        .labelsHidden()
+                        .toggleStyle(BlockSwitchStyle())
+                        .accessibilityLabel(L10n.tr("Ghost Mode"))
+                }
+            }
+
             BlockSection(
                 L10n.tr("History"),
                 footer: L10n.mac("Your dictations live in history, next to your recordings. Kept ones stay past the limit.")
@@ -1886,6 +2322,7 @@ private struct AboutView: View {
     @State private var showDeleteConfirmation = false
     @State private var showHebrewRemovalConfirmation = false
     @State private var showsCredits = false
+    @State private var showsStats = false
     @State private var versionCopied = false
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -2038,6 +2475,17 @@ private struct AboutView: View {
 
             BlockSection(L10n.tr("Guide")) {
                 BlockRow(
+                    title: L10n.tr("Ramble Stats"),
+                    detail: L10n.tr("Local WPM, time reclaimed, and your shareable Bauspiel card."),
+                    symbol: "chart.bar.xaxis"
+                ) {
+                    Button(L10n.tr("Open stats")) {
+                        showsStats = true
+                    }
+                    .buttonStyle(SoftButtonStyle())
+                }
+                BlockDivider(inset: 54)
+                BlockRow(
                     title: L10n.tr("How Ramble works"),
                     detail: L10n.tr("Shortcuts, voice commands, Clean-up, and meeting tools."),
                     symbol: "book.pages"
@@ -2131,5 +2579,8 @@ private struct AboutView: View {
             }
         }
         .task { await state.refreshModelState() }
+        .sheet(isPresented: $showsStats) {
+            BauspielStatsSheet(state: state)
+        }
     }
 }

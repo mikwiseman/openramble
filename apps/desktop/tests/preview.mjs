@@ -116,12 +116,24 @@ function standIn(languages, tables, manifestTotalBytes) {
   ];
   const nowUnix = Math.floor(Date.now() / 1000);
   let history = [
-    { id: 3, at: nowUnix - 120, text: "Let’s meet on Wednesday at ten, and bring the printed contract.", voiceLockSuppressed: false },
-    { id: 2, at: nowUnix - 1400, text: "Поезд уходит в шесть. Встретимся у третьего вагона.", voiceLockSuppressed: false },
-    { id: 1, at: nowUnix - 90_000, text: "נפגש ביום רביעי בעשר, ליד Sentry.", voiceLockSuppressed: false },
+    { id: "take-3", at: nowUnix - 120, text: "Let’s meet on Wednesday at ten, and bring the printed contract.", voiceLockSuppressed: false, flags: [{ id: "f1", offset_ms: 8000, label: "Contract", created_at_ms: 1 }] },
+    { id: "take-2", at: nowUnix - 1400, text: "Поезд уходит в шесть. Встретимся у третьего вагона.", voiceLockSuppressed: false, flags: [] },
+    { id: "take-1", at: nowUnix - 90_000, text: "נפגש ביום רביעי בעשר, ליד Sentry.", voiceLockSuppressed: false, flags: [] },
   ];
   if (asked.has("empty")) history = [];
-  let prefs = { coverHistory: false, keepDictations: "forever", showWordsWhileTalking: false, notifyWhenVoiceLeftOut: true };
+  let prefs = {
+    coverHistory: false,
+    keepDictations: "forever",
+    showWordsWhileTalking: false,
+    notifyWhenVoiceLeftOut: true,
+    toneProfile: "auto",
+    whisperMode: false,
+    ghostMode: false,
+    vaultDir: null,
+    vaultMode: "oneFilePerTake",
+    rollingWindowMinutes: 45,
+    mediaAutoPause: false,
+  };
 
   // The dictation key: its code in the app, and what a key event calls it.
   const KEYS = { rightControl: "ControlRight", rightAlt: "AltRight", rightShift: "ShiftRight", leftControl: "ControlLeft" };
@@ -368,6 +380,89 @@ function standIn(languages, tables, manifestTotalBytes) {
     take_block_act: () => emit("take-block", { kind: "ending", ending: "pasted" }),
     take_block_later: () => emit("take-block", { kind: "hidden" }),
     take_block_type_anyway: () => emit("take-block", { kind: "ending", ending: "pasted" }),
+    set_ghost_mode: ({ enabled }) => {
+      prefs = { ...prefs, ghostMode: Boolean(enabled) };
+      return { ...prefs };
+    },
+    set_whisper_mode: ({ enabled }) => {
+      prefs = { ...prefs, whisperMode: Boolean(enabled) };
+      return { ...prefs };
+    },
+    set_tone_profile: ({ profile }) => {
+      prefs = { ...prefs, toneProfile: profile };
+      return { ...prefs };
+    },
+    set_vault_settings: ({ vaultDir, vaultMode }) => {
+      prefs = { ...prefs, vaultDir: vaultDir || null, vaultMode: vaultMode || "oneFilePerTake" };
+      return { ...prefs };
+    },
+    set_media_auto_pause: ({ enabled }) => {
+      prefs = { ...prefs, mediaAutoPause: Boolean(enabled) };
+      return { ...prefs };
+    },
+    set_rolling_window_minutes: ({ minutes }) => {
+      prefs = { ...prefs, rollingWindowMinutes: Number(minutes) || 45 };
+      return { ...prefs };
+    },
+    ask_my_rambles: ({ query }) => {
+      const q = (query || "").toLowerCase();
+      const hits = history
+        .filter((h) => h.text.toLowerCase().includes(q) || q.split(/\s+/).some((w) => w.length > 2 && h.text.toLowerCase().includes(w)))
+        .map((h) => ({
+          document_id: h.id,
+          document_title: h.text.slice(0, 32),
+          t0_ms: 8000,
+          t1_ms: 14000,
+          timestamp_label: "[00:08]",
+          snippet: h.text,
+          score: 0.9,
+          lexical_score: 0.8,
+          semantic_score: 0.7,
+        }));
+      return {
+        query,
+        answer: hits.length ? `${hits[0].snippet} ${hits[0].timestamp_label}` : "",
+        citations: hits,
+        matched_documents: hits.length,
+      };
+    },
+    get_ramble_stats: () => ({
+      totalWords: 1240,
+      totalSpeakingSeconds: 480,
+      totalTakes: 18,
+      averageWpm: 155,
+      speedMultiplier: 2.9,
+      minutesReclaimed: 15.4,
+      hoursReclaimed: 0.26,
+      longestUnbrokenSeconds: 95,
+      longestUnbrokenWords: 230,
+      noisyRescues: 4,
+      voiceLockRescues: 3,
+      currentStreakDays: 5,
+      longestStreakDays: 12,
+    }),
+    export_bauspiel_stats_svg: () =>
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360"><rect width="640" height="360" rx="16" fill="#F7F4EC"/><rect x="10" y="10" width="620" height="340" rx="10" fill="none" stroke="#141414" stroke-width="2"/><rect x="40" y="120" width="44" height="160" fill="#E03C28"/><rect x="96" y="80" width="44" height="200" fill="#1F56B8"/><rect x="152" y="150" width="44" height="130" fill="#F0B429"/><text x="40" y="54" font-family="system-ui" font-size="14" font-weight="700" fill="#141414">OPENRAMBLE // BAUSPIEL</text></svg>',
+    add_moment_flag: ({ entryId, offsetMs, label }) => {
+      const flag = { id: `flag-${Date.now()}`, offset_ms: offsetMs || 0, label: label || null, created_at_ms: Date.now() };
+      const row = history.find((h) => h.id === entryId);
+      if (row) row.flags = [...(row.flags || []), flag];
+      return flag;
+    },
+    get_moment_flags: ({ entryId }) => (history.find((h) => h.id === entryId)?.flags || []),
+    continue_rolling_ramble: ({ entryId, segmentText }) => {
+      const row = history.find((h) => h.id === entryId);
+      if (row && segmentText) row.text = `${row.text}\n\n${segmentText}`;
+      return { ramble_id: entryId, segments: [] };
+    },
+    shape_ramble: ({ text, recipe }) => ({
+      original: text,
+      shaped: recipe === "bullets" ? `- ${text}` : recipe === "action_items" ? `- [ ] ${text}` : text,
+      recipe,
+    }),
+    export_continuity_pack: ({ path }) => ({ path, takesCount: history.length, flagsCount: 1, wordbookCount: terms.length, payloadSha256: "0".repeat(64) }),
+    import_continuity_pack: () => ({ addedTakes: 0, addedWordbook: 0, addedFlags: 0, totalTakes: history.length }),
+    export_markdown_vault_entry: ({ entryId }) => `/vault/${entryId}.md`,
   };
 
   try {

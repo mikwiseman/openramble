@@ -708,6 +708,8 @@ final class AppHarness {
     var captureInputDevice: (@Sendable () -> AudioDeviceID?)?
     /// Which microphones are plugged in, by UID. Nil asks Core Audio.
     var inputDevices: (@Sendable (String) -> AudioDeviceID?)?
+    /// Optional A2DP Shield protected input device resolver override for tests.
+    var protectedInputDeviceOverride: (@Sendable (AudioRoutingPolicy) -> AudioDeviceID?)?
     var inserterOverride: (any TextInserting)?
     var overlayOverride: (any OverlayPresenting)?
     var targetOverride: TargetApplication?
@@ -752,6 +754,7 @@ final class AppHarness {
                 recordingShortcutMonitor: recordingMonitor,
                 screenRecordingShortcutMonitor: screenRecordingMonitor,
                 editSelectionShortcutMonitor: editSelectionMonitor,
+                protectedInputDevice: protectedInputDeviceOverride ?? { _ in nil },
                 intelligence: intelligence,
                 inserter: inserterOverride ?? inserter,
                 targetApplicationSnapshot: { [inserter, targetOverride] in
@@ -1047,6 +1050,7 @@ final class FakeHotkeyMonitor: HotkeyMonitoring {
     var onSingleTapWhileHandsFree: (() -> Void)?
     var onAbortShortcut: (() -> Void)?
     var onEscape: (() -> Void)?
+    var onSpacebar: (() -> Bool)?
 
     var isHandsFreeActive = false
     private(set) var isRunning = false

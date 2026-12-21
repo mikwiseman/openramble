@@ -1,0 +1,75 @@
+import XCTest
+@testable import DictationCore
+
+final class WordFixTests: XCTestCase {
+    func testPaddedAudioSliceIsAboutPointSixSecondsAndClamped() {
+        // Short word in the middle: padded 0.3s before and 0.3s after.
+        let mid = WordAudioSlice.range(start: 2.0, end: 2.15, duration: 10.0)
+        XCTAssertEqual(mid.lowerBound, 1.7, accuracy: 0.001)
+        XCTAssertEqual(mid.upperBound, 2.45, accuracy: 0.001)
+
+        // Word at the very start clamps lowerBound to 0 and keeps the 0.6s minimum slice.
+        let start = WordAudioSlice.range(start: 0.1, end: 0.2, duration: 5.0)
+        XCTAssertEqual(start.lowerBound, 0.0, accuracy: 0.001)
+        XCTAssertEqual(start.upperBound, 0.6, accuracy: 0.001)
+
+        // Word with no duration (end == start) centers a 0.6s slice around start.
+        let zeroSpan = WordAudioSlice.range(start: 3.0, end: 3.0, duration: 10.0)
+        XCTAssertEqual(zeroSpan.lowerBound, 2.7, accuracy: 0.001)
+        XCTAssertEqual(zeroSpan.upperBound, 3.3, accuracy: 0.001)
+
+        // Word near the end clamps upperBound to duration.
+        let tail = WordAudioSlice.range(start: 4.85, end: 4.95, duration: 5.0)
+        XCTAssertEqual(tail.lowerBound, 4.55, accuracy: 0.001)
+        XCTAssertEqual(tail.upperBound, 5.0, accuracy: 0.001)
+
+        // Unknown total duration still yields a valid positive slice.
+        let unknown = WordAudioSlice.range(start: 1.0, end: 1.2, duration: nil)
+        XCTAssertEqual(unknown.lowerBound, 0.7, accuracy: 0.001)
+        XCTAssertEqual(unknown.upperBound, 1.5, accuracy: 0.001)
+    }
+
+    func testStrippedWordSeparatesSurroundingPunctuation() {
+        let split = WordFix.stripPunctuation("“Rambel,”")
+        XCTAssertEqual(split.leading, "“")
+        XCTAssertEqual(split.core, "Rambel")
+        XCTAssertEqual(split.trailing, ",”")
+
+        let plain = WordFix.stripPunctuation("WaiWai")
+        XCTAssertEqual(plain.leading, "")
+        XCTAssertEqual(plain.core, "WaiWai")
+        XCTAssertEqual(plain.trailing, "")
+    }
+
+    func testRewriteSingleOccurrencePreservesPunctuationAndNewlines() {
+        let text = "Hello rambel,\n\nI love Rambel!"
+        let rewritten = WordFix.rewrite(in: text, wordIndex: 1, to: "OpenRamble")
+        XCTAssertEqual(rewritten, "Hello OpenRamble,\n\nI love Rambel!")
+    }
+
+    func testRewriteAllOccurrencesIsCaseInsensitiveWholeWord() {
+        let text = "Hello rambel, I love RAMBEL! Not rambler."
+        XCTAssertEqual(WordFix.occurrenceCount(of: "rambel", in: text), 2)
+        let rewritten = WordFix.rewriteAll(in: text, spoken: "rambel", to: "OpenRamble")
+        XCTAssertEqual(rewritten, "Hello OpenRamble, I love OpenRamble! Not rambler.")
+    }
+
+    func testEstimateWordRangeInterpolatesInsideUtterance() {
+        let range = WordAudioSlice.estimateWordRange(
+            wordIndex: 1,
+            in: "one two three four",
+            start: 10.0,
+            end: 14.0
+        )
+        XCTAssertGreaterThanOrEqual(range.lowerBound, 10.0)
+        XCTAssertLessThan(range.lowerBound, 12.0)
+        XCTAssertGreaterThan(range.upperBound, range.lowerBound)
+        XCTAssertLessThanOrEqual(range.upperBound, 14.0)
+    }
+
+    func testProportionalWordTimelineAndTokenSplitting() {
+        let tokens = WordFix.tokens(in: "Hello, world!\nNext line.")
+        XCTAssertEqual(tokens.map(\.text), ["Hello,", "world!", "Next", "line."])
+        XCTAssertEqual(tokens.map(\.index), [0, 1, 2, 3])
+    }
+}
