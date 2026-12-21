@@ -364,7 +364,7 @@ struct RussianWords: Sendable {
 
     private static func load() -> RussianWords {
         guard let url = Bundle.module.url(forResource: "ru-words", withExtension: "bloom"),
-              let data = try? Data(contentsOf: url), let words = RussianWords(data) else { return RussianWords() }
+              let data = FileManager.default.contents(atPath: url.path), let words = RussianWords(data) else { return RussianWords() }
         return words
     }
 
