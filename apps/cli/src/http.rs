@@ -137,6 +137,16 @@ impl<R: Read> Read for Input<R> {
     }
 }
 
+impl<R: Write> Write for Input<R> {
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        self.inner.write(buf)
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        self.inner.flush()
+    }
+}
+
 /// Where `pattern` first occurs in `haystack`.
 fn find(haystack: &[u8], pattern: &[u8]) -> Option<usize> {
     let first = *pattern.first()?;

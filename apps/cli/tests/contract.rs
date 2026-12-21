@@ -138,6 +138,7 @@ impl Harness {
                 .unwrap(),
                 temp: temp.path().to_path_buf(),
                 model: "fake-model".into(),
+                realtime: false,
                 log: Arc::new(move |line: &str| sink.lock().unwrap().push(line.to_string())),
             },
             || Ok(fakes),
@@ -594,6 +595,7 @@ fn a_starting_server_says_so_instead_of_refusing_connections() {
         keys: keys(),
         temp: temp.path().to_path_buf(),
         model: "fake-model".into(),
+        realtime: false,
         log: Arc::new(|_: &str| {}),
     };
     let starting = std::thread::spawn(move || {

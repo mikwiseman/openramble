@@ -15,6 +15,7 @@ pub mod model;
 pub mod output;
 pub mod plan;
 pub mod pool;
+pub mod realtime;
 pub mod schedule;
 pub mod scribe;
 pub mod serve;
