@@ -176,6 +176,7 @@ struct MenuContent: View {
                     Self.label(L10n.mac("Everyone here"), asset: "il-voice-lock-open-16")
                 }
             }
+            .disabled(state.dictationState != .idle || (!state.isDiarizationModelAvailable && !state.voiceLockEnabled))
             .accessibilityLabel(L10n.tr("Voice Lock"))
             .accessibilityValue(
                 state.isVoiceLockActiveForCurrentMicrophone ? L10n.mac("Only me") : L10n.mac("Everyone here")
@@ -234,8 +235,9 @@ struct MenuContent: View {
             state.isVoiceLockActiveForCurrentMicrophone
         } set: { onlyMe in
             guard state.writeOnlyMe(onlyMe) else { return }
-            openWindow(id: "settings")
-            WindowFronting.raiseOpenedWindow(id: "settings")
+            state.showsHistoryVoiceTeaching = true
+            openWindow(id: RecordingsWindow.windowID)
+            WindowFronting.raiseOpenedWindow(id: RecordingsWindow.windowID)
         }
     }
 

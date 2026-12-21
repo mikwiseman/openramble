@@ -568,10 +568,6 @@ struct IOSFeatureGuideContent: View {
                 title: "One profile per microphone",
                 detail: "Teach each microphone you use. Ramble tells you when it has not heard you on one yet."
             )
-            IOSGuideRow(
-                title: "You are told",
-                detail: "When a voice is left out, a short note says so. If Ramble gets it wrong, “Show it anyway” brings the words back."
-            )
         }
     }
 

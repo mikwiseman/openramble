@@ -160,6 +160,70 @@ final class WaveFileMergerTests: XCTestCase {
 
 @MainActor
 final class ContinueRecordingTests: XCTestCase {
+    func testContinuationOwnsTheRecorderDuringStartupAndRecoversAfterDenial() async throws {
+        let rig = await Rig(autoCopy: { _ in })
+        defer { rig.clean() }
+        let original = Take(duration: 2, text: "Earlier", state: .written)
+        rig.store.insert(original)
+        let app = rig.dictation
+        rig.recorder.duringStart = {
+            XCTAssertTrue(app.isRecordingContinuation(of: original.id))
+            XCTAssertFalse(app.canContinue(original))
+        }
+        rig.recorder.failure = RecordingError.microphoneDenied
+        await app.continueRecording(original.id)
+        XCTAssertEqual(app.phase, .idle)
+        XCTAssertNil(app.continuingID)
+        XCTAssertEqual(rig.store.take(original.id), original)
+        rig.recorder.failure = nil
+        await app.continueRecording(original.id)
+        XCTAssertTrue(app.isRecording)
+        app.discard()
+        XCTAssertEqual(rig.store.take(original.id), original)
+    }
+
+    func testDeletedBaseNeverLeavesAnOrphanRecordingDuringStartup() async throws {
+        let rig = await Rig(autoCopy: { _ in })
+        defer { rig.clean() }
+        let take = Take(duration: 2, text: "Original", state: .written)
+        rig.store.insert(take)
+        rig.recorder.duringStart = { rig.store.delete(take.id) }
+        await rig.dictation.continueRecording(take.id)
+        XCTAssertFalse(rig.dictation.isRecording)
+        XCTAssertNil(rig.dictation.continuingID)
+        XCTAssertTrue(rig.recorder.discarded)
+        XCTAssertTrue(rig.store.takes.isEmpty)
+        rig.dictation.discard()
+    }
+
+    func testFailedIndexSaveKeepsBothRecordingsAndRetryAddsOnlyOnce() async throws {
+        let rig = await Rig(autoCopy: { _ in })
+        defer { rig.clean() }
+        let app = rig.dictation
+        rig.recorder.seconds = 2
+        await app.start()
+        await app.finish()
+        let base = try XCTUnwrap(rig.store.takes.last)
+        let audio = try XCTUnwrap(rig.store.audioURL(for: base))
+        let before = try Data(contentsOf: audio)
+        await app.continueRecording(base.id)
+        let index = rig.root.appending(path: "takes.json")
+        let manager = FileManager.default
+        try manager.moveItem(at: index, to: rig.root.appending(path: "backup.json"))
+        try manager.createDirectory(at: index, withIntermediateDirectories: false)
+        await app.finish()
+        let pending = try XCTUnwrap(rig.store.take(base.id))
+        XCTAssertEqual(pending.text, base.text)
+        XCTAssertTrue(try Data(contentsOf: audio) == before)
+        XCTAssertNotNil(rig.store.pendingAudioURL(for: pending))
+        try manager.removeItem(at: index)
+        await app.retryContinuation(base.id)
+        let merged = try XCTUnwrap(TakeStore(root: rig.root).take(base.id))
+        XCTAssertNil(merged.pendingContinuation)
+        XCTAssertEqual(merged.duration, 4.5, accuracy: 0.05)
+        XCTAssertEqual(try manager.contentsOfDirectory(atPath: rig.store.audioFolder.path), [merged.audioFileName!])
+    }
+
     func testContinuingATakeAppendsTextMergesAudioAndShiftsWordTimes() async throws {
         var copies: [String] = []
         let rig = await Rig(engine: TimedFakeEngine(), autoCopy: { copies.append($0) })

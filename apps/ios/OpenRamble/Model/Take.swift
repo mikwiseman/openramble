@@ -42,6 +42,7 @@ struct Take: Codable, Identifiable, Equatable, Sendable {
         var audioFileName: String
         var baseText: String
         var baseDuration: TimeInterval
+        var voiceLockDeviceKey: String?
     }
 
     /// True for a take spoken into the dictation keyboard. Its words went
@@ -49,6 +50,10 @@ struct Take: Codable, Identifiable, Equatable, Sendable {
     /// `Source`, so a build from before the keyboard could listen still reads
     /// the list.
     var fromKeyboard: Bool?
+
+    /// Local profile key at capture. A later toggle or relaunch must not
+    /// turn a protected recording into an unfiltered one.
+    var voiceLockDeviceKey: String?
 
     /// History can include another speaker. Never send that text to the
     /// keyboard or clipboard automatically, even after a retry or relaunch.

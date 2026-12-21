@@ -16,7 +16,6 @@ struct RecordingsWindow: View {
     @State private var scope = LibraryScope.all
     @State private var query = ""
     @State private var isSearchPresented = false
-    @State private var teachesVoice = false
     @State private var isChoosingFiles = false
     @State private var isDropTargeted = false
     @State private var copiedToolbarItem = false
@@ -283,9 +282,9 @@ struct RecordingsWindow: View {
             selection = []
             query = ""
         }
-        .sheet(isPresented: $teachesVoice) {
-            VoiceLockTeachingView(state: state, fresh: false, onSkip: { teachesVoice = false },
-                                  onCompleted: { teachesVoice = false })
+        .sheet(isPresented: $state.showsHistoryVoiceTeaching) {
+            VoiceLockTeachingView(state: state, fresh: false, onSkip: { state.showsHistoryVoiceTeaching = false },
+                                  onCompleted: { state.showsHistoryVoiceTeaching = false })
         }
         .fileImporter(
             isPresented: $isChoosingFiles,
@@ -383,7 +382,7 @@ struct RecordingsWindow: View {
             switch action {
             case .turnOff: state.voiceLockEnabled = false
             case .turnOn: state.voiceLockEnabled = true
-            case .teach: teachesVoice = true
+            case .teach: state.showsHistoryVoiceTeaching = true
             }
         } label: {
             Image(systemName: active ? "lock.fill" : (state.voiceLockEnabled ? "lock" : "lock.open"))

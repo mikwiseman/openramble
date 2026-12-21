@@ -479,12 +479,20 @@ private struct VoiceLockSettings: View {
                     isChanged: state.voiceLockEnabled != SettingsDefaults.voiceLockEnabled,
                     revert: { state.voiceLockEnabled = SettingsDefaults.voiceLockEnabled }
                 ) {
-                    Toggle("", isOn: $state.voiceLockEnabled)
+                    Toggle("", isOn: Binding(
+                        get: { state.voiceLockEnabled },
+                        set: { enabled in
+                            if state.writeOnlyMe(enabled) {
+                                teachingFresh = false
+                                showsTeaching = true
+                            }
+                        }
+                    ))
                         .labelsHidden()
                         .toggleStyle(BlockSwitchStyle())
                         .accessibilityLabel(L10n.tr("Voice Lock"))
                         .accessibilityHint(explanation)
-                        .disabled(!state.isDiarizationModelAvailable && !state.voiceLockEnabled)
+                        .disabled(state.dictationState != .idle || (!state.isDiarizationModelAvailable && !state.voiceLockEnabled))
                 }
 
                 if state.voiceLockEnabled, state.isDiarizationModelAvailable, let speaker = ModelStatus.speakerSupplement(
@@ -516,8 +524,8 @@ private struct VoiceLockSettings: View {
                 }
             }
 
-            BlockSection {
-                if state.isDiarizationModelAvailable, state.diarizationModelState.isReady {
+            if state.isDiarizationModelAvailable, state.diarizationModelState.isReady {
+                BlockSection {
                     BlockRow(
                         title: activeMicrophoneLearned
                             ? L10n.tr("Knows your voice")
@@ -539,21 +547,6 @@ private struct VoiceLockSettings: View {
                         }
                         .buttonStyle(SoftButtonStyle())
                     }
-
-                    BlockDivider(inset: 54)
-                }
-
-                BlockRow(
-                    title: L10n.tr("Tell me when a voice is left out"),
-                    detail: L10n.tr("A short note after the dictation."),
-                    symbol: "exclamationmark.triangle",
-                    isChanged: state.notifyWhenVoiceLeftOut != SettingsDefaults.notifyWhenVoiceLeftOut,
-                    revert: { state.notifyWhenVoiceLeftOut = SettingsDefaults.notifyWhenVoiceLeftOut }
-                ) {
-                    Toggle("", isOn: $state.notifyWhenVoiceLeftOut)
-                        .labelsHidden()
-                        .toggleStyle(BlockSwitchStyle())
-                        .accessibilityLabel(L10n.tr("Tell me when a voice is left out"))
                 }
             }
 
