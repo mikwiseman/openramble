@@ -422,17 +422,18 @@ class DictationController(
         private val worker: Job = scope.launch(Dispatchers.Default) {
             for (segment in channel) {
                 if (cancelled || failed) continue
+                val boostedSegment = WhisperGain.apply(segment, enabled = settings.state.value.whisperMode)
                 val cond = if (settings.state.value.voiceLockEnabled && engine.hasSpeakerCond) {
                     voiceLock.prepareSpeakerConditioning(
                         enabled = true,
-                        samples16k = segment,
+                        samples16k = boostedSegment,
                         activeDeviceUID = recorder.activeInputDeviceUid,
                     )
                 } else {
                     null
                 }
                 val res = runCatching {
-                    engine.recognize(segment, cond?.first, cond?.second)
+                    engine.recognize(boostedSegment, cond?.first, cond?.second)
                 }.getOrNull()
                 if (res == null || res.status != "ok") {
                     failed = true
@@ -562,6 +563,9 @@ class DictationController(
     }
 
     fun startContinuation(takeId: String): Boolean {
+        // Ghost Mode guarantees 0 bytes written to disk; never disable it or
+        // persist a rolling continuation onto a disk Take while active.
+        if (ghostMode.isActive.value) return false
         if (store.take(takeId) == null) return false
         continuationTargetId = takeId
         val started = startRecording(forIme = false)
@@ -611,11 +615,10 @@ class DictationController(
     }
 
     fun resumeRecording() {
-        val whisper = settings.state.value.whisperMode
         if (activeGhostRecording) {
             if (pausedGhostAudio == null) return
             try {
-                recorder.startInMemory(append = true, whisperMode = whisper)
+                recorder.startInMemory(append = true)
             } catch (_: Exception) {
                 showNotice(Notice.Error(text(R.string.notice_microphone_failed)), 3200L)
                 return
@@ -624,7 +627,7 @@ class DictationController(
         } else {
             val file = pausedAudio?.first ?: return
             try {
-                recorder.start(file, append = true, whisperMode = whisper)
+                recorder.start(file, append = true)
             } catch (_: Exception) {
                 showNotice(Notice.Error(text(R.string.notice_microphone_failed)), 3200L)
                 return
@@ -665,15 +668,16 @@ class DictationController(
         finalizePendingDiscard()
 
         val id = UUID.randomUUID().toString()
-        val isGhost = ghostMode.isActive.value && continuationTargetId == null
-        val whisper = settings.state.value.whisperMode
+        val isGhost = ghostMode.isActive.value
+        if (isGhost) {
+            continuationTargetId = null
+        }
         val stream = runCatching { LiveSegmentStream() }.getOrNull()
         var wavFile: File? = null
         try {
             if (isGhost) {
                 recorder.startInMemory(
                     append = false,
-                    whisperMode = whisper,
                     onFrame = stream?.let { s -> { frame -> s.onFrame(frame) } },
                 )
             } else {
@@ -682,7 +686,6 @@ class DictationController(
                 recorder.start(
                     destination = dest,
                     append = false,
-                    whisperMode = whisper,
                     onFrame = stream?.let { s -> { frame -> s.onFrame(frame) } },
                 )
             }
@@ -724,7 +727,11 @@ class DictationController(
         return true
     }
 
-    fun stopAndTranscribe(onImeResult: ((String) -> Unit)? = null) {
+    fun stopAndTranscribe(
+        toneStyle: ToneStyle = settings.state.value.toneStyle,
+        targetPackage: String? = null,
+        onImeResult: ((String) -> Unit)? = null,
+    ) {
         if (!_ui.value.isRecording) return
         stopMeteringAndPreview()
         val stream = liveStream
@@ -785,6 +792,8 @@ class DictationController(
                     autoCopy = !wasIme && settings.state.value.autoCopy,
                     streamed = streamed,
                     deviceUid = deviceUid,
+                    toneStyle = toneStyle,
+                    targetPackage = targetPackage,
                 )
                 if (wasIme) onImeResult?.invoke(written.orEmpty())
             }
@@ -825,6 +834,8 @@ class DictationController(
                 fromMicrophone = true,
                 deviceUid = deviceUid,
                 continuationTargetTakeId = targetContinueId,
+                toneStyle = toneStyle,
+                targetPackage = targetPackage,
             )
             if (wasIme) {
                 onImeResult?.invoke(written.orEmpty())
@@ -1094,6 +1105,8 @@ class DictationController(
         autoCopy: Boolean,
         streamed: StreamedResult?,
         deviceUid: String?,
+        toneStyle: ToneStyle = settings.state.value.toneStyle,
+        targetPackage: String? = null,
     ): String? {
         _ui.value = _ui.value.copy(isTranscribing = true)
         return try {
@@ -1139,7 +1152,7 @@ class DictationController(
 
             val raw = allText.toString().trim()
             if (raw.isEmpty()) return ""
-            val polished = runTextPipeline(raw, allWords)
+            val polished = runTextPipeline(raw, allWords, toneStyle = toneStyle, targetPackage = targetPackage)
             if (polished.isBlank()) return ""
 
             val ephemeralTake = Take(
@@ -1176,6 +1189,8 @@ class DictationController(
         fromMicrophone: Boolean = false,
         deviceUid: String? = null,
         continuationTargetTakeId: String? = null,
+        toneStyle: ToneStyle = settings.state.value.toneStyle,
+        targetPackage: String? = null,
     ): String? {
         val take = store.take(id) ?: return null
         val file = store.audioFileFor(take)
@@ -1294,7 +1309,12 @@ class DictationController(
                 }
             }
 
-            val polished = runTextPipeline(effectiveRaw, effectiveWords)
+            val polished = runTextPipeline(
+                effectiveRaw,
+                effectiveWords,
+                toneStyle = toneStyle,
+                targetPackage = targetPackage,
+            )
             if (polished.isBlank()) {
                 store.update(id) { it.copy(state = TakeState.SILENT, text = "", words = emptyList()) }
                 return ""
@@ -1305,7 +1325,7 @@ class DictationController(
             }
 
             // Rolling Ramble continuation: merge segment onto the target Take!
-            if (continuationTargetTakeId != null && !suppressedAll && store.take(continuationTargetTakeId) != null) {
+            if (continuationTargetTakeId != null && !ghostMode.isActive.value && !suppressedAll && store.take(continuationTargetTakeId) != null) {
                 val merged = RollingRambleManager.appendSegmentToTake(
                     store = store,
                     takeId = continuationTargetTakeId,
@@ -1438,8 +1458,38 @@ class DictationController(
         }
     }
 
-    private fun runTextPipeline(raw: String, words: List<NativeTimedWord>): String {
+    internal fun resolveEffectiveToneStyle(
+        selected: ToneStyle,
+        targetPackage: String? = null,
+    ): ToneStyle = when (selected) {
+        ToneStyle.AUTO -> if (targetPackage != null) {
+            ToneProfileEngine.resolveAutoStyle(targetPackage)
+        } else {
+            ToneStyle.AUTO
+        }
+        else -> selected
+    }
+
+    internal fun runTextPipeline(
+        raw: String,
+        words: List<NativeTimedWord>,
+        toneStyle: ToneStyle = settings.state.value.toneStyle,
+        targetPackage: String? = null,
+        nativeRunner: (String, PipelineConfigInput) -> String = { text, cfg ->
+            NativeBridge.processText(text, cfg).text
+        },
+    ): String {
+        val effectiveStyle = resolveEffectiveToneStyle(toneStyle, targetPackage)
+        // Literal mode bypasses all text cleanup, filler stripping, spoken
+        // corrections, dictionary rewrites, and formatting before the pipeline runs.
+        if (effectiveStyle == ToneStyle.LITERAL) {
+            return raw
+        }
         val s = settings.state.value
+        val effectiveProseMode = when (effectiveStyle) {
+            ToneStyle.CODE_TERMINAL -> false
+            else -> s.proseMode
+        }
         val cfg = PipelineConfigInput(
             replacements = wordBook.entries.value.map {
                 PipelineReplacementInput(
@@ -1456,12 +1506,12 @@ class DictationController(
             },
             words = words,
             includeStarter = s.includeStarterDictionary,
-            proseMode = s.proseMode,
+            proseMode = effectiveProseMode,
             spokenCorrections = s.spokenCorrections,
             allowPressReturn = false,
-            toneProfile = if (s.toneStyle == ToneStyle.AUTO) null else s.toneStyle.key,
+            toneProfile = if (effectiveStyle == ToneStyle.AUTO) null else effectiveStyle.key,
         )
-        return NativeBridge.processText(raw, cfg).text
+        return nativeRunner(raw, cfg)
     }
 
     private fun startMetering() {
@@ -1496,8 +1546,9 @@ class DictationController(
         livePreviewJob = scope.launch(Dispatchers.Default) {
             delay(1_800L)
             while (isActive && recorder.isRecording) {
-                val snap = recorder.recentSamples(maxSeconds = 18)
-                if (snap.size >= WavFile.SAMPLE_RATE) {
+                val rawSnap = recorder.recentSamples(maxSeconds = 18)
+                if (rawSnap.size >= WavFile.SAMPLE_RATE) {
+                    val snap = WhisperGain.apply(rawSnap, enabled = settings.state.value.whisperMode)
                     val res = engine.recognize(snap)
                     if (res.status == "ok" && recorder.isRecording && res.text.isNotBlank()) {
                         val preview = runCatching { runTextPipeline(res.text, res.words) }

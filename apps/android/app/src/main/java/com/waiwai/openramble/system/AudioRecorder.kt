@@ -176,7 +176,6 @@ class AudioRecorder {
     private var worker: Thread? = null
     private var audioRecord: AudioRecord? = null
     private var outputFile: File? = null
-    private val whisperProcessor = WhisperGainProcessor()
     private val ramLock = Any()
     private var ramSamples = FloatArray(0)
     private var ramLen = 0
@@ -226,7 +225,6 @@ class AudioRecorder {
     fun start(
         destination: File,
         append: Boolean = false,
-        whisperMode: Boolean = false,
         onFrame: ((FloatArray) -> Unit)? = null,
     ) {
         if (recording.get()) return
@@ -255,7 +253,6 @@ class AudioRecorder {
         activeInputDeviceUid = null
         activeInputDeviceName = null
         inMemoryMode = false
-        whisperProcessor.reset()
         outputFile = destination
         audioRecord = record
         try {
@@ -269,7 +266,7 @@ class AudioRecorder {
         activeInputDeviceUid = formatRoutedDevice(record)
         activeInputDeviceName = formatRoutedDeviceName(record)
         worker = thread(name = "openramble-audio-capture", isDaemon = true) {
-            captureLoop(record, destination, previousBytes, whisperMode, onFrame)
+            captureLoop(record, destination, previousBytes, onFrame)
         }
     }
 
@@ -280,7 +277,6 @@ class AudioRecorder {
     @SuppressLint("MissingPermission")
     fun startInMemory(
         append: Boolean = false,
-        whisperMode: Boolean = false,
         onFrame: ((FloatArray) -> Unit)? = null,
     ) {
         if (recording.get()) return
@@ -309,7 +305,6 @@ class AudioRecorder {
         activeInputDeviceUid = null
         activeInputDeviceName = null
         inMemoryMode = true
-        whisperProcessor.reset()
         outputFile = null
         audioRecord = record
         try {
@@ -323,7 +318,7 @@ class AudioRecorder {
         activeInputDeviceUid = formatRoutedDevice(record)
         activeInputDeviceName = formatRoutedDeviceName(record)
         worker = thread(name = "openramble-audio-ram-capture", isDaemon = true) {
-            captureLoopInMemory(record, whisperMode, onFrame)
+            captureLoopInMemory(record, onFrame)
         }
     }
 
@@ -365,7 +360,6 @@ class AudioRecorder {
         record: AudioRecord,
         destination: File,
         previousBytes: Long,
-        whisperMode: Boolean,
         onFrame: ((FloatArray) -> Unit)?,
     ) {
         val shortBuf = ShortArray(1600) // 100 ms chunks at 16 kHz
@@ -383,20 +377,15 @@ class AudioRecorder {
                         activeInputDeviceName = formatRoutedDeviceName(record)
                     }
 
+                    // Record raw PCM cleanly; full-take WhisperGain calibration runs once in DictationController.
                     val rawFloats = FloatArray(read) { i -> shortBuf[i] / 32768f }
-                    val processed = if (whisperMode) {
-                        whisperProcessor.processFrame(rawFloats, enabled = true)
-                    } else {
-                        rawFloats
-                    }
 
                     byteBuf.clear()
                     var sumSq = 0.0
                     synchronized(ringLock) {
                         for (i in 0 until read) {
-                            val f = processed[i].coerceIn(-1f, 1f)
-                            val s = (f * 32767f).toInt().toShort()
-                            byteBuf.putShort(s)
+                            val f = rawFloats[i]
+                            byteBuf.putShort(shortBuf[i])
                             sumSq += (f * f).toDouble()
                             previewRing[ringWritePos] = f
                             ringWritePos = (ringWritePos + 1) % previewRing.size
@@ -408,7 +397,7 @@ class AudioRecorder {
                     totalSamplesWritten += read
 
                     if (onFrame != null) {
-                        onFrame.invoke(processed)
+                        onFrame.invoke(rawFloats)
                     }
 
                     val rms = sqrt(sumSq / read).toFloat()
@@ -428,7 +417,6 @@ class AudioRecorder {
 
     private fun captureLoopInMemory(
         record: AudioRecord,
-        whisperMode: Boolean,
         onFrame: ((FloatArray) -> Unit)?,
     ) {
         val shortBuf = ShortArray(1600)
@@ -440,16 +428,12 @@ class AudioRecorder {
                     activeInputDeviceUid = formatRoutedDevice(record)
                     activeInputDeviceName = formatRoutedDeviceName(record)
                 }
+                // Keep raw PCM in RAM; full-take WhisperGain calibration runs once in DictationController.
                 val rawFloats = FloatArray(read) { i -> shortBuf[i] / 32768f }
-                val processed = if (whisperMode) {
-                    whisperProcessor.processFrame(rawFloats, enabled = true)
-                } else {
-                    rawFloats
-                }
                 var sumSq = 0.0
                 synchronized(ringLock) {
                     for (i in 0 until read) {
-                        val f = processed[i].coerceIn(-1f, 1f)
+                        val f = rawFloats[i]
                         sumSq += (f * f).toDouble()
                         previewRing[ringWritePos] = f
                         ringWritePos = (ringWritePos + 1) % previewRing.size
@@ -464,11 +448,11 @@ class AudioRecorder {
                         ramSamples.fill(0f)
                         ramSamples = grown
                     }
-                    System.arraycopy(processed, 0, ramSamples, ramLen, read)
+                    System.arraycopy(rawFloats, 0, ramSamples, ramLen, read)
                     ramLen = needed
                 }
                 totalSamplesWritten += read
-                onFrame?.invoke(processed)
+                onFrame?.invoke(rawFloats)
                 val rms = sqrt(sumSq / read).toFloat()
                 currentLevel = (rms * 5.2f).coerceIn(0f, 1f)
             }

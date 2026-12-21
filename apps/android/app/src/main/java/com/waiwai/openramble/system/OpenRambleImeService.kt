@@ -39,7 +39,6 @@ import com.waiwai.openramble.R
 import com.waiwai.openramble.model.LabelCase
 import com.waiwai.openramble.model.Skyline
 import com.waiwai.openramble.model.TimeFormatting
-import com.waiwai.openramble.model.ToneProfileEngine
 import com.waiwai.openramble.model.ToneStyle
 import com.waiwai.openramble.ui.components.voiceBarHeight
 import com.waiwai.openramble.ui.theme.Bauspiel
@@ -474,18 +473,15 @@ class OpenRambleImeService : InputMethodService() {
             recordingEditor = null
             val service = WeakReference(this)
             val hostPkg = currentHostPackage
-            c.dictation.stopAndTranscribe { written ->
+            val style = c.settings.state.value.toneStyle
+            c.dictation.stopAndTranscribe(
+                toneStyle = style,
+                targetPackage = hostPkg,
+            ) { written ->
                 val once = target
                 target = null
                 if (once != null && written.isNotBlank()) {
-                    val style = c.settings.state.value.toneStyle
-                    val formatted = ToneProfileEngine.format(
-                        text = written,
-                        style = style,
-                        protectedTerms = c.wordBook.acousticVocabulary(),
-                        targetPackage = hostPkg,
-                    )
-                    service.get()?.insertText(formatted, once)
+                    service.get()?.insertText(written, once)
                 }
             }
         } else {
