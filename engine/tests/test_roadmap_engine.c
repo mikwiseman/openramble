@@ -590,9 +590,10 @@ static void rm_add_f32(rm_tensor * arr, int * count, const char * name, uint32_t
     if (vals) memcpy(t->data, vals, t->bytes);
 }
 
-static int write_tiny_parakeet_gguf(const char * path, float tok0_bias, float tok1_bias, float blank_bias) {
+static int write_tiny_parakeet_gguf_ex(const char * path, float tok0_bias, float tok1_bias, float blank_bias,
+                                       int with_side_heads) {
     enum { NL = 1, D = 16, NH = 2, DFF = 32, KK = 3, NMEL = 16, SC = 4, PH = 4, JH = 8, PV = 3, ND = 2 };
-    rm_tensor ts[128];
+    rm_tensor ts[144];
     int       nt = 0;
 
     float ones_d[D], ones_sc[SC];
@@ -658,6 +659,36 @@ static int write_tiny_parakeet_gguf(const char * path, float tok0_bias, float to
     rm_add_f32(ts, &nt, "joint.pred.bias", 1, JH, 0, 0, 0, NULL);
     rm_add_f32(ts, &nt, "joint.out.weight", 2, JH, PV + ND, 0, 0, NULL);
     rm_add_f32(ts, &nt, "joint.out.bias", 1, PV + ND, 0, 0, 0, out_b);
+
+    if (with_side_heads) {
+        // Optional single-pass side-head tensors:
+        // EOT head -> bias +2.5 => sigmoid(2.5) ~ 0.924 -> TURN_COMPLETE
+        float eot_w[D] = { 0 };
+        float eot_b[1] = { 2.5f };
+        rm_add_f32(ts, &nt, "eot.head.weight", 1, D, 0, 0, 0, eot_w);
+        rm_add_f32(ts, &nt, "eot.head.bias", 1, 1, 0, 0, 0, eot_b);
+
+        // Affect head -> bias (+0.9, -0.5) => tanh ~ (+0.716, -0.462)
+        float aff_w[2 * D] = { 0 };
+        float aff_b[2]     = { 0.9f, -0.5f };
+        rm_add_f32(ts, &nt, "affect.head.weight", 2, D, 2, 0, 0, aff_w);
+        rm_add_f32(ts, &nt, "affect.head.bias", 1, 2, 0, 0, 0, aff_b);
+
+        // Acoustic burst head -> class 0 ([laughter]) bias +3.0, class 1 ([sigh]) -4.0, class 2 ([hesitation]) +2.0
+        float br_w[3 * D] = { 0 };
+        float br_b[3]     = { 3.0f, -4.0f, 2.0f };
+        rm_add_f32(ts, &nt, "burst.head.weight", 2, D, 3, 0, 0, br_w);
+        rm_add_f32(ts, &nt, "burst.head.bias", 1, 3, 0, 0, 0, br_b);
+
+        // Speaker embedding head -> bias puts unit energy on dim 0 (matches owner_emb = [1, 0, ...])
+        float * spk_w = (float *) calloc((size_t) D * 256, sizeof(float));
+        float * spk_b = (float *) calloc(256, sizeof(float));
+        spk_b[0]      = 1.0f;
+        rm_add_f32(ts, &nt, "spk.head.weight", 2, D, 256, 0, 0, spk_w);
+        rm_add_f32(ts, &nt, "spk.head.bias", 1, 256, 0, 0, 0, spk_b);
+        free(spk_w);
+        free(spk_b);
+    }
 
     rm_buf   kv   = { 0 };
     uint64_t n_kv = 0;
@@ -730,6 +761,10 @@ static int write_tiny_parakeet_gguf(const char * path, float tok0_bias, float to
     if (f) fclose(f);
     free(out.data);
     return ok;
+}
+
+static int write_tiny_parakeet_gguf(const char * path, float tok0_bias, float tok1_bias, float blank_bias) {
+    return write_tiny_parakeet_gguf_ex(path, tok0_bias, tok1_bias, blank_bias, 0);
 }
 
 // ---- 3. Incremental Streaming & Two-Pass Speculative Preview tests ----------
@@ -842,6 +877,103 @@ static void test_stream_agreement_and_two_pass(const char * scratch_gguf) {
     ore_model_close(m);
 }
 
+// ---- 4. Single-pass Multi-Head & Backend/Decoder Registry tests -------------
+
+static int dummy_ane_encode(void * user, const float * mel, int n_mel_frames, int n_mels,
+                            float * out_enc, int max_enc_frames, int * out_enc_frames) {
+    (void) user; (void) mel; (void) n_mel_frames; (void) n_mels; (void) out_enc; (void) max_enc_frames;
+    if (out_enc_frames) *out_enc_frames = 0;
+    return 1;
+}
+
+static void test_single_pass_heads_and_backend(const char * scratch_gguf) {
+    // Multi-harmonic speech-like clip (400 ms)
+    float pcm[6400];
+    for (int i = 0; i < 6400; ++i) {
+        const float t = (float) i / 16000.0f;
+        pcm[i] = 0.14f * sinf(2.0f * 3.14159265f * 210.0f * t) +
+                 0.10f * sinf(2.0f * 3.14159265f * 685.0f * t) +
+                 0.06f * sinf(2.0f * 3.14159265f * 1420.0f * t);
+    }
+
+    // 1. Graceful zero-cost fallback when GGUF omits optional side heads
+    CHECK(write_tiny_parakeet_gguf_ex(scratch_gguf, 6.0f, 1.0f, 0.5f, 0), "heads: write plain gguf failed");
+    const char * err = NULL;
+    ore_model *  m0  = ore_model_open(scratch_gguf, &err);
+    CHECK(m0 != NULL, "heads: open plain gguf failed");
+    CHECK(ore_model_heads_mask(m0) == 0u, "heads: plain gguf should report 0 heads mask");
+    CHECK(ore_model_decoder_arch(m0) == ORE_DECODER_TDT, "heads: expected ORE_DECODER_TDT");
+
+    ore_session * s0 = ore_session_open(m0, 1);
+    ore_pass_result res0;
+    CHECK(ore_run_pass(s0, pcm, 6400, &res0) == ORE_OK, "heads: ore_run_pass fallback failed");
+    CHECK(res0.n_words > 0 && res0.words != NULL && res0.text != NULL && res0.text[0] != '\0',
+          "heads: fallback words missing (n=%d)", res0.n_words);
+    CHECK(res0.model_heads == 0u && res0.active_heads == 0u, "heads: fallback masks should be 0");
+    CHECK(res0.affect_valence == 0.0f && res0.affect_arousal == 0.0f, "heads: fallback affect should be neutral");
+    CHECK(res0.n_bursts == 0 && res0.eot_prob >= 0.0f && res0.eot_prob <= 1.0f, "heads: fallback bounds invalid");
+    ore_session_close(s0);
+    ore_model_close(m0);
+
+    // 2. Full optional side-head GGUF: EOT + Affect + Bursts + Speaker + Voice Lock
+    CHECK(write_tiny_parakeet_gguf_ex(scratch_gguf, 6.0f, 1.0f, 0.5f, 1), "heads: write side-head gguf failed");
+    ore_model * m1 = ore_model_open(scratch_gguf, &err);
+    CHECK(m1 != NULL, "heads: open side-head gguf failed: %s", err ? err : "(null)");
+    const uint32_t expect_mask = ORE_HEAD_EOT | ORE_HEAD_AFFECT | ORE_HEAD_BURSTS | ORE_HEAD_SPEAKER;
+    CHECK((ore_model_heads_mask(m1) & expect_mask) == expect_mask,
+          "heads: expected mask 0x%x, got 0x%x", expect_mask, ore_model_heads_mask(m1));
+
+    ore_session * s1 = ore_session_open(m1, 1);
+    float owner[256] = { 0 };
+    owner[0]         = 1.0f;
+    CHECK(ore_session_set_speaker_cond(s1, owner, NULL, 0) == ORE_OK, "heads: set owner failed");
+
+    ore_pass_result res1;
+    CHECK(ore_run_pass(s1, pcm, 6400, &res1) == ORE_OK, "heads: ore_run_pass with side heads failed");
+    CHECK((res1.active_heads & expect_mask) == expect_mask,
+          "heads: active_heads missing (0x%x)", res1.active_heads);
+    CHECK(res1.eot_prob > 0.90f && res1.pause_kind == ORE_PAUSE_TURN_COMPLETE,
+          "heads: expected EOT > 0.90 & TURN_COMPLETE, got %.3f / %s",
+          res1.eot_prob, ore_pause_kind_name(res1.pause_kind));
+    CHECK(res1.affect_valence > 0.65f && res1.affect_arousal < -0.40f,
+          "heads: unexpected affect (v=%.3f, a=%.3f)", res1.affect_valence, res1.affect_arousal);
+    CHECK(res1.speaker_embedding != NULL && res1.speaker_dim == 256, "heads: speaker embedding missing");
+    CHECK(res1.has_voice_lock == 1 && res1.voice_lock_score > 0.99f,
+          "heads: expected Voice Lock cosine ~1.0, got %.3f", res1.voice_lock_score);
+    CHECK(res1.n_bursts == 2 &&
+              strcmp(res1.bursts[0].tag, "[laughter]") == 0 &&
+              strcmp(res1.bursts[1].tag, "[hesitation]") == 0,
+          "heads: expected [laughter] + [hesitation] bursts, got n=%d", res1.n_bursts);
+    CHECK(strcmp(ore_burst_tag(ORE_BURST_SIGH), "[sigh]") == 0, "heads: sigh tag mismatch");
+    ore_session_close(s1);
+    ore_model_close(m1);
+
+    // 3. Backend & decoder capability registry
+    ore_backend_caps caps;
+    ore_backend_probe(&caps);
+    CHECK(caps.cpu_kernels != NULL && caps.cpu_kernels[0] != '\0', "backend: cpu_kernels empty");
+    CHECK((caps.available_mask & ORE_BACKEND_CPU_GENERIC) != 0u, "backend: generic CPU must always be available");
+    CHECK(caps.cpu_cores >= 1, "backend: cpu_cores invalid (%d)", caps.cpu_cores);
+    CHECK(caps.active_backend != 0u && ore_backend_flag_name(caps.active_backend)[0] != '\0',
+          "backend: active_backend invalid");
+    CHECK(ore_decoder_arch_supported(ORE_DECODER_TDT) == 1, "backend: TDT must be supported");
+    CHECK(strcmp(ore_decoder_arch_name(ORE_DECODER_TDT), "tdt") == 0 &&
+              strcmp(ore_decoder_arch_name(ORE_DECODER_RNNT), "rnnt") == 0 &&
+              strcmp(ore_decoder_arch_name(ORE_DECODER_AED), "aed") == 0,
+          "backend: decoder arch names mismatch");
+
+    // ANE hook registration & teardown
+    CHECK(ore_backend_has_ane_hook() == 0 && caps.has_ane_hook == 0, "backend: ANE hook should default to off");
+    ore_ane_hook hook = { "test-ane", dummy_ane_encode, NULL };
+    CHECK(ore_backend_register_ane_hook(&hook) == ORE_OK, "backend: ANE hook register failed");
+    ore_backend_probe(&caps);
+    CHECK(ore_backend_has_ane_hook() == 1 && caps.has_ane_hook == 1 &&
+              (caps.available_mask & ORE_BACKEND_ANE) != 0u,
+          "backend: ANE hook not reflected in probe");
+    CHECK(ore_backend_register_ane_hook(NULL) == ORE_OK, "backend: ANE hook unregister failed");
+    CHECK(ore_backend_has_ane_hook() == 0, "backend: ANE hook did not clear");
+}
+
 int main(int argc, char ** argv) {
     const char * scratch = (argc > 1 && argv[1] && argv[1][0]) ? argv[1] : "/tmp/roadmap_selftest.gguf";
     test_dsp_preroll();
@@ -851,6 +983,7 @@ int main(int argc, char ** argv) {
     test_trie_accuracy_and_tiers();
     test_trie_weighted_session_and_benchmark_3000();
     test_stream_agreement_and_two_pass(scratch);
+    test_single_pass_heads_and_backend(scratch);
 
     if (g_failures == 0) {
         printf("test_roadmap_engine: ALL %d CHECKS PASSED\n", g_tests_run);

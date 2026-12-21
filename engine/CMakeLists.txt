@@ -14,11 +14,13 @@ set(CMAKE_C_EXTENSIONS OFF)
 
 set(ORE_SOURCES
     src/ore.c
+    src/ore_backend.c
     src/ore_cpu.c
     src/ore_decoder.c
     src/ore_dsp.c
     src/ore_encoder.c
     src/ore_gguf.c
+    src/ore_heads.c
     src/ore_kernels_generic.c
     src/ore_kernels_neon.c
     src/ore_kernels_avx2.c

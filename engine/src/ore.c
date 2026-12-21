@@ -448,6 +448,7 @@ void ore_session_close(ore_session * s) {
     s->has_owner    = 0;
     free(s->dec.raw);
     ore_boost_free(s->dec.boost);
+    ore_heads_free_session(s);
     ore_result * r = (ore_result *) s->res;
     if (r) {
         free(r->arena);
@@ -1338,6 +1339,9 @@ static ore_status run_piece_window(ore_session * s, const float * samples, int n
     const int enc_ok = ore_encode(s, samples, n_samples, &enc, &T);
     s->fddt_frame_offset = 0;
     if (!enc_ok) return failure(s);
+    if (m->side_head_mask != 0 && enc != NULL && T > 0) {
+        ore_heads_eval_encoder(s, enc, T, offset_ms);
+    }
     const double t0 = ore_now_ms();
     // Plain unbiased decode; split fragments allow unbiased 1-frame rescan.
     if (!ore_decode(s, enc, T, depth > 0 ? ORE_SCAN_FRAGMENT : ORE_SCAN_NONE)) {
@@ -1628,6 +1632,7 @@ ore_status ore_run(ore_session * s, const float * samples, int n_samples) {
     s->dec.last_T              = 0;
     s->oom                     = 0;
     s->t_mel = s->t_encode = s->t_decode = 0.0;
+    ore_heads_reset_session(s);
     if (!result_clear((ore_result *) s->res)) return ORE_ERR_MEMORY;
 
     if (!ore_needs_segments(m, n_samples)) {

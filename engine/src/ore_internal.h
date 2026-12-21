@@ -116,6 +116,17 @@ struct ore_model {
     float   vad_threshold;
     double  vad_min_speech, vad_min_gap;          // seconds
     double  seg_max, seg_min, seg_min_pause, seg_scan_block;
+    // Decoder architecture (ORE_DECODER_*) & optional zero-copy GGUF side heads.
+    int           decoder_arch;
+    uint32_t      side_head_mask;  // ORE_HEAD_EOT | ORE_HEAD_AFFECT | ORE_HEAD_BURSTS | ORE_HEAD_SPEAKER
+    const float * eot_w;           // [d_model]
+    const float * eot_b;           // [1]
+    const float * affect_w;        // [2][d_model]
+    const float * affect_b;        // [2]
+    const float * burst_w;         // [3][d_model]
+    const float * burst_b;         // [3]
+    const float * spk_head_w;      // [256][d_model]
+    const float * spk_head_b;      // [256]
 #if ORE_HAS_METAL
     ore_metal_model * metal;
     int               metal_failed;
@@ -221,6 +232,23 @@ struct ore_session {
     void *      dump_user;
     ore_dec dec;
     void *  res;  // the public result, see ore.c
+    // Lazy single-pass multi-head state (zero allocations when unused).
+    void *  pass_words;      // ore_word * array mirroring s->res
+    int     pass_words_cap;
+    float * pass_vad;
+    int     pass_vad_cap;
+    int     pass_vad_n;
+    int     pass_heads_valid;
+    uint32_t pass_active_heads;
+    float   pass_eot_prob;
+    float   pass_affect[2];
+    float   pass_spk_emb[256];
+    int     pass_has_spk_emb;
+    int     pass_n_bursts;
+    int     pass_burst_kind[16];
+    float   pass_burst_conf[16];
+    int64_t pass_burst_t0_ms[16];
+    int64_t pass_burst_t1_ms[16];
 #if ORE_HAS_METAL
     ore_metal_session * metal;
 #endif
@@ -369,6 +397,12 @@ struct ore_stream;
 // Streaming agreement & two-pass reconciliation helper exposed for unit tests.
 int ore_stream_submit_words_for_test(struct ore_stream * st, const char * const * words, const int64_t * t1_ms,
                                      int n_words, int is_fast, int is_final);
+
+// Single-pass side-head evaluator invoked right after ore_encode when optional
+// side-head tensors exist in the model (zero-cost skipped otherwise).
+void ore_heads_eval_encoder(struct ore_session * s, const float * enc, int T, double offset_ms);
+void ore_heads_reset_session(struct ore_session * s);
+void ore_heads_free_session(struct ore_session * s);
 
 // Speaker engine internal test helpers (defined in ore_speaker.c).
 void ore_speaker_sha256(const uint8_t * data, size_t len, uint8_t out[32]);

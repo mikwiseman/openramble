@@ -336,6 +336,7 @@ struct ore_model * ore_model_open_internal(const char * path, const char ** err)
         !key_is(g, "stt.frontend.window", "hann") || !key_is(g, "stt.frontend.normalize", "per_feature")) {
         goto fail;
     }
+    m->decoder_arch = 1;  // ORE_DECODER_TDT
     if (!get_int(g, "stt.parakeet.encoder.n_layers", &m->n_layers) ||
         !get_int(g, "stt.parakeet.encoder.d_model", &m->d_model) ||
         !get_int(g, "stt.parakeet.encoder.n_heads", &m->n_heads) ||
@@ -650,6 +651,38 @@ struct ore_model * ore_model_open_internal(const char * path, const char ** err)
                 snprintf(buf, sizeof buf, "%.6g", (double) raw[i]);
                 *dst[i] = strtod(buf, NULL);
             }
+        }
+    }
+    // ---- optional zero-copy single-pass side heads (gracefully skipped when absent) ----
+    {
+        ore_tensor hw, hb;
+        if (ore_gguf_tensor(g, "eot.head.weight", &hw) && ore_gguf_tensor(g, "eot.head.bias", &hb) &&
+            hw.type == ORE_T_F32 && hb.type == ORE_T_F32 &&
+            hw.bytes == (size_t) d * sizeof(float) && hb.bytes == sizeof(float)) {
+            m->eot_w = (const float *) hw.data;
+            m->eot_b = (const float *) hb.data;
+            m->side_head_mask |= (1u << 2);  // ORE_HEAD_EOT
+        }
+        if (ore_gguf_tensor(g, "affect.head.weight", &hw) && ore_gguf_tensor(g, "affect.head.bias", &hb) &&
+            hw.type == ORE_T_F32 && hb.type == ORE_T_F32 &&
+            hw.bytes == (size_t) d * 2u * sizeof(float) && hb.bytes == 2u * sizeof(float)) {
+            m->affect_w = (const float *) hw.data;
+            m->affect_b = (const float *) hb.data;
+            m->side_head_mask |= (1u << 3);  // ORE_HEAD_AFFECT
+        }
+        if (ore_gguf_tensor(g, "burst.head.weight", &hw) && ore_gguf_tensor(g, "burst.head.bias", &hb) &&
+            hw.type == ORE_T_F32 && hb.type == ORE_T_F32 &&
+            hw.bytes == (size_t) d * 3u * sizeof(float) && hb.bytes == 3u * sizeof(float)) {
+            m->burst_w = (const float *) hw.data;
+            m->burst_b = (const float *) hb.data;
+            m->side_head_mask |= (1u << 4);  // ORE_HEAD_BURSTS
+        }
+        if (ore_gguf_tensor(g, "spk.head.weight", &hw) && ore_gguf_tensor(g, "spk.head.bias", &hb) &&
+            hw.type == ORE_T_F32 && hb.type == ORE_T_F32 &&
+            hw.bytes == (size_t) d * 256u * sizeof(float) && hb.bytes == 256u * sizeof(float)) {
+            m->spk_head_w = (const float *) hw.data;
+            m->spk_head_b = (const float *) hb.data;
+            m->side_head_mask |= (1u << 1);  // ORE_HEAD_SPEAKER
         }
     }
     e = "the tokenizer is missing or damaged";
