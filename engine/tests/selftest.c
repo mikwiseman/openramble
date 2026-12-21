@@ -581,15 +581,17 @@ static void test_short_clip_rescan(void) {
         CHECK(ore_decode(&s, NULL, 96, ORE_SCAN_NONE) && s.dec.n_raw == 2, "expected a pause");
         CHECK(ore_refill_gap(&s, 1, 4, 92, NULL, 0, 0) && s.dec.n_raw == 2 && s.dec.raw[1].step == 92,
               "a real pause must keep its original boundaries");
-        // Four guesses without the voice lock leave the gap as found: in a
-        // pause it holds other people's words. One guess, or the lock, may
-        // look again.
+        // Four guesses leave the gap as found, with or without the voice
+        // lock: in a pause it holds other people's words. One guess may look
+        // again.
         const int saved_width = s.beam_width, saved_owner = s.has_owner;
         s.beam_width = 4;
         s.has_owner  = 0;
         CHECK(!ore_gap_retry_allowed(&s), "gap: four guesses without the lock must not look again");
         s.has_owner = 1;
-        CHECK(ore_gap_retry_allowed(&s), "gap: four guesses with the lock should look again");
+        CHECK(!ore_gap_retry_allowed(&s), "gap: four guesses with the lock must not look again");
+        s.beam_width = 1;
+        CHECK(ore_gap_retry_allowed(&s), "gap: one guess with the lock should look again");
         s.beam_width = 1;
         s.has_owner  = 0;
         CHECK(ore_gap_retry_allowed(&s), "gap: one guess should look again");

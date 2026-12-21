@@ -1261,21 +1261,22 @@ int ore_refill_gap(ore_session * s, int split, int begin, int end, const float *
     return ok;
 }
 
-// The second looks below keep one plain guess whatever the session's search
-// width, so Windows, Linux and the server (four guesses) get them too when
-// the voice lock is on. Returns the width to put back.
+// The voice-lock rescue below keeps one plain guess whatever the session's
+// search width, so Windows, Linux and the server (four guesses) get it too.
+// Returns the width to put back.
 static int narrow_search(ore_session * s) {
     const int width = s->beam_width;
     s->beam_width = 1;
     return width;
 }
 
-// With four guesses and no voice lock, a gap the search left empty is often a
-// pause where other people talked: looking again there wrote 43 of their words
-// into 4 of the 320 crowded-rooms DEV café pauses. Without the voice lock
-// nothing tells the speaker's lost words from theirs, so the gap stays.
+// With four guesses, a gap the search left empty is often a pause where other
+// people talked. Looking again there wrote 43 of their words into 4 of the 320
+// crowded-rooms DEV café pauses without the voice lock, and with the lock still
+// 18 words into 2 Russian pauses of 1,600 clips while finding nothing it had
+// lost. So four guesses leave the gap as found.
 int ore_gap_retry_allowed(const ore_session * s) {
-    return !s->bpe_lm && !(s->beam_width > 1 && !s->has_owner);
+    return !s->bpe_lm && s->beam_width <= 1;
 }
 
 // A partially successful decode can hide a whole sentence. Check just
@@ -1305,10 +1306,7 @@ static ore_status retry_gap(ore_session * s, const float * samples, int n_sample
                                                   offset_ms + 1000.0 * start / m->mel.sample_rate, NULL, NULL, NULL);
     if (speech == RECOVERY_ERROR) return failure(s);
     if (speech == RECOVERY_NONE) return ORE_OK;
-    const int width = narrow_search(s);
-    const int ok = ore_refill_gap(s, split, begin, end, samples + start, length, offset);
-    s->beam_width = width;
-    return ok ? ORE_OK : failure(s);
+    return ore_refill_gap(s, split, begin, end, samples + start, length, offset) ? ORE_OK : failure(s);
 }
 
 // Plain first pass, leading foreground recovery when the first pass started
