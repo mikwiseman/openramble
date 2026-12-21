@@ -14,17 +14,20 @@ pub use ramble_model::ReferenceDate;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
-/// How many takes are kept by default.
-///
-/// Five. Enough to find the one that went wrong, few enough that a person is
-/// not unknowingly accumulating a transcript of their week.
-pub const DEFAULT_LIMIT: usize = 5;
+/// How many takes are kept when nobody chose a number: all of them, as the
+/// Mac does. The time setting ("Keep dictations") is what bounds the history;
+/// with it at Forever nothing is deleted for the person.
+pub const DEFAULT_LIMIT: usize = KEEP_ALL;
 
 /// The most that may be kept, whatever a setting says.
 ///
 /// The number has to stay finite: this is audio, and the folder is the only
 /// thing standing between a retention setting and a disk.
 pub const MAXIMUM_LIMIT: usize = 50;
+
+/// No count: every dictation stays until it is deleted or the time setting
+/// lets it go.
+pub const KEEP_ALL: usize = 0;
 
 fn is_false(value: &bool) -> bool {
     !*value
@@ -190,7 +193,10 @@ impl HistoryStore {
     /// leave its recording behind, or the folder grows without bound while the
     /// list looks correctly short.
     fn trim(&self, entries: &mut Vec<HistoryEntry>, limit: usize) -> std::io::Result<()> {
-        let limit = limit.clamp(1, MAXIMUM_LIMIT);
+        if limit == KEEP_ALL {
+            return Ok(());
+        }
+        let limit = limit.min(MAXIMUM_LIMIT);
         for evicted in entries.iter().skip(limit) {
             if let Some(name) = &evicted.audio_file_name {
                 let _ = std::fs::remove_file(self.directory.join(name));
@@ -225,10 +231,10 @@ impl HistoryStore {
     /// A stored retention value, made safe.
     pub fn effective_limit(stored: Option<i64>) -> usize {
         match stored {
-            // Zero would mean keeping nothing, which is not what the setting
-            // offers — the way to keep nothing is to turn history off.
+            // A number someone chose stays, finite. Zero or nothing means no
+            // count; the way to keep nothing is to turn history off.
             Some(value) if value > 0 => (value as usize).min(MAXIMUM_LIMIT),
-            _ => DEFAULT_LIMIT,
+            _ => KEEP_ALL,
         }
     }
 }
@@ -282,6 +288,32 @@ mod tests {
             .record("   \n ", None, 5, at(1.0), "a".into())
             .unwrap();
         assert!(entries.is_empty());
+    }
+
+    /// "Keep dictations: Forever" keeps every one, with its audio. The fixed
+    /// cap of fifty used to delete the fifty-first.
+    #[test]
+    fn keep_all_keeps_every_dictation_with_its_audio() {
+        let (directory, store) = store();
+        for index in 0..60 {
+            let source = directory.path().join(format!("source-{index}.wav"));
+            std::fs::write(&source, b"fake wav").unwrap();
+            store
+                .record(
+                    &format!("take {index}"),
+                    Some(&source),
+                    KEEP_ALL,
+                    at(index as f64),
+                    format!("id{index}"),
+                )
+                .unwrap();
+        }
+        let entries = store.load();
+        assert_eq!(entries.len(), 60);
+        assert!(entries
+            .iter()
+            .all(|entry| store.audio_path(entry).is_some()));
+        assert_eq!(store.apply_limit(KEEP_ALL).unwrap().len(), 60);
     }
 
     #[test]
@@ -400,11 +432,10 @@ mod tests {
     }
 
     #[test]
-    fn the_retention_setting_stays_finite_and_never_means_nothing() {
-        assert_eq!(HistoryStore::effective_limit(None), DEFAULT_LIMIT);
-        // Zero would mean keeping nothing, which is not what the setting offers.
-        assert_eq!(HistoryStore::effective_limit(Some(0)), DEFAULT_LIMIT);
-        assert_eq!(HistoryStore::effective_limit(Some(-3)), DEFAULT_LIMIT);
+    fn the_retention_setting_keeps_all_unless_a_number_was_chosen() {
+        assert_eq!(HistoryStore::effective_limit(None), KEEP_ALL);
+        assert_eq!(HistoryStore::effective_limit(Some(0)), KEEP_ALL);
+        assert_eq!(HistoryStore::effective_limit(Some(-3)), KEEP_ALL);
         assert_eq!(HistoryStore::effective_limit(Some(20)), 20);
         assert_eq!(HistoryStore::effective_limit(Some(10_000)), MAXIMUM_LIMIT);
     }

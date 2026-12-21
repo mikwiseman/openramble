@@ -77,6 +77,19 @@ final class DictationHistoryStoreTests: XCTestCase {
 
     // MARK: - Retention
 
+    /// "Forever" means every dictation stays, with its audio. A count that
+    /// nobody chose used to keep only the last five.
+    func testWithoutAChosenLimitEveryDictationStaysWithItsAudio() throws {
+        for index in 0..<60 {
+            let audio = try makeAudio("source-\(index).wav")
+            _ = try store.record(text: "take \(index)", audio: audio, limit: DictationHistoryStore.keepAll)
+        }
+        let entries = store.load()
+        XCTAssertEqual(entries.count, 60)
+        XCTAssertTrue(entries.allSatisfy { store.audioURL(for: $0) != nil })
+        XCTAssertEqual(try store.applyLimit(DictationHistoryStore.keepAll).count, 60)
+    }
+
     func testTheListIsTrimmedToTheLimit() throws {
         for index in 0..<8 {
             _ = try store.record(text: "take \(index)", audio: nil, limit: 5)
@@ -205,14 +218,20 @@ final class DictationHistoryStoreTests: XCTestCase {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
 
-        XCTAssertEqual(DictationHistoryStore.storedLimit(in: defaults), 5)
-
-        defaults.set(0, forKey: DictationHistoryStore.limitKey)
         XCTAssertEqual(
             DictationHistoryStore.storedLimit(in: defaults),
-            5,
-            "zero would mean keeping nothing, which is not what the setting offers"
+            DictationHistoryStore.keepAll,
+            "nobody chose a number, so nothing is counted out"
         )
+
+        defaults.set(0, forKey: DictationHistoryStore.limitKey)
+        XCTAssertEqual(DictationHistoryStore.storedLimit(in: defaults), DictationHistoryStore.keepAll)
+
+        defaults.set(-3, forKey: DictationHistoryStore.limitKey)
+        XCTAssertEqual(DictationHistoryStore.storedLimit(in: defaults), DictationHistoryStore.keepAll)
+
+        defaults.set(5, forKey: DictationHistoryStore.limitKey)
+        XCTAssertEqual(DictationHistoryStore.storedLimit(in: defaults), 5, "a number someone chose stays")
 
         defaults.set(20, forKey: DictationHistoryStore.limitKey)
         XCTAssertEqual(DictationHistoryStore.storedLimit(in: defaults), 20)

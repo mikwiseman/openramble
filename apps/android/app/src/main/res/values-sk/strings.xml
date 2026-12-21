@@ -129,7 +129,7 @@
 
     <!-- ===== How it works ===== -->
     <string name="guide_noisy_title">Hlučné prostredie</string>
-    <string name="guide_noisy_body">Voice Lock sa naučí váš hlas asi za 15 sekúnd. Potom zapisuje, čo hovoríte, a vynecháva ľudí okolo vás. Keď iný hlas vynechá, povie vám to krátka poznámka.</string>
+    <string name="guide_noisy_body">Hovoríte s ostatnými? Nechajte Voice Lock vypnutý. Keď diktujete bez ďalších ľudí, nechajte ho naučiť sa váš hlas z 12 sekúnd reči.</string>
     <string name="guide_on_phone_title">Všetko sa deje v tomto telefóne</string>
     <string name="guide_on_phone_body">Ramble mení reč na text v tomto telefóne. Po jednorazovom stiahnutí funguje aj v režime lietadlo.</string>
     <string name="guide_keyboard_title">Hlasová klávesnica v každej aplikácii</string>
@@ -149,7 +149,7 @@
     <string name="action_open_settings">Otvoriť nastavenia</string>
     <string name="first_run_step">Krok %1$d z %2$d</string>
     <string name="first_run_motto">Premýšľajte nahlas aj v hlučnej miestnosti.</string>
-    <string name="first_run_subtitle">Ramble zapisuje, čo hovoríte, a vynecháva všetkých ostatných. Váš hlas nikdy neopustí tento telefón.</string>
+    <string name="first_run_subtitle">Beží v tomto telefóne. Pripojenie nie je potrebné.</string>
     <string name="first_run_you_say">Poviete</string>
     <string name="first_run_it_types">Napíše sa</string>
     <string name="first_run_privacy">Nahrávky zostávajú v tomto telefóne.</string>
@@ -191,7 +191,7 @@
     <string name="first_run_reason_checking">Stiahnutý model sa overuje.</string>
     <string name="first_run_reason_try">Najprv povedzte pár slov alebo klepnite na „Preskočiť“.</string>
     <string name="first_run_try_title">Vyskúšajte to.</string>
-    <string name="first_run_try_gesture">Ťuknite na bodku a hovorte. Keď skončíte, ťuknite na ňu znova.</string>
+    <string name="first_run_try_gesture">Podržte červené tlačidlo a hovorte. Pustením pozastavíte, ťuknutím zastavíte.</string>
     <string name="first_run_try_saying">Skúste povedať</string>
     <string name="first_run_try_works">Diktovanie funguje</string>
     <string name="first_run_keyboard_title">Diktujte v každej aplikácii</string>
@@ -306,7 +306,7 @@
 
     <string name="notice_voice_lock_ignored">Voice Lock vynechal iný hlas.</string>
     <string name="settings_voice_lock">Voice Lock</string>
-    <string name="settings_voice_lock_note">Sleduje váš hlas a vynecháva všetkých ostatných.</string>
+    <string name="settings_voice_lock_note">Sústredí sa na váš hlas. Keď hovoríte s ostatnými, vypnite ho.</string>
     <string name="settings_voice_lock_active">Zapnuté. Váš hlasový profil zostáva v tomto telefóne.</string>
     <string name="settings_voice_lock_learning">Učí sa váš hlas: %1$d z 12 sekúnd.</string>
     <string name="settings_voice_lock_model_missing">Príprava Voice Lock…</string>
@@ -354,7 +354,7 @@
 
     <!-- Step 4: Voice Lock teaching -->
     <string name="teach_title">Naučte Ramble svoj hlas.</string>
-    <string name="teach_body">Prečítajte riadok nahlas. Zaberie to asi 15 sekúnd, raz, na tichom mieste.</string>
+    <string name="teach_body">Na tichom mieste čítajte nahlas, kým nenahráte 12 sekúnd reči.</string>
     <string name="teach_start">Začať</string>
     <string name="teach_read_aloud">Prečítajte nahlas</string>
     <string name="teach_skip">Neskôr</string>

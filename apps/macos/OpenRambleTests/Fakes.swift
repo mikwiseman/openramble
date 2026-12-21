@@ -359,6 +359,7 @@ actor FakeCapture: AudioCapturing {
 }
 
 actor FakeInserter: TextInserting {
+    private(set) var destinations: [TargetApplication?] = []
     private(set) var insertedTexts: [String] = []
     private(set) var returnPresses = 0
     nonisolated(unsafe) var frontmost: TargetApplication?
@@ -391,6 +392,7 @@ actor FakeInserter: TextInserting {
             }
         }
         if let error { throw error }
+        destinations.append(target)
         insertedTexts.append(text)
     }
 
@@ -605,6 +607,9 @@ final class AppHarness {
     var screenMicrophonePermission: Permissions.CaptureState = .granted
     var screenDisplays = [ScreenDisplayOption(id: 1, name: "Built-in Retina Display")]
 
+    /// Every prompt the "Still recording?" capsule was asked to show.
+    var stillRecordingPrompts: [AppState.StillRecordingPrompt?] = []
+
     init() throws {
         root = URL(fileURLWithPath: NSTemporaryDirectory())
             .appending(
@@ -620,6 +625,9 @@ final class AppHarness {
             throw CocoaError(.fileNoSuchFile)
         }
         self.defaults = defaults
+        // The call offer watches this Mac's real microphone and apps. A test
+        // must never put its banner on the screen of whoever runs the suite.
+        defaults.set(false, forKey: "detectCalls")
 
         Self.sweepStaleTestDomains(except: suiteName)
     }
@@ -724,6 +732,15 @@ final class AppHarness {
     var activeInputDeviceUIDOverride: (@Sendable (AudioDeviceID?) -> String?)?
 
     func makeState() -> AppState {
+        let state = makeStateWithScreenFacingPanels()
+        // The "Still recording?" capsule and its microphone look are real
+        // screen and Core Audio work; a test records what would be shown.
+        state.stillRecordingPresenter = { [weak self] prompt in self?.stillRecordingPrompts.append(prompt) }
+        state.otherMicrophoneProbe = { false }
+        return state
+    }
+
+    private func makeStateWithScreenFacingPanels() -> AppState {
         AppState(
             environment: AppEnvironment(
                 defaults: defaults,

@@ -1195,7 +1195,7 @@
 "Fewer stray words when the room is loud." = "Pausas com ruído mais limpas";
 "Finish downloading the speech model in Settings → Setup first (14 MB speaker model)." = "Primeiro conclua o download do Ramble Voice em Ajustes → Configuração (pacote de falantes de 14 MB).";
 "Finish setup…" = "Concluir Configuração…";
-"Follows your voice and leaves out everyone else." = "Segue a tua voz e deixa os outros de fora.";
+"Follows your voice and leaves out everyone else." = "Foca na sua voz. Desative para falar com outras pessoas.";
 "Formatted" = "Prosa";
 "Get started" = "Começar";
 "Getting Voice Lock ready…" = "A preparar o Voice Lock…";
@@ -1250,7 +1250,7 @@
 "Quit Ramble" = "Encerrar Ramble";
 "Ramble Dictionary" = "Dicionário do Ramble";
 "Ramble always stays visible in at least one place." = "O Ramble permanece sempre visível em pelo menos um local.";
-"Ramble learns your voice in about 15 seconds. After that it writes what you say and leaves out people talking near you." = "O Ramble aprende a tua voz em cerca de 15 segundos. Depois escreve o que dizes e deixa de fora quem fala por perto.";
+"Ramble learns your voice in about 15 seconds. After that it writes what you say and leaves out people talking near you." = "Falando com outras pessoas? Deixe o Voice Lock desativado. Ao ditar sem mais ninguém, ensine sua voz a ele com 12 segundos de fala.";
 "Ramble listens for every word here and spells it your way. Add “heard as” variants if a word still gets misheard. Common technical terms are built in." = "O Ramble presta atenção a cada palavra desta lista e a escreve do seu jeito. Adicione variantes “soa como” se uma palavra ainda sair errada. Termos técnicos comuns já vêm incluídos.";
 "Ramble needs its speech model to understand you. It downloads once and then works without the internet." = "O Ramble precisa do modelo de fala para entender você. Ele é baixado uma única vez e depois funciona sem internet.";
 "Ramble needs microphone access for your voice." = "O Ramble precisa de acesso ao microfone para ouvir sua voz.";
@@ -1412,8 +1412,8 @@
 "Teach Ramble your voice" = "Ensina a tua voz ao Ramble";
 "Knows your voice" = "Conhece a tua voz";
 "Learned on %@ · 12 of 12 s" = "Aprendido em %@ · 12 de 12 s";
-"Read the line aloud. It takes about 15 seconds, once, somewhere quiet." = "Lê a linha em voz alta. Demora cerca de 15 segundos, uma vez, num sítio calmo.";
-"After that Voice Lock follows you and leaves out other voices." = "Depois disso, o Voice Lock segue-te e deixa as outras vozes de fora.";
+"Read the line aloud. It takes about 15 seconds, once, somewhere quiet." = "Em um lugar silencioso, leia em voz alta até gravar 12 segundos de fala.";
+"After that Voice Lock follows you and leaves out other voices." = "Assim, menos vozes de outras pessoas entram no texto.";
 "Your voice profile is about 1 KB. It stays on this Mac, and you can delete it in Settings." = "O teu perfil de voz tem cerca de 1 KB. Fica neste Mac e podes apagá-lo nas Definições.";
 "Your voice profile is about 1 KB and is saved only on this Mac. It is never uploaded." = "O teu perfil de voz tem cerca de 1 KB e é guardado apenas neste Mac. Nunca é enviado.";
 "Delete your voice profile?" = "Apagar o teu perfil de voz?";
@@ -1428,3 +1428,7 @@
 "See everything Ramble can do" = "Ver tudo o que o Ramble pode fazer";
 "you" = "você";
 "around you" = "ao redor";
+"Still recording?" = "Ainda está gravando?";
+"Keep going" = "Continuar";
+"Recording stopped after a quiet stretch" = "Gravação interrompida após um longo silêncio";
+"Start recording again" = "Gravar de novo";

@@ -1195,7 +1195,7 @@
 "Fewer stray words when the room is loud." = "Pawżi bl-istorbju aktar nodfa";
 "Finish downloading the speech model in Settings → Setup first (14 MB speaker model)." = "L-ewwel lesti t-tniżżil ta' Ramble Voice fl-Issettjar → Tħejjija (pakkett ta' 14 MB għall-kelliema).";
 "Finish setup…" = "Lesti t-tħejjija…";
-"Follows your voice and leaves out everyone else." = "Isegwi l-vuċi tiegħek u jħalli lill-oħrajn barra.";
+"Follows your voice and leaves out everyone else." = "Jiffoka fuq il-vuċi tiegħek. Itfih biex titkellmu flimkien.";
 "Formatted" = "Proża";
 "Get started" = "Ibda";
 "Getting Voice Lock ready…" = "Qed iħejji Voice Lock…";
@@ -1250,7 +1250,7 @@
 "Quit Ramble" = "Oħroġ minn Ramble";
 "Ramble Dictionary" = "Dizzjunarju ta' Ramble";
 "Ramble always stays visible in at least one place." = "Ramble dejjem jibqa’ viżibbli f’post wieħed mill-inqas.";
-"Ramble learns your voice in about 15 seconds. After that it writes what you say and leaves out people talking near you." = "Ramble jitgħallem il-vuċi tiegħek f’madwar 15-il sekonda. Wara jikteb dak li tgħid u jħalli barra lil min jitkellem qribek.";
+"Ramble learns your voice in about 15 seconds. After that it writes what you say and leaves out people talking near you." = "Qed titkellmu flimkien? Ħalli Voice Lock mitfi. Meta tiddetta waħdek, għallmu l-vuċi tiegħek bi 12-il sekonda ta’ diskors.";
 "Ramble listens for every word here and spells it your way. Add “heard as” variants if a word still gets misheard. Common technical terms are built in." = "Ramble joqgħod attent għal kull kelma hawn u jiktibha kif trid int. Żid varjanti “tinstema' bħala” jekk kelma xorta tinstema' ħażin. It-termini tekniċi komuni diġà jinsabu fih.";
 "Ramble needs its speech model to understand you. It downloads once and then works without the internet." = "Ramble jeħtieġ il-mudell tad-diskors tiegħu biex jifhmek. Jitniżżel darba biss, u mbagħad jaħdem mingħajr internet.";
 "Ramble needs microphone access for your voice." = "Ramble jeħtieġ aċċess għall-mikrofonu biex jisma' leħnek.";
@@ -1412,8 +1412,8 @@
 "Teach Ramble your voice" = "Għallem lil Ramble leħnek";
 "Knows your voice" = "Jaf leħnek";
 "Learned on %@ · 12 of 12 s" = "Mgħallem fuq %@ · 12 minn 12 s";
-"Read the line aloud. It takes about 15 seconds, once, somewhere quiet." = "Aqra l-linja b’leħen għoli. Jieħu madwar 15-il sekonda, darba waħda, f’post kwiet.";
-"After that Voice Lock follows you and leaves out other voices." = "Wara dan Voice Lock isegwi lilek u jħalli barra ilħna oħra.";
+"Read the line aloud. It takes about 15 seconds, once, somewhere quiet." = "F’post kwiet, aqra b’leħen għoli sakemm tirrekordja 12-il sekonda ta’ diskors.";
+"After that Voice Lock follows you and leaves out other voices." = "Hekk jidħlu inqas ilħna oħra fit-test.";
 "Your voice profile is about 1 KB. It stays on this Mac, and you can delete it in Settings." = "Il-profil tal-vuċi tiegħek huwa madwar 1 KB. Jibqa’ fuq dan il-Mac u tista’ tħassru fis-Settings.";
 "Your voice profile is about 1 KB and is saved only on this Mac. It is never uploaded." = "Il-profil tal-vuċi tiegħek huwa madwar 1 KB u jinħażen biss fuq dan il-Mac. Qatt ma jittella’.";
 "Delete your voice profile?" = "Tħassar il-profil tal-vuċi tiegħek?";
@@ -1428,3 +1428,7 @@
 "See everything Ramble can do" = "Ara dak kollu li jista’ jagħmel Ramble";
 "you" = "int";
 "around you" = "madwarek";
+"Still recording?" = "Għadek qed tirreġistra?";
+"Keep going" = "Kompli";
+"Recording stopped after a quiet stretch" = "Ir-reġistrazzjoni waqfet wara skiet twil";
+"Start recording again" = "Erġa’ rreġistra";

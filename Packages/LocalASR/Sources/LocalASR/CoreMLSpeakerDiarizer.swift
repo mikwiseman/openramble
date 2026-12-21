@@ -415,6 +415,60 @@ public actor CoreMLSpeakerDiarizer {
         return results
     }
 
+    /// One 10 s analysis window of a recording.
+    struct AnalysisWindow: Equatable, Sendable {
+        /// First sample the segmentation model reads. Turns are reported
+        /// from here.
+        var start: Int
+        /// Real samples from `start`. Fewer than `windowSamples` in the last
+        /// window when the recording does not divide evenly; the segmentation
+        /// model hears silence after them, which keeps the end of speech
+        /// where it is.
+        var length: Int
+        /// First of the 10 s the voice embedding model reads: `start`, or
+        /// earlier when that keeps the window inside the recording. Real
+        /// speech in place of silence keeps the last window's voice like the
+        /// rest of the recording.
+        var embeddingStart: Int
+    }
+
+    /// Cuts a recording into 10 s windows every 5 s, the last one holding the
+    /// remainder. The embedding model never hears the silence that fills the
+    /// rest of that window: seconds of zeros shifted its voice embedding far
+    /// enough to read as a second person at the very end of one-person
+    /// clips. It reads the recording's last 10 s instead. A recording shorter
+    /// than one window has no other audio, so its window keeps the silence.
+    static func analysisWindows(totalSamples: Int) -> [AnalysisWindow] {
+        guard totalSamples > 0 else { return [] }
+        let lastEmbeddingStart = max(0, totalSamples - windowSamples)
+        var windows: [AnalysisWindow] = []
+        var start = 0
+        while start < totalSamples {
+            windows.append(AnalysisWindow(
+                start: start,
+                length: min(windowSamples, totalSamples - start),
+                embeddingStart: min(start, lastEmbeddingStart)
+            ))
+            if start + windowSamples >= totalSamples { break }
+            start += hopSamples
+        }
+        return windows
+    }
+
+    /// The segmentation frame heard at the centre of embedding frame
+    /// `embeddingFrame`, or nil where that frame lies outside the window's
+    /// real audio.
+    static func segmentationFrame(forEmbeddingFrame embeddingFrame: Int, in window: AnalysisWindow) -> Int? {
+        let samplesPerFrame = Double(windowSamples) / Double(framesPerWindow)
+        let shift = Double(window.start - window.embeddingStart) / samplesPerFrame
+        let frame = Int((Double(embeddingFrame) + 0.5 - shift).rounded(.down))
+        let realFrames = min(
+            framesPerWindow,
+            Int(ceil(Double(window.length) / Double(windowSamples) * Double(framesPerWindow)))
+        )
+        return (0..<realFrames).contains(frame) ? frame : nil
+    }
+
     private static func rms(_ slice: ArraySlice<Float>) -> Float {
         guard !slice.isEmpty else { return 0 }
         var sumSq: Float = 0
@@ -454,13 +508,7 @@ public actor CoreMLSpeakerDiarizer {
         guard !samples.isEmpty else { return DiarizationResult() }
 
         let totalSamples = samples.count
-        var windowStarts: [Int] = []
-        var offset = 0
-        while offset < totalSamples {
-            windowStarts.append(offset)
-            if offset + Self.windowSamples >= totalSamples { break }
-            offset += Self.hopSamples
-        }
+        let windows = Self.analysisWindows(totalSamples: totalSamples)
 
         let frameDuration = Double(Self.windowSamples) / Double(Self.sampleRate) / Double(Self.framesPerWindow)
         let minActiveFrames = 18 // ~0.30 s minimum clean turn inside a 10s window
@@ -470,29 +518,32 @@ public actor CoreMLSpeakerDiarizer {
         let waveformArray = try MLMultiArray(shape: [NSNumber(value: Self.localSpeakers), NSNumber(value: Self.windowSamples)], dataType: .float32)
         let maskArray = try MLMultiArray(shape: [NSNumber(value: Self.localSpeakers), NSNumber(value: Self.framesPerWindow)], dataType: .float32)
 
-        for (windowIndex, startSample) in windowStarts.enumerated() {
+        for (windowIndex, window) in windows.enumerated() {
             try Task.checkCancellation()
-            let validCount = min(Self.windowSamples, totalSamples - startSample)
+            let startSample = window.start
+            let validCount = window.length
             let validFrames = min(
                 Self.framesPerWindow,
                 Int(ceil(Double(validCount) / Double(Self.windowSamples) * Double(Self.framesPerWindow)))
             )
+            let embeddingCount = min(Self.windowSamples, totalSamples - window.embeddingStart)
 
-            // Fill segmentation audio [1, 1, 160000] and repeated waveform [3, 160000].
+            // Fill segmentation audio [1, 1, 160000] from the window and the
+            // repeated waveform [3, 160000] from the embedding's 10 s.
             let audioPtr = audioArray.dataPointer.assumingMemoryBound(to: Float.self)
             let wavePtr = waveformArray.dataPointer.assumingMemoryBound(to: Float.self)
             samples.withUnsafeBufferPointer { src in
                 guard let base = src.baseAddress else { return }
-                let slice = base.advanced(by: startSample)
-                audioPtr.update(from: slice, count: validCount)
+                audioPtr.update(from: base.advanced(by: startSample), count: validCount)
                 if validCount < Self.windowSamples {
                     audioPtr.advanced(by: validCount).initialize(repeating: 0, count: Self.windowSamples - validCount)
                 }
+                let embeddingSlice = base.advanced(by: window.embeddingStart)
                 for s in 0..<Self.localSpeakers {
                     let row = wavePtr.advanced(by: s * Self.windowSamples)
-                    row.update(from: slice, count: validCount)
-                    if validCount < Self.windowSamples {
-                        row.advanced(by: validCount).initialize(repeating: 0, count: Self.windowSamples - validCount)
+                    row.update(from: embeddingSlice, count: embeddingCount)
+                    if embeddingCount < Self.windowSamples {
+                        row.advanced(by: embeddingCount).initialize(repeating: 0, count: Self.windowSamples - embeddingCount)
                     }
                 }
             }
@@ -546,6 +597,11 @@ public actor CoreMLSpeakerDiarizer {
                 }
             }
 
+            // Mask frames follow the embedding's 10 s, which start earlier
+            // than the segmentation window in the last one.
+            let maskSource = (0..<Self.framesPerWindow).map {
+                Self.segmentationFrame(forEmbeddingFrame: $0, in: window)
+            }
             let maskPtr = maskArray.dataPointer.assumingMemoryBound(to: Float.self)
             var hasAnySpeaker = false
             for s in 0..<Self.localSpeakers {
@@ -554,7 +610,7 @@ public actor CoreMLSpeakerDiarizer {
                 let row = maskPtr.advanced(by: s * Self.framesPerWindow)
                 let source = useSolo ? soloActive[s] : anyActive[s]
                 for t in 0..<Self.framesPerWindow {
-                    row[t] = source[t] ? 1.0 : 0.0
+                    row[t] = maskSource[t].map { source[$0] ? 1.0 : 0.0 } ?? 0.0
                 }
             }
 
@@ -603,7 +659,7 @@ public actor CoreMLSpeakerDiarizer {
                 }
             }
 
-            onProgress?(Double(windowIndex + 1) / Double(windowStarts.count))
+            onProgress?(Double(windowIndex + 1) / Double(windows.count))
         }
 
         return SpeakerClustering.cluster(turns: turns, distanceThreshold: distanceThreshold)

@@ -29,7 +29,7 @@ settings:
     SWIFT_VERSION: "6.0"
     IPHONEOS_DEPLOYMENT_TARGET: "26.0"
     MARKETING_VERSION: "1.8.0"
-    CURRENT_PROJECT_VERSION: "32"
+    CURRENT_PROJECT_VERSION: "35"
     # Mik's team is set when the app is signed for a device or the App Store;
     # the simulator and CI build unsigned.
     DEVELOPMENT_TEAM: ""
@@ -53,6 +53,7 @@ targets:
         buildPhase: resources
       - path: OpenRamble
       - path: ../../design/Neutral.swift
+      - path: ../../design/OnestCascade.swift
       - path: ../../design/fonts/Onest.ttf
         buildPhase: resources
       - path: ../../licenses/Onest-OFL.txt
@@ -141,6 +142,7 @@ targets:
       - path: OpenRamble/UI/Tokens.swift
       - path: OpenRamble/UI/Signs.swift
       - path: ../../design/Neutral.swift
+      - path: ../../design/OnestCascade.swift
       - path: ../../design/fonts/Onest.ttf
         buildPhase: resources
       - path: ../../licenses/Onest-OFL.txt
@@ -207,6 +209,7 @@ targets:
       - path: OpenRamble/UI/Tokens.swift
       - path: OpenRamble/UI/Signs.swift
       - path: ../../design/Neutral.swift
+      - path: ../../design/OnestCascade.swift
       - path: ../../design/fonts/Onest.ttf
         buildPhase: resources
       - path: ../../licenses/Onest-OFL.txt
@@ -261,6 +264,7 @@ targets:
       - path: OpenRamble/UI/Tokens.swift
       - path: OpenRamble/UI/Signs.swift
       - path: ../../design/Neutral.swift
+      - path: ../../design/OnestCascade.swift
       - path: ../../design/fonts/Onest.ttf
         buildPhase: resources
       - path: ../../licenses/Onest-OFL.txt

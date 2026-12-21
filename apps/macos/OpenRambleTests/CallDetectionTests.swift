@@ -92,4 +92,17 @@ final class CallDetectionTests: XCTestCase {
         // Stopping recording while the same call continues does not immediately re-prompt.
         XCTAssertEqual(policy.evaluate(active), .none)
     }
+
+    /// The offer to record a call is on unless the person turned it off. It
+    /// only offers: nothing records until they click Record.
+    @MainActor
+    func testTheOfferToRecordACallIsOnByDefault() throws {
+        XCTAssertTrue(SettingsDefaults.detectCalls)
+        let harness = try AppHarness()
+        harness.defaults.removeObject(forKey: "detectCalls")
+        let state = harness.makeState()
+        defer { state.detectCalls = false }
+        XCTAssertTrue(state.detectCalls)
+        XCTAssertEqual(state.meetingState, .idle, "an offer never starts a recording by itself")
+    }
 }

@@ -37,6 +37,7 @@ use tauri::{Emitter, Manager};
 fn spawn_hotkey_listener(runner: Arc<Runner>, hotkey_store: Arc<HotkeyStore>) {
     std::thread::spawn(move || {
         let origin = Instant::now();
+        let mut finished_at = origin;
         let mut bound = hotkey_store.current();
         let mut tracker = HotkeyTracker::new(bound);
         let key_event = move |key, pressed, at: Instant| {
@@ -53,16 +54,21 @@ fn spawn_hotkey_listener(runner: Arc<Runner>, hotkey_store: Arc<HotkeyStore>) {
             };
 
             match action {
-                Action::Press => runner.key_down(false),
-                // Hands-free is not wired yet, so a second tap starts
-                // nothing. Over waiting words it is a tap like the first.
-                Action::DoubleTap => runner.key_down(true),
+                Action::Press | Action::DoubleTap => {
+                    // A press queued during recognition cannot authorize a paste
+                    // into the *current* window, including a retry of newly waiting words.
+                    let target = (at >= finished_at).then(adapters::inject::target).flatten();
+                    runner.key_down(action == Action::DoubleTap, target);
+                }
                 // `after` is the double-tap window a short tap should wait
                 // out before committing. With no hands-free the take finishes
                 // immediately and the window is unused — stated rather than
                 // silently dropped, because a release that quietly did nothing
                 // is the bug this whole gesture machine exists to prevent.
-                Action::Release { .. } => runner.key_up(),
+                Action::Release { .. } => {
+                    runner.key_up();
+                    finished_at = Instant::now();
+                }
                 // The hold turned out to be a shortcut.
                 Action::AbortShortcut => runner.shortcut(),
                 Action::StopHandsFree | Action::None => {}
@@ -72,11 +78,22 @@ fn spawn_hotkey_listener(runner: Arc<Runner>, hotkey_store: Arc<HotkeyStore>) {
         let result = adapters::windows_keyboard::listen(key_event);
         #[cfg(not(windows))]
         let result = {
-            let mut key_event = key_event;
-            rdev::listen(move |event| match event.event_type {
-                rdev::EventType::KeyPress(key) => key_event(key, true, Instant::now()),
-                rdev::EventType::KeyRelease(key) => key_event(key, false, Instant::now()),
-                _ => {}
+            // Timestamp events on arrival, like the Windows hook. Recognition
+            // on this callback would delay the timestamp until after delivery.
+            let (send, events) = std::sync::mpsc::channel();
+            std::thread::spawn(move || {
+                let mut key_event = key_event;
+                for (key, pressed, at) in events {
+                    key_event(key, pressed, at);
+                }
+            });
+            rdev::listen(move |event| {
+                let (key, pressed) = match event.event_type {
+                    rdev::EventType::KeyPress(key) => (key, true),
+                    rdev::EventType::KeyRelease(key) => (key, false),
+                    _ => return,
+                };
+                let _ = send.send((key, pressed, Instant::now()));
             })
         };
 

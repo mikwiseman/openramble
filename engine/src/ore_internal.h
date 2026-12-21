@@ -239,6 +239,15 @@ typedef enum {
 // Returns 0 when out of memory or aborted.
 int ore_decode(struct ore_session * s, const float * enc, int T, ore_scan scan);
 
+// Retry only a speech-filled hole in the cached projection, between
+// tokens at split - 1 and split. Leave the first pass intact on rejection.
+int ore_decode_gap(struct ore_session * s, int begin, int end);
+int ore_refill_gap(struct ore_session * s, int split, int begin, int end, const float * crop, int length, int offset);
+// Whether a piece may look again at its longest gap. With four guesses the
+// gap holds whatever the room said, so it stays as found.
+int ore_gap_retry_allowed(const struct ore_session * s);
+int ore_gap_candidate(const struct ore_model * m, const ore_raw_token * raw, int count, int frames);
+
 // Greedy onset rescue over [T][d_model] encoder frames: advances blank one
 // frame at a time with `first_blank_bias` until the first token emits, then
 // decodes the rest plain (zero bias). When `reuse_proj` is nonzero, reuses the
@@ -278,6 +287,9 @@ typedef struct {
 // (catching steady tones and swept chirps on recovery paths).
 int ore_is_pure_tone(const float * samples, int n, int hop);
 int ore_is_isolated_click(const float * samples, int n, int hop);
+// Returns 1 when a piece stays under the speech peak (0.02) throughout and
+// the speech detector is never sure of a voice in it (no frame at 0.95).
+int ore_is_quiet_room(const float * samples, int n, const float * probs, int n_probs);
 
 // Groups VAD-active frames into pause-bounded speech islands (>= 240 ms pause
 // splits islands; runs < 160 ms are dropped; up to 240 ms context per side).
@@ -342,6 +354,9 @@ double ore_now_ms(void);
 void   ore_fix_greek_final_sigma(char * s, size_t n);
 
 // Internal recovery & stitching helpers exposed for selftest verification.
+int ore_recover_blank(struct ore_session * s, const float * samples, int n_samples, double offset_ms,
+                      double end_ms, int depth, int edges, const ore_speech_span * islands, int n_islands);
+int ore_owner_supports_gap(const struct ore_session * s, int begin, int end);
 int ore_recover_isolated(struct ore_session * s, const float * samples, ore_speech_span span, double offset_ms,
                          double end_ms);
 int ore_recovery_speech(struct ore_session * s, const float * samples, int n_samples, ore_speech_span * isolated,

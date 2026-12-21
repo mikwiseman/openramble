@@ -70,6 +70,50 @@ public enum AudioInputDevices {
         }
     }
 
+    /// Whether a process other than this one is taking microphone input
+    /// right now: a calling app in a call, a browser tab in a meeting.
+    ///
+    /// The device-wide "running somewhere" flag cannot tell, because this
+    /// app's own recording keeps it set. Core Audio's process objects can.
+    /// Reads two properties per audio process; no audio is touched.
+    public static func isAnotherProcessUsingMicrophone() -> Bool {
+        guard #available(macOS 14.2, *) else { return false }
+        var address = AudioObjectPropertyAddress(
+            mSelector: kAudioHardwarePropertyProcessObjectList,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        var size: UInt32 = 0
+        guard AudioObjectGetPropertyDataSize(
+            AudioObjectID(kAudioObjectSystemObject), &address, 0, nil, &size
+        ) == noErr, size > 0 else { return false }
+        var processes = [AudioObjectID](repeating: 0, count: Int(size) / MemoryLayout<AudioObjectID>.size)
+        guard AudioObjectGetPropertyData(
+            AudioObjectID(kAudioObjectSystemObject), &address, 0, nil, &size, &processes
+        ) == noErr else { return false }
+        let ownPID = ProcessInfo.processInfo.processIdentifier
+        return processes.contains { process in
+            var input = AudioObjectPropertyAddress(
+                mSelector: kAudioProcessPropertyIsRunningInput,
+                mScope: kAudioObjectPropertyScopeGlobal,
+                mElement: kAudioObjectPropertyElementMain
+            )
+            var running: UInt32 = 0
+            var runningSize = UInt32(MemoryLayout<UInt32>.size)
+            guard AudioObjectGetPropertyData(process, &input, 0, nil, &runningSize, &running) == noErr,
+                  running != 0 else { return false }
+            var pidAddress = AudioObjectPropertyAddress(
+                mSelector: kAudioProcessPropertyPID,
+                mScope: kAudioObjectPropertyScopeGlobal,
+                mElement: kAudioObjectPropertyElementMain
+            )
+            var pid: pid_t = 0
+            var pidSize = UInt32(MemoryLayout<pid_t>.size)
+            guard AudioObjectGetPropertyData(process, &pidAddress, 0, nil, &pidSize, &pid) == noErr else { return false }
+            return pid != ownPID
+        }
+    }
+
     private static func isRunningSomewhere(_ id: AudioDeviceID) -> Bool {
         var address = AudioObjectPropertyAddress(
             mSelector: kAudioDevicePropertyDeviceIsRunningSomewhere,

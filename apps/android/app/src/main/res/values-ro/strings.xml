@@ -127,7 +127,7 @@
 
     <!-- ===== How it works ===== -->
     <string name="guide_noisy_title">Locuri zgomotoase</string>
-    <string name="guide_noisy_body">Voice Lock îți învață vocea în aproximativ 15 secunde. După aceea scrie ce spui și îi lasă pe ceilalți pe dinafară. Când o altă voce este omisă, o notă scurtă te anunță.</string>
+    <string name="guide_noisy_body">Vorbiți împreună cu alții? Lăsați Voice Lock dezactivat. Când dictați fără alte persoane, lăsați-l să vă învețe vocea din 12 secunde de vorbire.</string>
     <string name="guide_on_phone_title">Totul se întâmplă pe acest telefon</string>
     <string name="guide_on_phone_body">Ramble transformă vorbirea în text pe acest telefon. După descărcarea unică funcționează în modul avion.</string>
     <string name="guide_keyboard_title">Tastatură vocală în orice aplicație</string>
@@ -147,7 +147,7 @@
     <string name="action_open_settings">Deschideți Setări</string>
     <string name="first_run_step">Pasul %1$d din %2$d</string>
     <string name="first_run_motto">Gândește cu voce tare într-o cameră zgomotoasă.</string>
-    <string name="first_run_subtitle">Ramble scrie ce spui și îi lasă pe toți ceilalți pe dinafară. Vocea ta nu părăsește niciodată acest telefon.</string>
+    <string name="first_run_subtitle">Rulează pe acest telefon. Nu este necesară conexiunea.</string>
     <string name="first_run_you_say">Spuneți</string>
     <string name="first_run_it_types">Se scrie</string>
     <string name="first_run_privacy">Înregistrările rămân pe acest telefon.</string>
@@ -189,7 +189,7 @@
     <string name="first_run_reason_checking">Se verifică descărcarea.</string>
     <string name="first_run_reason_try">Mai întâi spuneți câteva cuvinte sau atingeți „Omiteți”.</string>
     <string name="first_run_try_title">Încearcă.</string>
-    <string name="first_run_try_gesture">Atinge punctul și vorbește. Atinge-l din nou când ai terminat.</string>
+    <string name="first_run_try_gesture">Țineți apăsat butonul roșu și vorbiți. Eliberați pentru pauză, atingeți pentru oprire.</string>
     <string name="first_run_try_saying">Încercați să spuneți</string>
     <string name="first_run_try_works">Dictarea funcționează</string>
     <string name="first_run_keyboard_title">Dictați în orice aplicație</string>
@@ -302,7 +302,7 @@
 
     <string name="notice_voice_lock_ignored">Voice Lock a omis o altă voce.</string>
     <string name="settings_voice_lock">Voice Lock</string>
-    <string name="settings_voice_lock_note">Îți urmărește vocea și îi lasă pe toți ceilalți pe dinafară.</string>
+    <string name="settings_voice_lock_note">Se concentrează pe vocea dvs. Dezactivați-l ca să vorbiți împreună cu alții.</string>
     <string name="settings_voice_lock_active">Activat. Profilul tău vocal rămâne pe acest telefon.</string>
     <string name="settings_voice_lock_learning">Îți învață vocea: %1$d din 12 secunde.</string>
     <string name="settings_voice_lock_model_missing">Se pregătește Voice Lock…</string>
@@ -350,7 +350,7 @@
 
     <!-- Step 4: Voice Lock teaching -->
     <string name="teach_title">Învață-l pe Ramble vocea ta.</string>
-    <string name="teach_body">Citește rândul cu voce tare. Durează aproximativ 15 secunde, o singură dată, într-un loc liniștit.</string>
+    <string name="teach_body">Într-un loc liniștit, citiți cu voce tare până înregistrați 12 secunde de vorbire.</string>
     <string name="teach_start">Începe</string>
     <string name="teach_read_aloud">Citește cu voce tare</string>
     <string name="teach_skip">Mai târziu</string>

@@ -141,7 +141,7 @@ struct OnboardingView: View {
                 .accessibilityAddTraits(.isHeader)
                 .padding(.top, 16)
 
-            Text(L10n.mac("Hold a key and talk. Ramble types what you say into any app and leaves out everyone else. Your voice never leaves this Mac."))
+            Text(L10n.mac("Runs on this Mac. No connection needed."))
                 .bauspiel(Bauspiel.Typography.wordsSmall)
                 .foregroundStyle(Bauspiel.Palette.grey)
                 .multilineTextAlignment(.center)
@@ -220,6 +220,11 @@ struct OnboardingView: View {
                     .fixedSize()
                     .disabled(isDictationBusy)
                 }
+
+                Text(L10n.mac("In History, hold the red button to record. Let go to pause, click to stop."))
+                    .bauspiel(Bauspiel.Typography.note)
+                    .foregroundStyle(Bauspiel.Palette.grey)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             accessibilityRow
@@ -464,7 +469,7 @@ struct OnboardingView: View {
                 HStack(spacing: 10) {
                     if step.hasPrevious {
                         Button(L10n.tr("Back")) { back() }
-                            .glassActionButtonStyle()
+                            .buttonStyle(QuietButtonStyle())
                             .accessibilityHint(L10n.tr("Go back to step %@", String(describing: step.rawValue)))
                             .disabled(isDictationBusy)
                     }

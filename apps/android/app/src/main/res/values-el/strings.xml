@@ -125,7 +125,7 @@
 
     <!-- ===== How it works ===== -->
     <string name="guide_noisy_title">Θορυβώδεις χώροι</string>
-    <string name="guide_noisy_body">Το Voice Lock μαθαίνει τη φωνή σας σε περίπου 15 δευτερόλεπτα. Έπειτα γράφει όσα λέτε και αφήνει έξω τους γύρω σας. Όταν παραλείπεται μια άλλη φωνή, εμφανίζεται μια σύντομη σημείωση.</string>
+    <string name="guide_noisy_body">Μιλάτε μαζί με άλλους; Αφήστε το Voice Lock απενεργοποιημένο. Για υπαγόρευση χωρίς άλλους, μάθετέ του τη φωνή σας με 12 δευτερόλεπτα ομιλίας.</string>
     <string name="guide_on_phone_title">Όλα γίνονται σε αυτό το τηλέφωνο</string>
     <string name="guide_on_phone_body">Το Ramble μετατρέπει την ομιλία σε κείμενο σε αυτό το τηλέφωνο. Μετά τη μία λήψη λειτουργεί και σε λειτουργία πτήσης.</string>
     <string name="guide_keyboard_title">Φωνητικό πληκτρολόγιο σε κάθε εφαρμογή</string>
@@ -145,7 +145,7 @@
     <string name="action_open_settings">Άνοιγμα Ρυθμίσεων</string>
     <string name="first_run_step">Βήμα %1$d από %2$d</string>
     <string name="first_run_motto">Σκεφτείτε δυνατά σε ένα θορυβώδες δωμάτιο.</string>
-    <string name="first_run_subtitle">Το Ramble γράφει όσα λέτε και αφήνει έξω όλους τους άλλους. Η φωνή σας δεν φεύγει ποτέ από αυτό το τηλέφωνο.</string>
+    <string name="first_run_subtitle">Εκτελείται σε αυτό το τηλέφωνο. Δεν χρειάζεται σύνδεση.</string>
     <string name="first_run_you_say">Λέτε</string>
     <string name="first_run_it_types">Γράφει</string>
     <string name="first_run_privacy">Οι ηχογραφήσεις σας μένουν σε αυτό το τηλέφωνο.</string>
@@ -187,7 +187,7 @@
     <string name="first_run_reason_checking">Γίνεται έλεγχος της λήψης.</string>
     <string name="first_run_reason_try">Πείτε πρώτα λίγες λέξεις ή πατήστε «Παράλειψη».</string>
     <string name="first_run_try_title">Δοκιμάστε το.</string>
-    <string name="first_run_try_gesture">Πατήστε την τελεία και μιλήστε. Πατήστε την ξανά όταν τελειώσετε.</string>
+    <string name="first_run_try_gesture">Κρατήστε πατημένο το κόκκινο κουμπί και μιλήστε. Αφήστε το για παύση, πατήστε για διακοπή.</string>
     <string name="first_run_try_saying">Δοκιμάστε να πείτε</string>
     <string name="first_run_try_works">Η υπαγόρευση λειτουργεί</string>
     <string name="first_run_keyboard_title">Υπαγόρευση σε κάθε εφαρμογή</string>
@@ -298,7 +298,7 @@
 
     <string name="notice_voice_lock_ignored">Το Voice Lock παρέλειψε άλλη φωνή.</string>
     <string name="settings_voice_lock">Voice Lock</string>
-    <string name="settings_voice_lock_note">Ακολουθεί τη φωνή σας και αφήνει έξω όλους τους άλλους.</string>
+    <string name="settings_voice_lock_note">Εστιάζει στη φωνή σας. Απενεργοποιήστε το για να μιλάτε μαζί με άλλους.</string>
     <string name="settings_voice_lock_active">Ενεργό. Το προφίλ φωνής σας μένει σε αυτό το τηλέφωνο.</string>
     <string name="settings_voice_lock_learning">Εκμάθηση της φωνής σας: %1$d από 12 δευτερόλεπτα.</string>
     <string name="settings_voice_lock_model_missing">Προετοιμασία του Voice Lock…</string>
@@ -346,7 +346,7 @@
 
     <!-- Step 4: Voice Lock teaching -->
     <string name="teach_title">Μάθε στο Ramble τη φωνή σου.</string>
-    <string name="teach_body">Διάβασε τη γραμμή δυνατά. Χρειάζονται περίπου 15 δευτερόλεπτα, μία φορά, σε ήσυχο μέρος.</string>
+    <string name="teach_body">Σε ήσυχο μέρος, διαβάστε δυνατά μέχρι να ηχογραφηθούν 12 δευτερόλεπτα ομιλίας.</string>
     <string name="teach_start">Έναρξη</string>
     <string name="teach_read_aloud">Διάβασε δυνατά</string>
     <string name="teach_skip">Αργότερα</string>

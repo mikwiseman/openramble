@@ -44,8 +44,8 @@ settings:
     OPENRAMBLE_DIAGNOSTICS_CONDITION: ""
     SWIFT_VERSION: "6.0"
     MACOSX_DEPLOYMENT_TARGET: "14.0"
-    MARKETING_VERSION: "0.59.0"
-    CURRENT_PROJECT_VERSION: "124"
+    MARKETING_VERSION: "0.60.0"
+    CURRENT_PROJECT_VERSION: "125"
     DEVELOPMENT_TEAM: ""
     CODE_SIGN_STYLE: Automatic
     # The sandbox is turned off intentionally: dictation must insert text into other people's
@@ -77,6 +77,7 @@ targets:
         buildPhase: resources
       - path: OpenRamble
       - path: ../../design/Neutral.swift
+      - path: ../../design/OnestCascade.swift
       - path: ../../design/fonts/Onest.ttf
         buildPhase: resources
       - path: ../../licenses/Onest-OFL.txt
@@ -265,6 +266,7 @@ targets:
     sources:
       - path: OpenRambleTests
       - path: ../../design/Neutral.swift
+      - path: ../../design/OnestCascade.swift
       - path: OpenRamble
         excludes:
           # Entry point: `@main` in the test bundle is not needed and gets in the way.

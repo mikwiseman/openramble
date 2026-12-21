@@ -1195,7 +1195,7 @@
 "Fewer stray words when the room is loud." = "По-чисти паузи при шум";
 "Finish downloading the speech model in Settings → Setup first (14 MB speaker model)." = "Първо завършете изтеглянето на Ramble Voice в Настройки → Настройване (14 МБ за разпознаване на говорещите).";
 "Finish setup…" = "Завършване на настройването…";
-"Follows your voice and leaves out everyone else." = "Следва вашия глас и оставя останалите извън текста.";
+"Follows your voice and leaves out everyone else." = "Отделя вашия глас. Изключете го, когато говорите заедно с други.";
 "Formatted" = "Проза";
 "Get started" = "Да започнем";
 "Getting Voice Lock ready…" = "Подготовка на Voice Lock…";
@@ -1250,7 +1250,7 @@
 "Quit Ramble" = "Изход от Ramble";
 "Ramble Dictionary" = "Речник на Ramble";
 "Ramble always stays visible in at least one place." = "Ramble винаги остава видим поне на едно място.";
-"Ramble learns your voice in about 15 seconds. After that it writes what you say and leaves out people talking near you." = "Ramble научава гласа ви за около 15 секунди. След това записва какво казвате и пропуска хората около вас.";
+"Ramble learns your voice in about 15 seconds. After that it writes what you say and leaves out people talking near you." = "Говорите заедно с други? Оставете Voice Lock изключен. Когато диктувате без други хора, научете го на гласа си с 12 секунди реч.";
 "Ramble listens for every word here and spells it your way. Add “heard as” variants if a word still gets misheard. Common technical terms are built in." = "Ramble се вслушва за всяка дума оттук и я изписва по вашия начин. Добавете варианти „чува се като“, ако някоя дума пак се разбира погрешно. Често срещаните технически термини са вградени.";
 "Ramble needs its speech model to understand you. It downloads once and then works without the internet." = "За да ви разбира, Ramble има нужда от своя модел за реч. Изтегля се веднъж и после работи без интернет.";
 "Ramble needs microphone access for your voice." = "Ramble се нуждае от достъп до микрофона, за да чува гласа ви.";
@@ -1412,8 +1412,8 @@
 "Teach Ramble your voice" = "Научете Ramble на гласа си";
 "Knows your voice" = "Познава гласа ви";
 "Learned on %@ · 12 of 12 s" = "Научено на %@ · 12 от 12 сек";
-"Read the line aloud. It takes about 15 seconds, once, somewhere quiet." = "Прочетете реда на глас. Отнема около 15 секунди, веднъж, на тихо място.";
-"After that Voice Lock follows you and leaves out other voices." = "След това Voice Lock следи вас и оставя другите гласове извън текста.";
+"Read the line aloud. It takes about 15 seconds, once, somewhere quiet." = "На тихо място четете на глас, докато запишете 12 секунди реч.";
+"After that Voice Lock follows you and leaves out other voices." = "Така в текста попадат по-малко чужди гласове.";
 "Your voice profile is about 1 KB. It stays on this Mac, and you can delete it in Settings." = "Гласовият ви профил е около 1 KB. Остава на този Mac и можете да го изтриете в Настройки.";
 "Your voice profile is about 1 KB and is saved only on this Mac. It is never uploaded." = "Гласовият ви профил е около 1 KB и се пази само на този Mac. Никога не се качва.";
 "Delete your voice profile?" = "Да се изтрие ли гласовият ви профил?";
@@ -1428,3 +1428,7 @@
 "See everything Ramble can do" = "Вижте всичко, което Ramble може";
 "you" = "вие";
 "around you" = "около вас";
+"Still recording?" = "Още ли записвате?";
+"Keep going" = "Продължаване";
+"Recording stopped after a quiet stretch" = "Записът спря след дълга тишина";
+"Start recording again" = "Ново записване";

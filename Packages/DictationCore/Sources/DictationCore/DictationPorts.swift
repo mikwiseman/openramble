@@ -562,6 +562,16 @@ public struct TargetApplication: Sendable, Equatable {
     public let processIdentifier: Int32
     public let localizedName: String?
 
+    /// Optional live check for destinations with a more precise identity.
+    /// This callback is per take. It does not change application equality.
+    public var hasOriginalFocus: (@Sendable () async -> Bool)?
+
+    public static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.processIdentifier == rhs.processIdentifier &&
+            lhs.bundleIdentifier == rhs.bundleIdentifier &&
+            lhs.localizedName == rhs.localizedName
+    }
+
     public init(bundleIdentifier: String?, processIdentifier: Int32, localizedName: String?) {
         self.bundleIdentifier = bundleIdentifier
         self.processIdentifier = processIdentifier

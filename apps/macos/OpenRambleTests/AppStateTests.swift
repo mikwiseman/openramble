@@ -2209,7 +2209,10 @@ final class RecoveredFileTests: XCTestCase {
     func testAPressWhileALandedRecoveredPasteFinishesStartsItsTake() async throws {
         let state = try await recoveredTextWaitingForItsPaste()
 
+        let pressedIn = TargetApplication(bundleIdentifier: "test.intended", processIdentifier: 48, localizedName: "Intended")
+        harness.inserter.frontmost = pressedIn
         harness.monitor.onPress?()
+        harness.inserter.frontmost = TargetApplication(bundleIdentifier: "test.later", processIdentifier: 49, localizedName: "Later")
         await harness.inserter.releaseInsertions()
         await settle()
 
@@ -2219,6 +2222,8 @@ final class RecoveredFileTests: XCTestCase {
         XCTAssertEqual(state.dictationState, .listening)
         harness.monitor.onRelease?()
         await settle()
+        let targets = await harness.inserter.destinations
+        XCTAssertEqual(targets.last ?? nil, pressedIn)
     }
 
     /// A press and release inside that hold is the tap it would have been a
@@ -2366,6 +2371,20 @@ final class RecoveredFileTests: XCTestCase {
         await settle()
         harness.monitor.onRelease?()
         await settle()
+    }
+
+    /// History set to Forever, the default, keeps every dictation: the menu
+    /// still shows the newest eight, History shows them all.
+    func testForeverKeepsEveryDictationByDefault() async throws {
+        try harness.installModelMarker()
+        let state = harness.makeState()
+        await state.refreshModelState()
+        XCTAssertEqual(state.historyRetention, .forever)
+
+        for _ in 0..<9 { await dictate(state) }
+
+        XCTAssertEqual(state.history.count, 9)
+        XCTAssertEqual(state.recentDictations.count, 8)
     }
 
     /// The menu lists History, so the Keep limit is the menu's limit too. It

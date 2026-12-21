@@ -58,7 +58,7 @@ struct OpenRambleApp: App {
                         if url.host?.lowercased() == "keyboard-dictate" {
                             Task {
                                 if await app.waitUntilReady() {
-                                    await app.dictation.startForKeyboard()
+                                    await app.dictation.startForKeyboard(field: KeyboardBridge.requestedField(for: url))
                                 }
                             }
                         } else {

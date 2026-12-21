@@ -125,7 +125,7 @@
 
     <!-- ===== How it works ===== -->
     <string name="guide_noisy_title">Støjende rum</string>
-    <string name="guide_noisy_body">Voice Lock lærer din stemme på cirka 15 sekunder. Derefter skriver det, hvad du siger, og udelader folk omkring dig. Når en stemme udelades, viser en kort besked det.</string>
+    <string name="guide_noisy_body">Taler I sammen? Lad Voice Lock være slået fra. Når du dikterer alene, kan du lære den din stemme med 12 sekunders tale.</string>
     <string name="guide_on_phone_title">Alt sker på denne telefon</string>
     <string name="guide_on_phone_body">Ramble gør tale til tekst på denne telefon. Efter engangsdownloaden virker det i flytilstand.</string>
     <string name="guide_keyboard_title">Stemmetastatur i alle apps</string>
@@ -145,7 +145,7 @@
     <string name="action_open_settings">Åbn Indstillinger</string>
     <string name="first_run_step">Trin %1$d af %2$d</string>
     <string name="first_run_motto">Tænk højt i et støjende rum.</string>
-    <string name="first_run_subtitle">Ramble skriver det, du siger, og udelader alle andre. Din stemme forlader aldrig denne telefon.</string>
+    <string name="first_run_subtitle">Kører på denne telefon. Ingen forbindelse nødvendig.</string>
     <string name="first_run_you_say">Du siger</string>
     <string name="first_run_it_types">Den skriver</string>
     <string name="first_run_privacy">Dine optagelser bliver på denne telefon.</string>
@@ -187,7 +187,7 @@
     <string name="first_run_reason_checking">Overførslen kontrolleres.</string>
     <string name="first_run_reason_try">Sig et par ord først, eller tryk på »Spring over«.</string>
     <string name="first_run_try_title">Prøv det.</string>
-    <string name="first_run_try_gesture">Tryk på prikken og tal. Tryk på den igen, når du er færdig.</string>
+    <string name="first_run_try_gesture">Hold den røde knap nede, og tal. Slip for at sætte på pause, tryk for at stoppe.</string>
     <string name="first_run_try_saying">Prøv at sige</string>
     <string name="first_run_try_works">Dikteringen virker</string>
     <string name="first_run_keyboard_title">Dikter i alle apps</string>
@@ -298,7 +298,7 @@
 
     <string name="notice_voice_lock_ignored">Voice Lock udelod en anden stemme.</string>
     <string name="settings_voice_lock">Voice Lock</string>
-    <string name="settings_voice_lock_note">Følger din stemme og udelader alle andre.</string>
+    <string name="settings_voice_lock_note">Fokuserer på din stemme. Slå den fra, når I taler sammen.</string>
     <string name="settings_voice_lock_active">Til. Din stemmeprofil bliver på denne telefon.</string>
     <string name="settings_voice_lock_learning">Lærer din stemme: %1$d af 12 sekunder.</string>
     <string name="settings_voice_lock_model_missing">Gør Voice Lock klar…</string>
@@ -346,7 +346,7 @@
 
     <!-- Step 4: Voice Lock teaching -->
     <string name="teach_title">Lær Ramble din stemme.</string>
-    <string name="teach_body">Læs linjen højt. Det tager cirka 15 sekunder, én gang, et roligt sted.</string>
+    <string name="teach_body">Læs højt et roligt sted, indtil du har optaget 12 sekunders tale.</string>
     <string name="teach_start">Start</string>
     <string name="teach_read_aloud">Læs dette højt</string>
     <string name="teach_skip">Senere</string>

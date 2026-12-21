@@ -13,7 +13,7 @@ import Foundation
 /// wedges, MainActor cannot receive key-up or Escape while the microphone keeps
 /// recording. NSWorkspace already publishes the exact application in its
 /// activation notification, so production keeps that answer ahead of time and
-/// key-down performs only a bounded memory read.
+/// key-down reads that cache and schedules the field lookup off-thread.
 final class ActiveApplicationSnapshot: @unchecked Sendable {
     private let lock = NSLock()
     private let center: NotificationCenter
@@ -48,7 +48,9 @@ final class ActiveApplicationSnapshot: @unchecked Sendable {
     }
 
     func current() -> TargetApplication? {
-        lock.withLock { target }
+        guard let app = lock.withLock({ target }) else { return nil }
+        let pid = app.processIdentifier
+        return app.guardingFocus { FocusedElement.read(in: pid) }
     }
 
     private func store(_ application: NSRunningApplication, onlyIfEmpty: Bool) {
@@ -60,6 +62,42 @@ final class ActiveApplicationSnapshot: @unchecked Sendable {
         lock.withLock {
             if !onlyIfEmpty || target == nil { target = snapshot }
         }
+    }
+}
+
+// The opaque AX reference is immutable and used solely for equality. Never
+// read a field's value, selection or title, and never query AX on key-down.
+private struct FocusedElement: Equatable, @unchecked Sendable {
+    let element: AXUIElement
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        CFEqual(lhs.element, rhs.element)
+    }
+
+    static func read(in pid: pid_t) -> Self? {
+        let app = AXUIElementCreateApplication(pid)
+        guard AXUIElementSetMessagingTimeout(app, 0.05) == .success else { return nil }
+        var value: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(
+            app, kAXFocusedUIElementAttribute as CFString, &value
+        ) == .success, let value, CFGetTypeID(value) == AXUIElementGetTypeID() else { return nil }
+        return Self(element: value as! AXUIElement)
+    }
+}
+
+extension TargetApplication {
+    /// Capture off the hotkey path. Apps that expose no field retain the
+    /// usual process checks. A known field must still match before each key.
+    func guardingFocus<Field: Equatable & Sendable>(
+        _ read: @escaping @Sendable () -> Field?
+    ) -> Self {
+        var app = self
+        let first = Task.detached(priority: .userInitiated) { read() }
+        app.hasOriginalFocus = {
+            guard let original = await first.value else { return true }
+            return await Task.detached(priority: .userInitiated) { read() == original }.value
+        }
+        return app
     }
 }
 

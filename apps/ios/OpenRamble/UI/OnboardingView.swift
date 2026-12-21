@@ -211,7 +211,7 @@ struct IOSOnboardingFlowView: View {
                         .multilineTextAlignment(.center)
                         .accessibilityAddTraits(.isHeader)
 
-                    Text("Hold to speak and let go, or press once to start and again to stop.")
+                    Text("Hold the red button and talk. Let go to pause, tap to stop.")
                         .typeset(Bauspiel.Typography.body)
                         .foregroundStyle(Bauspiel.Palette.grey)
                         .multilineTextAlignment(.center)

@@ -30,6 +30,10 @@ final class Dictation {
         case microphoneDenied
         case discardUndo
         case message(String)
+        /// "Still recording?" with Keep going and Stop.
+        case stillRecording
+        /// A take that stopped itself after a silence; Continue goes on.
+        case quietStop(Take.ID)
     }
 
     private(set) var phase: Phase = .idle
@@ -283,13 +287,25 @@ final class Dictation {
     private var listening: Task<Void, Never>?
     private var polish = Polish()
     private var metering: Task<Void, Never>?
+    /// Asks "Still recording?" after two quiet minutes and stops a take
+    /// nobody answers for. Runs while a take records.
+    private var quietWatch: LongRecordingWatch?
+    /// Where a take that stopped itself is cut, in seconds of its recording.
+    private var quietCut: TimeInterval?
+    /// The last second of the take the watch looked at.
+    private var quietLastLook: TimeInterval = 0
+    /// Off in tests, which drive the watch's clock by hand.
+    var watchesQuietWhileRecording = true
+    /// Loudness that counts as sound: -48 dB, under a voice across a room,
+    /// over a quiet room. Low on purpose; cutting words is the worse mistake.
+    static let quietThreshold = AudioSink.normalized(decibels: -48)
     private var noticeToken = 0
     private var activeWrites: [Take.ID: Task<Writer.Words, any Error>] = [:]
     private var backgroundPaused: Set<Take.ID> = []
     private var writeTail: Task<Void, Never>?
     private var drainingShared = false
     /// The take the red block of the keyboard opened the app for.
-    private var keyboardTake: Take.ID?
+    private var keyboardTake: (id: Take.ID, field: UUID?)?
     private var cachedSnippets: [VoiceSnippet] = []
     /// The folder shared with the keyboard. Nil is the App Group's own.
     private let keyboardContainer: URL?
@@ -666,12 +682,11 @@ final class Dictation {
     /// Starts recording when invoked from the OpenRamble iOS Dictation Keyboard.
     /// When the take finishes writing, its text is staged in the shared App Group
     /// container so switching back inserts it at the active cursor.
-    func startForKeyboard() async {
-        if phase == .idle {
-            await start()
-        }
-        // A take being added to was not spoken for the keyboard.
-        keyboardTake = continuingID == nil ? current?.id : nil
+    func startForKeyboard(field: UUID? = nil) async {
+        // Opening the keyboard link cannot claim a take already in progress.
+        guard phase == .idle else { return }
+        await start()
+        if continuingID == nil, let id = current?.id { keyboardTake = (id, field) }
     }
 
     func syncKeyboardSnapshot() {
@@ -924,7 +939,18 @@ final class Dictation {
         }
         stopMetering()
         let capture = voiceLockCaptureNumber
-        let segmentDuration = recorder.stop()
+        var segmentDuration = recorder.stop()
+        if let cut = quietCut {
+            // Stopped after a silence nobody answered for: keep the take up
+            // to a moment after its last sound.
+            quietCut = nil
+            let file = isContinuation
+                ? take.pendingContinuation.map { store.audioFolder.appending(path: $0.audioFileName) }
+                : store.audioURL(for: take)
+            if let file, cut < segmentDuration, let kept = try? WaveFileWriter.cut(file, keepingSeconds: cut) {
+                segmentDuration = kept
+            }
+        }
         let stoppedAt = ContinuousClock.now
         let live = live
         let listening = listening
@@ -1266,8 +1292,9 @@ final class Dictation {
                 SpotlightIndexer.indexTake(id: current.id, text: current.text, date: current.recordedAt)
             }
             syncKeyboardSnapshot()
-            let forKeyboard = keyboardTake == id && current.hasWords
-            if keyboardTake == id { keyboardTake = nil }
+            let forKeyboard = keyboardTake?.id == id && current.hasWords
+            let keyboardField = keyboardTake?.field
+            if keyboardTake?.id == id { keyboardTake = nil }
             if suppressed {
                 stageResult = current
                 if keepDictations == .never {
@@ -1278,7 +1305,7 @@ final class Dictation {
                 return
             }
             if forKeyboard {
-                KeyboardBridge.writePendingInsertion(current.text, container: keyboardContainer)
+                KeyboardBridge.writePendingInsertion(current.text, container: keyboardContainer, field: keyboardField)
             }
             let copied = copies && current.hasWords && copiesEachTake && current.source == .microphone
                 && current.fromKeyboard != true
@@ -1950,7 +1977,13 @@ final class Dictation {
 
     private func startMetering() {
         metering?.cancel()
+        quietWatch = LongRecordingWatch()
+        quietCut = nil
+        quietLastLook = 0
         metering = Task { [weak self] in
+            let began = ContinuousClock.now
+            var loudest: Float = 0
+            var ticks = 0
             while !Task.isCancelled {
                 guard let self else { return }
                 if self.hasEnrolledVoice, let id = self.recordingID,
@@ -1961,8 +1994,18 @@ final class Dictation {
                 }
                 var levels = self.levels
                 levels.removeFirst()
-                levels.append(self.recorder.level())
+                let level = self.recorder.level()
+                levels.append(level)
                 self.levels = levels
+                loudest = max(loudest, level)
+                ticks += 1
+                if ticks % 20 == 0, self.watchesQuietWhileRecording {
+                    let seconds = (ContinuousClock.now - began) / .seconds(1)
+                    let heard = loudest >= Self.quietThreshold
+                    loudest = 0
+                    await self.observeQuiet(at: seconds, heard: heard)
+                    if !self.isRecording { return }
+                }
                 try? await Task.sleep(for: .milliseconds(50))
             }
         }
@@ -1971,7 +2014,48 @@ final class Dictation {
     private func stopMetering() {
         metering?.cancel()
         metering = nil
+        quietWatch = nil
+        if notice == .stillRecording { notice = nil }
         levels = Array(repeating: 0, count: Self.levelCount)
+    }
+
+    /// One look a second at the take being recorded, `at` seconds into it.
+    /// Separate from the meter so tests can drive the clock.
+    func observeQuiet(at seconds: TimeInterval, heard: Bool) async {
+        guard isRecording, let decision = quietWatch?.observe(at: seconds, heard: heard, otherAppUsesMicrophone: false) else { return }
+        quietLastLook = seconds
+        switch decision {
+        case .none:
+            break
+        case .ask:
+            show(.stillRecording, for: nil)
+        case .withdraw:
+            if notice == .stillRecording { notice = nil }
+        case let .stop(keepingUntil):
+            guard let id = recordingID else { return }
+            quietCut = keepingUntil
+            // Its own task: finishing stops the meter that is asking, and
+            // the meter's cancellation must not reach the writing of the take.
+            await Task { await self.finish() }.value
+            show(.quietStop(id), for: nil)
+        }
+    }
+
+    /// The person answered Keep going.
+    func keepRecording() {
+        guard isRecording else { return }
+        quietWatch?.keepGoing(at: quietLastLook)
+        if notice == .stillRecording { notice = nil }
+    }
+
+    /// One tap after a take stopped itself: record more onto it.
+    func continueAfterQuietStop(_ id: Take.ID) async {
+        notice = nil
+        guard let take = store.take(id), canContinue(take) else {
+            await start()
+            return
+        }
+        await continueRecording(id)
     }
 
     func showMessage(_ text: String) {

@@ -1195,7 +1195,7 @@
 "Fewer stray words when the room is loud." = "Siistimmät meluisat tauot";
 "Finish downloading the speech model in Settings → Setup first (14 MB speaker model)." = "Lataa ensin Ramble Voice loppuun kohdassa Asetukset → Käyttöönotto (puhujapaketti 14 Mt).";
 "Finish setup…" = "Viimeistele käyttöönotto…";
-"Follows your voice and leaves out everyone else." = "Seuraa ääntäsi ja jättää muut pois.";
+"Follows your voice and leaves out everyone else." = "Keskittyy ääneesi. Laita pois päältä, kun puhutte yhdessä.";
 "Formatted" = "Proosa";
 "Get started" = "Aloita";
 "Getting Voice Lock ready…" = "Valmistellaan Voice Lockia…";
@@ -1250,7 +1250,7 @@
 "Quit Ramble" = "Lopeta Ramble";
 "Ramble Dictionary" = "Ramble-sanasto";
 "Ramble always stays visible in at least one place." = "Ramble pysyy aina näkyvissä vähintään yhdessä paikassa.";
-"Ramble learns your voice in about 15 seconds. After that it writes what you say and leaves out people talking near you." = "Ramble oppii äänesi noin 15 sekunnissa. Sen jälkeen se kirjoittaa mitä sanot ja jättää lähellä puhuvat pois.";
+"Ramble learns your voice in about 15 seconds. After that it writes what you say and leaves out people talking near you." = "Puhutteko yhdessä? Pidä Voice Lock pois päältä. Kun sanelet yksin, opeta sille äänesi 12 sekunnin puheella.";
 "Ramble listens for every word here and spells it your way. Add “heard as” variants if a word still gets misheard. Common technical terms are built in." = "Ramble kuuntelee jokaista tämän luettelon sanaa ja kirjoittaa sen haluamallasi tavalla. Jos sana menee yhä väärin, lisää muodot, joina se kuullaan. Yleiset tekniset termit ovat jo valmiina.";
 "Ramble needs its speech model to understand you. It downloads once and then works without the internet." = "Ramble tarvitsee puhemallin ymmärtääkseen sinua. Se ladataan kerran, ja sen jälkeen kaikki toimii ilman internetyhteyttä.";
 "Ramble needs microphone access for your voice." = "Ramble tarvitsee mikrofonin käyttöoikeuden kuullakseen äänesi.";
@@ -1412,8 +1412,8 @@
 "Teach Ramble your voice" = "Opeta Ramble tunnistamaan äänesi";
 "Knows your voice" = "Tuntee äänesi";
 "Learned on %@ · 12 of 12 s" = "Opittu mikrofonilla %@ · 12 / 12 s";
-"Read the line aloud. It takes about 15 seconds, once, somewhere quiet." = "Lue rivi ääneen. Se vie noin 15 sekuntia, kerran, hiljaisessa paikassa.";
-"After that Voice Lock follows you and leaves out other voices." = "Sen jälkeen Voice Lock seuraa sinua ja jättää muut äänet pois.";
+"Read the line aloud. It takes about 15 seconds, once, somewhere quiet." = "Lue ääneen hiljaisessa paikassa, kunnes olet tallentanut 12 sekuntia puhetta.";
+"After that Voice Lock follows you and leaves out other voices." = "Näin tekstiin päätyy vähemmän muita ääniä.";
 "Your voice profile is about 1 KB. It stays on this Mac, and you can delete it in Settings." = "Ääniprofiilisi on noin 1 kt. Se pysyy tässä Macissa, ja voit poistaa sen Asetuksista.";
 "Your voice profile is about 1 KB and is saved only on this Mac. It is never uploaded." = "Ääniprofiilisi on noin 1 kt ja tallennetaan vain tähän Maciin. Sitä ei koskaan ladata verkkoon.";
 "Delete your voice profile?" = "Poistetaanko ääniprofiilisi?";
@@ -1428,3 +1428,7 @@
 "See everything Ramble can do" = "Katso kaikki, mitä Ramble osaa";
 "you" = "sinä";
 "around you" = "ympärilläsi";
+"Still recording?" = "Tallennetaanko vielä?";
+"Keep going" = "Jatka";
+"Recording stopped after a quiet stretch" = "Tallennus pysähtyi pitkän hiljaisuuden jälkeen";
+"Start recording again" = "Tallenna uudelleen";

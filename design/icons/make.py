@@ -298,8 +298,8 @@ def build():
     for name, src in STATES.items():
         role = "live" if name in ("sky", "stop") else "ink"
         for size in (16, 24):
-            out.write("sg-" + name, src, size, role=role, platforms=("macos",))
-            out.write("sg-" + name + "-mono", src, size, platforms=("macos",))
+            out.write("sg-" + name, src, size, role=role, platforms=("macos", "ios"))
+            out.write("sg-" + name + "-mono", src, size, platforms=("macos", "ios"))
         out.write("sg-" + name, src, 24, role=role, platforms=("android",))
     out.write("sg-done", STATES["done"], 16, role="ink", platforms=("android", "desktop"))
     out.write("sg-done", STATES["done"], 24, role="ink", platforms=("desktop",))

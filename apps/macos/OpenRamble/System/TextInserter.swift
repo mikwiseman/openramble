@@ -376,7 +376,8 @@ public struct SystemInput: InputSystem {
     }
 
     public func activate(_ target: TargetApplication) async -> Bool {
-        guard let app = NSRunningApplication(processIdentifier: target.processIdentifier) else {
+        guard let app = NSRunningApplication(processIdentifier: target.processIdentifier),
+              target.bundleIdentifier == nil || app.bundleIdentifier == target.bundleIdentifier else {
             return false
         }
         guard !app.isActive else { return true }
@@ -663,10 +664,11 @@ public struct TextInserter: TextInserting {
         // would lose what was copied where the pasting did not take place anyway.
         try await activate(target)
         try Task.checkCancellation()
-        try validateTarget(target)
+        try await validateTarget(target)
         try validateAccessibility()
         // Read once the target is in front: the layout follows the document.
         let pasteKey = await system.pasteKeyCode()
+        try Task.checkCancellation()
 
         let transaction = try pasteboard.beginHostOnlyWrite(text)
         let pasteDispatchedAt: ContinuousClock.Instant
@@ -679,7 +681,7 @@ public struct TextInserter: TextInserting {
             try Task.checkCancellation()
             // The last check is performed after changing the clipboard and directly
             // before an irreversible event Cmd+V.
-            try validateTarget(target)
+            try await validateTarget(target)
             try validateAccessibility()
             try Task.checkCancellation()
             try system.post(keyCode: pasteKey, flags: .maskCommand)
@@ -746,7 +748,7 @@ public struct TextInserter: TextInserting {
         try validateAccessibility()
         // Return goes where the paste went, and only while the dictation's
         // application is still in front: it is irreversible.
-        if let target { try validateTarget(target) }
+        if let target { try await validateTarget(target) }
         try Task.checkCancellation()
         try system.post(keyCode: CGKeyCode(kVK_Return), flags: [])
     }
@@ -762,8 +764,15 @@ public struct TextInserter: TextInserting {
         }
     }
 
-    private func validateTarget(_ target: TargetApplication) throws {
-        guard system.frontmostApplication()?.processIdentifier == target.processIdentifier else {
+    private func validateTarget(_ target: TargetApplication) async throws {
+        // Check the app last. It can change during the field check.
+        if let matches = target.hasOriginalFocus, !(await matches()) {
+            throw TextInsertionError.targetChanged
+        }
+        // A process identifier can be reused after the original app exits.
+        guard let active = system.frontmostApplication(),
+              active.processIdentifier == target.processIdentifier,
+              target.bundleIdentifier == nil || active.bundleIdentifier == target.bundleIdentifier else {
             throw TextInsertionError.targetChanged
         }
     }

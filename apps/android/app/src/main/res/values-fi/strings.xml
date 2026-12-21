@@ -125,7 +125,7 @@
 
     <!-- ===== How it works ===== -->
     <string name="guide_noisy_title">Meluisat tilat</string>
-    <string name="guide_noisy_body">Voice Lock oppii äänesi noin 15 sekunnissa. Sen jälkeen se kirjoittaa mitä sanot ja jättää ympärillä puhuvat pois. Kun toinen ääni jätetään pois, siitä kerrotaan lyhyellä ilmoituksella.</string>
+    <string name="guide_noisy_body">Puhutteko yhdessä? Pidä Voice Lock pois päältä. Kun sanelet yksin, opeta sille äänesi 12 sekunnin puheella.</string>
     <string name="guide_on_phone_title">Kaikki tapahtuu tässä puhelimessa</string>
     <string name="guide_on_phone_body">Ramble muuttaa puheen tekstiksi tässä puhelimessa. Kertaluonteisen latauksen jälkeen se toimii lentotilassa.</string>
     <string name="guide_keyboard_title">Ääninäppäimistö missä tahansa sovelluksessa</string>
@@ -145,7 +145,7 @@
     <string name="action_open_settings">Avaa asetukset</string>
     <string name="first_run_step">Vaihe %1$d, yhteensä %2$d</string>
     <string name="first_run_motto">Ajattele ääneen meluisassa huoneessa.</string>
-    <string name="first_run_subtitle">Ramble kirjoittaa mitä sanot ja jättää kaikki muut pois. Äänesi ei koskaan poistu tästä puhelimesta.</string>
+    <string name="first_run_subtitle">Toimii tällä puhelimella. Yhteyttä ei tarvita.</string>
     <string name="first_run_you_say">Sanot</string>
     <string name="first_run_it_types">Se kirjoittaa</string>
     <string name="first_run_privacy">Tallenteesi pysyvät tässä puhelimessa.</string>
@@ -187,7 +187,7 @@
     <string name="first_run_reason_checking">Latausta tarkistetaan.</string>
     <string name="first_run_reason_try">Sano ensin muutama sana tai napauta ”Ohita”.</string>
     <string name="first_run_try_title">Kokeile.</string>
-    <string name="first_run_try_gesture">Napauta pistettä ja puhu. Napauta sitä uudelleen, kun olet valmis.</string>
+    <string name="first_run_try_gesture">Pidä punaista painiketta painettuna ja puhu. Keskeytä päästämällä irti, lopeta napauttamalla.</string>
     <string name="first_run_try_saying">Sano vaikka</string>
     <string name="first_run_try_works">Sanelu toimii</string>
     <string name="first_run_keyboard_title">Sanele kaikissa sovelluksissa</string>
@@ -298,7 +298,7 @@
 
     <string name="notice_voice_lock_ignored">Voice Lock jätti toisen äänen pois.</string>
     <string name="settings_voice_lock">Voice Lock</string>
-    <string name="settings_voice_lock_note">Seuraa ääntäsi ja jättää kaikki muut pois.</string>
+    <string name="settings_voice_lock_note">Keskittyy ääneesi. Laita pois päältä, kun puhutte yhdessä.</string>
     <string name="settings_voice_lock_active">Päällä. Ääniprofiilisi pysyy tässä puhelimessa.</string>
     <string name="settings_voice_lock_learning">Opitaan ääntäsi: %1$d / 12 sekuntia.</string>
     <string name="settings_voice_lock_model_missing">Valmistellaan Voice Lockia…</string>
@@ -346,7 +346,7 @@
 
     <!-- Step 4: Voice Lock teaching -->
     <string name="teach_title">Opeta Ramble tunnistamaan äänesi.</string>
-    <string name="teach_body">Lue rivi ääneen. Se vie noin 15 sekuntia, kerran, hiljaisessa paikassa.</string>
+    <string name="teach_body">Lue ääneen hiljaisessa paikassa, kunnes olet tallentanut 12 sekuntia puhetta.</string>
     <string name="teach_start">Aloita</string>
     <string name="teach_read_aloud">Lue tämä ääneen</string>
     <string name="teach_skip">Myöhemmin</string>

@@ -220,7 +220,7 @@
     <!-- ===== How it works ===== -->
     <!-- Card title. -->
     <string name="guide_noisy_title">Noisy rooms</string>
-    <string name="guide_noisy_body">Voice Lock learns your voice in about 15 seconds. After that it writes what you say and leaves out people talking near you. When a voice is left out, a short note says so.</string>
+    <string name="guide_noisy_body">Talking together? Leave Voice Lock off. For solo dictation, teach it your voice with 12 seconds of speech.</string>
     <string name="guide_on_phone_title">Everything happens on this phone</string>
     <!-- Speech model is on-device (OpenRamble Voice v5). -->
     <string name="guide_on_phone_body">Ramble turns speech into text on this phone. After the one-time download it works in airplane mode.</string>
@@ -253,7 +253,7 @@
     <string name="first_run_step">Step %1$d of %2$d</string>
     <!-- The big headline on the first screen: the gesture in a few words. Tap the record button, talk, tap it again. Short: it is drawn very large. -->
     <string name="first_run_motto">Think out loud in a loud room.</string>
-    <string name="first_run_subtitle">Ramble types what you say and leaves out everyone else. Your voice never leaves this phone.</string>
+    <string name="first_run_subtitle">Runs on this phone. No connection needed.</string>
     <!-- Small label over the example sentence as it is spoken. -->
     <string name="first_run_you_say">You say</string>
     <!-- Small label over the same sentence as it lands in the text. “It” is OpenRamble. -->
@@ -332,7 +332,7 @@
 
     <!-- Title of the try-out. -->
     <string name="first_run_try_title">Try it.</string>
-    <string name="first_run_try_gesture">Tap the dot and talk. Tap it again when you are done.</string>
+    <string name="first_run_try_gesture">Hold the red button and talk. Let go to pause, tap to stop.</string>
     <!-- Small label over a suggested sentence. -->
     <string name="first_run_try_saying">Try saying</string>
     <!-- Small label, after the first dictation landed. -->
@@ -522,7 +522,7 @@
 
     <string name="notice_voice_lock_ignored">Voice Lock left out another voice.</string>
     <string name="settings_voice_lock">Voice Lock</string>
-    <string name="settings_voice_lock_note">Follows your voice and leaves out everyone else.</string>
+    <string name="settings_voice_lock_note">Focus on your voice. Turn this off to talk together.</string>
     <string name="settings_voice_lock_active">On. Your voice profile stays on this phone.</string>
     <string name="settings_voice_lock_learning">Learning your voice: %1$d of 12 seconds.</string>
     <string name="settings_voice_lock_model_missing">Getting Voice Lock ready…</string>
@@ -570,7 +570,7 @@
 
     <!-- Step 4: Voice Lock teaching -->
     <string name="teach_title">Teach Ramble your voice.</string>
-    <string name="teach_body">Read the line aloud. It takes about 15 seconds, once, somewhere quiet.</string>
+    <string name="teach_body">In a quiet place, read aloud until you’ve recorded 12 seconds of speech.</string>
     <string name="teach_start">Start</string>
     <string name="teach_read_aloud">Read this aloud</string>
     <string name="teach_skip">Not now</string>

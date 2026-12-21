@@ -238,6 +238,7 @@
   "try.label": "Small label above the try-out's field before the person dictates.",
   "try.notWorking": "Link shown on Wayland to expand instructions for switching to X11.",
   "try.now": "Title of the try-out, the first real dictation.",
+  "try.record": "On the Try it screen, under the dictation key line: how the red record button on the main window works. Hold records, letting go pauses, a click stops.",
   "try.seeAll": "Link on the Try it screen that opens the Guide.",
   "try.sentencePhrase": "A sentence the person reads aloud in their own language. Hebrew: leave it in English, because Hebrew speech is not recognized on Windows and Linux.",
   "try.works": "Shown with a checkmark after the practice dictation arrives.",

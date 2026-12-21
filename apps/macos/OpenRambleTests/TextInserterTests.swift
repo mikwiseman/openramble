@@ -267,6 +267,92 @@ final class TextInserterTests: XCTestCase {
         XCTAssertEqual(system.postedKeys.first?.flags, [])
     }
 
+    func testGuardTracksTheOriginalFieldAcrossRapidTakes() async throws {
+        // Only the fake field identifier changes, never PID or bundle.
+        let fields = FakeInputSystem()
+        for i in 1...20 {
+            let start = TargetApplication(bundleIdentifier: "fixture", processIdentifier: 7, localizedName: "A")
+            fields.setFrontmost(start)
+            let take = target.guardingFocus { fields.frontmostApplication()?.localizedName }
+            let ready = await take.hasOriginalFocus?()
+            XCTAssertEqual(ready, true)
+            if i.isMultiple(of: 2) {
+                fields.setFrontmost(i.isMultiple(of: 4) ? nil : TargetApplication(
+                    bundleIdentifier: "fixture", processIdentifier: 7, localizedName: "B"
+                ))
+                await XCTAssertThrowsErrorAsync(
+                    try await inserter.insert("other", into: take), expected: TextInsertionError.targetChanged
+                )
+            } else {
+                try await inserter.insert("take \(i)", into: take)
+            }
+        }
+        XCTAssertEqual(pasteboard.writtenTexts, stride(from: 1, through: 19, by: 2).map { "take \($0)" })
+        XCTAssertEqual(system.postedKeys.count, 10)
+    }
+
+    func testAppWithoutAnAccessibleFieldRetainsOrdinaryPaste() async throws {
+        let take = target.guardingFocus { nil as Int? }
+        try await inserter.insert("words", into: take)
+        XCTAssertEqual(system.postedKeys.count, 1)
+    }
+
+    func testCancellationDuringFocusCheckDoesNotWrite() async throws {
+        var original = target
+        original.hasOriginalFocus = {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return true
+        }
+        let input = try XCTUnwrap(inserter)
+        let task = Task { [original] in try await input.insert("late", into: original) }
+        do {
+            try await task.value
+            XCTFail("Cancelled delivery must not paste")
+        } catch {
+            XCTAssertTrue(error is CancellationError)
+        }
+        XCTAssertTrue(pasteboard.writtenTexts.isEmpty)
+        XCTAssertTrue(system.postedKeys.isEmpty)
+    }
+
+    func testSameAppChangedFieldRejectsPasteBeforeWriting() async {
+        var original = target
+        original.hasOriginalFocus = { false }
+        await XCTAssertThrowsErrorAsync(
+            try await inserter.insert("First", into: original), expected: TextInsertionError.targetChanged
+        )
+        XCTAssertTrue(pasteboard.writtenTexts.isEmpty)
+        XCTAssertTrue(system.postedKeys.isEmpty)
+    }
+
+    func testSameAppChangedFieldDuringPasteRestoresWithoutPosting() async {
+        var original = target
+        original.hasOriginalFocus = { [pasteboard] in pasteboard?.writtenTexts.isEmpty == true }
+        await XCTAssertThrowsErrorAsync(
+            try await inserter.insert("First", into: original), expected: TextInsertionError.targetChanged
+        )
+        XCTAssertTrue(system.postedKeys.isEmpty)
+        XCTAssertEqual(log.entries, ["activate", "pasteboard", "restore"])
+    }
+
+    func testSameAppChangedFieldAfterPasteRejectsReturn() async throws {
+        var original = target
+        original.hasOriginalFocus = { [system] in system?.postedKeys.isEmpty == true }
+        try await inserter.insert("First", into: original)
+        await XCTAssertThrowsErrorAsync(
+            try await inserter.pressReturn(into: original), expected: TextInsertionError.targetChanged
+        )
+        XCTAssertEqual(system.postedKeys.map(\.keyCode), [CGKeyCode(kVK_ANSI_V)])
+    }
+
+    func testSameAppUnchangedFieldAllowsPasteAndReturn() async throws {
+        var original = target
+        original.hasOriginalFocus = { true }
+        try await inserter.insert("First", into: original)
+        try await inserter.pressReturn(into: original)
+        XCTAssertEqual(system.postedKeys.map(\.keyCode), [CGKeyCode(kVK_ANSI_V), CGKeyCode(kVK_Return)])
+    }
+
     /// "Send it." presses Return where the paste went: both keys take the same
     /// route, so a panel over a terminal never gets the text while the terminal
     /// runs whatever was on its command line.
@@ -282,6 +368,20 @@ final class TextInserterTests: XCTestCase {
 
     /// Return is irreversible. If the dictation's application is no longer in
     /// front, it is not pressed at all.
+    func testReusedProcessIDCannotReceivePasteOrReturn() async {
+        let replacement = TargetApplication(
+            bundleIdentifier: "test.other", processIdentifier: target.processIdentifier, localizedName: "Other"
+        )
+        system.onHeldModifiers = { [system] in system?.setFrontmost(replacement) }
+        await XCTAssertThrowsErrorAsync(
+            try await inserter.insert("First", into: target), expected: TextInsertionError.targetChanged
+        )
+        await XCTAssertThrowsErrorAsync(
+            try await inserter.pressReturn(into: target), expected: TextInsertionError.targetChanged
+        )
+        XCTAssertTrue(system.postedKeys.isEmpty)
+    }
+
     func testReturnIsNotPressedOnceTheTargetIsNoLongerInFront() async {
         system.setFrontmost(
             TargetApplication(

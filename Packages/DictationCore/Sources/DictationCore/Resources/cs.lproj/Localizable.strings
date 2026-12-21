@@ -1195,7 +1195,7 @@
 "Fewer stray words when the room is loud." = "Čistší pauzy v hluku";
 "Finish downloading the speech model in Settings → Setup first (14 MB speaker model)." = "Nejdřív dokončete stahování Ramble Voice v Nastavení → Příprava (balíček pro rozlišení mluvčích, 14 MB).";
 "Finish setup…" = "Dokončit přípravu…";
-"Follows your voice and leaves out everyone else." = "Sleduje váš hlas a ostatní vynechá.";
+"Follows your voice and leaves out everyone else." = "Soustředí se na váš hlas. Když mluvíte s ostatními, vypněte ho.";
 "Formatted" = "Próza";
 "Get started" = "Začít";
 "Getting Voice Lock ready…" = "Příprava Voice Lock…";
@@ -1250,7 +1250,7 @@
 "Quit Ramble" = "Ukončit Ramble";
 "Ramble Dictionary" = "Slovník Ramble";
 "Ramble always stays visible in at least one place." = "Ramble vždy zůstává viditelný alespoň na jednom místě.";
-"Ramble learns your voice in about 15 seconds. After that it writes what you say and leaves out people talking near you." = "Ramble se naučí váš hlas asi za 15 sekund. Poté zapisuje jen vás a vynechává lidi kolem.";
+"Ramble learns your voice in about 15 seconds. After that it writes what you say and leaves out people talking near you." = "Mluvíte s ostatními? Nechte Voice Lock vypnutý. Když diktujete bez dalších lidí, nechte ho naučit se váš hlas z 12 sekund řeči.";
 "Ramble listens for every word here and spells it your way. Add “heard as” variants if a word still gets misheard. Common technical terms are built in." = "Ramble dává pozor na každé slovo z tohoto seznamu a píše ho po vašem. Pokud se slovo dál špatně rozpoznává, přidejte varianty „slyšeno jako“. Běžné technické výrazy jsou vestavěné.";
 "Ramble needs its speech model to understand you. It downloads once and then works without the internet." = "Ramble vám rozumí díky řečovému modelu. Stáhne se jednou a pak funguje bez internetu.";
 "Ramble needs microphone access for your voice." = "Pro váš hlas potřebuje Ramble přístup k mikrofonu.";
@@ -1412,8 +1412,8 @@
 "Teach Ramble your voice" = "Naučte Ramble svůj hlas";
 "Knows your voice" = "Zná váš hlas";
 "Learned on %@ · 12 of 12 s" = "Naučeno na %@ · 12 z 12 s";
-"Read the line aloud. It takes about 15 seconds, once, somewhere quiet." = "Přečtěte větu nahlas. Zabere to asi 15 sekund, jednou, na tichém místě.";
-"After that Voice Lock follows you and leaves out other voices." = "Pak Voice Lock sleduje vás a ostatní hlasy vynechá.";
+"Read the line aloud. It takes about 15 seconds, once, somewhere quiet." = "Na tichém místě čtěte nahlas, dokud nenahrajete 12 sekund řeči.";
+"After that Voice Lock follows you and leaves out other voices." = "Do textu se tak dostane méně cizích hlasů.";
 "Your voice profile is about 1 KB. It stays on this Mac, and you can delete it in Settings." = "Váš hlasový profil má asi 1 KB. Zůstává na tomto Macu a můžete ho smazat v Nastavení.";
 "Your voice profile is about 1 KB and is saved only on this Mac. It is never uploaded." = "Váš hlasový profil má asi 1 KB a ukládá se jen na tento Mac. Nikam se neposílá.";
 "Delete your voice profile?" = "Smazat váš hlasový profil?";
@@ -1428,3 +1428,7 @@
 "See everything Ramble can do" = "Zobrazit vše, co Ramble umí";
 "you" = "vy";
 "around you" = "kolem vás";
+"Still recording?" = "Ještě nahráváte?";
+"Keep going" = "Pokračovat";
+"Recording stopped after a quiet stretch" = "Nahrávání se zastavilo po dlouhém tichu";
+"Start recording again" = "Nahrát znovu";

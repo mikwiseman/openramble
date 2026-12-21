@@ -23,7 +23,7 @@ public enum SettingsDefaults {
     public static let showsLivePreview = false
     public static let coverHistoryText = false
     public static let historyRetention: HistoryRetention = .forever
-    public static let detectCalls = false
+    public static let detectCalls = true
     public static let spotlightIndexingEnabled = false
     public static let voiceLockEnabled = false
     public static let notifyWhenVoiceLeftOut = true

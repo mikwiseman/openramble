@@ -23,7 +23,7 @@ Clean Verbatim also formats spoken email addresses and URLs (such as `john dot s
 
 ## Meeting, screen, and file transcription
 
-- **Meeting recorder (⌃⌘R).** Records your microphone and Mac audio locally, labeling You and Others. Download the optional 14 MB CoreML speaker model in Settings to split speakers offline and optionally save local Voiceprints. On macOS 26 with Apple Intelligence enabled, Summarize generates an overview, decisions, action items, and open questions on device. Optional botless call detection shows a floating Record button without joining calls or reading your calendar.
+- **Meeting recorder (⌃⌘R).** Records your microphone and Mac audio locally, labeling You and Others. Download the optional 14 MB CoreML speaker model in Settings to split speakers offline and optionally save local Voiceprints. On macOS 26 with Apple Intelligence enabled, Summarize generates an overview, decisions, action items, and open questions on device. When a call starts, a floating Record button offers to record it, without joining calls or reading your calendar; it never records by itself and can be turned off in Settings. When the call ends, or after two quiet minutes, a long recording asks "Still recording?"; with no answer for five more minutes it stops, keeps everything up to the last sound, and offers Continue.
 - **Screen recording (⌃⇧⌘R).** Records your screen with optional microphone, system audio, and a movable camera bubble into a local MP4 next to the transcript.
 - **File import.** Drop M4A, MP3, WAV, AIFF, FLAC, CAF, AMR, Ogg, Opus, MP4, or MOV files onto the Library window to transcribe locally while keeping dictation responsive.
 

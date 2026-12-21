@@ -105,8 +105,8 @@
   --line-capsule-edge: 1.5px;
 
   /* faces */
-  --face: 'Onest', 'Avenir Next', 'Segoe UI', system-ui, sans-serif;
-  --text: 'Onest', system-ui, -apple-system, 'Segoe UI Variable Text', 'Segoe UI', 'Adwaita Sans', 'Cantarell', sans-serif;
+  --face: 'Onest', 'Segoe UI Variable Text', 'Segoe UI', 'Noto Sans', 'Noto Sans Hebrew', 'DejaVu Sans', system-ui, -apple-system, sans-serif;
+  --text: 'Onest', 'Segoe UI Variable Text', 'Segoe UI', 'Noto Sans', 'Noto Sans Hebrew', 'DejaVu Sans', system-ui, -apple-system, 'Adwaita Sans', 'Cantarell', sans-serif;
   --system: system-ui, -apple-system, 'Segoe UI', sans-serif;
 
   /* type: `font: var(--t-label)` and `letter-spacing: var(--t-label-tracking)`.

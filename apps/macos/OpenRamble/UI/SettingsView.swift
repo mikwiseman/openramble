@@ -910,6 +910,7 @@ private struct PrivacySettings: View {
                     symbol: "tray.full"
                 ) {
                     Picker(L10n.tr("Keep"), selection: $state.historyLimit) {
+                        Text(L10n.tr("All")).tag(DictationHistoryStore.keepAll)
                         ForEach([5, 10, 20, 50], id: \.self) { count in
                             Text(L10n.tr("Last %@", String(describing: count))).tag(count)
                         }

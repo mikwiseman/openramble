@@ -125,7 +125,7 @@
 
     <!-- ===== How it works ===== -->
     <string name="guide_noisy_title">Luidruchtige ruimtes</string>
-    <string name="guide_noisy_body">Voice Lock leert je stem in ongeveer 15 seconden. Daarna typt het wat jij zegt en laat het mensen om je heen weg. Als een andere stem wordt weggelaten, meldt een korte melding dat.</string>
+    <string name="guide_noisy_body">Praat je samen? Laat Voice Lock uit. Dicteer je alleen, leer het dan je stem met 12 seconden spraak.</string>
     <string name="guide_on_phone_title">Alles gebeurt op deze telefoon</string>
     <string name="guide_on_phone_body">Ramble zet spraak om in tekst op deze telefoon. Na de eenmalige download werkt het in vliegtuigmodus.</string>
     <string name="guide_keyboard_title">Spraaktoetsenbord in elke app</string>
@@ -145,7 +145,7 @@
     <string name="action_open_settings">Instellingen openen</string>
     <string name="first_run_step">Stap %1$d van %2$d</string>
     <string name="first_run_motto">Denk hardop in een drukke ruimte.</string>
-    <string name="first_run_subtitle">Ramble typt wat jij zegt en laat iedereen om je heen weg. Je stem verlaat deze telefoon nooit.</string>
+    <string name="first_run_subtitle">Draait op deze telefoon. Geen verbinding nodig.</string>
     <string name="first_run_you_say">Je zegt</string>
     <string name="first_run_it_types">Er staat</string>
     <string name="first_run_privacy">Je opnamen blijven op deze telefoon.</string>
@@ -187,7 +187,7 @@
     <string name="first_run_reason_checking">De download wordt gecontroleerd.</string>
     <string name="first_run_reason_try">Zeg eerst een paar woorden, of tik op “Overslaan”.</string>
     <string name="first_run_try_title">Probeer het.</string>
-    <string name="first_run_try_gesture">Tik op de stip en spreek. Tik er nogmaals op als je klaar bent.</string>
+    <string name="first_run_try_gesture">Houd de rode knop ingedrukt en praat. Laat los om te pauzeren, tik om te stoppen.</string>
     <string name="first_run_try_saying">Zeg bijvoorbeeld</string>
     <string name="first_run_try_works">Dicteren werkt</string>
     <string name="first_run_keyboard_title">Dicteer in elke app</string>
@@ -298,7 +298,7 @@
 
     <string name="notice_voice_lock_ignored">Voice Lock heeft een andere stem weggelaten.</string>
     <string name="settings_voice_lock">Voice Lock</string>
-    <string name="settings_voice_lock_note">Volgt je stem en laat iedereen om je heen weg.</string>
+    <string name="settings_voice_lock_note">Richt zich op jouw stem. Zet dit uit om samen te praten.</string>
     <string name="settings_voice_lock_active">Aan. Je stemprofiel blijft op deze telefoon.</string>
     <string name="settings_voice_lock_learning">Je stem leren: %1$d van 12 seconden.</string>
     <string name="settings_voice_lock_model_missing">Voice Lock wordt voorbereid…</string>
@@ -346,7 +346,7 @@
 
     <!-- Step 4: Voice Lock teaching -->
     <string name="teach_title">Leer Ramble jouw stem.</string>
-    <string name="teach_body">Lees de regel hardop. Dit duurt ongeveer 15 seconden, één keer, op een rustige plek.</string>
+    <string name="teach_body">Lees op een rustige plek hardop voor tot je 12 seconden spraak hebt opgenomen.</string>
     <string name="teach_start">Start</string>
     <string name="teach_read_aloud">Lees dit hardop</string>
     <string name="teach_skip">Later</string>

@@ -1195,7 +1195,7 @@
 "Fewer stray words when the room is loud." = "Renare pauser med bakgrundsljud";
 "Finish downloading the speech model in Settings → Setup first (14 MB speaker model)." = "Slutför först hämtningen av Ramble Voice i Inställningar → Konfiguration (talarpaket på 14 MB).";
 "Finish setup…" = "Slutför konfigureringen…";
-"Follows your voice and leaves out everyone else." = "Följer din röst och lämnar ute alla andra.";
+"Follows your voice and leaves out everyone else." = "Fokuserar på din röst. Stäng av för att prata tillsammans med andra.";
 "Formatted" = "Prosa";
 "Get started" = "Kom igång";
 "Getting Voice Lock ready…" = "Förbereder Voice Lock…";
@@ -1250,7 +1250,7 @@
 "Quit Ramble" = "Avsluta Ramble";
 "Ramble Dictionary" = "Ramble-ordlista";
 "Ramble always stays visible in at least one place." = "Ramble förblir alltid synlig på minst en plats.";
-"Ramble learns your voice in about 15 seconds. After that it writes what you say and leaves out people talking near you." = "Ramble lär sig din röst på cirka 15 sekunder. Sedan skriver den vad du säger och lämnar ute personer som pratar nära dig.";
+"Ramble learns your voice in about 15 seconds. After that it writes what you say and leaves out people talking near you." = "Pratar ni tillsammans? Låt Voice Lock vara avstängt. När du dikterar ensam kan du lära den din röst med 12 sekunders tal.";
 "Ramble listens for every word here and spells it your way. Add “heard as” variants if a word still gets misheard. Common technical terms are built in." = "Ramble lyssnar efter varje ord här och stavar det på ditt sätt. Lägg till ”hörs som”-varianter om ett ord fortfarande uppfattas fel. Vanliga tekniska termer finns redan inbyggda.";
 "Ramble needs its speech model to understand you. It downloads once and then works without the internet." = "Ramble behöver sin talmodell för att förstå dig. Den hämtas en gång och fungerar sedan utan internet.";
 "Ramble needs microphone access for your voice." = "Ramble behöver åtkomst till mikrofonen för att höra din röst.";
@@ -1412,8 +1412,8 @@
 "Teach Ramble your voice" = "Lär Ramble din röst";
 "Knows your voice" = "Känner igen din röst";
 "Learned on %@ · 12 of 12 s" = "Inlärt på %@ · 12 av 12 s";
-"Read the line aloud. It takes about 15 seconds, once, somewhere quiet." = "Läs raden högt. Det tar ungefär 15 sekunder, en gång, på en lugn plats.";
-"After that Voice Lock follows you and leaves out other voices." = "Sedan följer Voice Lock dig och lämnar andra röster utanför.";
+"Read the line aloud. It takes about 15 seconds, once, somewhere quiet." = "Läs högt på en lugn plats tills du har spelat in 12 sekunders tal.";
+"After that Voice Lock follows you and leaves out other voices." = "Då hamnar färre andra röster i texten.";
 "Your voice profile is about 1 KB. It stays on this Mac, and you can delete it in Settings." = "Din röstprofil är ungefär 1 KB. Den stannar på den här Mac-datorn och du kan radera den i Inställningar.";
 "Your voice profile is about 1 KB and is saved only on this Mac. It is never uploaded." = "Din röstprofil är ungefär 1 KB och sparas bara på den här Mac-datorn. Den laddas aldrig upp.";
 "Delete your voice profile?" = "Radera din röstprofil?";
@@ -1428,3 +1428,7 @@
 "See everything Ramble can do" = "Se allt som Ramble kan göra";
 "you" = "du";
 "around you" = "runt omkring";
+"Still recording?" = "Spelar du fortfarande in?";
+"Keep going" = "Fortsätt";
+"Recording stopped after a quiet stretch" = "Inspelningen stoppades efter en lång tystnad";
+"Start recording again" = "Spela in igen";

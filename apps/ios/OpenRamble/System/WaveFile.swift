@@ -104,6 +104,46 @@ final class WaveFileWriter {
         return data
     }
 
+    /// Cut a finished take's file to its first `seconds`: the audio after is
+    /// dropped and the header says so. Used when a take stops itself after a
+    /// silence nobody answered for. Finds the data chunk rather than assuming
+    /// where it starts, so a file another writer made cuts the same. A cut
+    /// past the end leaves the file alone. Returns the seconds it now holds.
+    @discardableResult
+    static func cut(_ url: URL, keepingSeconds seconds: TimeInterval) throws -> TimeInterval {
+        let handle = try FileHandle(forUpdating: url)
+        defer { try? handle.close() }
+        let size = Int(try handle.seekToEnd())
+        try handle.seek(toOffset: 0)
+        let head = try handle.read(upToCount: min(size, 16_384)) ?? Data()
+        func uint32(_ offset: Int) -> Int {
+            Int(head[offset]) | Int(head[offset + 1]) << 8 | Int(head[offset + 2]) << 16 | Int(head[offset + 3]) << 24
+        }
+        guard head.count >= 12, head.prefix(4) == Data("RIFF".utf8) else { throw CocoaError(.fileReadCorruptFile) }
+        var offset = 12
+        var dataStart: Int?
+        while offset + 8 <= head.count {
+            if head[offset..<offset + 4] == Data("data".utf8) {
+                dataStart = offset + 8
+                break
+            }
+            offset += 8 + uint32(offset + 4) + (uint32(offset + 4) & 1)
+        }
+        guard let dataStart else { throw CocoaError(.fileReadCorruptFile) }
+        let frames = max(0, size - dataStart) / 2
+        let kept = max(0, min(frames, Int((seconds * Double(sampleRate)).rounded())))
+        if kept < frames {
+            let dataBytes = kept * 2
+            try handle.truncate(atOffset: UInt64(dataStart + dataBytes))
+            try handle.seek(toOffset: 4)
+            try handle.write(contentsOf: withUnsafeBytes(of: UInt32(dataStart - 8 + dataBytes).littleEndian) { Data($0) })
+            try handle.seek(toOffset: UInt64(dataStart - 4))
+            try handle.write(contentsOf: withUnsafeBytes(of: UInt32(dataBytes).littleEndian) { Data($0) })
+            try handle.synchronize()
+        }
+        return Double(kept) / Double(sampleRate)
+    }
+
     /// A sample as the file holds it, and as the file gives it back: the page
     /// that is written while the person speaks and a take written again from
     /// its file hear exactly the same audio.

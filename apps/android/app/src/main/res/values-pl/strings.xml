@@ -129,7 +129,7 @@
 
     <!-- ===== How it works ===== -->
     <string name="guide_noisy_title">Głośne miejsca</string>
-    <string name="guide_noisy_body">Voice Lock uczy się Twojego głosu w około 15 sekund. Potem zapisuje to, co mówisz, i pomija osoby rozmawiające obok. Gdy inny głos zostanie pominięty, informuje o tym krótka wiadomość.</string>
+    <string name="guide_noisy_body">Mówicie razem? Zostaw Voice Lock wyłączony. Gdy dyktujesz w pojedynkę, nagraj 12 sekund mowy, aby poznał Twój głos.</string>
     <string name="guide_on_phone_title">Wszystko dzieje się na tym telefonie</string>
     <string name="guide_on_phone_body">Ramble zamienia mowę na tekst na tym telefonie. Po jednorazowym pobraniu działa w trybie samolotowym.</string>
     <string name="guide_keyboard_title">Klawiatura głosowa w każdej aplikacji</string>
@@ -149,7 +149,7 @@
     <string name="action_open_settings">Otwórz ustawienia</string>
     <string name="first_run_step">Krok %1$d z %2$d</string>
     <string name="first_run_motto">Myśl na głos w głośnym pokoju.</string>
-    <string name="first_run_subtitle">Ramble zapisuje to, co mówisz, i pomija wszystkich innych. Twój głos nigdy nie opuszcza tego telefonu.</string>
+    <string name="first_run_subtitle">Działa na tym telefonie. Połączenie nie jest potrzebne.</string>
     <string name="first_run_you_say">Mówisz</string>
     <string name="first_run_it_types">W tekście</string>
     <string name="first_run_privacy">Nagrania pozostają na tym telefonie.</string>
@@ -191,7 +191,7 @@
     <string name="first_run_reason_checking">Trwa sprawdzanie pobranych plików.</string>
     <string name="first_run_reason_try">Najpierw powiedz kilka słów albo kliknij „Pomiń”.</string>
     <string name="first_run_try_title">Spróbuj.</string>
-    <string name="first_run_try_gesture">Dotknij kropki i mów. Dotknij jej ponownie, gdy skończysz.</string>
+    <string name="first_run_try_gesture">Przytrzymaj czerwony przycisk i mów. Puść, aby wstrzymać, stuknij, aby zakończyć.</string>
     <string name="first_run_try_saying">Powiedz na przykład</string>
     <string name="first_run_try_works">Dyktowanie działa</string>
     <string name="first_run_keyboard_title">Dyktuj w każdej aplikacji</string>
@@ -306,7 +306,7 @@
 
     <string name="notice_voice_lock_ignored">Voice Lock pominął inny głos.</string>
     <string name="settings_voice_lock">Voice Lock</string>
-    <string name="settings_voice_lock_note">Podąża za Twoim głosem i pomija wszystkich innych.</string>
+    <string name="settings_voice_lock_note">Skupia się na Twoim głosie. Wyłącz, aby mówić razem z innymi.</string>
     <string name="settings_voice_lock_active">Włączony. Twój profil głosu zostaje na tym telefonie.</string>
     <string name="settings_voice_lock_learning">Uczenie się Twojego głosu: %1$d z 12 sekund.</string>
     <string name="settings_voice_lock_model_missing">Przygotowywanie Voice Lock…</string>
@@ -354,7 +354,7 @@
 
     <!-- Step 4: Voice Lock teaching -->
     <string name="teach_title">Naucz Ramble swojego głosu.</string>
-    <string name="teach_body">Przeczytaj zdanie na głos. Zajmie to około 15 sekund, raz, w cichym miejscu.</string>
+    <string name="teach_body">W cichym miejscu czytaj na głos, aż nagrasz 12 sekund mowy.</string>
     <string name="teach_start">Rozpocznij</string>
     <string name="teach_read_aloud">Przeczytaj na głos</string>
     <string name="teach_skip">Później</string>

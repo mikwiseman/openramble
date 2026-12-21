@@ -388,7 +388,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let dictation = Arc::new(Dictation::for_tests(Delivery {
-            paste: |_| Ok(()),
+            paste: |_, _| Ok(()),
             copy: |_| Ok(()),
             types_for_you: true,
         }));

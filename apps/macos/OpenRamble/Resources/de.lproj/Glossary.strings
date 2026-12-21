@@ -42,7 +42,6 @@
 "Click in a text field. Hold %@, speak, then let go." = "Klicke in ein Textfeld. Halte %@ gedrückt, sprich und lass die Taste los.";
 "Choose a topic to see how it works." = "Wähle ein Thema und sieh dir an, wie es funktioniert.";
 "Set a shortcut in %@." = "Lege unter „%@“ einen Kurzbefehl fest.";
-"Voice Lock learns your voice on this Mac to filter out other voices." = "Voice Lock lernt deine Stimme auf diesem Mac kennen, um andere Stimmen herauszufiltern.";
 "Learning your voice · %@ / %@ s" = "Stimme wird erlernt · %@ von %@ Sek.";
 "Your voice profile" = "Dein Stimmprofil";
 "Saved only on this Mac." = "Nur auf diesem Mac gespeichert.";
@@ -54,8 +53,9 @@
 "Don’t Allow" = "Nicht erlauben";
 "A small speaker model, downloaded with the speech model, tells voices apart on this Mac." = "Ein kleines Sprechermodell, zusammen mit dem Sprachmodell geladen, unterscheidet Stimmen auf diesem Mac.";
 "Download again · %@ MB" = "Erneut herunterladen · %@ MB";
-"Follows your voice and leaves out everyone else, even when they talk during your pauses." = "Folgt deiner Stimme und blendet alle anderen aus, selbst wenn sie in deinen Pausen sprechen.";
-"Hold a key and talk. Ramble types what you say into any app and leaves out everyone else. Your voice never leaves this Mac." = "Halte eine Taste gedrückt und sprich. Ramble tippt, was du sagst, in jede App und blendet alle anderen aus. Deine Stimme verlässt diesen Mac nie.";
+"Follows your voice and leaves out everyone else, even when they talk during your pauses." = "Konzentriert sich auf deine Stimme. Schalte das aus, wenn ihr zusammen sprecht.";
+"Runs on this Mac. No connection needed." = "Läuft auf diesem Mac. Keine Verbindung nötig.";
+"In History, hold the red button to record. Let go to pause, click to stop." = "Halte im Verlauf den roten Knopf gedrückt, um aufzunehmen. Lass los zum Pausieren, klicke zum Beenden.";
 "If your cursor isn’t in a text field, Ramble copies your dictation straight to this Mac’s clipboard and shows a calm preview. Just click any field and press ⌘V, or find it later in History." = "Wenn dein Cursor nicht in einem Textfeld steht, kopiert Ramble dein Diktat direkt in die Zwischenablage dieses Mac und zeigt eine dezente Vorschau. Klicke einfach in ein Textfeld und drücke ⌘V, oder hol es dir später aus dem Verlauf.";
 "Learning your voice: %@ of %@ seconds." = "Stimme wird gelernt: %@ von %@ Sekunden.";
 "Open History to search all dictations and recordings with %@, tap any word to jump playback, pin the dictations you want, or drop M4A, MP3, WAV, MP4, and MOV files to transcribe them offline. Optional local Spotlight search can be enabled in Settings." = "Öffne den Verlauf, um alle Diktate und Aufnahmen mit %@ zu durchsuchen. Klicke auf ein Wort, um zu dieser Stelle zu springen, behalte die Diktate, die du brauchst, oder ziehe M4A-, MP3-, WAV-, MP4- und MOV-Dateien hinein, um sie offline zu transkribieren. Die lokale Spotlight-Suche kannst du bei Bedarf in den Einstellungen einschalten.";

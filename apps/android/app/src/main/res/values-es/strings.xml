@@ -125,7 +125,7 @@
 
     <!-- ===== How it works ===== -->
     <string name="guide_noisy_title">Lugares ruidosos</string>
-    <string name="guide_noisy_body">Voice Lock aprende tu voz en unos 15 segundos. Después escribe lo que dices y deja fuera a quienes hablan cerca. Cuando se omite otra voz, una breve nota te avisa.</string>
+    <string name="guide_noisy_body">¿Hablan varias personas? Deja Voice Lock desactivado. Para dictar sin nadie más, enséñale tu voz con 12 segundos de habla.</string>
     <string name="guide_on_phone_title">Todo ocurre en este teléfono</string>
     <string name="guide_on_phone_body">Ramble convierte la voz en texto en este teléfono. Tras la descarga única, funciona en modo avión.</string>
     <string name="guide_keyboard_title">Teclado de voz en cualquier app</string>
@@ -145,7 +145,7 @@
     <string name="action_open_settings">Abrir Ajustes</string>
     <string name="first_run_step">Paso %1$d de %2$d</string>
     <string name="first_run_motto">Piensa en voz alta en una sala ruidosa.</string>
-    <string name="first_run_subtitle">Ramble escribe lo que dices y deja fuera a los demás. Tu voz nunca sale de este teléfono.</string>
+    <string name="first_run_subtitle">Funciona en este teléfono. No necesita conexión.</string>
     <string name="first_run_you_say">Tú dices</string>
     <string name="first_run_it_types">Se escribe</string>
     <string name="first_run_privacy">Tus grabaciones se quedan en este teléfono.</string>
@@ -187,7 +187,7 @@
     <string name="first_run_reason_checking">Se está comprobando la descarga.</string>
     <string name="first_run_reason_try">Primero di unas palabras o toca «Omitir».</string>
     <string name="first_run_try_title">Pruébalo.</string>
-    <string name="first_run_try_gesture">Toca el punto y habla. Tócalo de nuevo cuando termines.</string>
+    <string name="first_run_try_gesture">Mantén pulsado el botón rojo y habla. Suelta para pausar, toca para detener.</string>
     <string name="first_run_try_saying">Di, por ejemplo</string>
     <string name="first_run_try_works">El dictado funciona</string>
     <string name="first_run_keyboard_title">Dicta en cualquier app</string>
@@ -298,7 +298,7 @@
 
     <string name="notice_voice_lock_ignored">Voice Lock omitió otra voz.</string>
     <string name="settings_voice_lock">Voice Lock</string>
-    <string name="settings_voice_lock_note">Sigue tu voz y deja fuera a los demás.</string>
+    <string name="settings_voice_lock_note">Se centra en tu voz. Desactívalo para hablar con otras personas.</string>
     <string name="settings_voice_lock_active">Activado. Tu perfil de voz se queda en este teléfono.</string>
     <string name="settings_voice_lock_learning">Aprendiendo tu voz: %1$d de 12 segundos.</string>
     <string name="settings_voice_lock_model_missing">Preparando Voice Lock…</string>
@@ -346,7 +346,7 @@
 
     <!-- Step 4: Voice Lock teaching -->
     <string name="teach_title">Enseña tu voz a Ramble.</string>
-    <string name="teach_body">Lee la frase en voz alta. Lleva unos 15 segundos, una sola vez, en un lugar tranquilo.</string>
+    <string name="teach_body">En un lugar tranquilo, lee en voz alta hasta grabar 12 segundos de habla.</string>
     <string name="teach_start">Empezar</string>
     <string name="teach_read_aloud">Lee esto en voz alta</string>
     <string name="teach_skip">Más tarde</string>

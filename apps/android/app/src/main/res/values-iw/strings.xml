@@ -127,7 +127,7 @@
 
     <!-- ===== How it works ===== -->
     <string name="guide_noisy_title">מקומות רועשים</string>
-    <string name="guide_noisy_body">Voice Lock לומד את הקול שלך בכ-15 שניות. אחר כך הוא כותב את מה שאתם אומרים ומשאיר בחוץ את מי שמדבר לידכם. כשקול אחר מושמט, מופיעה הערה קצרה.</string>
+    <string name="guide_noisy_body">שיחה עם אחרים? כדאי להשאיר את Voice Lock כבוי. להכתבה לבד, אפשר ללמד אותו את הקול שלך עם 12 שניות של דיבור.</string>
     <string name="guide_on_phone_title">הכול קורה בטלפון הזה</string>
     <string name="guide_on_phone_body">Ramble הופך דיבור לטקסט בטלפון הזה. אחרי ההורדה החד-פעמית הוא עובד גם במצב טיסה.</string>
     <string name="guide_keyboard_title">מקלדת קולית בכל אפליקציה</string>
@@ -147,7 +147,7 @@
     <string name="action_open_settings">פתיחת ״הגדרות״</string>
     <string name="first_run_step">שלב %1$d מתוך %2$d</string>
     <string name="first_run_motto">תחשבו בקול בחדר רועש.</string>
-    <string name="first_run_subtitle">Ramble כותב את מה שאתם אומרים ומשאיר את כל השאר בחוץ. הקול שלכם לעולם לא עוזב את הטלפון הזה.</string>
+    <string name="first_run_subtitle">פועל בטלפון הזה. אין צורך בחיבור.</string>
     <string name="first_run_you_say">אומרים</string>
     <string name="first_run_it_types">מוקלד</string>
     <string name="first_run_privacy">ההקלטות נשארות בטלפון הזה.</string>
@@ -189,7 +189,7 @@
     <string name="first_run_reason_checking">ההורדה נבדקת.</string>
     <string name="first_run_reason_try">יש לומר קודם כמה מילים, או להקיש על ״דילוג״.</string>
     <string name="first_run_try_title">נסו את זה.</string>
-    <string name="first_run_try_gesture">הקישו על הנקודה ודברו. הקישו עליה שוב כשתסיימו.</string>
+    <string name="first_run_try_gesture">יש להחזיק את הכפתור האדום ולדבר. שחרור משהה, הקשה עוצרת.</string>
     <string name="first_run_try_saying">אומרים, למשל</string>
     <string name="first_run_try_works">ההכתבה עובדת</string>
     <string name="first_run_keyboard_title">מכתיבים בכל אפליקציה</string>
@@ -302,7 +302,7 @@
 
     <string name="notice_voice_lock_ignored">Voice Lock השמיט קול אחר.</string>
     <string name="settings_voice_lock">Voice Lock</string>
-    <string name="settings_voice_lock_note">עוקב אחרי הקול שלכם ומשאיר את כל השאר בחוץ.</string>
+    <string name="settings_voice_lock_note">מתמקד בקול שלך. לשיחה עם אחרים, יש לכבות אותו.</string>
     <string name="settings_voice_lock_active">פעיל. פרופיל הקול שלכם נשאר בטלפון הזה.</string>
     <string name="settings_voice_lock_learning">לומד את הקול שלכם: %1$d מתוך 12 שניות.</string>
     <string name="settings_voice_lock_model_missing">מכין את Voice Lock…</string>
@@ -350,7 +350,7 @@
 
     <!-- Step 4: Voice Lock teaching -->
     <string name="teach_title">למד את Ramble את הקול שלך.</string>
-    <string name="teach_body">קרא את השורה בקול. זה לוקח כ-15 שניות, פעם אחת, במקום שקט.</string>
+    <string name="teach_body">במקום שקט, יש לקרוא בקול עד שיוקלטו 12 שניות של דיבור.</string>
     <string name="teach_start">התחל</string>
     <string name="teach_read_aloud">קרא בקול</string>
     <string name="teach_skip">מאוחר יותר</string>

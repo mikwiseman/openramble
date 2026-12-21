@@ -251,12 +251,14 @@ enum Bauspiel {{
 """)
     if mac:
         body = """
-            /// The font. `boldText` is `legibilityWeight == .bold`.
+            /// The font. `boldText` is `legibilityWeight == .bold`. Letters
+            /// Onest lacks, Greek and Hebrew among them, come from the system
+            /// font at the same weight (`design/OnestCascade.swift`).
             func font(boldText: Bool = false) -> Font {
                 let font: Font = switch face {
-                case .label: .custom(boldText ? Typography.labelFaceBoldText : Typography.labelFace, size: size)
+                case .label: OnestCascade.font(boldText ? Typography.labelFaceBoldText : Typography.labelFace, size: size)
                 case .system: .system(size: size)
-                case .text: .custom(boldText ? Typography.textFaceBoldText : Typography.textFace, size: size)
+                case .text: OnestCascade.font(boldText ? Typography.textFaceBoldText : Typography.textFace, size: size)
                 }
                 return tabular ? font.monospacedDigit() : font
             }

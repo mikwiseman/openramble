@@ -129,7 +129,7 @@
 
     <!-- ===== How it works ===== -->
     <string name="guide_noisy_title">Шумні місця</string>
-    <string name="guide_noisy_body">Voice Lock запам’ятовує ваш голос приблизно за 15 секунд. Після цього він записує ваші слова й відсікає розмови навколо. Коли інший голос відфільтровано, з’являється коротка примітка.</string>
+    <string name="guide_noisy_body">Говорите разом? Залиште Voice Lock вимкненим. Якщо диктуєте самі, запишіть 12 секунд мовлення, щоб Ramble упізнавав ваш голос.</string>
     <string name="guide_on_phone_title">Усе відбувається на цьому телефоні</string>
     <string name="guide_on_phone_body">Ramble перетворює мовлення на текст на цьому телефоні. Після одноразового завантаження він працює навіть у режимі польоту.</string>
     <string name="guide_keyboard_title">Голосова клавіатура в будь-якому додатку</string>
@@ -149,7 +149,7 @@
     <string name="action_open_settings">Відкрити налаштування</string>
     <string name="first_run_step">Крок %1$d з %2$d</string>
     <string name="first_run_motto">Думайте вголос навіть у шумній кімнаті.</string>
-    <string name="first_run_subtitle">Ramble записує те, що ви кажете, і відсікає всіх інших. Ваш голос ніколи не залишає цей телефон.</string>
+    <string name="first_run_subtitle">Працює на цьому телефоні. Підключення не потрібне.</string>
     <string name="first_run_you_say">Ви кажете</string>
     <string name="first_run_it_types">У тексті</string>
     <string name="first_run_privacy">Ваші записи залишаються на цьому телефоні.</string>
@@ -191,7 +191,7 @@
     <string name="first_run_reason_checking">Викачані файли перевіряються.</string>
     <string name="first_run_reason_try">Спершу скажіть кілька слів або натисніть «Пропустити».</string>
     <string name="first_run_try_title">Спробуйте.</string>
-    <string name="first_run_try_gesture">Натисніть на крапку і говоріть. Натисніть її ще раз, коли закінчите.</string>
+    <string name="first_run_try_gesture">Утримуйте червону кнопку й говоріть. Відпустіть для паузи, натисніть для зупинки.</string>
     <string name="first_run_try_saying">Спробуйте сказати</string>
     <string name="first_run_try_works">Диктування працює</string>
     <string name="first_run_keyboard_title">Диктуйте в будь-якому додатку</string>
@@ -306,7 +306,7 @@
 
     <string name="notice_voice_lock_ignored">Voice Lock пропустив інший голос.</string>
     <string name="settings_voice_lock">Voice Lock</string>
-    <string name="settings_voice_lock_note">Стежить за вашим голосом і відсікає всіх інших.</string>
+    <string name="settings_voice_lock_note">Виділяє ваш голос. Говорите разом? Вимкніть Voice Lock.</string>
     <string name="settings_voice_lock_active">Увімкнено. Голосовий профіль зберігається лише на цьому телефоні.</string>
     <string name="settings_voice_lock_learning">Вивчаю ваш голос: %1$d із 12 секунд.</string>
     <string name="settings_voice_lock_model_missing">Підготовка Voice Lock…</string>
@@ -354,7 +354,7 @@
 
     <!-- Step 4: Voice Lock teaching -->
     <string name="teach_title">Навчіть Ramble вашого голосу.</string>
-    <string name="teach_body">Прочитайте рядок уголос. Це займе близько 15 секунд, один раз, у тихому місці.</string>
+    <string name="teach_body">У тихому місці читайте вголос, доки не запишеться 12 секунд мовлення.</string>
     <string name="teach_start">Почати</string>
     <string name="teach_read_aloud">Прочитайте вголос</string>
     <string name="teach_skip">Пізніше</string>

@@ -129,7 +129,7 @@
 
     <!-- ===== How it works ===== -->
     <string name="guide_noisy_title">Hrupni prostori</string>
-    <string name="guide_noisy_body">Voice Lock se vašega glasu nauči v približno 15 sekundah. Nato zapiše, kar rečete, in izpusti ljudi v vaši bližini. Ko izpusti drug glas, vas o tem obvesti kratko sporočilo.</string>
+    <string name="guide_noisy_body">Govorite skupaj z drugimi? Pustite Voice Lock izklopljen. Ko narekujete brez drugih, ga naučite svojega glasu z 12 sekundami govora.</string>
     <string name="guide_on_phone_title">Vse poteka na tem telefonu</string>
     <string name="guide_on_phone_body">Ramble pretvarja govor v besedilo v tem telefonu. Po enkratnem prenosu deluje tudi v letalskem načinu.</string>
     <string name="guide_keyboard_title">Glasovna tipkovnica v kateri koli aplikaciji</string>
@@ -149,7 +149,7 @@
     <string name="action_open_settings">Odpri nastavitve</string>
     <string name="first_run_step">Korak %1$d od %2$d</string>
     <string name="first_run_motto">Razmišljajte na glas v hrupni sobi.</string>
-    <string name="first_run_subtitle">Ramble zapiše, kar rečete, in izpusti vse druge. Vaš glas nikoli ne zapusti tega telefona.</string>
+    <string name="first_run_subtitle">Deluje v tem telefonu. Povezava ni potrebna.</string>
     <string name="first_run_you_say">Vi rečete</string>
     <string name="first_run_it_types">Zapiše se</string>
     <string name="first_run_privacy">Posnetki ostanejo v tem telefonu.</string>
@@ -191,7 +191,7 @@
     <string name="first_run_reason_checking">Prenos se preverja.</string>
     <string name="first_run_reason_try">Najprej povejte nekaj besed ali tapnite „Preskoči“.</string>
     <string name="first_run_try_title">Poskusite.</string>
-    <string name="first_run_try_gesture">Tapnite piko in govorite. Ko končate, jo tapnite znova.</string>
+    <string name="first_run_try_gesture">Pridržite rdeči gumb in govorite. Spustite za premor, tapnite za ustavitev.</string>
     <string name="first_run_try_saying">Recite na primer</string>
     <string name="first_run_try_works">Narekovanje deluje</string>
     <string name="first_run_keyboard_title">Narekujte v vsaki aplikaciji</string>
@@ -306,7 +306,7 @@
 
     <string name="notice_voice_lock_ignored">Voice Lock je izpustil drug glas.</string>
     <string name="settings_voice_lock">Voice Lock</string>
-    <string name="settings_voice_lock_note">Sledi vašemu glasu in izpusti vse druge.</string>
+    <string name="settings_voice_lock_note">Osredotoči se na vaš glas. Izklopite ga, ko govorite skupaj z drugimi.</string>
     <string name="settings_voice_lock_active">Vklopljeno. Vaš glasovni profil ostane v tem telefonu.</string>
     <string name="settings_voice_lock_learning">Učenje vašega glasu: %1$d od 12 sekund.</string>
     <string name="settings_voice_lock_model_missing">Priprava Voice Lock…</string>
@@ -354,7 +354,7 @@
 
     <!-- Step 4: Voice Lock teaching -->
     <string name="teach_title">Nauči Ramble svojega glasu.</string>
-    <string name="teach_body">Preberi vrstico na glas. Traja približno 15 sekund, enkrat, v mirnem prostoru.</string>
+    <string name="teach_body">Na mirnem mestu berite na glas, dokler ne posnamete 12 sekund govora.</string>
     <string name="teach_start">Začni</string>
     <string name="teach_read_aloud">Preberi na glas</string>
     <string name="teach_skip">Pozneje</string>

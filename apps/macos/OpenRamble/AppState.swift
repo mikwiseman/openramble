@@ -936,6 +936,31 @@ public final class AppState: ObservableObject {
     private var audioCompactionInFlight = Set<UUID>()
     /// ⌘Q is waiting for the recording to end before the app may quit.
     private var terminationPending = false
+    /// Asks "Still recording?" when a long recording's call ends or the room
+    /// stays quiet, and stops it when nobody answers. Audio recordings only.
+    private var longRecordingWatch: LongRecordingWatch?
+    /// The loudest sample since the watch last looked, either channel.
+    private var longRecordingPeak: Float = 0
+    /// Whether another app held the microphone at the last look, read every
+    /// third second off the main thread.
+    private var otherAppUsesMicrophone = false
+    private var longRecordingLooks = 0
+    /// How the watched recording was started, so Continue records the same way.
+    private var watchedRecordingOptions: (systemAudio: Bool, solo: Bool)?
+    /// A recording cut short after nobody answered: segments past the cut
+    /// are silence that is no longer on disk.
+    private var recordingCut: (id: UUID, frames: Int)?
+    /// What the "Still recording?" capsule shows, `nil` when it is hidden.
+    enum StillRecordingPrompt: Equatable {
+        case question(callEnded: Bool)
+        case stopped
+    }
+    @Published private(set) var stillRecordingPrompt: StillRecordingPrompt?
+    private let stillRecordingBanner = StillRecordingBanner()
+    /// Tests replace the capsule so it never reaches the tester's screen.
+    var stillRecordingPresenter: ((StillRecordingPrompt?) -> Void)?
+    /// Whether another app is taking microphone input. Tests replace it.
+    var otherMicrophoneProbe: @Sendable () -> Bool = { AudioInputDevices.isAnotherProcessUsingMicrophone() }
 
     /// The transcript of the recording being made — or of the one that just
     /// ended and is still being decoded — with the paragraph in progress last.
@@ -1540,8 +1565,7 @@ public final class AppState: ObservableObject {
     /// A press of the dictation key while a paste of the last take finishes
     /// its paste, and whether that key is up again. If the text landed, the
     /// person went on: the press starts its take once the paste is done.
-    private var pressDuringRecovery: KeyPress?
-    private enum KeyPress { case held, released }
+    private var pressDuringRecovery: (target: TargetApplication?, released: Bool)?
     /// A message that waits for the end of the session.
     private var noticeAfterSession: DictationNotice?
     /// History could not keep the take now ending. Said inside the take's
@@ -3049,6 +3073,7 @@ public final class AppState: ObservableObject {
         }
         waitingPresenter?.setKeyDown(true)
         let limit = waitingTapLimit
+        let target = targetApplicationSnapshot()
         waitingKeyHold = Task { [weak self] in
             try? await Task.sleep(for: limit)
             guard let self, !Task.isCancelled else { return }
@@ -3056,7 +3081,7 @@ public final class AppState: ObservableObject {
             self.waitingPresenter?.setKeyDown(false)
             // A hold is a new take. The waiting words are already in History.
             self.waitingWords = nil
-            self.beginHoldToTalk()
+            self.beginHoldToTalk { target }
         }
     }
 
@@ -3107,8 +3132,8 @@ public final class AppState: ObservableObject {
                 // Every other ending says what happened, and the press goes
                 // with it, as it does after a dictation.
                 if landed, let press {
-                    self.beginHoldToTalk()
-                    if press == .released { self.controller?.stop() }
+                    self.beginHoldToTalk { press.target }
+                    if press.released { self.controller?.stop() }
                 }
             }
             do {
@@ -3705,7 +3730,7 @@ public final class AppState: ObservableObject {
                 // the text has landed and only the restore floor is left:
                 // then the press starts its take once that is over.
                 self.inserter.endTheReadWait()
-                self.pressDuringRecovery = .held
+                self.pressDuringRecovery = (self.targetApplicationSnapshot(), false)
                 return
             }
             // Over waiting words the key does what the block says. Which of
@@ -3721,7 +3746,7 @@ public final class AppState: ObservableObject {
             guard self.pressDuringRecovery == nil else {
                 // Replayed with its press, so a tap stays a tap and no key
                 // that is up keeps the microphone on.
-                self.pressDuringRecovery = .released
+                self.pressDuringRecovery?.released = true
                 return
             }
             guard self.waitingKeyHold == nil else {
@@ -3786,12 +3811,13 @@ public final class AppState: ObservableObject {
     }
 
     /// The dictation key is down: start a take that lasts while it is held.
-    private func beginHoldToTalk() {
+    private func beginHoldToTalk(destination: (() -> TargetApplication?)? = nil) {
         guard explainIfNotReady() else { return }
         controller?.begin(
             handsFree: false,
             isEnabled: isDictationReady,
-            isModelReady: modelState.isReady
+            isModelReady: modelState.isReady,
+            destination: destination
         )
     }
 
@@ -4317,7 +4343,11 @@ public final class AppState: ObservableObject {
             preferredInputDeviceID,
             includingSystemAudio,
             { [weak self] levels in
-                Task { @MainActor in self?.liveLevels = levels }
+                Task { @MainActor in
+                    guard let self else { return }
+                    self.liveLevels = levels
+                    self.longRecordingPeak = max(self.longRecordingPeak, levels.microphone, levels.system)
+                }
             },
             { [weak self] segment in
                 Task { @MainActor in self?.segmentReady(segment) }
@@ -4328,6 +4358,8 @@ public final class AppState: ObservableObject {
         )
         meetingCapture = capture
         meetingState = .starting
+        showStillRecording(nil)
+        recordingCut = nil
         systemAudioStartFailure = nil
         microphoneStartFailure = nil
         lastAnnouncedHealth = nil
@@ -4346,6 +4378,11 @@ public final class AppState: ObservableObject {
                     self.liveDuration = 0
                     self.liveRecordingStartedAt = .now
                     self.meetingState = .recording
+                    self.longRecordingWatch = LongRecordingWatch()
+                    self.longRecordingPeak = 0
+                    self.longRecordingLooks = 0
+                    self.otherAppUsesMicrophone = false
+                    self.watchedRecordingOptions = (includingSystemAudio, solo)
                     self.startLiveDurationTimer()
                 }
             } catch {
@@ -4372,6 +4409,12 @@ public final class AppState: ObservableObject {
     /// reports — a clean stop, a full disk, a writer that failed — the audio
     /// that reached disk is kept and the reason travels with it.
     public func stopRecording() {
+        stopRecording(keepingUntil: nil)
+    }
+
+    /// End the recording; with `keepingUntil`, keep only its audio up to that
+    /// second, so a silence nobody answered for is not filed.
+    private func stopRecording(keepingUntil: TimeInterval?) {
         if liveRecording?.captureKind == .screen {
             stopScreenRecording()
             return
@@ -4382,6 +4425,11 @@ public final class AppState: ObservableObject {
               let meetingStore else { return }
         meetingState = .stopping
         stopLiveDurationTimer()
+        longRecordingWatch = nil
+        if stillRecordingPrompt != .stopped { showStillRecording(nil) }
+        let cutFrames = keepingUntil.map { Int(($0 * Double(MeetingWriter.sampleRate)).rounded()) }
+        if let cutFrames { recordingCut = (live.id, cutFrames) }
+        let directory = meetingStore.incompleteDirectory(for: live.id)
         Task { [weak self] in
             var metadata = live
             let engineReady = await MainActor.run { self?.isEngineReady ?? false }
@@ -4395,6 +4443,17 @@ public final class AppState: ObservableObject {
                 metadata.gaps = summary.gaps
                 metadata.pauses = summary.pauses
                 metadata.endReason = summary.endReason
+                if let cutFrames, cutFrames < summary.frameCount {
+                    let kept = try MeetingWriter.cut(directory: directory, keepingFrames: cutFrames)
+                    let end = Double(kept) / Double(MeetingWriter.sampleRate)
+                    metadata.duration = end
+                    metadata.gaps = metadata.gaps.compactMap { gap in
+                        guard gap.start < end else { return nil }
+                        var gap = gap
+                        gap.end = min(gap.end, end)
+                        return gap
+                    }
+                }
             } catch {
                 metadata.endReason = .writeFailed
             }
@@ -4528,6 +4587,9 @@ public final class AppState: ObservableObject {
                     self.liveDuration = Double(frames) / Double(MeetingWriter.sampleRate)
                     self.stopLiveDurationTimer()
                     self.liveLevels = .silent
+                    // Pausing is an answer: someone is here.
+                    self.longRecordingWatch?.keepGoing(at: self.liveDuration)
+                    self.showStillRecording(nil)
                 }
             } catch {
                 await MainActor.run {
@@ -4857,6 +4919,85 @@ public final class AppState: ObservableObject {
         }
     }
 
+    // MARK: - Still recording?
+
+    /// One look a second while an audio recording runs.
+    private func lookAtLongRecording(id: UUID?) async {
+        guard longRecordingWatch != nil, let id, liveRecording?.id == id else { return }
+        longRecordingLooks += 1
+        if longRecordingLooks % 3 == 1 {
+            let probe = otherMicrophoneProbe
+            otherAppUsesMicrophone = await Task.detached(priority: .utility) { probe() }.value
+            guard meetingState == .recording, liveRecording?.id == id else { return }
+        }
+        let heard = longRecordingPeak >= LongRecordingWatch.soundPeak
+        longRecordingPeak = 0
+        observeLongRecording(at: liveDuration, heard: heard, otherAppUsesMicrophone: otherAppUsesMicrophone)
+    }
+
+    /// What the watch decides at `time`, carried out. Separate from the
+    /// timer so tests can drive the recording's clock.
+    func observeLongRecording(at time: TimeInterval, heard: Bool, otherAppUsesMicrophone: Bool) {
+        guard meetingState == .recording,
+              let decision = longRecordingWatch?.observe(at: time, heard: heard, otherAppUsesMicrophone: otherAppUsesMicrophone)
+        else { return }
+        switch decision {
+        case .none:
+            break
+        case let .ask(reason):
+            showStillRecording(.question(callEnded: reason == .callEnded))
+        case .withdraw:
+            showStillRecording(nil)
+        case let .stop(keepingUntil):
+            stopRecording(keepingUntil: keepingUntil)
+            showStillRecording(.stopped)
+        }
+    }
+
+    /// The person answered Keep going.
+    func keepRecording() {
+        longRecordingWatch?.keepGoing(at: liveDuration)
+        showStillRecording(nil)
+    }
+
+    /// The person answered Stop: an ordinary stop, nothing cut.
+    func stopRecordingFromQuestion() {
+        showStillRecording(nil)
+        stopRecording()
+    }
+
+    /// One tap after the recording stopped itself: record again, the same way.
+    func continueAfterQuietStop() {
+        let options = watchedRecordingOptions ?? (systemAudio: false, solo: false)
+        showStillRecording(nil)
+        guard meetingState == .idle else { return }
+        startRecording(includingSystemAudio: options.systemAudio, solo: options.solo)
+    }
+
+    private func showStillRecording(_ prompt: StillRecordingPrompt?) {
+        guard prompt != stillRecordingPrompt else { return }
+        stillRecordingPrompt = prompt
+        if let stillRecordingPresenter {
+            stillRecordingPresenter(prompt)
+            return
+        }
+        switch prompt {
+        case nil:
+            stillRecordingBanner.close()
+        case let .question(callEnded):
+            stillRecordingBanner.show(.question(
+                callEnded: callEnded,
+                onKeepGoing: { [weak self] in self?.keepRecording() },
+                onStop: { [weak self] in self?.stopRecordingFromQuestion() }
+            ))
+        case .stopped:
+            stillRecordingBanner.show(.stopped(
+                onContinue: { [weak self] in self?.continueAfterQuietStop() },
+                onDismiss: { [weak self] in self?.showStillRecording(nil) }
+            ))
+        }
+    }
+
     // MARK: - Botless Call Detection & Local Spotlight Indexing
 
     private func reconcileCallDetector() {
@@ -5139,7 +5280,16 @@ public final class AppState: ObservableObject {
                 // The file moves out of .incomplete/ when the recording ends;
                 // resolve where it is now, every time.
                 let url = meetingStore.audioURL(for: id) ?? incompleteAudio
-                return try MeetingPCMWindowReader(url: url).read(segment)
+                let reader = MeetingPCMWindowReader(url: url)
+                do {
+                    return try reader.read(segment)
+                } catch MeetingPCMWindowReader.Failure.shortRead {
+                    // A recording cut after a silence nobody answered for
+                    // can end inside a segment handed over before the cut.
+                    let available = MeetingWriter.frameCount(at: url) - segment.startFrame
+                    guard available > 0 else { return [] }
+                    return try reader.read(channel: segment.channel, startFrame: segment.startFrame, frameCount: min(available, segment.frameCount))
+                }
             },
             decode: { [weak self] samples in
                 guard let transcriber else { throw ASREngineError.modelsNotLoaded }
@@ -5191,8 +5341,13 @@ public final class AppState: ObservableObject {
         rescheduleIdleUnload()
     }
 
+    private func isPastCut(_ segment: MeetingSegmentRef) -> Bool {
+        guard let cut = recordingCut, cut.id == transcribingRecordingID else { return false }
+        return segment.startFrame >= cut.frames
+    }
+
     private func segmentReady(_ segment: MeetingSegmentRef) {
-        guard let queue = transcriptionQueue else { return }
+        guard let queue = transcriptionQueue, !isPastCut(segment) else { return }
         transcriptBacklogSeconds += Double(segment.frameCount) / Double(MeetingWriter.sampleRate)
         Task { await queue.submit(segment) }
     }
@@ -5200,6 +5355,7 @@ public final class AppState: ObservableObject {
     private func segmentDecoded(_ segment: MeetingSegmentRef, _ outcome: MeetingTranscriptionQueue.Outcome) {
         let rate = Double(MeetingWriter.sampleRate)
         transcriptBacklogSeconds = max(0, transcriptBacklogSeconds - Double(segment.frameCount) / rate)
+        guard !isPastCut(segment) else { return }
         let start = Double(segment.startFrame) / rate
         let end = Double(segment.endFrame) / rate
         let piece: MeetingUtteranceAssembler.Segment
@@ -5390,6 +5546,7 @@ public final class AppState: ObservableObject {
                 let frames = await capture.frameCount
                 guard self.meetingState == .recording, self.liveRecording?.id == id else { return }
                 self.liveDuration = Double(frames) / Double(MeetingWriter.sampleRate)
+                await self.lookAtLongRecording(id: id)
                 await self.refreshCaptureHealth(capture)
             }
         }

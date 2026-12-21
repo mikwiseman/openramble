@@ -125,7 +125,7 @@
 
     <!-- ===== How it works ===== -->
     <string name="guide_noisy_title">Bullriga rum</string>
-    <string name="guide_noisy_body">Voice Lock lär sig din röst på ungefär 15 sekunder. Sedan skriver den vad du säger och utelämnar andra som pratar i närheten. När en röst utelämnas visas en kort notis.</string>
+    <string name="guide_noisy_body">Pratar ni tillsammans? Låt Voice Lock vara avstängt. När du dikterar ensam kan du lära den din röst med 12 sekunders tal.</string>
     <string name="guide_on_phone_title">Allt sker på den här telefonen</string>
     <string name="guide_on_phone_body">Ramble gör tal till text på den här telefonen. Efter engångshämtningen fungerar det i flygplansläge.</string>
     <string name="guide_keyboard_title">Rösttangentbord i alla appar</string>
@@ -145,7 +145,7 @@
     <string name="action_open_settings">Öppna Inställningar</string>
     <string name="first_run_step">Steg %1$d av %2$d</string>
     <string name="first_run_motto">Tänk högt i ett bullrigt rum.</string>
-    <string name="first_run_subtitle">Ramble skriver det du säger och utelämnar alla andra. Din röst lämnar aldrig den här telefonen.</string>
+    <string name="first_run_subtitle">Körs på den här telefonen. Ingen anslutning krävs.</string>
     <string name="first_run_you_say">Du säger</string>
     <string name="first_run_it_types">Den skriver</string>
     <string name="first_run_privacy">Dina inspelningar stannar på den här telefonen.</string>
@@ -187,7 +187,7 @@
     <string name="first_run_reason_checking">Hämtningen kontrolleras.</string>
     <string name="first_run_reason_try">Säg några ord först, eller tryck på ”Hoppa över”.</string>
     <string name="first_run_try_title">Prova.</string>
-    <string name="first_run_try_gesture">Tryck på punkten och prata. Tryck igen när du är klar.</string>
+    <string name="first_run_try_gesture">Håll ned den röda knappen och prata. Släpp för att pausa, tryck för att stoppa.</string>
     <string name="first_run_try_saying">Prova att säga</string>
     <string name="first_run_try_works">Dikteringen fungerar</string>
     <string name="first_run_keyboard_title">Diktera i alla appar</string>
@@ -298,7 +298,7 @@
 
     <string name="notice_voice_lock_ignored">Voice Lock utelämnade en annan röst.</string>
     <string name="settings_voice_lock">Voice Lock</string>
-    <string name="settings_voice_lock_note">Följer din röst och utelämnar alla andra.</string>
+    <string name="settings_voice_lock_note">Fokuserar på din röst. Stäng av för att prata tillsammans med andra.</string>
     <string name="settings_voice_lock_active">På. Din röstprofil stannar på den här telefonen.</string>
     <string name="settings_voice_lock_learning">Lär sig din röst: %1$d av 12 sekunder.</string>
     <string name="settings_voice_lock_model_missing">Förbereder Voice Lock…</string>
@@ -346,7 +346,7 @@
 
     <!-- Step 4: Voice Lock teaching -->
     <string name="teach_title">Lär Ramble din röst.</string>
-    <string name="teach_body">Läs raden högt. Det tar ungefär 15 sekunder, en gång, på en lugn plats.</string>
+    <string name="teach_body">Läs högt på en lugn plats tills du har spelat in 12 sekunders tal.</string>
     <string name="teach_start">Starta</string>
     <string name="teach_read_aloud">Läs det här högt</string>
     <string name="teach_skip">Senare</string>

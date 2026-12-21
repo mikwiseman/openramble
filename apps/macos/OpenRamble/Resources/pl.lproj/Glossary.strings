@@ -42,7 +42,6 @@
 "Click in a text field. Hold %@, speak, then let go." = "Kliknij pole tekstowe. Przytrzymaj %@, mów, a potem puść klawisz.";
 "Choose a topic to see how it works." = "Wybierz temat, aby zobaczyć, jak to działa.";
 "Set a shortcut in %@." = "Ustaw skrót klawiszowy w sekcji %@.";
-"Voice Lock learns your voice on this Mac to filter out other voices." = "Voice Lock uczy się rozpoznawać Twój głos na tym Macu, aby odfiltrować inne głosy.";
 "Learning your voice · %@ / %@ s" = "Nauka rozpoznawania głosu · %@ z %@ s";
 "Your voice profile" = "Twój profil głosowy";
 "Saved only on this Mac." = "Zapisany tylko na tym Macu.";
@@ -54,8 +53,9 @@
 "Don’t Allow" = "Nie pozwalaj";
 "A small speaker model, downloaded with the speech model, tells voices apart on this Mac." = "Mały model mówców pobierany z modelem mowy rozróżnia głosy na tym Macu.";
 "Download again · %@ MB" = "Pobierz ponownie · %@ MB";
-"Follows your voice and leaves out everyone else, even when they talk during your pauses." = "Podąża za twoim głosem i pomija pozostałych, nawet gdy mówią podczas twoich przerw.";
-"Hold a key and talk. Ramble types what you say into any app and leaves out everyone else. Your voice never leaves this Mac." = "Przytrzymaj klawisz i mów. Ramble wpisuje to, co mówisz, w dowolnej aplikacji i pomija innych. Twój głos nigdy nie opuszcza tego Maca.";
+"Follows your voice and leaves out everyone else, even when they talk during your pauses." = "Skupia się na Twoim głosie. Wyłącz, aby mówić razem z innymi.";
+"Runs on this Mac. No connection needed." = "Działa na tym Macu. Połączenie nie jest potrzebne.";
+"In History, hold the red button to record. Let go to pause, click to stop." = "W oknie Historia przytrzymaj czerwony przycisk, aby nagrywać. Puść, aby wstrzymać, kliknij, aby zakończyć.";
 "If your cursor isn’t in a text field, Ramble copies your dictation straight to this Mac’s clipboard and shows a calm preview. Just click any field and press ⌘V, or find it later in History." = "Jeśli kursor nie jest w polu tekstowym, Ramble kopiuje dyktowanie prosto do schowka tego Maca i pokazuje dyskretny podgląd. Wystarczy kliknąć dowolne pole i nacisnąć ⌘V albo znaleźć dyktowanie później w Historii.";
 "Learning your voice: %@ of %@ seconds." = "Uczenie się głosu: %@ z %@ sekund.";
 "Open History to search all dictations and recordings with %@, tap any word to jump playback, pin the dictations you want, or drop M4A, MP3, WAV, MP4, and MOV files to transcribe them offline. Optional local Spotlight search can be enabled in Settings." = "Otwórz Historię, aby przeszukać wszystkie dyktowania i nagrania za pomocą %@, kliknąć dowolne słowo i odtworzyć nagranie od tego miejsca, zachować wybrane dyktowania albo upuścić pliki M4A, MP3, WAV, MP4 i MOV do transkrypcji offline. Opcjonalne lokalne wyszukiwanie w Spotlight możesz włączyć w Ustawieniach.";
