@@ -65,6 +65,8 @@ fun VoiceLockTeachingScreen(
     dictation: DictationController,
     fresh: Boolean,
     stepLabel: String? = null,
+    speakerDownloading: Boolean = false,
+    onDownloadSpeakerModel: (() -> Unit)? = null,
     downloadBanner: (@Composable () -> Unit)? = null,
     onOpenMicSettings: () -> Unit,
     onBack: () -> Unit,
@@ -238,6 +240,16 @@ fun VoiceLockTeachingScreen(
                         style = Bauspiel.Typography.label.textStyle(),
                         color = palette.ink,
                     )
+                }
+                !dictation.voiceLockModelReady && onDownloadSpeakerModel != null -> {
+                    if (speakerDownloading) {
+                        androidx.compose.material3.CircularProgressIndicator(color = palette.ink)
+                    } else {
+                        InkButton(
+                            text = stringResource(R.string.action_download),
+                            onClick = onDownloadSpeakerModel,
+                        )
+                    }
                 }
                 else -> {
                     InkButton(

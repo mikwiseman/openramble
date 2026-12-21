@@ -53,6 +53,7 @@ import com.waiwai.openramble.R
 import com.waiwai.openramble.model.AppSettings
 import com.waiwai.openramble.model.DictationController
 import com.waiwai.openramble.model.DownloadPace
+import com.waiwai.openramble.model.Appearance
 import com.waiwai.openramble.model.KeepDictations
 import com.waiwai.openramble.model.ModelPhase
 import com.waiwai.openramble.model.ModelSetup
@@ -156,7 +157,7 @@ fun SettingsScreen(
             val micDisplayName = dictation.activeInputDeviceName ?: stringResource(R.string.teach_phone_mic)
             val voiceLockStatus = when {
                 speakerDownloading -> stringResource(R.string.settings_voice_lock_getting_ready)
-                !dictation.voiceLockModelReady -> stringResource(R.string.settings_voice_lock_model_missing)
+                !dictation.voiceLockModelReady -> null
                 hasOtherMicOnly -> stringResource(R.string.teach_title)
                 // The row above already carries the Voice Lock note; repeating it
                 // under the divider said the same sentence twice.
@@ -248,13 +249,6 @@ fun SettingsScreen(
                         )
                     }
                 }
-                HorizontalDivider(thickness = 1.dp, color = palette.divider)
-                ToggleRow(
-                    title = stringResource(R.string.settings_voice_lock_notify),
-                    note = stringResource(R.string.settings_voice_lock_notify_note),
-                    checked = state.notifyWhenVoiceLeftOut,
-                    onCheckedChange = { settings.setNotifyWhenVoiceLeftOut(it) },
-                )
             }
 
             // Dictation
@@ -423,7 +417,10 @@ fun SettingsScreen(
                 checked = state.coverHistoryText,
                 onCheckedChange = { settings.setCoverHistoryText(it) },
             )
-            KeepDictationsRow(
+            ChoiceRow(
+                title = R.string.settings_keep_dictations,
+                options = KeepDictations.entries,
+                label = ::keepDictationsLabel,
                 selected = state.keepDictations,
                 onSelect = { retention ->
                     settings.setKeepDictations(retention)
@@ -465,6 +462,19 @@ fun SettingsScreen(
             // About
             HorizontalDivider(thickness = 1.dp, color = palette.divider)
             SectionHeader(R.string.settings_section_about)
+            ChoiceRow(
+                title = R.string.appearance_title,
+                options = Appearance.entries,
+                label = { choice ->
+                    when (choice) {
+                        Appearance.SYSTEM -> R.string.appearance_system
+                        Appearance.LIGHT -> R.string.appearance_light
+                        Appearance.DARK -> R.string.appearance_dark
+                    }
+                },
+                selected = state.appearance,
+                onSelect = settings::setAppearance,
+            )
             NavRow(
                 title = stringResource(R.string.settings_section_language),
                 trailing = AppLanguage.name(AppLanguage.current(context)),
@@ -674,9 +684,12 @@ private fun keepDictationsLabel(option: KeepDictations): Int = when (option) {
 }
 
 @Composable
-private fun KeepDictationsRow(
-    selected: KeepDictations,
-    onSelect: (KeepDictations) -> Unit,
+private fun <T> ChoiceRow(
+    title: Int,
+    options: List<T>,
+    label: (T) -> Int,
+    selected: T,
+    onSelect: (T) -> Unit,
 ) {
     val palette = BauspielPaletteCurrent
     var expanded by remember { mutableStateOf(false) }
@@ -689,13 +702,13 @@ private fun KeepDictationsRow(
                 .padding(vertical = 12.dp),
         ) {
             Text(
-                text = stringResource(R.string.settings_keep_dictations),
+                text = stringResource(title),
                 style = Bauspiel.Typography.body.textStyle(),
                 color = palette.ink,
                 modifier = Modifier.weight(1f),
             )
             Text(
-                text = stringResource(keepDictationsLabel(selected)),
+                text = stringResource(label(selected)),
                 style = Bauspiel.Typography.meta.textStyle(),
                 color = palette.grey,
                 modifier = Modifier.padding(end = 8.dp),
@@ -713,11 +726,11 @@ private fun KeepDictationsRow(
             shape = RoundedCornerShape(Bauspiel.Radius.pane),
             containerColor = palette.card,
         ) {
-            KeepDictations.entries.forEach { option ->
+            options.forEach { option ->
                 DropdownMenuItem(
                     text = {
                         Text(
-                            text = stringResource(keepDictationsLabel(option)),
+                            text = stringResource(label(option)),
                             style = Bauspiel.Typography.body.textStyle(),
                             color = palette.ink,
                         )

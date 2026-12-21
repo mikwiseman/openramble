@@ -115,7 +115,7 @@ fun HomeScreen(
     onOpenAudioFile: () -> Unit,
     onOpenGuide: () -> Unit,
     onOpenSettings: () -> Unit,
-    onOpenVoiceLockTeaching: () -> Unit = onOpenSettings,
+    onOpenVoiceLockTeaching: () -> Unit,
     onOpenMicPermission: () -> Unit,
 ) {
     val palette = BauspielPaletteCurrent
@@ -317,45 +317,24 @@ private fun StagePane(
             } else {
                 val chipLabel = when {
                     voiceLockActive -> stringResource(R.string.stage_voice_lock_on)
-                    hasOtherMicOnly -> stringResource(R.string.settings_voice_lock_teach)
+                    hasOtherMicOnly && !settingsState.voiceLockEnabled -> stringResource(R.string.settings_voice_lock_teach)
                     settingsState.voiceLockEnabled && dictation.voiceLockModelReady ->
                         stringResource(R.string.stage_voice_lock_learning)
                     else -> stringResource(R.string.stage_voice_lock_off)
                 }
-                val isEngaged = voiceLockActive ||
-                    (!hasOtherMicOnly && settingsState.voiceLockEnabled && dictation.voiceLockModelReady)
-                val chipIcon = if (isEngaged) R.drawable.bs_ic_voice_lock else R.drawable.bs_ic_voice_lock_open
-                val chipTint = if (isEngaged) palette.ink else palette.grey
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier
-                        .defaultMinSize(minHeight = 40.dp)
-                        .floatingGlass(RoundedCornerShape(12.dp))
-                        .clickable(
-                            role = Role.Button,
-                            onClick = {
-                                if (dictation.voiceLockModelReady && !voiceLockActive) {
-                                    onOpenVoiceLockTeaching()
-                                } else {
-                                    onOpenSettings()
-                                }
-                            },
-                        )
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
-                ) {
-                    Icon(
-                        painter = painterResource(chipIcon),
-                        contentDescription = null,
-                        tint = chipTint,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Text(
-                        text = chipLabel,
-                        style = Bauspiel.Typography.labelCompact.textStyle(),
-                        color = palette.ink,
-                    )
-                }
+                CircleActionButton(
+                    iconRes = if (settingsState.voiceLockEnabled) R.drawable.bs_ic_voice_lock else R.drawable.bs_ic_voice_lock_open,
+                    contentDesc = chipLabel,
+                    diameter = 48.dp, floating = true,
+                    onClick = {
+                        when {
+                            settingsState.voiceLockEnabled -> dictation.settings.setVoiceLockEnabled(false)
+                            dictation.voiceLockModelReady && !hasOtherMicOnly && activeMicProfile?.isReady == true ->
+                                dictation.settings.setVoiceLockEnabled(true)
+                            else -> onOpenVoiceLockTeaching()
+                        }
+                    },
+                )
                 Spacer(Modifier.weight(1f))
                 CircleActionButton(
                     iconRes = if (settingsState.coverHistoryText) R.drawable.bs_il_eye else R.drawable.bs_il_eye_off,

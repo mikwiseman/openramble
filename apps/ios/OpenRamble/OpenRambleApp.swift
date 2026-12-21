@@ -7,6 +7,7 @@ import UIKit
 
 @main
 struct OpenRambleApp: App {
+    @AppStorage(RambleAppearance.key) private var appearance: RambleAppearance = .system
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var app = AppModel.shared
     @State private var isSceneCaptured = false
@@ -27,6 +28,8 @@ struct OpenRambleApp: App {
                         .accessibilityHidden(true)
                 }
             }
+            .preferredColorScheme(appearance.scheme)
+            .onChange(of: appearance) { _, _ in app.dictation.syncKeyboardSnapshot() }
             .background {
                 SceneCaptureObserver { captured in
                     isSceneCaptured = captured

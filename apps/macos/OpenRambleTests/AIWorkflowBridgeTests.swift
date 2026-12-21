@@ -40,6 +40,9 @@ final class AIWorkflowBridgeTests: XCTestCase {
         XCTAssertEqual(snapshot.lastPublishedURL, "https://sites.example.com/demo")
         XCTAssertTrue(AIWorkflowBridge.personalizePrompt.contains("openramble-personalize"))
         XCTAssertTrue(AIWorkflowBridge.personalizePrompt.contains("source-coverage"))
+        XCTAssertTrue(AIWorkflowBridge.personalizePrompt.contains("distinct written"))
+        XCTAssertTrue(AIWorkflowBridge.personalizePrompt.contains("dictionary list --json"))
+        XCTAssertTrue(AIWorkflowBridge.personalizePrompt.contains("AirDrop"))
     }
 
     func testMeetingStoreMarkCompletedWritesHiddenMarkerWithoutPollutingList() throws {

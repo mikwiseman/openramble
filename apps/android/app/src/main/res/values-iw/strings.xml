@@ -388,4 +388,8 @@
     <string name="keyboard_card_title">השתמשו ב-Ramble בכל אפליקציה</string>
     <string name="keyboard_card_body">הוסיפו את מקלדת Ramble כדי להכתיב בכל מקום שבו אתם מקלידים.</string>
     <string name="keyboard_card_action">הגדרה</string>
+    <string name="appearance_title">מראה</string>
+    <string name="appearance_system">מערכת</string>
+    <string name="appearance_light">בהיר</string>
+    <string name="appearance_dark">כהה</string>
 </resources>

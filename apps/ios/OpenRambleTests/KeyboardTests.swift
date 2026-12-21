@@ -84,10 +84,24 @@ final class SpacingTests: XCTestCase {
 }
 
 final class KeyboardMemoryTests: XCTestCase {
+    func testShorterPiecesKeepTheKeyboardInPlaceWithLimitedRoom() {
+        XCTAssertEqual(KeyboardMemory.maxSeconds(headroom: 92 * 1_048_576), 20)
+        XCTAssertEqual(KeyboardMemory.maxSeconds(headroom: 59 * 1_048_576), 8)
+        XCTAssertNil(KeyboardMemory.maxSeconds(headroom: 59 * 1_048_576 - 1))
+        XCTAssertEqual(KeyboardMemory.maxSeconds(headroom: 0), 20)
+    }
+
+    func testNeverSwitchAppsOrSilentlyBypassVoiceLock() {
+        XCTAssertEqual(KeyboardStart(fullAccess: false, model: true, locked: false), .needsAccess)
+        XCTAssertEqual(KeyboardStart(fullAccess: true, model: false, locked: true), .needsModel)
+        XCTAssertEqual(KeyboardStart(fullAccess: true, model: true, locked: true), .confirmWithoutLock)
+        XCTAssertEqual(KeyboardStart(fullAccess: true, model: true, locked: false), .inPlace)
+    }
+
     func testTheEngineIsOpenedOnlyWithRoomForItsFullestMoment() {
         XCTAssertEqual(KeyboardMemory.needed, 92 * 1_048_576, "76 MB measured at twenty seconds, and 16 MB kept back")
         XCTAssertTrue(KeyboardMemory.fits(headroom: KeyboardMemory.needed))
-        XCTAssertFalse(KeyboardMemory.fits(headroom: KeyboardMemory.needed - 1), "then the block opens the app instead")
+        XCTAssertFalse(KeyboardMemory.fits(headroom: KeyboardMemory.needed - 1), "use smaller pieces instead")
         XCTAssertTrue(KeyboardMemory.fits(headroom: 0), "the Simulator keeps no count")
     }
 }
@@ -107,6 +121,19 @@ private actor PieceCounter {
 }
 
 final class StretchesTests: XCTestCase {
+    func testShorterPiecesKeepEverySampleAndShiftWords() async throws {
+        let samples = (0..<24 * 16_000).map { syllables($0) }
+        let counter = PieceCounter()
+        let result = try await Stretches.hear(samples, maxSeconds: 8, shouldYield: { false }) { part, _ in
+            await counter.hear(part)
+        }
+        let lengths = await counter.lengths
+        XCTAssertGreaterThan(lengths.count, 1)
+        XCTAssertLessThanOrEqual(lengths.max() ?? .max, 8 * 16_000)
+        XCTAssertEqual(lengths.reduce(0, +), samples.count)
+        XCTAssertEqual(result.words.map(\.start), lengths.indices.map { 1 + Double(lengths.prefix($0).reduce(0,+)) / 16_000 })
+    }
+
     func testTwentySecondsOrLessGoesToTheEngineWhole() async throws {
         let counter = PieceCounter()
         let samples = speech(seconds: 20)
@@ -203,6 +230,19 @@ final class KeyboardTakesTests: XCTestCase {
         )
     }
 
+    func testKeyboardReceivesSelectedAppearanceEvenWithRecentTakesHidden() async throws {
+        let rig = await Rig()
+        defer { rig.clean() }
+        rig.dictation.showRecentDictationsOnKeyboard = false
+        for choice in RambleAppearance.allCases {
+            rig.defaults.set(choice.rawValue, forKey: RambleAppearance.key)
+            rig.dictation.syncKeyboardSnapshot()
+            let snapshot = KeyboardBridge.loadSnapshot(container: rig.group)
+            XCTAssertEqual(snapshot.appearance, choice.rawValue)
+            XCTAssertTrue(snapshot.recentTakes.isEmpty)
+        }
+    }
+
     func testATakeIsReadyOnceItHasItsWordsOrHasLainStill() async throws {
         let rig = await Rig()
         defer { rig.clean() }
@@ -221,6 +261,19 @@ final class KeyboardTakesTests: XCTestCase {
 
         KeyboardTakes.remove(written, in: folder)
         XCTAssertEqual(KeyboardTakes.waiting(in: folder).map(\.id), [cutOff])
+    }
+
+    func testAKeyboardTakeThatFinishesJustAfterOpeningHistoryArrivesWithoutReopening() async throws {
+        let rig = await Rig()
+        defer { rig.clean() }
+        let folder = try XCTUnwrap(KeyboardTakes.folder(container: rig.group))
+        let id = UUID()
+        try writeTone(to: KeyboardTakes.audioURL(for: id, in: folder), seconds: 2)
+        await rig.dictation.importKeyboardTakes()
+        XCTAssertNil(rig.store.take(id), "a growing file must stay with the keyboard")
+        try KeyboardTakes.save(note(id), in: folder)
+        for _ in 0..<30 where rig.store.take(id) == nil { try await Task.sleep(for: .milliseconds(50)) }
+        XCTAssertEqual(rig.store.take(id)?.text, "Hello there.")
     }
 
     func testATakeWrittenInTheKeyboardIsFiledWithItsWordsTimesAndRecording() async throws {

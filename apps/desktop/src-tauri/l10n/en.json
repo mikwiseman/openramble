@@ -1,6 +1,10 @@
 {
   "about.tagline": "Hears you, not the room.",
   "about.title": "About",
+  "appearance.title": "Appearance",
+  "appearance.system": "System",
+  "appearance.light": "Light",
+  "appearance.dark": "Dark",
   "cancel": "Cancel",
   "cleanVerbatim": "Clean-up",
   "commands.newLine.en": "“new line”",

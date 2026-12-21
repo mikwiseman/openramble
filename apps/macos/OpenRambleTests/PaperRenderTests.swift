@@ -1,5 +1,6 @@
 import AppKit
 import CoreText
+import DictationAudio
 import DictationCore
 import SwiftUI
 import XCTest
@@ -96,6 +97,32 @@ final class PaperRenderTests: XCTestCase {
                 .background(Bauspiel.Palette.page)
             try render(detail, scheme: scheme, url: directory.appending(path: "dictation-\(theme).png"))
         }
+
+        let meetings = MeetingStore(root: try AppPaths(root: harness.root).recordings())
+        let recording = MeetingRecordingMetadata(
+            startedAt: .now, duration: 12, title: "Planning",
+            systemAudio: SystemAudioSummary(wasRequested: true, everDeliveredBuffers: true, everDeliveredAudio: true),
+            endReason: .stoppedByUser
+        )
+        try meetings.write(recording)
+        let transcript = MeetingTranscript(
+            utterances: [
+                MeetingUtterance(channel: .microphone, start: 0, end: 3, text: samples[1]),
+                MeetingUtterance(channel: .system, start: 4, end: 8, text: "I’ll send it before lunch."),
+                MeetingUtterance(channel: .microphone, start: 9, end: 11, text: "Thanks. See you at two.")
+            ],
+            decodedFrames: [.microphone: 192_000, .system: 192_000]
+        )
+        try meetings.write(transcript, for: recording.id)
+        state.coverHistoryText = false
+        state.reloadRecordings()
+        for scheme in [ColorScheme.light, .dark] {
+            let theme = scheme == .light ? "light" : "dark"
+            try await renderWindow(
+                RecordingsWindow(state: state), width: 1000, scheme: scheme,
+                url: directory.appending(path: "meeting-\(theme).png")
+            )
+        }
     }
 
     // A native sidebar creates rows only after joining a window.
@@ -105,11 +132,13 @@ final class PaperRenderTests: XCTestCase {
         defer { window.close() }
         window.appearance = NSAppearance(named: scheme == .light ? .aqua : .darkAqua)
         window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
+        window.title = view is SettingsView ? L10n.tr("Settings") : L10n.mac("History")
         window.setContentSize(NSSize(width: width, height: 660))
         window.setFrameOrigin(NSPoint(x: -10000, y: -10000))
         window.orderBack(nil)
         try await Task.sleep(for: .milliseconds(300))
-        try capture(controller.view, url: url)
+        // Include the title bar so duplicate toolbar actions are visible.
+        try capture(window.contentView?.superview ?? controller.view, url: url)
     }
 
     private func render(_ view: some View, scheme: ColorScheme, url: URL) throws {

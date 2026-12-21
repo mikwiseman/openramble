@@ -398,4 +398,8 @@
     <string name="keyboard_card_title">Используйте Ramble в любом приложении</string>
     <string name="keyboard_card_body">Добавьте клавиатуру Ramble, чтобы диктовать везде, где можно печатать.</string>
     <string name="keyboard_card_action">Настроить</string>
+    <string name="appearance_title">Оформление</string>
+    <string name="appearance_system">Системное</string>
+    <string name="appearance_light">Светлое</string>
+    <string name="appearance_dark">Тёмное</string>
 </resources>

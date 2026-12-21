@@ -39,7 +39,7 @@ struct CaptureHealthStrip: View {
                 SetupStateBadge(glyph: .attention)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
-                        .font(.system(size: 13, weight: .semibold))
+                        .bauspiel(Bauspiel.Typography.label, weight: .semibold)
                         .foregroundStyle(Bauspiel.Palette.ink)
                     if let detail {
                         Text(detail)

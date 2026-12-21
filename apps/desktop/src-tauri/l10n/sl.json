@@ -1,6 +1,10 @@
 {
   "about.tagline": "Sliši tebe, ne prostora.",
   "about.title": "O aplikaciji",
+  "appearance.title": "Videz",
+  "appearance.system": "Sistemski",
+  "appearance.light": "Svetel",
+  "appearance.dark": "Temen",
   "cancel": "Prekliči",
   "cleanVerbatim": "Čiščenje",
   "computer.title": "Ta računalnik",

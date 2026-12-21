@@ -111,7 +111,36 @@ final class LibraryLayoutTests: XCTestCase {
         XCTAssertLessThanOrEqual(frames.split.maxY, frames.window.maxY + 1)
     }
 
-    /// History keeps its toolbar to two focused groups: Record on one side,
+    func testSavedRecordingHasExactlyOneActionsMenu() async throws {
+        let original = L10n.shared.language
+        defer { L10n.shared.language = original }
+        L10n.shared.language = .english
+        let store = MeetingStore(root: try AppPaths(root: harness.root).recordings())
+        let recording = MeetingRecordingMetadata(
+            startedAt: .now, duration: 12, title: "Planning", systemAudio: SystemAudioSummary(wasRequested: true),
+            endReason: .stoppedByUser
+        )
+        try store.write(recording)
+        let state = harness.makeState()
+        state.coverHistoryText = false
+        let controller = NSHostingController(rootView: RecordingsWindow(state: state))
+        let window = NSWindow(contentViewController: controller)
+        defer { window.close() }
+        window.styleMask = [.titled, .closable, .resizable, .fullSizeContentView]
+        window.setContentSize(NSSize(width: 1000, height: 660))
+        window.setFrameOrigin(NSPoint(x: -10000, y: -10000))
+        window.orderBack(nil)
+        try await Task.sleep(for: .milliseconds(400))
+        XCTAssertEqual(state.recordings.first?.id, recording.id)
+        let menus = (window.toolbar?.items ?? []).filter { item in
+            item.label.localizedCaseInsensitiveContains("More")
+                || item.view?.accessibilityIdentifier() == "history-more"
+                || item.view?.accessibilityLabel()?.localizedCaseInsensitiveContains("More") == true
+        }
+        XCTAssertEqual(menus.count, 1)
+    }
+
+    /// History keeps its toolbar to two focused groups: Voice Lock and Record on one side,
     /// and Copy · eye · More on the other (Settings lives in the app menu and ⌘,).
     func testHistoryToolbarUsesTwoFocusedGroups() async throws {
         let state = harness.makeState()

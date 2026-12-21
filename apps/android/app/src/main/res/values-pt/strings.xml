@@ -384,4 +384,8 @@
     <string name="keyboard_card_title">Use o Ramble em qualquer app</string>
     <string name="keyboard_card_body">Adicione o teclado Ramble para ditar onde quer que você escreva.</string>
     <string name="keyboard_card_action">Configurar</string>
+    <string name="appearance_title">Aparência</string>
+    <string name="appearance_system">Sistema</string>
+    <string name="appearance_light">Claro</string>
+    <string name="appearance_dark">Escuro</string>
 </resources>

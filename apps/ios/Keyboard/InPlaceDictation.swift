@@ -19,8 +19,7 @@ import UIKit
 /// And the take waits in the shared container (`KeyboardTakes`) until the app
 /// next opens and files it with the others.
 ///
-/// When the keyboard cannot listen here, `start()` says so and the red block
-/// opens the app, as it did before the keyboard could hear.
+/// Setup and recording failures are reported in the keyboard.
 @MainActor
 @Observable
 final class InPlaceDictation {
@@ -41,6 +40,8 @@ final class InPlaceDictation {
     }
 
     private(set) var phase = Phase.idle
+    private(set) var startProblem: String?
+    @ObservationIgnored private var windowSeconds: Int?
     /// The voice's loudness, 0 to 1, twenty times a second, newest last.
     private(set) var levels = InPlaceDictation.quiet
     /// The words of the take being spoken.
@@ -97,28 +98,47 @@ final class InPlaceDictation {
             .flatMap { FileManager.default.contents(atPath: $0.appending(path: "replay.wav").path) }
         #endif
         let models = Self.models()
-        if !models.isEmpty, KeyboardMemory.fits(headroom: Int(os_proc_available_memory())) {
+        if !models.isEmpty, opening == nil,
+           let seconds = KeyboardMemory.maxSeconds(headroom: Int(os_proc_available_memory())) {
+            windowSeconds = seconds
             _ = open(models)
         }
     }
 
     /// The keyboard went away. A take in progress ends here and is kept; the
     /// model is put down.
-    func leave() async {
+    func leave() {
         isAway = true
-        if phase == .starting || phase == .listening { _ = await finish() }
-        await rest()
+        // A new field can appear before this task runs. Stop only the
+        // departing take, even when the new keyboard is already visible.
+        if phase == .starting { letGo = true }
+        let departing = take?.id
+        Task {
+            if let departing, take?.id == departing {
+                _ = await finish()
+            } else if phase == .starting, letGo, microphone.isOpening {
+                await microphone.stop()
+            } else {
+                await rest()
+            }
+        }
     }
 
     /// Starts a take. False when the keyboard cannot listen here: there is no
     /// model, too little memory, or no microphone.
     func start() async -> Bool {
-        // A take is on already, or the keyboard has left.
-        guard phase == .idle, !isAway else { return true }
+        startProblem = nil
+        guard phase == .idle, !isAway else { return false }
         let models = Self.models()
-        guard let folder = KeyboardTakes.folder(), !models.isEmpty,
-              opening != nil || KeyboardMemory.fits(headroom: Int(os_proc_available_memory()))
-        else { return false }
+        guard !models.isEmpty else {
+            startProblem = String(localized: "Open Ramble once to download the speech model.")
+            return false
+        }
+        if opening == nil { windowSeconds = KeyboardMemory.maxSeconds(headroom: Int(os_proc_available_memory())) }
+        guard let folder = KeyboardTakes.folder(), let seconds = windowSeconds else {
+            startProblem = String(localized: "Not enough memory. Close other apps and try again.")
+            return false
+        }
         let id = UUID()
         let audio = KeyboardTakes.audioURL(for: id, in: folder)
         let (heard, continuation) = AsyncStream<[Float]>.makeStream()
@@ -147,13 +167,16 @@ final class InPlaceDictation {
             phase = .idle
             await rest()
             // Let go of before the microphone was open: nothing was asked for.
-            return letGo || failure is CancellationError
+            if !letGo, !(failure is CancellationError) {
+                startProblem = String(localized: "Microphone unavailable. Check microphone access and try again.")
+            }
+            return false
         }
         let writer = writer
         let live = LiveWriting(
             listen: { samples, shouldYield in
                 try await ready.value
-                return try await Stretches.hear(samples, shouldYield: shouldYield) {
+                return try await Stretches.hear(samples, maxSeconds: seconds, shouldYield: shouldYield) {
                     try await writer.hear($0, shouldYield: $1)
                 }
             },
@@ -176,6 +199,10 @@ final class InPlaceDictation {
         await rest()
         return outcome
     }
+
+    // File retries use the full twenty-second decoder. Under a smaller memory
+    // budget the saved audio is retried by the app on its next visit instead.
+    private var secondsAllowFileRetry: Bool { windowSeconds == Stretches.longest }
 
     private func end() async -> Outcome {
         if phase == .starting {
@@ -215,7 +242,7 @@ final class InPlaceDictation {
                 heard: heard.words.map(TimedWord.init),
                 audioDuration: duration
             )
-        } else if duration > FilePiecePlanner.wholeSeconds {
+        } else if secondsAllowFileRetry && duration > FilePiecePlanner.wholeSeconds {
             // Speech that never paused. Its file is long enough to be cut into
             // pieces the keyboard has room for.
             words = try? await writer.write(fileURL: take.audio, polish: polish)

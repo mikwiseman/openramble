@@ -7,5 +7,5 @@
   "websiteUrl": "https://ramble.is/",
   "contactEmail": "hi@mikwiseman.com",
   "category": "Productivity",
-  "releaseNotesEnUs": "Fewer stuck or repeated words when you switch languages or talk in a noisy room, and fewer invented words in long pauses and quiet rooms. Ramble shows its progress while it writes. A short ending that comes back blank no longer erases words already written. The first run explains that letting go of the red button pauses and a tap stops."
+  "releaseNotesEnUs": "Choose System, Light or Dark in Settings. The Ramble keyboard follows that choice. If the microphone needs permission or the speech model is missing, the keyboard now shows a separate setup action. The record button keeps you in the text field. Tap Voice Lock to turn it on or off after setup."
 }

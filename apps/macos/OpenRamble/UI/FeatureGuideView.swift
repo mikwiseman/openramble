@@ -284,7 +284,7 @@ struct FeatureGuideView: View {
                 HStack(alignment: .center, spacing: 10) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(L10n.tr("Rule-based Clean-up, never AI rewriting"))
-                            .font(.system(size: 13.5, weight: .semibold))
+                            .bauspiel(Bauspiel.Typography.label, weight: .semibold)
                         Text(L10n.tr("Clean-up deletes filler words, stutters, restarts, and spoken corrections without rewording you."))
                             .font(.detail)
                             .foregroundStyle(Bauspiel.Palette.grey)
@@ -366,7 +366,7 @@ struct FeatureGuideView: View {
     private func commandRow(spoken: String, effect: String) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(spoken)
-                .font(.system(size: 13, weight: .semibold))
+                .bauspiel(Bauspiel.Typography.label, weight: .semibold)
                 .foregroundStyle(Bauspiel.Palette.ink)
             Text(effect)
                 .font(.detail)
@@ -725,7 +725,7 @@ private struct GuideFeatureRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(title)
-                        .font(.system(size: 13.5, weight: .semibold))
+                        .bauspiel(Bauspiel.Typography.label, weight: .semibold)
                         .foregroundStyle(Bauspiel.Palette.ink)
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 8)

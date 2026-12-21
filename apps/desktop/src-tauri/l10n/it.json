@@ -1,6 +1,10 @@
 {
   "about.tagline": "Sente te, non la stanza.",
   "about.title": "Informazioni",
+  "appearance.title": "Aspetto",
+  "appearance.system": "Sistema",
+  "appearance.light": "Chiaro",
+  "appearance.dark": "Scuro",
   "cancel": "Annulla",
   "cleanVerbatim": "Pulizia",
   "computer.title": "Questo computer",

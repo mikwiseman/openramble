@@ -1,6 +1,10 @@
 {
   "about.tagline": "Ouve você, não a sala.",
   "about.title": "Sobre",
+  "appearance.title": "Aparência",
+  "appearance.system": "Sistema",
+  "appearance.light": "Claro",
+  "appearance.dark": "Escuro",
   "cancel": "Cancelar",
   "cleanVerbatim": "Limpeza",
   "computer.title": "Este computador",

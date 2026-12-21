@@ -83,6 +83,19 @@ struct Insertion: Equatable, Sendable {
     }
 }
 
+/// A press always stays in the host field. Speaker verification needs a second
+/// model, so never substitute an unfiltered take without a separate choice.
+enum KeyboardStart {
+    case needsAccess, needsModel, confirmWithoutLock, inPlace
+
+    init(fullAccess: Bool, model: Bool, locked: Bool) {
+        if !fullAccess { self = .needsAccess }
+        else if !model { self = .needsModel }
+        else if locked { self = .confirmWithoutLock }
+        else { self = .inPlace }
+    }
+}
+
 /// Whether the engine fits in what the system still allows the keyboard.
 ///
 /// The system ends a keyboard the moment it holds more memory than its
@@ -91,8 +104,7 @@ struct Insertion: Equatable, Sendable {
 /// 33 MB with the model open, 43 MB while it recognizes eight seconds, 76 MB
 /// at twenty, 110 MB at thirty. The keyboard never hands it more than twenty
 /// seconds (`Stretches`), and keeps a reserve for everything that is not the
-/// engine. With less room than that, the red block opens the app instead, as
-/// it did before the keyboard could listen.
+/// engine. Under pressure use the smaller measured window with the same reserve.
 enum KeyboardMemory {
     static let megabyte = 1_048_576
     /// The engine at its fullest here: the model open and twenty seconds in hand.
@@ -100,6 +112,11 @@ enum KeyboardMemory {
     /// The audio waiting to be written, the page, and room for error.
     static let reserve = 16 * megabyte
     static let needed = engine + reserve
+
+    static func maxSeconds(headroom: Int) -> Int? {
+        if fits(headroom: headroom) { return Stretches.longest }
+        return headroom >= 43 * megabyte + reserve ? 8 : nil
+    }
 
     /// `headroom` is what `os_proc_available_memory()` says before the model
     /// is opened. It says zero where the system keeps no such count, which is
@@ -122,17 +139,18 @@ enum Stretches {
 
     static func hear(
         _ samples: [Float],
+        maxSeconds: Int = longest,
         shouldYield: @escaping @Sendable () -> Bool,
         with listen: LiveWriting.Listen
     ) async throws -> ASRResult {
         let rate = FilePiecePlanner.sampleRate
-        guard samples.count > longest * rate else {
+        guard samples.count > maxSeconds * rate else {
             return try await listen(samples, shouldYield)
         }
         var texts: [String] = []
         var words: [ASRResult.Word] = []
         var processing = 0.0
-        for piece in FilePiecePlanner.pieces(of: samples, atMost: longest) {
+        for piece in FilePiecePlanner.pieces(of: samples, atMost: maxSeconds) {
             let heard = try await listen(Array(samples[piece]), shouldYield)
             let shift = Double(piece.lowerBound) / Double(rate)
             let text = heard.text.trimmingCharacters(in: .whitespacesAndNewlines)

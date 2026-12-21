@@ -188,10 +188,8 @@ final class Dictation {
     /// Current teaching state for the active Voice Lock teaching UI.
     private(set) var voiceLockTeachingState: VoiceLockTeachingState = .idle
 
-    /// Show a short note after a dictation when Voice Lock leaves out another voice.
-    var notifyWhenVoiceLeftOut: Bool {
-        didSet { defaults.set(notifyWhenVoiceLeftOut, forKey: Self.notifyVoiceLeftOutKey) }
-    }
+    /// Keep the inline history note unless the user previously opted out.
+    let notifyWhenVoiceLeftOut: Bool
 
     /// Active input route UID reported by the recorder.
     var activeInputDeviceUID: String? { recorder.activeInputDeviceUID }
@@ -304,7 +302,8 @@ final class Dictation {
     private var backgroundPaused: Set<Take.ID> = []
     private var writeTail: Task<Void, Never>?
     private var drainingShared = false
-    /// The take the red block of the keyboard opened the app for.
+    @ObservationIgnored private var pendingKeyboardImport: Task<Void, Never>?
+    /// A pending handoff from an older keyboard.
     private var keyboardTake: (id: Take.ID, field: UUID?)?
     private var cachedSnippets: [VoiceSnippet] = []
     /// The folder shared with the keyboard. Nil is the App Group's own.
@@ -709,7 +708,8 @@ final class Dictation {
                 snippets: snippets,
                 isModelReady: isModelOpen,
                 showsRecentTakes: showsRecent,
-                requiresHostDictation: voiceLockEnabled
+                requiresHostDictation: voiceLockEnabled,
+                appearance: defaults.string(forKey: RambleAppearance.key)
             ),
             container: keyboardContainer
         )
@@ -1311,15 +1311,11 @@ final class Dictation {
                 && current.fromKeyboard != true
             if copied {
                 autoCopy(current.text)
-                if partialFiltered && notifyWhenVoiceLeftOut {
-                    show(.message(String(localized: "Voice Lock left out another voice.")), for: 2.6)
-                } else {
-                    show(forKeyboard ? .message(String(localized: "Done. Go back to your app; the text is on the keyboard.")) : .copied)
-                }
-            } else if forKeyboard {
+            }
+            if forKeyboard {
                 show(.message(String(localized: "Done. Go back to your app; the text is on the keyboard.")))
-            } else if partialFiltered && notifyWhenVoiceLeftOut {
-                show(.message(String(localized: "Voice Lock left out another voice.")), for: 2.6)
+            } else if copied {
+                show(.copied)
             }
             if current.hasWords {
                 wordsArrived += 1
@@ -1430,6 +1426,23 @@ final class Dictation {
     /// writing was interrupted. The clipboard is left alone: these words
     /// already went where the person was typing.
     func importKeyboardTakes() async {
+        pendingKeyboardImport?.cancel()
+        await collectKeyboardTakes()
+        guard let folder = KeyboardTakes.folder(container: keyboardContainer),
+              KeyboardTakes.hasUnfinishedAudio(in: folder) else { return }
+        // The keyboard can still be writing its note when History becomes
+        // active. Pick it up promptly, or recover a file after it settles.
+        pendingKeyboardImport = Task { [weak self] in
+            for delay in [Duration.milliseconds(450), .seconds(KeyboardTakes.settled)] {
+                do { try await Task.sleep(for: delay) } catch { return }
+                guard !Task.isCancelled else { return }
+                await self?.collectKeyboardTakes()
+                if !KeyboardTakes.hasUnfinishedAudio(in: folder) { break }
+            }
+        }
+    }
+
+    private func collectKeyboardTakes() async {
         guard let folder = KeyboardTakes.folder(container: keyboardContainer) else { return }
         KeyboardTakes.removeLateNotes(in: folder)
         var unwritten: [Take.ID] = []

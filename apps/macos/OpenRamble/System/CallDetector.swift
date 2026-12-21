@@ -3,21 +3,15 @@ import Foundation
 
 /// Inputs to the local botless call detector on a single poll tick.
 public struct CallDetectionSignal: Sendable, Equatable {
-    public var microphoneActive: Bool
-    public var runningBundleIDs: Set<String>
-    public var frontmostBundleID: String?
-    public var openRambleBusy: Bool
+    /// Only processes actually reading input, never the list of open apps.
+    public let microphoneUsers: [String?]
+    public let openRambleBusy: Bool
+    public let unidentifiedCall: Bool
 
-    public init(
-        microphoneActive: Bool,
-        runningBundleIDs: Set<String>,
-        frontmostBundleID: String? = nil,
-        openRambleBusy: Bool = false
-    ) {
-        self.microphoneActive = microphoneActive
-        self.runningBundleIDs = runningBundleIDs
-        self.frontmostBundleID = frontmostBundleID
+    public init(microphoneUsers: [String?], openRambleBusy: Bool = false, unidentifiedCall: Bool = false) {
+        self.microphoneUsers = microphoneUsers
         self.openRambleBusy = openRambleBusy
+        self.unidentifiedCall = unidentifiedCall
     }
 }
 
@@ -25,17 +19,15 @@ public struct CallDetectionSignal: Sendable, Equatable {
 public enum CallDetectionEvent: Sendable, Equatable {
     case none
     /// Present the unobtrusive "Record locally?" banner. `appName` is non-nil
-    /// when a dedicated conferencing app (e.g. Zoom, Teams, FaceTime) is running.
+    /// only when the microphone identifies one dedicated calling app.
     case present(appName: String?)
     case dismiss
 }
 
 /// Pure, deterministic state machine for botless call detection.
 ///
-/// Requires sustained microphone activity alongside a known calling app or
-/// browser while OpenRamble itself is idle. Once dismissed or once recording
-/// starts, stays quiet until the microphone stops so it never nags twice for
-/// the same call.
+/// Wait for the same microphone source on consecutive polls. Switching
+/// windows must neither relabel a call nor clear the user's dismissal.
 public struct CallDetectionPolicy: Sendable {
     public static let dedicatedCallApps: [String: String] = [
         "us.zoom.xos": "Zoom",
@@ -45,6 +37,7 @@ public struct CallDetectionPolicy: Sendable {
         "com.apple.FaceTime": "FaceTime",
         "ru.keepcoder.Telegram": "Telegram",
         "org.telegram.desktop": "Telegram",
+        "com.tdesktop.Telegram": "Telegram",
         "com.hnc.Discord": "Discord",
         "com.cisco.webexmeetingsapp": "Webex",
         "com.webex.meetingmanager": "Webex",
@@ -67,90 +60,73 @@ public struct CallDetectionPolicy: Sendable {
     public let requiredConsecutiveTicks: Int
     private var activeTicks = 0
     private(set) var isPresented = false
-    private var snoozedUntilSilence = false
+    private var source: Source?
+    private var snoozedApps = Set<String>()
+
+    private struct Source: Equatable, Sendable {
+        let apps: Set<String>
+        let name: String?
+    }
 
     public init(requiredConsecutiveTicks: Int = 2) {
         self.requiredConsecutiveTicks = max(1, requiredConsecutiveTicks)
     }
 
     public mutating func evaluate(_ signal: CallDetectionSignal) -> CallDetectionEvent {
-        if signal.openRambleBusy {
+        let next = Self.callSource(signal)
+        let changed = next != source
+        let dismiss = isPresented && (changed || signal.openRambleBusy)
+        if changed {
+            // An overlapping client must not make a snoozed call nag again.
+            snoozedApps.formIntersection(next?.apps ?? [])
+            source = next
             activeTicks = 0
-            snoozedUntilSilence = true
-            if isPresented {
-                isPresented = false
-                return .dismiss
-            }
-            return .none
+            isPresented = false
         }
-
-        guard signal.microphoneActive else {
-            activeTicks = 0
-            snoozedUntilSilence = false
-            if isPresented {
-                isPresented = false
-                return .dismiss
-            }
-            return .none
+        if signal.openRambleBusy, next != nil { snooze() }
+        guard let next, snoozedApps.isEmpty, !isPresented else {
+            return dismiss ? .dismiss : .none
         }
-
-        guard !snoozedUntilSilence, !isPresented else {
-            return .none
-        }
-
-        guard let match = Self.matchCallSource(
-            runningBundleIDs: signal.runningBundleIDs,
-            frontmostBundleID: signal.frontmostBundleID
-        ) else {
-            activeTicks = 0
-            return .none
-        }
-
         activeTicks += 1
-        guard activeTicks >= requiredConsecutiveTicks else {
-            return .none
+        if activeTicks >= requiredConsecutiveTicks {
+            isPresented = true
+            return .present(appName: next.name)
         }
-
-        isPresented = true
-        return .present(appName: match.appName)
+        return dismiss ? .dismiss : .none
     }
 
     public mutating func snooze() {
         isPresented = false
-        snoozedUntilSilence = true
+        snoozedApps = source?.apps ?? []
         activeTicks = 0
     }
 
     public mutating func reset() {
-        activeTicks = 0
-        isPresented = false
-        snoozedUntilSilence = false
+        self = Self(requiredConsecutiveTicks: requiredConsecutiveTicks)
     }
 
-    private struct Match {
-        let appName: String?
-    }
-
-    private static func matchCallSource(
-        runningBundleIDs: Set<String>,
-        frontmostBundleID: String?
-    ) -> Match? {
-        if let frontmostBundleID, let name = dedicatedCallApps[frontmostBundleID] {
-            return Match(appName: name)
-        }
-        let runningDedicated = runningBundleIDs
-            .compactMap { id -> (String, String)? in
-                guard let name = dedicatedCallApps[id] else { return nil }
-                return (id, name)
+    private static func callSource(_ signal: CallDetectionSignal) -> Source? {
+        if signal.unidentifiedCall { return Source(apps: ["unknown"], name: nil) }
+        var apps = Set<String>()
+        var hasUnknown = false
+        for id in signal.microphoneUsers {
+            guard let id else { hasUnknown = true; continue }
+            // Some Chromium/Electron builds put input in an audio helper.
+            let bundle = id.components(separatedBy: ".helper.").first ?? id
+            let base = bundle.hasSuffix(".helper") ? String(bundle.dropLast(".helper".count)) : bundle
+            // A second, identified recorder (e.g. Codex dictation) is not
+            // evidence of a call, even while a messenger retains its input.
+            if let name = dedicatedCallApps[base] {
+                apps.insert(name)
+            } else if browserBundleIDs.contains(base) {
+                apps.insert(base)
+            } else {
+                return nil
             }
-            .sorted { $0.0 < $1.0 }
-        if let first = runningDedicated.first {
-            return Match(appName: first.1)
         }
-        if !runningBundleIDs.isDisjoint(with: browserBundleIDs) {
-            return Match(appName: nil)
-        }
-        return nil
+        guard !apps.isEmpty else { return nil }
+        let name = apps.count == 1 && !hasUnknown ? apps.first : nil
+        return Source(apps: apps, name: name.flatMap { browserBundleIDs.contains($0) ? nil : $0 })
     }
 }
 
@@ -207,9 +183,10 @@ final class CallDetector {
         autoDismissTask = nil
         let wasPresented = policy.isPresented
         policy.reset()
-        if wasPresented {
-            onDismiss?()
-        }
+        if wasPresented { onDismiss?() }
+        onPresent = nil
+        onDismiss = nil
+        isOpenRambleBusy = nil
     }
 
     func dismissCurrentCall() {
@@ -220,19 +197,22 @@ final class CallDetector {
     }
 
     private func tick() {
+        guard isRunning else { return }
         let busy = isOpenRambleBusy?() ?? false
-        let runningApps = NSWorkspace.shared.runningApplications
-        let runningIDs = Set(runningApps.compactMap(\.bundleIdentifier))
-        let frontmostID = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
-        let micActive = busy ? false : AudioInputDevices.isAnyMicrophoneActive()
-        let event = policy.evaluate(
-            CallDetectionSignal(
-                microphoneActive: micActive,
-                runningBundleIDs: runningIDs,
-                frontmostBundleID: frontmostID,
+        let signal: CallDetectionSignal
+        if #available(macOS 14.2, *) {
+            signal = CallDetectionSignal(
+                microphoneUsers: AudioInputDevices.microphoneUsers(),
                 openRambleBusy: busy
             )
-        )
+        } else {
+            // Older macOS only reports device activity. Never guess a name.
+            let front = NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? ""
+            let possibleCall = CallDetectionPolicy.dedicatedCallApps[front] != nil
+                && AudioInputDevices.isAnyMicrophoneActive()
+            signal = CallDetectionSignal(microphoneUsers: [], openRambleBusy: busy, unidentifiedCall: possibleCall)
+        }
+        let event = policy.evaluate(signal)
         switch event {
         case .none:
             break

@@ -392,4 +392,8 @@
     <string name="keyboard_card_title">Використовуйте Ramble у кожному додатку</string>
     <string name="keyboard_card_body">Додайте клавіатуру Ramble, щоб диктувати скрізь, де ви пишете.</string>
     <string name="keyboard_card_action">Налаштувати</string>
+    <string name="appearance_title">Вигляд</string>
+    <string name="appearance_system">Системний</string>
+    <string name="appearance_light">Світлий</string>
+    <string name="appearance_dark">Темний</string>
 </resources>

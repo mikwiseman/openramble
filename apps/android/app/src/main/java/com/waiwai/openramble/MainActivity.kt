@@ -11,12 +11,15 @@ import android.provider.Settings
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.isSystemInDarkTheme
+import com.waiwai.openramble.model.Appearance
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
 import com.waiwai.openramble.model.DictionarySyncLink
 import com.waiwai.openramble.model.Wording
 import com.waiwai.openramble.system.AppLanguage
@@ -107,7 +110,18 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(settingsState.blockScreenshots) {
                 applyScreenshotPolicy(settingsState.blockScreenshots)
             }
-            BauspielTheme {
+            val dark = when (settingsState.appearance) {
+                Appearance.SYSTEM -> isSystemInDarkTheme()
+                Appearance.LIGHT -> false
+                Appearance.DARK -> true
+            }
+            LaunchedEffect(dark) {
+                WindowCompat.getInsetsController(window, window.decorView).apply {
+                    isAppearanceLightStatusBars = !dark
+                    isAppearanceLightNavigationBars = !dark
+                }
+            }
+            BauspielTheme(darkTheme = dark) {
                 RootScreen(
                     container = container,
                     pendingRoute = route,
