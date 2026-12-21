@@ -58,8 +58,8 @@ source, say where the scan stopped. Never call a sample a complete scan.
 **Do NOT stop after reading the current repository or one or two folders.**
 Code workspaces mostly yield tool and repo names; real **people, clients,
 companies, and project names** live in chats, email, calendar, CRM, notes, and
-meeting records. You MUST actively check **every** bucket below that exists in
-this session and record its status for the Source Coverage Report in Section 4:
+meeting records. Check each authorized source below. Mark any other source out of scope
+or unavailable in the report.
 
 1. **All local code workspaces & git authors** (not just `cwd`):
    - `~/.gitconfig` (name, email domain, signing/org hints).
@@ -103,18 +103,11 @@ Understand how OpenRamble's two-layer recognition engine works so you capture
 **every** real person, company, client, product, and project cleanly without
 slowing decoding or creating false positives:
 
-1. **No arbitrary 20–80 cap — use both layers smartly:**
-   - **Layer 1 — Acoustic boost (default):** deduplicates by unique `written`
-     term (adding 6 `spoken` variants for `Wai Combinator` adds only **1**
-     acoustic term to the speech decoder). Keep acoustic boost enabled on the
-     highest-priority **~80 to 120 unique `written` terms**: the user's own
-     companies, products, active projects, core team, frequent clients, and
-     hard coined/bilingual terms that the recognizer cannot guess on its own.
-   - **Layer 2 — Text & phonetic post-correction (`"noAcousticBoost": true`):**
-     scales cleanly to hundreds of additional terms with zero decoder overhead.
-     Once you pass ~120 boosted unique terms, keep adding every remaining
-     real person, client, partner, and company with `"noAcousticBoost": true`
-     and their realistic `spoken` variants rather than dropping them!
+1. **Keep all useful spellings.** Several pronunciations can share one
+   written form. Prioritize acoustic hints for distinctive names and words
+   that speech recognition misses. Use `"noAcousticBoost": true` for
+   text-only corrections. The number of hints is a tuning choice. No fixed
+   quota should stop discovery or truncate an import.
 2. **What OpenRamble already handles automatically (do not duplicate):**
    - Case-insensitive exact matching (`open ramble` already catches `Open Ramble`).
    - For **Cyrillic phrases with 5+ letters (excluding spaces/hyphens)**:
@@ -188,8 +181,7 @@ slowing decoding or creating false positives:
      - Never add a single common word as an unguarded `spoken` trigger (`way`,
        `why`, `столы`, `центр`).
      - Whenever a variant is short (<= 3 chars, or < 5 compacted Cyrillic
-       letters), close to an ordinary word, or sits past the top ~120
-       acoustic-boost slots, emit it as a **safe gated variant**:
+       letters) or close to an ordinary word, use these conservative settings:
        `"inflects": false, "noAcousticBoost": true, "allowsPhoneticMatching": false`.
      - Prefer multi-word or distinctive spoken phrases (e.g. `"way combinator"`
        rather than `"way"`) so ordinary sentences are never rewritten.
@@ -208,9 +200,13 @@ slowing decoding or creating false positives:
 
 ## 4. Verify before/after proof, review grouped by word, and import live into Mac
 
-Before importing, run the local `personalize_verify` MCP tool against the
-candidate replacements and the user's saved takes (plus a few ordinary
-sentences in `collision_corpus` to guard against false positives):
+When available, use the local `personalize_verify` tool before import. It
+replays text. It cannot measure recognition from fresh audio or the share
+of a person's vocabulary that was found. Use saved takes only when authorized.
+Otherwise provide explicit synthetic `takes` and label them as synthetic.
+Include ordinary sentences in `collision_corpus` to catch false positives.
+If the tool is unavailable, report that gap, check conflicting triggers
+locally and leave uncertain variants out for review.
 
 - Check `summary` (for example, `18 of 18 project terms fixed`),
   `beforeMatched` → `afterMatched`, and `changedTakes`.
@@ -295,4 +291,4 @@ hand the file to the user for offline transfer. Handoff is also available
 on configured Apple devices. Never shorten the dictionary to make a QR.
 Opening the file merges entries. Check counts and conflicts on the receiving
 device when available. Distinguish preparing a file from actually transferring
-and verifying it. This is a snapshot, not background synchronization.
+and verifying it. Repeat the transfer after changes.
