@@ -860,36 +860,13 @@ class DictationController(
         allWords: MutableList<NativeTimedWord>,
         speakerCond: Pair<FloatArray, FloatArray>? = null,
     ): Boolean {
-        val maxRun = 30 * WavFile.SAMPLE_RATE
-        val frame = 320 // 20 ms
-        val searchWindow = 5 * WavFile.SAMPLE_RATE
+        // The rule every platform cuts by (core/ramble-audio `pauses`).
+        val ends = NativeBridge.pieceEnds(samples, rangeStart)
         var offset = rangeStart
         var allConditioned = true
         var anyChunk = false
-        while (offset < samples.size) {
-            val end = if (samples.size - offset <= maxRun) {
-                samples.size
-            } else {
-                // Cut at the quietest 20 ms frame in the last 5 s before the 30 s limit
-                // (matches core/ramble-engine's `runs()` rule, avoiding mid-word cuts).
-                val limit = offset + maxRun
-                var bestAt = limit
-                var bestEnergy = Double.POSITIVE_INFINITY
-                var pos = limit - searchWindow
-                while (pos <= limit - frame) {
-                    var e = 0.0
-                    for (i in pos until pos + frame) {
-                        val v = samples[i].toDouble()
-                        e += v * v
-                    }
-                    if (e < bestEnergy) {
-                        bestEnergy = e
-                        bestAt = pos + frame / 2
-                    }
-                    pos += frame
-                }
-                bestAt
-            }
+        for (end in ends) {
+            if (end <= offset) continue
             val slice = samples.copyOfRange(offset, end)
             val chunkFddt = speakerCond?.second?.let { fullFddt ->
                 val totalSteps = fullFddt.size / 4
@@ -924,7 +901,7 @@ class DictationController(
                 )
             }
             offset = end
-            if (samples.size > maxRun) {
+            if (ends.size > 1) {
                 setProgress(id, offset.toFloat() / samples.size.toFloat())
                 if (allText.isNotEmpty()) {
                     setDraft(id, allText.toString())
