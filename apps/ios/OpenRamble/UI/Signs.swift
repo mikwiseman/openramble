@@ -47,10 +47,17 @@ enum OnestType {
     }
 
     /// The size `Font.custom(_:size:relativeTo:)` takes: the text style's
-    /// own scale, rounded to whole points as SwiftUI does. BauspielTests
-    /// holds the two equal at every Dynamic Type size.
+    /// own scale in whole points, as SwiftUI gives it at every display scale.
+    /// `UIFontMetrics` rounds to the pixel of the traits' display scale, and
+    /// with none it takes the device's: halves on a 2x iPad, so 26.35 became
+    /// 26.5 and then 27 where SwiftUI says 26. At scale 1 it rounds to whole
+    /// points itself. OnestCascadeTests holds the two equal at every Dynamic
+    /// Type size, on iPhone and iPad.
     static func scaled(_ size: CGFloat, relativeTo style: Font.TextStyle, dynamicTypeSize: DynamicTypeSize) -> CGFloat {
-        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(dynamicTypeSize))
+        let traits = UITraitCollection {
+            $0.preferredContentSizeCategory = UIContentSizeCategory(dynamicTypeSize)
+            $0.displayScale = 1
+        }
         return UIFontMetrics(forTextStyle: uiKit(style)).scaledValue(for: size, compatibleWith: traits).rounded()
     }
 
