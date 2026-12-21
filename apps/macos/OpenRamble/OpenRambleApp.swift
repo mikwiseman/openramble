@@ -33,6 +33,8 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        let saved = UserDefaults.standard.string(forKey: RambleAppearance.key) ?? ""
+        (RambleAppearance(rawValue: saved) ?? .system).apply()
         didFinishLaunching = true
         startIfReady()
     }

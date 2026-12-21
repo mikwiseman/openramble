@@ -1,6 +1,10 @@
 {
   "about.tagline": "Vous entend, pas la pièce.",
   "about.title": "À propos",
+  "appearance.title": "Apparence",
+  "appearance.system": "Système",
+  "appearance.light": "Clair",
+  "appearance.dark": "Sombre",
   "cancel": "Annuler",
   "cleanVerbatim": "Nettoyage",
   "computer.title": "Cet ordinateur",

@@ -18,7 +18,10 @@ enum class KeepDictations(val key: String, val maxAgeMs: Long?) {
     }
 }
 
+enum class Appearance { SYSTEM, LIGHT, DARK }
+
 data class SettingsState(
+    val appearance: Appearance = Appearance.SYSTEM,
     val onboardingCompleted: Boolean = false,
     val firstRunStep: String? = null,
     val autoCopy: Boolean = true,
@@ -45,6 +48,8 @@ class AppSettings(context: Context) {
     val state: StateFlow<SettingsState> = _state.asStateFlow()
 
     private fun read(): SettingsState = SettingsState(
+        appearance = Appearance.entries.firstOrNull { it.name == prefs.getString(KEY_APPEARANCE, null) }
+            ?: Appearance.SYSTEM,
         onboardingCompleted = prefs.getBoolean(KEY_ONBOARDING, false),
         firstRunStep = prefs.getString(KEY_FIRST_RUN_STEP, null),
         autoCopy = prefs.getBoolean(KEY_AUTO_COPY, true),
@@ -74,6 +79,11 @@ class AppSettings(context: Context) {
             if (stepName == null) remove(KEY_FIRST_RUN_STEP) else putString(KEY_FIRST_RUN_STEP, stepName)
         }.apply()
         it.copy(firstRunStep = stepName)
+    }
+
+    fun setAppearance(value: Appearance) = update {
+        prefs.edit().putString(KEY_APPEARANCE, value.name).apply()
+        it.copy(appearance = value)
     }
 
     fun setAutoCopy(enabled: Boolean) = update {
@@ -167,6 +177,7 @@ class AppSettings(context: Context) {
         private const val KEY_KEYBOARD_RECENT = "show_recent_dictations_on_keyboard"
         private const val KEY_COVER_HISTORY = "cover_history_text"
         private const val KEY_SHOW_WORDS = "show_words_while_talking"
+        private const val KEY_APPEARANCE = "appearance"
         private const val KEY_KEEP_DICTATIONS = "keep_dictations"
         private const val KEY_MIGRATION_NOTE_DISMISSED = "history_migration_note_dismissed"
         private const val KEY_COVER_NOTE_DISMISSED = "history_cover_note_dismissed"

@@ -396,4 +396,8 @@
     <string name="keyboard_card_title">Uża Ramble f’kull app</string>
     <string name="keyboard_card_body">Żid it-tastiera ta’ Ramble biex tiddetta kull fejn tikteb.</string>
     <string name="keyboard_card_action">Issettja</string>
+    <string name="appearance_title">Dehra</string>
+    <string name="appearance_system">Sistema</string>
+    <string name="appearance_light">Ċara</string>
+    <string name="appearance_dark">Skura</string>
 </resources>

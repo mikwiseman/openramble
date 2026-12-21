@@ -16,6 +16,7 @@ struct RecordingsWindow: View {
     @State private var scope = LibraryScope.all
     @State private var query = ""
     @State private var isSearchPresented = false
+    @State private var teachesVoice = false
     @State private var isChoosingFiles = false
     @State private var isDropTargeted = false
     @State private var copiedToolbarItem = false
@@ -63,7 +64,7 @@ struct RecordingsWindow: View {
                 .buttonStyle(IconBlockButtonStyle())
                 .padding(.horizontal, 24)
                 .padding(.vertical, 14)
-                .background { NeutralSurface(recording: state.meetingState == .recording, showsWave: true) }
+                .background { NeutralSurface() }
             }
             .safeAreaInset(edge: .top, spacing: 0) {
                 VStack(spacing: (3 * Bauspiel.grid)) {
@@ -115,7 +116,7 @@ struct RecordingsWindow: View {
                 }
             }
             .frame(minWidth: 440)
-            .background { NeutralSurface(recording: state.meetingState == .recording, showsWave: true) }
+            .background(Bauspiel.Palette.page)
             .animation(still || isHistoryCovered ? nil : .smooth(duration: 0.26), value: state.meetingState)
             .clipped()
             .followingInterfaceLanguage()
@@ -127,8 +128,8 @@ struct RecordingsWindow: View {
         .tint(Bauspiel.Palette.ink)
         .navigationTitle(L10n.mac("History"))
         .toolbar {
-            ToolbarItem(placement: .navigation) { sidebarVoiceLockChip }
-            ToolbarItem(placement: .primaryAction) {
+            ToolbarItemGroup(placement: .primaryAction) {
+                voiceLock
                 Menu {
                     Button {
                         state.startRecording()
@@ -207,68 +208,72 @@ struct RecordingsWindow: View {
                     .accessibilityIdentifier("toggle-history-cover")
                 }
 
-                Menu {
-                    if let entry = selectedDictation {
-                        if !entry.text.isEmpty {
-                            ShareLink(item: entry.text) {
-                                MenuLabel(L10n.tr("Share…"), symbol: "square.and.arrow.up")
+                // A saved recording supplies its own menu, including Share.
+                if !showsRecordingActions {
+                    Menu {
+                        if let entry = selectedDictation {
+                            if !entry.text.isEmpty {
+                                ShareLink(item: entry.text) {
+                                    MenuLabel(L10n.tr("Share…"), symbol: "square.and.arrow.up")
+                                }
                             }
-                        }
-                        if state.historyAudioURL(for: entry) != nil {
+                            if state.historyAudioURL(for: entry) != nil {
+                                Button {
+                                    state.retranscribeHistoryEntry(entry)
+                                } label: {
+                                    MenuLabel(L10n.tr("Transcribe again"), symbol: "arrow.clockwise")
+                                }
+                                .disabled(state.isRetranscribing)
+                            }
                             Button {
-                                state.retranscribeHistoryEntry(entry)
+                                state.setHistoryEntryKept(!entry.isKept, for: entry)
                             } label: {
-                                MenuLabel(L10n.tr("Transcribe again"), symbol: "arrow.clockwise")
+                                MenuLabel(entry.isKept ? L10n.tr("Pinned") : L10n.tr("Pin"), symbol: "pin")
                             }
-                            .disabled(state.isRetranscribing)
-                        }
-                        Button {
-                            state.setHistoryEntryKept(!entry.isKept, for: entry)
-                        } label: {
-                            MenuLabel(entry.isKept ? L10n.tr("Pinned") : L10n.tr("Pin"), symbol: "pin")
-                        }
-                        Button {
-                            state.revealHistoryAudio()
-                        } label: {
-                            MenuLabel(L10n.tr("Show in Finder"), symbol: "folder")
-                        }
-                        Divider()
-                        Button(role: .destructive) {
-                            deleteItems(selection)
-                        } label: {
-                            MenuLabel(L10n.tr("Delete…"), symbol: "trash")
-                        }
-                    } else if let id = primarySelection {
-                        if let text = state.transcriptMarkdown(id), !text.isEmpty {
-                            ShareLink(item: text) {
-                                MenuLabel(L10n.tr("Share…"), symbol: "square.and.arrow.up")
+                            Button {
+                                state.revealHistoryAudio()
+                            } label: {
+                                MenuLabel(L10n.tr("Show in Finder"), symbol: "folder")
+                            }
+                            Divider()
+                            Button(role: .destructive) {
+                                deleteItems(selection)
+                            } label: {
+                                MenuLabel(L10n.tr("Delete…"), symbol: "trash")
+                            }
+                        } else if let id = primarySelection {
+                            if let text = state.transcriptMarkdown(id), !text.isEmpty {
+                                ShareLink(item: text) {
+                                    MenuLabel(L10n.tr("Share…"), symbol: "square.and.arrow.up")
+                                }
+                            }
+                            Button {
+                                state.revealRecording(id)
+                            } label: {
+                                MenuLabel(L10n.tr("Show in Finder"), symbol: "folder")
+                            }
+                            Divider()
+                            Button(role: .destructive) {
+                                deleteItems(selection)
+                            } label: {
+                                MenuLabel(deleteTitle, symbol: "trash")
+                            }
+                        } else if !selection.isEmpty {
+                            Button(role: .destructive) {
+                                deleteItems(selection)
+                            } label: {
+                                MenuLabel(deleteTitle, symbol: "trash")
                             }
                         }
-                        Button {
-                            state.revealRecording(id)
-                        } label: {
-                            MenuLabel(L10n.tr("Show in Finder"), symbol: "folder")
-                        }
-                        Divider()
-                        Button(role: .destructive) {
-                            deleteItems(selection)
-                        } label: {
-                            MenuLabel(deleteTitle, symbol: "trash")
-                        }
-                    } else if !selection.isEmpty {
-                        Button(role: .destructive) {
-                            deleteItems(selection)
-                        } label: {
-                            MenuLabel(deleteTitle, symbol: "trash")
-                        }
+                    } label: {
+                        MenuLabel(L10n.tr("More"), symbol: "ellipsis")
                     }
-                } label: {
-                    MenuLabel(L10n.tr("More"), symbol: "ellipsis")
+                    .menuIndicator(.hidden)
+                    .disabled(selection.isEmpty || isHistoryCovered)
+                    .help(L10n.tr("More"))
+                    .accessibilityLabel(L10n.tr("More"))
+                    .accessibilityIdentifier("history-more")
                 }
-                .disabled(selection.isEmpty)
-                .help(L10n.tr("More"))
-                .accessibilityLabel(L10n.tr("More"))
-                .accessibilityIdentifier("history-more")
             }
         }
         .onChange(of: selection) { _, id in
@@ -277,6 +282,10 @@ struct RecordingsWindow: View {
         .onDisappear {
             selection = []
             query = ""
+        }
+        .sheet(isPresented: $teachesVoice) {
+            VoiceLockTeachingView(state: state, fresh: false, onSkip: { teachesVoice = false },
+                                  onCompleted: { teachesVoice = false })
         }
         .fileImporter(
             isPresented: $isChoosingFiles,
@@ -357,47 +366,33 @@ struct RecordingsWindow: View {
         }
     }
 
-    private var sidebarVoiceLockChip: some View {
-        let label: String
-        let symbol: String
-        let tint: Color
-        if state.voiceLockEnabled && state.diarizationModelState.isReady && state.isVoiceLockActiveForCurrentMicrophone {
-            label = L10n.tr("Voice Lock")
-            symbol = "voice-lock"
-            tint = Bauspiel.Palette.ink
-        } else if state.voiceLockEnabled && state.diarizationModelState.isReady && state.voiceLockProfileForActiveDevice == nil && !state.voiceLockProfiles.isEmpty {
-            label = L10n.tr("Teach Ramble your voice.")
-            symbol = "voice-lock-open"
-            tint = Bauspiel.Palette.grey
-        } else if state.voiceLockEnabled && state.diarizationModelState.isReady {
-            label = L10n.tr("Learning your voice")
-            symbol = "voice-lock"
-            tint = Bauspiel.Palette.ink
-        } else {
-            label = L10n.tr("Voice Lock off")
-            symbol = "voice-lock-open"
-            tint = Bauspiel.Palette.grey
-        }
-        return Button {
-            state.requestedSettingsPane = .voiceLock
-            openWindow(id: "settings")
-            WindowFronting.raiseOpenedWindow(id: "settings")
-        } label: {
-            HStack(spacing: 6) {
-                ToolIcon(symbol: symbol, size: 16, solid: true)
-                    .foregroundStyle(tint)
-                Text(label)
-                    .bauspiel(Bauspiel.Typography.meta)
-                    .foregroundStyle(Bauspiel.Palette.ink)
-                    .lineLimit(1)
-            }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
+    private var showsRecordingActions: Bool {
+        guard !isHistoryCovered, let id = primarySelection, state.liveRecording?.id != id else { return false }
+        return state.recordings.contains { $0.id == id }
+    }
 
+    private var voiceLock: some View {
+        let action = VoiceLockShortcut(
+            enabled: state.voiceLockEnabled, modelReady: state.diarizationModelState.isReady,
+            profileReady: state.voiceLockProfileForActiveDevice?.isReady == true
+        )
+        let active = state.isVoiceLockActiveForCurrentMicrophone
+        let value = active ? L10n.tr("Voice Lock is on.") :
+            (state.voiceLockEnabled ? L10n.tr("Learning your voice") : L10n.tr("Voice Lock off"))
+        return Button {
+            switch action {
+            case .turnOff: state.voiceLockEnabled = false
+            case .turnOn: state.voiceLockEnabled = true
+            case .teach: teachesVoice = true
+            }
+        } label: {
+            Image(systemName: active ? "lock.fill" : (state.voiceLockEnabled ? "lock" : "lock.open"))
         }
-        .buttonStyle(.plain)
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
+        .help(action == .teach ? L10n.tr("Teach Ramble your voice.") : value)
+        .accessibilityLabel(L10n.tr("Voice Lock"))
+        .accessibilityValue(value)
+        .accessibilityIdentifier("voice-lock")
+        .disabled(state.dictationState != .idle || (!state.isDiarizationModelAvailable && !state.voiceLockEnabled))
     }
 
     private func flashCopyConfirmation() {

@@ -1,6 +1,10 @@
 {
   "about.tagline": "Dzird tevi, nevis telpu.",
   "about.title": "Par",
+  "appearance.title": "Izskats",
+  "appearance.system": "Sistēmas",
+  "appearance.light": "Gaišs",
+  "appearance.dark": "Tumšs",
   "cancel": "Atcelt",
   "cleanVerbatim": "Attīrīšana",
   "computer.title": "Šis dators",

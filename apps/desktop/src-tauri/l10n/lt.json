@@ -1,6 +1,10 @@
 {
   "about.tagline": "Girdi tave, ne kambarį.",
   "about.title": "Apie",
+  "appearance.title": "Išvaizda",
+  "appearance.system": "Sistema",
+  "appearance.light": "Šviesi",
+  "appearance.dark": "Tamsi",
   "cancel": "Atšaukti",
   "cleanVerbatim": "Valymas",
   "computer.title": "Šis kompiuteris",

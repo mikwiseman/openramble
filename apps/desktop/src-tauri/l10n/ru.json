@@ -1,6 +1,10 @@
 {
   "about.tagline": "Слышит вас, а не комнату.",
   "about.title": "О приложении",
+  "appearance.title": "Оформление",
+  "appearance.system": "Системное",
+  "appearance.light": "Светлое",
+  "appearance.dark": "Тёмное",
   "cancel": "Отмена",
   "cleanVerbatim": "Очистка речи",
   "commands.newLine.en": "“new line”",

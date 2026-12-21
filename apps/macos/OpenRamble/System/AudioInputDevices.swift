@@ -75,9 +75,16 @@ public enum AudioInputDevices {
     ///
     /// The device-wide "running somewhere" flag cannot tell, because this
     /// app's own recording keeps it set. Core Audio's process objects can.
-    /// Reads two properties per audio process; no audio is touched.
+    /// Reads process status only. No audio is touched.
     public static func isAnotherProcessUsingMicrophone() -> Bool {
         guard #available(macOS 14.2, *) else { return false }
+        return !microphoneUsers().isEmpty
+    }
+
+    /// The bundle IDs of processes with a running *input* stream, excluding
+    /// Ramble. Keep nameless clients in the count for the quiet-stop check.
+    @available(macOS 14.2, *)
+    static func microphoneUsers() -> [String?] {
         var address = AudioObjectPropertyAddress(
             mSelector: kAudioHardwarePropertyProcessObjectList,
             mScope: kAudioObjectPropertyScopeGlobal,
@@ -86,13 +93,13 @@ public enum AudioInputDevices {
         var size: UInt32 = 0
         guard AudioObjectGetPropertyDataSize(
             AudioObjectID(kAudioObjectSystemObject), &address, 0, nil, &size
-        ) == noErr, size > 0 else { return false }
+        ) == noErr, size > 0 else { return [] }
         var processes = [AudioObjectID](repeating: 0, count: Int(size) / MemoryLayout<AudioObjectID>.size)
         guard AudioObjectGetPropertyData(
             AudioObjectID(kAudioObjectSystemObject), &address, 0, nil, &size, &processes
-        ) == noErr else { return false }
+        ) == noErr else { return [] }
         let ownPID = ProcessInfo.processInfo.processIdentifier
-        return processes.contains { process in
+        return processes.prefix(Int(size) / MemoryLayout<AudioObjectID>.size).reduce(into: []) { users, process in
             var input = AudioObjectPropertyAddress(
                 mSelector: kAudioProcessPropertyIsRunningInput,
                 mScope: kAudioObjectPropertyScopeGlobal,
@@ -101,7 +108,7 @@ public enum AudioInputDevices {
             var running: UInt32 = 0
             var runningSize = UInt32(MemoryLayout<UInt32>.size)
             guard AudioObjectGetPropertyData(process, &input, 0, nil, &runningSize, &running) == noErr,
-                  running != 0 else { return false }
+                  running != 0 else { return }
             var pidAddress = AudioObjectPropertyAddress(
                 mSelector: kAudioProcessPropertyPID,
                 mScope: kAudioObjectPropertyScopeGlobal,
@@ -109,8 +116,9 @@ public enum AudioInputDevices {
             )
             var pid: pid_t = 0
             var pidSize = UInt32(MemoryLayout<pid_t>.size)
-            guard AudioObjectGetPropertyData(process, &pidAddress, 0, nil, &pidSize, &pid) == noErr else { return false }
-            return pid != ownPID
+            guard AudioObjectGetPropertyData(process, &pidAddress, 0, nil, &pidSize, &pid) == noErr,
+                  pid > 0, pid != ownPID else { return }
+            users.append(string(from: process, selector: kAudioProcessPropertyBundleID))
         }
     }
 

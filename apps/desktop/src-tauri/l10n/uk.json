@@ -1,6 +1,10 @@
 {
   "about.tagline": "Чує вас, а не кімнату.",
   "about.title": "Про програму",
+  "appearance.title": "Вигляд",
+  "appearance.system": "Системний",
+  "appearance.light": "Світлий",
+  "appearance.dark": "Темний",
   "cancel": "Скасувати",
   "cleanVerbatim": "Очищення мовлення",
   "computer.title": "Цей комп’ютер",

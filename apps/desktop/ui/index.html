@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="tokens.css" />
     <link rel="stylesheet" href="blocks.css" />
     <link rel="stylesheet" href="glass.css" />
+    <script src="./appearance.js"></script>
     <script>
       // Platform surface classes set before first paint.
       // Linux and Windows 10 always stay solid; Windows 11 enables Mica + page glass.
@@ -25,12 +26,11 @@
         root.toggle("is-win10", isWin10);
         root.toggle("is-win11", isWin11);
         if (params.get("solid") === "1") root.add("solid");
-        if (params.get("dark") === "1") root.add("dark");
       })();
     </script>
     <style>
       /* Paper uses the same controls on setup, settings and the guide. */
-      :root { color-scheme: light dark; --top-inset: calc(5 * var(--grid)); }
+      :root { --top-inset: calc(5 * var(--grid)); }
       :root.is-macos { --top-inset: calc(10 * var(--grid)); }
       * { box-sizing: border-box; }
       [hidden] { display: none !important; }
@@ -886,14 +886,8 @@
         content:""; background:var(--brand-dot); width:14px; height:14px; border-radius:50%; flex:none;
       }
       #meeting-stop::before { border-radius:3px; width:12px; height:12px; }
-      .stage-foot::before {
-        content:""; position:absolute; pointer-events:none; inset:0; z-index:-1;
-        background:radial-gradient(ellipse 70% 46% at 64% 63%, transparent 82%, #b0b6c327 85%, transparent 100%),
-                   radial-gradient(ellipse 80% 54% at 30% 82%, transparent 83%, #b5a28114 87%, transparent 100%);
-        mask-image:linear-gradient(to right,transparent,black 29%,black 68%,transparent);
-      }
       .stage-foot .last-chip { font:var(--t-meta); color:var(--caption) }
-      .stage-foot { isolation:isolate; flex-direction:column; gap:10px; position:sticky; bottom:0; background:linear-gradient(transparent,var(--page) 40%); padding:16px 0 }
+      .stage-foot { flex-direction:column; gap:10px; position:sticky; bottom:0; background:linear-gradient(transparent,var(--page) 40%); padding:16px 0 }
       .take-controls { justify-content:center; position:relative; width:100% }
       .take-controls .btn { position:absolute; inset-inline-start:calc(50% + 62px) }
       .take-controls #take-discard { inset-inline-start:auto; inset-inline-end:calc(50% + 62px) }
@@ -1227,6 +1221,18 @@
               <p class="state" id="hotkey-problem" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
 
               <div class="settings-card">
+                <div class="settings-row">
+                  <label class="settings-row-text t-label" for="appearance" data-label="appearance.title"></label>
+                  <div class="settings-row-end">
+                    <span class="pick content">
+                      <select id="appearance">
+                        <option value="system" data-label="appearance.system"></option>
+                        <option value="light" data-label="appearance.light"></option>
+                        <option value="dark" data-label="appearance.dark"></option>
+                      </select>
+                    </span>
+                  </div>
+                </div>
                 <div class="settings-row">
                   <div class="settings-row-text">
                     <b class="t-label" data-label="language.title"></b>
@@ -2151,12 +2157,11 @@
       el("open-guide").addEventListener("click", () => showMode("guide"));
       el("guide-back").addEventListener("click", () => showMode("settings"));
       el("stage-voice-lock").addEventListener("click", () => {
-        if (voiceLockStatus.modelReady && !voiceLockStatus.profileReady) {
+        if (!voiceLockStatus.enabled && (!voiceLockStatus.modelReady || !voiceLockStatus.profileReady)) {
           openVoiceLockTeaching("stage", false);
           return;
         }
-        showMode("settings");
-        showSettingsTab("voiceLock");
+        setVoiceLock(!voiceLockStatus.enabled);
       });
       el("app-rail").addEventListener("keydown", (event) => {
         const tabs = [el("nav-stage"), el("nav-history"), el("nav-settings")];
@@ -2289,6 +2294,7 @@
         paintRecent();
         const vlChip = el("stage-voice-lock");
         const vlLabel = el("stage-voice-lock-label");
+        vlChip.setAttribute("aria-pressed", String(Boolean(voiceLockStatus.enabled)));
         if (voiceLockStatus.enabled && voiceLockStatus.modelReady && voiceLockStatus.profileReady) {
           vlChip.dataset.state = "on";
           vlLabel.textContent = say.label("stage.voiceLockOn");
@@ -2658,6 +2664,8 @@
         const ratio = Math.max(0, Math.min(1, teachState.required > 0 ? teachState.enrolled / teachState.required : 0));
         el("teach-arc").style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - (isDone ? 1 : ratio)));
         show(el("teach-start"), teachState.phase === "idle");
+        el("teach-start").textContent = say.label(voiceLockStatus.modelReady ? "teach.start" : "voice.download");
+        el("teach-start").disabled = speakerDownloading;
         show(el("teach-counter"), isListening);
         show(el("teach-done-label"), isDone);
         if (isListening) {
@@ -2669,9 +2677,13 @@
         }
         const lineKey = TEACH_LINES[teachState.promptIndex % TEACH_LINES.length];
         el("teach-prompt").textContent = say.say(lineKey);
-        show(el("teach-card"), !isDone);
+        show(el("teach-card"), !isDone && voiceLockStatus.modelReady);
         const fb = el("teach-feedback");
-        if (teachState.feedback) {
+        if (!voiceLockStatus.modelReady) {
+          fb.querySelector("span").textContent = voiceLockProblem ? line(voiceLockProblem) :
+            (speakerDownloading ? say.say("voiceLock.gettingReady") : say.say("voiceLock.modelMissing", { size: say.size(7_243_904) }));
+          show(fb, true);
+        } else if (teachState.feedback) {
           fb.querySelector("span").textContent = typeof teachState.feedback === "string" ? say.say(teachState.feedback) : line(teachState.feedback);
           show(fb, true);
         } else {
@@ -2721,6 +2733,10 @@
       }
 
       el("teach-start").addEventListener("click", async () => {
+        if (!voiceLockStatus.modelReady) {
+          el("voice-lock-download").click();
+          return;
+        }
         teachState.feedback = null;
         teachState.micDenied = false;
         try {
@@ -2820,6 +2836,7 @@
         show(el("voice-lock-reset-confirm"), hasProfile && voiceLockConfirmOpen);
         el("voice-lock-problem").querySelector("span").textContent = line(voiceLockProblem);
         show(el("voice-lock-problem"), Boolean(voiceLockProblem));
+        if (currentMode === "teach") paintTeach();
         paintStage();
       }
       async function refreshVoiceLock() {
@@ -2828,8 +2845,9 @@
           paintVoiceLock();
         } catch {}
       }
-      el("voice-lock").addEventListener("change", async (event) => {
-        const checked = event.target.checked;
+      el("voice-lock").addEventListener("change", event => setVoiceLock(event.target.checked));
+      async function setVoiceLock(checked) {
+        el("stage-voice-lock").disabled = el("voice-lock").disabled = true;
         try {
           voiceLockStatus = await invoke("set_voice_lock_enabled", { enabled: checked });
           voiceLockProblem = null;
@@ -2837,8 +2855,9 @@
           voiceLockProblem = error;
           await refreshVoiceLock();
         }
+        el("stage-voice-lock").disabled = el("voice-lock").disabled = false;
         paintVoiceLock();
-      });
+      }
       el("voice-lock-teach").addEventListener("click", () => {
         openVoiceLockTeaching("settings", Boolean(voiceLockStatus.profileReady));
       });

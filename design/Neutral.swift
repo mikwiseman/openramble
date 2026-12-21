@@ -2,10 +2,7 @@ import SwiftUI
 
 /// Opaque reading plane. Only the controls above it refract the light.
 struct NeutralSurface: View {
-    var recording = false
-    var showsWave = false
     @Environment(\.colorScheme) private var scheme
-    @Environment(\.accessibilityReduceMotion) private var still
     @Environment(\.accessibilityReduceTransparency) private var solid
     @Environment(\.colorSchemeContrast) private var contrast
 
@@ -18,16 +15,6 @@ struct NeutralSurface: View {
                 LinearGradient(colors: [silver.opacity(dark ? 0.13 : 0.17), .clear, .clear,
                                         silver.opacity(dark ? 0.14 : 0.24)],
                                startPoint: .topLeading, endPoint: .bottom)
-                if showsWave {
-                    // A single reflected edge lifts toward Record, then settles.
-                    // No idle render loop. The level meter alone responds to sound.
-                    ReedReflection(lift: recording && !still ? 1 : 0)
-                        .fill(LinearGradient(colors: [silver.opacity(0.38), .clear,
-                             Bauspiel.Palette.playback.opacity(0.22), silver.opacity(0.48), .clear],
-                                             startPoint: .leading, endPoint: .trailing))
-                        .opacity(dark ? 0.57 : 0.69)
-                        .animation(still ? nil : .spring(duration: 0.56, bounce: 0.19), value: recording)
-                }
             }
         }
         .allowsHitTesting(false)
@@ -36,27 +23,35 @@ struct NeutralSurface: View {
     }
 }
 
-private struct ReedReflection: Shape {
-    var lift: CGFloat
-    var animatableData: CGFloat {
-        get { lift }
-        set { lift = newValue }
-    }
-    func path(in rect: CGRect) -> Path {
-        let w = rect.width, h = min(rect.height * 0.25, 220)
-        func point(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
-            CGPoint(x: x * w, y: rect.maxY - h * y)
+enum RambleAppearance: String, CaseIterable {
+    case system, light, dark
+    static let key = "rambleAppearance"
+
+    var scheme: ColorScheme? {
+        switch self {
+        case .system: nil
+        case .light: .light
+        case .dark: .dark
         }
-        var path = Path()
-        path.move(to: point(0, 0.6))
-        path.addCurve(to: point(0.48, 0.65 + lift * 0.14),
-                      control1: point(0.22, 0.61), control2: point(0.24, 0.27))
-        path.addCurve(to: point(1, 0.57), control1: point(0.81, 1.07 + lift * 0.22),
-                      control2: point(0.84, 0.63))
-        path.addCurve(to: point(0.5, 0.6), control1: point(0.85, 0.23), control2: point(0.73, 1.17))
-        path.addCurve(to: point(0, 0.43), control1: point(0.28, 0.61), control2: point(0.18, 0.33))
-        path.closeSubpath()
-        return path
+    }
+
+    #if os(macOS)
+    @MainActor func apply() {
+        switch self {
+        case .system: NSApp.appearance = nil
+        case .light: NSApp.appearance = NSAppearance(named: .aqua)
+        case .dark: NSApp.appearance = NSAppearance(named: .darkAqua)
+        }
+    }
+    #endif
+}
+
+/// Turning off must still work after switching microphones or losing the model.
+enum VoiceLockShortcut {
+    case turnOff, turnOn, teach
+
+    init(enabled: Bool, modelReady: Bool, profileReady: Bool) {
+        self = enabled ? .turnOff : (modelReady && profileReady ? .turnOn : .teach)
     }
 }
 

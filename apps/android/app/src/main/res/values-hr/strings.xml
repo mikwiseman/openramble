@@ -388,4 +388,8 @@
     <string name="keyboard_card_title">Koristite Ramble u svakoj aplikaciji</string>
     <string name="keyboard_card_body">Dodajte Ramble tipkovnicu kako biste diktirali gdje god pišete.</string>
     <string name="keyboard_card_action">Postavi</string>
+    <string name="appearance_title">Izgled</string>
+    <string name="appearance_system">Sustav</string>
+    <string name="appearance_light">Svijetlo</string>
+    <string name="appearance_dark">Tamno</string>
 </resources>

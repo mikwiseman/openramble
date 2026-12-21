@@ -1,6 +1,10 @@
 {
   "about.tagline": "Słyszy ciebie, nie pokój.",
   "about.title": "O aplikacji",
+  "appearance.title": "Wygląd",
+  "appearance.system": "Systemowy",
+  "appearance.light": "Jasny",
+  "appearance.dark": "Ciemny",
   "cancel": "Anuluj",
   "cleanVerbatim": "Czyszczenie",
   "computer.title": "Ten komputer",

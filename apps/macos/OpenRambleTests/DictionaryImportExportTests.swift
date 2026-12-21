@@ -24,6 +24,19 @@ final class DictionaryImportExportTests: XCTestCase {
         )
     }
 
+    func testLargeDictionaryIncludesLateTermsInExportAndRecognition() throws {
+        let state = harness.makeState()
+        let pairs = (1...250).map { ("team number \($0)", "Team\($0)") }
+        state.importDictionary(from: try file(pairs + [("team last", "Team250")]))
+        let saved = try DictionaryTransfer.readBundle(state.exportedDictionary())
+        XCTAssertEqual(saved.replacements.count, 251)
+        let hints = AppState.vocabularyTerms(from: saved.replacements)
+        XCTAssertEqual(hints.count, 250)
+        XCTAssertTrue(hints.contains("Team250"))
+        let merged = FieldContextTerms.merge(dictionary: hints, fieldContext: ["Recent"])
+        XCTAssertTrue(merged.contains("Team250"))
+    }
+
     func testImportMergesAndReportsCounts() async throws {
         let state = harness.makeState()
         state.addReplacement(spoken: "sentry", written: "Centry")

@@ -1,6 +1,10 @@
 {
   "about.tagline": "Hoort jou, niet de kamer.",
   "about.title": "Over",
+  "appearance.title": "Weergave",
+  "appearance.system": "Systeem",
+  "appearance.light": "Licht",
+  "appearance.dark": "Donker",
   "cancel": "Annuleren",
   "cleanVerbatim": "Opschonen",
   "computer.title": "Deze computer",

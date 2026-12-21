@@ -1,6 +1,10 @@
 {
   "about.tagline": "Te escucha a ti, no a la sala.",
   "about.title": "Acerca de",
+  "appearance.title": "Apariencia",
+  "appearance.system": "Sistema",
+  "appearance.light": "Claro",
+  "appearance.dark": "Oscuro",
   "cancel": "Cancelar",
   "cleanVerbatim": "Limpieza",
   "computer.title": "Este equipo",

@@ -388,4 +388,8 @@
     <string name="keyboard_card_title">Izmantojiet Ramble katrā lietotnē</string>
     <string name="keyboard_card_body">Pievienojiet Ramble tastatūru, lai diktētu visur, kur rakstāt.</string>
     <string name="keyboard_card_action">Iestatīt</string>
+    <string name="appearance_title">Izskats</string>
+    <string name="appearance_system">Sistēmas</string>
+    <string name="appearance_light">Gaišs</string>
+    <string name="appearance_dark">Tumšs</string>
 </resources>

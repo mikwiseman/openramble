@@ -384,4 +384,8 @@
     <string name="keyboard_card_title">Gebruik Ramble in elke app</string>
     <string name="keyboard_card_body">Voeg het Ramble-toetsenbord toe om overal te dicteren waar je typt.</string>
     <string name="keyboard_card_action">Instellen</string>
+    <string name="appearance_title">Weergave</string>
+    <string name="appearance_system">Systeem</string>
+    <string name="appearance_light">Licht</string>
+    <string name="appearance_dark">Donker</string>
 </resources>

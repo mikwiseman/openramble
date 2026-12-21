@@ -1,6 +1,10 @@
 {
   "about.tagline": "Чува теб, не стаята.",
   "about.title": "За приложението",
+  "appearance.title": "Облик",
+  "appearance.system": "Системен",
+  "appearance.light": "Светъл",
+  "appearance.dark": "Тъмен",
   "cancel": "Отказ",
   "cleanVerbatim": "Почистване",
   "computer.title": "Този компютър",

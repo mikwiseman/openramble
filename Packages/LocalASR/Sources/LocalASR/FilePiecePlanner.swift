@@ -42,7 +42,8 @@ public struct FilePiecePlanner: Sendable {
     /// iPhone keyboard must under its memory limit. Audio that fits goes
     /// whole; longer audio is cut as a file is, with its silence left out.
     public static func pieces(of samples: [Float], atMost seconds: Int = defaultSeconds) -> [Range<Int>] {
-        precondition((15...60).contains(seconds))
+        // The keyboard also uses an eight-second window on lower-memory devices.
+        precondition((8...60).contains(seconds))
         guard samples.count > seconds * sampleRate else {
             return samples.isEmpty ? [] : [0..<samples.count]
         }

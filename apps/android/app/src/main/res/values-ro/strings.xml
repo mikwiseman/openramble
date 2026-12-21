@@ -388,4 +388,8 @@
     <string name="keyboard_card_title">Folosește Ramble în orice aplicație</string>
     <string name="keyboard_card_body">Adaugă tastatura Ramble ca să dictezi oriunde scrii.</string>
     <string name="keyboard_card_action">Configurează</string>
+    <string name="appearance_title">Aspect</string>
+    <string name="appearance_system">Sistem</string>
+    <string name="appearance_light">Luminos</string>
+    <string name="appearance_dark">Întunecat</string>
 </resources>

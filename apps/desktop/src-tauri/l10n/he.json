@@ -1,6 +1,10 @@
 {
   "about.tagline": "שומע אותך, לא את החדר.",
   "about.title": "אודות",
+  "appearance.title": "מראה",
+  "appearance.system": "מערכת",
+  "appearance.light": "בהיר",
+  "appearance.dark": "כהה",
   "cancel": "ביטול",
   "cleanVerbatim": "ניקוי",
   "computer.title": "המחשב הזה",

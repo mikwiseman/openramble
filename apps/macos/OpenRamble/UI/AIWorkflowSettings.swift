@@ -35,7 +35,7 @@ struct AIWorkflowSettings: View {
 
                         VStack(alignment: .leading, spacing: 3) {
                             Text(L10n.tr("Connect Antigravity, Claude, and Codex"))
-                                .font(.system(size: 13.5, weight: .semibold))
+                                .bauspiel(Bauspiel.Typography.label, weight: .semibold)
                             Text(connectionSubtitle)
                                 .font(.detail)
                                 .foregroundStyle(Bauspiel.Palette.grey)

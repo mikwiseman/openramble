@@ -384,4 +384,8 @@
     <string name="keyboard_card_title">Használd a Ramble-t minden alkalmazásban</string>
     <string name="keyboard_card_body">Add hozzá a Ramble billentyűzetet, hogy bárhol diktálhass.</string>
     <string name="keyboard_card_action">Beállítás</string>
+    <string name="appearance_title">Megjelenés</string>
+    <string name="appearance_system">Rendszer</string>
+    <string name="appearance_light">Világos</string>
+    <string name="appearance_dark">Sötét</string>
 </resources>

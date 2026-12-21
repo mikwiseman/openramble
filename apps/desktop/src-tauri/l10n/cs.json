@@ -1,6 +1,10 @@
 {
   "about.tagline": "Slyší vás, ne místnost.",
   "about.title": "O aplikaci",
+  "appearance.title": "Vzhled",
+  "appearance.system": "Systémový",
+  "appearance.light": "Světlý",
+  "appearance.dark": "Tmavý",
   "cancel": "Zrušit",
   "cleanVerbatim": "Čištění textu",
   "computer.title": "Tento počítač",
