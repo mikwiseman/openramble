@@ -1125,7 +1125,7 @@ final class TakenBackDictationTests: XCTestCase {
             pipeline: { _ in TextPipeline() }
         )
         var archived: [String] = []
-        controller.onTakeFinished = { text, _, _ in
+        controller.onTakeFinished = { text, _, _, _ in
             archived.append(text)
             return true
         }

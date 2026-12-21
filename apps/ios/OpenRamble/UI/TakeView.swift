@@ -38,7 +38,7 @@ struct TakeView: View {
     var body: some View {
         if let take = store.take(id) {
             if take.voiceLockSuppressed == true {
-                ContentUnavailableView("No matching speech", systemImage: "lock")
+                ContentUnavailableView("Your voice wasn’t heard", systemImage: "lock")
             } else {
                 page(take)
             }
@@ -428,6 +428,15 @@ struct TakeView: View {
                     .padding(.horizontal, Self.margin)
                     .padding(.top, 16)
                     .padding(.bottom, 32)
+                }
+            case .silent where take.leftOutByLock:
+                status {
+                    Text("Your voice wasn’t heard")
+                        .typeset(Bauspiel.Typography.heading)
+                        .foregroundStyle(Bauspiel.Palette.grey)
+                    Button("Try again") { Task { await dictation.write(take.id) } }
+                        .prominentGlassAction()
+                        .padding(.top, 8)
                 }
             case .silent:
                 status {

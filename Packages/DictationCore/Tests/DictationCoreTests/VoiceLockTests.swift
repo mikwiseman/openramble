@@ -359,7 +359,7 @@ final class VoiceLockTests: XCTestCase {
     // MARK: - DictationController Hook Integration
 
     @MainActor
-    func testControllerDropsOtherSpeakersWithoutAnOfferHistoryOrInsertion() async {
+    func testControllerKeepsOnlyTheSoundOfOtherSpeakers() async {
         let capture = FakeCapture()
         let rawAudio = voicedSpeechSignal(durationSeconds: 2.0, amplitude: 0.25)
         await capture.setBufferedSamples(rawAudio)
@@ -381,9 +381,11 @@ final class VoiceLockTests: XCTestCase {
         )
 
         var archivedTexts: [String] = []
+        var leftOut: [Bool] = []
         var notices: [DictationNotice] = []
-        controller.onTakeFinished = { text, _, _ in
+        controller.onTakeFinished = { text, _, _, left in
             archivedTexts.append(text)
+            leftOut.append(left)
             return true
         }
         controller.onNotice = { notices.append($0) }
@@ -407,7 +409,9 @@ final class VoiceLockTests: XCTestCase {
         // Stranger words were NOT inserted into the user's app.
         let inserted = await inserter.insertedTexts
         XCTAssertTrue(inserted.isEmpty)
-        XCTAssertTrue(archivedTexts.isEmpty)
+        // History keeps the sound and none of the words.
+        XCTAssertEqual(archivedTexts, [""])
+        XCTAssertEqual(leftOut, [true])
         XCTAssertTrue(notices.isEmpty)
         let soundCount = await sounds.attentionPlays
         XCTAssertEqual(soundCount, 0)
@@ -479,6 +483,11 @@ final class VoiceLockTests: XCTestCase {
             XCTAssertEqual(receivedWords.count, 5)
             return .keepSubset(keptIndices: [0, 1, 4])
         }
+        var finished: [(text: String, leftOut: Bool)] = []
+        controller.onTakeFinished = { text, _, _, leftOut in
+            finished.append((text, leftOut))
+            return true
+        }
 
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
         for _ in 0..<200 where controller.state != .listening {
@@ -491,6 +500,9 @@ final class VoiceLockTests: XCTestCase {
 
         let inserted = await inserter.insertedTexts
         XCTAssertEqual(inserted, ["Ship it today."])
+        // The recording still holds the bystander, and History is told so.
+        XCTAssertEqual(finished.map(\.text), ["Ship it today."])
+        XCTAssertEqual(finished.map(\.leftOut), [true])
     }
 
     @MainActor
@@ -527,6 +539,12 @@ final class VoiceLockTests: XCTestCase {
             return .suppressAll(score: 0.0)
         }
 
+        var leftOut: [Bool] = []
+        controller.onTakeFinished = { _, _, _, left in
+            leftOut.append(left)
+            return true
+        }
+
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
         for _ in 0..<200 where controller.state != .listening {
             try? await Task.sleep(for: .milliseconds(5))
@@ -539,6 +557,7 @@ final class VoiceLockTests: XCTestCase {
         XCTAssertNil(postHocCalled.get(), "post-hoc Voice Lock must be skipped when in-encoder conditioning ran")
         let inserted = await inserter.insertedTexts
         XCTAssertEqual(inserted, ["Ship it today."])
+        XCTAssertEqual(leftOut, [true], "heard through one voice, the take may miss words nobody counted")
     }
 
     // MARK: - Viterbi Conformance Fixtures

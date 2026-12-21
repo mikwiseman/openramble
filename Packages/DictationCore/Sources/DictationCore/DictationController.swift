@@ -259,9 +259,13 @@ public final class DictationController {
     /// is handed over too, so it can be played and recognized again rather
     /// than lost; only a take of silence is not.
     ///
+    /// The last value says Voice Lock left some or all of the take's words
+    /// out. The recording still holds them, so whoever recognizes it again
+    /// has to hold it to the same voice.
+    ///
     /// Returns whether the take was kept. With no words, the notice tells the
     /// person where the take went, and only the owner knows.
-    public var onTakeFinished: (@MainActor (String, URL, TargetApplication?) -> Bool)?
+    public var onTakeFinished: (@MainActor (String, URL, TargetApplication?, Bool) -> Bool)?
     /// The name of the microphone the takes are recorded from, for the one
     /// message that needs it: a take that heard only silence.
     public var microphoneName: (@MainActor () -> String?)?
@@ -1103,6 +1107,112 @@ public final class DictationController {
         }
     }
 
+    /// End a take that came out without a word: silence is thrown away with a
+    /// warning, and sound is kept for History.
+    ///
+    /// `leftOutByLock` is a take Voice Lock left empty. Its sound is kept the
+    /// same way and nothing is said, unless History could not take it.
+    private func endWordlessTake(
+        _ recording: CapturedRecording,
+        samples: [Float]?,
+        target: TargetApplication?,
+        session: DictationSessionID,
+        leftOutByLock: Bool = false
+    ) async {
+        // An empty result is not an error: the person could remain silent, speak
+        // too quiet or using the wrong microphone. But one cannot remain silent in response:
+        // a blank panel without text is indistinguishable from “inserted in the wrong place”, and
+        // a person goes to look for the missing phrase in someone else's window. Too
+        // short press does not go here - it is filtered out above and explanations
+        // not required.
+        //
+        // Silence is not kept, and it is a warning: a muted, dead or wrong
+        // input needs the person. The microphone's name, when there is
+        // one, says where to look. Sound in which the model found nothing
+        // is kept for History: it may hold words the person still wants,
+        // and recognizing it again is one click.
+        //
+        // A take too long to hold in memory was recognized from its file,
+        // which is therefore whole and answers the same question.
+        var heard = samples
+        if heard == nil, let readSamples, let file = try? await readableURL(for: recording) {
+            heard = try? await withTranscriptionDeadline(recordingReadableDeadline) {
+                try await readSamples(file)
+            }
+        }
+        let notice: DictationNotice
+        if SilentTakePolicy.heardOnlySilence(heard) {
+            await discard(recording.url, session: session)
+            notice = DictationNotice(
+                kind: .warning,
+                message: microphoneName?().map { L10n.tr("Heard only silence from %@.", $0) }
+                    ?? L10n.tr("Nothing was recognized, so nothing was inserted."),
+                wordsDidNotLand: true
+            )
+        } else {
+            // History needs the take's file, which may still be on its
+            // way, and the person who was just told nothing was
+            // recognized is about to try again, so the foreground waits
+            // only the grace for it. A file that arrives later goes to
+            // History on its own. The notice says where the take went
+            // only once that is known.
+            let started = ContinuousClock.now
+            let file = Task { [weak self] in
+                guard let self else { throw CancellationError() }
+                return try await self.recoverySourceURL(for: recording)
+            }
+            let arrived = try? await withTranscriptionDeadline(recoveryForegroundGrace) {
+                await file.result
+            }
+            if !shouldContinue(session) {
+                // Escape: the take is thrown away, wherever its file is.
+                recording.disposition.requestDelete()
+            }
+            // Handed over here, and nothing suspends between this and the
+            // notice, so an Escape cannot slip between History taking the
+            // take and the person being told.
+            let kept: Bool?
+            if let arrived {
+                kept = keepWordlessTake(
+                    arrived, of: recording, leftOutByLock: leftOutByLock,
+                    target: target, session: session, since: started
+                )
+            } else {
+                kept = nil
+                Task { [weak self] in
+                    let late = await file.result
+                    _ = self?.keepWordlessTake(
+                        late, of: recording, leftOutByLock: leftOutByLock,
+                        target: target, session: session, since: started
+                    )
+                }
+            }
+            guard shouldContinue(session) else {
+                await discard(recording.url, session: session)
+                await finishWithoutInsertion(session: session)
+                return
+            }
+            // Most often the lock was right, and another voice is not news.
+            if leftOutByLock, kept != false {
+                await finishWithoutInsertion(session: session)
+                return
+            }
+            let message: String
+            switch kept {
+            case true?:
+                message = L10n.tr("Nothing was recognized. The recording is in History.")
+            case false?:
+                message = L10n.tr("Nothing was recognized, so nothing was inserted.")
+                    + L10n.tr(" Your audio is saved, and Ramble will try again when it next opens.")
+            case nil:
+                message = L10n.tr("Nothing was recognized, so nothing was inserted.")
+            }
+            notice = DictationNotice(kind: .info, message: message, wordsDidNotLand: true)
+        }
+        await report(notice, session: session)
+        await cleanup(session: session)
+    }
+
     /// Hand a take with no words to History, and say whether History kept it.
     ///
     /// With no words the file is all there is, so History must get it whole:
@@ -1117,6 +1227,7 @@ public final class DictationController {
     private func keepWordlessTake(
         _ file: Result<(url: URL, rebuiltFromPCM: Bool), any Error>,
         of recording: CapturedRecording,
+        leftOutByLock: Bool,
         target: TargetApplication?,
         session: DictationSessionID,
         since started: ContinuousClock.Instant
@@ -1137,7 +1248,7 @@ public final class DictationController {
             if source.rebuiltFromPCM { RecordingFileDisposer.shared.submit(source.url) }
             return false
         }
-        guard onTakeFinished?("", source.url, target) == true else {
+        guard onTakeFinished?("", source.url, target, leftOutByLock) == true else {
             // Left where automatic recovery looks. A copy rebuilt from the
             // samples is the whole take, and the writer's partial file beside
             // it would come back as a second, shorter one.
@@ -1845,6 +1956,9 @@ public final class DictationController {
         var effectiveText = recognized.text
         var effectiveWords = recognized.words
         var suppressedByVoiceLock = false
+        // Heard through the person's own voice, the take may be missing words
+        // nobody counted.
+        var wordsLeftOut = recognized.usedSpeakerConditioning
         let voiceLockFiltered: Bool
         // When native TS-FastConformer in-encoder conditioning already ran on
         // this take, bypass post-hoc Viterbi word deletion so real-room owner
@@ -1894,6 +2008,7 @@ public final class DictationController {
                 } else {
                     effectiveText = keptText
                     effectiveWords = keptWords
+                    wordsLeftOut = keptWords.count < recognized.words.count
                 }
             }
         } else {
@@ -1902,10 +2017,13 @@ public final class DictationController {
 
         // A locked take is final. Never retry it with the speaker filter off
         // or route rejected words through cleanup, History or paste recovery.
+        // The lock can miss its own person (a whisper, a cold, a microphone
+        // that changed halfway), so the sound itself stays in History.
         if suppressedByVoiceLock || (recognized.usedSpeakerConditioning &&
             recognized.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) {
-            await discard(recording.url, session: session)
-            await finishWithoutInsertion(session: session)
+            await endWordlessTake(
+                recording, samples: bufferedSamples, target: insertionTarget, session: session, leftOutByLock: true
+            )
             return
         }
 
@@ -1934,7 +2052,7 @@ public final class DictationController {
             // correction or only hesitation. That is not a failure, so no alarm
             // — and the take stays in History with what was heard, so a
             // take-back the person did not mean can be undone.
-            _ = onTakeFinished?(effectiveText, recording.url, insertionTarget)
+            _ = onTakeFinished?(effectiveText, recording.url, insertionTarget, wordsLeftOut)
             await discard(recording.url, session: session)
             let notice = DictationNotice(
                 kind: .info,
@@ -1945,93 +2063,7 @@ public final class DictationController {
             return
         }
         guard !processed.text.isEmpty else {
-            // An empty result is not an error: the person could remain silent, speak
-            // too quiet or using the wrong microphone. But one cannot remain silent in response:
-            // a blank panel without text is indistinguishable from “inserted in the wrong place”, and
-            // a person goes to look for the missing phrase in someone else's window. Too
-            // short press does not go here - it is filtered out above and explanations
-            // not required.
-            //
-            // Silence is not kept, and it is a warning: a muted, dead or wrong
-            // input needs the person. The microphone's name, when there is
-            // one, says where to look. Sound in which the model found nothing
-            // is kept for History: it may hold words the person still wants,
-            // and recognizing it again is one click.
-            //
-            // A take too long to hold in memory was recognized from its file,
-            // which is therefore whole and answers the same question.
-            var heard = bufferedSamples
-            if heard == nil, let readSamples, let file = try? await readableURL(for: recording) {
-                heard = try? await withTranscriptionDeadline(recordingReadableDeadline) {
-                    try await readSamples(file)
-                }
-            }
-            let notice: DictationNotice
-            if SilentTakePolicy.heardOnlySilence(heard) {
-                await discard(recording.url, session: session)
-                notice = DictationNotice(
-                    kind: .warning,
-                    message: microphoneName?().map { L10n.tr("Heard only silence from %@.", $0) }
-                        ?? L10n.tr("Nothing was recognized, so nothing was inserted."),
-                    wordsDidNotLand: true
-                )
-            } else {
-                // History needs the take's file, which may still be on its
-                // way, and the person who was just told nothing was
-                // recognized is about to try again, so the foreground waits
-                // only the grace for it. A file that arrives later goes to
-                // History on its own. The notice says where the take went
-                // only once that is known.
-                let started = ContinuousClock.now
-                let file = Task { [weak self] in
-                    guard let self else { throw CancellationError() }
-                    return try await self.recoverySourceURL(for: recording)
-                }
-                let arrived = try? await withTranscriptionDeadline(recoveryForegroundGrace) {
-                    await file.result
-                }
-                if !shouldContinue(session) {
-                    // Escape: the take is thrown away, wherever its file is.
-                    recording.disposition.requestDelete()
-                }
-                // Handed over here, and nothing suspends between this and the
-                // notice, so an Escape cannot slip between History taking the
-                // take and the person being told.
-                let kept: Bool?
-                if let arrived {
-                    kept = keepWordlessTake(
-                        arrived, of: recording,
-                        target: insertionTarget, session: session, since: started
-                    )
-                } else {
-                    kept = nil
-                    Task { [weak self] in
-                        let late = await file.result
-                        _ = self?.keepWordlessTake(
-                            late, of: recording,
-                            target: insertionTarget, session: session, since: started
-                        )
-                    }
-                }
-                guard shouldContinue(session) else {
-                    await discard(recording.url, session: session)
-                    await finishWithoutInsertion(session: session)
-                    return
-                }
-                let message: String
-                switch kept {
-                case true?:
-                    message = L10n.tr("Nothing was recognized. The recording is in History.")
-                case false?:
-                    message = L10n.tr("Nothing was recognized, so nothing was inserted.")
-                        + L10n.tr(" Your audio is saved, and Ramble will try again when it next opens.")
-                case nil:
-                    message = L10n.tr("Nothing was recognized, so nothing was inserted.")
-                }
-                notice = DictationNotice(kind: .info, message: message, wordsDidNotLand: true)
-            }
-            await report(notice, session: session)
-            await cleanup(session: session)
+            await endWordlessTake(recording, samples: bufferedSamples, target: insertionTarget, session: session)
             return
         }
 
@@ -2059,8 +2091,9 @@ public final class DictationController {
                 return
             }
             if case .suppressStranger = decision {
-                await discard(recording.url, session: session)
-                await finishWithoutInsertion(session: session)
+                await endWordlessTake(
+                    recording, samples: bufferedSamples, target: insertionTarget, session: session, leftOutByLock: true
+                )
                 return
             }
         }
@@ -2101,7 +2134,7 @@ public final class DictationController {
         // The last moment the take still exists. Whoever keeps a history has to
         // take its copy now; the next line deletes the original, and that
         // deletion is the promise that a recording does not outlive its use.
-        _ = onTakeFinished?(finalOutput.text, recording.url, insertionTarget)
+        _ = onTakeFinished?(finalOutput.text, recording.url, insertionTarget, wordsLeftOut)
         await discard(recording.url, session: session)
         guard case let .ended(notice) = outcome else { return }
         // A press while a landed paste finished: the text is in place, so the

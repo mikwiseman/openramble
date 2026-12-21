@@ -305,7 +305,7 @@ struct DictationRow: View {
                 .frame(height: 22)
                 .accessibilityHidden(true)
             } else {
-                Text(entry.text.isEmpty ? L10n.tr("Nothing recognized") : entry.text)
+                Text(entry.text.isEmpty ? entry.wordlessTitle : entry.text)
                     .bauspiel(Bauspiel.Typography.body)
                     .foregroundStyle(entry.text.isEmpty ? Bauspiel.Palette.grey : Bauspiel.Palette.ink)
                     .lineLimit(1)
@@ -349,7 +349,7 @@ struct DictationRow: View {
         let words: String = if isTextCovered {
             L10n.tr("Covered dictation")
         } else {
-            entry.text.isEmpty ? L10n.tr("Nothing recognized") : String(entry.text.prefix(120))
+            entry.text.isEmpty ? entry.wordlessTitle : String(entry.text.prefix(120))
         }
         let length = duration.map { RecordingTime.spoken($0) }
         return [words, date, length, appName, entry.isKept ? L10n.tr("Kept") : nil]

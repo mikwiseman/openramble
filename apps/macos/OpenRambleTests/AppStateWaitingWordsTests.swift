@@ -133,11 +133,38 @@ final class AppStateWaitingWordsTests: XCTestCase {
         XCTAssertNil(state.waitingWords)
         XCTAssertNil(state.lastTakeText)
         XCTAssertTrue(state.menuTakes.isEmpty)
-        XCTAssertTrue(state.history.isEmpty)
+        XCTAssertEqual(state.history.map(\.text), [""], "History keeps the sound and none of the words")
         XCTAssertTrue(harness.copied.isEmpty)
         XCTAssertTrue(block.shown.compactMap { $0 }.isEmpty)
         let typed = await harness.inserter.insertedTexts
         XCTAssertTrue(typed.isEmpty)
+    }
+
+    /// The recording holds what the other voice said, so recognizing it again
+    /// must not bring the words back: not with the lock off, not after a
+    /// relaunch, and not when the voice check cannot run at all.
+    func testRecognizingATakeOfAnotherVoiceAgainNeverBringsItsWordsBack() async throws {
+        let state = try await takeOfAnotherVoice()
+        let entry = try XCTUnwrap(state.history.first)
+        XCTAssertNotNil(entry.voiceLockDeviceKey)
+        XCTAssertEqual(entry.wordlessTitle, "Your voice wasn’t heard")
+        XCTAssertNotNil(state.historyAudioURL(for: entry))
+
+        for app in [state, harness.makeState()] {
+            app.voiceLockEnabled = false
+            for _ in 0..<400 where !app.isEngineReady { try await Task.sleep(for: .milliseconds(5)) }
+            let recognizer = try XCTUnwrap(harness.recognizer as? ReadinessControlledRecognizer)
+            await recognizer.setFileResult(ASRResult(text: "see you on friday", audioDuration: 2, processingDuration: 0))
+            let decodes = await recognizer.fileDecodes
+            app.retranscribeHistoryEntry(entry)
+            for _ in 0..<400 where app.isRetranscribing || app.lastNotice == nil {
+                try await Task.sleep(for: .milliseconds(5))
+            }
+            let after = await recognizer.fileDecodes
+            XCTAssertEqual(after, decodes + 1, "it really was recognized again")
+            XCTAssertEqual(app.lastNotice?.message, "Still nothing recognized.")
+            XCTAssertEqual(app.history, [entry])
+        }
     }
 
     // MARK: Auto-copy when paste cannot land

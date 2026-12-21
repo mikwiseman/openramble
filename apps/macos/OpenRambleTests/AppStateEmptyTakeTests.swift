@@ -168,12 +168,14 @@ final class AppStateEmptyTakeTests: XCTestCase {
         XCTAssertEqual(state.lastNotice?.message, "Heard only silence from \(fallback).")
     }
 
-    private func seedWordlessTake() throws -> AppState {
+    private func seedWordlessTake(text: String = "", voiceLockDeviceKey: String? = nil) throws -> AppState {
         let audio = harness.root.appending(path: "seed.wav")
         try Data("RIFF-test-audio".utf8).write(to: audio)
         let history = try AppPaths(root: harness.root).support()
             .appending(path: "History", directoryHint: .isDirectory)
-        _ = try DictationHistoryStore(directory: history).record(text: "", audio: audio, limit: 5)
+        _ = try DictationHistoryStore(directory: history).record(
+            text: text, audio: audio, limit: 5, voiceLockDeviceKey: voiceLockDeviceKey
+        )
         return harness.makeState()
     }
 
@@ -205,5 +207,25 @@ final class AppStateEmptyTakeTests: XCTestCase {
         XCTAssertEqual(filled.id, entry.id)
         XCTAssertEqual(filled.text, "Hello there")
         XCTAssertNotNil(state.historyAudioURL(for: filled), "the audio stays for another try")
+    }
+
+    /// Voice Lock kept part of this take. Its recording holds the rest too,
+    /// and with no way to check the voice the text stays as it was.
+    func testRecognizingATakeTheLockCutAgainKeepsItsWordsOnly() async throws {
+        let recognizer = ReadinessControlledRecognizer()
+        await recognizer.setFileResult(
+            ASRResult(text: "ship it oat latte today", audioDuration: 1, processingDuration: 0)
+        )
+        harness.recognizer = recognizer
+        let state = try seedWordlessTake(text: "Ship it today.", voiceLockDeviceKey: "mic")
+        try await waitUntil { state.isEngineReady }
+        let entry = try XCTUnwrap(state.history.first)
+        XCTAssertEqual(entry.voiceLockDeviceKey, "mic", "kept on disk")
+
+        state.retranscribeHistoryEntry(entry)
+        try await waitUntil { state.lastNotice != nil && !state.isRetranscribing }
+
+        XCTAssertEqual(state.lastNotice?.message, "Nothing new was recognized, so the text was kept.")
+        XCTAssertEqual(state.history, [entry])
     }
 }

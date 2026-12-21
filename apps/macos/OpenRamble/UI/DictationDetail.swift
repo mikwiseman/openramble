@@ -36,7 +36,7 @@ struct DictationDetail: View {
                     .bauspiel(Bauspiel.Typography.meta)
                     .foregroundStyle(Bauspiel.Palette.secondary)
 
-                Text(entry.text.isEmpty ? L10n.tr("Nothing recognized") : entry.text)
+                Text(entry.text.isEmpty ? entry.wordlessTitle : entry.text)
                     .bauspiel(readingRole)
                     .foregroundStyle(entry.text.isEmpty ? Bauspiel.Palette.secondary : Bauspiel.Palette.ink)
                     .textSelection(.enabled)

@@ -7,5 +7,5 @@
   "websiteUrl": "https://ramble.is/",
   "contactEmail": "hi@mikwiseman.com",
   "category": "Productivity",
-  "releaseNotesEnUs": "Choose System, Light or Dark in Settings. The Ramble keyboard follows that choice. If the microphone needs permission or the speech model is missing, the keyboard now shows a separate setup action. The record button keeps you in the text field. Tap Voice Lock to turn it on or off after setup."
+  "releaseNotesEnUs": "Correct yourself out loud. Say let's meet Tuesday, no, Wednesday, and Ramble writes let's meet Wednesday. It works for days, months and numbers, in English and Russian. When it isn't clear what you took back, every word stays as you said it."
 }
