@@ -1,0 +1,399 @@
+import Foundation
+
+/// A taught Latin name that the recognizer wrote in Russian letters.
+///
+/// A person teaches "Raycast" and says it inside a Russian sentence. The model
+/// has never seen the word, so it writes what it heard: "рейкост". The next
+/// name comes out as "микспоннел", "бернстайн", "греддл". `PhoneticMatching`
+/// cannot help, because the entry has no Russian spelling to compare with, and
+/// nobody is going to write one for every colleague and tool.
+///
+/// So the two are compared as sound: how a Russian speaker reads the Latin
+/// letters, against the letters the model wrote, with a price for every
+/// difference. A vowel nobody stresses costs almost nothing, a voiced
+/// consonant for a voiceless one a little, a consonant that is not there a
+/// lot. A name is written only when the whole word fits closely.
+///
+/// Two things keep ordinary Russian safe:
+///
+/// - **Only a word Russian does not have is ever touched.** `RussianWords`
+///   knows the common ones, so "сегмент" stays "сегмент" for a person who
+///   taught "Segment", and "Алиса" stays "Алиса" for one who taught "Alisa".
+/// - **An entry with a Russian spelling of its own is left out.** What a
+///   person or the built-in list wrote down is better than a guess.
+enum HeardNames {
+    /// Below five letters too many short words sound alike.
+    static let minimumLetters = 5
+
+    /// The most a match may cost, in hundredths, for each letter of the name.
+    static let limitPerLetter = 8
+
+    /// A name may come out as two words ("код мэджик"); three are speech.
+    private static let maximumWindow = 2
+
+    static func apply(
+        _ replacements: [DictionaryReplacement],
+        to text: String,
+        protecting spans: [ProtectedSpan],
+        verifier: AcousticVerifier? = nil
+    ) -> String {
+        guard !text.isEmpty else { return text }
+        let names = names(in: replacements)
+        // The list of ordinary words is Russian, so another language that uses
+        // these letters would look like nothing but unknown words.
+        guard !names.isEmpty, !CyrillicLanguage.isNotRussian(text) else { return text }
+
+        let characters = Array(text)
+        let protected = spans.map(\.range).filter { $0.lowerBound >= 0 && $0.upperBound <= characters.count }
+        let words = NameSpelling.wordRanges(in: characters)
+        // The few words worth a look: Russian letters, not protected, unknown.
+        let odd = words.map { word -> [UInt16]? in
+            guard !protected.contains(where: { $0.overlaps(word) }) else { return nil }
+            guard let letters = russianLetters(characters[word]), letters.count >= 3,
+                  !RussianWords.common.contains(letters) else { return nil }
+            return letters
+        }
+        guard odd.contains(where: { $0 != nil }) else { return text }
+
+        var result = ""
+        var cursor = 0
+        var start = 0
+        while start < words.count {
+            var size = min(maximumWindow, words.count - start)
+            var matched = false
+            while size >= 1 {
+                if let written = lookup(start, size, words: words, odd: odd, in: characters, names: names) {
+                    let whole = words[start].lowerBound..<words[start + size - 1].upperBound
+                    let heard = words[start..<(start + size)].map { String(characters[$0]).lowercased() }
+                    if verifier?.accepts(
+                        raw: String(characters[whole]),
+                        candidate: written,
+                        heardWords: heard,
+                        approxIndex: start
+                    ) ?? true {
+                        result.append(contentsOf: characters[cursor..<whole.lowerBound])
+                        result.append(written)
+                        cursor = whole.upperBound
+                        start += size
+                        matched = true
+                        break
+                    }
+                }
+                size -= 1
+            }
+            if !matched { start += 1 }
+        }
+        result.append(contentsOf: characters[cursor...])
+        return result
+    }
+
+    // MARK: - What to look for
+
+    struct Name {
+        let written: String
+        let sound: SpokenLatin
+    }
+
+    /// Latin names without a Russian spelling anywhere in the dictionary.
+    static func names(in replacements: [DictionaryReplacement]) -> [Name] {
+        var spelled: Set<String> = []
+        for replacement in replacements where replacement.spoken.unicodeScalars.contains(where: isCyrillic) {
+            spelled.insert(replacement.written.lowercased())
+        }
+        var seen: Set<String> = []
+        var found: [Name] = []
+        for replacement in replacements {
+            let written = replacement.written
+            guard replacement.allowsPhoneticMatching, written.contains(where: { $0.isASCII && $0.isUppercase }),
+                  written.allSatisfy({ $0.isASCII && ($0.isLetter || $0 == " " || $0 == "-") }),
+                  !spelled.contains(written.lowercased()), seen.insert(written).inserted else { continue }
+            let letters = written.lowercased().utf8.filter { $0 >= 0x61 && $0 <= 0x7A }
+            guard letters.count >= minimumLetters else { continue }
+            found.append(Name(written: written, sound: SpokenLatin(Array(letters))))
+        }
+        return found
+    }
+
+    private static func isCyrillic(_ scalar: Unicode.Scalar) -> Bool {
+        (0x0400...0x04FF).contains(scalar.value)
+    }
+
+    /// A word in small Russian letters with "ё" as "е", or nil for any other.
+    private static func russianLetters(_ word: ArraySlice<Character>) -> [UInt16]? {
+        var letters: [UInt16] = []
+        letters.reserveCapacity(word.count)
+        for character in word {
+            if character == "-" { continue }
+            let small = character.lowercased().unicodeScalars
+            guard small.count == 1, let scalar = small.first else { return nil }
+            if scalar.value == 0x0451 { letters.append(0x0435); continue }
+            guard (0x0430...0x044F).contains(scalar.value) else { return nil }
+            letters.append(UInt16(scalar.value))
+        }
+        return letters
+    }
+
+    private static func lookup(
+        _ start: Int,
+        _ size: Int,
+        words: [Range<Int>],
+        odd: [[UInt16]?],
+        in characters: [Character],
+        names: [Name]
+    ) -> String? {
+        var heard: [UInt16] = []
+        for position in start..<(start + size) {
+            guard let letters = odd[position] else { return nil }
+            if position > start {
+                let gap = characters[words[position - 1].upperBound..<words[position].lowerBound]
+                guard !gap.isEmpty, gap.allSatisfy({ $0 == " " }) else { return nil }
+            }
+            heard += letters
+        }
+        guard heard.count >= minimumLetters else { return nil }
+
+        var best: (cost: Int, name: Name)?
+        var tied = false
+        for name in names {
+            let limit = limitPerLetter * name.sound.count
+            guard let cost = name.sound.cost(heardAs: heard, limit: limit) else { continue }
+            // The nearer name wins, judged for each letter; two equally near
+            // are a guess, and a guess is not written.
+            if let current = best {
+                let left = cost * current.name.sound.count
+                let right = current.cost * name.sound.count
+                if left < right { best = (cost, name); tied = false } else if left == right { tied = true }
+            } else {
+                best = (cost, name)
+            }
+        }
+        return tied ? nil : best?.name.written
+    }
+}
+
+/// How far a Russian spelling is from the way a Latin name is read aloud.
+struct SpokenLatin {
+    private struct Reading {
+        let length: Int
+        let russian: [[UInt16]]
+    }
+
+    private let latin: [UInt8]
+    /// What may be read at each letter, worked out once for the whole text.
+    private let options: [[Reading]]
+
+    var count: Int { latin.count }
+
+    /// `latin`: a name in small Latin letters.
+    init(_ latin: [UInt8]) {
+        self.latin = latin
+        options = latin.indices.map { Self.readings(of: latin, at: $0) }
+    }
+
+    /// Every Russian case ending, longest first, as in `PhoneticMatching`.
+    private static let endings: [[UInt16]] = [
+        "ами", "ями", "ой", "ей", "ом", "ем", "ов", "ев", "ам", "ям", "ах", "ях",
+        "а", "е", "и", "ы", "у", "ю", "я",
+    ].map { Array($0.utf16) }
+
+    /// The price of a case ending: "в призме" is Prisma, but the bare form is better.
+    private static let endingCost = 15
+
+    /// The cheapest reading of the name as `heard`, with or without a case
+    /// ending, or nil when it costs more than `limit`.
+    func cost(heardAs heard: [UInt16], limit: Int) -> Int? {
+        var best = distance(to: heard, limit: limit)
+        for ending in Self.endings where heard.count - ending.count >= 4 && heard.suffix(ending.count).elementsEqual(ending) {
+            let left = limit - Self.endingCost
+            guard left >= 0, let bare = distance(to: Array(heard.dropLast(ending.count)), limit: left) else { continue }
+            best = min(best ?? .max, bare + Self.endingCost)
+        }
+        return best
+    }
+
+    /// Spelling → how Russian speakers read it. Digraphs come before letters.
+    private static let readings: [(latin: [UInt8], russian: [[UInt16]])] = [
+        ("tion", "шн шен"), ("sion", "жн шн"), ("ture", "чер"), ("ough", "о"), ("augh", "о"), ("eigh", "ей"),
+        ("igh", "ай"), ("sch", "ш ск"), ("tch", "ч"), ("dge", "дж"), ("chr", "хр кр"),
+        ("ck", "к"), ("ch", "ч к"), ("sh", "ш"), ("ph", "ф"), ("th", "т с з"), ("wh", "в у"), ("gh", "г"),
+        ("qu", "кв к"), ("kn", "н кн"), ("wr", "р"),
+        ("ee", "и"), ("ea", "и е"), ("oo", "у"), ("ou", "ау у"), ("ow", "оу ау"), ("oa", "о оу"),
+        ("ai", "ай ей"), ("ay", "ей ай"), ("ei", "ей ай"), ("ey", "и ей"), ("oi", "ой"), ("oy", "ой"),
+        ("au", "ау о"), ("aw", "о"), ("ew", "ью ю"), ("eu", "еу ю"), ("ie", "и ие"), ("ue", "ю у"),
+        ("ia", "ия иа"), ("io", "ио"), ("ya", "я"), ("yu", "ю"), ("zz", "ц з"),
+        ("a", "а е ей"), ("b", "б"), ("c", "к"), ("d", "д"), ("e", "е и"), ("f", "ф"), ("g", "г"), ("h", "х"),
+        ("i", "и ай"), ("j", "дж"), ("k", "к"), ("l", "л"), ("m", "м"), ("n", "н"), ("o", "о"), ("p", "п"),
+        ("q", "к"), ("r", "р"), ("s", "с з"), ("t", "т"), ("u", "у ю а"), ("v", "в"), ("w", "в у"),
+        ("x", "кс"), ("y", "и ай"), ("z", "з"),
+    ].map { (Array($0.0.utf8), $0.1.split(separator: " ").map { Array($0.utf16) }) }
+
+    /// "c" before e, i, y; "g" before them; and a vowel before a consonant and
+    /// a silent e: "Bitrise", "Framer", "Codex" differ in exactly this.
+    private static let softC = ["с", "ц"].map { Array($0.utf16) }
+    private static let softG = ["дж", "г"].map { Array($0.utf16) }
+    private static let longVowels: [UInt8: [[UInt16]]] = [
+        UInt8(ascii: "i"): ["ай"], UInt8(ascii: "o"): ["оу"], UInt8(ascii: "u"): ["ю", "а"],
+    ].mapValues { $0.map { Array($0.utf16) } }
+
+    private static func isLatinVowel(_ letter: UInt8) -> Bool { "aeiou".utf8.contains(letter) }
+
+    private static func readings(of latin: [UInt8], at index: Int) -> [Reading] {
+        readings.compactMap { entry in
+            guard latin.count - index >= entry.latin.count,
+                  latin[index..<(index + entry.latin.count)].elementsEqual(entry.latin) else { return nil }
+            var russian = entry.russian
+            if entry.latin.count == 1 {
+                let letter = latin[index]
+                let next = index + 1 < latin.count ? latin[index + 1] : 0
+                let soft = "eiy".utf8.contains(next)
+                if letter == UInt8(ascii: "c"), soft { russian = softC }
+                if letter == UInt8(ascii: "g"), soft { russian = softG }
+                if let long = longVowels[letter] {
+                    var end = index + 1
+                    while end < latin.count, !"aeiouhqwxy".utf8.contains(latin[end]) { end += 1 }
+                    if end > index + 1, end < latin.count, latin[end] == UInt8(ascii: "e") { russian += long }
+                }
+            }
+            return Reading(length: entry.latin.count, russian: russian)
+        }
+    }
+
+    private func distance(to heard: [UInt16], limit: Int) -> Int? {
+        // The soft and hard signs have no sound of their own.
+        let word = heard.filter { $0 != 0x044C && $0 != 0x044A }
+        guard abs(latin.count - word.count) <= max(3, latin.count / 2) else { return nil }
+        let width = word.count + 1
+        let far = Int.max / 2
+        var table = [Int](repeating: far, count: (latin.count + 1) * width)
+        table[0] = 0
+
+        for row in 0...latin.count {
+            for column in 0...word.count {
+                let here = table[row * width + column]
+                guard here <= limit else { continue }
+                if column < word.count {
+                    let price = Self.added(word, column)
+                    Self.relax(&table, row * width + column + 1, here + price)
+                }
+                guard row < latin.count else { continue }
+                Self.relax(&table, (row + 1) * width + column, here + silent(row))
+                for option in options[row] {
+                    for reading in option.russian where column + reading.count <= word.count {
+                        var price = here
+                        for offset in 0..<reading.count { price += Self.difference(reading[offset], word[column + offset]) }
+                        Self.relax(&table, (row + option.length) * width + column + reading.count, price)
+                    }
+                }
+            }
+        }
+        let total = table[latin.count * width + word.count]
+        return total <= limit ? total : nil
+    }
+
+    private static func relax(_ table: inout [Int], _ index: Int, _ price: Int) {
+        if price < table[index] { table[index] = price }
+    }
+
+    /// The price of a Russian letter nothing in the name accounts for.
+    private static func added(_ word: [UInt16], _ index: Int) -> Int {
+        if index > 0, word[index] == word[index - 1] { return 0 }
+        return isVowel(word[index]) || word[index] == 0x0439 ? 50 : 100
+    }
+
+    /// The price of a Latin letter that was not heard.
+    private func silent(_ index: Int) -> Int {
+        let letter = latin[index]
+        if index > 0, latin[index - 1] == letter { return 0 }
+        if letter == UInt8(ascii: "e"), index == latin.count - 1 { return 0 }
+        return Self.isLatinVowel(letter) || letter == UInt8(ascii: "y") || letter == UInt8(ascii: "h") ? 50 : 100
+    }
+
+    private static func isVowel(_ letter: UInt16) -> Bool { vowels.contains(letter) }
+    private static let vowels = Set("аоуэыиеюя".utf16)
+
+    /// Letters that sound alike, with the price of writing one for the other,
+    /// for every pair from "а" to "я".
+    private static let prices: [Int] = {
+        let first = 0x0430, count = 32
+        var table = [Int](repeating: 120, count: count * count)
+        func set(_ pair: [UInt16], _ price: Int) {
+            let one = Int(pair[0]) - first, other = Int(pair[1]) - first
+            table[one * count + other] = price
+            table[other * count + one] = price
+        }
+        for one in vowels { for other in vowels { set([one, other], 40) } }
+        for (pairs, price) in [
+            ("гх хк сц зц шж йи ву чш нм", 30), ("бп вф гк дт жш зс аэ ае", 20),
+            ("еи еэ еы иэ иы эы ао ую ая", 10),
+        ] {
+            for pair in pairs.split(separator: " ") { set(Array(pair.utf16), price) }
+        }
+        for letter in 0..<count { table[letter * count + letter] = 0 }
+        return table
+    }()
+
+    private static func difference(_ one: UInt16, _ other: UInt16) -> Int {
+        prices[(Int(one) - 0x0430) * 32 + Int(other) - 0x0430]
+    }
+}
+
+/// Which Russian words are ordinary, as a set too small to hold them.
+///
+/// A Bloom filter over the stems of every word that open Russian speech
+/// corpora use at least twice. It can call a rare word ordinary (about one in
+/// a hundred), which leaves a name as it was heard; it never calls an ordinary
+/// word rare. Built by `scripts/build_ru_words.py`.
+struct RussianWords: Sendable {
+    static let common = RussianWords.load()
+
+    private let bits: [UInt8]
+    private let size: UInt64
+    private let probes: UInt64
+
+    init?(_ data: Data) {
+        let bytes = [UInt8](data)
+        guard bytes.count > 9, bytes.prefix(4).elementsEqual("RUW1".utf8) else { return nil }
+        probes = UInt64(bytes[4])
+        size = (0..<4).reduce(0) { $0 | UInt64(bytes[5 + $1]) << (8 * UInt64($1)) }
+        bits = Array(bytes.dropFirst(9))
+        guard size > 0, UInt64(bits.count) * 8 >= size else { return nil }
+    }
+
+    /// Without its list the pass must do nothing, so every word is ordinary.
+    private init() { bits = [0xFF]; size = 8; probes = 1 }
+
+    private static func load() -> RussianWords {
+        guard let url = Bundle.module.url(forResource: "ru-words", withExtension: "bloom"),
+              let data = try? Data(contentsOf: url), let words = RussianWords(data) else { return RussianWords() }
+        return words
+    }
+
+    private static let endings: [[UInt16]] = [
+        "й", "ь", "ами", "ями", "ой", "ей", "ом", "ем", "ов", "ев", "ам", "ям", "ах", "ях",
+        "а", "е", "и", "ы", "у", "ю", "я",
+    ].map { Array($0.utf16) }
+
+    /// `letters`: a word in small Russian letters, "ё" already "е".
+    func contains(_ letters: [UInt16]) -> Bool {
+        if has(letters[...]) { return true }
+        return Self.endings.contains { ending in
+            letters.count - ending.count >= 4 && letters.suffix(ending.count).elementsEqual(ending)
+                && has(letters.dropLast(ending.count))
+        }
+    }
+
+    private func has(_ stem: ArraySlice<UInt16>) -> Bool {
+        var hash: UInt64 = 0xCBF2_9CE4_8422_2325
+        for letter in stem {
+            for byte in [UInt8(0xC0 | letter >> 6), UInt8(0x80 | letter & 0x3F)] {
+                hash = (hash ^ UInt64(byte)) &* 0x100_0000_01B3
+            }
+        }
+        let first = hash & 0xFFFF_FFFF
+        let step = hash >> 32 | 1
+        return (0..<probes).allSatisfy { probe in
+            let place = (first + probe * step) % size
+            return bits[Int(place >> 3)] & (1 << UInt8(place & 7)) != 0
+        }
+    }
+}

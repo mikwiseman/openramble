@@ -1,0 +1,107 @@
+import XCTest
+@testable import DictationCore
+
+/// A taught Latin name inside Russian speech, written the way it was heard.
+///
+/// The spellings on the left are what Voice 5.1 wrote for these names, so each
+/// is a real way to miss.
+final class HeardNamesTests: XCTestCase {
+    private func spell(_ names: [String], _ text: String) -> String {
+        let dictionary = names.map { DictionaryReplacement(spoken: $0, written: $0) }
+        return HeardNames.apply(dictionary, to: text, protecting: ProtectedSpanDetector.detect(in: text))
+    }
+
+    func testATaughtNameIsWrittenTheWayItWasTaught() {
+        let heard = [
+            ("Raycast", "Поставь рейкост вместо обычного поиска.", "Поставь Raycast вместо обычного поиска."),
+            ("Mixpanel", "Посмотри воронку в микспоннел за неделю.", "Посмотри воронку в Mixpanel за неделю."),
+            ("Granola", "Я записываю встречи через Грэнола каждый день.", "Я записываю встречи через Granola каждый день."),
+            ("Framer", "перенеси лендинг из фреймер к нам.", "перенеси лендинг из Framer к нам."),
+            ("Intercom", "Клиент написал в Интеркэм вчера.", "Клиент написал в Intercom вчера."),
+            ("Zendesk", "Обращения приходят в Зендыск ночью.", "Обращения приходят в Zendesk ночью."),
+            ("Bitrise", "Сборка упала в Битрайз на третьем шаге.", "Сборка упала в Bitrise на третьем шаге."),
+            ("Bernstein", "Проект ведет Борнстайн из Лондона.", "Проект ведет Bernstein из Лондона."),
+            ("Kowalski", "Файл прислал Кауолски утром.", "Файл прислал Kowalski утром."),
+        ]
+        for (name, text, expected) in heard { XCTAssertEqual(spell([name], text), expected) }
+    }
+
+    func testACaseEndingIsHeardThrough() {
+        XCTAssertEqual(spell(["Raycast"], "Открой это в рейкасте."), "Открой это в Raycast.")
+        XCTAssertEqual(spell(["Jenkins"], "Сборка идёт дженкинсом."), "Сборка идёт Jenkins.")
+    }
+
+    func testTheRightNameIsChosenAmongMany() {
+        let names = ["Raycast", "Framer", "Mixpanel", "Gradle", "Granola", "Jenkins"]
+        XCTAssertEqual(spell(names, "Обнови греддл, потом дженкинс."), "Обнови Gradle, потом Jenkins.")
+    }
+
+    func testAnOrdinaryRussianWordIsNeverTouched() {
+        XCTAssertEqual(spell(["Segment"], "Все события идут в сегмент."), "Все события идут в сегмент.")
+        XCTAssertEqual(spell(["Alisa"], "Алиса придёт завтра."), "Алиса придёт завтра.")
+        XCTAssertEqual(spell(["Prisma"], "Через призму опыта."), "Через призму опыта.")
+        XCTAssertEqual(spell(["Marina", "Anton"], "Марина и Антон спорят."), "Марина и Антон спорят.")
+    }
+
+    func testAnUnknownWordThatSoundsDifferentStays() {
+        let text = "Гранада, петергоф и ковалевской."
+        XCTAssertEqual(spell(["Granola", "Peterson", "Kowalski"], text), text)
+    }
+
+    func testAnEntryWithItsOwnRussianSpellingIsLeftToIt() {
+        let dictionary = [
+            DictionaryReplacement(spoken: "Raycast", written: "Raycast"),
+            DictionaryReplacement(spoken: "райкаст", written: "Raycast"),
+        ]
+        XCTAssertEqual(HeardNames.apply(dictionary, to: "рейкост", protecting: []), "рейкост")
+    }
+
+    func testWordsAndShortNamesAreNotNames() {
+        XCTAssertEqual(spell(["rollback"], "Сделай роллбэк."), "Сделай роллбэк.")
+        XCTAssertEqual(spell(["Miro"], "Доска в мыро."), "Доска в мыро.")
+    }
+
+    func testUkrainianIsLeftAlone() {
+        let text = "Це питання для нього і для неї."
+        XCTAssertEqual(spell(["Python"], text), text)
+    }
+
+    func testEnglishAndLatinTextIsLeftAlone() {
+        let text = "Open Raycast and check the ray cast."
+        XCTAssertEqual(spell(["Raycast"], text), text)
+    }
+
+    func testThePipelineWritesTheName() {
+        let pipeline = TextPipeline(replacements: [DictionaryReplacement(spoken: "Bitrise", written: "Bitrise")])
+        XCTAssertEqual(pipeline.process("сборка упала в битрайз").text, "Сборка упала в Bitrise")
+    }
+
+    func testTheWordListKnowsRussian() {
+        for word in ["сегмент", "неделю", "разговаривали", "понедельник", "призму"] {
+            XCTAssertTrue(RussianWords.common.contains(Array(word.utf16)), word)
+        }
+        for word in ["рейкост", "греддл", "битрайз"] {
+            XCTAssertFalse(RussianWords.common.contains(Array(word.utf16)), word)
+        }
+    }
+
+    /// Set `HEARD_NAMES_TEXT` and `HEARD_NAMES_LIST` to count what the pass changes.
+    func testMeasureOnAText() throws {
+        let environment = ProcessInfo.processInfo.environment
+        guard let text = environment["HEARD_NAMES_TEXT"], let list = environment["HEARD_NAMES_LIST"] else {
+            throw XCTSkip("a measurement, run by hand")
+        }
+        let names = try String(contentsOfFile: list, encoding: .utf8).split(separator: "\n").map(String.init)
+        let lines = try String(contentsOfFile: text, encoding: .utf8).split(separator: "\n").map(String.init)
+        let dictionary = names.map { DictionaryReplacement(spoken: $0, written: $0) }
+        let started = Date()
+        let changed = UncheckedBox<[Int: String]>([:])
+        let lock = NSLock()
+        DispatchQueue.concurrentPerform(iterations: lines.count) { index in
+            let result = HeardNames.apply(dictionary, to: lines[index], protecting: [])
+            if result != lines[index] { lock.lock(); changed.value[index] = result; lock.unlock() }
+        }
+        print("HEARD lines \(lines.count) changed \(changed.value.count) seconds \(Date().timeIntervalSince(started))")
+        for index in changed.value.keys.sorted().prefix(60) { print("HEARD \(lines[index].prefix(160)) => \(changed.value[index]!.prefix(160))") }
+    }
+}

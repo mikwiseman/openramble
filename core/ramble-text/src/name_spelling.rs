@@ -79,9 +79,9 @@ struct Index {
 }
 
 /// A half-open range of character offsets.
-type Range = (usize, usize);
+pub(crate) type Range = (usize, usize);
 
-fn ranges_overlap(a: Range, b: Range) -> bool {
+pub(crate) fn ranges_overlap(a: Range, b: Range) -> bool {
     a.0 < b.1 && b.0 < a.1
 }
 
@@ -253,7 +253,7 @@ fn is_word_character(character: char) -> bool {
 }
 
 /// The text's words: letters and digits, with hyphens inside.
-fn word_ranges(characters: &[char]) -> Vec<Range> {
+pub(crate) fn word_ranges(characters: &[char]) -> Vec<Range> {
     let mut ranges = Vec::new();
     let mut index = 0;
 

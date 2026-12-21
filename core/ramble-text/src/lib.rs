@@ -11,6 +11,7 @@ pub mod correction_learning;
 pub mod cyrillic;
 pub mod dev_pack;
 pub mod dictionary;
+pub mod heard_names;
 pub mod lists;
 pub mod name_spelling;
 pub mod phonetic;
