@@ -72,6 +72,7 @@ void ore_heads_eval_encoder(struct ore_session * s, const float * enc, int T, do
     if (mask == 0u) return;
 
     const int d = m->d_model;
+    if (d <= 0) return;
     float     mean_stack[2048];
     float *   mean = (d <= 2048) ? mean_stack : (float *) calloc((size_t) d, sizeof(float));
     if (!mean) return;
@@ -125,7 +126,8 @@ void ore_heads_eval_encoder(struct ore_session * s, const float * enc, int T, do
 
     // 4. Acoustic burst head (per-frame classification for [laughter], [sigh], [hesitation]).
     if ((mask & ORE_HEAD_BURSTS) && m->burst_w && m->burst_b) {
-        const double frame_ms = 1000.0 * 8.0 * (double) m->mel.hop_length / (double) m->mel.sample_rate;
+        const double frame_ms =
+            m->mel.sample_rate > 0 ? (1000.0 * 8.0 * (double) m->mel.hop_length / (double) m->mel.sample_rate) : 0.0;
         static const ore_burst_kind kinds[3] = { ORE_BURST_LAUGHTER, ORE_BURST_SIGH, ORE_BURST_HESITATION };
         s->pass_n_bursts = 0;
         for (int k = 0; k < 3 && s->pass_n_bursts < ORE_MAX_PASS_BURSTS; ++k) {
@@ -176,7 +178,7 @@ static ore_pause_kind classify_pause(float eot_prob, int64_t trail_ms, int termi
 }
 
 ore_status ore_session_last_pass(ore_session * s, const float * samples, int n_samples, ore_pass_result * out) {
-    if (!s || !out) return ORE_ERR_INVALID;
+    if (!s || !s->m || !out) return ORE_ERR_INVALID;
     memset(out, 0, sizeof(*out));
 
     const struct ore_model * m = s->m;
@@ -298,7 +300,7 @@ ore_status ore_session_last_pass(ore_session * s, const float * samples, int n_s
 }
 
 ore_status ore_run_pass(ore_session * s, const float * samples, int n_samples, ore_pass_result * out) {
-    if (!s || !out) return ORE_ERR_INVALID;
+    if (!s || !s->m || !out) return ORE_ERR_INVALID;
     const ore_status rc = ore_run(s, samples, n_samples);
     if (rc != ORE_OK) return rc;
     return ore_session_last_pass(s, samples, n_samples, out);

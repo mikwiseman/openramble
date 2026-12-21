@@ -397,6 +397,8 @@ struct ore_stream;
 // Streaming agreement & two-pass reconciliation helper exposed for unit tests.
 int ore_stream_submit_words_for_test(struct ore_stream * st, const char * const * words, const int64_t * t1_ms,
                                      int n_words, int is_fast, int is_final);
+int ore_stream_audio_len_for_test(const struct ore_stream * st);
+int ore_stream_audio_cap_for_test(const struct ore_stream * st);
 
 // Single-pass side-head evaluator invoked right after ore_encode when optional
 // side-head tensors exist in the model (zero-cost skipped otherwise).

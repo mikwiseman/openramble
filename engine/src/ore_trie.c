@@ -82,7 +82,9 @@ ORE_INLINE uint32_t trie_hash_key(uint64_t key, uint32_t mask) {
 }
 
 static int trie_ht_grow(ore_trie * tr, uint32_t min_cap) {
+    if (min_cap > (1u << 30)) return 0;
     uint32_t cap = tr->ht_cap ? tr->ht_cap : 64u;
+    if (cap > (1u << 30)) return 0;
     while (cap < min_cap) cap *= 2u;
     trie_ht_slot * nh = (trie_ht_slot *) calloc(cap, sizeof(trie_ht_slot));
     if (!nh) return 0;
@@ -114,6 +116,7 @@ ORE_INLINE int trie_child_lookup(const ore_trie * tr, int state, int token) {
 }
 
 static int trie_ht_put(ore_trie * tr, int state, int token, int target) {
+    if (tr->n_edges < 0 || (uint32_t) tr->n_edges >= (1u << 28)) return 0;
     if ((uint32_t) (tr->n_edges + 1) * 2u >= tr->ht_cap) {
         if (!trie_ht_grow(tr, (uint32_t) (tr->n_edges + 1) * 4u)) return 0;
     }
@@ -161,6 +164,7 @@ static int trie_add_edge(ore_trie * tr, int parent, int token, int target) {
 }
 
 ore_trie * ore_trie_create(int initial_node_cap) {
+    if (initial_node_cap > (1 << 28)) return NULL;
     ore_trie * tr = (ore_trie *) calloc(1, sizeof(*tr));
     if (!tr) return NULL;
     int cap = initial_node_cap > 16 ? initial_node_cap : 64;
@@ -362,7 +366,10 @@ int ore_trie_next(const ore_trie * tr, int state, int token, ore_trie_step * out
 }
 
 void ore_trie_apply(const ore_trie * tr, int state, float * logits, int n_logits, int blank_id) {
-    if (!tr || !logits || n_logits <= 0 || state < 0 || state >= tr->n_nodes || tr->n_nodes <= 1) return;
+    if (!tr || !tr->finalized || !tr->csr_edges || !logits || n_logits <= 0 || state < 0 || state >= tr->n_nodes ||
+        tr->n_nodes <= 1) {
+        return;
+    }
 
     const trie_node * from = &tr->nodes[state];
     const float       base = from->locked - from->earned;
