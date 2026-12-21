@@ -192,12 +192,6 @@ struct FeatureGuideView: View {
                     title: L10n.tr("One profile per microphone"),
                     detail: L10n.tr("Teach each microphone you use. Ramble tells you when it has not heard you on one yet.")
                 )
-                BlockDivider(inset: 44)
-                GuideFeatureRow(
-                    symbol: "text.bubble",
-                    title: L10n.tr("You are told"),
-                    detail: L10n.tr("When a voice is left out, a short note says so. If Ramble gets it wrong, “Type it anyway” brings the words back.")
-                )
             }
         }
     }

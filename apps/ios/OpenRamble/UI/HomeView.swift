@@ -25,7 +25,7 @@ struct HomeView: View {
     private var wide: Bool { horizontalSizeClass == .regular }
     private var active: Bool { dictation.phase != .idle }
     private var hidden: Bool { dictation.coverHistoryText }
-    private var takes: [Take] { store.takes.filter { $0.id != dictation.recordingID } }
+    private var takes: [Take] { store.takes.filter { $0.id != dictation.recordingID && $0.voiceLockSuppressed != true } }
 
     var body: some View {
         Group {
@@ -42,7 +42,7 @@ struct HomeView: View {
                         TakeView(id: selectedID).id(selectedID)
                             .toolbar {
                                 ToolbarItem(placement: .topBarLeading) {
-                                    Button("Done") { self.selectedID = nil }
+                                    Button("Done") { self.selectedID = nil }.disabled(active)
                                 }
                             }
                     } else {
@@ -63,9 +63,11 @@ struct HomeView: View {
                     .disabled(active)
                     .keyboardShortcut("f", modifiers: .command)
                 Button("") {
-                    path = []
-                    selectedID = nil
-                    closeSearch()
+                    if !active {
+                        path = []
+                        selectedID = nil
+                        closeSearch()
+                    }
                     Task { await dictation.toggle() }
                 }
                 .keyboardShortcut("r", modifiers: .command)
@@ -359,7 +361,7 @@ struct HomeView: View {
     }
 }
 
-private struct ListeningPage: View {
+struct ListeningPage: View {
     @Environment(Dictation.self) private var dictation
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -367,20 +369,22 @@ private struct ListeningPage: View {
         let live = dictation.live
         let settled = live?.settled ?? ""
         let tentative = live?.tentative ?? ""
-        let previous = dictation.heldTake?.text ?? ""
+        let previous = dictation.continuingID.flatMap { dictation.store.take($0)?.text } ?? ""
         let hasText = !dictation.coverHistoryText && dictation.showWordsWhileTalking && !(previous + settled + tentative).isEmpty
         VStack(spacing: 20) {
             if hasText {
                 ScrollView {
                     Text(LivePage.words(settled: TakeContinuation.joinText(existing: previous, addition: settled), tentative: tentative))
                         .typeset(Bauspiel.Typography.words)
-                        .inItsOwnDirection(settled + tentative)
+                        .inItsOwnDirection(previous + settled + tentative)
                         .privacySensitive()
                         .padding(.vertical, 20)
                 }
                 .defaultScrollAnchor(.bottom)
+                .defaultScrollAnchor(.center, for: .alignment)
+                .scrollBounceBehavior(.basedOnSize)
             } else {
-                Text(dictation.phase == .starting ? "Getting ready" : dictation.isVoiceLockActiveForCurrentMicrophone ? "Checking your voice…" : "Listening")
+                Text(dictation.phase == .starting ? "Getting ready" : dictation.isVoiceLockActiveForCurrentMicrophone ? "Following your voice" : "Listening")
                     .typeset(Bauspiel.Typography.title)
                     .foregroundStyle(Bauspiel.Palette.secondary)
             }
@@ -405,15 +409,11 @@ private struct EphemeralResult: View {
     let take: Take
     let share: () -> Void
     @Environment(Dictation.self) private var dictation
-    @State private var revealsSuppressed = false
 
     var body: some View {
         ScrollView {
             VStack(spacing: 20) {
-                if take.voiceLockSuppressed == true && !revealsSuppressed {
-                    Text("Another voice")
-                    Button("Show it anyway") { revealsSuppressed = true }.buttonStyle(.glass)
-                } else {
+                if take.voiceLockSuppressed != true {
                     Text(take.text)
                         .typeset(Bauspiel.Typography.words)
                         .inItsOwnDirection(take.text)
@@ -444,23 +444,9 @@ private struct CoveredHistoryRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
-                Text(take.meta)
-                    .typeset(Bauspiel.Typography.meta)
-                    .foregroundStyle(Bauspiel.Palette.grey)
-                if take.voiceLockSuppressed == true {
-                    Text("Another voice")
-                        .typeset(Bauspiel.Typography.meta)
-                        .foregroundStyle(Bauspiel.Palette.grey)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 2)
-                        .background(Bauspiel.Palette.soft, in: Capsule())
-                }
-            }
-
-            if take.voiceLockPartialFiltered == true && dictation.notifyWhenVoiceLeftOut {
-                Text("Voice Lock left out another voice.").typeset(Bauspiel.Typography.meta)
-            }
+            Text(take.meta)
+                .typeset(Bauspiel.Typography.meta)
+                .foregroundStyle(Bauspiel.Palette.grey)
             if isCovered, take.state == .written {
                 let bars = barFractions
                 GeometryReader { proxy in

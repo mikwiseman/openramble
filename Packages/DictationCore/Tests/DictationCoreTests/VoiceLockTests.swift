@@ -359,7 +359,7 @@ final class VoiceLockTests: XCTestCase {
     // MARK: - DictationController Hook Integration
 
     @MainActor
-    func testControllerSuppressesStrangerWithoutInsertingAndArchivesToHistory() async {
+    func testControllerDropsOtherSpeakersWithoutAnOfferHistoryOrInsertion() async {
         let capture = FakeCapture()
         let rawAudio = voicedSpeechSignal(durationSeconds: 2.0, amplitude: 0.25)
         await capture.setBufferedSamples(rawAudio)
@@ -407,12 +407,8 @@ final class VoiceLockTests: XCTestCase {
         // Stranger words were NOT inserted into the user's app.
         let inserted = await inserter.insertedTexts
         XCTAssertTrue(inserted.isEmpty)
-        // Take was still archived to History so nothing is silently lost.
-        XCTAssertEqual(archivedTexts, ["Can I get a latte?"])
-        // Quiet info notice (no alarm sound).
-        XCTAssertEqual(notices.count, 1)
-        XCTAssertEqual(notices.first?.kind, .info)
-        XCTAssertEqual(notices.first?.wordsDidNotLand, false)
+        XCTAssertTrue(archivedTexts.isEmpty)
+        XCTAssertTrue(notices.isEmpty)
         let soundCount = await sounds.attentionPlays
         XCTAssertEqual(soundCount, 0)
     }

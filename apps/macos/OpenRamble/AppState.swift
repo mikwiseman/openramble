@@ -730,13 +730,16 @@ public final class AppState: ObservableObject {
         return profile.isReady(requiredSeconds: voiceLockGate.requiredEnrolledSeconds)
     }
 
-    /// Choose whose words are written. Returns whether the voice is still to be
-    /// taught on this microphone, with the page that does it already asked for.
+    @Published var showsHistoryVoiceTeaching = false
+
+    /// Only promise speaker filtering when this microphone is ready.
+    /// Otherwise the caller presents teaching in its own window.
     func writeOnlyMe(_ onlyMe: Bool) -> Bool {
+        if onlyMe && (!diarizationModelState.isReady || voiceLockProfileForActiveDevice?.isReady != true) {
+            return true
+        }
         voiceLockEnabled = onlyMe
-        guard onlyMe, !isVoiceLockActiveForCurrentMicrophone else { return false }
-        requestedSettingsPane = .voiceLock
-        return true
+        return false
     }
 
     /// How much the installation button will download: the full volume or additional volume after the update.
@@ -1176,14 +1179,6 @@ public final class AppState: ObservableObject {
         }
     }
 
-    /// Show a short note after a dictation when Voice Lock leaves out another voice.
-    @Published public var notifyWhenVoiceLeftOut: Bool {
-        didSet {
-            guard oldValue != notifyWhenVoiceLeftOut else { return }
-            defaults.set(notifyWhenVoiceLeftOut, forKey: Keys.notifyWhenVoiceLeftOut)
-        }
-    }
-
     /// Tracks the quiet. Reset per take, never shared between them.
     private var silence = SilencePolicy()
 
@@ -1439,7 +1434,6 @@ public final class AppState: ObservableObject {
         static let detectCalls = "detectCalls"
         static let spotlightIndexingEnabled = "spotlightIndexingEnabled"
         static let voiceLockEnabled = "voiceLockEnabled"
-        static let notifyWhenVoiceLeftOut = "notifyWhenVoiceLeftOut"
         static let appModeOverrides = "appModeOverrides"
         static let replacements = "replacements"
         static let snippets = "voiceSnippets"
@@ -1816,8 +1810,6 @@ public final class AppState: ObservableObject {
             ?? SettingsDefaults.spotlightIndexingEnabled
         voiceLockEnabled = environment.defaults.object(forKey: Keys.voiceLockEnabled) as? Bool
             ?? SettingsDefaults.voiceLockEnabled
-        notifyWhenVoiceLeftOut = environment.defaults.object(forKey: Keys.notifyWhenVoiceLeftOut) as? Bool
-            ?? SettingsDefaults.notifyWhenVoiceLeftOut
         if let rawOverrides = environment.defaults.dictionary(forKey: Keys.appModeOverrides) as? [String: String] {
             var parsed: [String: PromptMode] = [:]
             for (bundleID, modeRaw) in rawOverrides {
@@ -2047,7 +2039,7 @@ public final class AppState: ObservableObject {
             let transcribeSamples: (@Sendable ([Float]) async throws -> ASRResult)?
             let hasSpeechAfter: (@Sendable (Int, [Float]) async throws -> Bool?)?
             let scoreSpan: AcousticSpanScorer?
-            let transcribeAnyVoice: (@Sendable ([Float]) async throws -> ASRResult)?
+
             if let transcriber {
                 transcribeSamples = { [weak self] samples in
                     let speakerCond: SpeakerConditioning?
@@ -2090,13 +2082,6 @@ public final class AppState: ObservableObject {
                         usedSpeakerConditioning: result.usedSpeakerConditioning
                     )
                 }
-                transcribeAnyVoice = { samples in
-                    try await transcriber.transcribeTimed(
-                        samples: samples,
-                        speakerConditioning: nil,
-                        shouldYield: { false }
-                    )
-                }
                 hasSpeechAfter = { cutSample, samples in
                     try await transcriber.hasSpeechAfter(cutSample: cutSample, in: samples)
                 }
@@ -2107,7 +2092,6 @@ public final class AppState: ObservableObject {
                 transcribeSamples = nil
                 hasSpeechAfter = nil
                 scoreSpan = nil
-                transcribeAnyVoice = nil
             }
             let baseTranscribeFile = transcribe(engineDirectory)
             let transcribeFile: @Sendable (URL) async throws -> ASRResult
@@ -2164,8 +2148,7 @@ public final class AppState: ObservableObject {
                 ),
                 insertionDeadline: TextInserter.insertionDeadline,
                 hasSpeechAfter: hasSpeechAfter,
-                scoreSpan: scoreSpan,
-                transcribeAnyVoice: transcribeAnyVoice
+                scoreSpan: scoreSpan
             )
             controller.onLivePreviewChange = { [weak self] text in
                 guard let self else { return }
@@ -2235,9 +2218,7 @@ public final class AppState: ObservableObject {
                 // loses nothing.
                 if let text = notice.recoverableText {
                     self?.recoveredText = text
-                    if notice.reason == .notYourVoice {
-                        self?.offerWordsOfAnotherVoice(text)
-                    } else if notice.wordsDidNotLand {
+                    if notice.wordsDidNotLand {
                         self?.wordsWait(
                             text,
                             failure: notice.insertionFailure,
@@ -3009,24 +2990,6 @@ public final class AppState: ObservableObject {
         )
         if isCopied {
             scheduleCopiedDismissal(after: copiedDismissDelay)
-        }
-    }
-
-    /// Voice Lock found nothing of its person in the take, and these are the
-    /// words it left out. One tap types them. They are never copied by
-    /// themselves, because they may be somebody else's, and the block leaves
-    /// on its own: most often the lock was right.
-    private func offerWordsOfAnotherVoice(_ words: String) {
-        isWaitingHovered = false
-        waitingWords = WaitingWords(words: words, cause: .notYourVoice)
-        copiedDismissal?.cancel()
-        copiedDismissal = Task { [weak self, copiedDismissDelay] in
-            try? await Task.sleep(for: copiedDismissDelay * 2)
-            guard let self, !Task.isCancelled, !self.isWaitingHovered,
-                  self.waitingWords?.cause == .notYourVoice else { return }
-            self.waitingWords = nil
-            // Not the last take either: the chord must not paste a stranger.
-            if self.recoveredText == words { self.recoveredText = nil }
         }
     }
 

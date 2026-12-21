@@ -85,10 +85,9 @@ final class SettingsDefaultsTests: XCTestCase {
     func testOnlyMeAsksForTheVoiceWhenItIsNotKnownHere() {
         let state = harness.makeState()
         XCTAssertTrue(state.writeOnlyMe(true), "the voice is still to be taught")
-        XCTAssertTrue(state.voiceLockEnabled)
-        XCTAssertEqual(state.requestedSettingsPane, .voiceLock)
+        XCTAssertFalse(state.voiceLockEnabled, "The lock stays off until teaching succeeds")
+        XCTAssertNil(state.requestedSettingsPane, "The menu must go straight to teaching")
 
-        state.requestedSettingsPane = nil
         XCTAssertFalse(state.writeOnlyMe(false))
         XCTAssertFalse(state.voiceLockEnabled)
         XCTAssertNil(state.requestedSettingsPane)

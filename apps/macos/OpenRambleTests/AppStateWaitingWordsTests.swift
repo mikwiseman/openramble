@@ -122,35 +122,22 @@ final class AppStateWaitingWordsTests: XCTestCase {
         harness.monitor.onPress?()
         await settle()
         harness.monitor.onRelease?()
-        for _ in 0..<400 where state.waitingWords == nil || state.dictationState != .idle {
+        for _ in 0..<400 where state.dictationState != .idle {
             try await Task.sleep(for: .milliseconds(5))
         }
         return state
     }
 
-    func testWordsOfAnotherVoiceAreOfferedNotTypedAndNotCopied() async throws {
+    func testVoiceLockNeverOffersOtherSpeechForTheNextTap() async throws {
         let state = try await takeOfAnotherVoice()
-
-        XCTAssertEqual(state.waitingWords, WaitingWords(words: "See you on friday", cause: .notYourVoice))
-        XCTAssertEqual(state.waitingWords?.reason(key: "Right ⌘"), "That was not your voice. Nothing was typed.")
-        XCTAssertEqual(harness.copied, [], "they may be somebody else's")
+        XCTAssertNil(state.waitingWords)
+        XCTAssertNil(state.lastTakeText)
+        XCTAssertTrue(state.menuTakes.isEmpty)
+        XCTAssertTrue(state.history.isEmpty)
+        XCTAssertTrue(harness.copied.isEmpty)
+        XCTAssertTrue(block.shown.compactMap { $0 }.isEmpty)
         let typed = await harness.inserter.insertedTexts
-        XCTAssertEqual(typed, [])
-
-        await tap()
-        let accepted = await harness.inserter.insertedTexts
-        XCTAssertEqual(accepted, ["See you on friday"], "one tap says they were mine")
-        XCTAssertNil(state.waitingWords)
-    }
-
-    func testAnOfferNobodyTakesLeavesByItselfAndIsNotTheLastTake() async throws {
-        harness.copiedDismissDelay = .milliseconds(300)
-        let state = try await takeOfAnotherVoice()
-
-        for _ in 0..<400 where state.waitingWords != nil { try await Task.sleep(for: .milliseconds(5)) }
-        XCTAssertNil(state.waitingWords)
-        XCTAssertNil(state.lastTakeText, "the paste chord must not type a stranger's words")
-        XCTAssertEqual(state.history.first?.text, "see you on friday", "History still has them")
+        XCTAssertTrue(typed.isEmpty)
     }
 
     // MARK: Auto-copy when paste cannot land

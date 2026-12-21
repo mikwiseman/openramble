@@ -22,9 +22,6 @@ struct WaitingWords: Equatable {
         case noTextField
         /// The app that had focus at the start is no longer in front.
         case targetChanged
-        /// Voice Lock did not hear its person. The words were not pasted on
-        /// purpose, and only the person knows whether they were theirs.
-        case notYourVoice
         /// Anything else. Trying the paste again is the whole answer.
         case notPasted
 
@@ -83,7 +80,7 @@ struct WaitingWords: Equatable {
             return L10n.tr("%@ is blocking paste", holder)
         case .typingProtected(nil):
             return L10n.tr("Typing protected")
-        case .typingWorksAgain, .notYourVoice, .notPasted:
+        case .typingWorksAgain, .notPasted:
             return nil
         }
     }
@@ -100,7 +97,7 @@ struct WaitingWords: Equatable {
                 return L10n.tr("Copied. Typing is protected here. Press ⌘V to paste.")
             case .targetChanged:
                 return L10n.mac("The active app changed.") + " " + L10n.tr("Copied. Press ⌘V to paste.")
-            case .typingWorksAgain, .notYourVoice, .notPasted:
+            case .typingWorksAgain, .notPasted:
                 return L10n.tr("Copied. Press ⌘V to paste.")
             }
         }
@@ -115,8 +112,6 @@ struct WaitingWords: Equatable {
             return L10n.tr("No text field. Click one, then tap %@.", Self.midSentence(key))
         case .targetChanged:
             return L10n.mac("The active app changed.") + " " + L10n.tr("Not pasted.")
-        case .notYourVoice:
-            return L10n.tr("That was not your voice. Nothing was typed.")
         case .notPasted:
             return L10n.tr("Not pasted.")
         }

@@ -27,7 +27,17 @@ struct SettingsView: View {
             List {
                 // Top card: Voice Lock
                 Section {
-                    Toggle(isOn: $dictation.voiceLockEnabled) {
+                    Toggle(isOn: Binding(
+                        get: { dictation.voiceLockEnabled },
+                        set: { enabled in
+                            if enabled && (!diarization.isReady || dictation.voiceLockProfileForActiveDevice?.isReady != true) {
+                                voiceLockTeachingFresh = false
+                                showsVoiceLockTeaching = true
+                            } else {
+                                dictation.voiceLockEnabled = enabled
+                            }
+                        }
+                    )) {
                         Label {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("Voice Lock")
@@ -44,7 +54,7 @@ struct SettingsView: View {
                     .tint(Self.switchOn)
 
                     if !diarization.isReady {
-                        speakers
+                        if dictation.voiceLockEnabled { speakers }
                     } else {
                         LabeledContent {
                             Text(verbatim: dictation.activeMicrophoneDisplayName)
