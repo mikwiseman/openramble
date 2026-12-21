@@ -383,7 +383,7 @@ final class VoiceLockTests: XCTestCase {
         var archivedTexts: [String] = []
         var leftOut: [Bool] = []
         var notices: [DictationNotice] = []
-        controller.onTakeFinished = { text, _, _, left in
+        controller.onTakeFinished = { text, _, _, left, _ in
             archivedTexts.append(text)
             leftOut.append(left)
             return true
@@ -484,7 +484,7 @@ final class VoiceLockTests: XCTestCase {
             return .keepSubset(keptIndices: [0, 1, 4])
         }
         var finished: [(text: String, leftOut: Bool)] = []
-        controller.onTakeFinished = { text, _, _, leftOut in
+        controller.onTakeFinished = { text, _, _, leftOut, _ in
             finished.append((text, leftOut))
             return true
         }
@@ -540,7 +540,7 @@ final class VoiceLockTests: XCTestCase {
         }
 
         var leftOut: [Bool] = []
-        controller.onTakeFinished = { _, _, _, left in
+        controller.onTakeFinished = { _, _, _, left, _ in
             leftOut.append(left)
             return true
         }

@@ -115,7 +115,7 @@ final class WordlessTakeOnDiskTests: XCTestCase {
             sounds: NullSounds(),
             recordingReadableDeadline: recordingReadableDeadline
         )
-        controller.onTakeFinished = { [weak self] _, url, _, _ in
+        controller.onTakeFinished = { [weak self] _, url, _, _, _ in
             guard historyKeeps else { return false }
             self?.archived.append(try? AVAudioFile(forReading: url).length)
             return true

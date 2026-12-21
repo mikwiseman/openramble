@@ -1786,6 +1786,9 @@ public final class AppState: ObservableObject {
     private var voiceLockTeachingSource: MicrophoneAudioSource?
     private var voiceLockResetGeneration: UInt64 = 0
     private var voiceLockTakeGeneration: UInt64?
+    /// The microphone the take is being recorded on, noted once sound arrives:
+    /// it may be unplugged before the words are ready.
+    private var voiceLockTakeDeviceKey: String?
     private let speakerDiarizer = CoreMLSpeakerDiarizer()
     private let callDetector = CallDetector()
     private let callDetectionBanner = CallDetectionBanner()
@@ -2528,6 +2531,7 @@ public final class AppState: ObservableObject {
                     self?.mediaPlaybackController.handleDictationStarted()
                     self?.pendingDetectedShape = nil
                 }
+                if state == .listening { self?.noteVoiceLockMicrophone() }
                 self?.dictationState = state
                 self?.flushNoticeAfterSession(state)
                 // A take that ended without saying anything leaves nothing
@@ -2684,12 +2688,26 @@ public final class AppState: ObservableObject {
                     characterCount: self?.lastDictation?.insertedText.count ?? 0
                 )
             }
-            controller.onTakeFinished = { [weak self] text, audio, target, leftOutByLock in
+            controller.takeMicrophone = { [weak self] in
+                guard let self, self.voiceLockEnabled else { return nil }
+                return self.voiceLockTakeDeviceKey
+                    ?? VoiceLockProfileStore.deviceKey(for: self.activeInputDeviceUID(self.preferredInputDeviceID))
+            }
+            controller.onTakeFinished = { [weak self] text, audio, target, leftOutByLock, microphone in
                 guard let self else { return false }
                 self.finishRambleSessionTracking()
 
                 // Ghost Mode: strictly RAM-only, 0 bytes persisted to History, Vault, Stats, or Spotlight.
                 if self.ghostModePolicy.isEnabled {
+                    self.activeMomentFlags = MomentFlagTimeline()
+                    self.pendingDetectedShape = nil
+                    self.continuingHistoryEntryID = nil
+                    return true
+                }
+
+                // With History off, a take of another voice has nowhere to
+                // stay and nobody to be told about it: it goes, as asked.
+                if leftOutByLock, text.isEmpty, self.historyRetention == .never {
                     self.activeMomentFlags = MomentFlagTimeline()
                     self.pendingDetectedShape = nil
                     self.continuingHistoryEntryID = nil
@@ -2718,7 +2736,6 @@ public final class AppState: ObservableObject {
                 let detectedShape = self.pendingDetectedShape
                 self.pendingDetectedShape = nil
                 let archivedText = detectedShape?.original ?? text
-
                 // Nothing heard while the lock was on counts too: a second
                 // look may find words, and they may be somebody else's.
                 let locked = leftOutByLock || (archivedText.isEmpty && self.requiresSpeakerMatch)
@@ -2729,7 +2746,8 @@ public final class AppState: ObservableObject {
                           appName: target?.localizedName,
                           language: self.keyboardLanguages().current,
                           voiceLockDeviceKey: locked
-                              ? VoiceLockProfileStore.deviceKey(for: self.activeInputDeviceUID(self.preferredInputDeviceID))
+                              ? microphone
+                                  ?? VoiceLockProfileStore.deviceKey(for: self.activeInputDeviceUID(self.preferredInputDeviceID))
                               : nil,
                           words: self.controller?.lastTakeWords
                       )
@@ -7288,6 +7306,12 @@ public final class AppState: ObservableObject {
 
     private func beginVoiceLockCapture() {
         voiceLockTakeGeneration = voiceLockEnabled ? voiceLockResetGeneration : nil
+        voiceLockTakeDeviceKey = nil
+    }
+
+    private func noteVoiceLockMicrophone() {
+        guard voiceLockEnabled, voiceLockTakeDeviceKey == nil else { return }
+        voiceLockTakeDeviceKey = VoiceLockProfileStore.deviceKey(for: activeInputDeviceUID(preferredInputDeviceID))
     }
 
     private func invalidateVoiceLockEnrollment() {
