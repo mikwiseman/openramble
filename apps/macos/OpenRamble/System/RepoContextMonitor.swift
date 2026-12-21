@@ -64,10 +64,12 @@ struct RoadmapTextPostProcessor: TextProcessing {
     let wrapped: any TextProcessing
     let target: TargetApplication?
     let category: ApplicationCategory
+    let toneProfile: ToneProfile?
     let repoSnapshot: RepoContextSnapshot?
     let useRepoContext: Bool
     let formatShellIdioms: Bool
     let sendItPolicy: SendItTargetPolicy
+    let defaultShapeRecipe: ShapeRecipe?
     let onDetectedShapeRecipe: (@Sendable (ShapeRecipe, String) -> Void)?
 
     func run(_ recognized: String) -> TextPipeline.Run {
@@ -86,7 +88,7 @@ struct RoadmapTextPostProcessor: TextProcessing {
         var text = base.output.text
         var command = base.output.command
 
-        guard !text.isEmpty else { return base }
+        guard !text.isEmpty, toneProfile != .literal else { return base }
 
         // 1. Apply Spoken Shell Idioms in terminals & code editors when enabled.
         if formatShellIdioms {
@@ -110,12 +112,19 @@ struct RoadmapTextPostProcessor: TextProcessing {
             }
         }
 
-        // 4. Detect optional sentence-final spoken Shape It recipe cue (e.g. "as bullets").
+        // 4. Detect optional sentence-final spoken Shape It recipe cue (e.g. "as bullets"),
+        // or apply the active Shape mode's default recipe while preserving untouched verbatim.
         let detected = ShapeSuffixDetector.detect(in: text)
         if let recipe = detected.recipe {
             let cleanBody = detected.cleanedText
             onDetectedShapeRecipe?(recipe, cleanBody)
             text = DeterministicRecipeShaper.shape(cleanBody, recipe: recipe)
+        } else if let forcedRecipe = defaultShapeRecipe {
+            let cleanBody = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !cleanBody.isEmpty {
+                onDetectedShapeRecipe?(forcedRecipe, cleanBody)
+                text = DeterministicRecipeShaper.shape(cleanBody, recipe: forcedRecipe)
+            }
         }
 
         guard text != base.output.text || command != base.output.command else { return base }

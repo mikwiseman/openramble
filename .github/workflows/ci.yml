@@ -332,13 +332,13 @@ jobs:
         shell: bash
         run: |
           cargo fmt --all --check
-          cargo clippy -p ramble-core -p ramble-text -p ramble-model -p ramble-audio -p ramble-history -p ramble-engine \
+          cargo clippy -p ramble-core -p ramble-text -p ramble-model -p ramble-audio -p ramble-history -p ramble-engine -p ramble-recall \
             --all-targets --all-features -- -D warnings
 
       - name: Test
         shell: bash
         run: |
-          cargo test -p ramble-core -p ramble-text -p ramble-model -p ramble-audio -p ramble-history -p ramble-engine \
+          cargo test -p ramble-core -p ramble-text -p ramble-model -p ramble-audio -p ramble-history -p ramble-engine -p ramble-recall \
             --all-features
 
   linux-server:
@@ -476,9 +476,9 @@ jobs:
       - name: Shared core (macOS lint and test)
         run: |
           cargo fmt --all --check
-          cargo clippy -p ramble-core -p ramble-text -p ramble-model -p ramble-audio -p ramble-history -p ramble-engine \
+          cargo clippy -p ramble-core -p ramble-text -p ramble-model -p ramble-audio -p ramble-history -p ramble-engine -p ramble-recall \
             --all-targets --all-features -- -D warnings
-          cargo test -p ramble-core -p ramble-text -p ramble-model -p ramble-audio -p ramble-history -p ramble-engine \
+          cargo test -p ramble-core -p ramble-text -p ramble-model -p ramble-audio -p ramble-history -p ramble-engine -p ramble-recall \
             --all-features
 
       - name: Desktop app (macOS build, test, lint)

@@ -196,8 +196,8 @@ struct RecordingDetail: View {
                     ToolLabel(L10n.tr("Flag"), symbol: "flag")
                 }
                 .buttonStyle(SoftButtonStyle())
-                .keyboardShortcut("m", modifiers: .command)
-                .help(L10n.tr("Drop a Moment Flag at the current playback time (⌘M)"))
+                .keyboardShortcut("m", modifiers: [.control, .command])
+                .help(L10n.tr("Drop a Moment Flag at the current playback time (⌃⌘M)"))
 
                 if !flags.isEmpty {
                     Button {

@@ -1165,7 +1165,7 @@ public final class AppState: ObservableObject {
     /// Set when the chosen microphone is not on this machine.
     public var inputDeviceNotice: String? {
         guard let inputDeviceUID, !inputDeviceUID.isEmpty else { return nil }
-        guard preferredInputDeviceID == nil else { return nil }
+        guard inputDevice(inputDeviceUID) == nil else { return nil }
         return L10n.tr("The microphone you chose isn't connected. Dictation is using the system default.")
     }
 
@@ -1451,6 +1451,9 @@ public final class AppState: ObservableObject {
         didSet {
             guard oldValue != ghostModeEnabled else { return }
             ghostModePersistedBytes = 0
+            if ghostModeEnabled {
+                editWatcher.cancel()
+            }
             (overlay as? any OverlayModePresenting)?.setGhostMode(ghostModeEnabled)
         }
     }
@@ -1486,7 +1489,7 @@ public final class AppState: ObservableObject {
     var rambleStatsStore: RambleStatsStore?
     var momentFlagsFileURL: URL?
     var lastLivePreviewText: String?
-    var pendingDetectedShape: (recipe: ShapeRecipe, original: String)?
+    let pendingDetectedShapeBox = PendingDetectedShapeBox()
     var ghostModePersistedBytes = 0
     nonisolated(unsafe) var recoveryCheckpointTask: Task<Void, Never>?
     private let targetRoutingBox = TargetRoutingBox()
@@ -1781,7 +1784,7 @@ public final class AppState: ObservableObject {
     private var voiceprintStore: VoiceprintStore?
     var voiceLockStore: VoiceLockProfileStore?
     private let voiceLockGate = VoiceLockGate()
-    private var voiceLockEnrollmentTask: Task<Void, Never>?
+    var voiceLockEnrollmentTask: Task<Void, Never>?
     private var voiceLockTeachingTask: Task<Void, Never>?
     private var voiceLockTeachingSource: MicrophoneAudioSource?
     private var voiceLockResetGeneration: UInt64 = 0
@@ -2529,7 +2532,7 @@ public final class AppState: ObservableObject {
                     self?.beginVoiceLockCapture()
                     self?.lockOriginTargetIfNeeded(self?.targetApplicationSnapshot())
                     self?.mediaPlaybackController.handleDictationStarted()
-                    self?.pendingDetectedShape = nil
+                    self?.pendingDetectedShapeBox.clear()
                 }
                 if state == .listening { self?.noteVoiceLockMicrophone() }
                 self?.dictationState = state
@@ -2545,6 +2548,16 @@ public final class AppState: ObservableObject {
                 }
                 if state == .idle {
                     self?.isEditingSelection = false
+                    self?.stopRecoveryCheckpointTimer()
+                    self?.isRamblePaused = false
+                    (self?.overlay as? any OverlayModePresenting)?.setRamblePaused(false)
+                    if let self {
+                        self.ramblePauseState = RamblePauseState(
+                            canceledDraftRetentionLimit: self.ramblePauseState.canceledDraftRetentionLimit
+                        )
+                    }
+                    self?.activeMomentFlags = MomentFlagTimeline()
+                    self?.pendingDetectedShapeBox.clear()
                     self?.clearFieldContext()
                     self?.clearRepoContext()
                     self?.clearLockedOriginTarget()
@@ -2648,9 +2661,10 @@ public final class AppState: ObservableObject {
             controller.onTextInserted = { [weak self] text in
                 guard let self else { return }
                 self.recordSuccessfulDictation(text)
-                guard self.learnFromEdits else { return }
+                guard self.learnFromEdits, !self.ghostModePolicy.isEnabled else { return }
                 self.editWatcher.beginWatching(inserted: text) { [weak self] original, edited in
-                    self?.learn(original: original, edited: edited)
+                    guard let self, !self.ghostModePolicy.isEnabled else { return }
+                    self.learn(original: original, edited: edited)
                 }
             }
             controller.onEnginePreparationWait = { [weak self] waiting in
@@ -2700,7 +2714,7 @@ public final class AppState: ObservableObject {
                 // Ghost Mode: strictly RAM-only, 0 bytes persisted to History, Vault, Stats, or Spotlight.
                 if self.ghostModePolicy.isEnabled {
                     self.activeMomentFlags = MomentFlagTimeline()
-                    self.pendingDetectedShape = nil
+                    self.pendingDetectedShapeBox.clear()
                     self.continuingHistoryEntryID = nil
                     return true
                 }
@@ -2709,7 +2723,7 @@ public final class AppState: ObservableObject {
                 // stay and nobody to be told about it: it goes, as asked.
                 if leftOutByLock, text.isEmpty, self.historyRetention == .never {
                     self.activeMomentFlags = MomentFlagTimeline()
-                    self.pendingDetectedShape = nil
+                    self.pendingDetectedShapeBox.clear()
                     self.continuingHistoryEntryID = nil
                     return true
                 }
@@ -2728,13 +2742,12 @@ public final class AppState: ObservableObject {
                         self.autoDropToMarkdownVault(entry: updated)
                     }
                     self.activeMomentFlags = MomentFlagTimeline()
-                    self.pendingDetectedShape = nil
+                    self.pendingDetectedShapeBox.clear()
                     return true
                 }
                 self.continuingHistoryEntryID = nil
 
-                let detectedShape = self.pendingDetectedShape
-                self.pendingDetectedShape = nil
+                let detectedShape = self.pendingDetectedShapeBox.take()
                 let archivedText = detectedShape?.original ?? text
                 // Nothing heard while the lock was on counts too: a second
                 // look may find words, and they may be somebody else's.
@@ -2791,8 +2804,9 @@ public final class AppState: ObservableObject {
                 AudioInputDevices.recordingName(of: self?.preferredInputDeviceID)
             }
             controller.onDictationCompleted = { [weak self] provenance in
-                self?.rememberAsEarlierTake(self?.lastDictation)
-                self?.lastDictation = LastDictation(
+                guard let self, !self.ghostModePolicy.isEnabled else { return }
+                self.rememberAsEarlierTake(self.lastDictation)
+                self.lastDictation = LastDictation(
                     insertedText: provenance.finalText,
                     provenance: provenance
                 )
@@ -5245,6 +5259,24 @@ public final class AppState: ObservableObject {
                 importDictionary(from: data)
                 continue
             }
+            if url.pathExtension.lowercased() == ContinuityBundle.fileExtension {
+                do {
+                    let summary = try importContinuityBundle(from: url)
+                    notify(DictationNotice(
+                        kind: .info,
+                        message: L10n.tr(
+                            "Imported %@ takes, %@ words, %@ snippets, %@ flags.",
+                            String(describing: summary.importedTakes),
+                            String(describing: summary.importedDictionaryEntries),
+                            String(describing: summary.importedSnippets),
+                            String(describing: summary.importedFlags)
+                        )
+                    ))
+                } catch {
+                    notify(DictationNotice(kind: .failure, message: error.localizedDescription))
+                }
+                continue
+            }
             if seen.insert(url.standardizedFileURL).inserted {
                 pendingOpenedFiles.append(url)
             }
@@ -7506,13 +7538,14 @@ public final class AppState: ObservableObject {
         }
     }
 
-    private func scheduleBackgroundVoiceLockEnrollment(
+    func scheduleBackgroundVoiceLockEnrollment(
         audio: [Float],
         stats: VoiceLockAudioStats,
         deviceUID: String?,
         modelDirectory: URL,
         generation: UInt64
     ) {
+        guard !ghostModePolicy.isEnabled else { return }
         let previousTask = voiceLockEnrollmentTask
         let diarizer = speakerDiarizer
         let gate = voiceLockGate
@@ -7527,6 +7560,7 @@ public final class AppState: ObservableObject {
             guard !Task.isCancelled, let embedding else { return }
             await MainActor.run { [weak self] in
                 guard let self,
+                      !self.ghostModePolicy.isEnabled,
                       self.voiceLockEnabled,
                       self.voiceLockResetGeneration == generation,
                       let store = self.voiceLockStore else { return }
@@ -7876,17 +7910,17 @@ public final class AppState: ObservableObject {
     /// on a two-second timer fired on every such pause. A dead input is still
     /// honestly visible — by the flat waveform during recording and by the
     /// final "Nothing was recognized" at the end.
-    private func registerInputLevel(_ peak: Float) {
+    func registerInputLevel(_ peak: Float, at now: ContinuousClock.Instant = .now) {
         (overlay as? RecordingFeedbackPresenting)?.updateInputLevel(peak)
 
-        // Only hands-free, and only while actually listening. A held key means
-        // the person has not finished; a state that is not listening has no
-        // recording for silence to end.
-        guard stopsOnSilence, isHandsFreeActive, dictationState == .listening else {
+        // Only hands-free, and only while actually listening (not paused). A held key
+        // means the person has not finished; a paused ramble is deliberately waiting
+        // for Spacebar resume and must not be ended by silence.
+        guard stopsOnSilence, isHandsFreeActive, !isRamblePaused, dictationState == .listening else {
             silence.reset()
             return
         }
-        if silence.observe(peak: peak, at: .now) {
+        if silence.observe(peak: peak, at: now) {
             silence.reset()
             stopCurrentRecording()
         }
@@ -8038,18 +8072,20 @@ public final class AppState: ObservableObject {
             ),
             appendsSpace: appendsTrailingSpace
         )
+        let shapeBox = pendingDetectedShapeBox
+        let defaultShapeRecipe: ShapeRecipe? = activeActionMode == .shapeOrCommand ? .bullets : nil
         return RoadmapTextPostProcessor(
             wrapped: corePipeline,
             target: target,
             category: category,
+            toneProfile: toneProfile,
             repoSnapshot: activeRepoContext,
             useRepoContext: useRepoContext,
             formatShellIdioms: formatSpokenShellIdioms,
             sendItPolicy: sendItPolicy,
-            onDetectedShapeRecipe: { [weak self] recipe, cleanOriginal in
-                Task { @MainActor [weak self] in
-                    self?.pendingDetectedShape = (recipe, cleanOriginal)
-                }
+            defaultShapeRecipe: defaultShapeRecipe,
+            onDetectedShapeRecipe: { recipe, cleanOriginal in
+                shapeBox.set(DetectedShapeSnapshot(recipe: recipe, original: cleanOriginal))
             }
         )
     }
@@ -8458,5 +8494,32 @@ private final class TargetRoutingBox: @unchecked Sendable {
         }
         let router = BackgroundTargetRouter(pinnedTarget: pinnedApp)
         return router.resolveTarget(frontmost: frontmost, isPinnedAppRunning: isAlive).target
+    }
+}
+
+struct DetectedShapeSnapshot: Sendable, Equatable {
+    let recipe: ShapeRecipe
+    let original: String
+}
+
+/// Thread-safe synchronous handoff for a detected Shape It recipe from
+/// `RoadmapTextPostProcessor` (which may run on a detached task) to
+/// `AppState`'s `onTakeFinished` handler without an async MainActor hop.
+final class PendingDetectedShapeBox: Sendable {
+    private let state = OSAllocatedUnfairLock<DetectedShapeSnapshot?>(initialState: nil)
+
+    func set(_ snapshot: DetectedShapeSnapshot?) {
+        state.withLock { $0 = snapshot }
+    }
+
+    func take() -> DetectedShapeSnapshot? {
+        state.withLock { current in
+            defer { current = nil }
+            return current
+        }
+    }
+
+    func clear() {
+        state.withLock { $0 = nil }
     }
 }

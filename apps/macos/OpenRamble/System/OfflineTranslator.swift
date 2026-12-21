@@ -1,4 +1,5 @@
 import Foundation
+import NaturalLanguage
 #if canImport(Translation)
 import Translation
 #endif
@@ -112,26 +113,38 @@ public struct SystemOfflineTranslator: OfflineTranslating {
         throw OfflineTranslationError.unavailable(OfflineTranslationAvailability.unsupportedOS.userMessage)
     }
 
-    private static func inferredSourceLanguage(for text: String, fallbackTarget: String) -> Locale.Language {
+    static func inferredSourceLanguage(for text: String, fallbackTarget: String) -> Locale.Language {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmed.isEmpty,
+           let recognized = NLLanguageRecognizer.dominantLanguage(for: trimmed),
+           recognized != .undetermined {
+            return Locale.Language(identifier: recognized.rawValue)
+        }
+
         var cyrillic = 0
         var hebrew = 0
-        var latin = 0
-        for scalar in text.unicodeScalars {
+        var kana = 0
+        var cjk = 0
+        for scalar in trimmed.unicodeScalars {
             switch scalar.value {
             case 0x0400...0x04FF: cyrillic += 1
             case 0x0590...0x05FF: hebrew += 1
-            case 0x0041...0x005A, 0x0061...0x007A: latin += 1
+            case 0x3040...0x30FF: kana += 1
+            case 0x4E00...0x9FFF: cjk += 1
             default: break
             }
         }
-        if cyrillic > latin && cyrillic > hebrew {
+        if cyrillic > 0 && cyrillic >= hebrew {
             return Locale.Language(identifier: "ru")
         }
-        if hebrew > latin && hebrew > cyrillic {
+        if hebrew > 0 {
             return Locale.Language(identifier: "he")
         }
-        if fallbackTarget.lowercased().hasPrefix("en") {
-            return Locale.Language(identifier: "ru")
+        if kana > 0 {
+            return Locale.Language(identifier: "ja")
+        }
+        if cjk > 0 {
+            return Locale.Language(identifier: "zh-Hans")
         }
         return Locale.Language(identifier: "en")
     }
