@@ -14911,6 +14911,42 @@
     "input": "first sentence. second sentence."
   },
   {
+    "name": "tone prose: a shortened word does not end a sentence",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "toneProfile": "prose",
+    "input": "Купи хлеб, сыр и т. д. потом иди домой. Это 5 тыс. руб. за всё."
+  },
+  {
+    "name": "tone prose: etc. does not end a sentence",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "toneProfile": "prose",
+    "input": "Bring apples etc. and call Dr. Smith. Then go."
+  },
+  {
+    "name": "tone prose: one-letter words end a sentence",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "toneProfile": "prose",
+    "input": "Это сделал я. потом ушёл. So do I. we agree."
+  },
+  {
+    "name": "tone casual: a name after a shortened word keeps its capital",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "toneProfile": "casual",
+    "input": "Call Dr. Smith. We can go."
+  },
+  {
     "name": "tone codeTerminal: single-line verbatim without trailing dot",
     "dictionary": [],
     "allowPressReturnCommand": false,

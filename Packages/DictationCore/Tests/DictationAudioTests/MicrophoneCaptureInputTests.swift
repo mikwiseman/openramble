@@ -651,6 +651,45 @@ final class MicrophoneCaptureInputTests: XCTestCase {
         XCTAssertEqual(recording.microphone, TakeMicrophone(kind: .bluetooth, sampleRate: 24_000))
     }
 
+    /// Said during a pause means not in the take: neither in the samples that
+    /// are recognized nor in the file, and not reported as lost sound either.
+    func testAPausedTakeHoldsNothingSaidDuringThePause() async throws {
+        let mono = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 16_000, channels: 1, interleaved: false)!
+        let failures = FailureLog()
+        let opener = Opener(format: mono)
+        let capture = MicrophoneCapture(
+            directory: directory,
+            onFailure: { failures.append($0, $1) },
+            openInput: opener.open
+        )
+        let session = DictationSessionID()
+        let url = try await capture.startRecording(session: session, disposition: RecordingDisposition())
+        let input = try XCTUnwrap(opener.input(call: 1))
+        func speak(from: Int, seconds: Int) {
+            for start in stride(from: from, to: from + seconds * 16_000, by: 512) {
+                input.deliver(
+                    cycle(from: start, frames: min(512, from + seconds * 16_000 - start), format: mono),
+                    sampleTime: AVAudioFramePosition(start)
+                )
+            }
+        }
+
+        speak(from: 0, seconds: 1)
+        XCTAssertTrue(capture.setPaused(true))
+        speak(from: 16_000, seconds: 3)
+        XCTAssertTrue(capture.setPaused(false))
+        speak(from: 64_000, seconds: 1)
+
+        let recording = try await capture.freezeRecording(session: session, expectedURL: url)
+        let file = try await recording.durableURL()
+        XCTAssertTrue(failures.all.isEmpty, "a pause is not a failure: \(failures.all)")
+        XCTAssertEqual(recording.lostAudio, .zero, "a pause is not lost sound")
+        let samples = try XCTUnwrap(recording.samples)
+        XCTAssertEqual(Double(samples.count), 2.4 * 16_000, accuracy: 256, "two seconds of speech and the seam")
+        XCTAssertTrue(samples[17_000..<21_000].allSatisfy { $0 == 0 })
+        XCTAssertEqual(try Data(contentsOf: file).count, 44 + samples.count * 2)
+    }
+
     /// Simulates Bluetooth SCO disconnecting mid-take (`reason:719`): audio flows,
     /// then turns to bit-exact zeros. Capture automatically reopens once; if the
     /// reopened input stays digitally dead, it reports `.noAudioArriving` while

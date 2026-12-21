@@ -2345,6 +2345,15 @@ public final class DictationController {
         )
     }
 
+    // MARK: - Pause
+
+    /// Keep what is said from now on out of the take, or let it in again.
+    /// `false` when nothing is being recorded or the microphone cannot pause.
+    public func setPaused(_ paused: Bool) -> Bool {
+        guard state == .listening else { return false }
+        return capture.setPaused(paused)
+    }
+
     // MARK: - Cancel
 
     /// Cancel dictation.

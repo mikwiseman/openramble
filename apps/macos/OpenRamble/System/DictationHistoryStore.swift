@@ -326,6 +326,57 @@ public struct DictationHistoryStore: Sendable {
         return entries
     }
 
+    /// Add a further part to a take: its words and its sound together, so the
+    /// whole take can be played and recognized again.
+    ///
+    /// The joined sound is a new file. The old one goes only after the index
+    /// names the new one, so a failure anywhere leaves the take as it was.
+    /// `text` is the whole text, `words` count from the start of the new part.
+    @discardableResult
+    public func append(
+        text: String,
+        audio: URL,
+        words: [WordTimestamp],
+        voiceLockDeviceKey: String? = nil,
+        to entry: HistoryEntry
+    ) throws -> [HistoryEntry] {
+        var entries = load()
+        guard let index = entries.firstIndex(where: { $0.id == entry.id }),
+              let old = entries[index].audioFileName
+        else { throw CocoaError(.fileNoSuchFile) }
+        let existing = entries[index]
+        let name = "\(UUID().uuidString).wav"
+        let joined = directory.appending(path: name, directoryHint: .notDirectory)
+        let before = directory.appending(path: old, directoryHint: .notDirectory)
+        let base: Double
+        do {
+            base = try WAVJoin.join(before, audio, into: joined)
+            entries[index] = HistoryEntry(
+                id: existing.id,
+                date: existing.date,
+                text: text.trimmingCharacters(in: .whitespacesAndNewlines),
+                audioFileName: name,
+                isKept: existing.isKept,
+                appCategory: existing.appCategory,
+                durationSeconds: Self.wavDurationSeconds(at: joined),
+                language: existing.language,
+                appName: existing.appName,
+                voiceLockDeviceKey: existing.voiceLockDeviceKey ?? voiceLockDeviceKey,
+                words: existing.words.map { known in
+                    known + words.map {
+                        WordTimestamp(text: $0.text, start: $0.start + base, end: $0.end + base)
+                    }
+                }
+            )
+            try write(entries)
+        } catch {
+            try? fileManager.removeItem(at: joined)
+            throw error
+        }
+        try? fileManager.removeItem(at: before)
+        return entries
+    }
+
     /// Star or unstar one entry.
     @discardableResult
     public func setKept(_ isKept: Bool, for entry: HistoryEntry) throws -> [HistoryEntry] {
@@ -366,5 +417,75 @@ public struct DictationHistoryStore: Sendable {
         // history that reads back as empty — every entry silently lost at the
         // next launch, with no error anywhere.
         try encoder.encode(entries).write(to: indexURL, options: .atomic)
+    }
+}
+
+/// Two plain PCM recordings of one format, one after the other in a new file.
+enum WAVJoin {
+    enum Failure: Error { case notPlainPCM, differentFormats, tooLong }
+
+    private static let headerBytes = 44
+    /// Room between the parts, so the last word of one and the first of the
+    /// next do not run into each other when the take is recognized again.
+    private static let seamSeconds = 0.4
+
+    /// Returns where the second part begins, in seconds.
+    static func join(_ first: URL, _ second: URL, into destination: URL) throws -> Double {
+        let a = try FileHandle(forReadingFrom: first), b = try FileHandle(forReadingFrom: second)
+        defer { try? a.close(); try? b.close() }
+        let headA = try header(of: a), headB = try header(of: b)
+        guard headA.data[20..<36] == headB.data[20..<36] else { throw Failure.differentFormats }
+        let bytesPerSecond = Int(number(headA.data, at: 28)), block = Int(headA.data[32])
+        guard bytesPerSecond > 0, block > 0 else { throw Failure.notPlainPCM }
+        let seam = Int(seamSeconds * Double(bytesPerSecond)) / block * block
+        let total = headA.bytes + seam + headB.bytes
+        guard total <= Int(UInt32.max) - headerBytes else { throw Failure.tooLong }
+
+        var head = headA.data
+        put(UInt32(total + headerBytes - 8), into: &head, at: 4)
+        put(UInt32(total), into: &head, at: 40)
+        guard FileManager.default.createFile(atPath: destination.path, contents: head) else {
+            throw CocoaError(.fileWriteUnknown)
+        }
+        let out = try FileHandle(forWritingTo: destination)
+        defer { try? out.close() }
+        try out.seekToEnd()
+        try copy(headA.bytes, from: a, to: out)
+        try out.write(contentsOf: Data(count: seam))
+        try copy(headB.bytes, from: b, to: out)
+        try out.synchronize()
+        return Double(headA.bytes + seam) / Double(bytesPerSecond)
+    }
+
+    /// The header and how much sound really follows it: a file that was never
+    /// closed properly can say less in its header than it holds.
+    private static func header(of file: FileHandle) throws -> (data: Data, bytes: Int) {
+        let size = Int(try file.seekToEnd())
+        try file.seek(toOffset: 0)
+        guard let data = try file.read(upToCount: headerBytes), data.count == headerBytes,
+              data[0..<4] == Data("RIFF".utf8), data[8..<12] == Data("WAVE".utf8),
+              data[36..<40] == Data("data".utf8), data[20] == 1, data[21] == 0
+        else { throw Failure.notPlainPCM }
+        let block = max(1, Int(data[32]))
+        return (data, (size - headerBytes) / block * block)
+    }
+
+    private static func copy(_ count: Int, from input: FileHandle, to output: FileHandle) throws {
+        var left = count
+        while left > 0 {
+            guard let part = try input.read(upToCount: min(left, 1 << 20)), !part.isEmpty else {
+                throw CocoaError(.fileReadCorruptFile)
+            }
+            try output.write(contentsOf: part)
+            left -= part.count
+        }
+    }
+
+    private static func number(_ data: Data, at offset: Int) -> UInt32 {
+        (0..<4).reduce(0) { $0 | UInt32(data[offset + $1]) << (8 * $1) }
+    }
+
+    private static func put(_ value: UInt32, into data: inout Data, at offset: Int) {
+        for i in 0..<4 { data[offset + i] = UInt8(truncatingIfNeeded: value >> (8 * i)) }
     }
 }

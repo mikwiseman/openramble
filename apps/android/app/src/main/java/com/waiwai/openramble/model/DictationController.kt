@@ -1324,35 +1324,41 @@ class DictationController(
                 TimedWord(text = it.text, startSec = it.t0Ms / 1000.0, endSec = it.t1Ms / 1000.0)
             }
 
-            // Rolling Ramble continuation: merge segment onto the target Take!
-            if (continuationTargetTakeId != null && !ghostMode.isActive.value && !suppressedAll && store.take(continuationTargetTakeId) != null) {
-                val merged = RollingRambleManager.appendSegmentToTake(
-                    store = store,
-                    takeId = continuationTargetTakeId,
-                    segmentText = polished,
-                    segmentWords = timedWords,
-                    segmentDurationSec = take.durationSec,
-                    segmentFlags = take.flags,
-                )
-                store.delete(id)
-                if (merged != null) {
-                    _ui.value = _ui.value.copy(
-                        stageResult = merged,
-                        lastDictationSummary = merged.createdAtMs to merged.text,
+            // Rolling Ramble continuation: the words and the sound of the new part join the target take.
+            // If they cannot be joined, the part goes on below as a take of its own.
+            val merged = if (continuationTargetTakeId != null && !ghostMode.isActive.value && !suppressedAll) {
+                store.audioFileFor(take)?.let { audio ->
+                    RollingRambleManager.appendSegmentToTake(
+                        store = store,
+                        takeId = continuationTargetTakeId,
+                        segmentText = polished,
+                        segmentWords = timedWords,
+                        segmentDurationSec = take.durationSec,
+                        segmentFlags = take.flags,
+                        segmentAudio = audio,
                     )
-                    statsStore.recordTake(
-                        wordCount = RambleStatsStore.countWords(polished),
-                        speakingSeconds = take.durationSec,
-                        noisyRescue = settings.state.value.whisperMode,
-                        voiceLockRescue = partialFiltered,
-                        ghostModeActive = ghostMode.isActive.value,
-                    )
-                    maybeExportToVault(merged)
                 }
+            } else {
+                null
+            }
+            if (merged != null) {
+                store.delete(id)
+                _ui.value = _ui.value.copy(
+                    stageResult = merged,
+                    lastDictationSummary = merged.createdAtMs to merged.text,
+                )
+                statsStore.recordTake(
+                    wordCount = RambleStatsStore.countWords(polished),
+                    speakingSeconds = take.durationSec,
+                    noisyRescue = settings.state.value.whisperMode,
+                    voiceLockRescue = partialFiltered,
+                    ghostModeActive = ghostMode.isActive.value,
+                )
+                maybeExportToVault(merged)
                 if (autoCopy) {
                     Clipboard.copy(context, polished)
                     showNotice(Notice.Copied, 1800L)
-                } else if (merged != null) {
+                } else {
                     showKeptBadge(merged.id)
                 }
                 return polished

@@ -5,6 +5,7 @@ import DictationAudio
 import DictationCore
 import Foundation
 import LocalASR
+import os
 
 /// Own crash-WAV: payload has already been dumped to disk, but the dimensions in the header are still
 /// zero because the process did not reach `WAVWriter.close()`.
@@ -309,6 +310,12 @@ actor FakeCapture: AudioCapturing {
     private var bufferedSamples: [Float]?
 
     private let file: URL
+    /// Whether sound is being kept out of the take right now.
+    nonisolated let pause = OSAllocatedUnfairLock(initialState: false)
+    nonisolated func setPaused(_ paused: Bool) -> Bool {
+        pause.withLock { $0 = paused }
+        return true
+    }
 
     /// Keep the microphone opening until the test lets it, in the style of
     /// `FakeInserter`'s hold: what happens during `.preparing` can be seen.

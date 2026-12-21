@@ -2736,14 +2736,24 @@ public final class AppState: ObservableObject {
                         DictationHistoryStore.wavDurationSeconds(at: audio) ?? 0,
                         self.controller?.lastTakeWords.last?.end ?? 0
                     )
-                    self.appendSegmentToHistoryEntry(existing, transcript: text, duration: duration)
-                    self.recordRambleStats(text: text, audioSeconds: duration, wasNoisyVoiceLockRescue: leftOutByLock)
-                    if let updated = self.history.first(where: { $0.id == continueID }) {
-                        self.autoDropToMarkdownVault(entry: updated)
+                    let joined = self.appendSegmentToHistoryEntry(
+                        existing,
+                        transcript: self.pendingDetectedShapeBox.peek()?.original ?? text,
+                        duration: duration,
+                        audio: audio,
+                        words: self.controller?.lastTakeWords ?? [],
+                        voiceLockDeviceKey: leftOutByLock ? microphone : nil
+                    )
+                    if joined {
+                        self.recordRambleStats(text: text, audioSeconds: duration, wasNoisyVoiceLockRescue: leftOutByLock)
+                        self.appendActiveMomentFlags(to: continueID, after: existing.durationSeconds ?? 0)
+                        if let updated = self.history.first(where: { $0.id == continueID }) {
+                            self.autoDropToMarkdownVault(entry: updated)
+                        }
+                        self.pendingDetectedShapeBox.clear()
+                        return true
                     }
-                    self.activeMomentFlags = MomentFlagTimeline()
-                    self.pendingDetectedShapeBox.clear()
-                    return true
+                    // It could not be joined, so it is kept as a take of its own.
                 }
                 self.continuingHistoryEntryID = nil
 
@@ -3359,6 +3369,9 @@ public final class AppState: ObservableObject {
     public func deleteHistoryEntry(_ entry: HistoryEntry) {
         guard let historyStore else { return }
         history = (try? historyStore.delete(entry)) ?? history
+        forgetMomentFlags(of: [entry.id])
+        rollingChainsByHistoryID[entry.id] = nil
+        shapedRambles[entry.id] = nil
         SpotlightIndexer.remove(identifiers: [SpotlightIndexer.dictationIdentifier(for: entry.id)])
     }
 
@@ -3368,8 +3381,15 @@ public final class AppState: ObservableObject {
     public func clearHistory() {
         guard let historyStore else { return }
         let removedIDs = history.map { SpotlightIndexer.dictationIdentifier(for: $0.id) }
+        forgetMomentFlags(of: history.map(\.id))
         try? historyStore.deleteAll()
         history = []
+        // Words of takes that were cancelled or cut off wait here for a rescue.
+        // "Delete all" means them too.
+        try? crashRecoveryDraftStore?.removeAll()
+        reloadPendingRecoveryDrafts()
+        rollingChainsByHistoryID = [:]
+        shapedRambles = [:]
         lastDictation = nil
         recoveredText = nil
         earlierTakes = []
@@ -8517,6 +8537,10 @@ final class PendingDetectedShapeBox: Sendable {
             defer { current = nil }
             return current
         }
+    }
+
+    func peek() -> DetectedShapeSnapshot? {
+        state.withLock { $0 }
     }
 
     func clear() {

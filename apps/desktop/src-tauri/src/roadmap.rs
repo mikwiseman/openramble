@@ -979,6 +979,35 @@ impl RoadmapService {
         Ok(ordered)
     }
 
+    /// Forget what is kept beside deleted takes: the flags of the takes `gone`,
+    /// and the parts of every continued take no longer in `history`. The parts
+    /// hold its words, so they must not outlive it.
+    pub fn forget_deleted(&self, history: &HistoryStore, gone: &[String]) -> std::io::Result<()> {
+        let kept: std::collections::BTreeSet<String> =
+            history.load().into_iter().map(|row| row.id).collect();
+        {
+            let mut guard = self
+                .rolling
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            let before = guard.len();
+            guard.retain(|id, _| kept.contains(id));
+            if guard.len() != before {
+                atomic_write_json(&self.root.join(ROLLING_FILE), &*guard)?;
+            }
+        }
+        let mut guard = self
+            .flags
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let before = guard.len();
+        guard.retain(|id, _| kept.contains(id) || !gone.contains(id));
+        if guard.len() != before {
+            atomic_write_json(&self.root.join(FLAGS_FILE), &*guard)?;
+        }
+        Ok(())
+    }
+
     /// Append a new immutable clip segment to an existing history entry within
     /// the configured Rolling Ramble continuation window (default 45 minutes).
     pub fn continue_rolling_ramble(
@@ -1968,6 +1997,24 @@ mod tests {
         );
         let err = expired.expect_err("expired rolling continuation must fail");
         assert!(err.to_lowercase().contains("expired"), "{err}");
+
+        // Deleting the take leaves none of its words or flags behind.
+        service
+            .add_moment_flag(
+                &prefs,
+                Some(&continued.ramble_id),
+                1_000,
+                Some("Idea".into()),
+            )
+            .unwrap();
+        history.delete_all().unwrap();
+        service
+            .forget_deleted(&history, std::slice::from_ref(&continued.ramble_id))
+            .unwrap();
+        for file in [ROLLING_FILE, FLAGS_FILE] {
+            let left = std::fs::read_to_string(root.join(file)).unwrap();
+            assert_eq!(left.trim(), "{}", "{file}");
+        }
 
         let _ = std::fs::remove_dir_all(&root);
     }

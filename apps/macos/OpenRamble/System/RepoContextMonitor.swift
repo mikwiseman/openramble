@@ -58,7 +58,7 @@ public enum RepoContextResolver {
 }
 
 /// Composes the roadmap deterministic text transforms (`SpokenShellIdioms`,
-/// `RepoAtFileFormatter`, `SendItTargetPolicy`, and `ShapeSuffixDetector`) cleanly
+/// `RepoAtFileFormatter`, `SendItTargetPolicy`, and the chosen Shape recipe) cleanly
 /// around the shared core pipeline without altering conformance fixtures.
 struct RoadmapTextPostProcessor: TextProcessing {
     let wrapped: any TextProcessing
@@ -112,18 +112,14 @@ struct RoadmapTextPostProcessor: TextProcessing {
             }
         }
 
-        // 4. Detect optional sentence-final spoken Shape It recipe cue (e.g. "as bullets"),
-        // or apply the active Shape mode's default recipe while preserving untouched verbatim.
-        let detected = ShapeSuffixDetector.detect(in: text)
-        if let recipe = detected.recipe {
-            let cleanBody = detected.cleanedText
-            onDetectedShapeRecipe?(recipe, cleanBody)
-            text = DeterministicRecipeShaper.shape(cleanBody, recipe: recipe)
-        } else if let forcedRecipe = defaultShapeRecipe {
+        // 4. Apply the active Shape mode's recipe while preserving the untouched verbatim.
+        // Only a mode the person chose reshapes a take. An ending such as "keep it
+        // short" or "короче" is ordinary speech and stays in the text.
+        if let recipe = defaultShapeRecipe {
             let cleanBody = text.trimmingCharacters(in: .whitespacesAndNewlines)
             if !cleanBody.isEmpty {
-                onDetectedShapeRecipe?(forcedRecipe, cleanBody)
-                text = DeterministicRecipeShaper.shape(cleanBody, recipe: forcedRecipe)
+                onDetectedShapeRecipe?(recipe, cleanBody)
+                text = DeterministicRecipeShaper.shape(cleanBody, recipe: recipe)
             }
         }
 

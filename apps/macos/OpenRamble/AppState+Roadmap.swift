@@ -26,6 +26,8 @@ extension AppState {
         )
         switch decision {
         case .pauseRecording:
+            // "Paused" is said only when the sound really stops being taken.
+            guard controller?.setPaused(true) == true else { return false }
             _ = ramblePauseState.pause(at: now)
             isRamblePaused = true
             (overlay as? any OverlayModePresenting)?.setRamblePaused(true)
@@ -33,6 +35,7 @@ extension AppState {
             persistActiveRecoveryCheckpoint(at: now)
             return true
         case .resumeRecording:
+            _ = controller?.setPaused(false)
             _ = ramblePauseState.resume(at: now)
             isRamblePaused = false
             (overlay as? any OverlayModePresenting)?.setRamblePaused(false)
@@ -45,7 +48,9 @@ extension AppState {
     }
 
     public func toggleRamblePause(at now: Date = Date()) {
-        guard dictationState == .listening else { return }
+        guard dictationState == .listening,
+              controller?.setPaused(!ramblePauseState.isPaused) == true
+        else { return }
         _ = ramblePauseState.togglePause(at: now)
         isRamblePaused = ramblePauseState.isPaused
         (overlay as? any OverlayModePresenting)?.setRamblePaused(isRamblePaused)
@@ -313,8 +318,10 @@ extension AppState {
             notify(DictationNotice(kind: .info, message: L10n.tr("No recent take available to continue.")))
             return
         }
-        continuingHistoryEntryID = target.id
+        // Armed only together with its own take: left armed, it would swallow
+        // the next ordinary one.
         guard dictationState == .idle, isDictationReady else { return }
+        continuingHistoryEntryID = target.id
         controller?.begin(
             handsFree: true,
             isEnabled: isDictationReady,
@@ -322,14 +329,18 @@ extension AppState {
         )
     }
 
+    @discardableResult
     public func appendSegmentToHistoryEntry(
         _ entry: HistoryEntry,
         transcript: String,
         duration: TimeInterval,
+        audio: URL? = nil,
+        words: [WordTimestamp] = [],
+        voiceLockDeviceKey: String? = nil,
         at now: Date = Date()
-    ) {
+    ) -> Bool {
         let trimmed = transcript.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
+        guard !trimmed.isEmpty else { return false }
         let existing = rollingChain(for: entry)
         let result = rollingRamblePolicy.continueOrStart(
             existing: existing,
@@ -338,12 +349,27 @@ extension AppState {
             transcript: trimmed,
             forceContinue: true
         )
-        rollingChainsByHistoryID[entry.id] = result.chain
         let combined = result.chain.combinedTranscript
-        if let historyStore, ghostModePolicy.allowsHistoryStoreWrite {
-            history = (try? historyStore.replaceText(combined, for: entry)) ?? history
+        guard let historyStore, ghostModePolicy.allowsHistoryStoreWrite else { return false }
+        do {
+            // The words and their sound go in together or not at all: a take
+            // whose added part cannot be played or recognized again has lost it.
+            if let audio {
+                history = try historyStore.append(
+                    text: combined, audio: audio, words: words,
+                    voiceLockDeviceKey: voiceLockDeviceKey, to: entry
+                )
+            } else {
+                history = try historyStore.replaceText(combined, for: entry)
+            }
+        } catch {
+            return false
         }
+        rollingChainsByHistoryID[entry.id] = result.chain
+        // Made from the shorter text, so it no longer speaks for this take.
+        shapedRambles[entry.id] = nil
         continuingHistoryEntryID = nil
+        return true
     }
 
     private func rollingChain(for entry: HistoryEntry) -> RollingRambleChain {
@@ -915,6 +941,18 @@ extension AppState {
         persistMomentFlags()
     }
 
+    /// Flags of an added part, moved behind what the take already held.
+    func appendActiveMomentFlags(to historyEntryID: UUID, after base: TimeInterval) {
+        guard !activeMomentFlags.flags.isEmpty else { return }
+        var timeline = momentFlagsByItemID[historyEntryID] ?? MomentFlagTimeline()
+        for flag in activeMomentFlags.flags {
+            timeline.addFlag(at: base + flag.offsetSeconds, label: flag.label, createdAt: flag.createdAt)
+        }
+        momentFlagsByItemID[historyEntryID] = timeline
+        activeMomentFlags = MomentFlagTimeline()
+        persistMomentFlags()
+    }
+
     func loadMomentFlags() {
         guard let url = momentFlagsFileURL,
               let data = FileManager.default.contents(atPath: url.path) else {
@@ -932,8 +970,15 @@ extension AppState {
         }
     }
 
-    func persistMomentFlags() {
-        guard ghostModePolicy.allowsAnyDiskPersistence,
+    /// The flags of deleted takes and recordings go with them, in Ghost Mode too.
+    func forgetMomentFlags(of ids: [UUID]) {
+        let before = momentFlagsByItemID.count
+        for id in ids { momentFlagsByItemID[id] = nil }
+        if momentFlagsByItemID.count != before { persistMomentFlags(evenInGhostMode: true) }
+    }
+
+    func persistMomentFlags(evenInGhostMode: Bool = false) {
+        guard evenInGhostMode || ghostModePolicy.allowsAnyDiskPersistence,
               let url = momentFlagsFileURL else { return }
         try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         var raw: [String: MomentFlagTimeline] = [:]

@@ -344,7 +344,7 @@ struct HomeView: View {
                     if dictation.ghostModeEnabled {
                         HStack(spacing: 8) {
                             Image(systemName: "eye.slash.circle.fill")
-                            Text("Ghost Mode is on — new dictations stay in RAM only.")
+                            Text("Ghost Mode is on. New dictations are not kept.")
                                 .typeset(Bauspiel.Typography.note)
                         }
                         .foregroundStyle(Bauspiel.Palette.ink)

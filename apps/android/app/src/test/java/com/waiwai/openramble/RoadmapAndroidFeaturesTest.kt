@@ -35,6 +35,7 @@ import com.waiwai.openramble.model.VaultMode
 import com.waiwai.openramble.model.VaultTakeMetadata
 import com.waiwai.openramble.model.WordBook
 import com.waiwai.openramble.system.AudioRecorder
+import com.waiwai.openramble.system.WavFile
 import com.waiwai.openramble.system.WhisperGain
 import com.waiwai.openramble.system.WhisperGainProcessor
 import kotlinx.coroutines.test.TestScope
@@ -236,6 +237,62 @@ class RoadmapAndroidFeaturesTest {
         assertEquals(22.0, merged.durationSec, 1e-6)
         assertEquals(10.2, merged.words[2].startSec, 1e-6)
         assertEquals(listOf(2_000L, 13_000L), merged.flags.map { it.offsetMs })
+    }
+
+    @Test
+    fun continuedTakeKeepsTheSoundOfBothParts() {
+        val store = TakeStore(File(tmp.root, "joined-takes"))
+        fun add(id: String, value: Short, samples: Int): Take {
+            val file = store.newAudioFile(id)
+            WavFile.writePcm16(file, ShortArray(samples) { value })
+            val take = Take(
+                id = id, createdAtMs = 1L, durationSec = samples / 16_000.0, text = id,
+                audioFileName = file.name, state = TakeState.WRITTEN,
+            )
+            store.add(take)
+            return take
+        }
+        val base = add("base", 1_000, 16_000)
+        val part = add("part", 2_000, 8_000)
+        fun append(audio: File) = RollingRambleManager.appendSegmentToTake(
+            store = store, takeId = base.id, segmentText = "Second.",
+            segmentWords = listOf(TimedWord("Second.", 0.1, 0.4)),
+            segmentDurationSec = 0.5, segmentAudio = audio,
+        )
+
+        val merged = append(store.audioFileFor(part)!!)!!
+        val sound = WavFile.readAsFloats(store.audioFileFor(merged)!!)
+        assertEquals(16_000 + 6_400 + 8_000, sound.size)
+        assertEquals(1_000 / 32768f, sound[15_999], 1e-6f)
+        assertEquals(0f, sound[16_000], 1e-6f)
+        assertEquals(2_000 / 32768f, sound[22_400], 1e-6f)
+        assertEquals(1.5, merged.words.last().startSec, 1e-6)
+        // The part's own file is untouched until its take is deleted.
+        assertTrue(store.audioFileFor(part)!!.exists())
+
+        // Sound that cannot be joined changes nothing.
+        val broken = File(tmp.root, "broken.wav").apply { writeText("not a recording") }
+        assertNull(append(broken))
+        assertEquals(merged, store.take(base.id))
+        assertTrue(store.audioFileFor(merged)!!.exists())
+    }
+
+    @Test
+    fun shortenedWordsDoNotStartASentence() {
+        for ((said, kept) in listOf(
+            "и т. д. потом домой" to "И т. д. потом домой",
+            "это сделал я. потом ушёл" to "Это сделал я. Потом ушёл",
+            "so do I. we agree" to "So do I. We agree",
+            "bring apples etc. and call Dr. Smith. then go" to "Bring apples etc. and call Dr. Smith. Then go",
+        )) {
+            assertEquals(kept, ToneProfileEngine.format(said, ToneStyle.PROSE, useNative = false))
+        }
+        assertEquals(
+            "call Dr. Smith",
+            ToneProfileEngine.format("Call Dr. Smith.", ToneStyle.CASUAL, useNative = false),
+        )
+        assertEquals(ToneStyle.PROSE, ToneProfileEngine.resolveAutoStyle("com.delta.airlines"))
+        assertEquals(ToneStyle.CASUAL, ToneProfileEngine.resolveAutoStyle("jp.naver.line.android"))
     }
 
     // ---- #9 Two-Layer 'Shape It' Recipes ------------------------------------

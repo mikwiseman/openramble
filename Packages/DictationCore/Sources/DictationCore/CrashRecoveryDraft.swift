@@ -142,6 +142,12 @@ public struct CrashRecoveryDraftStore: Sendable {
         try persist(drafts)
     }
 
+    /// Every saved draft, with the words in it.
+    public func removeAll() throws {
+        guard FileManager.default.fileExists(atPath: indexURL.path) else { return }
+        try FileManager.default.removeItem(at: indexURL)
+    }
+
     public func prune(olderThan cutoff: Date) throws {
         var drafts = loadAll()
         let before = drafts.count

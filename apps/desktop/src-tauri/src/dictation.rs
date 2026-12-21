@@ -1158,13 +1158,12 @@ impl Dictation {
     pub fn apply_retention(&self) -> std::io::Result<()> {
         let retention = self.preferences.get().keep_dictations;
         if retention.is_never() {
-            return self.history.delete_all();
-        }
-        if let Some(max_age) = retention.max_age_secs() {
+            self.history.delete_all()?;
+        } else if let Some(max_age) = retention.max_age_secs() {
             self.history
                 .prune_older_than(max_age, ramble_history::ReferenceDate::now())?;
         }
-        Ok(())
+        self.roadmap.forget_deleted(&self.history, &[])
     }
 
     fn remember_marked(
@@ -1240,6 +1239,7 @@ impl Dictation {
             if let Some(max_age) = retention.max_age_secs() {
                 let _ = self.history.prune_older_than(max_age, now);
             }
+            let _ = self.roadmap.forget_deleted(&self.history, &[]);
             let _ = kept;
             self.roadmap
                 .attach_pending_flags(&prefs, &id)

@@ -67,6 +67,50 @@ object WavFile {
         }
     }
 
+    /**
+     * Writes [first], 0.4 s of silence and [second] into a new [destination], and returns where the
+     * second part begins, in seconds. Both must be recordings of this app: 16 kHz mono 16-bit.
+     */
+    fun join(first: File, second: File, destination: File): Double {
+        val a = pcmBytes(first)
+        val b = pcmBytes(second)
+        val seam = SAMPLE_RATE * 2 * 2 / 5
+        val total = a + seam + b
+        require(total <= Int.MAX_VALUE - HEADER_BYTES) { "the joined recording would be too long" }
+        FileOutputStream(destination).use { out ->
+            writeHeader(out, total)
+            copyPcm(first, a, out)
+            out.write(ByteArray(seam))
+            copyPcm(second, b, out)
+            out.fd.sync()
+        }
+        return (a + seam) / (SAMPLE_RATE * 2.0)
+    }
+
+    private fun pcmBytes(file: File): Long {
+        val header = FileInputStream(file).use { input ->
+            ByteArray(HEADER_BYTES).also { require(input.read(it) == HEADER_BYTES) { "no sound in the recording" } }
+        }
+        val own = buildHeader(0)
+        // Everything but the two lengths, which an interrupted recording can have wrong.
+        for (i in 0 until 40) if (i !in 4..7) require(header[i] == own[i]) { "not a recording of this app" }
+        return (file.length() - HEADER_BYTES) / 2 * 2
+    }
+
+    private fun copyPcm(file: File, count: Long, out: FileOutputStream) {
+        RandomAccessFile(file, "r").use { input ->
+            input.seek(HEADER_BYTES.toLong())
+            val buffer = ByteArray(1 shl 16)
+            var left = count
+            while (left > 0) {
+                val read = input.read(buffer, 0, min(left, buffer.size.toLong()).toInt())
+                check(read > 0) { "the recording ended early" }
+                out.write(buffer, 0, read)
+                left -= read
+            }
+        }
+    }
+
     fun writeFloats(file: File, samples: FloatArray) {
         val pcm = ShortArray(samples.size) { i ->
             (samples[i].coerceIn(-1f, 1f) * 32767f).toInt().toShort()

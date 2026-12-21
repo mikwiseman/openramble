@@ -176,7 +176,7 @@ private struct GeneralSettings: View {
 
             BlockSection(
                 L10n.tr("Audio & capture"),
-                footer: L10n.tr("Keeps Bluetooth headphones in stereo A2DP, pauses local playback only when Ramble paused it, buffers 400 ms before key-down, and boosts quiet whispered speech locally.")
+                footer: L10n.tr("Keeps Bluetooth headphones in stereo A2DP, pauses local playback only when Ramble paused it, and boosts quiet whispered speech locally.")
             ) {
                 toggleRow(
                     L10n.tr("Protect Bluetooth audio (A2DP)"),
@@ -192,14 +192,6 @@ private struct GeneralSettings: View {
                     hint: L10n.tr("Pauses local media when dictation starts and resumes only what Ramble paused."),
                     isOn: $state.autoPauseMedia,
                     default: SettingsDefaults.autoPauseMedia
-                )
-                BlockDivider(inset: 54)
-                toggleRow(
-                    L10n.tr("400 ms pre-roll buffer"),
-                    symbol: "waveform.and.magnifyingglass",
-                    hint: L10n.tr("Captures 400 ms leading audio so first syllables are never clipped."),
-                    isOn: $state.preRollEnabled,
-                    default: SettingsDefaults.preRollEnabled
                 )
                 BlockDivider(inset: 54)
                 toggleRow(
@@ -1278,14 +1270,12 @@ private struct PrivacySettings: View {
         BlockPage {
             BlockSection(
                 L10n.tr("Ghost Mode"),
-                footer: L10n.tr("While Ghost Mode is on, dictations stay strictly in RAM — zero bytes are written to History, crash recovery, Markdown vaults, Spotlight, or Ramble Stats.")
+                footer: L10n.tr("While Ghost Mode is on, a take leaves nothing behind: nothing goes to History, drafts, Markdown vaults, Spotlight or Ramble Stats. Its sound is held in a temporary file and deleted as soon as the take ends.")
             ) {
                 BlockRow(
-                    title: L10n.tr("Ghost Mode (RAM-only)"),
+                    title: L10n.tr("Ghost Mode"),
                     detail: state.ghostModeEnabled
-                        ? (state.ghostModeAuditStatus.isZeroTraceVerified
-                            ? L10n.tr("Active · 0 bytes persisted during this session.")
-                            : L10n.tr("Active"))
+                        ? L10n.tr("Active")
                         : L10n.tr("Off · Finished dictations follow your History settings below."),
                     symbol: "eye.slash"
                 ) {
