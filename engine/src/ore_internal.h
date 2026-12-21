@@ -365,6 +365,11 @@ int ore_recovery_speech(struct ore_session * s, const float * samples, int n_sam
 int ore_append_window_for_test(struct ore_session * s, double offset_ms, double end_ms, double keep_lo_ms,
                                double keep_hi_ms, int dedup_boundary);
 
+struct ore_stream;
+// Streaming agreement & two-pass reconciliation helper exposed for unit tests.
+int ore_stream_submit_words_for_test(struct ore_stream * st, const char * const * words, const int64_t * t1_ms,
+                                     int n_words, int is_fast, int is_final);
+
 // Speaker engine internal test helpers (defined in ore_speaker.c).
 void ore_speaker_sha256(const uint8_t * data, size_t len, uint8_t out[32]);
 int  ore_speaker_test_conv_gemm(const ore_kernels * k, int threads);

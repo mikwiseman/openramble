@@ -28,6 +28,7 @@ set(ORE_SOURCES
     src/ore_mel.c
     src/ore_model.c
     src/ore_speaker.c
+    src/ore_stream.c
     src/ore_threads.c
     src/ore_trie.c)
 

@@ -529,15 +529,328 @@ static void test_trie_weighted_session_and_benchmark_3000(void) {
     free(term_lens);
 }
 
+// ---- Synthetic minimal Parakeet GGUF builder for end-to-end tests -----------
+
+typedef struct {
+    uint8_t * data;
+    size_t    len;
+    size_t    cap;
+} rm_buf;
+
+static void rm_push(rm_buf * b, const void * p, size_t n) {
+    if (b->len + n > b->cap) {
+        size_t cap = b->cap ? b->cap * 2 : 4096;
+        while (cap < b->len + n) cap *= 2;
+        b->data = (uint8_t *) realloc(b->data, cap);
+        b->cap  = cap;
+    }
+    memcpy(b->data + b->len, p, n);
+    b->len += n;
+}
+static void rm_u8(rm_buf * b, uint8_t v) { rm_push(b, &v, 1); }
+static void rm_u32(rm_buf * b, uint32_t v) { rm_push(b, &v, 4); }
+static void rm_i32(rm_buf * b, int32_t v) { rm_push(b, &v, 4); }
+static void rm_f32(rm_buf * b, float v) { rm_push(b, &v, 4); }
+static void rm_u64(rm_buf * b, uint64_t v) { rm_push(b, &v, 8); }
+static void rm_str(rm_buf * b, const char * s) {
+    const uint64_t n = (uint64_t) strlen(s);
+    rm_u64(b, n);
+    rm_push(b, s, (size_t) n);
+}
+static void rm_kv_str(rm_buf * b, const char * k, const char * v) { rm_str(b, k); rm_u32(b, 8); rm_str(b, v); }
+static void rm_kv_u32(rm_buf * b, const char * k, uint32_t v) { rm_str(b, k); rm_u32(b, 4); rm_u32(b, v); }
+static void rm_kv_i32(rm_buf * b, const char * k, int32_t v) { rm_str(b, k); rm_u32(b, 5); rm_i32(b, v); }
+static void rm_kv_f32(rm_buf * b, const char * k, float v) { rm_str(b, k); rm_u32(b, 6); rm_f32(b, v); }
+static void rm_kv_bool(rm_buf * b, const char * k, uint8_t v) { rm_str(b, k); rm_u32(b, 7); rm_u8(b, v); }
+
+typedef struct {
+    char      name[96];
+    uint32_t  type;
+    uint32_t  n_dims;
+    uint64_t  dims[4];
+    uint8_t * data;
+    size_t    bytes;
+} rm_tensor;
+
+static void rm_add_f32(rm_tensor * arr, int * count, const char * name, uint32_t n_dims,
+                       uint64_t d0, uint64_t d1, uint64_t d2, uint64_t d3, const float * vals) {
+    rm_tensor * t = &arr[(*count)++];
+    memset(t, 0, sizeof(*t));
+    snprintf(t->name, sizeof(t->name), "%s", name);
+    t->type    = 0;
+    t->n_dims  = n_dims;
+    t->dims[0] = d0;
+    t->dims[1] = d1;
+    t->dims[2] = d2;
+    t->dims[3] = d3;
+    size_t n   = 1;
+    for (uint32_t i = 0; i < n_dims; ++i) n *= (size_t) t->dims[i];
+    t->bytes = n * sizeof(float);
+    t->data  = (uint8_t *) calloc(1, t->bytes);
+    if (vals) memcpy(t->data, vals, t->bytes);
+}
+
+static int write_tiny_parakeet_gguf(const char * path, float tok0_bias, float tok1_bias, float blank_bias) {
+    enum { NL = 1, D = 16, NH = 2, DFF = 32, KK = 3, NMEL = 16, SC = 4, PH = 4, JH = 8, PV = 3, ND = 2 };
+    rm_tensor ts[128];
+    int       nt = 0;
+
+    float ones_d[D], ones_sc[SC];
+    for (int i = 0; i < D; ++i) ones_d[i] = 1.0f;
+    for (int i = 0; i < SC; ++i) ones_sc[i] = 1.0f;
+
+    rm_add_f32(ts, &nt, "enc.pre_encode.conv.0.weight", 4, 3, 3, 1, SC, NULL);
+    rm_add_f32(ts, &nt, "enc.pre_encode.conv.0.bias", 1, SC, 0, 0, 0, ones_sc);
+    rm_add_f32(ts, &nt, "enc.pre_encode.conv.2.weight", 4, 3, 3, 1, SC, NULL);
+    rm_add_f32(ts, &nt, "enc.pre_encode.conv.2.bias", 1, SC, 0, 0, 0, ones_sc);
+    rm_add_f32(ts, &nt, "enc.pre_encode.conv.3.weight", 4, 1, 1, SC, SC, NULL);
+    rm_add_f32(ts, &nt, "enc.pre_encode.conv.3.bias", 1, SC, 0, 0, 0, NULL);
+    rm_add_f32(ts, &nt, "enc.pre_encode.conv.5.weight", 4, 3, 3, 1, SC, NULL);
+    rm_add_f32(ts, &nt, "enc.pre_encode.conv.5.bias", 1, SC, 0, 0, 0, ones_sc);
+    rm_add_f32(ts, &nt, "enc.pre_encode.conv.6.weight", 4, 1, 1, SC, SC, NULL);
+    rm_add_f32(ts, &nt, "enc.pre_encode.conv.6.bias", 1, SC, 0, 0, 0, NULL);
+    rm_add_f32(ts, &nt, "enc.pre_encode.out.weight", 2, SC * (NMEL / 8), D, 0, 0, NULL);
+    rm_add_f32(ts, &nt, "enc.pre_encode.out.bias", 1, D, 0, 0, 0, ones_d);
+
+    for (int l = 0; l < NL; ++l) {
+        char n[96];
+#define BN(s) (snprintf(n, sizeof n, "enc.blocks.%d." s, l), n)
+        rm_add_f32(ts, &nt, BN("norm_ff1.weight"), 1, D, 0, 0, 0, ones_d);
+        rm_add_f32(ts, &nt, BN("norm_ff1.bias"), 1, D, 0, 0, 0, NULL);
+        rm_add_f32(ts, &nt, BN("ff1.linear1.weight"), 2, D, DFF, 0, 0, NULL);
+        rm_add_f32(ts, &nt, BN("ff1.linear2.weight"), 2, DFF, D, 0, 0, NULL);
+        rm_add_f32(ts, &nt, BN("norm_attn.weight"), 1, D, 0, 0, 0, ones_d);
+        rm_add_f32(ts, &nt, BN("norm_attn.bias"), 1, D, 0, 0, 0, NULL);
+        rm_add_f32(ts, &nt, BN("attn.linear_q.weight"), 2, D, D, 0, 0, NULL);
+        rm_add_f32(ts, &nt, BN("attn.linear_k.weight"), 2, D, D, 0, 0, NULL);
+        rm_add_f32(ts, &nt, BN("attn.linear_v.weight"), 2, D, D, 0, 0, NULL);
+        rm_add_f32(ts, &nt, BN("attn.linear_out.weight"), 2, D, D, 0, 0, NULL);
+        rm_add_f32(ts, &nt, BN("attn.linear_pos.weight"), 2, D, D, 0, 0, NULL);
+        rm_add_f32(ts, &nt, BN("attn.pos_bias_u"), 2, D / NH, NH, 0, 0, NULL);
+        rm_add_f32(ts, &nt, BN("attn.pos_bias_v"), 2, D / NH, NH, 0, 0, NULL);
+        rm_add_f32(ts, &nt, BN("norm_conv.weight"), 1, D, 0, 0, 0, ones_d);
+        rm_add_f32(ts, &nt, BN("norm_conv.bias"), 1, D, 0, 0, 0, NULL);
+        rm_add_f32(ts, &nt, BN("conv.pointwise1.weight"), 3, 1, D, 2 * D, 0, NULL);
+        rm_add_f32(ts, &nt, BN("conv.pointwise2.weight"), 3, 1, D, D, 0, NULL);
+        rm_add_f32(ts, &nt, BN("conv.depthwise.weight"), 3, KK, 1, D, 0, NULL);
+        rm_add_f32(ts, &nt, BN("conv.bn.weight"), 1, D, 0, 0, 0, ones_d);
+        rm_add_f32(ts, &nt, BN("conv.bn.bias"), 1, D, 0, 0, 0, NULL);
+        rm_add_f32(ts, &nt, BN("conv.bn.running_mean"), 1, D, 0, 0, 0, NULL);
+        rm_add_f32(ts, &nt, BN("conv.bn.running_var"), 1, D, 0, 0, 0, ones_d);
+        rm_add_f32(ts, &nt, BN("norm_ff2.weight"), 1, D, 0, 0, 0, ones_d);
+        rm_add_f32(ts, &nt, BN("norm_ff2.bias"), 1, D, 0, 0, 0, NULL);
+        rm_add_f32(ts, &nt, BN("ff2.linear1.weight"), 2, D, DFF, 0, 0, NULL);
+        rm_add_f32(ts, &nt, BN("ff2.linear2.weight"), 2, DFF, D, 0, 0, NULL);
+        rm_add_f32(ts, &nt, BN("norm_out.weight"), 1, D, 0, 0, 0, ones_d);
+        rm_add_f32(ts, &nt, BN("norm_out.bias"), 1, D, 0, 0, 0, NULL);
+#undef BN
+    }
+
+    // Joint out bias controls deterministic token emission (dur=1 preferred).
+    float out_b[PV + ND] = { tok0_bias, tok1_bias, blank_bias, 0.0f, 8.0f };
+    rm_add_f32(ts, &nt, "pred.embed.weight", 2, PH, PV, 0, 0, NULL);
+    rm_add_f32(ts, &nt, "pred.lstm.0.Wx", 2, PH, 4 * PH, 0, 0, NULL);
+    rm_add_f32(ts, &nt, "pred.lstm.0.Wh", 2, PH, 4 * PH, 0, 0, NULL);
+    rm_add_f32(ts, &nt, "pred.lstm.0.bias", 1, 4 * PH, 0, 0, 0, NULL);
+    rm_add_f32(ts, &nt, "joint.enc.weight", 2, D, JH, 0, 0, NULL);
+    rm_add_f32(ts, &nt, "joint.enc.bias", 1, JH, 0, 0, 0, NULL);
+    rm_add_f32(ts, &nt, "joint.pred.weight", 2, PH, JH, 0, 0, NULL);
+    rm_add_f32(ts, &nt, "joint.pred.bias", 1, JH, 0, 0, 0, NULL);
+    rm_add_f32(ts, &nt, "joint.out.weight", 2, JH, PV + ND, 0, 0, NULL);
+    rm_add_f32(ts, &nt, "joint.out.bias", 1, PV + ND, 0, 0, 0, out_b);
+
+    rm_buf   kv   = { 0 };
+    uint64_t n_kv = 0;
+    rm_kv_str(&kv, "general.architecture", "parakeet"); ++n_kv;
+    rm_kv_str(&kv, "stt.parakeet.head_kind", "tdt"); ++n_kv;
+    rm_kv_str(&kv, "stt.parakeet.encoder.att_context_style", "regular"); ++n_kv;
+    rm_kv_str(&kv, "stt.parakeet.encoder.conv_norm_type", "batch_norm"); ++n_kv;
+    rm_kv_str(&kv, "stt.parakeet.joint.activation", "relu"); ++n_kv;
+    rm_kv_str(&kv, "stt.frontend.type", "mel"); ++n_kv;
+    rm_kv_str(&kv, "stt.frontend.window", "hann"); ++n_kv;
+    rm_kv_str(&kv, "stt.frontend.normalize", "per_feature"); ++n_kv;
+    rm_kv_u32(&kv, "stt.parakeet.encoder.n_layers", NL); ++n_kv;
+    rm_kv_u32(&kv, "stt.parakeet.encoder.d_model", D); ++n_kv;
+    rm_kv_u32(&kv, "stt.parakeet.encoder.n_heads", NH); ++n_kv;
+    rm_kv_u32(&kv, "stt.parakeet.encoder.d_ff", DFF); ++n_kv;
+    rm_kv_u32(&kv, "stt.parakeet.encoder.conv_kernel", KK); ++n_kv;
+    rm_kv_u32(&kv, "stt.parakeet.encoder.subsampling_factor", 8); ++n_kv;
+    rm_kv_u32(&kv, "stt.parakeet.encoder.subsampling_channels", SC); ++n_kv;
+    rm_kv_bool(&kv, "stt.parakeet.encoder.use_bias", 0); ++n_kv;
+    rm_kv_bool(&kv, "stt.parakeet.encoder.xscaling", 0); ++n_kv;
+    rm_kv_i32(&kv, "stt.parakeet.encoder.att_context_left", -1); ++n_kv;
+    rm_kv_i32(&kv, "stt.parakeet.encoder.att_context_right", -1); ++n_kv;
+    rm_kv_u32(&kv, "stt.parakeet.predictor.hidden", PH); ++n_kv;
+    rm_kv_u32(&kv, "stt.parakeet.predictor.n_layers", 1); ++n_kv;
+    rm_kv_u32(&kv, "stt.parakeet.predictor.vocab", PV); ++n_kv;
+    rm_kv_u32(&kv, "stt.parakeet.joint.hidden", JH); ++n_kv;
+    rm_kv_u32(&kv, "stt.parakeet.joint.num_extra_outputs", ND); ++n_kv;
+    rm_kv_u32(&kv, "tokenizer.ggml.blank_token_id", PV - 1); ++n_kv;
+    rm_kv_u32(&kv, "stt.frontend.num_mels", NMEL); ++n_kv;
+    rm_kv_u32(&kv, "stt.frontend.sample_rate", 16000); ++n_kv;
+    rm_kv_u32(&kv, "stt.frontend.n_fft", 512); ++n_kv;
+    rm_kv_u32(&kv, "stt.frontend.win_length", 400); ++n_kv;
+    rm_kv_u32(&kv, "stt.frontend.hop_length", 160); ++n_kv;
+    rm_kv_f32(&kv, "stt.frontend.f_min", 0.0f); ++n_kv;
+    rm_kv_f32(&kv, "stt.frontend.f_max", 8000.0f); ++n_kv;
+    rm_kv_f32(&kv, "stt.frontend.pre_emphasis", 0.97f); ++n_kv;
+    rm_kv_f32(&kv, "stt.frontend.dither", 0.0f); ++n_kv;
+    rm_str(&kv, "stt.parakeet.tdt.durations");
+    rm_u32(&kv, 9); rm_u32(&kv, 4); rm_u64(&kv, ND); rm_u32(&kv, 0); rm_u32(&kv, 1); ++n_kv;
+    rm_str(&kv, "tokenizer.ggml.tokens");
+    rm_u32(&kv, 9); rm_u32(&kv, 8); rm_u64(&kv, PV);
+    rm_str(&kv, "\xE2\x96\x81hello"); rm_str(&kv, "\xE2\x96\x81world"); rm_str(&kv, "<blk>"); ++n_kv;
+
+    rm_buf out = { 0 };
+    rm_push(&out, "GGUF", 4);
+    rm_u32(&out, 3);
+    rm_u64(&out, (uint64_t) nt);
+    rm_u64(&out, n_kv);
+    rm_push(&out, kv.data, kv.len);
+    free(kv.data);
+
+    uint64_t data_off = 0;
+    for (int i = 0; i < nt; ++i) {
+        rm_str(&out, ts[i].name);
+        rm_u32(&out, ts[i].n_dims);
+        for (uint32_t d = 0; d < ts[i].n_dims; ++d) rm_u64(&out, ts[i].dims[d]);
+        rm_u32(&out, ts[i].type);
+        rm_u64(&out, data_off);
+        data_off = (data_off + ts[i].bytes + 31u) & ~(uint64_t) 31u;
+    }
+    while (out.len & 31u) rm_u8(&out, 0);
+    for (int i = 0; i < nt; ++i) {
+        rm_push(&out, ts[i].data, ts[i].bytes);
+        while (out.len & 31u) rm_u8(&out, 0);
+        free(ts[i].data);
+    }
+
+    FILE * f  = fopen(path, "wb");
+    int    ok = f != NULL && fwrite(out.data, 1, out.len, f) == out.len;
+    if (f) fclose(f);
+    free(out.data);
+    return ok;
+}
+
+// ---- 3. Incremental Streaming & Two-Pass Speculative Preview tests ----------
+
+static void test_stream_agreement_and_two_pass(const char * scratch_gguf) {
+    CHECK(write_tiny_parakeet_gguf(scratch_gguf, 6.0f, 1.0f, 0.5f), "stream: write tiny gguf failed");
+    const char * err = NULL;
+    ore_model *  m   = ore_model_open(scratch_gguf, &err);
+    CHECK(m != NULL, "stream: open tiny gguf failed: %s", err ? err : "(null)");
+    ore_session * primary = ore_session_open(m, 1);
+    ore_session * fast    = ore_session_open(m, 1);
+    CHECK(primary != NULL && fast != NULL, "stream: session open failed");
+
+    // 1. White-box LocalAgreement-2 zero-flicker monotonicity test
+    ore_stream_config cfg;
+    ore_stream_config_default(&cfg);
+    cfg.agreement_passes = 2;
+    ore_stream * st = ore_stream_open(primary, &cfg);
+    CHECK(st != NULL, "stream: open failed");
+
+    char prev_committed[512] = "";
+    ore_stream_snapshot snap;
+
+    // Pass 1: "the qu" -> nothing committed yet (1st pass)
+    const char * p1[] = { "the", "qu" };
+    const int64_t t1[] = { 160, 320 };
+    CHECK(ore_stream_submit_words_for_test(st, p1, t1, 2, 0, 0), "stream: submit p1 failed");
+    CHECK(ore_stream_peek(st, &snap) == ORE_OK, "stream: peek 1 failed");
+    CHECK(strcmp(snap.committed, "") == 0 && strcmp(snap.tentative, "the qu") == 0,
+          "stream: pass1 expected committed='' tentative='the qu', got '%s' / '%s'", snap.committed, snap.tentative);
+    snprintf(prev_committed, sizeof(prev_committed), "%s", snap.committed);
+
+    // Pass 2: "the quick bro" -> "the" agreed twice AND is not trailing word => commits "the"
+    const char * p2[] = { "the", "quick", "bro" };
+    const int64_t t2[] = { 160, 400, 640 };
+    CHECK(ore_stream_submit_words_for_test(st, p2, t2, 3, 0, 0), "stream: submit p2 failed");
+    CHECK(ore_stream_peek(st, &snap) == ORE_OK, "stream: peek 2 failed");
+    CHECK(memcmp(snap.committed, prev_committed, strlen(prev_committed)) == 0, "stream: committed prefix flickered!");
+    CHECK(strcmp(snap.committed, "the") == 0 && strcmp(snap.tentative, "quick bro") == 0,
+          "stream: pass2 expected 'the' / 'quick bro', got '%s' / '%s'", snap.committed, snap.tentative);
+    snprintf(prev_committed, sizeof(prev_committed), "%s", snap.committed);
+
+    // Fast speculative preview pass: "the quick brown fox" -> updates tentative ONLY, never mutates committed!
+    const char * pf[] = { "the", "quick", "brown", "fox" };
+    const int64_t tf[] = { 160, 400, 680, 920 };
+    CHECK(ore_stream_submit_words_for_test(st, pf, tf, 4, 1, 0), "stream: submit fast failed");
+    CHECK(ore_stream_peek(st, &snap) == ORE_OK, "stream: peek fast failed");
+    CHECK(strcmp(snap.committed, "the") == 0 && snap.used_fast_pass == 1,
+          "stream: fast pass must not mutate committed ('%s', fast=%d)", snap.committed, snap.used_fast_pass);
+    CHECK(strcmp(snap.tentative, "quick brown fox") == 0 && strcmp(snap.full_text, "the quick brown fox") == 0,
+          "stream: fast tentative mismatch: '%s' / '%s'", snap.tentative, snap.full_text);
+
+    // Pass 3 (primary): "the quick brown f" -> "quick" now agreed twice by primary => commits "the quick"
+    const char * p3[] = { "the", "quick", "brown", "f" };
+    const int64_t t3[] = { 160, 400, 680, 820 };
+    CHECK(ore_stream_submit_words_for_test(st, p3, t3, 4, 0, 0), "stream: submit p3 failed");
+    CHECK(ore_stream_peek(st, &snap) == ORE_OK, "stream: peek 3 failed");
+    CHECK(memcmp(snap.committed, prev_committed, strlen(prev_committed)) == 0, "stream: committed flickered on p3!");
+    CHECK(strcmp(snap.committed, "the quick") == 0 && strcmp(snap.tentative, "brown f") == 0,
+          "stream: pass3 expected 'the quick' / 'brown f', got '%s' / '%s'", snap.committed, snap.tentative);
+    snprintf(prev_committed, sizeof(prev_committed), "%s", snap.committed);
+
+    // Final flush submission: "the quick brown fox" -> commits all remaining words, tentative becomes ""
+    const char * p4[] = { "the", "quick", "brown", "fox" };
+    const int64_t t4[] = { 160, 400, 680, 960 };
+    CHECK(ore_stream_submit_words_for_test(st, p4, t4, 4, 0, 1), "stream: submit final failed");
+    CHECK(ore_stream_peek(st, &snap) == ORE_OK, "stream: peek final failed");
+    CHECK(memcmp(snap.committed, prev_committed, strlen(prev_committed)) == 0, "stream: committed flickered on final!");
+    CHECK(strcmp(snap.committed, "the quick brown fox") == 0 && strcmp(snap.tentative, "") == 0 &&
+              snap.is_final == 1 && snap.n_committed_words == 4 && snap.n_tentative_words == 0,
+          "stream: final mismatch: '%s' / '%s' (final=%d, nc=%d)",
+          snap.committed, snap.tentative, snap.is_final, snap.n_committed_words);
+
+    // 2. End-to-end audio streaming with real ore_run + two-pass fast session + flush trick
+    CHECK(ore_stream_reset(st) == ORE_OK, "stream: reset failed");
+    CHECK(ore_stream_set_fast_session(st, fast) == ORE_OK, "stream: set fast session failed");
+
+    // Multi-harmonic speech-like waveform (not a pure sinusoid, which ore_run skips)
+    float pcm[3200];  // 200 ms chunk at 16 kHz
+    for (int i = 0; i < 3200; ++i) {
+        const float t = (float) i / 16000.0f;
+        pcm[i] = 0.14f * sinf(2.0f * 3.14159265f * 210.0f * t) +
+                 0.10f * sinf(2.0f * 3.14159265f * 685.0f * t) +
+                 0.06f * sinf(2.0f * 3.14159265f * 1420.0f * t);
+    }
+
+    // Feed 200 ms (< primary 480 ms step, >= fast 160 ms step) -> fast preview triggers!
+    CHECK(ore_stream_feed(st, pcm, 3200) == ORE_OK, "stream: feed 1 failed");
+    CHECK(ore_stream_peek(st, &snap) == ORE_OK, "stream: e2e fast peek failed");
+    CHECK(snap.used_fast_pass == 1 && snap.last_latency_ms < 30.0,
+          "stream: expected fast preview < 30 ms (used_fast=%d lat=%.2f ms)", snap.used_fast_pass, snap.last_latency_ms);
+    CHECK(snap.full_text[0] != '\0', "stream: expected non-empty fast preview text");
+
+    // Feed two more 200 ms chunks (total 600 ms >= primary step 480 ms) -> primary settles
+    CHECK(ore_stream_feed(st, pcm, 3200) == ORE_OK, "stream: feed 2 failed");
+    CHECK(ore_stream_feed(st, pcm, 3200) == ORE_OK, "stream: feed 3 failed");
+    CHECK(ore_stream_peek(st, &snap) == ORE_OK, "stream: e2e primary peek failed");
+    CHECK(snap.used_fast_pass == 0 && snap.audio_ms >= 599.0,
+          "stream: expected primary pass at 600 ms (used_fast=%d audio=%.1f)", snap.used_fast_pass, snap.audio_ms);
+
+    // Flush-trick finalization commits everything via primary
+    CHECK(ore_stream_flush(st, &snap) == ORE_OK, "stream: e2e flush failed");
+    CHECK(snap.is_final == 1 && snap.n_tentative_words == 0 && snap.n_committed_words > 0 &&
+              snap.committed[0] != '\0',
+          "stream: e2e flush expected final committed text, got '%s' (n=%d)", snap.committed, snap.n_committed_words);
+
+    ore_stream_close(st);
+    ore_session_close(fast);
+    ore_session_close(primary);
+    ore_model_close(m);
+}
+
 int main(int argc, char ** argv) {
-    (void) argc;
-    (void) argv;
+    const char * scratch = (argc > 1 && argv[1] && argv[1][0]) ? argv[1] : "/tmp/roadmap_selftest.gguf";
     test_dsp_preroll();
     test_dsp_whisper_lift();
     test_dsp_clean_frame();
     test_dsp_aec();
     test_trie_accuracy_and_tiers();
     test_trie_weighted_session_and_benchmark_3000();
+    test_stream_agreement_and_two_pass(scratch);
 
     if (g_failures == 0) {
         printf("test_roadmap_engine: ALL %d CHECKS PASSED\n", g_tests_run);
