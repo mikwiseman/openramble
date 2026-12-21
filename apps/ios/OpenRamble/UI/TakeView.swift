@@ -3,6 +3,9 @@ import DictationCore
 import LocalASR
 import OpenRambleKit
 import SwiftUI
+#if canImport(Translation)
+import Translation
+#endif
 
 /// One take on its own page: the words to read, send on, and refine, set as
 /// large as their length allows; with the recording behind them.
@@ -12,6 +15,7 @@ import SwiftUI
 /// So a word the model misheard is one tap from the truth.
 struct TakeView: View {
     let id: Take.ID
+    var initialSeekSeconds: TimeInterval? = nil
     @Environment(TakeStore.self) private var store
     @Environment(Dictation.self) private var dictation
     @Environment(DiarizationSetup.self) private var diarization
@@ -30,9 +34,14 @@ struct TakeView: View {
     @State private var copied = false
     @State private var shareItem: TakeShareItem?
     @State private var workingIntelligence = false
+    @State private var shapingInFlight = false
     @State private var previousBeforeRewrite: String?
     @State private var lastTransformWasSpeakers = false
     @State private var activeSummary: MeetingSummary?
+    @State private var blendedNotesMarkdown: String?
+    @State private var notesExpanded = false
+    @State private var newNoteDraft = ""
+    @State private var showsTranslation = false
     @State private var fixingWord: WordFixSheetItem?
     @State private var intelligenceError: String?
     @FocusState private var editorFocused: Bool
@@ -66,6 +75,9 @@ struct TakeView: View {
                 text = take.text
                 loaded = true
                 align()
+                if let seek = initialSeekSeconds, let audio = store.audioURL(for: take) {
+                    player.play(audio, from: seek)
+                }
             }
             .onChange(of: take.text) { _, written in
                 // The words arrived, were continued, or were written again while this page was open.
@@ -100,12 +112,23 @@ struct TakeView: View {
                     .animation(reduceMotion ? nil : Bauspiel.Motion.capsuleIn, value: workingIntelligence)
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                if continuing { RecordingDock() }
+                if continuing {
+                    RecordingDock()
+                } else if take.state == .written, !editing, !writingContinuation, take.hasWords {
+                    shapeItBar(for: take)
+                }
             }
             .animation(reduceMotion ? nil : Bauspiel.Motion.move, value: continuing)
             .sheet(item: $shareItem) { item in
                 TakeShareSheet(item: item)
             }
+            .sheet(item: Binding(
+                get: { blendedNotesMarkdown.map { BlendedNotesSheetItem(markdown: $0) } },
+                set: { if $0 == nil { blendedNotesMarkdown = nil } }
+            )) { item in
+                BlendedNotesSheet(markdown: item.markdown)
+            }
+            .modifier(OfflineTranslationModifier(isPresented: $showsTranslation, text: activeDisplayText(for: take)))
             .sheet(item: Binding(
                 get: { activeSummary.map { SummarySheetItem(summary: $0) } },
                 set: { if $0 == nil { activeSummary = nil } }
@@ -263,7 +286,7 @@ struct TakeView: View {
             ToolbarItem(placement: .bottomBar) {
                 Button {
                     var current = take
-                    current.text = text
+                    current.text = activeDisplayText(for: take)
                     dictation.copy(current)
                     copied = true
                     Task {
@@ -287,7 +310,7 @@ struct TakeView: View {
         if dictation.canContinue(take), !workingIntelligence {
             ToolbarItem(placement: .bottomBar) {
                 Button { startContinuing(take) } label: {
-                    Label("Add to recording", systemImage: "waveform.badge.plus")
+                    Label("Continue", systemImage: "waveform.badge.plus")
                 }
                 .accessibilityHint("Records more audio onto the end of this dictation.")
             }
@@ -344,6 +367,18 @@ struct TakeView: View {
                             Label { Text("Identify speakers") } icon: { Image("il-meeting") }
                         }
                         .disabled(workingIntelligence)
+                    }
+                    #if canImport(Translation)
+                    if take.hasWords {
+                        Button { showsTranslation = true } label: {
+                            Label("Translate", systemImage: "translate")
+                        }
+                    }
+                    #endif
+                    if take.hasWords {
+                        Button { exportMarkdown(take) } label: {
+                            Label("Export Markdown", systemImage: "doc.text")
+                        }
                     }
                     if let original = previousBeforeRewrite {
                         Button {
@@ -417,17 +452,61 @@ struct TakeView: View {
                         .frame(maxWidth: 680)
                         .frame(maxWidth: .infinity)
                 } else {
-                    Reader(
-                        lines: lines,
-                        role: role,
-                        // Before the take is played every word is in full ink.
-                        spoken: player.position.flatMap { position in timeline.map { $0.spoken(by: position) } },
-                        tappable: timeline != nil && store.audioURL(for: take) != nil
-                    ) { word in
-                        openWordFix(word, for: take)
+                    VStack(spacing: 0) {
+                        if take.hasFlags || player.isPlaying {
+                            momentFlagsBar(for: take)
+                        }
+                        if let shaped = take.shapedText, !shaped.isEmpty {
+                            ScrollView {
+                                VStack(alignment: .leading, spacing: 14) {
+                                    HStack(spacing: 8) {
+                                        Text(shapeRecipeDisplayTitle(for: take.shapeRecipeID))
+                                            .typeset(Bauspiel.Typography.smallLabel)
+                                            .foregroundStyle(Bauspiel.Palette.onInk)
+                                            .padding(.horizontal, 10)
+                                            .padding(.vertical, 4)
+                                            .background(Bauspiel.Palette.ink, in: Capsule())
+                                        Button("Show Original") {
+                                            dictation.revertShape(take.id)
+                                        }
+                                        .typeset(Bauspiel.Typography.smallLabel)
+                                        .foregroundStyle(Bauspiel.Palette.grey)
+                                        Spacer(minLength: 0)
+                                    }
+                                    Text(shaped)
+                                        .typeset(WordsSize.for(shaped).role)
+                                        .foregroundStyle(Bauspiel.Palette.ink)
+                                        .inItsOwnDirection(shaped)
+                                        .textSelection(.enabled)
+                                    remindersSection(for: take)
+                                    hybridNotesSection(for: take)
+                                }
+                                .frame(maxWidth: 680, alignment: .leading)
+                                .padding(.horizontal, Self.margin)
+                                .padding(.top, 16)
+                                .padding(.bottom, 32)
+                            }
+                            .frame(maxWidth: .infinity)
+                        } else {
+                            Reader(
+                                lines: lines,
+                                role: role,
+                                // Before the take is played every word is in full ink.
+                                spoken: player.position.flatMap { position in timeline.map { $0.spoken(by: position) } },
+                                tappable: timeline != nil && store.audioURL(for: take) != nil,
+                                footer: {
+                                    VStack(alignment: .leading, spacing: 12) {
+                                        remindersSection(for: take)
+                                        hybridNotesSection(for: take)
+                                    }
+                                }
+                            ) { word in
+                                openWordFix(word, for: take)
+                            }
+                            .frame(maxWidth: 680)
+                            .frame(maxWidth: .infinity)
+                        }
                     }
-                    .frame(maxWidth: 680)
-                    .frame(maxWidth: .infinity)
                 }
             case .writing:
                 ScrollView {
@@ -490,10 +569,307 @@ struct TakeView: View {
         Task { await dictation.continueRecording(take.id) }
     }
 
+    private func activeDisplayText(for take: Take) -> String {
+        if let shaped = take.shapedText, !shaped.isEmpty {
+            return shaped
+        }
+        return text
+    }
+
+    private func shapeRecipeDisplayTitle(for recipeID: String?) -> String {
+        switch recipeID {
+        case ShapeRecipe.bullets.recipeID: "Bullets"
+        case ShapeRecipe.actionItems.recipeID: "Tasks"
+        case ShapeRecipe.email.recipeID: "Email"
+        case ShapeRecipe.shorten.recipeID: "Shorten"
+        case ShapeRecipe.spec.recipeID: "Spec"
+        case ShapeRecipe.post.recipeID: "Post"
+        default: "Shaped"
+        }
+    }
+
+    /// Crisp Bauspiel bottom recipe pill bar (Two-Layer Ramble: Clean Verbatim always 1 tap away).
+    private func shapeItBar(for take: Take) -> some View {
+        let recipes: [(title: String, recipe: ShapeRecipe?)] = [
+            ("Original", nil),
+            ("Bullets", .bullets),
+            ("Tasks", .actionItems),
+            ("Email", .email),
+            ("Shorten", .shorten),
+            ("Spec", .spec),
+            ("Post", .post),
+        ]
+        return ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                ForEach(Array(recipes.enumerated()), id: \.offset) { _, entry in
+                    let isSelected: Bool = if let recipe = entry.recipe {
+                        take.shapeRecipeID == recipe.recipeID && take.shapedText != nil
+                    } else {
+                        take.shapedText == nil
+                    }
+                    Button {
+                        if let recipe = entry.recipe {
+                            Task {
+                                shapingInFlight = true
+                                defer { shapingInFlight = false }
+                                _ = await dictation.shapeTake(take.id, recipe: recipe)
+                            }
+                        } else {
+                            dictation.revertShape(take.id)
+                        }
+                    } label: {
+                        Text(entry.title)
+                            .typeset(Bauspiel.Typography.smallLabel)
+                            .foregroundStyle(isSelected ? Bauspiel.Palette.onInk : Bauspiel.Palette.ink)
+                            .padding(.horizontal, 12)
+                            .frame(minHeight: 32)
+                            .background(isSelected ? Bauspiel.Palette.ink : Bauspiel.Palette.soft, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(shapingInFlight)
+                }
+            }
+            .padding(.horizontal, Self.margin)
+            .padding(.vertical, 8)
+        }
+        .background(Bauspiel.Palette.page.opacity(0.95))
+    }
+
+    /// Waveform timeline strip with vermilion/red Moment Flag markers and tappable seek chips.
+    private func momentFlagsBar(for take: Take) -> some View {
+        let flags = (take.momentFlags ?? []).sorted { $0.offsetSeconds < $1.offsetSeconds }
+        let total = max(1, take.duration)
+        let audio = store.audioURL(for: take)
+        return VStack(alignment: .leading, spacing: 8) {
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule()
+                        .fill(Bauspiel.Palette.soft2)
+                        .frame(height: 6)
+                    if let pos = player.position {
+                        Capsule()
+                            .fill(Bauspiel.Palette.ink)
+                            .frame(width: max(4, geo.size.width * CGFloat(min(1, max(0, pos / total)))), height: 6)
+                    }
+                    ForEach(flags) { flag in
+                        let frac = CGFloat(flag.normalizedPosition(totalDuration: total))
+                        RoundedRectangle(cornerRadius: 2, style: .continuous)
+                            .fill(Bauspiel.Brand.dot)
+                            .frame(width: 4, height: 18)
+                            .offset(x: max(0, min(geo.size.width - 4, geo.size.width * frac - 2)))
+                    }
+                }
+                .frame(maxHeight: .infinity)
+            }
+            .frame(height: 22)
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    if let pos = player.position {
+                        Button {
+                            _ = dictation.addMomentFlag(to: take.id, at: pos, label: nil)
+                        } label: {
+                            Label("Flag \(MomentFlag.formatTimestamp(pos))", systemImage: "flag.fill")
+                                .typeset(Bauspiel.Typography.meta)
+                                .foregroundStyle(Bauspiel.Palette.onInk)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 5)
+                                .background(Bauspiel.Brand.dot, in: Capsule())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    ForEach(flags) { flag in
+                        Button {
+                            if let audio {
+                                player.play(audio, from: flag.offsetSeconds)
+                            }
+                        } label: {
+                            HStack(spacing: 4) {
+                                Circle().fill(Bauspiel.Brand.dot).frame(width: 6, height: 6)
+                                Text(flag.label.map { "\(flag.formattedTimestamp) · \($0)" } ?? flag.formattedTimestamp)
+                                    .typeset(Bauspiel.Typography.meta)
+                                    .foregroundStyle(Bauspiel.Palette.ink)
+                            }
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 5)
+                            .background(Bauspiel.Palette.soft, in: Capsule())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, Self.margin)
+        .padding(.vertical, 10)
+        .frame(maxWidth: 680)
+    }
+
+    /// Detected spoken reminders ("Remind me to…") with 1-tap local Pin and Share.
+    @ViewBuilder
+    private func remindersSection(for take: Take) -> some View {
+        let detected = SpokenReminderExtractor.extract(from: take.text)
+        let pinned = take.pinnedReminders ?? []
+        let pinnedTitles = Set(pinned.map { $0.title.lowercased() })
+        let items: [SpokenReminder] = detected.map { item in
+            var copy = item
+            copy.isPinned = pinnedTitles.contains(item.title.lowercased())
+            return copy
+        }
+        if !items.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("SPOKEN REMINDERS")
+                    .typeset(Bauspiel.Typography.meta)
+                    .foregroundStyle(Bauspiel.Palette.grey)
+                ForEach(items) { reminder in
+                    HStack(spacing: 8) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(reminder.title)
+                                .typeset(Bauspiel.Typography.note)
+                                .foregroundStyle(Bauspiel.Palette.ink)
+                            if let hint = reminder.timeHint {
+                                Text(hint)
+                                    .typeset(Bauspiel.Typography.meta)
+                                    .foregroundStyle(Bauspiel.Palette.grey)
+                            }
+                        }
+                        Spacer(minLength: 4)
+                        Button {
+                            dictation.togglePinnedReminder(reminder, on: take.id)
+                        } label: {
+                            Label(reminder.isPinned ? "Pinned" : "Pin", systemImage: reminder.isPinned ? "pin.fill" : "pin")
+                                .typeset(Bauspiel.Typography.meta)
+                                .foregroundStyle(reminder.isPinned ? Bauspiel.Palette.onInk : Bauspiel.Palette.ink)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 6)
+                                .background(reminder.isPinned ? Bauspiel.Palette.ink : Bauspiel.Palette.soft2, in: Capsule())
+                        }
+                        .buttonStyle(.plain)
+
+                        Button {
+                            ShareSheetPresenter.shareSmartText(reminder.shareText)
+                        } label: {
+                            Image(systemName: "square.and.arrow.up")
+                                .font(.caption)
+                                .foregroundStyle(Bauspiel.Palette.ink)
+                                .frame(width: 30, height: 30)
+                                .background(Bauspiel.Palette.soft2, in: Circle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Share reminder")
+                    }
+                    .padding(10)
+                    .background(Bauspiel.Palette.soft, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
+                }
+            }
+            .padding(.top, 12)
+        }
+    }
+
+    /// Collapsible In-Person Hybrid Meeting Notepad + 1-tap "Blend Notes + Flags".
+    private func hybridNotesSection(for take: Take) -> some View {
+        let notes = take.manualNotes ?? []
+        let canBlend = !notes.isEmpty || take.hasFlags
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Button {
+                    withAnimation(reduceMotion ? nil : Bauspiel.Motion.quick) {
+                        notesExpanded.toggle()
+                    }
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: notesExpanded ? "chevron.down" : "chevron.right")
+                            .font(.caption.weight(.semibold))
+                        Text(notes.isEmpty ? "Notes" : "Notes (\(notes.count))")
+                            .typeset(Bauspiel.Typography.smallLabel)
+                    }
+                    .foregroundStyle(Bauspiel.Palette.ink)
+                }
+                .buttonStyle(.plain)
+
+                Spacer(minLength: 8)
+
+                if canBlend {
+                    Button("Blend Notes + Flags") {
+                        let blended = HybridTakeBlender.blend(take: take, timedWords: store.times(for: take.id))
+                        blendedNotesMarkdown = blended.markdown
+                    }
+                    .typeset(Bauspiel.Typography.smallLabel)
+                    .foregroundStyle(Bauspiel.Palette.onInk)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .background(Bauspiel.Palette.ink, in: Capsule())
+                    .buttonStyle(.plain)
+                }
+            }
+
+            if notesExpanded {
+                HStack(spacing: 8) {
+                    TextField("Add a meeting bullet…", text: $newNoteDraft)
+                        .typeset(Bauspiel.Typography.note)
+                        .submitLabel(.done)
+                        .onSubmit { commitNote(to: take) }
+                        .padding(.horizontal, 10)
+                        .frame(minHeight: 38)
+                        .background(Bauspiel.Palette.card, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+
+                    Button("Add") { commitNote(to: take) }
+                        .buttonStyle(.soft)
+                        .disabled(newNoteDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+
+                ForEach(notes) { note in
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text("• \(note.text)")
+                            .typeset(Bauspiel.Typography.note)
+                            .foregroundStyle(Bauspiel.Palette.ink)
+                        if let offset = note.offsetSeconds {
+                            Text("[\(MomentFlag.formatTimestamp(offset))]")
+                                .typeset(Bauspiel.Typography.meta)
+                                .foregroundStyle(Bauspiel.Palette.grey)
+                        }
+                        Spacer(minLength: 4)
+                        Button {
+                            dictation.removeManualNote(note.id, from: take.id)
+                        } label: {
+                            Image(systemName: "xmark")
+                                .font(.caption2)
+                                .foregroundStyle(Bauspiel.Palette.grey)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+        }
+        .padding(12)
+        .background(Bauspiel.Palette.soft, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
+        .padding(.top, 12)
+    }
+
+    private func commitNote(to take: Take) {
+        let trimmed = newNoteDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        dictation.addManualNote(trimmed, at: player.position, to: take.id)
+        newNoteDraft = ""
+    }
+
+    private func exportMarkdown(_ take: Take) {
+        if dictation.markdownVaultAutoExportEnabled, dictation.ghostModePolicy.allowsMarkdownVaultWrite {
+            _ = try? MarkdownVaultExporter.exportToConfiguredFolder(
+                take: take,
+                config: dictation.markdownVaultConfig,
+                ghostMode: dictation.ghostModePolicy
+            )
+        }
+        if let url = try? MarkdownVaultExporter.stageMarkdownShareFile(for: take, config: dictation.markdownVaultConfig) {
+            ShareSheetPresenter.present(items: [url])
+        }
+    }
+
     private func openShare(_ take: Take) {
         save()
         let audio = store.audioURL(for: take)
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let activeText = activeDisplayText(for: take)
+        let trimmed = activeText.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed.isEmpty, let audio {
             ShareSheetPresenter.shareTake(
                 format: .audio,
@@ -506,7 +882,7 @@ struct TakeView: View {
         }
         shareItem = TakeShareItem(
             id: take.id,
-            text: text,
+            text: activeText,
             recordedAt: take.recordedAt,
             duration: take.duration,
             audioURL: audio
@@ -732,11 +1108,12 @@ private struct ContinuationWritingReader: View {
 ///
 /// `spoken` is how many words the playback has reached; those are in full ink
 /// and the rest are lighter. Without playback every word is in full ink.
-private struct Reader: View {
+private struct Reader<Footer: View>: View {
     let lines: [Reading.Line]
     let role: Bauspiel.Typography.Role
     let spoken: Int?
     let tappable: Bool
+    @ViewBuilder let footer: () -> Footer
     let hear: (Int) -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -754,6 +1131,8 @@ private struct Reader: View {
                                 .id(line.id)
                         }
                     }
+                    footer()
+                        .padding(.top, 16)
                 }
                 .typeset(role)
                 .inItsOwnDirection(lines.first { !$0.words.isEmpty }?.words.joined(separator: " ") ?? "")
@@ -985,6 +1364,70 @@ final class AudioPlayer: NSObject, AVAudioPlayerDelegate {
 private struct SummarySheetItem: Identifiable {
     let id = UUID()
     let summary: MeetingSummary
+}
+
+private struct BlendedNotesSheetItem: Identifiable {
+    let id = UUID()
+    let markdown: String
+}
+
+private struct BlendedNotesSheet: View {
+    let markdown: String
+    @Environment(\.dismiss) private var dismiss
+    @State private var copied = false
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                Text(markdown)
+                    .typeset(Bauspiel.Typography.body)
+                    .foregroundStyle(Bauspiel.Palette.ink)
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(TakeView.margin)
+            }
+            .navigationTitle("Blended Notes")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .bottomBar) {
+                    Button {
+                        Clipboard.copy(markdown)
+                        copied = true
+                        Task {
+                            try? await Task.sleep(for: .seconds(1))
+                            copied = false
+                        }
+                    } label: {
+                        Text(copied ? "Copied" : "Copy")
+                    }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    HStack(spacing: 12) {
+                        Button("Share") {
+                            ShareSheetPresenter.shareSmartText(markdown)
+                        }
+                        Button("Done") { dismiss() }
+                    }
+                }
+            }
+        }
+        .tint(Bauspiel.Palette.ink)
+        .presentationDetents([.medium, .large])
+    }
+}
+
+private struct OfflineTranslationModifier: ViewModifier {
+    @Binding var isPresented: Bool
+    let text: String
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        #if canImport(Translation)
+        content.translationPresentation(isPresented: $isPresented, text: text)
+        #else
+        content
+        #endif
+    }
 }
 
 private struct WordFixSheetItem: Identifiable {
