@@ -107,12 +107,13 @@ final class AppStateWaitingWordsTests: XCTestCase {
     // MARK: Words Voice Lock left out
 
     /// A take the lock left without a word, and what another voice said in it.
-    private func takeOfAnotherVoice() async throws -> AppState {
+    private func takeOfAnotherVoice(keeping retention: HistoryRetention = .forever) async throws -> AppState {
         try harness.installModelMarker()
         let recognizer = ReadinessControlledRecognizer()
         harness.recognizer = recognizer
         await harness.capture.setBufferedSamples([Float](repeating: 0.1, count: 32_000))
         let state = harness.makeState()
+        state.historyRetention = retention
         await state.refreshModelState()
         for _ in 0..<400 where !state.isEngineReady { try await Task.sleep(for: .milliseconds(5)) }
         await recognizer.setNextSamples([
@@ -138,6 +139,25 @@ final class AppStateWaitingWordsTests: XCTestCase {
         XCTAssertTrue(block.shown.compactMap { $0 }.isEmpty)
         let typed = await harness.inserter.insertedTexts
         XCTAssertTrue(typed.isEmpty)
+    }
+
+    /// With History off nothing stays: not in History, not for recovery at the
+    /// next start, and nobody is told that audio was saved.
+    func testATakeOfAnotherVoiceIsDeletedWhenHistoryIsOff() async throws {
+        let state = try await takeOfAnotherVoice(keeping: .never)
+        let paths = AppPaths(root: harness.root)
+        for _ in 0..<400 where try !recordings(in: paths.takes()).isEmpty {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        XCTAssertEqual(try recordings(in: paths.takes()), [])
+        XCTAssertEqual(try recordings(in: paths.audioRecovery()), [])
+        XCTAssertTrue(state.history.isEmpty)
+        XCTAssertNil(state.lastNotice)
+        XCTAssertNil(state.waitingWords)
+    }
+
+    private func recordings(in directory: URL) throws -> [String] {
+        try FileManager.default.contentsOfDirectory(atPath: directory.path).filter { $0.hasSuffix(".wav") }
     }
 
     /// The recording holds what the other voice said, so recognizing it again

@@ -2302,6 +2302,9 @@ public final class AppState: ObservableObject {
             }
             controller.onTakeFinished = { [weak self] text, audio, target, leftOutByLock in
                 guard let self else { return false }
+                // With History off, a take of another voice has nowhere to
+                // stay and nobody to be told about it: it goes, as asked.
+                if leftOutByLock, text.isEmpty, self.historyRetention == .never { return true }
                 // Nothing heard while the lock was on counts too: a second
                 // look may find words, and they may be somebody else's.
                 let locked = leftOutByLock || (text.isEmpty && self.requiresSpeakerMatch)

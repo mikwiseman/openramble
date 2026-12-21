@@ -263,8 +263,9 @@ public final class DictationController {
     /// out. The recording still holds them, so whoever recognizes it again
     /// has to hold it to the same voice.
     ///
-    /// Returns whether the take was kept. With no words, the notice tells the
-    /// person where the take went, and only the owner knows.
+    /// Returns whether the take was kept, or was one the person asked not to
+    /// keep. With no words, the notice tells the person where the take went,
+    /// and only the owner knows.
     public var onTakeFinished: (@MainActor (String, URL, TargetApplication?, Bool) -> Bool)?
     /// The name of the microphone the takes are recorded from, for the one
     /// message that needs it: a take that heard only silence.
