@@ -161,7 +161,7 @@ typedef struct {
     int   duration;  // frames the model said it spans
 } ore_raw_token;
 
-struct ore_boost;
+struct ore_trie;
 struct ore_bpe_lm;
 
 typedef struct {
@@ -173,7 +173,7 @@ typedef struct {
     int             span_pre_ids[8];
     ore_raw_token * raw;
     int             n_raw, cap_raw;
-    struct ore_boost * boost;  // NULL when no vocabulary is set
+    struct ore_trie * boost;   // NULL when no vocabulary is set
     int *           pm_slot;   // lazily cached vocab piece hash table (NULL until first use)
     uint32_t        pm_mask;
     const float *   ext_enc_proj;  // non-NULL when Metal already computed joint.enc
@@ -306,10 +306,11 @@ int ore_should_split_blank_take(int depth, int n_samples, int sr, int edges, int
 int ore_has_tail_burst(const struct ore_model * m, const ore_raw_token * raw, int n_raw, int frames);
 int ore_isolated_tokens_ok(const struct ore_model * m, const ore_raw_token * raw, int n_raw);
 
-// Builds the automaton that favours `terms`; replaces any previous one.
+// Builds the prefix-trie automaton that favours `terms`; replaces any previous one.
 // Returns 0 when out of memory.
 int  ore_boost_set(struct ore_session * s, const char * const * terms, int n_terms);
-void ore_boost_free(struct ore_boost * b);
+int  ore_boost_set_weighted(struct ore_session * s, const void * entries, int n_entries);
+void ore_boost_free(struct ore_trie * b);
 
 // Forced-aligns `text` over the cached single-segment projection frames covering
 // [t0_ms, t1_ms]. Returns ORE_OK, ORE_ERR_INVALID, or ORE_ERR_MEMORY.

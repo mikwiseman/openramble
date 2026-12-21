@@ -464,6 +464,11 @@ ore_status ore_session_set_vocabulary(ore_session * s, const char * const * term
     return ore_boost_set(s, terms, n_terms) ? ORE_OK : ORE_ERR_MEMORY;
 }
 
+ore_status ore_session_set_vocabulary_weighted(ore_session * s, const ore_vocab_entry * entries, int n_entries) {
+    if (!s) return ORE_ERR_INVALID;
+    return ore_boost_set_weighted(s, entries, n_entries) ? ORE_OK : ORE_ERR_MEMORY;
+}
+
 int ore_session_set_speaker_cond(ore_session * s, const float * emb256, const float * fddt_4xT, int T) {
     if (!s) return (int) ORE_ERR_INVALID;
     if (emb256 == NULL) {

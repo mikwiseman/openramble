@@ -221,5 +221,6 @@ int          ore_session_threads(const ore_session * session);
 #include "ore_dsp.h"
 #include "ore_lm.h"
 #include "ore_speaker.h"
+#include "ore_trie.h"
 
 #endif  // ORE_H
