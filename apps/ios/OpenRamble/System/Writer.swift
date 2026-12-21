@@ -34,12 +34,35 @@ enum MobileComputePolicy {
 /// the words are going into notes and messages, where a paragraph is welcome.
 /// "New line" said at the end becomes one; "send it" stays words, because
 /// there is nothing here to press Return in.
+///
+/// Names come out as on the Mac: the built-in Russian spellings of technical
+/// words ("сентри" is Sentry), and the built-in list of products and tools,
+/// which changes a word only when the words around it are about the same thing.
 struct Polish: Sendable, Equatable {
-    var replacements: [DictionaryReplacement] = []
-    var snippets: [VoiceSnippet] = []
+    /// What the person taught, and nothing else.
+    let replacements: [DictionaryReplacement]
+    let snippets: [VoiceSnippet]
+    /// The built-in spellings with the person's own after them, which win.
+    private let corrections: [DictionaryReplacement]
+
+    init(replacements: [DictionaryReplacement] = [], snippets: [VoiceSnippet] = []) {
+        self.replacements = replacements
+        self.snippets = snippets
+        corrections = Self.builtIn.filter { entry in
+            !replacements.contains { $0.spoken.lowercased() == entry.spoken.lowercased() }
+        } + replacements
+    }
+
+    /// One copy, so two books with the same words are equal.
+    private static let builtIn = StarterDictionary.developer
 
     func callAsFunction(_ heard: String, words: [ASRResult.Word] = []) -> String {
-        TextPipeline(replacements: replacements, snippets: snippets, mode: .prose)
+        TextPipeline(
+            replacements: corrections,
+            snippets: snippets,
+            mode: .prose,
+            context: DictationContext(useBuiltInPack: true)
+        )
             .run(ParagraphBreaks.mark(heard, words: words))
             .output.text
             .trimmingCharacters(in: .whitespacesAndNewlines)
