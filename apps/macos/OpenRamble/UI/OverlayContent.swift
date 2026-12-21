@@ -89,6 +89,12 @@ struct OverlayContent: Equatable {
     /// a take runs past `elapsedTimerThreshold` (10 seconds) so long takes sail
     /// past 10:00 with zero cap.
     var elapsedTimer: String?
+    /// True while a hands-free ramble is paused via Spacebar.
+    var isPaused: Bool = false
+    /// Subtle badge when Whisper Mode is active for low-voice speech.
+    var isWhisperMode: Bool = false
+    /// Verified RAM-only zero-trace badge when Ghost Mode is active.
+    var isGhostMode: Bool = false
 
     /// Takes shorter than or equal to this show the sign and state alone;
     /// takes longer than this show the running `MM:SS` timer.
@@ -178,7 +184,10 @@ struct OverlayContent: Equatable {
         waiting: WaitingWords? = nil,
         outcome: TakeOutcome? = nil,
         livePreview: String? = nil,
-        key: DictationHotkey = SettingsDefaults.hotkey
+        key: DictationHotkey = SettingsDefaults.hotkey,
+        isPaused: Bool = false,
+        isWhisperMode: Bool = false,
+        isGhostMode: Bool = false
     ) -> OverlayContent {
         // How the waiting ended is the last word on it.
         if let outcome {
@@ -239,6 +248,19 @@ struct OverlayContent: Equatable {
             let visiblePreview = (preview?.isEmpty == false) ? preview : nil
             let spokenDuration = elapsed >= 60 ? RecordingTime.spoken(elapsed) : spokenSeconds(elapsed)
             let timer = formattedElapsedTimer(elapsed)
+            if isPaused {
+                return OverlayContent(
+                    title: L10n.tr("Paused"),
+                    mark: .closed,
+                    accessibilityLabel: L10n.tr("Paused, %@. Press Space to resume.", String(describing: spokenDuration)),
+                    voice: nil,
+                    livePreview: visiblePreview,
+                    elapsedTimer: timer,
+                    isPaused: true,
+                    isWhisperMode: isWhisperMode,
+                    isGhostMode: isGhostMode
+                )
+            }
             if let handsFreeFinishKey {
                 // The key cap beside the clock is the way out, drawn: the key
                 // the person just pressed twice, pressed once more. VoiceOver
@@ -254,7 +276,9 @@ struct OverlayContent: Equatable {
                     ),
                     voice: .cue,
                     livePreview: visiblePreview,
-                    elapsedTimer: timer
+                    elapsedTimer: timer,
+                    isWhisperMode: isWhisperMode,
+                    isGhostMode: isGhostMode
                 )
             }
             return OverlayContent(
@@ -265,7 +289,9 @@ struct OverlayContent: Equatable {
                 // person does not know that the microphone is on.
                 voice: .cue,
                 livePreview: visiblePreview,
-                elapsedTimer: timer
+                elapsedTimer: timer,
+                isWhisperMode: isWhisperMode,
+                isGhostMode: isGhostMode
             )
 
         case .transcribing:

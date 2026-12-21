@@ -1047,6 +1047,7 @@ final class FakeHotkeyMonitor: HotkeyMonitoring {
     var onSingleTapWhileHandsFree: (() -> Void)?
     var onAbortShortcut: (() -> Void)?
     var onEscape: (() -> Void)?
+    var onSpacebar: (() -> Bool)?
 
     var isHandsFreeActive = false
     private(set) var isRunning = false

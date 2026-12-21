@@ -17,7 +17,12 @@ struct RecordingDetail: View {
     @State private var draftTitle = ""
     @State private var isSummaryExpanded = true
     @State private var copiedSummary = false
+    @State private var showFlaggedOnly = false
+    @State private var showsNotesPane = false
+    @State private var newBulletText = ""
+    @State private var copiedBlendedNotes = false
     @FocusState private var titleIsFocused: Bool
+    @FocusState private var noteInputFocused: Bool
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
 
@@ -31,7 +36,7 @@ struct RecordingDetail: View {
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-            RecordingTransport(player: player)
+            RecordingTransport(player: player, flags: state.momentFlags(for: recording.id))
                 .padding(.horizontal, 28)
                 .padding(.top, 8)
                 .padding(.bottom, 6)
@@ -39,7 +44,7 @@ struct RecordingDetail: View {
         .onAppear(perform: load)
         .onChange(of: recording.id) { _, _ in load() }
         .onKeyPress(.space) {
-            guard !isRenaming, !titleIsFocused else { return .ignored }
+            guard !isRenaming, !titleIsFocused, !noteInputFocused else { return .ignored }
             player.toggle()
             return .handled
         }
@@ -183,6 +188,53 @@ struct RecordingDetail: View {
                     .foregroundStyle(Bauspiel.Palette.grey)
 
                 Spacer(minLength: 8)
+
+                let flags = state.momentFlags(for: recording.id)
+                Button {
+                    _ = state.dropMomentFlag(at: player.currentTime, itemID: recording.id)
+                } label: {
+                    ToolLabel(L10n.tr("Flag"), symbol: "flag")
+                }
+                .buttonStyle(SoftButtonStyle())
+                .keyboardShortcut("m", modifiers: .command)
+                .help(L10n.tr("Drop a Moment Flag at the current playback time (⌘M)"))
+
+                if !flags.isEmpty {
+                    Button {
+                        showFlaggedOnly.toggle()
+                    } label: {
+                        HStack(spacing: 4) {
+                            Circle()
+                                .fill(Bauspiel.Palette.live)
+                                .frame(width: 6, height: 6)
+                            Text(L10n.tr("Flagged (%@)", String(describing: flags.count)))
+                                .bauspiel(Bauspiel.Typography.meta, weight: showFlaggedOnly ? .semibold : .medium)
+                        }
+                        .foregroundStyle(showFlaggedOnly ? Bauspiel.Palette.onInk : Bauspiel.Palette.ink)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(
+                            showFlaggedOnly ? Bauspiel.Palette.ink : Bauspiel.Palette.soft,
+                            in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous)
+                        )
+                    }
+                    .buttonStyle(.plain)
+                    .help(L10n.tr("Filter transcript to flagged moments"))
+                }
+
+                Button {
+                    withAnimation(.easeInOut(duration: 0.18)) {
+                        showsNotesPane.toggle()
+                    }
+                } label: {
+                    ToolLabel(
+                        L10n.tr("Notes"),
+                        symbol: "note.text",
+                        done: showsNotesPane
+                    )
+                }
+                .buttonStyle(SoftButtonStyle())
+                .help(L10n.tr("Open the hybrid meeting notepad and blend notes with Moment Flags"))
 
                 if state.diarizationModelState.isReady,
                    !state.transcript(for: recording.id).isEmpty,
@@ -426,58 +478,94 @@ struct RecordingDetail: View {
             summaryCard
 
             let utterances = state.transcript(for: recording.id)
-            if !utterances.isEmpty {
-                TranscriptView(
-                    utterances: utterances,
-                    currentTime: player.isPlaying || player.currentTime > 0 ? player.currentTime : nil,
-                    onSeek: { time in
-                        player.seek(to: time)
-                        if !player.isPlaying { player.toggle() }
-                    },
-                    showsSpeakers: !recording.isImported || utterances.contains { $0.speakerID != nil },
-                    speakerNames: recording.speakerNames,
-                    canSaveVoiceprint: { speakerID in recording.speakerEmbeddings[speakerID] != nil },
-                    onRenameSpeaker: { speakerID, name, saveVP in
-                        state.renameSpeaker(
-                            recordingID: recording.id,
-                            speakerID: speakerID,
-                            to: name,
-                            saveAsVoiceprint: saveVP
-                        )
-                    },
-                    hasAudioForWordFix: state.recordingAudioURL(recording.id) != nil || player.videoPlayer != nil,
-                    onPlayWordSlice: { utterance, wordIndex in
-                        let raw = WordAudioSlice.estimateWordRange(
-                            wordIndex: wordIndex,
-                            in: utterance.text,
-                            start: utterance.start,
-                            end: utterance.end
-                        )
-                        let duration = player.duration > 0 ? player.duration : recording.duration
-                        let slice = WordAudioSlice.range(start: raw.lowerBound, end: raw.upperBound, duration: duration)
-                        player.playSlice(range: slice)
-                    },
-                    onFixWord: { utterance, wordIndex, spoken, written, replaceAll in
-                        state.fixWordInRecording(
-                            recordingID: recording.id,
-                            utteranceID: utterance.id,
-                            wordIndex: wordIndex,
-                            spoken: spoken,
-                            written: written,
-                            replaceAll: replaceAll
-                        )
+            let flags = state.momentFlags(for: recording.id)
+            let displayedUtterances: [MeetingUtterance] = {
+                guard showFlaggedOnly, !flags.isEmpty else { return utterances }
+                let timeline = MomentFlagTimeline(flags: flags)
+                var matchedIDs = Set<UUID>()
+                for flag in flags {
+                    if let hit = timeline.matchingUtterance(for: flag, in: utterances) {
+                        matchedIDs.insert(hit.id)
                     }
-                )
-            } else if player.failedToLoad && player.videoPlayer == nil {
-                RecordingsPlaceholderView(placeholder: .audioMissing)
-            } else {
-                RecordingsPlaceholderView(
-                    placeholder: RecordingsPlaceholder.importing(recording.id, activity: state.importActivity)
-                        ?? (state.transcribingRecordingID == recording.id
-                            ? .stillTranscribing
-                            : .transcript(for: recording.transcriptionState))
-                )
+                }
+                return utterances.filter { matchedIDs.contains($0.id) }
+            }()
+
+            HStack(alignment: .top, spacing: 0) {
+                VStack(alignment: .leading, spacing: 0) {
+                    if !displayedUtterances.isEmpty {
+                        TranscriptView(
+                            utterances: displayedUtterances,
+                            currentTime: player.isPlaying || player.currentTime > 0 ? player.currentTime : nil,
+                            onSeek: { time in
+                                player.seek(to: time)
+                                if !player.isPlaying { player.toggle() }
+                            },
+                            showsSpeakers: !recording.isImported || utterances.contains { $0.speakerID != nil },
+                            speakerNames: recording.speakerNames,
+                            canSaveVoiceprint: { speakerID in recording.speakerEmbeddings[speakerID] != nil },
+                            onRenameSpeaker: { speakerID, name, saveVP in
+                                state.renameSpeaker(
+                                    recordingID: recording.id,
+                                    speakerID: speakerID,
+                                    to: name,
+                                    saveAsVoiceprint: saveVP
+                                )
+                            },
+                            hasAudioForWordFix: state.recordingAudioURL(recording.id) != nil || player.videoPlayer != nil,
+                            onPlayWordSlice: { utterance, wordIndex in
+                                let raw = WordAudioSlice.estimateWordRange(
+                                    wordIndex: wordIndex,
+                                    in: utterance.text,
+                                    start: utterance.start,
+                                    end: utterance.end
+                                )
+                                let duration = player.duration > 0 ? player.duration : recording.duration
+                                let slice = WordAudioSlice.range(start: raw.lowerBound, end: raw.upperBound, duration: duration)
+                                player.playSlice(range: slice)
+                            },
+                            onFixWord: { utterance, wordIndex, spoken, written, replaceAll in
+                                state.fixWordInRecording(
+                                    recordingID: recording.id,
+                                    utteranceID: utterance.id,
+                                    wordIndex: wordIndex,
+                                    spoken: spoken,
+                                    written: written,
+                                    replaceAll: replaceAll
+                                )
+                            }
+                        )
+                    } else if showFlaggedOnly && !utterances.isEmpty {
+                        VStack(spacing: 8) {
+                            Text(L10n.tr("No transcript segments match these Moment Flags yet."))
+                                .bauspiel(Bauspiel.Typography.body)
+                                .foregroundStyle(Bauspiel.Palette.grey)
+                            Button(L10n.tr("Show full transcript")) { showFlaggedOnly = false }
+                                .buttonStyle(SoftButtonStyle())
+                        }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    } else if player.failedToLoad && player.videoPlayer == nil {
+                        RecordingsPlaceholderView(placeholder: .audioMissing)
+                    } else {
+                        RecordingsPlaceholderView(
+                            placeholder: RecordingsPlaceholder.importing(recording.id, activity: state.importActivity)
+                                ?? (state.transcribingRecordingID == recording.id
+                                    ? .stillTranscribing
+                                    : .transcript(for: recording.transcriptionState))
+                        )
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    }
+                }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                if showsNotesPane {
+                    Rectangle()
+                        .fill(Bauspiel.Palette.divider)
+                        .frame(width: 1)
+                    hybridNotepadPane
+                        .frame(width: 292)
+                        .transition(.move(edge: .trailing).combined(with: .opacity))
+                }
             }
 
             if state.transcribingRecordingID == recording.id {
@@ -496,8 +584,157 @@ struct RecordingDetail: View {
         }
     }
 
+    private var hybridNotepadPane: some View {
+        let bullets = state.meetingNotes(for: recording.id)
+        let flags = state.momentFlags(for: recording.id)
+        let blended = state.blendedNotesByRecordingID[recording.id]
+
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack {
+                    LabelText(L10n.tr("Hybrid notepad"), role: Bauspiel.Typography.smallLabel)
+                        .foregroundStyle(Bauspiel.Palette.secondary)
+                    Spacer()
+                    Text(RecordingTime.clock(player.currentTime))
+                        .bauspiel(Bauspiel.Typography.meta)
+                        .monospacedDigit()
+                        .foregroundStyle(Bauspiel.Palette.grey)
+                }
+
+                HStack(spacing: 6) {
+                    TextField(
+                        L10n.tr("Type a quick bullet…"),
+                        text: $newBulletText,
+                        prompt: Text(L10n.tr("Type a quick bullet…"))
+                    )
+                    .textFieldStyle(.roundedBorder)
+                    .focused($noteInputFocused)
+                    .onSubmit(addBullet)
+
+                    Button(L10n.tr("Add"), action: addBullet)
+                        .buttonStyle(SoftButtonStyle())
+                        .disabled(newBulletText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+
+                if !bullets.isEmpty {
+                    VStack(alignment: .leading, spacing: 8) {
+                        ForEach(bullets) { bullet in
+                            HStack(alignment: .top, spacing: 6) {
+                                if let offset = bullet.offsetSeconds {
+                                    Button("[\(MomentFlag.formatTimestamp(offset))]") {
+                                        player.seek(to: offset)
+                                    }
+                                    .buttonStyle(.plain)
+                                    .font(.small.monospacedDigit())
+                                    .foregroundStyle(Bauspiel.Palette.secondary)
+                                }
+                                Text(bullet.text)
+                                    .font(.detail)
+                                    .foregroundStyle(Bauspiel.Palette.ink)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                Button {
+                                    state.removeManualNoteBullet(id: bullet.id, for: recording.id)
+                                } label: {
+                                    ToolIcon(symbol: "xmark", size: 10)
+                                        .foregroundStyle(Bauspiel.Palette.grey)
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel(L10n.tr("Remove note"))
+                            }
+                        }
+                    }
+                }
+
+                if !flags.isEmpty {
+                    VStack(alignment: .leading, spacing: 6) {
+                        LabelText(L10n.tr("Moment Flags"), role: Bauspiel.Typography.smallLabel)
+                            .foregroundStyle(Bauspiel.Palette.secondary)
+                        ForEach(flags) { flag in
+                            HStack(spacing: 6) {
+                                Circle()
+                                    .fill(Bauspiel.Palette.live)
+                                    .frame(width: 6, height: 6)
+                                Button("[\(flag.formattedTimestamp)]") {
+                                    player.seek(to: flag.offsetSeconds)
+                                }
+                                .buttonStyle(.plain)
+                                .font(.small.monospacedDigit())
+                                .foregroundStyle(Bauspiel.Palette.ink)
+                                Text(flag.label ?? L10n.tr("Flagged moment"))
+                                    .font(.detail)
+                                    .foregroundStyle(Bauspiel.Palette.grey)
+                                    .lineLimit(1)
+                                Spacer()
+                                Button {
+                                    state.removeMomentFlag(id: flag.id, from: recording.id)
+                                } label: {
+                                    ToolIcon(symbol: "xmark", size: 10)
+                                        .foregroundStyle(Bauspiel.Palette.grey)
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel(L10n.tr("Remove Moment Flag"))
+                            }
+                        }
+                    }
+                }
+
+                Button {
+                    _ = state.blendMeetingNotes(for: recording.id)
+                } label: {
+                    ToolLabel(L10n.tr("Blend Notes + Flags"), symbol: "sparkles")
+                }
+                .buttonStyle(InkButtonStyle())
+                .disabled(bullets.isEmpty && flags.isEmpty)
+
+                if let blended, !blended.markdown.isEmpty {
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack {
+                            LabelText(L10n.tr("Blended notes"), role: Bauspiel.Typography.smallLabel)
+                                .foregroundStyle(Bauspiel.Palette.secondary)
+                            Spacer()
+                            Button {
+                                try? HostOnlyPasteboard().copyHostOnly(blended.markdown)
+                                copiedBlendedNotes = true
+                                Task { @MainActor in
+                                    try? await Task.sleep(for: .seconds(1.5))
+                                    copiedBlendedNotes = false
+                                }
+                            } label: {
+                                ToolLabel(
+                                    copiedBlendedNotes ? L10n.tr("Copied") : L10n.tr("Copy"),
+                                    symbol: "doc.on.doc",
+                                    done: copiedBlendedNotes
+                                )
+                            }
+                            .buttonStyle(QuietButtonStyle())
+                        }
+                        Text(blended.markdown)
+                            .font(.detail)
+                            .foregroundStyle(Bauspiel.Palette.ink)
+                            .textSelection(.enabled)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(12)
+                    .contentBlock(padding: 0)
+                }
+            }
+            .padding(16)
+        }
+        .background(Bauspiel.Palette.card.opacity(0.45))
+    }
+
+    private func addBullet() {
+        let trimmed = newBulletText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        let offset: TimeInterval? = player.currentTime > 0 ? player.currentTime : nil
+        state.addManualNoteBullet(trimmed, for: recording.id, offsetSeconds: offset)
+        newBulletText = ""
+    }
+
     private func load() {
         state.loadTranscript(recording.id)
+        state.loadMeetingNotes(for: recording.id)
         player.load(
             id: recording.id,
             url: state.recordingAudioURL(recording.id),
@@ -548,30 +785,109 @@ struct RecordingDetail: View {
 }
 
 /// The live recording: the voice sign and a line while nothing is said, then
-/// the words as they arrive.
+/// the words as they arrive, with live Moment Flagging and hybrid note-taking.
 struct LiveRecordingDetail: View {
     @ObservedObject var state: AppState
+    @State private var showsNotesPane = false
+    @State private var liveNoteDraft = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if state.liveTranscript.isEmpty {
-                VStack(spacing: 10) {
-                    StateGlyphView(glyph: state.meetingState == .paused ? .silent : .listening, size: 28)
-                    Text(RecordingsPlaceholder.listening.detail)
-                        .bauspiel(Bauspiel.Typography.words)
-                        .foregroundStyle(Bauspiel.Palette.grey)
-                        .multilineTextAlignment(.center)
+            if let live = state.liveRecording {
+                HStack(spacing: 8) {
+                    Text(RecordingTime.clock(state.liveDuration))
+                        .bauspiel(Bauspiel.Typography.timer)
+                        .foregroundStyle(Bauspiel.Palette.secondary)
+                    Spacer()
+                    Button {
+                        _ = state.dropMomentFlag(at: state.liveDuration, itemID: live.id)
+                    } label: {
+                        ToolLabel(
+                            L10n.tr("Flag (%@)", String(describing: state.momentFlags(for: live.id).count)),
+                            symbol: "flag"
+                        )
+                    }
+                    .buttonStyle(SoftButtonStyle())
+                    .keyboardShortcut("m", modifiers: .command)
+
+                    Button {
+                        showsNotesPane.toggle()
+                    } label: {
+                        ToolLabel(L10n.tr("Notes"), symbol: "note.text", done: showsNotesPane)
+                    }
+                    .buttonStyle(SoftButtonStyle())
                 }
-                .padding((7 * Bauspiel.grid))
+                .padding(.horizontal, 24)
+                .padding(.top, 14)
+                .padding(.bottom, 8)
+            }
+
+            HStack(spacing: 0) {
+                Group {
+                    if state.liveTranscript.isEmpty {
+                        VStack(spacing: 10) {
+                            StateGlyphView(glyph: state.meetingState == .paused ? .silent : .listening, size: 28)
+                            Text(RecordingsPlaceholder.listening.detail)
+                                .bauspiel(Bauspiel.Typography.words)
+                                .foregroundStyle(Bauspiel.Palette.grey)
+                                .multilineTextAlignment(.center)
+                        }
+                        .padding((7 * Bauspiel.grid))
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(state.meetingState == .paused ? L10n.tr("Recording paused") : RecordingsPlaceholder.listening.title)
+                        .accessibilityValue(RecordingsPlaceholder.listening.detail)
+                    } else {
+                        TranscriptView(utterances: state.liveTranscript, followsLive: true)
+                    }
+                }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(state.meetingState == .paused ? L10n.tr("Recording paused") : RecordingsPlaceholder.listening.title)
-                .accessibilityValue(RecordingsPlaceholder.listening.detail)
-            } else {
-                TranscriptView(utterances: state.liveTranscript, followsLive: true)
+
+                if showsNotesPane, let live = state.liveRecording {
+                    Rectangle().fill(Bauspiel.Palette.divider).frame(width: 1)
+                    VStack(alignment: .leading, spacing: 10) {
+                        LabelText(L10n.tr("Live notes"), role: Bauspiel.Typography.smallLabel)
+                            .foregroundStyle(Bauspiel.Palette.secondary)
+                        HStack(spacing: 6) {
+                            TextField(L10n.tr("Jot a bullet…"), text: $liveNoteDraft)
+                                .textFieldStyle(.roundedBorder)
+                                .onSubmit { commitLiveNote(live.id) }
+                            Button(L10n.tr("Add")) { commitLiveNote(live.id) }
+                                .buttonStyle(SoftButtonStyle())
+                                .disabled(liveNoteDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        }
+                        ScrollView {
+                            VStack(alignment: .leading, spacing: 6) {
+                                ForEach(state.meetingNotes(for: live.id)) { bullet in
+                                    HStack(alignment: .top, spacing: 6) {
+                                        if let offset = bullet.offsetSeconds {
+                                            Text("[\(MomentFlag.formatTimestamp(offset))]")
+                                                .font(.small.monospacedDigit())
+                                                .foregroundStyle(Bauspiel.Palette.secondary)
+                                        }
+                                        Text(bullet.text)
+                                            .font(.detail)
+                                            .foregroundStyle(Bauspiel.Palette.ink)
+                                            .fixedSize(horizontal: false, vertical: true)
+                                    }
+                                }
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                    }
+                    .padding(16)
+                    .frame(width: 268)
+                }
             }
             TranscriptStatusLine(state: state)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func commitLiveNote(_ recordingID: UUID) {
+        let trimmed = liveNoteDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        state.addManualNoteBullet(trimmed, for: recordingID, offsetSeconds: state.liveDuration)
+        liveNoteDraft = ""
     }
 }

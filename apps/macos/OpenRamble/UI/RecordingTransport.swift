@@ -1,9 +1,11 @@
+import DictationCore
 import SwiftUI
 
 /// Playback for a finished recording: back, play, forward, the clocks and a
 /// flat track. Play is the one ink block; the rest are soft.
 struct RecordingTransport: View {
     @ObservedObject var player: RecordingPlayer
+    var flags: [MomentFlag] = []
     @State private var scrubPosition: TimeInterval?
     @State private var wasPlayingBeforeScrub = false
     @State private var isScrubbing = false
@@ -75,6 +77,35 @@ struct RecordingTransport: View {
                 Rectangle()
                     .fill(Bauspiel.Palette.playback)
                     .frame(width: filledWidth, height: trackHeight)
+
+                if !flags.isEmpty, player.duration > 0 {
+                    let timeline = MomentFlagTimeline(flags: flags)
+                    let markers = timeline.normalizedPositions(totalDuration: player.duration)
+                    let xs = RecordingWaveformLayout.markerXPositions(
+                        normalizedPositions: markers.map(\.position),
+                        width: width
+                    )
+                    ForEach(Array(zip(markers, xs).enumerated()), id: \.offset) { _, pair in
+                        let flag = pair.0.flag
+                        let x = min(max(3, pair.1), max(3, width - 3))
+                        Button {
+                            player.seek(to: flag.offsetSeconds)
+                        } label: {
+                            VStack(spacing: 1) {
+                                Circle()
+                                    .fill(Bauspiel.Palette.live)
+                                    .frame(width: 5, height: 5)
+                                Rectangle()
+                                    .fill(Bauspiel.Palette.live)
+                                    .frame(width: 1.5, height: 9)
+                            }
+                        }
+                        .buttonStyle(.plain)
+                        .offset(x: x - 2.5, y: -2)
+                        .help(flag.label ?? L10n.tr("Flagged moment at %@", flag.formattedTimestamp))
+                        .accessibilityLabel(L10n.tr("Jump to flagged moment at %@", flag.formattedTimestamp))
+                    }
+                }
 
                 if thumbHeight > 0 && player.duration > 0 {
                     RoundedRectangle(cornerRadius: Bauspiel.Radius.small)

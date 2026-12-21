@@ -1,4 +1,5 @@
 import CoreAudio
+import DictationCore
 import Foundation
 
 /// One microphone the machine can hear through.
@@ -182,6 +183,188 @@ public enum AudioInputDevices {
     public static func recordingUID(of id: AudioDeviceID?) -> String? {
         guard let device = id ?? defaultInputID() else { return nil }
         return uid(of: device)
+    }
+
+    /// Resolves the input device ID under `AudioRoutingPolicy`, preferring built-in
+    /// or USB microphones when Bluetooth headphones are active so stereo A2DP playback
+    /// is never degraded to narrowband HFP SCO.
+    ///
+    /// Returns `nil` when system default should be used directly (no Bluetooth shield override needed).
+    public static func resolveProtectedInputDeviceID(
+        policy: AudioRoutingPolicy,
+        availableInputs: [AudioDeviceDescriptor],
+        activeOutput: AudioDeviceDescriptor?,
+        deviceIDForUID: (String) -> AudioDeviceID?
+    ) -> AudioDeviceID? {
+        let decision = policy.selectInput(availableInputs: availableInputs, activeOutput: activeOutput)
+        switch decision.reason {
+        case .userPinnedDevice,
+             .bluetoothA2DPShieldPreferExternalUSB,
+             .bluetoothA2DPShieldPreferWired,
+             .bluetoothA2DPShieldPreferBuiltIn,
+             .bluetoothA2DPShieldPreferOtherNonBluetooth:
+            guard let uid = decision.selectedInputID else { return nil }
+            return deviceIDForUID(uid)
+        case .systemDefaultNonBluetooth, .bluetoothOnlyAvailable, .noInputAvailable:
+            return nil
+        }
+    }
+
+    /// Queries CoreAudio hardware descriptors and applies `AudioRoutingPolicy`.
+    public static func protectedInputDeviceID(policy: AudioRoutingPolicy) -> AudioDeviceID? {
+        guard policy.protectBluetoothA2DP || policy.pinnedInputDeviceID != nil else { return nil }
+        return resolveProtectedInputDeviceID(
+            policy: policy,
+            availableInputs: availableInputDescriptors(),
+            activeOutput: defaultOutputDescriptor(),
+            deviceIDForUID: deviceID(forUID:)
+        )
+    }
+
+    /// CoreAudio input device descriptors with transport classification.
+    public static func availableInputDescriptors() -> [AudioDeviceDescriptor] {
+        let defaultIn = defaultInputID()
+        return allDeviceIDs().compactMap { id in
+            guard hasInput(id), let uid = uid(of: id) else { return nil }
+            let transport = transportType(of: id, isInput: true)
+            return AudioDeviceDescriptor(
+                id: uid,
+                transport: transport,
+                isDefault: id == defaultIn,
+                isBuiltIn: transport == .builtIn,
+                sampleRate: nominalSampleRate(of: id),
+                hasInput: true,
+                hasOutput: hasOutput(id)
+            )
+        }
+    }
+
+    /// CoreAudio descriptor for the current system default output device.
+    public static func defaultOutputDescriptor() -> AudioDeviceDescriptor? {
+        guard let id = defaultOutputID(), let uid = uid(of: id) else { return nil }
+        let transport = transportType(of: id, isInput: false)
+        return AudioDeviceDescriptor(
+            id: uid,
+            transport: transport,
+            isDefault: true,
+            isBuiltIn: transport == .builtIn,
+            sampleRate: nominalSampleRate(of: id),
+            hasInput: hasInput(id),
+            hasOutput: true
+        )
+    }
+
+    /// Whether any process on this Mac is currently playing audio through the default output device.
+    public static func isDefaultOutputRunning() -> Bool {
+        guard let id = defaultOutputID() else { return false }
+        return isRunningSomewhere(id)
+    }
+
+    /// Output route category used by `MediaAutoPausePolicy`.
+    public static func defaultOutputMediaRoute() -> MediaOutputRoute {
+        guard let output = defaultOutputDescriptor() else { return .other }
+        switch output.transport {
+        case .builtIn: return .speakers
+        case .bluetoothA2DP, .bluetoothHFP: return .bluetooth
+        case .wiredJack: return .wired
+        default: return .other
+        }
+    }
+
+    private static func allDeviceIDs() -> [AudioDeviceID] {
+        var address = AudioObjectPropertyAddress(
+            mSelector: kAudioHardwarePropertyDevices,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        var size: UInt32 = 0
+        guard AudioObjectGetPropertyDataSize(
+            AudioObjectID(kAudioObjectSystemObject), &address, 0, nil, &size
+        ) == noErr, size > 0 else { return [] }
+        let count = Int(size) / MemoryLayout<AudioDeviceID>.size
+        var ids = [AudioDeviceID](repeating: 0, count: count)
+        guard AudioObjectGetPropertyData(
+            AudioObjectID(kAudioObjectSystemObject), &address, 0, nil, &size, &ids
+        ) == noErr else { return [] }
+        return ids
+    }
+
+    private static func defaultOutputID() -> AudioDeviceID? {
+        var address = AudioObjectPropertyAddress(
+            mSelector: kAudioHardwarePropertyDefaultOutputDevice,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        var id = AudioDeviceID(kAudioObjectUnknown)
+        var size = UInt32(MemoryLayout<AudioDeviceID>.size)
+        guard AudioObjectGetPropertyData(
+            AudioObjectID(kAudioObjectSystemObject), &address, 0, nil, &size, &id
+        ) == noErr, id != kAudioObjectUnknown else { return nil }
+        return id
+    }
+
+    private static func hasOutput(_ id: AudioDeviceID) -> Bool {
+        var address = AudioObjectPropertyAddress(
+            mSelector: kAudioDevicePropertyStreamConfiguration,
+            mScope: kAudioDevicePropertyScopeOutput,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        var size: UInt32 = 0
+        guard AudioObjectGetPropertyDataSize(id, &address, 0, nil, &size) == noErr, size > 0
+        else { return false }
+        let buffer = UnsafeMutableRawPointer.allocate(
+            byteCount: Int(size), alignment: MemoryLayout<AudioBufferList>.alignment
+        )
+        defer { buffer.deallocate() }
+        guard AudioObjectGetPropertyData(id, &address, 0, nil, &size, buffer) == noErr
+        else { return false }
+        let list = UnsafeMutableAudioBufferListPointer(
+            buffer.assumingMemoryBound(to: AudioBufferList.self)
+        )
+        return list.contains { $0.mNumberChannels > 0 }
+    }
+
+    private static func nominalSampleRate(of id: AudioDeviceID) -> Double? {
+        var address = AudioObjectPropertyAddress(
+            mSelector: kAudioDevicePropertyNominalSampleRate,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        var rate: Float64 = 0
+        var size = UInt32(MemoryLayout<Float64>.size)
+        guard AudioObjectGetPropertyData(id, &address, 0, nil, &size, &rate) == noErr, rate > 0 else {
+            return nil
+        }
+        return rate
+    }
+
+    private static func transportType(of id: AudioDeviceID, isInput: Bool) -> AudioDeviceTransport {
+        var address = AudioObjectPropertyAddress(
+            mSelector: kAudioDevicePropertyTransportType,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        var raw: UInt32 = 0
+        var size = UInt32(MemoryLayout<UInt32>.size)
+        guard AudioObjectGetPropertyData(id, &address, 0, nil, &size, &raw) == noErr else {
+            return .other
+        }
+        switch raw {
+        case kAudioDeviceTransportTypeBuiltIn:
+            return .builtIn
+        case kAudioDeviceTransportTypeUSB:
+            return .usb
+        case kAudioDeviceTransportTypeThunderbolt:
+            return .thunderbolt
+        case kAudioDeviceTransportTypeBluetooth, kAudioDeviceTransportTypeBluetoothLE:
+            return isInput ? .bluetoothHFP : .bluetoothA2DP
+        case kAudioDeviceTransportTypeAirPlay:
+            return .airPlay
+        case kAudioDeviceTransportTypeVirtual, kAudioDeviceTransportTypeAggregate:
+            return .virtual
+        default:
+            return .other
+        }
     }
 
     private static func defaultInputID() -> AudioDeviceID? {
