@@ -19,6 +19,8 @@ Spoken commands:
 | "Send it.", "Press enter.", "Отправь.", or "Энтер." as the last sentence | Presses Return after pasting | Terminals only |
 | "Scratch that", "отмени последнее", "удали последнее", "сотри последнее", or "забудь это" | Removes the sentence or phrase just before it | Any app (English and Russian) |
 
+You can also just correct yourself. "Let's meet Tuesday, no, Wednesday" becomes "Let's meet Wednesday". It works for days, months and numbers in English and Russian. If it is not clear that you changed your mind, Ramble keeps every word.
+
 Clean Verbatim also formats spoken email addresses and URLs (such as `john dot smith at example dot com`) without touching ordinary uses of "at" or code tokens.
 
 ## Meeting, screen, and file transcription
