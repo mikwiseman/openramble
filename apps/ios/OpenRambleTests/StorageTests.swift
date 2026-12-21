@@ -97,6 +97,20 @@ final class WordBookTests: XCTestCase {
         XCTAssertFalse(book.add(spoken: "Wiseman", written: "Mik Wiseman"), "already so")
     }
 
+    func testLargeOfflineTransferRetainsVariantsAndLateWords() throws {
+        let entries = (1...250).map { DictionaryReplacement(spoken: "team number \($0)", written: "Team\($0)") }
+        let data = try DictionaryTransfer.export(entries + [DictionaryReplacement(spoken: "team last", written: "Team250")])
+        let book = WordBook(fileURL: file)
+        XCTAssertEqual(try book.merge(file: data).added, 251)
+        XCTAssertEqual(try book.merge(file: data).added, 0)
+        let restored = WordBook(fileURL: file)
+        XCTAssertEqual(restored.entries.count, 251)
+        let polish = Polish(replacements: restored.entries)
+        XCTAssertEqual(polish.vocabulary.count, 250)
+        XCTAssertTrue(polish.vocabulary.contains("Team250"))
+        XCTAssertTrue(polish("team last").contains("Team250"))
+    }
+
     func testAFileFromTheMacIsMergedIn() throws {
         let book = WordBook(fileURL: file)
         book.add(spoken: "century", written: "Sentry")
