@@ -1262,12 +1262,20 @@ int ore_refill_gap(ore_session * s, int split, int begin, int end, const float *
 }
 
 // The second looks below keep one plain guess whatever the session's search
-// width, so Windows, Linux and the server (four guesses) get them too.
-// Returns the width to put back.
+// width, so Windows, Linux and the server (four guesses) get them too when
+// the voice lock is on. Returns the width to put back.
 static int narrow_search(ore_session * s) {
     const int width = s->beam_width;
     s->beam_width = 1;
     return width;
+}
+
+// With four guesses and no voice lock, a gap the search left empty is often a
+// pause where other people talked: looking again there wrote 43 of their words
+// into 4 of the 320 crowded-rooms DEV café pauses. Without the voice lock
+// nothing tells the speaker's lost words from theirs, so the gap stays.
+int ore_gap_retry_allowed(const ore_session * s) {
+    return !s->bpe_lm && !(s->beam_width > 1 && !s->has_owner);
 }
 
 // A partially successful decode can hide a whole sentence. Check just
@@ -1276,7 +1284,7 @@ static ore_status retry_gap(ore_session * s, const float * samples, int n_sample
     const ore_dec * d = &s->dec;
     const ore_model * m = s->m;
     const int hop = ore_model_vad_frame_samples(m);
-    if (!hop || !d->n_raw || s->bpe_lm) return ORE_OK;
+    if (!hop || !d->n_raw || !ore_gap_retry_allowed(s)) return ORE_OK;
     int split = 0, begin = 0, end = 0;
     for (int i = 0; i <= d->n_raw; ++i) {
         if (i < d->n_raw && !ore_piece_starts_word(m, d->raw[i].id)) continue;

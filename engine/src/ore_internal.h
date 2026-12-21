@@ -243,6 +243,9 @@ int ore_decode(struct ore_session * s, const float * enc, int T, ore_scan scan);
 // tokens at split - 1 and split. Leave the first pass intact on rejection.
 int ore_decode_gap(struct ore_session * s, int begin, int end);
 int ore_refill_gap(struct ore_session * s, int split, int begin, int end, const float * crop, int length, int offset);
+// Whether a piece may look again at its longest gap. With four guesses and
+// no voice lock the gap holds whatever the room said, so it stays as found.
+int ore_gap_retry_allowed(const struct ore_session * s);
 int ore_gap_candidate(const struct ore_model * m, const ore_raw_token * raw, int count, int frames);
 
 // Greedy onset rescue over [T][d_model] encoder frames: advances blank one
