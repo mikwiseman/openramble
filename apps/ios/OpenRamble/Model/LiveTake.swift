@@ -57,6 +57,14 @@ struct LiveTake: Sendable, Equatable {
         /// it. Only the rule hears the raised sound; the recording is kept as
         /// it was heard.
         static let keyboard = Parameters(lift: 12)
+
+        /// True Whisper Mode: lowers the quiet-speech VAD floor so 1am pillow
+        /// rambles trigger live previews and clean pause cuts without shouting.
+        static let whisper: Parameters = {
+            var pieces = SpeechSegmenter.Parameters()
+            pieces.speechPeak = WhisperCalibration.linear(fromDB: -54) // ~0.002 vs 0.02 standard
+            return Parameters(pieces: pieces, lift: 1)
+        }()
     }
 
     enum Step: Equatable, Sendable {

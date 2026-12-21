@@ -73,16 +73,63 @@ struct RecordingDock: View {
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     var search: (() -> Void)?
     var openFile: (() -> Void)?
+    var openWalkMode: (() -> Void)?
     var body: some View {
         let active = dictation.phase != .idle
         let compact = verticalSizeClass == .compact
         VStack(spacing: 10) {
             NoticeView()
+            if active && (dictation.isRecording || dictation.isPaused) {
+                HStack(spacing: 10) {
+                    Button {
+                        dictation.togglePauseRecording()
+                    } label: {
+                        Label(
+                            dictation.isPaused ? "Resume" : "Pause",
+                            systemImage: dictation.isPaused ? "play.fill" : "pause.fill"
+                        )
+                        .typeset(Bauspiel.Typography.smallLabel)
+                        .foregroundStyle(Bauspiel.Palette.ink)
+                        .padding(.horizontal, 14)
+                        .frame(minHeight: 36)
+                        .floatingGlassCapsule()
+                    }
+                    .buttonStyle(.plain)
+
+                    Button {
+                        _ = dictation.dropMomentFlag()
+                    } label: {
+                        Label(
+                            dictation.activeMomentFlags.isEmpty ? "Flag" : "Flag · \(dictation.activeMomentFlags.count)",
+                            systemImage: "flag.fill"
+                        )
+                        .typeset(Bauspiel.Typography.smallLabel)
+                        .foregroundStyle(Bauspiel.Brand.dot)
+                        .padding(.horizontal, 14)
+                        .frame(minHeight: 36)
+                        .floatingGlassCapsule()
+                    }
+                    .buttonStyle(.plain)
+                    .sensoryFeedback(.impact(weight: .medium), trigger: dictation.flagDroppedCount)
+
+                    if let openWalkMode {
+                        Button(action: openWalkMode) {
+                            Image(systemName: "figure.walk")
+                                .font(.subheadline.weight(.medium))
+                                .foregroundStyle(Bauspiel.Palette.ink)
+                                .frame(width: 36, height: 36)
+                                .floatingGlassCapsule()
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Walk Mode")
+                    }
+                }
+            }
             HStack(spacing: 12) {
                 Group {
                     if active {
                         GlassCircle(tool: "il-delete", label: dictation.continuingID == nil ? "Discard" : "Discard New Part", action: dictation.discard)
-                            .disabled(!dictation.isRecording)
+                            .disabled(!dictation.isRecording && !dictation.isPaused)
                     } else if let search {
                         GlassCircle(tool: "il-search", label: "Search", action: search)
                     }
@@ -109,7 +156,9 @@ struct RecordingDock: View {
             .frame(maxWidth: 358)
             if !compact {
                 Group {
-                    if active && dictation.holding {
+                    if dictation.isPaused {
+                        Text("Paused · tap Resume or Stop").typeset(Bauspiel.Typography.note)
+                    } else if active && dictation.holding {
                         Text("Release to pause").typeset(Bauspiel.Typography.note)
                     } else if active {
                         Text("Tap to stop").typeset(Bauspiel.Typography.note)
@@ -134,6 +183,7 @@ struct RecordingDock: View {
 /// The time a take has run, in the label face with its figures in columns.
 struct RunningTime: View {
     @Environment(Dictation.self) private var dictation
+    var tint: Color = Bauspiel.Palette.ink
 
     static let role = Bauspiel.Typography.Role(
         face: .label, size: 22, lineHeight: 28, tracking: 0, tabular: true, textStyle: .title2
@@ -149,10 +199,17 @@ struct RunningTime: View {
         if let interval = Self.interval(for: dictation) {
             Text(timerInterval: interval, countsDown: false)
                 .typeset(Self.role)
-                .foregroundStyle(Bauspiel.Palette.ink)
+                .foregroundStyle(tint)
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
                 .accessibilityLabel("Recording time")
+        } else if case let .paused(elapsed) = dictation.phase {
+            Text(Duration.seconds(max(0, Int(elapsed.rounded(.down)))).formatted(.time(pattern: .minuteSecond)))
+                .typeset(Self.role)
+                .foregroundStyle(tint.opacity(0.65))
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .accessibilityLabel("Paused time")
         }
     }
 }

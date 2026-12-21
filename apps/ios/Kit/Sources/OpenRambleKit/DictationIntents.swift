@@ -18,6 +18,9 @@ public enum IntentActions {
     public static var dictate: (@MainActor () async throws -> Void)?
     /// Stops the take being recorded and writes it.
     public static var stop: (@MainActor () async -> Void)?
+    /// Appends a new recording onto the latest take within the rolling window,
+    /// or starts a fresh take when no recent take is eligible.
+    public static var appendToLastTake: (@MainActor () async throws -> Void)?
 }
 
 /// Starts a take, or stops the one being recorded. The Action button, Control
@@ -80,6 +83,23 @@ public struct StopDictationIntent: LiveActivityIntent {
     @MainActor
     public func perform() async throws -> some IntentResult {
         await IntentActions.stop?()
+        return .result()
+    }
+}
+
+/// Appends new speech onto the most recent take within the 45-minute rolling
+/// ramble window (or starts a new take if none is recent).
+public struct AppendToLastTakeIntent: AudioRecordingIntent, LiveActivityIntent {
+    public static let title: LocalizedStringResource = "Append to Last Take"
+    public static let description = IntentDescription(
+        "Continue recording onto your most recent dictation on this device."
+    )
+
+    public init() {}
+
+    @MainActor
+    public func perform() async throws -> some IntentResult {
+        try await IntentActions.appendToLastTake?()
         return .result()
     }
 }
