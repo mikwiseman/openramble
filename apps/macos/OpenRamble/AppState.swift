@@ -1348,9 +1348,26 @@ public final class AppState: ObservableObject {
     /// Per-app formatting mode overrides keyed by lowercased bundle identifier.
     @Published public private(set) var appModeOverrides: [String: PromptMode]
 
+    /// Per-app deterministic tone & casing overrides keyed by lowercased bundle identifier.
+    @Published public private(set) var appToneOverrides: [String: ToneProfile]
+
+    /// Global fallback tone profile for unrecognized apps.
+    @Published public var defaultToneProfile: ToneProfile {
+        didSet { defaults.set(defaultToneProfile.rawValue, forKey: Keys.defaultToneProfile) }
+    }
+
     /// Resolved policy governing Verbatim vs Prose per active application.
     public var promptModePolicy: PromptModePolicy {
         PromptModePolicy(overrides: appModeOverrides)
+    }
+
+    /// Resolved tone/casing policy: explicit tone overrides → legacy mode overrides → category defaults → fallback.
+    public var toneProfilePolicy: ToneProfilePolicy {
+        var merged = appModeOverrides.mapValues(ToneProfile.fromLegacy)
+        for (bundleID, profile) in appToneOverrides {
+            merged[bundleID] = profile
+        }
+        return ToneProfilePolicy(overrides: merged, fallback: defaultToneProfile)
     }
 
     /// Sets or removes a custom formatting mode override for an app bundle ID.
@@ -1362,6 +1379,21 @@ public final class AppState: ObservableObject {
         } else {
             appModeOverrides.removeValue(forKey: key)
         }
+        defaults.set(appModeOverrides.mapValues(\.rawValue), forKey: Keys.appModeOverrides)
+    }
+
+    /// Sets or removes a deterministic tone & casing override for an app bundle ID.
+    public func setAppToneProfile(_ profile: ToneProfile?, for bundleIdentifier: String) {
+        let key = bundleIdentifier.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !key.isEmpty else { return }
+        if let profile {
+            appToneOverrides[key] = profile
+            appModeOverrides[key] = profile.promptMode
+        } else {
+            appToneOverrides.removeValue(forKey: key)
+            appModeOverrides.removeValue(forKey: key)
+        }
+        defaults.set(appToneOverrides.mapValues(\.rawValue), forKey: Keys.appToneOverrides)
         defaults.set(appModeOverrides.mapValues(\.rawValue), forKey: Keys.appModeOverrides)
     }
 
@@ -1435,6 +1467,8 @@ public final class AppState: ObservableObject {
         static let spotlightIndexingEnabled = "spotlightIndexingEnabled"
         static let voiceLockEnabled = "voiceLockEnabled"
         static let appModeOverrides = "appModeOverrides"
+        static let appToneOverrides = "appToneOverrides"
+        static let defaultToneProfile = "defaultToneProfile"
         static let replacements = "replacements"
         static let snippets = "voiceSnippets"
         static let seenVoiceUpgradeModelID = "seenVoiceUpgradeModelID"
@@ -1821,6 +1855,20 @@ public final class AppState: ObservableObject {
         } else {
             appModeOverrides = [:]
         }
+        if let rawToneOverrides = environment.defaults.dictionary(forKey: Keys.appToneOverrides) as? [String: String] {
+            var parsed: [String: ToneProfile] = [:]
+            for (bundleID, toneRaw) in rawToneOverrides {
+                if let profile = ToneProfile(rawValue: toneRaw) {
+                    parsed[bundleID.lowercased()] = profile
+                }
+            }
+            appToneOverrides = parsed
+        } else {
+            appToneOverrides = [:]
+        }
+        defaultToneProfile = ToneProfile(
+            rawValue: environment.defaults.string(forKey: Keys.defaultToneProfile) ?? ""
+        ) ?? SettingsDefaults.defaultToneProfile
         let loaded = replacementsStore.load()
         replacements = loaded.replacements
         dictionaryProblem = loaded.problem
@@ -7341,13 +7389,15 @@ public final class AppState: ObservableObject {
         spokenCorrections: Bool = true
     ) -> any TextProcessing {
         let category = PromptModePolicy.category(for: target)
-        let mode = promptModePolicy.mode(for: target)
+        let toneProfile = toneProfilePolicy.profile(for: target)
+        let mode = toneProfile.promptMode
         let contextCategory = PromptModePolicy.contextCategory(for: target)
         return makePipeline(
             for: category,
             mode: mode,
             contextCategory: contextCategory,
-            spokenCorrections: spokenCorrections
+            spokenCorrections: spokenCorrections,
+            toneProfile: toneProfile
         )
     }
 
@@ -7355,7 +7405,8 @@ public final class AppState: ObservableObject {
         for category: ApplicationCategory = .unknown,
         mode: PromptMode? = nil,
         contextCategory: ContextAppCategory? = nil,
-        spokenCorrections: Bool = true
+        spokenCorrections: Bool = true,
+        toneProfile: ToneProfile? = nil
     ) -> any TextProcessing {
         let resolvedContextCategory: ContextAppCategory
         if let contextCategory {
@@ -7387,7 +7438,8 @@ public final class AppState: ObservableObject {
                     fieldTerms: activeFieldContextTerms,
                     appCategory: resolvedContextCategory,
                     useBuiltInPack: true
-                )
+                ),
+                toneProfile: toneProfile
             ),
             appendsSpace: appendsTrailingSpace
         )

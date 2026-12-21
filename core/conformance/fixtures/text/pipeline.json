@@ -19900,5 +19900,181 @@
 
     ],
     "text" : "Собери это в код мэджик сегодня"
+  },
+  {
+    "afterDictionary" : "Hey there.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Hey there.",
+    "mode" : "prose",
+    "name" : "tone casual: lowercase start and drop trailing period",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "hey there",
+    "toneProfile" : "casual"
+  },
+  {
+    "afterDictionary" : "What do you think? Ship it now!",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "What do you think? Ship it now!",
+    "mode" : "prose",
+    "name" : "tone casual: preserves question mark and exclamation",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "what do you think? ship it now!",
+    "toneProfile" : "casual"
+  },
+  {
+    "afterDictionary" : "I think I'm ready. API works in OpenRamble on iOS. Mik will ship Monday.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "open ramble",
+        "written" : "OpenRamble"
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "mik",
+        "written" : "Mik"
+      }
+    ],
+    "input" : "I think I'm ready. API works in Open ramble on iOS. Mik will ship Monday.",
+    "mode" : "prose",
+    "name" : "tone casual: preserves I, contractions, acronyms, proper nouns, and dictionary terms",
+    "phoneticMatching" : true,
+    "spans" : [
+      {
+        "end" : 42,
+        "kind" : "identifier",
+        "start" : 32,
+        "text" : "OpenRamble"
+      },
+      {
+        "end" : 49,
+        "kind" : "identifier",
+        "start" : 46,
+        "text" : "iOS"
+      }
+    ],
+    "text" : "I think I'm ready. API works in OpenRamble on iOS. Mik will ship Monday",
+    "toneProfile" : "casual"
+  },
+  {
+    "afterDictionary" : "Поговорим с Alex. Запусти API...",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Поговорим с Alex. Запусти API...",
+    "mode" : "prose",
+    "name" : "tone casual: preserves ellipsis and Russian casing rules",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "поговорим с Alex. запусти API...",
+    "toneProfile" : "casual"
+  },
+  {
+    "afterDictionary" : "first sentence.\n\nsecond sentence.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "first sentence. second sentence.",
+    "mode" : "prose",
+    "name" : "tone prose: keeps capitalization and paragraphs",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "First sentence.\n\nSecond sentence.",
+    "toneProfile" : "prose"
+  },
+  {
+    "afterDictionary" : "git status.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "git status.",
+    "mode" : "verbatim",
+    "name" : "tone codeTerminal: single-line verbatim without trailing dot",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "git status",
+    "toneProfile" : "codeTerminal"
+  },
+  {
+    "afterDictionary" : "run tests. echo hello;",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "run tests. echo hello;",
+    "mode" : "verbatim",
+    "name" : "tone codeTerminal: collapses paragraph breaks and strips trailing semicolon",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "run tests. echo hello",
+    "toneProfile" : "codeTerminal"
+  },
+  {
+    "afterDictionary" : "check ./scripts/check.sh.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "check ./scripts/check.sh.",
+    "mode" : "verbatim",
+    "name" : "tone codeTerminal: keeps path and question mark",
+    "phoneticMatching" : true,
+    "spans" : [
+      {
+        "end" : 24,
+        "kind" : "path",
+        "start" : 6,
+        "text" : "./scripts/check.sh"
+      }
+    ],
+    "text" : "check ./scripts/check.sh",
+    "toneProfile" : "codeTerminal"
+  },
+  {
+    "afterDictionary" : "um so open ramble, uh send it.",
+    "allowPressReturnCommand" : true,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "open ramble",
+        "written" : "OpenRamble"
+      }
+    ],
+    "input" : "um so open ramble, uh send it.",
+    "mode" : "prose",
+    "name" : "tone literal: raw transcript unchanged",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "um so open ramble, uh send it.",
+    "toneProfile" : "literal"
   }
 ]

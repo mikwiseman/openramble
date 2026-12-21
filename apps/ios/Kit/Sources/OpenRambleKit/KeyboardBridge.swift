@@ -13,6 +13,7 @@ public enum KeyboardBridge {
     private static let snapshotFileName = "snapshot.json"
     private static let pendingFileName = "pending.json"
     private static let wordsFileName = "words.json"
+    private static let toneProfileFileName = "tone-profile.txt"
     private static let arrivedFileName = "keyboard-arrived"
 
     public struct RecentTake: Codable, Sendable, Equatable, Identifiable {
@@ -126,6 +127,25 @@ public enum KeyboardBridge {
     public static func loadWords(container: URL? = nil) -> Data? {
         guard let folder = bridgeDirectory(container: container) else { return nil }
         return FileManager.default.contents(atPath: folder.appending(path: wordsFileName).path)
+    }
+
+    /// Saves the keyboard's Quick Style choice (`casual`, `prose`, `literal`)
+    /// in the shared container so it persists across host apps. Holds no text.
+    public static func saveToneProfile(_ rawValue: String, container: URL? = nil) {
+        guard let folder = bridgeDirectory(container: container) else { return }
+        try? Data(rawValue.utf8).write(
+            to: folder.appending(path: toneProfileFileName),
+            options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication]
+        )
+    }
+
+    public static func loadToneProfile(container: URL? = nil) -> String? {
+        guard let folder = bridgeDirectory(container: container),
+              let data = FileManager.default.contents(atPath: folder.appending(path: toneProfileFileName).path),
+              let raw = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !raw.isEmpty
+        else { return nil }
+        return raw
     }
 
     // Carry only a random one-use request ID through the URL. The document

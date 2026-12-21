@@ -42,12 +42,19 @@ struct Polish: Sendable, Equatable {
     /// What the person taught, and nothing else.
     let replacements: [DictionaryReplacement]
     let snippets: [VoiceSnippet]
+    /// Deterministic zero-LLM tone/casing profile (`.prose` in the app; switchable on the keyboard).
+    let toneProfile: ToneProfile
     /// The built-in spellings with the person's own after them, which win.
     private let corrections: [DictionaryReplacement]
 
-    init(replacements: [DictionaryReplacement] = [], snippets: [VoiceSnippet] = []) {
+    init(
+        replacements: [DictionaryReplacement] = [],
+        snippets: [VoiceSnippet] = [],
+        toneProfile: ToneProfile = .prose
+    ) {
         self.replacements = replacements
         self.snippets = snippets
+        self.toneProfile = toneProfile
         corrections = Self.builtIn.filter { entry in
             !replacements.contains { $0.spoken.lowercased() == entry.spoken.lowercased() }
         } + replacements
@@ -57,11 +64,15 @@ struct Polish: Sendable, Equatable {
     private static let builtIn = StarterDictionary.developer
 
     func callAsFunction(_ heard: String, words: [ASRResult.Word] = []) -> String {
-        TextPipeline(
+        if toneProfile == .literal {
+            return heard
+        }
+        return TextPipeline(
             replacements: corrections,
             snippets: snippets,
-            mode: .prose,
-            context: DictationContext(useBuiltInPack: true)
+            mode: toneProfile.promptMode,
+            context: DictationContext(useBuiltInPack: true),
+            toneProfile: toneProfile
         )
             .run(ParagraphBreaks.mark(heard, words: words))
             .output.text

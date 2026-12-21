@@ -17,6 +17,8 @@ struct Case: Codable {
     var mode: String?
     /// Optional context-gate settings for Stage 4.6 cases.
     var context: Context?
+    /// Optional tone profile ("casual", "prose", "codeTerminal", "literal").
+    var toneProfile: String?
     let input: String
 
     struct Entry: Codable {
@@ -42,6 +44,7 @@ struct Fixture: Codable {
     let spokenCorrections: Bool?
     let mode: String?
     let context: Case.Context?
+    let toneProfile: String?
     let input: String
     let text: String
     let command: String?
@@ -91,7 +94,8 @@ let fixtures: [Fixture] = cases.map { testCase in
         phoneticMatching: testCase.phoneticMatching,
         spokenCorrections: testCase.spokenCorrections ?? true,
         mode: testCase.mode.flatMap(PromptMode.init(rawValue:)) ?? .verbatim,
-        context: dictationContext
+        context: dictationContext,
+        toneProfile: testCase.toneProfile.flatMap(ToneProfile.init(rawValue:))
     )
     let run = pipeline.run(testCase.input)
     return Fixture(
@@ -102,6 +106,7 @@ let fixtures: [Fixture] = cases.map { testCase in
         spokenCorrections: testCase.spokenCorrections,
         mode: testCase.mode,
         context: testCase.context,
+        toneProfile: testCase.toneProfile,
         input: testCase.input,
         text: run.output.text,
         command: run.output.command?.rawValue,
