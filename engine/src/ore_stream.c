@@ -7,6 +7,7 @@
 #include "ore_dsp.h"
 #include "ore_internal.h"
 
+#include <limits.h>
 #include <stdlib.h>
 
 typedef struct {
@@ -23,8 +24,14 @@ typedef struct {
 
 static int str_buf_reserve(str_buf * b, size_t need) {
     if (need <= b->cap) return 1;
-    size_t cap = b->cap ? b->cap * 2 : 128;
-    while (cap < need) cap *= 2;
+    size_t cap = b->cap ? b->cap : 128u;
+    while (cap < need) {
+        if (cap > SIZE_MAX / 2u) {
+            cap = need;
+            break;
+        }
+        cap *= 2u;
+    }
     char * p = (char *) realloc(b->data, cap);
     if (!p) return 0;
     b->data = p;
@@ -52,6 +59,7 @@ static int str_buf_append_word(str_buf * b, const char * w) {
 }
 
 static char * str_copy_new(const char * s) {
+    if (!s) s = "";
     const size_t n = strlen(s);
     char *       p = (char *) malloc(n + 1u);
     if (!p) return NULL;
@@ -128,25 +136,64 @@ static int rebuild_full_text(ore_stream * st) {
     return 1;
 }
 
-static void maybe_trim_audio_window(ore_stream * st) {
-    const int sr = st->cfg.sample_rate;
-    const int max_win_samples = (int) (((int64_t) st->cfg.max_window_ms * sr) / 1000);
-    const int margin_samples  = (sr * 1500) / 1000;  // keep 1.5 s safety margin
-    if (st->audio_len <= max_win_samples || st->win_committed_words <= 0 || st->last_committed_t1_ms <= 0) return;
+static int stream_max_window_samples(const ore_stream * st) {
+    const int64_t sr  = st->cfg.sample_rate > 0 ? st->cfg.sample_rate : 16000;
+    const int64_t ms  = st->cfg.max_window_ms >= 2000 ? st->cfg.max_window_ms : 15000;
+    const int64_t val = (ms * sr) / 1000;
+    const int64_t cap = (int64_t) (INT_MAX / 4);
+    if (val <= 0) return (int) (sr * 2);
+    return (int) (val > cap ? cap : val);
+}
 
-    const int64_t cut64 = (st->last_committed_t1_ms * sr) / 1000;
-    if (cut64 <= 0 || cut64 >= (int64_t) (st->audio_len - margin_samples)) return;
-    const int cut = (int) cut64;
-    const int rem = st->audio_len - cut;
-    memmove(st->audio, st->audio + cut, (size_t) rem * sizeof(float));
-    st->audio_len            = rem;
+static void maybe_trim_audio_window(ore_stream * st) {
+    const int sr              = st->cfg.sample_rate > 0 ? st->cfg.sample_rate : 16000;
+    const int max_win_samples = stream_max_window_samples(st);
+    int64_t   margin64        = ((int64_t) sr * 1500) / 1000;  // keep 1.5 s safety margin
+    if (margin64 > max_win_samples / 2) margin64 = max_win_samples / 2;
+    if (margin64 < 0) margin64 = 0;
+    const int margin_samples = (int) margin64;
+
+    if (st->audio_len <= max_win_samples) return;
+
+    if (st->win_committed_words > 0 && st->last_committed_t1_ms > 0) {
+        const int64_t cut64 = (st->last_committed_t1_ms * (int64_t) sr) / 1000;
+        if (cut64 > 0 && cut64 < (int64_t) (st->audio_len - margin_samples)) {
+            const int cut = (int) cut64;
+            const int rem = st->audio_len - cut;
+            memmove(st->audio, st->audio + cut, (size_t) rem * sizeof(float));
+            st->audio_len            = rem;
+            st->win_committed_words  = 0;
+            st->last_committed_t1_ms = 0;
+            return;
+        }
+        if (st->audio_len <= max_win_samples * 2) return;
+    }
+
+    // Prolonged silence or uncommitted audio beyond the sliding window cap:
+    // discard excess leading audio so memory stays bounded even when win_committed_words == 0.
+    int keep;
+    if (st->win_committed_words == 0 && st->n_tentative_words == 0 && st->n_prev_hyp == 0) {
+        keep = margin_samples;
+    } else {
+        keep = max_win_samples / 2;
+        if (keep < margin_samples) keep = margin_samples;
+    }
+    if (keep >= st->audio_len) return;
+    const int cut = st->audio_len - keep;
+    if (keep > 0) memmove(st->audio, st->audio + cut, (size_t) keep * sizeof(float));
+    st->audio_len            = keep;
     st->win_committed_words  = 0;
     st->last_committed_t1_ms = 0;
+    if (st->n_prev_hyp > 0) {
+        free_word_list(st->prev_hyp, st->n_prev_hyp);
+        st->prev_hyp   = NULL;
+        st->n_prev_hyp = 0;
+    }
 }
 
 static int apply_hypothesis_words(ore_stream * st, const char * const * words, const int64_t * t1_ms, int n_words,
                                   int is_fast, int is_final) {
-    if (!st) return 0;
+    if (!st || (n_words > 0 && !words)) return 0;
 
     // Skip words belonging to the already-committed prefix of the current window.
     int skip = st->win_committed_words;
@@ -261,6 +308,9 @@ int ore_stream_submit_words_for_test(struct ore_stream * st, const char * const 
     return apply_hypothesis_words(st, words, t1_ms, n_words, is_fast, is_final);
 }
 
+int ore_stream_audio_len_for_test(const struct ore_stream * st) { return st ? st->audio_len : 0; }
+int ore_stream_audio_cap_for_test(const struct ore_stream * st) { return st ? st->audio_cap : 0; }
+
 static ore_status run_session_into_stream(ore_stream * st, ore_session * sess, const float * pcm, int n_samples,
                                           int is_fast, int is_final) {
     const double     t0 = ore_now_ms();
@@ -360,18 +410,65 @@ ore_status ore_stream_feed(ore_stream * stream, const float * samples, int n_sam
 
     if (stream->preroll) ore_preroll_push(stream->preroll, samples, n_samples);
 
-    const int need = stream->audio_len + n_samples;
-    if (need > stream->audio_cap) {
-        int cap = stream->audio_cap ? stream->audio_cap * 2 : 16384;
-        while (cap < need) cap *= 2;
-        float * na = (float *) realloc(stream->audio, (size_t) cap * sizeof(float));
+    const int    max_win  = stream_max_window_samples(stream);
+    const size_t hard_cap = (size_t) max_win * 2u;
+    const size_t max_samp = (size_t) INT_MAX < (SIZE_MAX / sizeof(float))
+                                ? (size_t) INT_MAX
+                                : (SIZE_MAX / sizeof(float));
+
+    const float * src     = samples;
+    size_t        add_len = (size_t) n_samples;
+    if (add_len > max_samp) return ORE_ERR_MEMORY;
+
+    // Bound rolling audio window even when prolonged silence is fed without calling peek().
+    if ((size_t) stream->audio_len > hard_cap || add_len > hard_cap - (size_t) stream->audio_len) {
+        maybe_trim_audio_window(stream);
+        if ((size_t) stream->audio_len > hard_cap || add_len > hard_cap - (size_t) stream->audio_len) {
+            if (add_len >= (size_t) max_win) {
+                src               = samples + (add_len - (size_t) max_win);
+                add_len           = (size_t) max_win;
+                stream->audio_len = 0;
+            } else {
+                const int keep_prev = max_win - (int) add_len;
+                if (keep_prev > 0 && stream->audio_len > keep_prev) {
+                    const int cut = stream->audio_len - keep_prev;
+                    memmove(stream->audio, stream->audio + cut, (size_t) keep_prev * sizeof(float));
+                    stream->audio_len = keep_prev;
+                } else if (keep_prev <= 0) {
+                    stream->audio_len = 0;
+                }
+            }
+            stream->win_committed_words  = 0;
+            stream->last_committed_t1_ms = 0;
+            if (stream->n_prev_hyp > 0) {
+                free_word_list(stream->prev_hyp, stream->n_prev_hyp);
+                stream->prev_hyp   = NULL;
+                stream->n_prev_hyp = 0;
+            }
+        }
+    }
+
+    const size_t cur_len = (size_t) stream->audio_len;
+    if (cur_len > max_samp - add_len) return ORE_ERR_MEMORY;
+    const size_t need = cur_len + add_len;
+    if (need > (size_t) stream->audio_cap) {
+        size_t cap = stream->audio_cap > 0 ? (size_t) stream->audio_cap : 16384u;
+        while (cap < need) {
+            if (cap > max_samp / 2u) {
+                cap = need;
+                break;
+            }
+            cap *= 2u;
+        }
+        if (cap > max_samp) cap = need;
+        float * na = (float *) realloc(stream->audio, cap * sizeof(float));
         if (!na) return ORE_ERR_MEMORY;
         stream->audio     = na;
-        stream->audio_cap = cap;
+        stream->audio_cap = (int) cap;
     }
-    memcpy(stream->audio + stream->audio_len, samples, (size_t) n_samples * sizeof(float));
-    stream->audio_len += n_samples;
-    stream->total_fed_samples += n_samples;
+    memcpy(stream->audio + cur_len, src, add_len * sizeof(float));
+    stream->audio_len = (int) need;
+    stream->total_fed_samples += (int64_t) n_samples;
     stream->is_final = 0;
     return ORE_OK;
 }
@@ -418,17 +515,21 @@ ore_status ore_stream_flush(ore_stream * stream, ore_stream_snapshot * out) {
 
     // Acoustic flush trick: append trailing silence padding so final syllables
     // at the right edge of the window receive clean lookahead frames.
-    const int pad = (int) (((int64_t) stream->cfg.flush_pad_ms * stream->cfg.sample_rate) / 1000);
-    const int tot = stream->audio_len + (pad > 0 ? pad : 0);
-    if (tot > stream->audio_cap) {
-        float * na = (float *) realloc(stream->audio, (size_t) tot * sizeof(float));
+    const int64_t pad64 = ((int64_t) stream->cfg.flush_pad_ms * stream->cfg.sample_rate) / 1000;
+    const size_t  pad   = pad64 > 0 ? (size_t) pad64 : 0u;
+    const size_t  max_samp =
+        (size_t) INT_MAX < (SIZE_MAX / sizeof(float)) ? (size_t) INT_MAX : (SIZE_MAX / sizeof(float));
+    if (pad > max_samp || (size_t) stream->audio_len > max_samp - pad) return ORE_ERR_MEMORY;
+    const size_t tot = (size_t) stream->audio_len + pad;
+    if (tot > (size_t) stream->audio_cap) {
+        float * na = (float *) realloc(stream->audio, tot * sizeof(float));
         if (!na) return ORE_ERR_MEMORY;
         stream->audio     = na;
-        stream->audio_cap = tot;
+        stream->audio_cap = (int) tot;
     }
-    if (pad > 0) memset(stream->audio + stream->audio_len, 0, (size_t) pad * sizeof(float));
+    if (pad > 0) memset(stream->audio + stream->audio_len, 0, pad * sizeof(float));
 
-    const ore_status rc = run_session_into_stream(stream, stream->primary, stream->audio, tot, 0, 1);
+    const ore_status rc = run_session_into_stream(stream, stream->primary, stream->audio, (int) tot, 0, 1);
     if (rc == ORE_OK) {
         stream->last_primary_samples = stream->total_fed_samples;
         stream->last_fast_samples    = stream->total_fed_samples;

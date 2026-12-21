@@ -964,6 +964,9 @@ static void test_single_pass_heads_and_backend(const char * scratch_gguf) {
 
     // ANE hook registration & teardown
     CHECK(ore_backend_has_ane_hook() == 0 && caps.has_ane_hook == 0, "backend: ANE hook should default to off");
+    ore_ane_hook bad_hook = { "bad-ane", NULL, NULL };
+    CHECK(ore_backend_register_ane_hook(&bad_hook) == ORE_ERR_INVALID,
+          "backend: ANE hook with NULL encode_fn must be rejected");
     ore_ane_hook hook = { "test-ane", dummy_ane_encode, NULL };
     CHECK(ore_backend_register_ane_hook(&hook) == ORE_OK, "backend: ANE hook register failed");
     ore_backend_probe(&caps);
@@ -972,6 +975,175 @@ static void test_single_pass_heads_and_backend(const char * scratch_gguf) {
           "backend: ANE hook not reflected in probe");
     CHECK(ore_backend_register_ane_hook(NULL) == ORE_OK, "backend: ANE hook unregister failed");
     CHECK(ore_backend_has_ane_hook() == 0, "backend: ANE hook did not clear");
+}
+
+// ---- 5. Safety & Portability Regression Tests -------------------------------
+
+static void test_trie_safety_regressions(void) {
+    ore_trie * tr = ore_trie_create(32);
+    CHECK(tr != NULL, "trie-safety: create failed");
+
+    // 1. ore_trie_apply before ore_trie_finalize must be a safe no-op (no NULL deref on csr_edges).
+    const int p1[3] = { 10, 20, 30 };
+    CHECK(ore_trie_insert(tr, p1, 3, 1.0f, 1.0f, ORE_VOCAB_TIER_USER), "trie-safety: insert 1 failed");
+    float logits[64];
+    for (int i = 0; i < 64; ++i) logits[i] = 1.25f;
+    ore_trie_apply(tr, 0, logits, 64, 63);
+    int untouched = 1;
+    for (int i = 0; i < 64; ++i) {
+        if (logits[i] != 1.25f) {
+            untouched = 0;
+            break;
+        }
+    }
+    CHECK(untouched, "trie-safety: apply before initial finalize must be a no-op");
+
+    // 2. Finalize -> clear -> insert without re-finalize must also be a safe no-op
+    //    (stale csr_edges may be non-NULL while finalized == 0).
+    CHECK(ore_trie_finalize(tr), "trie-safety: first finalize failed");
+    ore_trie_clear(tr);
+    const int p2[3] = { 5, 6, 7 };
+    CHECK(ore_trie_insert(tr, p2, 3, 1.0f, 1.0f, ORE_VOCAB_TIER_PRIORITY), "trie-safety: insert after clear failed");
+    for (int i = 0; i < 64; ++i) logits[i] = -0.5f;
+    ore_trie_apply(tr, 0, logits, 64, 63);
+    untouched = 1;
+    for (int i = 0; i < 64; ++i) {
+        if (logits[i] != -0.5f) {
+            untouched = 0;
+            break;
+        }
+    }
+    CHECK(untouched, "trie-safety: apply after clear+insert before finalize must be a no-op");
+
+    // 3. After re-finalizing, ore_trie_apply resumes boosting normally.
+    CHECK(ore_trie_finalize(tr), "trie-safety: second finalize failed");
+    ore_trie_apply(tr, 0, logits, 64, 63);
+    CHECK(logits[5] > -0.5f && logits[63] == -0.5f,
+          "trie-safety: apply after re-finalize failed (logits[5]=%.3f, blank=%.3f)", logits[5], logits[63]);
+
+    ore_trie_destroy(tr);
+
+    // 4. Oversized initial_node_cap must fail cleanly without uint32 wrap / infinite loop.
+    CHECK(ore_trie_create(0x60000000) == NULL, "trie-safety: oversized initial_node_cap should return NULL");
+}
+
+static void test_stream_silence_bounded_and_safety(const char * scratch_gguf) {
+    CHECK(write_tiny_parakeet_gguf(scratch_gguf, 0.0f, 0.0f, 10.0f), "stream-safety: write tiny gguf failed");
+    const char * err = NULL;
+    ore_model *  m   = ore_model_open(scratch_gguf, &err);
+    CHECK(m != NULL, "stream-safety: open tiny gguf failed: %s", err ? err : "(null)");
+    ore_session * primary = ore_session_open(m, 1);
+    CHECK(primary != NULL, "stream-safety: session open failed");
+
+    ore_stream_config cfg;
+    ore_stream_config_default(&cfg);
+    cfg.sample_rate   = 16000;
+    cfg.max_window_ms = 2000;  // 32,000 samples
+    cfg.step_ms       = 500;
+    ore_stream * st   = ore_stream_open(primary, &cfg);
+    CHECK(st != NULL, "stream-safety: stream open failed");
+
+    // 1. Prolonged silence with feed + peek (win_committed_words == 0):
+    //    60 seconds of silence must stay bounded by max_window_samples.
+    float * silence = (float *) calloc(16000, sizeof(float));
+    CHECK(silence != NULL, "stream-safety: calloc silence failed");
+    ore_stream_snapshot snap;
+    memset(&snap, 0, sizeof(snap));
+    for (int i = 0; i < 120; ++i) {
+        CHECK(ore_stream_feed(st, silence, 8000) == ORE_OK, "stream-safety: silence feed %d failed", i);
+        CHECK(ore_stream_peek(st, &snap) == ORE_OK, "stream-safety: silence peek %d failed", i);
+    }
+    const int len_after_peek = ore_stream_audio_len_for_test(st);
+    const int cap_after_peek = ore_stream_audio_cap_for_test(st);
+    CHECK(snap.n_committed_words == 0, "stream-safety: expected 0 committed words on silence, got %d",
+          snap.n_committed_words);
+    CHECK(snap.audio_ms >= 59999.0, "stream-safety: expected >= 60000 ms fed, got %.1f", snap.audio_ms);
+    CHECK(len_after_peek <= 32000,
+          "stream-safety: silence audio_len grew unboundedly with peek (len=%d, max=32000)", len_after_peek);
+    CHECK(cap_after_peek <= 65536,
+          "stream-safety: silence audio_cap grew unboundedly with peek (cap=%d, max=65536)", cap_after_peek);
+
+    // 2. Prolonged silence via ore_stream_feed alone (without calling peek):
+    //    60 seconds of silence must still stay bounded in memory.
+    CHECK(ore_stream_reset(st) == ORE_OK, "stream-safety: reset failed");
+    for (int i = 0; i < 60; ++i) {
+        CHECK(ore_stream_feed(st, silence, 16000) == ORE_OK, "stream-safety: feed-only silence %d failed", i);
+    }
+    const int len_feed_only = ore_stream_audio_len_for_test(st);
+    const int cap_feed_only = ore_stream_audio_cap_for_test(st);
+    CHECK(len_feed_only <= 64000,
+          "stream-safety: silence audio_len grew unboundedly in feed-only loop (len=%d, max=64000)", len_feed_only);
+    CHECK(cap_feed_only <= 131072,
+          "stream-safety: silence audio_cap grew unboundedly in feed-only loop (cap=%d, max=131072)", cap_feed_only);
+    CHECK(ore_stream_peek(st, &snap) == ORE_OK && snap.audio_ms >= 59999.0,
+          "stream-safety: peek after feed-only silence failed (audio_ms=%.1f)", snap.audio_ms);
+
+    // 3. NULL word pointer in hypothesis list must not crash str_copy_new(NULL).
+    CHECK(ore_stream_reset(st) == ORE_OK, "stream-safety: reset before NULL word failed");
+    const char *  words_with_null[] = { NULL, "ok" };
+    const int64_t times_with_null[] = { 100, 300 };
+    CHECK(ore_stream_submit_words_for_test(st, words_with_null, times_with_null, 2, 0, 0),
+          "stream-safety: submit words with NULL entry failed");
+    CHECK(ore_stream_peek(st, &snap) == ORE_OK && strcmp(snap.tentative, "ok") == 0,
+          "stream-safety: expected tentative='ok' after NULL entry, got '%s'", snap.tentative);
+
+    // 4. Invalid feed arguments return ORE_ERR_INVALID cleanly.
+    CHECK(ore_stream_feed(NULL, silence, 160) == ORE_ERR_INVALID, "stream-safety: NULL stream must fail");
+    CHECK(ore_stream_feed(st, silence, -1) == ORE_ERR_INVALID, "stream-safety: negative n_samples must fail");
+    CHECK(ore_stream_feed(st, NULL, 160) == ORE_ERR_INVALID, "stream-safety: NULL samples with n>0 must fail");
+
+    free(silence);
+    ore_stream_close(st);
+    ore_session_close(primary);
+    ore_model_close(m);
+}
+
+static void test_heads_safety_regressions(const char * scratch_gguf) {
+    CHECK(write_tiny_parakeet_gguf_ex(scratch_gguf, 6.0f, 1.0f, 0.5f, 0), "heads-safety: write gguf failed");
+    const char * err = NULL;
+    ore_model *  m   = ore_model_open(scratch_gguf, &err);
+    CHECK(m != NULL, "heads-safety: open gguf failed");
+    ore_session * s = ore_session_open(m, 1);
+    CHECK(s != NULL, "heads-safety: session open failed");
+
+    ore_pass_result res;
+    CHECK(ore_session_last_pass(NULL, NULL, 0, &res) == ORE_ERR_INVALID,
+          "heads-safety: NULL session must return ORE_ERR_INVALID");
+    CHECK(ore_session_last_pass(s, NULL, 0, NULL) == ORE_ERR_INVALID,
+          "heads-safety: NULL out must return ORE_ERR_INVALID");
+
+    // Session with s->m == NULL must return ORE_ERR_INVALID without crashing.
+    struct ore_session bad_sess;
+    memset(&bad_sess, 0, sizeof(bad_sess));
+    CHECK(ore_session_last_pass(&bad_sess, NULL, 0, &res) == ORE_ERR_INVALID,
+          "heads-safety: session with NULL model must return ORE_ERR_INVALID");
+    CHECK(ore_run_pass(&bad_sess, NULL, 0, &res) == ORE_ERR_INVALID,
+          "heads-safety: ore_run_pass with NULL model must return ORE_ERR_INVALID");
+
+    // ore_heads_eval_encoder with m->mel.sample_rate == 0 must not divide by zero.
+    struct ore_model fake_m;
+    memset(&fake_m, 0, sizeof(fake_m));
+    fake_m.d_model        = 4;
+    fake_m.mel.hop_length = 160;
+    fake_m.mel.sample_rate = 0;  // zero sample rate!
+    fake_m.side_head_mask = ORE_HEAD_BURSTS;
+    float burst_w[3 * 4]  = { 0 };
+    float burst_b[3]      = { 3.0f, -4.0f, -4.0f };
+    fake_m.burst_w        = burst_w;
+    fake_m.burst_b        = burst_b;
+
+    struct ore_session fake_s;
+    memset(&fake_s, 0, sizeof(fake_s));
+    fake_s.m        = &fake_m;
+    float enc[4]    = { 0 };
+    ore_heads_eval_encoder(&fake_s, enc, 1, 100.0);
+    CHECK(fake_s.pass_heads_valid == 1 && fake_s.pass_n_bursts == 1 &&
+              fake_s.pass_burst_t0_ms[0] == 100 && fake_s.pass_burst_t1_ms[0] == 100,
+          "heads-safety: zero sample_rate burst timestamps invalid (n=%d, t0=%lld, t1=%lld)",
+          fake_s.pass_n_bursts, (long long) fake_s.pass_burst_t0_ms[0], (long long) fake_s.pass_burst_t1_ms[0]);
+
+    ore_session_close(s);
+    ore_model_close(m);
 }
 
 int main(int argc, char ** argv) {
@@ -984,6 +1156,9 @@ int main(int argc, char ** argv) {
     test_trie_weighted_session_and_benchmark_3000();
     test_stream_agreement_and_two_pass(scratch);
     test_single_pass_heads_and_backend(scratch);
+    test_trie_safety_regressions();
+    test_stream_silence_bounded_and_safety(scratch);
+    test_heads_safety_regressions(scratch);
 
     if (g_failures == 0) {
         printf("test_roadmap_engine: ALL %d CHECKS PASSED\n", g_tests_run);

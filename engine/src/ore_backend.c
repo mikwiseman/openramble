@@ -19,13 +19,17 @@
 
 static ore_ane_hook   g_ane_hook = { NULL, NULL, NULL };
 static ore_atomic_i32 g_ane_set  = 0;
-#if !defined(_WIN32)
+#if defined(_WIN32)
+static SRWLOCK g_ane_mu = SRWLOCK_INIT;
+#else
 static pthread_mutex_t g_ane_mu = PTHREAD_MUTEX_INITIALIZER;
 #endif
 
 ore_status ore_backend_register_ane_hook(const ore_ane_hook * hook) {
     if (hook != NULL && hook->encode_fn == NULL) return ORE_ERR_INVALID;
-#if !defined(_WIN32)
+#if defined(_WIN32)
+    AcquireSRWLockExclusive(&g_ane_mu);
+#else
     pthread_mutex_lock(&g_ane_mu);
 #endif
     if (hook) {
@@ -35,7 +39,9 @@ ore_status ore_backend_register_ane_hook(const ore_ane_hook * hook) {
         memset(&g_ane_hook, 0, sizeof(g_ane_hook));
         ore_atomic_store_i32(&g_ane_set, 0);
     }
-#if !defined(_WIN32)
+#if defined(_WIN32)
+    ReleaseSRWLockExclusive(&g_ane_mu);
+#else
     pthread_mutex_unlock(&g_ane_mu);
 #endif
     return ORE_OK;
