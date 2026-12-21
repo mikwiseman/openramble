@@ -50,7 +50,7 @@ final class ActiveApplicationSnapshot: @unchecked Sendable {
     func current() -> TargetApplication? {
         guard let app = lock.withLock({ target }) else { return nil }
         let pid = app.processIdentifier
-        return app.guardingFocus { FocusedElement.read(in: pid) }
+        return app.guardingFocus { FocusReading.read(in: pid) }
     }
 
     private func store(_ application: NSRunningApplication, onlyIfEmpty: Bool) {
@@ -73,29 +73,76 @@ private struct FocusedElement: Equatable, @unchecked Sendable {
     static func == (lhs: Self, rhs: Self) -> Bool {
         CFEqual(lhs.element, rhs.element)
     }
+}
 
-    static func read(in pid: pid_t) -> Self? {
+/// What an application said about where the caret is.
+///
+/// "No answer" and "no field" are different things. A busy application misses
+/// the short deadline and says nothing: asking again a moment later works. An
+/// application that draws its own fields answers at once that it has none, and
+/// then its window is the best name there is for the place.
+enum FocusReading<Element: Equatable & Sendable>: Equatable, Sendable {
+    case noAnswer
+    case place(field: Element?, window: Element?)
+
+    /// Whether the words may still go where the person started speaking.
+    ///
+    /// A known field must be the same field. Without one, a known window must
+    /// be the same window. An application that says neither is judged by its
+    /// process alone, as before. One that named its place at the start and
+    /// says nothing now is not trusted: the words wait instead.
+    func stillHolds(_ now: Self) -> Bool {
+        guard case .place(let field, let window) = self else { return true }
+        guard case .place(let nowField, let nowWindow) = now else {
+            return field == nil && window == nil
+        }
+        if let field { return nowField == field }
+        guard let window else { return true }
+        return nowWindow == window
+    }
+}
+
+extension FocusReading where Element == FocusedElement {
+    fileprivate static func read(in pid: pid_t) -> Self {
         let app = AXUIElementCreateApplication(pid)
-        guard AXUIElementSetMessagingTimeout(app, 0.05) == .success else { return nil }
-        var value: CFTypeRef?
-        guard AXUIElementCopyAttributeValue(
-            app, kAXFocusedUIElementAttribute as CFString, &value
-        ) == .success, let value, CFGetTypeID(value) == AXUIElementGetTypeID() else { return nil }
-        return Self(element: value as! AXUIElement)
+        guard AXUIElementSetMessagingTimeout(app, 0.05) == .success else { return .noAnswer }
+        var answered = true
+        func ask(_ attribute: String) -> FocusedElement? {
+            var value: CFTypeRef?
+            let result = AXUIElementCopyAttributeValue(app, attribute as CFString, &value)
+            if result == .cannotComplete { answered = false }
+            guard result == .success, let value, CFGetTypeID(value) == AXUIElementGetTypeID() else { return nil }
+            return FocusedElement(element: value as! AXUIElement)
+        }
+        let field = ask(kAXFocusedUIElementAttribute)
+        let window = answered ? ask(kAXFocusedWindowAttribute) : nil
+        return answered || field != nil ? .place(field: field, window: window) : .noAnswer
     }
 }
 
 extension TargetApplication {
-    /// Capture off the hotkey path. Apps that expose no field retain the
-    /// usual process checks. A known field must still match before each key.
-    func guardingFocus<Field: Equatable & Sendable>(
-        _ read: @escaping @Sendable () -> Field?
+    /// Capture off the hotkey path, asking again while a busy application says
+    /// nothing. The place must still match before each key.
+    func guardingFocus<Element: Equatable & Sendable>(
+        attempts: Int = 4,
+        pause: Duration = .milliseconds(80),
+        _ read: @escaping @Sendable () -> FocusReading<Element>
     ) -> Self {
+        @Sendable func ask() async -> FocusReading<Element> {
+            var reading = read()
+            for _ in 1..<max(1, attempts) where reading == .noAnswer {
+                try? await Task.sleep(for: pause)
+                reading = read()
+            }
+            return reading
+        }
         var app = self
-        let first = Task.detached(priority: .userInitiated) { read() }
+        let first = Task.detached(priority: .userInitiated) { await ask() }
         app.hasOriginalFocus = {
-            guard let original = await first.value else { return true }
-            return await Task.detached(priority: .userInitiated) { read() == original }.value
+            let original = await first.value
+            guard original != .noAnswer else { return true }
+            let now = await Task.detached(priority: .userInitiated) { await ask() }.value
+            return original.stillHolds(now)
         }
         return app
     }

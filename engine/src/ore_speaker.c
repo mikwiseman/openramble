@@ -1147,9 +1147,9 @@ static void job_build_fddt(void * v, int begin, int end, int thread) {
     }
 }
 
-ore_status ore_speaker_build_fddt_multi(ore_speaker * spk, const float * samples, int n_samples,
-                                        const float * protos, int n_protos, float * out_fddt,
-                                        int max_steps, int * out_n_steps) {
+static ore_status build_fddt_piece(ore_speaker * spk, const float * samples, int n_samples,
+                                   const float * protos, int n_protos, float * out_fddt,
+                                   int max_steps, int * out_n_steps) {
     if (out_n_steps) *out_n_steps = 0;
     if (!spk || n_samples < 0 || n_samples > ORE_SPEAKER_MAX_SAMPLES || max_steps < 0 ||
         (n_samples > 0 && !samples) || (max_steps > 0 && !out_fddt)) {
@@ -1246,6 +1246,41 @@ ore_status ore_speaker_build_fddt_multi(ore_speaker * spk, const float * samples
     free(sorted_log);
     release_oversized_planes(spk);
     return ORE_OK;
+}
+
+// The rows of `samples` read `most` samples at a time. The network's memory
+// grows with the clip, so a long one is read in pieces of whole steps, and the
+// rows join up as if it had been read at once.
+static ore_status build_fddt_pieces(ore_speaker * spk, const float * samples, int n_samples, int most,
+                                    const float * protos, int n_protos, float * out_fddt,
+                                    int max_steps, int * out_n_steps) {
+    if (out_n_steps) *out_n_steps = 0;
+    if (n_samples < 0 || max_steps < 0) return ORE_ERR_INVALID;
+    int at = 0, done = 0;
+    do {
+        int n = n_samples - at;
+        // The last two pieces share what is left: a short end of its own would
+        // hold too little speech to tell a voice by.
+        if (n > most) n = n / 2 < most ? (n / 2 / ORE_SPEAKER_STEP_SAMPLES + 1) * ORE_SPEAKER_STEP_SAMPLES : most;
+        if (n > most) n = most;
+        int              steps = 0;
+        const int        room  = max_steps > done ? max_steps - done : 0;
+        const ore_status st    = build_fddt_piece(spk, samples ? samples + at : NULL, n, protos, n_protos,
+                                                  room ? out_fddt + (size_t) done * ORE_SPEAKER_FDDT_DIM : NULL, room, &steps);
+        if (st != ORE_OK) return st;
+        at += n;
+        done += steps;
+    } while (at < n_samples);
+    if (out_n_steps) *out_n_steps = done;
+    return ORE_OK;
+}
+
+ore_status ore_speaker_build_fddt_multi(ore_speaker * spk, const float * samples, int n_samples,
+                                        const float * protos, int n_protos, float * out_fddt,
+                                        int max_steps, int * out_n_steps) {
+    if (max_steps > 0 && !out_fddt) return ORE_ERR_INVALID;
+    return build_fddt_pieces(spk, samples, n_samples, ORE_SPEAKER_MAX_SAMPLES, protos, n_protos, out_fddt,
+                             max_steps, out_n_steps);
 }
 
 ore_status ore_speaker_build_fddt(ore_speaker * spk, const float * samples, int n_samples,
@@ -1583,6 +1618,17 @@ int ore_speaker_test_fddt_synthetic(int threads_a, int threads_b) {
             sum_b += fddt_a[t * 4 + 0];
         }
         if (sum_a <= sum_b + 0.02f) ok = 0;
+    }
+
+    // Longer than one pass may be: read in pieces of whole steps, whose rows
+    // are each piece's own, in order. 3 s at most splits 4 s in two halves.
+    for (int most = 2 * sr; most <= 3 * sr && ok; most += sr) {
+        const int cut = most == 2 * sr ? most : 26 * ORE_SPEAKER_STEP_SAMPLES;
+        int       tp = 0, t1 = 0, t2 = 0;
+        if (build_fddt_pieces(ma, clip, n, most, emb_a, 1, fddt_b, MAX_T, &tp) != ORE_OK || tp != ta) ok = 0;
+        if (ok && build_fddt_piece(ma, clip, cut, emb_a, 1, fddt_off, MAX_T, &t1) != ORE_OK) ok = 0;
+        if (ok && build_fddt_piece(ma, clip + cut, n - cut, emb_a, 1, fddt_off + t1 * 4, MAX_T - t1, &t2) != ORE_OK) ok = 0;
+        if (ok && (t1 + t2 != tp || memcmp(fddt_b, fddt_off, (size_t) tp * 4u * sizeof(float)) != 0)) ok = 0;
     }
 
     // Lock OFF (`owner_embedding == NULL`): exact all-zeros and matching step count.

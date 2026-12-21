@@ -132,6 +132,8 @@ ore_status ore_speaker_scan_multi(
 //
 // Passing `owner_embedding == NULL` writes all zeros (Lock OFF). Clips shorter
 // than `ORE_SPEAKER_MIN_SAMPLES` or digital silence return ORE_OK with zeros.
+// A clip longer than `ORE_SPEAKER_MAX_SAMPLES` is read in several passes whose
+// rows join up, with the loudness measured against each pass's own.
 // Writes up to `max_steps` rows (4 floats per step) into `out_fddt` (when
 // non-NULL) and stores the total step count `T` in `*out_n_steps` (when non-NULL).
 ore_status ore_speaker_build_fddt(

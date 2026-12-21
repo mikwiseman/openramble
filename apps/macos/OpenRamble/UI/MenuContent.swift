@@ -154,8 +154,32 @@ struct MenuContent: View {
                 .pickerStyle(.inline)
                 .labelsHidden()
             } label: {
-                Self.label(L10n.tr("Microphone"), asset: "il-microphone-16")
+                // The one being heard now, by name: a wrong input is the
+                // usual reason a take comes out empty.
+                Self.label(state.activeMicrophoneDisplayName, asset: "il-microphone-16")
             }
+            .accessibilityLabel(L10n.tr("Microphone"))
+            .accessibilityValue(state.activeMicrophoneDisplayName)
+
+        case .voicePicker:
+            Menu {
+                Picker(L10n.tr("Voice Lock"), selection: writesOnlyMe) {
+                    Text(L10n.mac("Only me")).tag(true)
+                    Text(L10n.mac("Everyone here")).tag(false)
+                }
+                .pickerStyle(.inline)
+                .labelsHidden()
+            } label: {
+                if state.isVoiceLockActiveForCurrentMicrophone {
+                    Self.label(L10n.mac("Only me"), asset: "il-voice-lock-16")
+                } else {
+                    Self.label(L10n.mac("Everyone here"), asset: "il-voice-lock-open-16")
+                }
+            }
+            .accessibilityLabel(L10n.tr("Voice Lock"))
+            .accessibilityValue(
+                state.isVoiceLockActiveForCurrentMicrophone ? L10n.mac("Only me") : L10n.mac("Everyone here")
+            )
 
         case .pauseRecording:
             Button { state.pauseRecording() } label: {
@@ -200,6 +224,18 @@ struct MenuContent: View {
             Button { NSApplication.shared.terminate(nil) } label: {
                 MenuLabel(L10n.tr("Quit Ramble"), symbol: "power")
             }
+        }
+    }
+
+    /// "Only me" is said only when it is true for the microphone in use. Chosen
+    /// before Ramble knows the voice there, it opens the page that teaches it.
+    private var writesOnlyMe: Binding<Bool> {
+        Binding {
+            state.isVoiceLockActiveForCurrentMicrophone
+        } set: { onlyMe in
+            guard state.writeOnlyMe(onlyMe) else { return }
+            openWindow(id: "settings")
+            WindowFronting.raiseOpenedWindow(id: "settings")
         }
     }
 
@@ -348,7 +384,8 @@ extension MenuSections {
             recoveryStorageFaulted: state.recordingRecoveryStorageFaulted,
             takes: state.menuTakes.count,
             recordingState: state.meetingState,
-            hasVoiceUpgrade: state.voiceUpgradeMenuCue != nil
+            hasVoiceUpgrade: state.voiceUpgradeMenuCue != nil,
+            canTellVoicesApart: state.diarizationModelState.isReady
         )
     }
 }

@@ -19,6 +19,9 @@ enum MenuRow: Hashable {
     case startRecording
     case startScreenRecording
     case microphonePicker
+    /// Whose words are written: "Only me" or "Everyone here". Beside the
+    /// microphone, because both answer what this Mac is listening to.
+    case voicePicker
     case pauseRecording
     case resumeRecording
     case stopRecording
@@ -60,7 +63,8 @@ enum MenuSections {
         recoveryStorageFaulted: Bool,
         takes: Int,
         recordingState: AppState.MeetingState = .idle,
-        hasVoiceUpgrade: Bool = false
+        hasVoiceUpgrade: Bool = false,
+        canTellVoicesApart: Bool = false
     ) -> [[MenuRow]] {
         var sections: [[MenuRow]] = []
         if state == .idle, hasVoiceUpgrade {
@@ -100,7 +104,10 @@ enum MenuSections {
                 sections.append([.revealRecoveredRecordings])
             }
             if recordingState == .idle {
-                sections.append([.startRecording, .startScreenRecording, .microphonePicker])
+                sections.append(
+                    [.startRecording, .startScreenRecording, .microphonePicker]
+                        + (canTellVoicesApart ? [.voicePicker] : [])
+                )
             }
         }
 

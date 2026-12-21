@@ -273,7 +273,9 @@ final class TextInserterTests: XCTestCase {
         for i in 1...20 {
             let start = TargetApplication(bundleIdentifier: "fixture", processIdentifier: 7, localizedName: "A")
             fields.setFrontmost(start)
-            let take = target.guardingFocus { fields.frontmostApplication()?.localizedName }
+            let take = target.guardingFocus {
+                FocusReading.place(field: fields.frontmostApplication()?.localizedName, window: nil)
+            }
             let ready = await take.hasOriginalFocus?()
             XCTAssertEqual(ready, true)
             if i.isMultiple(of: 2) {
@@ -292,9 +294,51 @@ final class TextInserterTests: XCTestCase {
     }
 
     func testAppWithoutAnAccessibleFieldRetainsOrdinaryPaste() async throws {
-        let take = target.guardingFocus { nil as Int? }
+        let take = target.guardingFocus { FocusReading<Int>.place(field: nil, window: nil) }
         try await inserter.insert("words", into: take)
         XCTAssertEqual(system.postedKeys.count, 1)
+    }
+
+    /// Terminals and editors that draw their own fields name only a window.
+    /// Words spoken into one window never land in another of the same app.
+    func testAppThatNamesOnlyItsWindowKeepsWordsInThatWindow() async throws {
+        let fields = FakeInputSystem()
+        fields.setFrontmost(TargetApplication(bundleIdentifier: nil, processIdentifier: 1, localizedName: "one"))
+        let take = target.guardingFocus {
+            FocusReading.place(field: nil, window: fields.frontmostApplication()?.localizedName)
+        }
+        try await inserter.insert("first", into: take)
+        fields.setFrontmost(TargetApplication(bundleIdentifier: nil, processIdentifier: 1, localizedName: "two"))
+        await XCTAssertThrowsErrorAsync(
+            try await inserter.insert("second", into: take), expected: TextInsertionError.targetChanged
+        )
+        XCTAssertEqual(pasteboard.writtenTexts, ["first"])
+    }
+
+    /// A busy application that misses the first deadline used to lose its
+    /// protection for the whole take: the words went to any field.
+    func testABusyAppIsAskedAgainAndItsFieldIsThenProtected() async throws {
+        let answers = Answers([.noAnswer, .noAnswer, .place(field: 1, window: 9), .place(field: 2, window: 9)])
+        let take = target.guardingFocus(pause: .milliseconds(1)) { answers.next() }
+        await XCTAssertThrowsErrorAsync(
+            try await inserter.insert("words", into: take), expected: TextInsertionError.targetChanged
+        )
+        XCTAssertTrue(pasteboard.writtenTexts.isEmpty)
+    }
+
+    func testAnAppThatNeverAnswersIsJudgedByItsProcess() async throws {
+        let take = target.guardingFocus(pause: .milliseconds(1)) { FocusReading<Int>.noAnswer }
+        try await inserter.insert("words", into: take)
+        XCTAssertEqual(system.postedKeys.count, 1)
+    }
+
+    func testTheOriginalPlaceDecides() {
+        typealias Place = FocusReading<Int>
+        XCTAssertTrue(Place.place(field: 1, window: 9).stillHolds(.place(field: 1, window: 9)))
+        XCTAssertFalse(Place.place(field: 1, window: 9).stillHolds(.place(field: nil, window: 9)))
+        XCTAssertFalse(Place.place(field: 1, window: 9).stillHolds(.noAnswer))
+        XCTAssertTrue(Place.place(field: nil, window: 9).stillHolds(.place(field: 1, window: 9)))
+        XCTAssertFalse(Place.place(field: nil, window: 9).stillHolds(.place(field: 1, window: 8)))
     }
 
     func testCancellationDuringFocusCheckDoesNotWrite() async throws {
@@ -1304,5 +1348,17 @@ final class LandedPasteRestoreFailureTests: XCTestCase {
         _ = try await inserter.insertReportingMarks("\u{043F}\u{0440}\u{0438}\u{0432}\u{0435}\u{0442}", into: target)
 
         XCTAssertEqual(reports.count, 0)
+    }
+}
+
+/// Hands out prepared answers in order, then repeats the last one.
+private final class Answers: @unchecked Sendable {
+    private let lock = NSLock()
+    private var left: [FocusReading<Int>]
+
+    init(_ answers: [FocusReading<Int>]) { left = answers }
+
+    func next() -> FocusReading<Int> {
+        lock.withLock { left.count > 1 ? left.removeFirst() : left[0] }
     }
 }

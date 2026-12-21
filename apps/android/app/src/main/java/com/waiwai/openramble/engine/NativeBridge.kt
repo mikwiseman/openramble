@@ -111,6 +111,7 @@ object NativeBridge {
     external fun nativeSegmenterObserve(handle: Long, peak: Float, count: Int): Int
     external fun nativeSegmenterReset(handle: Long)
     external fun nativeSegmenterClose(handle: Long)
+    external fun nativePieceEnds(samples: FloatArray, from: Int): IntArray
     external fun nativeTailStart(totalSamples: Int, segmentCounts: IntArray, minTailSamples: Int): IntArray
     external fun nativeSpeakerOpen(modelPath: String, threads: Int): Long
     external fun nativeSpeakerClose(handle: Long)
@@ -136,6 +137,12 @@ object NativeBridge {
 
     fun decodeRecognizeResult(rawJson: String): RecognizeResult =
         json.decodeFromString(rawJson)
+
+    /** Where each piece of [samples] from [from] on ends: at a pause, at most 30 s apart. */
+    fun pieceEnds(samples: FloatArray, from: Int): IntArray {
+        ensureLoaded()
+        return nativePieceEnds(samples, from)
+    }
 
     fun tailStart(totalSamples: Int, segmentCounts: IntArray, minTailSamples: Int): Pair<Int, Int> {
         ensureLoaded()

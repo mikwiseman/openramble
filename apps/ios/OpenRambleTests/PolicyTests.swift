@@ -314,3 +314,27 @@ final class MobileComputePolicyTests: XCTestCase {
         XCTAssertEqual(Set(cpuThreadLimits), [0, 1])
     }
 }
+
+final class PolishNamesTests: XCTestCase {
+    /// The Mac writes these names right without being taught. The iPhone gave
+    /// the same take back in Cyrillic, or as the ordinary word it sounds like.
+    func testNamesTheMacKnowsAreWrittenOnTheIPhoneToo() {
+        let polish = Polish()
+        XCTAssertEqual(polish("Кубернетис и докер стоят на сервере."), "Kubernetes и Docker стоят на сервере.")
+        XCTAssertTrue(polish("I asked cloud code to fix the failing pull request.").contains("Claude Code"))
+    }
+
+    func testOrdinaryWordsAreLeftAlone() {
+        let polish = Polish()
+        for said in ["The queen walked past the cloud.", "Мы встретились в центре города.", "The first test flight lasted nine minutes."] {
+            XCTAssertEqual(polish(said), said)
+        }
+    }
+
+    func testThePersonsOwnSpellingWinsAndOnlyTheirWordsReachTheEngine() {
+        let polish = Polish(replacements: [DictionaryReplacement(spoken: "докер", written: "ДОКЕР")])
+        XCTAssertTrue(polish("докер стоит на сервере").hasPrefix("ДОКЕР"))
+        XCTAssertEqual(polish.vocabulary, ["ДОКЕР"])
+        XCTAssertEqual(polish, Polish(replacements: polish.replacements))
+    }
+}

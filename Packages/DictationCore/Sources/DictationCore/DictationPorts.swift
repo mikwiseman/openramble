@@ -753,6 +753,8 @@ public enum DictationFailureReason: String, Codable, Sendable {
     case recordingStart, recordingPause, recordingResume, recordingFiling, recordingFailed
     case retranscription, clipboard, export, fileOperation, storage, dictionary
     case recordingImport
+    /// Voice Lock found no words of the person's own and others' are offered.
+    case notYourVoice
 
     /// A paste that did not land, by kind. "It did not paste" is the report
     /// people send, and the journal could not say which of these it was.

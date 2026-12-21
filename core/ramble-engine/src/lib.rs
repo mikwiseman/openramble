@@ -626,28 +626,13 @@ fn speech_detected_after(
 /// begins mid-sentence and drop it without a trace. The engine keeps that
 /// behaviour of transcribe.cpp 0.4.1, so longer audio is cut here, the bound
 /// the Mac's file chunker keeps too.
-pub const MAX_RUN_SAMPLES: usize = 30 * ramble_audio::ENGINE_SAMPLE_RATE as usize;
+pub const MAX_RUN_SAMPLES: usize = MAX_RUN_SECONDS * ramble_audio::ENGINE_SAMPLE_RATE as usize;
+const MAX_RUN_SECONDS: usize = 30;
 
-/// Where to cut audio into runs of at most [`MAX_RUN_SAMPLES`]: in the middle
-/// of the quietest 20 ms frame of the last 5 s before each limit, so a cut
-/// lands in a pause whenever the speaker made one.
+/// Where to cut audio into runs of at most [`MAX_RUN_SAMPLES`]: at the
+/// recording's own pauses, the server's rule. Nothing is left out.
 fn runs(samples: &[f32]) -> Vec<Range<usize>> {
-    const FRAME: usize = 320;
-    const SEARCH: usize = 5 * 16_000;
-    let energy = |at: usize| samples[at..at + FRAME].iter().map(|s| s * s).sum::<f32>();
-    let mut runs = Vec::new();
-    let mut start = 0;
-    while samples.len() - start > MAX_RUN_SAMPLES {
-        let limit = start + MAX_RUN_SAMPLES;
-        let cut = (limit - SEARCH..=limit - FRAME)
-            .step_by(FRAME)
-            .min_by(|&a, &b| energy(a).total_cmp(&energy(b)))
-            .map_or(limit, |frame| frame + FRAME / 2);
-        runs.push(start..cut);
-        start = cut;
-    }
-    runs.push(start..samples.len());
-    runs
+    ramble_audio::pauses::pieces(samples, MAX_RUN_SECONDS)
 }
 
 /// The text of consecutive runs. One run's text is returned exactly as the
@@ -904,21 +889,6 @@ mod tests {
             assert!(runs.windows(2).all(|pair| pair[0].end == pair[1].start));
         }
         assert_eq!(runs(&vec![0.1f32; MAX_RUN_SAMPLES]).len(), 1);
-    }
-
-    #[test]
-    fn a_long_run_is_cut_in_the_last_pause_before_thirty_seconds() {
-        // Speech with one 200 ms pause at 27 s and another at 12 s.
-        let mut samples = vec![0.3f32; 70 * 16_000];
-        for pause in [12 * 16_000, 27 * 16_000] {
-            samples[pause..pause + 3_200].fill(0.0);
-        }
-        let first = runs(&samples)[0].clone();
-        assert!(
-            (27 * 16_000..27 * 16_000 + 3_200).contains(&first.end),
-            "cut at {}",
-            first.end
-        );
     }
 
     #[test]

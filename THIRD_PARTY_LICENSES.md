@@ -265,6 +265,12 @@ Android apps embed the same file through `core/ramble-text`. The license text
 travels with it in `YO-ATTRIBUTION.md` and is kept as
 `licenses/eyo-kernel-MIT.txt`.
 
+`ru-words.bloom`, beside it, says which words are ordinary Russian, so that a
+taught Latin name never replaces one. It holds hashed word stems and no text:
+`scripts/build_ru_words.py` makes it from the word counts of the Russian parts
+of YODAS (CC BY 3.0), Common Voice 22 (CC0 1.0), Google FLEURS (CC BY 4.0) and
+Russian LibriSpeech, OpenSLR 96 (US Public Domain).
+
 ## Fonts bundled with the applications
 
 | Component | Version | License | Purpose |

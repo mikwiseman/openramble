@@ -19599,5 +19599,306 @@
 
     ],
     "text" : "Сервер на localhost:3000"
+  },
+  {
+    "afterDictionary" : "поставь Raycast вместо обычного поиска",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Raycast",
+        "written" : "Raycast"
+      }
+    ],
+    "input" : "поставь рейкост вместо обычного поиска",
+    "name" : "heard name: one word",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Поставь Raycast вместо обычного поиска"
+  },
+  {
+    "afterDictionary" : "открой это в Raycast",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Raycast",
+        "written" : "Raycast"
+      }
+    ],
+    "input" : "открой это в рейкасте",
+    "name" : "heard name: a case ending is heard through",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Открой это в Raycast"
+  },
+  {
+    "afterDictionary" : "обнови Gradle, потом Jenkins и Mixpanel",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Raycast",
+        "written" : "Raycast"
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Framer",
+        "written" : "Framer"
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Mixpanel",
+        "written" : "Mixpanel"
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Gradle",
+        "written" : "Gradle"
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Granola",
+        "written" : "Granola"
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Jenkins",
+        "written" : "Jenkins"
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Bitrise",
+        "written" : "Bitrise"
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Zendesk",
+        "written" : "Zendesk"
+      }
+    ],
+    "input" : "обнови греддл, потом дженкинс и микспоннел",
+    "name" : "heard name: the right one among many",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Обнови Gradle, потом Jenkins и Mixpanel"
+  },
+  {
+    "afterDictionary" : "файл прислал Kowalski утром",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Kowalski",
+        "written" : "Kowalski"
+      }
+    ],
+    "input" : "файл прислал кауолски утром",
+    "name" : "heard name: a surname",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Файл прислал Kowalski утром"
+  },
+  {
+    "afterDictionary" : "все события идут в сегмент",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Segment",
+        "written" : "Segment"
+      }
+    ],
+    "input" : "все события идут в сегмент",
+    "name" : "heard name: an ordinary word stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Все события идут в сегмент"
+  },
+  {
+    "afterDictionary" : "алиса придёт завтра",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Alisa",
+        "written" : "Alisa"
+      }
+    ],
+    "input" : "алиса придёт завтра",
+    "name" : "heard name: a Russian first name stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Алиса придёт завтра"
+  },
+  {
+    "afterDictionary" : "гранада и ковалевской",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Granola",
+        "written" : "Granola"
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Kowalski",
+        "written" : "Kowalski"
+      }
+    ],
+    "input" : "гранада и ковалевской",
+    "name" : "heard name: an unknown word that sounds different stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Гранада и ковалевской"
+  },
+  {
+    "afterDictionary" : "открой рейкост",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Raycast",
+        "written" : "Raycast"
+      },
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "райкаст",
+        "written" : "Raycast"
+      }
+    ],
+    "input" : "открой рейкост",
+    "name" : "heard name: its own Russian spelling is left to it",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Открой рейкост"
+  },
+  {
+    "afterDictionary" : "доска в мыро",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Miro",
+        "written" : "Miro"
+      }
+    ],
+    "input" : "доска в мыро",
+    "name" : "heard name: a short name stays out",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Доска в мыро"
+  },
+  {
+    "afterDictionary" : "сделай роллбэк",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "rollback",
+        "written" : "rollback"
+      }
+    ],
+    "input" : "сделай роллбэк",
+    "name" : "heard name: a word without a capital stays out",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Сделай роллбэк"
+  },
+  {
+    "afterDictionary" : "це питання для нього і для неї",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Python",
+        "written" : "Python"
+      }
+    ],
+    "input" : "це питання для нього і для неї",
+    "name" : "heard name: Ukrainian stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Це питання для нього і для неї"
+  },
+  {
+    "afterDictionary" : "open Raycast and check the Raycast",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Raycast",
+        "written" : "Raycast"
+      }
+    ],
+    "input" : "open raycast and check the ray cast",
+    "name" : "heard name: English stays",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Open Raycast and check the Raycast"
+  },
+  {
+    "afterDictionary" : "собери это в код мэджик сегодня",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+      {
+        "allowsPhoneticMatching" : true,
+        "inflects" : false,
+        "spoken" : "Codemagic",
+        "written" : "Codemagic"
+      }
+    ],
+    "input" : "собери это в код мэджик сегодня",
+    "name" : "heard name: two words heard for one name",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Собери это в код мэджик сегодня"
   }
 ]

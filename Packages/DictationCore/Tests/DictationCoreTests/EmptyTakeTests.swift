@@ -42,7 +42,8 @@ final class EmptyTakeTests: XCTestCase {
         capture: any AudioCapturing,
         transcribeSamples: (@Sendable ([Float]) async throws -> ASRResult)? = nil,
         readSamples: (@Sendable (URL) async throws -> [Float])? = nil,
-        recordingReadableDeadline: Duration = .seconds(10)
+        recordingReadableDeadline: Duration = .seconds(10),
+        transcribeAnyVoice: (@Sendable ([Float]) async throws -> ASRResult)? = nil
     ) -> DictationController {
         let controller = DictationController(
             capture: capture,
@@ -53,7 +54,8 @@ final class EmptyTakeTests: XCTestCase {
             overlay: overlay,
             sounds: sounds,
             pipeline: { _ in TextPipeline() },
-            recordingReadableDeadline: recordingReadableDeadline
+            recordingReadableDeadline: recordingReadableDeadline,
+            transcribeAnyVoice: transcribeAnyVoice
         )
         controller.onTakeFinished = { [weak self] text, url, _ in
             guard let self, historyKeeps else { return false }
@@ -125,6 +127,58 @@ final class EmptyTakeTests: XCTestCase {
         XCTAssertEqual(notices.first?.message, "Nothing was recognized. The recording is in History.", "says where the take went")
         XCTAssertEqual(notices.first?.wordsDidNotLand, true)
         XCTAssertEqual(plays, 1)
+    }
+
+    // MARK: Voice Lock left nothing
+
+    private func dictateLocked(
+        locked: Bool = true,
+        anyVoice: @escaping @Sendable ([Float]) async throws -> ASRResult
+    ) async throws {
+        await capture.setBufferedSamples(quiet + [0.1] + quiet)
+        controller = makeController(
+            capture: capture,
+            transcribeSamples: { _ in
+                ASRResult(text: "", audioDuration: 2, processingDuration: 0.1, usedSpeakerConditioning: locked)
+            },
+            transcribeAnyVoice: anyVoice
+        )
+        try await dictate()
+    }
+
+    func testWordsTheLockLeftOutAreOfferedAndNotTyped() async throws {
+        try await dictateLocked { _ in ASRResult(text: "send it on friday", audioDuration: 2, processingDuration: 0.1) }
+
+        let inserted = await inserter.insertedTexts
+        let notices = await overlay.notices
+        XCTAssertEqual(inserted, [], "the lock was on: only the person may let these in")
+        XCTAssertEqual(notices.map(\.message), ["That was not your voice. Nothing was typed."])
+        XCTAssertEqual(notices.first?.recoverableText, "Send it on friday")
+        XCTAssertEqual(notices.first?.reason, .notYourVoice)
+        XCTAssertEqual(notices.first?.wordsDidNotLand, true)
+        XCTAssertEqual(archived.map(\.text), ["send it on friday"], "History keeps what was heard")
+    }
+
+    func testATakeWithNoWordsInAnyVoiceIsAnOrdinaryWordlessOne() async throws {
+        try await dictateLocked { _ in Self.nothing }
+
+        let notices = await overlay.notices
+        XCTAssertEqual(notices.map(\.message), ["Nothing was recognized. The recording is in History."])
+        XCTAssertNil(notices.first?.recoverableText)
+    }
+
+    func testASecondHearingThatFailsChangesNothing() async throws {
+        try await dictateLocked { _ in throw CocoaError(.fileNoSuchFile) }
+
+        let notices = await overlay.notices
+        XCTAssertEqual(notices.map(\.message), ["Nothing was recognized. The recording is in History."])
+    }
+
+    func testWithoutTheLockNothingIsHeardTwice() async throws {
+        try await dictateLocked(locked: false) { _ in
+            XCTFail("the lock was off, so there is nothing to hear again")
+            return Self.nothing
+        }
     }
 
     /// Takes under five minutes are recognized from memory, so nothing waits

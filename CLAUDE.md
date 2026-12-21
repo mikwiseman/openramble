@@ -135,7 +135,9 @@ No package depends on the application layer.
   hosted machines. `ramble-ffi` must not depend on `ramble-engine`.
 - One way to cut a file: the server's `apps/cli/src/plan.rs` and the Mac's
   `FileAudioChunks.swift` carry the same planner, and both test suites pin the
-  same cut frames. Change both or neither.
+  same cut frames. Change both or neither. The cut itself lives in
+  `core/ramble-audio/src/pauses.rs`, where the server, the desktop app and
+  Android share it for takes longer than the engine reads at once.
 - These crates are ports of `Packages/DictationCore`, not a second design. While
   both exist, the Swift side is the source of truth and the Rust side follows.
 - `core/conformance/` is what keeps them from drifting. The generator runs the

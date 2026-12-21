@@ -13,8 +13,7 @@
 use std::borrow::Cow;
 use std::ops::Range;
 
-/// 20 ms at 16 kHz, the planner's frame.
-const FRAME: usize = 320;
+use crate::pauses::Envelope;
 
 /// The 20 ms loudness of a piece and which of its frames are voiced.
 ///
@@ -31,7 +30,9 @@ const LOWEST_FLOOR: f32 = 1e-5;
 
 impl Voicing {
     fn new(samples: &[f32]) -> Self {
-        let envelope = envelope(samples);
+        let mut envelope = Envelope::default();
+        samples.iter().for_each(|sample| envelope.push(*sample));
+        let envelope = envelope.finish();
         let mut sorted = envelope.clone();
         sorted.sort_by(f32::total_cmp);
         let floor = sorted.get(sorted.len() / 10).copied().unwrap_or(0.0);
@@ -58,33 +59,6 @@ impl Voicing {
         };
         (level, voiced)
     }
-}
-
-/// The RMS of every 20 ms frame after a second-order Butterworth high-pass at
-/// 100 Hz, so rumble, hum and the swell of pink noise do not count as
-/// loudness. The server's `Envelope` (`apps/cli/src/decode.rs`) and the Mac's
-/// `LoudnessEnvelope`, computed the same way.
-fn envelope(samples: &[f32]) -> Vec<f32> {
-    const GAIN: f32 = 0.972_613_9;
-    const A1: f32 = -1.944_477_7;
-    const A2: f32 = 0.945_978;
-    let (mut x1, mut x2, mut y1, mut y2) = (0.0f32, 0.0f32, 0.0f32, 0.0f32);
-    let mut frames = Vec::with_capacity(samples.len().div_ceil(FRAME));
-    let (mut sum, mut count) = (0.0f32, 0usize);
-    for &sample in samples {
-        let high = GAIN * (sample - 2.0 * x1 + x2) - A1 * y1 - A2 * y2;
-        (x2, x1, y2, y1) = (x1, sample, y1, high);
-        sum += high * high;
-        count += 1;
-        if count == FRAME {
-            frames.push((sum / count as f32).sqrt());
-            (sum, count) = (0.0, 0);
-        }
-    }
-    if count > 0 {
-        frames.push((sum / count as f32).sqrt());
-    }
-    frames
 }
 
 /// Speech quieter than this is raised: −70 dBFS. The model reads speech about

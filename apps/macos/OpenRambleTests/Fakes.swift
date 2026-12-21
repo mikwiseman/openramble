@@ -1259,9 +1259,14 @@ actor ReadinessControlledRecognizer: DictationRecognizing {
     func setSamplesText(_ text: String) { samplesText = text }
     func setSamplesError(_ error: (any Error)?) { samplesError = error }
 
+    /// Answers for the next sample decodes, in order, before `samplesText`.
+    private var nextSamples: [ASRResult] = []
+    func setNextSamples(_ results: [ASRResult]) { nextSamples = results }
+
     func transcribe(samples: [Float]) async throws -> ASRResult {
         sampleDecodes += 1
         if let samplesError { throw samplesError }
+        if !nextSamples.isEmpty { return nextSamples.removeFirst() }
         return ASRResult(text: samplesText, audioDuration: 1, processingDuration: 0)
     }
 
