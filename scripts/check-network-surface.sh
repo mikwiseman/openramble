@@ -327,7 +327,7 @@ if [[ -d core ]]; then
   # it has no business owning one. The app shell's own network use is confined to
   # the declared areas and is caught by the source scan below.
   if command -v cargo > /dev/null && [[ -f Cargo.lock ]]; then
-    for package in ramble-core ramble-text ramble-model ramble-audio ramble-engine; do
+    for package in ramble-core ramble-text ramble-model ramble-audio ramble-engine ramble-recall; do
       while IFS= read -r hit; do
         if [[ $status -eq 0 ]]; then
           echo ""
