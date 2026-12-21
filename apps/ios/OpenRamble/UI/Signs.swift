@@ -28,6 +28,7 @@ extension Bauspiel.Typography.Role {
     /// The role's font at the size Dynamic Type gives it. Native controls
     /// and timers keep the system face; Onest's missing letters, Greek and
     /// Hebrew among them, come from the system font at the same weight.
+    @MainActor
     func onestFont(boldText: Bool, dynamicTypeSize: DynamicTypeSize) -> Font {
         guard face != .system else { return .system(textStyle) }
         return OnestType.font(onestFace(boldText: boldText), size: size, relativeTo: textStyle,
@@ -37,6 +38,7 @@ extension Bauspiel.Typography.Role {
 
 enum OnestType {
     /// Onest `face` at `size`, scaled with Dynamic Type as `style` is.
+    @MainActor
     static func font(_ face: String, size: CGFloat, relativeTo style: Font.TextStyle,
                      dynamicTypeSize: DynamicTypeSize) -> Font {
         // WidgetKit draws a widget from an archive of its views. Whether a
@@ -52,7 +54,9 @@ enum OnestType {
     /// with none it takes the device's: halves on a 2x iPad, so 26.35 became
     /// 26.5 and then 27 where SwiftUI says 26. At scale 1 it rounds to whole
     /// points itself. OnestCascadeTests holds the two equal at every Dynamic
-    /// Type size, on iPhone and iPad.
+    /// Type size, on iPhone and iPad. Main actor: the iOS 26 SDK isolates
+    /// a trait collection's mutable traits to it.
+    @MainActor
     static func scaled(_ size: CGFloat, relativeTo style: Font.TextStyle, dynamicTypeSize: DynamicTypeSize) -> CGFloat {
         let traits = UITraitCollection {
             $0.preferredContentSizeCategory = UIContentSizeCategory(dynamicTypeSize)
