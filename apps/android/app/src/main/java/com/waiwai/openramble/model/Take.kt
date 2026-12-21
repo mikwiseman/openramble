@@ -48,9 +48,20 @@ data class Take(
     val failure: TakeFailure? = null,
     val voiceLockSuppressed: Boolean = false,
     val voiceLockPartialFiltered: Boolean = false,
+    val rambleGroupId: String? = null,
+    val segmentCount: Int = 1,
+    val flags: List<MomentFlag> = emptyList(),
+    val rawVerbatimText: String? = null,
+    val sourceKind: String = "dictation",
 ) {
     val hasWords: Boolean
         get() = state == TakeState.WRITTEN && text.isNotBlank()
+
+    val hasFlags: Boolean
+        get() = flags.isNotEmpty()
+
+    /** Raw Clean Verbatim layer, always preserved beneath Shape It recipes. */
+    fun cleanVerbatimText(): String = rawVerbatimText?.takeIf { it.isNotBlank() } ?: text
 }
 
 enum class WordsSize {
@@ -119,4 +130,7 @@ object TakeGrouping {
             terms.all { hay.contains(it) }
         }
     }
+
+    fun filterFlagged(takes: List<Take>): List<Take> =
+        takes.filter { !it.voiceLockSuppressed && it.flags.isNotEmpty() }
 }

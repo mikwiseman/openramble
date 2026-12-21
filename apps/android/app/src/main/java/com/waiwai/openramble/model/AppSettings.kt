@@ -39,6 +39,11 @@ data class SettingsState(
     val keyboardCardDismissed: Boolean = false,
     val blockScreenshots: Boolean = false,
     val maxTakesLimit: Int = 0, // 0 = keep all
+    val toneStyle: ToneStyle = ToneStyle.AUTO,
+    val whisperMode: Boolean = false,
+    val vaultTreeUri: String? = null,
+    val vaultMode: VaultMode = VaultMode.ONE_FILE_PER_TAKE,
+    val vaultAutoDropEnabled: Boolean = false,
 )
 
 class AppSettings(context: Context) {
@@ -67,6 +72,11 @@ class AppSettings(context: Context) {
         keyboardCardDismissed = prefs.getBoolean(KEY_KEYBOARD_CARD_DISMISSED, false),
         blockScreenshots = prefs.getBoolean(KEY_BLOCK_SCREENSHOTS, false),
         maxTakesLimit = prefs.getInt(KEY_MAX_TAKES, 0),
+        toneStyle = ToneStyle.fromKey(prefs.getString(KEY_TONE_STYLE, null)),
+        whisperMode = prefs.getBoolean(KEY_WHISPER_MODE, false),
+        vaultTreeUri = prefs.getString(KEY_VAULT_TREE_URI, null),
+        vaultMode = VaultMode.fromKey(prefs.getString(KEY_VAULT_MODE, null)),
+        vaultAutoDropEnabled = prefs.getBoolean(KEY_VAULT_AUTO_DROP, false),
     )
 
     fun setOnboardingCompleted(done: Boolean) = update {
@@ -161,6 +171,33 @@ class AppSettings(context: Context) {
         it.copy(maxTakesLimit = limit)
     }
 
+    fun setToneStyle(style: ToneStyle) = update {
+        prefs.edit().putString(KEY_TONE_STYLE, style.key).apply()
+        it.copy(toneStyle = style)
+    }
+
+    fun setWhisperMode(enabled: Boolean) = update {
+        prefs.edit().putBoolean(KEY_WHISPER_MODE, enabled).apply()
+        it.copy(whisperMode = enabled)
+    }
+
+    fun setVaultTreeUri(uriString: String?) = update {
+        prefs.edit().apply {
+            if (uriString.isNullOrBlank()) remove(KEY_VAULT_TREE_URI) else putString(KEY_VAULT_TREE_URI, uriString)
+        }.apply()
+        it.copy(vaultTreeUri = uriString?.takeIf { s -> s.isNotBlank() })
+    }
+
+    fun setVaultMode(mode: VaultMode) = update {
+        prefs.edit().putString(KEY_VAULT_MODE, mode.key).apply()
+        it.copy(vaultMode = mode)
+    }
+
+    fun setVaultAutoDropEnabled(enabled: Boolean) = update {
+        prefs.edit().putBoolean(KEY_VAULT_AUTO_DROP, enabled).apply()
+        it.copy(vaultAutoDropEnabled = enabled)
+    }
+
     private fun update(block: (SettingsState) -> SettingsState) {
         _state.value = block(_state.value)
     }
@@ -184,5 +221,10 @@ class AppSettings(context: Context) {
         private const val KEY_KEYBOARD_CARD_DISMISSED = "keyboard_card_dismissed"
         private const val KEY_BLOCK_SCREENSHOTS = "block_screenshots"
         private const val KEY_MAX_TAKES = "max_takes_limit"
+        private const val KEY_TONE_STYLE = "tone_style"
+        private const val KEY_WHISPER_MODE = "whisper_mode"
+        private const val KEY_VAULT_TREE_URI = "vault_tree_uri"
+        private const val KEY_VAULT_MODE = "vault_mode"
+        private const val KEY_VAULT_AUTO_DROP = "vault_auto_drop_enabled"
     }
 }
