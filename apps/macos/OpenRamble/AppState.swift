@@ -58,6 +58,18 @@ public struct AppEnvironment {
     public var screenRecordingShortcutMonitor: (any ShortcutMonitoring)?
     /// A fifth, for on-device Edit Mode over selected text.
     public var editSelectionShortcutMonitor: (any ShortcutMonitoring)?
+    /// A sixth, for dropping a Moment Flag (`⌃⌘M`) during dictations or meetings.
+    public var momentFlagShortcutMonitor: (any ShortcutMonitoring)?
+    /// A seventh, for dual-action Shape/Command dictation.
+    public var shapeDictationShortcutMonitor: (any ShortcutMonitoring)?
+    /// Local media transport driver for auto-pausing playback during dictation.
+    public var mediaTransportDriver: any MediaTransportDriving
+    /// Active-only Spacebar interceptor while hands-free dictation is running.
+    public var spacebarPauseInterceptor: any SpacebarPauseIntercepting
+    /// Minimal caret-anchored cursor landing indicator.
+    public var cursorLandingPresenter: (any CursorLandingPresenting)?
+    /// Resolves an A2DP-safe non-Bluetooth input device when Bluetooth audio protection is on.
+    public var protectedInputDevice: @Sendable (AudioRoutingPolicy) -> AudioDeviceID?
     /// Strictly on-device Apple Foundation Models service for Edit Mode & summaries.
     public var intelligence: any OnDeviceIntelligenceServicing
     public var inserter: any TextInserting
@@ -238,6 +250,12 @@ public struct AppEnvironment {
         recordingShortcutMonitor: (any ShortcutMonitoring)? = nil,
         screenRecordingShortcutMonitor: (any ShortcutMonitoring)? = nil,
         editSelectionShortcutMonitor: (any ShortcutMonitoring)? = nil,
+        momentFlagShortcutMonitor: (any ShortcutMonitoring)? = nil,
+        shapeDictationShortcutMonitor: (any ShortcutMonitoring)? = nil,
+        mediaTransportDriver: any MediaTransportDriving = NoOpMediaTransportDriver(),
+        spacebarPauseInterceptor: any SpacebarPauseIntercepting = NoOpSpacebarPauseInterceptor(),
+        cursorLandingPresenter: (any CursorLandingPresenting)? = nil,
+        protectedInputDevice: @escaping @Sendable (AudioRoutingPolicy) -> AudioDeviceID? = { _ in nil },
         intelligence: any OnDeviceIntelligenceServicing = OnDeviceIntelligence(),
         inserter: any TextInserting,
         targetApplicationSnapshot: @escaping @Sendable () -> TargetApplication? = { nil },
@@ -331,6 +349,12 @@ public struct AppEnvironment {
         self.recordingShortcutMonitor = recordingShortcutMonitor
         self.screenRecordingShortcutMonitor = screenRecordingShortcutMonitor
         self.editSelectionShortcutMonitor = editSelectionShortcutMonitor
+        self.momentFlagShortcutMonitor = momentFlagShortcutMonitor
+        self.shapeDictationShortcutMonitor = shapeDictationShortcutMonitor
+        self.mediaTransportDriver = mediaTransportDriver
+        self.spacebarPauseInterceptor = spacebarPauseInterceptor
+        self.cursorLandingPresenter = cursorLandingPresenter
+        self.protectedInputDevice = protectedInputDevice
         self.intelligence = intelligence
         self.inserter = inserter
         self.targetApplicationSnapshot = targetApplicationSnapshot
@@ -397,6 +421,12 @@ public struct AppEnvironment {
             recordingShortcutMonitor: CarbonShortcutMonitor(identifier: 2),
             screenRecordingShortcutMonitor: CarbonShortcutMonitor(identifier: 3),
             editSelectionShortcutMonitor: CarbonShortcutMonitor(identifier: 4),
+            momentFlagShortcutMonitor: CarbonShortcutMonitor(identifier: 5),
+            shapeDictationShortcutMonitor: CarbonShortcutMonitor(identifier: 6),
+            mediaTransportDriver: SystemMediaTransportDriver(),
+            spacebarPauseInterceptor: SystemSpacebarPauseInterceptor(),
+            cursorLandingPresenter: CursorLandingOverlay(),
+            protectedInputDevice: AudioInputDevices.protectedInputDeviceID(policy:),
             inserter: TextInserter(restoreReporter: restoreReporter),
             targetApplicationSnapshot: { activeApplication.current() },
             overlay: DictationOverlay(),
@@ -676,9 +706,9 @@ public final class AppState: ObservableObject {
     @Published public private(set) var voiceprints: [Voiceprint] = []
     /// Locally auto-learned Voice Lock profiles keyed by microphone UID (~1 KB each,
     /// excluded from cloud backups, removable in one click).
-    @Published public private(set) var voiceLockProfiles: [String: VoiceLockProfile] = [:]
+    @Published public internal(set) var voiceLockProfiles: [String: VoiceLockProfile] = [:]
     /// Most recently updated Voice Lock profile (kept for callers observing profile presence).
-    @Published public private(set) var voiceLockProfile: VoiceLockProfile?
+    @Published public internal(set) var voiceLockProfile: VoiceLockProfile?
     /// Active Voice Lock teaching UI state (used in Settings and First Run).
     @Published public private(set) var voiceLockTeachingState: VoiceLockTeachingState = .idle
 
@@ -935,9 +965,9 @@ public final class AppState: ObservableObject {
     @Published public private(set) var screenRecordingRestartRequired = false
     @Published public private(set) var isCameraChanging = false
     private var screenRecordingSettingsOpened = false
-    private var meetingStore: MeetingStore?
+    var meetingStore: MeetingStore?
     private var importer: RecordingImporter?
-    private let importRecognizer: (any DictationRecognizing)?
+    let importRecognizer: (any DictationRecognizing)?
     /// The main model's folder while one of its versions is ready: what an
     /// imported file in the main model's languages is read with.
     private var mainEngineDirectory: URL?
@@ -1041,7 +1071,7 @@ public final class AppState: ObservableObject {
     /// Copy Last holds a copy of one entry's words. When that entry goes, by
     /// a delete, Delete All or the Keep limit, the copy goes with it: a
     /// deletion that left the words one click away would not be one.
-    @Published public private(set) var history: [HistoryEntry] = [] {
+    @Published public internal(set) var history: [HistoryEntry] = [] {
         didSet {
             if let kept = lastDictation?.historyEntryID, !history.contains(where: { $0.id == kept }) {
                 lastDictation = nil
@@ -1129,7 +1159,7 @@ public final class AppState: ObservableObject {
     /// is what makes sure the person is told rather than left wondering why
     /// their headset is not being used.
     var preferredInputDeviceID: AudioDeviceID? {
-        inputDeviceUID.flatMap(inputDevice)
+        inputDeviceUID.flatMap(inputDevice) ?? protectedInputDevice(audioRoutingPolicy)
     }
 
     /// Set when the chosen microphone is not on this machine.
@@ -1284,6 +1314,191 @@ public final class AppState: ObservableObject {
         applyShortcutMonitor(editSelectionShortcutMonitor, shortcut: editSelectionShortcut)
     }
 
+    private func applyMomentFlagShortcut() {
+        applyShortcutMonitor(momentFlagShortcutMonitor, shortcut: momentFlagShortcut)
+    }
+
+    private func applyShapeDictationShortcut() {
+        applyShortcutMonitor(shapeDictationShortcutMonitor, shortcut: shapeDictationShortcut)
+    }
+
+    // MARK: - Roadmap Features State (#2, #4, #5, #6, #8, #9, #10, #11, #12, #14, #17, #19, #20, #21, #22, #23, #40)
+
+    @Published public var ramblePauseState = RamblePauseState()
+    @Published public var isRamblePaused = false
+    @Published public var pendingRecoveryDrafts: [CrashRecoveryDraft] = []
+
+    @Published public var protectBluetoothA2DP: Bool {
+        didSet {
+            guard oldValue != protectBluetoothA2DP else { return }
+            defaults.set(protectBluetoothA2DP, forKey: RoadmapKeys.protectBluetoothA2DP)
+        }
+    }
+    @Published public var autoPauseMedia: Bool {
+        didSet {
+            guard oldValue != autoPauseMedia else { return }
+            defaults.set(autoPauseMedia, forKey: RoadmapKeys.autoPauseMedia)
+            mediaPlaybackController.setEnabled(autoPauseMedia)
+        }
+    }
+    @Published public var preRollEnabled: Bool {
+        didSet {
+            guard oldValue != preRollEnabled else { return }
+            defaults.set(preRollEnabled, forKey: RoadmapKeys.preRollEnabled)
+            preRollCoordinator.isEnabled = preRollEnabled
+        }
+    }
+    @Published public var whisperModeEnabled: Bool {
+        didSet {
+            guard oldValue != whisperModeEnabled else { return }
+            defaults.set(whisperModeEnabled, forKey: RoadmapKeys.whisperModeEnabled)
+            (overlay as? any OverlayModePresenting)?.setWhisperMode(whisperModeEnabled)
+        }
+    }
+    @Published public var lastWhisperReport: WhisperProcessingReport?
+
+    @Published public var useRepoContext: Bool {
+        didSet {
+            guard oldValue != useRepoContext else { return }
+            defaults.set(useRepoContext, forKey: RoadmapKeys.useRepoContext)
+            if !useRepoContext { clearRepoContext() }
+        }
+    }
+    @Published public var formatSpokenShellIdioms: Bool {
+        didSet {
+            guard oldValue != formatSpokenShellIdioms else { return }
+            defaults.set(formatSpokenShellIdioms, forKey: RoadmapKeys.formatSpokenShellIdioms)
+        }
+    }
+    @Published public var activeRepoContext: RepoContextSnapshot?
+
+    @Published public var rollingChainsByHistoryID: [UUID: RollingRambleChain] = [:]
+    @Published public var continuingHistoryEntryID: UUID?
+    @Published public var shapedRambles: [UUID: ShapedRamble] = [:]
+    @Published public var shapingEntryID: UUID?
+
+    @Published public var markdownVaultEnabled: Bool {
+        didSet {
+            guard oldValue != markdownVaultEnabled else { return }
+            defaults.set(markdownVaultEnabled, forKey: RoadmapKeys.markdownVaultEnabled)
+        }
+    }
+    @Published public var markdownVaultPath: String?
+    @Published public var markdownVaultConfig: MarkdownVaultConfig {
+        didSet {
+            guard oldValue != markdownVaultConfig else { return }
+            if let data = try? JSONEncoder().encode(markdownVaultConfig) {
+                defaults.set(data, forKey: RoadmapKeys.markdownVaultConfig)
+            }
+        }
+    }
+    @Published public var lastVaultExportURL: URL?
+
+    @Published public var cursorLandingDotEnabled: Bool {
+        didSet {
+            guard oldValue != cursorLandingDotEnabled else { return }
+            defaults.set(cursorLandingDotEnabled, forKey: RoadmapKeys.cursorLandingDotEnabled)
+            updateCursorLandingOverlay()
+        }
+    }
+    @Published public var targetAppLockEnabled: Bool {
+        didSet {
+            guard oldValue != targetAppLockEnabled else { return }
+            defaults.set(targetAppLockEnabled, forKey: RoadmapKeys.targetAppLockEnabled)
+            if !targetAppLockEnabled { lockedOriginTarget = nil }
+            syncTargetRoutingBox()
+        }
+    }
+    @Published public var lockedOriginTarget: TargetApplication? {
+        didSet { syncTargetRoutingBox() }
+    }
+
+    @Published public var meetingNotesByRecordingID: [UUID: [ManualNoteBullet]] = [:]
+    @Published public var blendedNotesByRecordingID: [UUID: HybridMeetingNotesBlender.BlendedNotes] = [:]
+
+    @Published public var sendItPolicy: SendItTargetPolicy {
+        didSet {
+            guard oldValue != sendItPolicy else { return }
+            if let data = try? JSONEncoder().encode(sendItPolicy) {
+                defaults.set(data, forKey: RoadmapKeys.sendItPolicy)
+            }
+        }
+    }
+    @Published public var pinnedTargetApp: PinnedTargetApp? {
+        didSet { syncTargetRoutingBox() }
+    }
+
+    @Published public var translateModeEnabled: Bool {
+        didSet {
+            guard oldValue != translateModeEnabled else { return }
+            defaults.set(translateModeEnabled, forKey: RoadmapKeys.translateModeEnabled)
+        }
+    }
+    @Published public var translateTargetLanguage: String {
+        didSet {
+            guard oldValue != translateTargetLanguage else { return }
+            defaults.set(translateTargetLanguage, forKey: RoadmapKeys.translateTargetLanguage)
+        }
+    }
+    @Published public var translatedTexts: [UUID: String] = [:]
+    @Published public var translationStatusMessage: String?
+
+    @Published public var rambleStats = RambleStatsSnapshot()
+    @Published public var activeMomentFlags = MomentFlagTimeline()
+    @Published public var momentFlagsByItemID: [UUID: MomentFlagTimeline] = [:]
+
+    @Published public var ghostModeEnabled: Bool = false {
+        didSet {
+            guard oldValue != ghostModeEnabled else { return }
+            ghostModePersistedBytes = 0
+            (overlay as? any OverlayModePresenting)?.setGhostMode(ghostModeEnabled)
+        }
+    }
+    @Published public var momentFlagShortcut: KeyCombination? {
+        didSet {
+            guard oldValue != momentFlagShortcut else { return }
+            defaults.set(momentFlagShortcut?.rawValue ?? "", forKey: RoadmapKeys.momentFlagShortcut)
+            applyMomentFlagShortcut()
+        }
+    }
+    @Published public var shapeDictationShortcut: KeyCombination? {
+        didSet {
+            guard oldValue != shapeDictationShortcut else { return }
+            defaults.set(shapeDictationShortcut?.rawValue ?? "", forKey: RoadmapKeys.shapeDictationShortcut)
+            applyShapeDictationShortcut()
+        }
+    }
+    @Published public var activeActionMode: DictationActionMode = .cleanVerbatim
+    @Published public var showsStatsSheet = false
+
+    public let rollingRamblePolicy = RollingRamblePolicy()
+    public let hardwareTriggers: HardwareTriggerController
+    public var offlineTranslator: any OfflineTranslating = SystemOfflineTranslator()
+
+    let preRollCoordinator = PreRollAudioCoordinator()
+    let mediaPlaybackController: MediaPlaybackController
+    let spacebarPauseInterceptor: any SpacebarPauseIntercepting
+    let cursorLandingPresenter: (any CursorLandingPresenting)?
+    let protectedInputDevice: @Sendable (AudioRoutingPolicy) -> AudioDeviceID?
+    let momentFlagShortcutMonitor: (any ShortcutMonitoring)?
+    let shapeDictationShortcutMonitor: (any ShortcutMonitoring)?
+    var crashRecoveryDraftStore: CrashRecoveryDraftStore?
+    var rambleStatsStore: RambleStatsStore?
+    var momentFlagsFileURL: URL?
+    var lastLivePreviewText: String?
+    var pendingDetectedShape: (recipe: ShapeRecipe, original: String)?
+    var ghostModePersistedBytes = 0
+    nonisolated(unsafe) var recoveryCheckpointTask: Task<Void, Never>?
+    private let targetRoutingBox = TargetRoutingBox()
+
+    private func syncTargetRoutingBox() {
+        targetRoutingBox.update(
+            targetAppLockEnabled: targetAppLockEnabled,
+            lockedOrigin: lockedOriginTarget,
+            pinned: pinnedTargetApp
+        )
+    }
+
     private func applyShortcutMonitor(
         _ monitor: (any ShortcutMonitoring)?,
         shortcut: KeyCombination?
@@ -1419,13 +1634,11 @@ public final class AppState: ObservableObject {
     }
 
     /// Dictation and file transcription share the dictionary; dictation also
-    /// receives take-scoped terms extracted from the active field when opt-in
-    /// field context is enabled.
-    private func publishVocabulary() {
+    /// receives take-scoped terms extracted from the active repository and field
+    /// merged via `DynamicVocabularyPriority`.
+    func publishVocabulary() {
         let base = Self.vocabularyTerms(from: replacements)
-        let dictationTerms = activeFieldContextTerms.isEmpty
-            ? base
-            : FieldContextTerms.merge(dictionary: base, fieldContext: activeFieldContextTerms)
+        let dictationTerms = effectiveRecognitionVocabulary
         Task { [transcriber, importRecognizer] in
             await transcriber?.setVocabulary(dictationTerms)
             await importRecognizer?.setVocabulary(base)
@@ -1476,9 +1689,9 @@ public final class AppState: ObservableObject {
         static let fnUsage = "AppleFnUsageType"
     }
 
-    private let defaults: UserDefaults
+    let defaults: UserDefaults
     let diagnostics: DictationLogFile
-    private let paths: AppPaths
+    let paths: AppPaths
     private let permissions: any PermissionReading
     private let accessibilityManager: any AccessibilityManaging
     /// Keeps one level update in flight at a time. See `LevelUpdateGate`.
@@ -1488,11 +1701,11 @@ public final class AppState: ObservableObject {
     private let recordingShortcutMonitor: (any ShortcutMonitoring)?
     private let screenRecordingShortcutMonitor: (any ShortcutMonitoring)?
     private let editSelectionShortcutMonitor: (any ShortcutMonitoring)?
-    private let intelligence: any OnDeviceIntelligenceServicing
+    let intelligence: any OnDeviceIntelligenceServicing
     private let inserter: any TextInserting
-    private let targetApplicationSnapshot: @Sendable () -> TargetApplication?
+    let targetApplicationSnapshot: @Sendable () -> TargetApplication?
     private let clipboardRestoreReporter: ClipboardRestoreReporter?
-    private let overlay: any OverlayPresenting
+    let overlay: any OverlayPresenting
     private let makeSounds: @MainActor (@escaping @MainActor () -> Bool) -> any Sounding
     private let makeCapture: (
         URL,
@@ -1527,7 +1740,7 @@ public final class AppState: ObservableObject {
     private let trashItem: @Sendable (URL) throws -> Void
     private let typingProtection: @MainActor () -> TypingProtection
     private let typingProtectionPollInterval: Duration
-    private let copyText: @MainActor (String) throws -> Void
+    let copyText: @MainActor (String) throws -> Void
     private let waitingTapLimit: Duration
     private let copiedDismissDelay: Duration
     private let copiedHoverResumeDelay: Duration
@@ -1566,7 +1779,7 @@ public final class AppState: ObservableObject {
     private var installCancelRequested = false
     private var isDiarizationStoreBusy = false
     private var voiceprintStore: VoiceprintStore?
-    private var voiceLockStore: VoiceLockProfileStore?
+    var voiceLockStore: VoiceLockProfileStore?
     private let voiceLockGate = VoiceLockGate()
     private var voiceLockEnrollmentTask: Task<Void, Never>?
     private var voiceLockTeachingTask: Task<Void, Never>?
@@ -1585,14 +1798,14 @@ public final class AppState: ObservableObject {
     private var activeModel: ActiveModelDirectory?
     /// The lineup chose another model while a dictation was running.
     private var modelSwitchPending = false
-    private var historyStore: DictationHistoryStore?
+    var historyStore: DictationHistoryStore?
     private var mainModelBytes: Int64 = 0
     private var mainModelFileCount = 0
-    private var transcriber: (any DictationRecognizing)?
+    var transcriber: (any DictationRecognizing)?
     private var recordingRecovery: RecordingRecoveryStore?
     private var recordingRecoveryMaintenanceTask: Task<Void, Never>?
     private var engineReadinessTask: Task<Void, Never>?
-    private var controller: DictationController?
+    var controller: DictationController?
     /// Is the model being installed right now?
     private var isInstalling = false
     /// Core ML failure during warm-up. The files on the disk are intact, so inspection
@@ -1622,7 +1835,7 @@ public final class AppState: ObservableObject {
     /// Observer of edits of inserted text - learns the dictionary automatically.
     private let editWatcher: EditLearningWatcher
     private let focusedFieldReader: any FocusedFieldReading
-    private var activeFieldContextTerms: [String] = []
+    var activeFieldContextTerms: [String] = []
 
     /// Whether to learn from edits of inserted text. Only the field is read
     /// where the application itself inserted it, and only in the first half a minute.
@@ -1733,6 +1946,66 @@ public final class AppState: ObservableObject {
         recordingShortcutMonitor = environment.recordingShortcutMonitor
         screenRecordingShortcutMonitor = environment.screenRecordingShortcutMonitor
         editSelectionShortcutMonitor = environment.editSelectionShortcutMonitor
+        momentFlagShortcutMonitor = environment.momentFlagShortcutMonitor
+        shapeDictationShortcutMonitor = environment.shapeDictationShortcutMonitor
+        spacebarPauseInterceptor = environment.spacebarPauseInterceptor
+        cursorLandingPresenter = environment.cursorLandingPresenter
+        protectedInputDevice = environment.protectedInputDevice
+        hardwareTriggers = HardwareTriggerController(defaults: environment.defaults)
+        let storedAutoPause = environment.defaults.object(forKey: RoadmapKeys.autoPauseMedia) as? Bool
+            ?? SettingsDefaults.autoPauseMedia
+        autoPauseMedia = storedAutoPause
+        mediaPlaybackController = MediaPlaybackController(
+            driver: environment.mediaTransportDriver,
+            isEnabled: storedAutoPause
+        )
+        protectBluetoothA2DP = environment.defaults.object(forKey: RoadmapKeys.protectBluetoothA2DP) as? Bool
+            ?? SettingsDefaults.protectBluetoothA2DP
+        let storedPreRoll = environment.defaults.object(forKey: RoadmapKeys.preRollEnabled) as? Bool
+            ?? SettingsDefaults.preRollEnabled
+        preRollEnabled = storedPreRoll
+        preRollCoordinator.isEnabled = storedPreRoll
+        whisperModeEnabled = environment.defaults.object(forKey: RoadmapKeys.whisperModeEnabled) as? Bool
+            ?? SettingsDefaults.whisperModeEnabled
+        useRepoContext = environment.defaults.object(forKey: RoadmapKeys.useRepoContext) as? Bool
+            ?? SettingsDefaults.useRepoContext
+        formatSpokenShellIdioms = environment.defaults.object(forKey: RoadmapKeys.formatSpokenShellIdioms) as? Bool
+            ?? SettingsDefaults.formatSpokenShellIdioms
+        cursorLandingDotEnabled = environment.defaults.object(forKey: RoadmapKeys.cursorLandingDotEnabled) as? Bool
+            ?? SettingsDefaults.cursorLandingDotEnabled
+        targetAppLockEnabled = environment.defaults.object(forKey: RoadmapKeys.targetAppLockEnabled) as? Bool
+            ?? SettingsDefaults.targetAppLockEnabled
+        translateModeEnabled = environment.defaults.object(forKey: RoadmapKeys.translateModeEnabled) as? Bool
+            ?? SettingsDefaults.translateModeEnabled
+        translateTargetLanguage = environment.defaults.string(forKey: RoadmapKeys.translateTargetLanguage)
+            ?? SettingsDefaults.translateTargetLanguage
+        markdownVaultEnabled = environment.defaults.object(forKey: RoadmapKeys.markdownVaultEnabled) as? Bool
+            ?? SettingsDefaults.markdownVaultEnabled
+        markdownVaultPath = environment.defaults.string(forKey: RoadmapKeys.markdownVaultPath)
+        if let vaultConfigData = environment.defaults.data(forKey: RoadmapKeys.markdownVaultConfig),
+           let decodedVaultConfig = try? JSONDecoder().decode(MarkdownVaultConfig.self, from: vaultConfigData) {
+            markdownVaultConfig = decodedVaultConfig
+        } else {
+            markdownVaultConfig = MarkdownVaultConfig()
+        }
+        if let sendItData = environment.defaults.data(forKey: RoadmapKeys.sendItPolicy),
+           let decodedSendIt = try? JSONDecoder().decode(SendItTargetPolicy.self, from: sendItData) {
+            sendItPolicy = decodedSendIt
+        } else {
+            sendItPolicy = SendItTargetPolicy()
+        }
+        if environment.defaults.object(forKey: RoadmapKeys.momentFlagShortcut) == nil {
+            momentFlagShortcut = SettingsDefaults.momentFlagShortcut
+        } else {
+            momentFlagShortcut = environment.defaults.string(forKey: RoadmapKeys.momentFlagShortcut)
+                .flatMap(KeyCombination.init(rawValue:))
+        }
+        if environment.defaults.object(forKey: RoadmapKeys.shapeDictationShortcut) == nil {
+            shapeDictationShortcut = SettingsDefaults.shapeDictationShortcut
+        } else {
+            shapeDictationShortcut = environment.defaults.string(forKey: RoadmapKeys.shapeDictationShortcut)
+                .flatMap(KeyCombination.init(rawValue:))
+        }
         intelligence = environment.intelligence
         inserter = environment.inserter
         targetApplicationSnapshot = environment.targetApplicationSnapshot
@@ -1877,6 +2150,9 @@ public final class AppState: ObservableObject {
         snippetsProblem = loadedSnippets.problem
 
         (overlay as? any OverlayPlacementConfiguring)?.placement = overlayPlacement
+        (overlay as? any OverlayModePresenting)?.setWhisperMode(whisperModeEnabled)
+        (overlay as? any OverlayModePresenting)?.setGhostMode(ghostModeEnabled)
+        syncTargetRoutingBox()
 
         EngineNotes.isDetailed = detailedLogging
         diagnostics.record(.appLaunched)
@@ -1904,6 +2180,7 @@ public final class AppState: ObservableObject {
         recordingRecoveryMaintenanceTask?.cancel()
         engineReadinessTask?.cancel()
         voiceLockEnrollmentTask?.cancel()
+        recoveryCheckpointTask?.cancel()
         copiedDismissal?.cancel()
         for observer in systemObservers {
             observer.center.removeObserver(observer.token)
@@ -1923,6 +2200,7 @@ public final class AppState: ObservableObject {
             // thread-safe but the SDK does not mark it Sendable.
             nonisolated(unsafe) let defaults = self.defaults
             let inputDevice = self.inputDevice
+            let protectedInputDevice = self.protectedInputDevice
             let capture = makeCapture(
                 try paths.takes(),
                 { [weak self] session, error in
@@ -1987,9 +2265,18 @@ public final class AppState: ObservableObject {
                     }
                 },
                 {
-                    defaults.string(forKey: Keys.inputDevice)
+                    let explicitUID = defaults.string(forKey: Keys.inputDevice)
                         .flatMap { $0.isEmpty ? nil : $0 }
-                        .flatMap(inputDevice)
+                    if let explicit = explicitUID.flatMap(inputDevice) {
+                        return explicit
+                    }
+                    let protectA2DP = defaults.object(forKey: RoadmapKeys.protectBluetoothA2DP) as? Bool
+                        ?? SettingsDefaults.protectBluetoothA2DP
+                    return protectedInputDevice(AudioRoutingPolicy(
+                        protectBluetoothA2DP: protectA2DP,
+                        preferExternalMicOverBuiltIn: true,
+                        pinnedInputDeviceID: explicitUID
+                    ))
                 }
             )
             let recordingRecovery = RecordingRecoveryStore(
@@ -2062,6 +2349,24 @@ public final class AppState: ObservableObject {
             history = historyStore.load()
             applyHistoryRetention()
 
+            let crashStore = CrashRecoveryDraftStore(
+                indexURL: try paths.support()
+                    .appending(path: "crash-recovery-drafts.json", directoryHint: .notDirectory)
+            )
+            crashRecoveryDraftStore = crashStore
+            reloadPendingRecoveryDrafts()
+
+            let statsStore = RambleStatsStore(
+                fileURL: try paths.support()
+                    .appending(path: "ramble-stats.json", directoryHint: .notDirectory)
+            )
+            rambleStatsStore = statsStore
+            rambleStats = statsStore.load()
+
+            momentFlagsFileURL = try paths.support()
+                .appending(path: "moment-flags.json", directoryHint: .notDirectory)
+            loadMomentFlags()
+
             let meetingStore = MeetingStore(root: try paths.recordings(), trasher: trashItem)
             self.meetingStore = meetingStore
             // Whatever a crash left is repaired and listed before anything
@@ -2090,9 +2395,15 @@ public final class AppState: ObservableObject {
 
             if let transcriber {
                 transcribeSamples = { [weak self] samples in
+                    let preparedSamples: [Float]
+                    if let self {
+                        preparedSamples = await MainActor.run { self.preprocessAudioForRecognition(samples) }
+                    } else {
+                        preparedSamples = samples
+                    }
                     let speakerCond: SpeakerConditioning?
                     if transcriber.hasSpeakerConditioning, let self {
-                        speakerCond = await self.prepareSpeakerConditioningForCurrentTake(samples: samples)
+                        speakerCond = await self.prepareSpeakerConditioningForCurrentTake(samples: preparedSamples)
                     } else {
                         speakerCond = nil
                     }
@@ -2104,7 +2415,7 @@ public final class AppState: ObservableObject {
                     // hops separately before we choose a scheduling fix.
                     let handedOver = ContinuousClock.now
                     let result = try await transcriber.transcribeTimed(
-                        samples: samples,
+                        samples: preparedSamples,
                         speakerConditioning: speakerCond,
                         shouldYield: { false }
                     )
@@ -2178,13 +2489,17 @@ public final class AppState: ObservableObject {
             } else {
                 transcribeFile = baseTranscribeFile
             }
+            let baseTargetSnapshot = targetApplicationSnapshot
+            let routingBox = targetRoutingBox
             let controller = DictationController(
                 capture: capture,
                 transcribe: transcribeFile,
                 transcribeSamples: transcribeSamples,
                 readSamples: { try await AudioFileReader().samplesOnDiskQueue(from: $0) },
                 inserter: inserter,
-                targetApplicationSnapshot: targetApplicationSnapshot,
+                targetApplicationSnapshot: {
+                    routingBox.resolve(frontmost: baseTargetSnapshot())
+                },
                 overlay: overlay,
                 sounds: sounds,
                 recordingRecovery: recordingRecovery,
@@ -2200,11 +2515,19 @@ public final class AppState: ObservableObject {
             )
             controller.onLivePreviewChange = { [weak self] text in
                 guard let self else { return }
+                if let text, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    self.recordRecoveryCheckpoint(partialTranscript: text)
+                }
                 let preview = self.showsLivePreview && !self.coverHistoryText && !self.requiresSpeakerMatch ? text : nil
                 (self.overlay as? any LivePreviewPresenting)?.setLivePreview(preview)
             }
             controller.onStateChange = { [weak self] state in
-                if state == .preparing { self?.beginVoiceLockCapture() }
+                if state == .preparing {
+                    self?.beginVoiceLockCapture()
+                    self?.lockOriginTargetIfNeeded(self?.targetApplicationSnapshot())
+                    self?.mediaPlaybackController.handleDictationStarted()
+                    self?.pendingDetectedShape = nil
+                }
                 self?.dictationState = state
                 self?.flushNoticeAfterSession(state)
                 // A take that ended without saying anything leaves nothing
@@ -2219,6 +2542,14 @@ public final class AppState: ObservableObject {
                 if state == .idle {
                     self?.isEditingSelection = false
                     self?.clearFieldContext()
+                    self?.clearRepoContext()
+                    self?.clearLockedOriginTarget()
+                    self?.mediaPlaybackController.handleDictationEnded()
+                    self?.spacebarPauseInterceptor.setActive(false)
+                    self?.preRollCoordinator.clear()
+                    self?.activeActionMode = .cleanVerbatim
+                    self?.continuingHistoryEntryID = nil
+                    self?.updateCursorLandingOverlay()
                     if self?.modelSwitchPending == true {
                         Task { await self?.refreshModelState() }
                     }
@@ -2242,7 +2573,10 @@ public final class AppState: ObservableObject {
                 // 291 → 378 ms; a second run, no change). The load has the
                 // whole take to finish.
                 if state == .listening {
+                    self?.beginRambleSessionTracking()
                     self?.captureFieldContextIfEnabled()
+                    self?.refreshRepoContext(for: self?.lockedOriginTarget ?? self?.targetApplicationSnapshot())
+                    self?.updateCursorLandingOverlay()
                     self?.warmEngineUnderVoice()
                 }
                 // The moment the person stopped speaking, before any of the
@@ -2250,6 +2584,7 @@ public final class AppState: ObservableObject {
                 // machine here so the closing sample has something to be
                 // differenced against; a release build does nothing at all.
                 if state == .transcribing, let self {
+                    self.updateCursorLandingOverlay()
                     DictationDiagnostics.noteStop(engineWasReady: self.isEngineReady)
                 }
                 // Every state change re-arms or cancels the idle-unload
@@ -2283,6 +2618,7 @@ public final class AppState: ObservableObject {
                 // “stop”, not “start a new dictation”.
                 self?.hotkeyMonitor.isHandsFreeActive = active
                 self?.isHandsFreeActive = active
+                self?.spacebarPauseInterceptor.setActive(active)
                 // The panel shows a lock: the key is up and the microphone is
                 // still live, which is otherwise indistinguishable from holding.
                 (self?.overlay as? any HandsFreePresenting)?
@@ -2350,11 +2686,44 @@ public final class AppState: ObservableObject {
             }
             controller.onTakeFinished = { [weak self] text, audio, target, leftOutByLock in
                 guard let self else { return false }
+                self.finishRambleSessionTracking()
+
+                // Ghost Mode: strictly RAM-only, 0 bytes persisted to History, Vault, Stats, or Spotlight.
+                if self.ghostModePolicy.isEnabled {
+                    self.activeMomentFlags = MomentFlagTimeline()
+                    self.pendingDetectedShape = nil
+                    self.continuingHistoryEntryID = nil
+                    return true
+                }
+
+                // Rolling Ramble: append onto the armed recent History take instead of creating a new one.
+                if let continueID = self.continuingHistoryEntryID,
+                   let existing = self.history.first(where: { $0.id == continueID }),
+                   !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    let duration = max(
+                        DictationHistoryStore.wavDurationSeconds(at: audio) ?? 0,
+                        self.controller?.lastTakeWords.last?.end ?? 0
+                    )
+                    self.appendSegmentToHistoryEntry(existing, transcript: text, duration: duration)
+                    self.recordRambleStats(text: text, audioSeconds: duration, wasNoisyVoiceLockRescue: leftOutByLock)
+                    if let updated = self.history.first(where: { $0.id == continueID }) {
+                        self.autoDropToMarkdownVault(entry: updated)
+                    }
+                    self.activeMomentFlags = MomentFlagTimeline()
+                    self.pendingDetectedShape = nil
+                    return true
+                }
+                self.continuingHistoryEntryID = nil
+
+                let detectedShape = self.pendingDetectedShape
+                self.pendingDetectedShape = nil
+                let archivedText = detectedShape?.original ?? text
+
                 // Nothing heard while the lock was on counts too: a second
                 // look may find words, and they may be somebody else's.
-                let locked = leftOutByLock || (text.isEmpty && self.requiresSpeakerMatch)
+                let locked = leftOutByLock || (archivedText.isEmpty && self.requiresSpeakerMatch)
                 guard self.archive(
-                          text: text,
+                          text: archivedText,
                           audio: audio,
                           appCategory: PromptModePolicy.category(for: target),
                           appName: target?.localizedName,
@@ -2365,9 +2734,35 @@ public final class AppState: ObservableObject {
                           words: self.controller?.lastTakeWords
                       )
                 else { return false }
+
+                if let newest = self.history.first {
+                    if let detectedShape {
+                        self.shapedRambles[newest.id] = ShapedRamble(
+                            original: detectedShape.original,
+                            shaped: text,
+                            recipe: detectedShape.recipe,
+                            shapedAt: Date(),
+                            usedOnDeviceModel: false
+                        )
+                    }
+                    self.attachActiveMomentFlags(to: newest.id)
+                    let duration = max(
+                        newest.durationSeconds ?? 0,
+                        DictationHistoryStore.wavDurationSeconds(at: audio) ?? 0,
+                        self.controller?.lastTakeWords.last?.end ?? 0
+                    )
+                    self.recordRambleStats(
+                        text: archivedText,
+                        audioSeconds: duration,
+                        wasNoisyVoiceLockRescue: leftOutByLock
+                    )
+                    self.autoDropToMarkdownVault(entry: newest)
+                } else {
+                    self.activeMomentFlags = MomentFlagTimeline()
+                }
                 // Counted, never described: a take kept with no words, once
                 // History really holds it.
-                if text.isEmpty { self.diagnostics.record(.dictationUnrecognized) }
+                if archivedText.isEmpty { self.diagnostics.record(.dictationUnrecognized) }
                 return true
             }
             controller.amendTakeNotice = { [weak self] notice in
@@ -3435,6 +3830,10 @@ public final class AppState: ObservableObject {
         recordingShortcutMonitor?.stop()
         screenRecordingShortcutMonitor?.stop()
         editSelectionShortcutMonitor?.stop()
+        momentFlagShortcutMonitor?.stop()
+        shapeDictationShortcutMonitor?.stop()
+        hardwareTriggers.stopMonitoring()
+        spacebarPauseInterceptor.setActive(false)
         refreshPermissions()
         revalidateEngineAfterWake()
     }
@@ -3781,7 +4180,7 @@ public final class AppState: ObservableObject {
     ///
     /// In non-holding mode, releasing the key does not mean anything, and the normal
     /// the stop would be ignored - the recording would continue to nowhere.
-    private func stopCurrentRecording() {
+    func stopCurrentRecording() {
         if isHandsFreeActive {
             controller?.stopHandsFree()
         } else {
@@ -3810,6 +4209,7 @@ public final class AppState: ObservableObject {
         guard !isRecoveryOperationActive,
               DictationStopPolicy.canCancel(state: dictationState)
         else { return }
+        recordCanceledRambleDraftIfNeeded()
         controller?.cancel()
         notify(
             DictationNotice(
@@ -3845,6 +4245,25 @@ public final class AppState: ObservableObject {
         }
         editSelectionShortcutMonitor?.onPress = { [weak self] in
             self?.handleEditSelectionShortcut()
+        }
+        momentFlagShortcutMonitor?.onPress = { [weak self] in
+            _ = self?.dropMomentFlag()
+        }
+        shapeDictationShortcutMonitor?.onPress = { [weak self] in
+            self?.handleShapeDictationShortcut()
+        }
+        hotkeyMonitor.onSpacebar = { [weak self] in
+            self?.handleHandsFreeSpacebar() ?? false
+        }
+        spacebarPauseInterceptor.onSpacebar = { [weak self] in
+            self?.handleHandsFreeSpacebar() ?? false
+        }
+        hardwareTriggers.isRecordingProvider = { [weak self] in
+            guard let self else { return false }
+            return self.dictationState == .listening || self.dictationState == .preparing
+        }
+        hardwareTriggers.onCommand = { [weak self] command in
+            self?.handleHardwareTriggerCommand(command)
         }
         hotkeyMonitor.onPress = { [weak self] in
             guard let self else { return }
@@ -3959,7 +4378,7 @@ public final class AppState: ObservableObject {
     /// happens, and an explanation for each extra click would be nitpicking.
     ///
     /// Returns `true` if there are no obstacles.
-    private func explainIfNotReady() -> Bool {
+    func explainIfNotReady() -> Bool {
         guard dictationState == .idle else { return true }
         guard let reason = DictationReadiness.reason(
             accessibilityGranted: accessibilityGranted,
@@ -3980,7 +4399,7 @@ public final class AppState: ObservableObject {
     ///
     /// Through an overlay, and not just the `lastNotice` field: no window can do it
     /// shows, and messages like “dictation is now in progress” were not received at all.
-    private func notify(_ notice: DictationNotice) {
+    func notify(_ notice: DictationNotice) {
         lastNotice = notice
         Task { await overlay.presentNotice(notice) }
     }
@@ -5170,13 +5589,13 @@ public final class AppState: ObservableObject {
         return pendingSpotlightItemID
     }
 
-    private func indexDictationInSpotlight(_ entry: HistoryEntry) {
-        guard spotlightIndexingEnabled else { return }
+    func indexDictationInSpotlight(_ entry: HistoryEntry) {
+        guard spotlightIndexingEnabled, ghostModePolicy.allowsSpotlightIndexing else { return }
         SpotlightIndexer.indexDictation(id: entry.id, text: entry.text, date: entry.date)
     }
 
-    private func indexRecordingInSpotlight(_ id: UUID) {
-        guard spotlightIndexingEnabled, let store = meetingStore, let metadata = store.metadata(for: id) else { return }
+    func indexRecordingInSpotlight(_ id: UUID) {
+        guard spotlightIndexingEnabled, ghostModePolicy.allowsSpotlightIndexing, let store = meetingStore, let metadata = store.metadata(for: id) else { return }
         let utterances = loadedTranscripts[id] ?? store.transcript(for: id)?.utterances ?? []
         let plain = MeetingTranscriptFormatter.plainText(
             utterances,
@@ -5554,6 +5973,7 @@ public final class AppState: ObservableObject {
     /// so local AI bridges or automations can react immediately without polling.
     private func notifyRecordingCompleted(_ id: UUID) {
         meetingStore?.markCompleted(id)
+        autoDropMeetingToMarkdownVault(recordingID: id)
         let name = Notification.Name(DictionarySyncLink.recordingCompletedNotificationName)
         if let distributed = keyboardNotifications as? DistributedNotificationCenter {
             distributed.postNotificationName(name, object: id.uuidString, userInfo: nil, deliverImmediately: true)
@@ -5910,12 +6330,19 @@ public final class AppState: ObservableObject {
             applyRecordingShortcut()
             applyScreenRecordingShortcut()
             applyEditSelectionShortcut()
+            applyMomentFlagShortcut()
+            applyShapeDictationShortcut()
+            hardwareTriggers.startMonitoringIfNeeded(accessibilityTrusted: true)
         } else {
             hotkeyMonitor.stop()
             lastTakeShortcutMonitor?.stop()
             recordingShortcutMonitor?.stop()
             screenRecordingShortcutMonitor?.stop()
             editSelectionShortcutMonitor?.stop()
+            momentFlagShortcutMonitor?.stop()
+            shapeDictationShortcutMonitor?.stop()
+            hardwareTriggers.stopMonitoring()
+            spacebarPauseInterceptor.setActive(false)
         }
 
         reschedulePermissionPolling()
@@ -7517,20 +7944,36 @@ public final class AppState: ObservableObject {
         spokenCorrections: Bool = true
     ) -> any TextProcessing {
         let category = PromptModePolicy.category(for: target)
-        let toneProfile = toneProfilePolicy.profile(for: target)
-        let mode = toneProfile.promptMode
+        let resolvedProfile = toneProfilePolicy.profile(for: target)
+        let mode = resolvedProfile.promptMode
+        let hasExplicitOverride = target?.bundleIdentifier.map { id in
+            let key = id.lowercased()
+            return appToneOverrides[key] != nil || appModeOverrides[key] != nil
+        } ?? false
+        let hasCustomFallback = defaultToneProfile != SettingsDefaults.defaultToneProfile
+        let builtInCategoryTone = target != nil ? ToneProfile.defaultProfile(for: category) : nil
+        let effectiveToneProfile: ToneProfile?
+        if hasExplicitOverride || hasCustomFallback {
+            effectiveToneProfile = resolvedProfile
+        } else if let builtIn = builtInCategoryTone, builtIn != .codeTerminal {
+            effectiveToneProfile = builtIn
+        } else {
+            effectiveToneProfile = nil
+        }
         let contextCategory = PromptModePolicy.contextCategory(for: target)
         return makePipeline(
             for: category,
+            target: target,
             mode: mode,
             contextCategory: contextCategory,
             spokenCorrections: spokenCorrections,
-            toneProfile: toneProfile
+            toneProfile: effectiveToneProfile
         )
     }
 
     private func makePipeline(
         for category: ApplicationCategory = .unknown,
+        target: TargetApplication? = nil,
         mode: PromptMode? = nil,
         contextCategory: ContextAppCategory? = nil,
         spokenCorrections: Bool = true,
@@ -7555,7 +7998,7 @@ public final class AppState: ObservableObject {
         // remains the specification the conformance fixtures record, and
         // `SharedCorePipelineTests` compares the two on every case in that
         // corpus.
-        return TrailingSpacePipeline(
+        let corePipeline = TrailingSpacePipeline(
             wrapped: SharedCorePipeline(
                 replacements: StarterDictionary.missing(from: replacements) + replacements,
                 snippets: snippets,
@@ -7570,6 +8013,20 @@ public final class AppState: ObservableObject {
                 toneProfile: toneProfile
             ),
             appendsSpace: appendsTrailingSpace
+        )
+        return RoadmapTextPostProcessor(
+            wrapped: corePipeline,
+            target: target,
+            category: category,
+            repoSnapshot: activeRepoContext,
+            useRepoContext: useRepoContext,
+            formatShellIdioms: formatSpokenShellIdioms,
+            sendItPolicy: sendItPolicy,
+            onDetectedShapeRecipe: { [weak self] recipe, cleanOriginal in
+                Task { @MainActor [weak self] in
+                    self?.pendingDetectedShape = (recipe, cleanOriginal)
+                }
+            }
         )
     }
 
@@ -7935,5 +8392,47 @@ private final class VoiceLockTeachingRing: @unchecked Sendable {
 
     func clear() {
         lock.withLock { pending.removeAll(keepingCapacity: true) }
+    }
+}
+
+/// Lock-only routing snapshot shared between `AppState` and `DictationController`'s
+/// synchronous `targetApplicationSnapshot` closure (zero MainActor hops on key-down).
+private final class TargetRoutingBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var targetAppLockEnabled = false
+    private var lockedOrigin: TargetApplication?
+    private var pinned: PinnedTargetApp?
+
+    func update(
+        targetAppLockEnabled: Bool,
+        lockedOrigin: TargetApplication?,
+        pinned: PinnedTargetApp?
+    ) {
+        lock.lock()
+        self.targetAppLockEnabled = targetAppLockEnabled
+        self.lockedOrigin = lockedOrigin
+        self.pinned = pinned
+        lock.unlock()
+    }
+
+    func resolve(frontmost: TargetApplication?) -> TargetApplication? {
+        lock.lock()
+        let lockOn = targetAppLockEnabled
+        let origin = lockedOrigin
+        let pinnedApp = pinned
+        lock.unlock()
+
+        if lockOn, let origin {
+            return origin
+        }
+        guard let pinnedApp else { return frontmost }
+        let isAlive: Bool
+        if let pid = pinnedApp.processIdentifier, pid > 0 {
+            isAlive = kill(pid, 0) == 0 || errno == EPERM
+        } else {
+            isAlive = true
+        }
+        let router = BackgroundTargetRouter(pinnedTarget: pinnedApp)
+        return router.resolveTarget(frontmost: frontmost, isPinnedAppRunning: isAlive).target
     }
 }
