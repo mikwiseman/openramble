@@ -222,14 +222,23 @@ public struct TextPipeline: Sendable, TextProcessing {
             : exact
         // Stage 4.5 & 4.6 share one per-take acoustic verifier budget.
         let verifier = AcousticVerifier(timedWords: timedWords, scorer: scoreSpan, config: acousticConfig)
+        // Stage 4.4: a taught Latin name the recognizer wrote in Russian letters.
+        let heard = phoneticMatching
+            ? HeardNames.apply(
+                replacements,
+                to: phonetic,
+                protecting: ProtectedSpanDetector.detect(in: phonetic),
+                verifier: verifier
+            )
+            : phonetic
         // Stage 4.5: a name in the recognizer's own spelling. It reads the
         // words the passes before it wrote, so it comes last, and it is a guess
         // like the phonetic one, so the same switch turns it off.
         let afterNameSpelling = phoneticMatching
             ? NameSpelling.apply(
                 replacements,
-                to: phonetic,
-                protecting: ProtectedSpanDetector.detect(in: phonetic),
+                to: heard,
+                protecting: ProtectedSpanDetector.detect(in: heard),
                 verifier: verifier
             )
             : exact

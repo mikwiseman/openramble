@@ -451,7 +451,7 @@ if [[ -d apps/cli/src ]]; then
   # The direct dependencies, from every dependency table but the tests'.
   # Adding one means adding it here, in the same review as the code that
   # needs it.
-  CLI_DEPENDENCIES='httparse|ramble-engine|ramble-model|ramble-text|serde_json|sha2|signal-hook|tempfile'
+  CLI_DEPENDENCIES='httparse|ramble-audio|ramble-engine|ramble-model|ramble-text|serde_json|sha2|signal-hook|tempfile'
   while IFS= read -r name; do
     [[ "$name" =~ ^($CLI_DEPENDENCIES)$ ]] && continue
     cli_violation "the server declares a dependency that is not on its list." "apps/cli/Cargo.toml: $name"

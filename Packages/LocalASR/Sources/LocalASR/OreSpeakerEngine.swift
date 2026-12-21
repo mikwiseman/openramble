@@ -247,7 +247,7 @@ public actor OreSpeakerEngine {
         modelDirectory: URL
     ) -> [Float]? {
         guard !samples.isEmpty,
-              samples.count <= Int(ORE_SPEAKER_MAX_SAMPLES),
+              samples.count <= Int(Int32.max),
               voiceprint.count == Self.embeddingDimension,
               let target = SpeakerClustering.l2Normalize(voiceprint),
               let handle = ensureHandle(modelDirectory: modelDirectory) else {
@@ -306,7 +306,7 @@ public actor OreSpeakerEngine {
             return buildFDDT(samples: samples, against: prototypes[0], modelDirectory: modelDirectory)
         }
         guard !samples.isEmpty,
-              samples.count <= Int(ORE_SPEAKER_MAX_SAMPLES),
+              samples.count <= Int(Int32.max),
               let flat = Self.flattenPrototypes(prototypes),
               let handle = ensureHandle(modelDirectory: modelDirectory) else {
             return nil

@@ -18,7 +18,7 @@ use std::io::{BufWriter, Read, Seek, SeekFrom, Write};
 use std::path::Path;
 use std::process::{Command, Stdio};
 
-use crate::plan::FRAME;
+use ramble_audio::pauses::Envelope;
 
 /// Samples per second of the decoded audio.
 pub const RATE: u64 = 16_000;
@@ -151,61 +151,10 @@ pub fn pump(
     Ok((samples, envelope.finish()))
 }
 
-/// The RMS of every 20 ms frame above about 100 Hz, fed one sample at a time.
-///
-/// A second-order high-pass at 100 Hz comes before the RMS. Speech lives
-/// above it. Below it are rumble, mains hum and the slow swell of pink and
-/// brown noise, which lift single frames of a steady floor 12 to 17 dB over
-/// its 20th percentile, so the gate kept a participant's whole track. Above
-/// 100 Hz one frame in a thousand rises 2.5 to 5.5 dB over it.
-#[derive(Default)]
-pub struct Envelope {
-    frames: Vec<f32>,
-    sum: f32,
-    count: usize,
-    /// The high-pass's last two inputs and outputs, newest first.
-    inputs: [f32; 2],
-    outputs: [f32; 2],
-}
-
-// The high-pass, GAIN (1 - z^-1)^2 / (1 + A1 z^-1 + A2 z^-2): a Butterworth
-// filter at 100 Hz through the bilinear transform at 16 kHz.
-const GAIN: f32 = 0.972_613_9;
-const A1: f32 = -1.944_477_7;
-const A2: f32 = 0.945_978;
-
-impl Envelope {
-    pub fn push(&mut self, sample: f32) {
-        let [x1, x2] = self.inputs;
-        let [y1, y2] = self.outputs;
-        let high = GAIN * (sample - 2.0 * x1 + x2) - A1 * y1 - A2 * y2;
-        self.inputs = [sample, x1];
-        self.outputs = [high, y1];
-        self.sum += high * high;
-        self.count += 1;
-        if self.count == FRAME {
-            self.close();
-        }
-    }
-
-    fn close(&mut self) {
-        self.frames.push((self.sum / self.count as f32).sqrt());
-        self.sum = 0.0;
-        self.count = 0;
-    }
-
-    /// The frames, the last one possibly shorter than 20 ms.
-    pub fn finish(mut self) -> Vec<f32> {
-        if self.count > 0 {
-            self.close();
-        }
-        self.frames
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::plan::FRAME;
 
     fn bytes(samples: &[f32]) -> Vec<u8> {
         samples.iter().flat_map(|s| s.to_le_bytes()).collect()

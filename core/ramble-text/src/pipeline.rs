@@ -38,6 +38,7 @@ use crate::context_gate::{
     TimedWordSpan,
 };
 use crate::dictionary::{self, DictionaryReplacement};
+use crate::heard_names;
 use crate::lists;
 use crate::name_spelling;
 use crate::phonetic;
@@ -312,6 +313,7 @@ impl TextPipeline {
         // Stage 3: the first span computation, over the result of the exact pass.
         let spans_after_exact = span::detect(&exact);
         // Stage 4: phonetic matching outside spans.
+        // Stage 4.4: a taught Latin name the recognizer wrote in Russian letters.
         // Stage 4.5: a name in the recognizer's own spelling. It reads the
         // words the passes before it wrote, so it comes last, and it is a guess
         // like the phonetic one, so the same switch turns it off.
@@ -319,10 +321,16 @@ impl TextPipeline {
         let after_dictionary = if self.phonetic_matching {
             let phonetic = phonetic::apply(&self.replacements, &exact, &spans_after_exact);
             let mut verifier = AcousticVerifier::new(timed_words, scorer, acoustic_config);
-            let after_name_spelling = name_spelling::apply_with_verifier(
+            let heard = heard_names::apply_with_verifier(
                 &self.replacements,
                 &phonetic,
                 &span::detect(&phonetic),
+                &mut verifier,
+            );
+            let after_name_spelling = name_spelling::apply_with_verifier(
+                &self.replacements,
+                &heard,
+                &span::detect(&heard),
                 &mut verifier,
             );
             if self.context.is_active() {

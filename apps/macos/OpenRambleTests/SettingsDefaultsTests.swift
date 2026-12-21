@@ -80,6 +80,20 @@ final class SettingsDefaultsTests: XCTestCase {
         XCTAssertEqual(onBuiltIn.voiceLockProfileForActiveDevice?.enrolledDeviceUID, "BuiltInMic")
     }
 
+    /// "Only me" before the voice is known here opens the page that teaches it;
+    /// "Everyone here" only turns the lock off.
+    func testOnlyMeAsksForTheVoiceWhenItIsNotKnownHere() {
+        let state = harness.makeState()
+        XCTAssertTrue(state.writeOnlyMe(true), "the voice is still to be taught")
+        XCTAssertTrue(state.voiceLockEnabled)
+        XCTAssertEqual(state.requestedSettingsPane, .voiceLock)
+
+        state.requestedSettingsPane = nil
+        XCTAssertFalse(state.writeOnlyMe(false))
+        XCTAssertFalse(state.voiceLockEnabled)
+        XCTAssertNil(state.requestedSettingsPane)
+    }
+
     func testExistingDiagnosticsOptOutIsRespectedAtLaunch() {
         harness.defaults.set(false, forKey: "detailedLogging")
         let state = harness.makeState()

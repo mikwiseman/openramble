@@ -13,6 +13,7 @@ use jni::sys::{
     jboolean, jfloat, jfloatArray, jint, jintArray, jlong, jstring, JNI_FALSE, JNI_TRUE,
 };
 use jni::JNIEnv;
+use ramble_audio::pauses::{pieces_of, Envelope};
 use ramble_core::segmenter::{tail_start_after_segments, SpeechSegmenter};
 use ramble_text::dictionary::DictionaryReplacement;
 use ramble_text::pipeline::{TextPipeline, TrailingCommand, PARAGRAPH_MARK};
@@ -1167,6 +1168,45 @@ pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeSegm
 ) {
     if handle != 0 {
         let _ = unsafe { Box::from_raw(handle as *mut Mutex<SpeechSegmenter>) };
+    }
+}
+
+/// Where each piece of `samples` from `from` on ends, cut at the recording's
+/// own pauses so that none is longer than the engine takes at once: 30 s.
+///
+/// The audio is read a second at a time. A long import is already in memory
+/// once, and there is no room for a second copy on a small phone.
+#[no_mangle]
+pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativePieceEnds(
+    mut env: JNIEnv,
+    _class: JClass,
+    samples: JFloatArray,
+    from: jint,
+) -> jintArray {
+    let total = env.get_array_length(&samples).unwrap_or(0).max(0);
+    let from = from.clamp(0, total);
+    let mut envelope = Envelope::default();
+    let mut second = vec![0.0f32; 16_000];
+    let mut at = from;
+    while at < total {
+        let count = ((total - at) as usize).min(second.len());
+        if let Err(e) = env.get_float_array_region(&samples, at, &mut second[..count]) {
+            throw_runtime(&mut env, &format!("failed to read audio samples: {e}"));
+            return std::ptr::null_mut();
+        }
+        second[..count].iter().for_each(|x| envelope.push(*x));
+        at += count as jint;
+    }
+    let ends: Vec<jint> = pieces_of(&envelope.finish(), (total - from) as usize, 30)
+        .into_iter()
+        .map(|piece| from + piece.end as jint)
+        .collect();
+    match env.new_int_array(ends.len() as jint) {
+        Ok(out) => {
+            let _ = env.set_int_array_region(&out, 0, &ends);
+            out.into_raw()
+        }
+        Err(_) => std::ptr::null_mut(),
     }
 }
 

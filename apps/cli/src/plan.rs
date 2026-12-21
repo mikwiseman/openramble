@@ -1,7 +1,7 @@
 //! Where the engine's pieces begin and end.
 //!
 //! Everything here is in 20 ms frames of a loudness envelope (the RMS of each
-//! frame above 100 Hz, see [`crate::decode::Envelope`]), so it is pure and
+//! frame above 100 Hz, see [`ramble_audio::pauses::Envelope`]), so it is pure and
 //! cheap: a 9-hour file is 1.6 million numbers.
 //!
 //! Two steps:
@@ -31,10 +31,8 @@
 
 use std::ops::Range;
 
-/// Envelope frames per second of audio.
-pub const FRAMES_PER_SECOND: usize = 50;
-/// Samples of 16 kHz audio in one envelope frame (20 ms).
-pub const FRAME: usize = 16_000 / FRAMES_PER_SECOND;
+use ramble_audio::pauses::cut;
+pub use ramble_audio::pauses::{FRAME, FRAMES_PER_SECOND};
 
 /// A voiced frame is this many times louder than the floor: 6 dB.
 const MARGIN: f32 = 2.0;
@@ -49,12 +47,6 @@ const PAD: usize = FRAMES_PER_SECOND;
 const MERGE_GAP: usize = 2 * FRAMES_PER_SECOND;
 /// An island with fewer voiced frames than this (0.1 s) is dropped.
 const MIN_VOICED: usize = FRAMES_PER_SECOND / 10;
-/// Frames on each side of a frame when looking for the quietest point (±100 ms).
-const SMOOTH: usize = 5;
-/// The furthest a cut moves from an even split: 2.5 s.
-const MAX_SHIFT: usize = FRAMES_PER_SECOND * 5 / 2;
-/// The share of the cap an even split aims for.
-const TARGET: f64 = 0.8;
 
 /// The pieces of `span` (in frames of `envelope`) to send to the engine, in
 /// order, never overlapping, each at most `cap_s` seconds. With `gate` off the
@@ -146,41 +138,6 @@ fn voiced_regions(envelope: &[f32], span: Range<usize>) -> Vec<Range<usize>> {
         }
     }
     regions
-}
-
-/// Split one region into pieces of at most `cap` frames, cutting at pauses.
-fn cut(envelope: &[f32], region: Range<usize>, cap: usize) -> Vec<Range<usize>> {
-    let length = region.len();
-    if length <= cap {
-        return vec![region];
-    }
-    let n = (length as f64 / (TARGET * cap as f64)).ceil() as usize;
-    let longest_even = length.div_ceil(n);
-    let reach = MAX_SHIFT.min(cap.saturating_sub(longest_even) / 2);
-    let loudness = |frame: usize| -> f32 {
-        let from = frame.saturating_sub(SMOOTH).max(region.start);
-        let to = (frame + SMOOTH + 1).min(region.end);
-        envelope[from..to].iter().sum()
-    };
-    let mut pieces = Vec::with_capacity(n);
-    let mut start = region.start;
-    for k in 1..n {
-        let even = region.start + k * length / n;
-        let from = even.saturating_sub(reach).max(start + 1);
-        let to = (even + reach).min(region.end - 1);
-        let at = (from..=to)
-            .min_by(|&a, &b| {
-                loudness(a)
-                    .total_cmp(&loudness(b))
-                    .then(a.abs_diff(even).cmp(&b.abs_diff(even)))
-                    .then(a.cmp(&b))
-            })
-            .unwrap_or(even);
-        pieces.push(start..at);
-        start = at;
-    }
-    pieces.push(start..region.end);
-    pieces
 }
 
 #[cfg(test)]
@@ -652,7 +609,7 @@ mod tests {
         }
 
         fn pieces(&self) -> Vec<Range<usize>> {
-            let mut envelope = crate::decode::Envelope::default();
+            let mut envelope = ramble_audio::pauses::Envelope::default();
             self.samples.iter().for_each(|x| envelope.push(*x));
             let envelope = envelope.finish();
             plan(&envelope, 0..envelope.len(), 20.0, true)

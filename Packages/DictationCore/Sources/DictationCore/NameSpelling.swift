@@ -181,7 +181,7 @@ enum NameSpelling {
     }
 
     /// The text's words: letters and digits, with hyphens inside.
-    private static func wordRanges(in characters: [Character]) -> [Range<Int>] {
+    static func wordRanges(in characters: [Character]) -> [Range<Int>] {
         var ranges: [Range<Int>] = []
         var index = 0
 
