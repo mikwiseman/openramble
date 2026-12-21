@@ -16,11 +16,20 @@ use crate::dictation::Dictation;
 use crate::l10n::{Line, Page, Words};
 use crate::meetings::format::MeetingEndReason;
 use crate::meetings::{MeetingRow, MeetingService, MeetingStatus, MeetingTranscriptView};
+use crate::preferences::{ToneProfileChoice, VaultExportMode};
+use crate::roadmap::{
+    ContinuityExportResult, ContinuityImportResult, ShapeRecipe, ShapedTake, StatsSummary,
+};
 use crate::runner::Runner;
 use crate::take::Block;
 use crate::voice_lock::VoiceLockStatus;
 use ramble_core::voice_lock::VoiceLockEnrollmentRejection;
+use ramble_history::continuity::VoiceLockBundleMetadata;
+use ramble_history::flags::MomentFlag;
+use ramble_history::markdown_vault::VaultTakeMetadata;
+use ramble_history::rolling::RollingRamble;
 use ramble_model::ModelState;
+use ramble_recall::RecallResponse;
 use serde::Serialize;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -242,6 +251,7 @@ pub struct HistoryRow {
     pub at: f64,
     pub has_audio: bool,
     pub voice_lock_suppressed: bool,
+    pub flags: Vec<MomentFlag>,
 }
 
 #[tauri::command]
@@ -251,17 +261,21 @@ pub fn dictation_history(dictation: State<'_, Arc<Dictation>>) -> Vec<HistoryRow
         .history()
         .load()
         .into_iter()
-        .map(|entry| HistoryRow {
-            at: entry
-                .date
-                .to_system_time()
-                .duration_since(std::time::UNIX_EPOCH)
-                .map(|since| since.as_secs_f64())
-                .unwrap_or(0.0),
-            has_audio: dictation.history().audio_path(&entry).is_some(),
-            id: entry.id,
-            text: entry.text,
-            voice_lock_suppressed: entry.voice_lock_suppressed,
+        .map(|entry| {
+            let flags = dictation.roadmap().get_moment_flags(&entry.id);
+            HistoryRow {
+                at: entry
+                    .date
+                    .to_system_time()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map(|since| since.as_secs_f64())
+                    .unwrap_or(0.0),
+                has_audio: dictation.history().audio_path(&entry).is_some(),
+                id: entry.id,
+                text: entry.text,
+                voice_lock_suppressed: entry.voice_lock_suppressed,
+                flags,
+            }
         })
         .collect()
 }
@@ -905,6 +919,323 @@ pub fn take_block_later(runner: State<'_, Arc<Runner>>) {
 #[tauri::command]
 pub fn take_block_type_anyway(runner: State<'_, Arc<Runner>>) {
     runner.type_suppressed_anyway();
+}
+
+/// Toggle Ghost Mode (zero-trace RAM-only dictation).
+#[tauri::command]
+pub fn set_ghost_mode(
+    dictation: State<'_, Arc<Dictation>>,
+    enabled: bool,
+) -> Result<crate::preferences::Preferences, Line> {
+    if enabled {
+        dictation.roadmap().clear_pending_flags();
+    }
+    dictation
+        .preferences()
+        .update(|p| p.ghost_mode = enabled)
+        .map_err(|error| action_error("error.settings", &error))
+}
+
+/// Toggle Whisper Mode (adaptive quiet gain lift).
+#[tauri::command]
+pub fn set_whisper_mode(
+    dictation: State<'_, Arc<Dictation>>,
+    enabled: bool,
+) -> Result<crate::preferences::Preferences, Line> {
+    dictation
+        .preferences()
+        .update(|p| p.whisper_mode = enabled)
+        .map_err(|error| action_error("error.settings", &error))
+}
+
+/// Set deterministic Tone Profile (`auto`, `casual`, `prose`, `code`, `literal`).
+#[tauri::command]
+pub fn set_tone_profile(
+    dictation: State<'_, Arc<Dictation>>,
+    profile: ToneProfileChoice,
+) -> Result<crate::preferences::Preferences, Line> {
+    dictation
+        .preferences()
+        .update(|p| p.tone_profile = profile)
+        .map_err(|error| action_error("error.settings", &error))
+}
+
+/// Configure local Markdown / Obsidian Vault folder and export mode.
+#[tauri::command]
+pub fn set_vault_settings(
+    dictation: State<'_, Arc<Dictation>>,
+    vault_dir: Option<String>,
+    vault_mode: VaultExportMode,
+) -> Result<crate::preferences::Preferences, Line> {
+    let cleaned = vault_dir
+        .map(|dir| dir.trim().to_string())
+        .filter(|dir| !dir.is_empty());
+    dictation
+        .preferences()
+        .update(|p| {
+            p.vault_dir = cleaned;
+            p.vault_mode = vault_mode;
+        })
+        .map_err(|error| action_error("error.settings", &error))
+}
+
+/// Toggle Media Auto-Pause during dictation.
+#[tauri::command]
+pub fn set_media_auto_pause(
+    dictation: State<'_, Arc<Dictation>>,
+    enabled: bool,
+) -> Result<crate::preferences::Preferences, Line> {
+    dictation
+        .preferences()
+        .update(|p| p.media_auto_pause = enabled)
+        .map_err(|error| action_error("error.settings", &error))
+}
+
+/// Configure Rolling Ramble continuation window (in minutes).
+#[tauri::command]
+pub fn set_rolling_window_minutes(
+    dictation: State<'_, Arc<Dictation>>,
+    minutes: u32,
+) -> Result<crate::preferences::Preferences, Line> {
+    let clamped = minutes.clamp(5, 180);
+    dictation
+        .preferences()
+        .update(|p| p.rolling_window_minutes = clamped)
+        .map_err(|error| action_error("error.settings", &error))
+}
+
+/// Query local history takes and meeting transcripts via hybrid `ramble_recall`,
+/// returning a synthesized answer and clickable `[mm:ss]` citations.
+#[tauri::command]
+pub fn ask_my_rambles(
+    dictation: State<'_, Arc<Dictation>>,
+    meetings: State<'_, Arc<MeetingService>>,
+    query: String,
+    limit: Option<usize>,
+) -> RecallResponse {
+    dictation.roadmap().ask_rambles(
+        dictation.history(),
+        Some(meetings.store()),
+        &query,
+        limit.unwrap_or(5),
+    )
+}
+
+/// Return strictly numeric local dictation statistics (zero words ever stored).
+#[tauri::command]
+pub fn get_ramble_stats(dictation: State<'_, Arc<Dictation>>) -> StatsSummary {
+    dictation.roadmap().stats_summary()
+}
+
+/// Render a deterministic Bauspiel geometric SVG telemetry card.
+#[tauri::command]
+pub fn export_bauspiel_stats_svg(
+    dictation: State<'_, Arc<Dictation>>,
+    width: Option<u32>,
+    height: Option<u32>,
+) -> String {
+    dictation
+        .roadmap()
+        .export_bauspiel_svg(width.unwrap_or(640), height.unwrap_or(400))
+}
+
+/// Add a timestamped Moment Flag bookmark (to an existing entry or active take).
+#[tauri::command]
+pub fn add_moment_flag(
+    app: tauri::AppHandle,
+    dictation: State<'_, Arc<Dictation>>,
+    entry_id: Option<String>,
+    offset_ms: u64,
+    label: Option<String>,
+) -> Result<MomentFlag, Line> {
+    let prefs = dictation.preferences().get();
+    let flag = dictation
+        .roadmap()
+        .add_moment_flag(&prefs, entry_id.as_deref(), offset_ms, label)
+        .map_err(|error| action_error("error.settings", &error))?;
+    if entry_id.is_some() {
+        let _ = app.emit("history-changed", ());
+    }
+    Ok(flag)
+}
+
+/// List chronologically sorted Moment Flags for an entry.
+#[tauri::command]
+pub fn get_moment_flags(dictation: State<'_, Arc<Dictation>>, entry_id: String) -> Vec<MomentFlag> {
+    dictation.roadmap().get_moment_flags(&entry_id)
+}
+
+/// Append a new immutable clip segment to a Rolling Ramble within its window.
+#[tauri::command]
+pub fn continue_rolling_ramble(
+    app: tauri::AppHandle,
+    dictation: State<'_, Arc<Dictation>>,
+    entry_id: String,
+    segment_text: String,
+    duration_secs: f64,
+) -> Result<RollingRamble, Line> {
+    let prefs = dictation.preferences().get();
+    let ramble = dictation
+        .roadmap()
+        .continue_rolling_ramble(
+            &prefs,
+            dictation.history(),
+            &entry_id,
+            &segment_text,
+            duration_secs,
+            ramble_history::ReferenceDate::now(),
+        )
+        .map_err(|error| action_error("error.settings", &error))?;
+    let _ = app.emit("history-changed", ());
+    Ok(ramble)
+}
+
+/// Deterministic 0-ms local Two-Layer "Shape It" recipe preserving `original`.
+#[tauri::command]
+pub fn shape_ramble(text: String, recipe: String) -> Result<ShapedTake, Line> {
+    let parsed =
+        ShapeRecipe::parse(&recipe).map_err(|error| action_error("error.settings", &error))?;
+    Ok(crate::roadmap::shape_ramble(&text, parsed))
+}
+
+/// Export a sealed, SHA-256 + CRC-32 verified `.ramblepack` zero-cloud bundle.
+#[tauri::command]
+pub fn export_continuity_pack(
+    dictation: State<'_, Arc<Dictation>>,
+    path: String,
+) -> Result<ContinuityExportResult, Line> {
+    let trimmed = path.trim();
+    if trimmed.is_empty() {
+        return Err(action_error("error.settings", &"Path is empty."));
+    }
+    let terms = dictation.personal_terms();
+    let vl_meta = dictation.voice_lock().profile().map(|profile| {
+        let emb_bytes: Vec<u8> = profile
+            .embedding
+            .iter()
+            .flat_map(|f| f.to_le_bytes())
+            .collect();
+        VoiceLockBundleMetadata {
+            profile_id: profile
+                .enrolled_device_uid
+                .unwrap_or_else(|| "default".to_string()),
+            enrolled_at_unix_secs: std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_secs() as i64)
+                .unwrap_or(0),
+            embedding_dim: profile.embedding.len() as u32,
+            embedding_sha256: ramble_history::continuity::sha256_hex(&emb_bytes),
+            threshold: 0.20,
+            enabled: dictation.voice_lock().is_enabled(),
+        }
+    });
+    dictation
+        .roadmap()
+        .export_continuity_pack(
+            std::path::Path::new(trimmed),
+            dictation.history(),
+            &terms,
+            vl_meta,
+        )
+        .map_err(|error| action_error("error.settings", &error))
+}
+
+/// Verify and merge a `.ramblepack` zero-cloud bundle into History, Flags, and Dictionary.
+#[tauri::command]
+pub fn import_continuity_pack(
+    app: tauri::AppHandle,
+    dictation: State<'_, Arc<Dictation>>,
+    path: String,
+) -> Result<ContinuityImportResult, Line> {
+    let trimmed = path.trim();
+    if trimmed.is_empty() {
+        return Err(action_error("error.settings", &"Path is empty."));
+    }
+    let existing_terms = dictation.personal_terms();
+    let (result, merged_pairs) = dictation
+        .roadmap()
+        .import_continuity_pack(
+            std::path::Path::new(trimmed),
+            dictation.history(),
+            &existing_terms,
+        )
+        .map_err(|error| action_error("error.settings", &error))?;
+    if result.added_wordbook > 0 {
+        dictation
+            .set_personal_terms(merged_pairs)
+            .map_err(|error| action_error("error.settings", &error))?;
+    }
+    let _ = app.emit("history-changed", ());
+    Ok(result)
+}
+
+/// Export a history entry or meeting transcript to the configured local Markdown
+/// / Obsidian vault (automatically bypassed when Ghost Mode is active).
+#[tauri::command]
+pub fn export_markdown_vault_entry(
+    dictation: State<'_, Arc<Dictation>>,
+    meetings: State<'_, Arc<MeetingService>>,
+    entry_id: String,
+    vault_dir: Option<String>,
+    vault_mode: Option<VaultExportMode>,
+) -> Result<Option<String>, Line> {
+    let prefs = dictation.preferences().get();
+    let dir_override = vault_dir
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(std::path::Path::new);
+
+    if let Some(entry) = dictation
+        .history()
+        .load()
+        .into_iter()
+        .find(|e| e.id == entry_id)
+    {
+        let ts = entry
+            .date
+            .to_system_time()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs() as i64)
+            .unwrap_or(0);
+        let meta = VaultTakeMetadata {
+            id: entry.id.clone(),
+            timestamp_unix_secs: ts,
+            duration_secs: 0.0,
+            language: None,
+            mode: prefs.tone_profile.as_str().to_string(),
+            tags: Vec::new(),
+            flags: dictation.roadmap().get_moment_flags(&entry.id),
+            speaker_labels: Vec::new(),
+            audio_file_name: entry.audio_file_name,
+        };
+        return dictation
+            .roadmap()
+            .export_markdown_vault_entry(&prefs, &meta, &entry.text, dir_override, vault_mode)
+            .map(|p| p.map(|path| path.display().to_string()))
+            .map_err(|error| action_error("error.settings", &error));
+    }
+
+    if let Ok(view) = meetings.get_transcript(&entry_id) {
+        let meta = VaultTakeMetadata {
+            id: view.id.clone(),
+            timestamp_unix_secs: view.started_at_unix.round() as i64,
+            duration_secs: view.duration,
+            language: None,
+            mode: "meeting".to_string(),
+            tags: vec!["meeting".to_string()],
+            flags: dictation.roadmap().get_moment_flags(&view.id),
+            speaker_labels: vec!["You".to_string(), "Them".to_string()],
+            audio_file_name: None,
+        };
+        return dictation
+            .roadmap()
+            .export_markdown_vault_entry(&prefs, &meta, &view.plain_text, dir_override, vault_mode)
+            .map(|p| p.map(|path| path.display().to_string()))
+            .map_err(|error| action_error("error.settings", &error));
+    }
+
+    Err(action_error("error.settings", &"Entry not found."))
 }
 
 #[cfg(test)]

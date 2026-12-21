@@ -6,6 +6,7 @@
 
 use crate::adapters::capture::{Capture, CaptureError};
 use crate::adapters::inject::{self, InjectError, Target};
+use crate::roadmap::RoadmapService;
 use crate::session::{Outcome, Refusal};
 use crate::stream::{finish_streamed, StreamedTake};
 use crate::take::{Ending, KeyJob, Waiting};
@@ -222,6 +223,7 @@ pub struct Dictation {
     previous_store: Option<ModelStore>,
     history: HistoryStore,
     preferences: Arc<crate::preferences::PreferencesStore>,
+    roadmap: Arc<RoadmapService>,
     dictionary_directory: PathBuf,
     voice_lock: Arc<VoiceLockService>,
     pub(crate) delivery: Delivery,
@@ -257,6 +259,7 @@ impl Dictation {
         let root = support_root()?;
         let voice_lock = Arc::new(VoiceLockService::open(&root, &models));
         let preferences = Arc::new(crate::preferences::PreferencesStore::open(&root));
+        let roadmap = Arc::new(RoadmapService::open(&root));
         let dictation = Dictation {
             machine: Mutex::new(SessionMachine::new()),
             capture: Mutex::new(None),
@@ -274,6 +277,7 @@ impl Dictation {
             previous_store,
             history: HistoryStore::new(root.join("History")),
             preferences,
+            roadmap,
             dictionary_directory: root,
             voice_lock,
             delivery: Delivery::system(),
@@ -312,6 +316,7 @@ impl Dictation {
             previous_store: None,
             history: HistoryStore::new(root.join("History")),
             preferences: Arc::new(crate::preferences::PreferencesStore::open(&root)),
+            roadmap: Arc::new(RoadmapService::open(&root)),
             dictionary_directory: root.clone(),
             voice_lock: Arc::new(VoiceLockService::open(&root, &root.join("Models"))),
             delivery,
@@ -528,6 +533,37 @@ impl Dictation {
         &self.voice_lock
     }
 
+    pub fn roadmap(&self) -> &Arc<RoadmapService> {
+        &self.roadmap
+    }
+
+    fn pipeline_for_current_prefs(&self) -> TextPipeline {
+        let mut pipeline = self
+            .pipeline
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .clone();
+        let prefs = self.preferences.get();
+        let resolved = crate::roadmap::resolve_tone_profile(
+            prefs.tone_profile,
+            None,
+            &prefs.tone_app_overrides,
+        );
+        pipeline.tone_profile = resolved;
+        if let Some(profile) = resolved {
+            pipeline.mode = match profile {
+                ramble_text::tone::ToneProfile::Casual | ramble_text::tone::ToneProfile::Prose => {
+                    ramble_text::clean::PromptMode::Prose
+                }
+                ramble_text::tone::ToneProfile::CodeTerminal
+                | ramble_text::tone::ToneProfile::Literal => {
+                    ramble_text::clean::PromptMode::Verbatim
+                }
+            };
+        }
+        pipeline
+    }
+
     /// How much a person is being asked to download, so the number can be shown
     /// before they commit to it rather than after. Includes the small speaker
     /// weights when they are not yet installed.
@@ -560,17 +596,20 @@ impl Dictation {
         let engine_ref = Arc::clone(&self.engine);
         let vocab_ref = Arc::clone(&self.vocabulary);
         let voice_lock_ref = Arc::clone(&self.voice_lock);
+        let prefs_ref = Arc::clone(&self.preferences);
         let mut started_stream: Option<StreamedTake> = None;
 
         match Capture::start_streaming(|sample_rate, device_uid| {
             let (stream, sink) = StreamedTake::start(move |segment| {
                 let resampled =
                     ramble_audio::resample(segment, sample_rate).map_err(|e| e.to_string())?;
+                let conditioned =
+                    crate::roadmap::apply_whisper_gain(&resampled, prefs_ref.get().whisper_mode);
                 Self::recognize_slot(
                     &engine_ref,
                     &vocab_ref,
                     &engine_dir,
-                    &resampled,
+                    &conditioned,
                     Some((&voice_lock_ref, device_uid.as_deref())),
                     false,
                 )
@@ -666,11 +705,13 @@ impl Dictation {
         // Try streamed pause-bounded segments first (only decoding the tail at
         // key-up). Any failure or unstreamed short take falls back cleanly to
         // whole-take recognition so words are never lost.
+        let whisper_mode = self.preferences.get().whisper_mode;
         let streamed_recognized = active_stream.and_then(|stream| {
             let outcome = stream.finish();
             finish_streamed(outcome, &raw_samples, rate, |tail| {
                 let resampled = ramble_audio::resample(tail, rate).map_err(|e| e.to_string())?;
-                self.recognize_for_dictation(&resampled, device_uid.as_deref(), false)
+                let conditioned = crate::roadmap::apply_whisper_gain(&resampled, whisper_mode);
+                self.recognize_for_dictation(&conditioned, device_uid.as_deref(), false)
                     .map(|(recognized, _)| recognized)
             })
             .ok()
@@ -678,7 +719,7 @@ impl Dictation {
         });
 
         let samples = match ramble_audio::resample(&raw_samples, rate) {
-            Ok(samples) => samples,
+            Ok(samples) => crate::roadmap::apply_whisper_gain(&samples, whisper_mode),
             Err(error) => return self.failed(error.to_string()),
         };
         let (recognized, used_streamed, review) = match streamed_recognized {
@@ -724,7 +765,9 @@ impl Dictation {
         samples: &[f32],
         device_uid: Option<&str>,
     ) -> Result<String, String> {
-        let (recognized, review) = self.recognize_for_dictation(samples, device_uid, true)?;
+        let conditioned =
+            crate::roadmap::apply_whisper_gain(samples, self.preferences.get().whisper_mode);
+        let (recognized, review) = self.recognize_for_dictation(&conditioned, device_uid, true)?;
         let route = if review {
             VoiceRoute::Review
         } else if recognized.used_speaker_conditioning {
@@ -741,16 +784,17 @@ impl Dictation {
                 end_ms: i64::from(w.end_ms),
             })
             .collect();
-        let (text, _, suppressed) =
-            self.filter_speaker(recognized.text, timed_words, route, samples, device_uid);
-        let pipeline = self
-            .pipeline
-            .lock()
-            .unwrap_or_else(|p| p.into_inner())
-            .clone();
+        let (text, _, suppressed) = self.filter_speaker(
+            recognized.text,
+            timed_words,
+            route,
+            &conditioned,
+            device_uid,
+        );
+        let pipeline = self.pipeline_for_current_prefs();
         let output = pipeline.process(&text);
         if !output.text.trim().is_empty() {
-            self.remember_marked(&output.text, samples, suppressed)
+            self.remember_marked(&output.text, &conditioned, suppressed)
                 .map_err(|e| e.to_string())?;
         }
         Ok(if suppressed {
@@ -827,11 +871,7 @@ impl Dictation {
     ) -> Outcome {
         let (effective_text, effective_words, suppressed_all) =
             self.filter_speaker(raw_text, timed_words, route, samples, device_uid);
-        let pipeline = self
-            .pipeline
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .clone();
+        let pipeline = self.pipeline_for_current_prefs();
         let output = if !allow_acoustic_rescore || effective_words.is_empty() {
             pipeline.process(&effective_text)
         } else {
@@ -854,10 +894,14 @@ impl Dictation {
 
         // Recorded before insertion is attempted: if putting the text into the
         // other application fails or Voice Lock suppresses another speaker, the
-        // words stay in History so nothing is silently lost.
+        // words stay in History so nothing is silently lost. Under Ghost Mode,
+        // zero bytes are written anywhere on disk and `kept` is false so the
+        // waiting panel never falsely promises History holds the words.
+        let decision = crate::roadmap::ghost_persistence_decision(&self.preferences.get());
         let kept = self
             .remember_marked(&output.text, samples, suppressed_all)
-            .is_ok();
+            .is_ok()
+            && decision.write_history;
         if suppressed_all {
             *self
                 .suppressed_take
@@ -1114,18 +1158,36 @@ impl Dictation {
         samples: &[f32],
         voice_lock_suppressed: bool,
     ) -> std::io::Result<()> {
+        let prefs = self.preferences.get();
+        let decision = crate::roadmap::ghost_persistence_decision(&prefs);
+        if prefs.ghost_mode || decision.is_zero_trace() {
+            // Ghost Mode: keep strictly in RAM for the duration of the take,
+            // wipe immediately, and write zero bytes to disk.
+            let _ = self.roadmap.ghost_buffer_capture_and_wipe(samples, text);
+            self.roadmap.clear_pending_flags();
+            return Ok(());
+        }
+
         if !voice_lock_suppressed && !text.trim().is_empty() {
             *self
                 .last_dictation
                 .lock()
                 .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(text.to_string());
         }
-        let retention = self.preferences.get().keep_dictations;
-        if retention.is_never() {
-            return Ok(());
+
+        let speaking_secs = samples.len() as f64 / f64::from(ramble_audio::ENGINE_SAMPLE_RATE);
+        let word_count = text.split_whitespace().count() as u64;
+        if word_count > 0 {
+            let _ = self.roadmap.record_take_stats(
+                &prefs,
+                word_count,
+                speaking_secs,
+                false,
+                voice_lock_suppressed,
+            );
         }
-        // Only the time setting bounds the history: Forever keeps every take.
-        let limit = ramble_history::KEEP_ALL;
+
+        let retention = prefs.keep_dictations;
         let id = format!(
             "{:x}",
             std::time::SystemTime::now()
@@ -1133,21 +1195,58 @@ impl Dictation {
                 .map(|since| since.as_nanos())
                 .unwrap_or(0)
         );
+        let now_unix_secs = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|since| since.as_secs() as i64)
+            .unwrap_or(0);
 
-        let audio = std::env::temp_dir().join(format!("openramble-{id}.wav"));
-        let recorded = ramble_audio::write_wav(&audio, samples, ramble_audio::ENGINE_SAMPLE_RATE);
-        let source = recorded.is_ok().then_some(audio.as_path());
-        let now = ramble_history::ReferenceDate::now();
+        let attached_flags = if retention.is_never() {
+            self.roadmap.clear_pending_flags();
+            Vec::new()
+        } else {
+            // Only the time setting bounds the history: Forever keeps every take.
+            let limit = ramble_history::KEEP_ALL;
+            let audio = std::env::temp_dir().join(format!("openramble-{id}.wav"));
+            let recorded =
+                ramble_audio::write_wav(&audio, samples, ramble_audio::ENGINE_SAMPLE_RATE);
+            let source = recorded.is_ok().then_some(audio.as_path());
+            let now = ramble_history::ReferenceDate::now();
 
-        let kept = self
-            .history
-            .record_marked(text, source, limit, now, id, voice_lock_suppressed);
-        let _ = std::fs::remove_file(&audio);
-        let kept = kept?;
-        if let Some(max_age) = retention.max_age_secs() {
-            let _ = self.history.prune_older_than(max_age, now);
+            let kept = self.history.record_marked(
+                text,
+                source,
+                limit,
+                now,
+                id.clone(),
+                voice_lock_suppressed,
+            );
+            let _ = std::fs::remove_file(&audio);
+            let kept = kept?;
+            if let Some(max_age) = retention.max_age_secs() {
+                let _ = self.history.prune_older_than(max_age, now);
+            }
+            let _ = kept;
+            self.roadmap
+                .attach_pending_flags(&prefs, &id)
+                .unwrap_or_default()
+        };
+
+        if !voice_lock_suppressed && !text.trim().is_empty() && decision.write_markdown_vault {
+            let vault_meta = ramble_history::markdown_vault::VaultTakeMetadata {
+                id,
+                timestamp_unix_secs: now_unix_secs,
+                duration_secs: speaking_secs,
+                language: None,
+                mode: prefs.tone_profile.as_str().to_string(),
+                tags: Vec::new(),
+                flags: attached_flags,
+                speaker_labels: Vec::new(),
+                audio_file_name: None,
+            };
+            let _ = self
+                .roadmap
+                .export_markdown_vault_entry(&prefs, &vault_meta, text, None, None);
         }
-        let _ = kept;
         Ok(())
     }
 
@@ -1493,6 +1592,7 @@ mod tests {
             previous_store: None,
             history: HistoryStore::new(history),
             preferences: Arc::new(crate::preferences::PreferencesStore::open(root)),
+            roadmap: Arc::new(RoadmapService::open(root)),
             dictionary_directory: root.to_path_buf(),
             voice_lock: Arc::new(VoiceLockService::open(root, &root.join("Models"))),
             delivery: typing(pastes),
@@ -1921,6 +2021,100 @@ mod tests {
             None,
         );
         assert_eq!(suppressed, Outcome::VoiceLocked);
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn ghost_mode_delivers_text_while_writing_zero_bytes_to_history_stats_and_vault() {
+        let root = std::env::temp_dir().join(format!(
+            "openramble-dictation-ghost-{}-{:?}",
+            std::process::id(),
+            std::thread::current().id()
+        ));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        let vault_dir = root.join("Vault");
+
+        let dictation = dictation_keeping_history_in(root.join("History"), &root);
+        dictation
+            .preferences()
+            .update(|p| {
+                p.ghost_mode = true;
+                p.vault_dir = Some(vault_dir.to_string_lossy().into_owned());
+            })
+            .unwrap();
+
+        let samples = vec![0.1_f32; 16_000];
+        let outcome = dictation.process_and_deliver_recognized(
+            "Sensitive ghost dictation.".into(),
+            vec![],
+            false,
+            VoiceRoute::Conditioned,
+            &samples,
+            None,
+            false,
+            None,
+        );
+        assert_eq!(outcome, Outcome::Inserted);
+        assert!(dictation.history().load().is_empty());
+        assert!(!root.join("History").exists());
+        assert!(!root.join("stats.json").exists());
+        assert!(!vault_dir.exists());
+        assert_eq!(dictation.roadmap().stats_summary().total_words, 0);
+        assert!(dictation.last_dictation_text().is_none());
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn tone_profile_and_markdown_vault_and_stats_wire_through_dictation_pipeline() {
+        let root = std::env::temp_dir().join(format!(
+            "openramble-dictation-roadmap-{}-{:?}",
+            std::process::id(),
+            std::thread::current().id()
+        ));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        let vault_dir = root.join("ObsidianVault");
+
+        let dictation = dictation_keeping_history_in(root.join("History"), &root);
+        dictation
+            .preferences()
+            .update(|p| {
+                p.ghost_mode = false;
+                p.tone_profile = crate::preferences::ToneProfileChoice::Casual;
+                p.vault_dir = Some(vault_dir.to_string_lossy().into_owned());
+                p.vault_mode = crate::preferences::VaultExportMode::OneFilePerTake;
+            })
+            .unwrap();
+
+        let samples = vec![0.1_f32; 32_000];
+        let outcome = dictation.process_and_deliver_recognized(
+            "Sounds good to me.".into(),
+            vec![],
+            false,
+            VoiceRoute::Conditioned,
+            &samples,
+            None,
+            false,
+            None,
+        );
+        assert_eq!(outcome, Outcome::Inserted);
+        let rows = dictation.history().load();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].text, "sounds good to me");
+        assert_eq!(dictation.roadmap().stats_summary().total_words, 4);
+        assert_eq!(dictation.roadmap().stats_summary().total_takes, 1);
+
+        let vault_files: Vec<_> = std::fs::read_dir(&vault_dir)
+            .unwrap()
+            .flatten()
+            .filter(|e| e.path().extension().is_some_and(|ext| ext == "md"))
+            .collect();
+        assert_eq!(vault_files.len(), 1);
+        let md = std::fs::read_to_string(vault_files[0].path()).unwrap();
+        assert!(md.contains("sounds good to me"));
 
         let _ = std::fs::remove_dir_all(&root);
     }

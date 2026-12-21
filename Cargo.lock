@@ -3172,6 +3172,7 @@ dependencies = [
  "ramble-engine",
  "ramble-history",
  "ramble-model",
+ "ramble-recall",
  "ramble-text",
  "rdev",
  "reqwest",
