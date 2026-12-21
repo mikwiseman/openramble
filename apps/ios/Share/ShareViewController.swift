@@ -17,11 +17,31 @@ import UniformTypeIdentifiers
 @objc(ShareViewController)
 final class ShareViewController: UIViewController {
     private let status = ShareStatus()
-    private let writer = Writer(transcriber: LocalTranscriber(engine: OreAdapter(gpuEnabled: false)))
+    private let writer: Writer
+    private let cleanup: ShareSessionCleanup
     private var started = false
-    private var stagedURLs: [URL] = []
-    private var savedToLibrary = false
-    private var transcriptionTask: Task<Void, Never>?
+
+    override init(nibName nibNameOrNil: String?, bundle nibBundleOrNil: Bundle?) {
+        let writer = Writer(transcriber: LocalTranscriber(engine: OreAdapter(gpuEnabled: false)))
+        self.writer = writer
+        self.cleanup = ShareSessionCleanup(onReleaseResources: {
+            Task { await writer.unload() }
+        })
+        super.init(nibName: nibNameOrNil, bundle: nibBundleOrNil)
+    }
+
+    required init?(coder: NSCoder) {
+        let writer = Writer(transcriber: LocalTranscriber(engine: OreAdapter(gpuEnabled: false)))
+        self.writer = writer
+        self.cleanup = ShareSessionCleanup(onReleaseResources: {
+            Task { await writer.unload() }
+        })
+        super.init(coder: coder)
+    }
+
+    deinit {
+        cleanup.cleanupOnDismiss()
+    }
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -51,7 +71,13 @@ final class ShareViewController: UIViewController {
         super.viewDidAppear(animated)
         guard !started else { return }
         started = true
-        transcriptionTask = Task { await handleSharedItems() }
+        let task = Task { await handleSharedItems() }
+        cleanup.setActiveTask(task)
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        cleanup.cleanupOnDismiss()
     }
 
     override func didReceiveMemoryWarning() {
@@ -67,21 +93,27 @@ final class ShareViewController: UIViewController {
         var lastError: Error?
 
         for provider in providers {
+            guard !Task.isCancelled, !cleanup.isDismissed else { return }
             do {
                 if let url = try await stageAttachment(from: provider) {
-                    staged.append(url)
+                    if cleanup.registerStagedURL(url) {
+                        staged.append(url)
+                    } else {
+                        return
+                    }
                 }
             } catch {
                 lastError = error
             }
         }
 
+        guard !Task.isCancelled, !cleanup.isDismissed else { return }
+
         guard !staged.isEmpty else {
             showFailure(lastError.map(Self.describe) ?? String(localized: "No audio or video file found."))
             return
         }
 
-        stagedURLs = staged
         let models = Self.availableModels()
         let route = ShareTranscriptionPolicy.route(
             modelReady: !models.isEmpty,
@@ -90,20 +122,21 @@ final class ShareViewController: UIViewController {
 
         // Single voice note + ready local model + healthy headroom -> transcribe right inline!
         if staged.count == 1,
-           case .transcribeInline = route,
+           case let .transcribeInline(maxSegmentSeconds) = route,
            ShareTranscriptionPolicy.isSupportedAudioExtension(staged[0].pathExtension) {
-            await transcribeInline(url: staged[0], models: models)
+            await transcribeInline(url: staged[0], models: models, maxSegmentSeconds: maxSegmentSeconds)
             return
         }
 
-        savedToLibrary = true
+        cleanup.markSavedToLibrary()
         openContainingApp()
     }
 
-    private func transcribeInline(url: URL, models: [URL]) async {
+    private func transcribeInline(url: URL, models: [URL], maxSegmentSeconds: Int) async {
         status.phase = .transcribing(progress: 0)
         do {
             try await writer.prepareFirstAvailable(models)
+            try Task.checkCancellation()
             await writer.setActiveCPUThreads(2)
             let polish = Self.loadPolish()
             await writer.know(polish.vocabulary)
@@ -111,6 +144,7 @@ final class ShareViewController: UIViewController {
             let words = try await writer.write(
                 fileURL: url,
                 polish: polish,
+                maxSegmentSeconds: maxSegmentSeconds,
                 onProgress: { [weak self] update in
                     Task { @MainActor [weak self] in
                         self?.status.phase = .transcribing(progress: update.fraction)
@@ -118,17 +152,23 @@ final class ShareViewController: UIViewController {
                 }
             )
             await writer.unload()
+            guard !Task.isCancelled, !cleanup.isDismissed else { return }
             let clean = words.text.trimmingCharacters(in: .whitespacesAndNewlines)
             if clean.isEmpty {
                 status.phase = .transcript(text: String(localized: "No speech detected"), isEmptySpeech: true)
             } else {
                 status.phase = .transcript(text: clean, isEmptySpeech: false)
             }
+        } catch is CancellationError {
+            await writer.unload()
+        } catch ASREngineError.cancelled {
+            await writer.unload()
         } catch {
             await writer.unload()
+            guard !Task.isCancelled, !cleanup.isDismissed else { return }
             // Never lose a shared voice note: if inline decode fails (e.g. tight memory
             // or container format), hand it straight to the main app.
-            savedToLibrary = true
+            cleanup.markSavedToLibrary()
             openContainingApp()
         }
     }
@@ -144,17 +184,12 @@ final class ShareViewController: UIViewController {
     }
 
     private func saveToLibrary() {
-        savedToLibrary = true
+        cleanup.markSavedToLibrary()
         status.saved = true
     }
 
     private func dismissExtension() {
-        transcriptionTask?.cancel()
-        if !savedToLibrary {
-            for url in stagedURLs {
-                try? FileManager.default.removeItem(at: url)
-            }
-        }
+        cleanup.cleanupOnDismiss()
         finish()
     }
 
@@ -228,7 +263,8 @@ final class ShareViewController: UIViewController {
     }
 
     private func openContainingApp() {
-        savedToLibrary = true
+        cleanup.markSavedToLibrary()
+        cleanup.cleanupOnDismiss()
         var responder: UIResponder? = self
         while let current = responder {
             if let application = current as? UIApplication {

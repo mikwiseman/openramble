@@ -492,6 +492,60 @@ final class RoadmapiOSFeaturesTests: XCTestCase {
         XCTAssertEqual(imported?.momentFlags?.first?.offsetSeconds ?? 0, 1.2, accuracy: 0.01)
     }
 
+    func testWatchIntakeReceiverRemovesTemporaryFileAfterDelivery() async throws {
+        let rig = await Rig(autoCopy: { _ in })
+        defer { rig.clean() }
+        let inbox = rig.root.appending(path: "WatchSource", directoryHint: .isDirectory)
+        let watchTmp = rig.root.appending(path: "WatchTemp", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: watchTmp, withIntermediateDirectories: true)
+
+        let sourceURL = inbox.appending(path: "incoming.wav")
+        try writeTone(to: sourceURL, seconds: 2.0)
+        let metadata = WatchTransferMetadata(
+            clipID: UUID(),
+            recordedAt: Date(timeIntervalSince1970: 1_800_000_000),
+            durationSeconds: 2.0,
+            flaggedOffsets: [0.8]
+        )
+
+        let receiver = WatchIntakeReceiver()
+        var deliveredURL: URL?
+        var existedDuringDelivery = false
+        receiver.start { url, meta in
+            deliveredURL = url
+            existedDuringDelivery = FileManager.default.fileExists(atPath: url.path)
+            _ = await rig.dictation.importWatchClip(at: url, metadata: meta)
+        }
+
+        let stagedResult = await receiver.ingestReceivedFile(
+            at: sourceURL,
+            metadata: metadata,
+            temporaryDirectory: watchTmp
+        )
+        let staged = try XCTUnwrap(stagedResult)
+        XCTAssertEqual(deliveredURL, staged)
+        XCTAssertTrue(existedDuringDelivery, "temporary staged copy must exist while onClip imports it")
+        XCTAssertFalse(
+            FileManager.default.fileExists(atPath: staged.path),
+            "WatchIntakeReceiver must delete its temporary copy after onClip finishes"
+        )
+        XCTAssertEqual(rig.store.takes.count, 1)
+        let remaining = (try? FileManager.default.contentsOfDirectory(atPath: watchTmp.path)) ?? []
+        XCTAssertTrue(remaining.isEmpty, "no temporary Watch files may accumulate")
+
+        // Even with no onClip handler installed, temp file must still be cleaned up.
+        let unstarted = WatchIntakeReceiver()
+        let orphanMeta = WatchTransferMetadata(clipID: UUID(), durationSeconds: 1.5)
+        let orphanStagedResult = await unstarted.ingestReceivedFile(
+            at: sourceURL,
+            metadata: orphanMeta,
+            temporaryDirectory: watchTmp
+        )
+        let orphanStaged = try XCTUnwrap(orphanStagedResult)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: orphanStaged.path))
+    }
+
     func testCarPlayTwoBlockControllerReflectsRollingWindowAndActions() async throws {
         let rig = await Rig(autoCopy: { _ in })
         defer { rig.clean() }
@@ -541,6 +595,159 @@ final class RoadmapiOSFeaturesTests: XCTestCase {
         XCTAssertEqual(
             ShareTranscriptionPolicy.route(modelReady: true, headroomBytes: 20 * KeyboardMemory.megabyte),
             .openContainingApp
+        )
+    }
+
+    func testShareExtensionInlineSegmentCapEnforcesEightSecondBudget() async throws {
+        let tempDir = URL.temporaryDirectory.appending(path: "share-cap-\(UUID().uuidString)", directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+        try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
+
+        let audioURL = tempDir.appending(path: "voice-note-20s.wav")
+        try writeTone(to: audioURL, seconds: 20.0)
+
+        // Tight memory headroom routes to an 8-second segment cap.
+        let tightRoute = ShareTranscriptionPolicy.route(
+            modelReady: true,
+            headroomBytes: 62 * KeyboardMemory.megabyte
+        )
+        guard case let .transcribeInline(tightCap) = tightRoute else {
+            return XCTFail("expected inline route with 8s cap, got \(tightRoute)")
+        }
+        XCTAssertEqual(tightCap, 8)
+
+        let tightEngine = SegmentRecordingEngine()
+        let tightWriter = Writer(transcriber: LocalTranscriber(engine: tightEngine))
+        try await tightWriter.prepare(modelDirectory: tempDir)
+        let tightWords = try await tightWriter.write(
+            fileURL: audioURL,
+            polish: Polish(),
+            maxSegmentSeconds: tightCap
+        )
+        let tightSampleCounts = await tightEngine.recordedSegmentSampleCounts
+        let tightTrims = await tightEngine.trimCount
+        XCTAssertEqual(tightSampleCounts.count, 3, "20s audio under 8s cap must split into 8s + 8s + 4s")
+        for count in tightSampleCounts {
+            XCTAssertLessThanOrEqual(
+                count,
+                tightCap * Int(AudioFileReader.targetSampleRate),
+                "every segment must stay within the 8-second Share Extension budget"
+            )
+        }
+        XCTAssertGreaterThanOrEqual(tightTrims, 3, "short 8s segments must trim scratch memory between chunks")
+        XCTAssertFalse(tightWords.text.isEmpty)
+        XCTAssertEqual(tightWords.heard.count, 6)
+        // Verify timestamps advance monotonically across the 8s and 16s chunk boundaries.
+        for pair in zip(tightWords.heard, tightWords.heard.dropFirst()) {
+            XCTAssertLessThanOrEqual(pair.0.start, pair.1.start)
+        }
+        XCTAssertGreaterThanOrEqual(tightWords.heard.last?.start ?? 0, 16.0)
+
+        // Healthy headroom routes to a 20-second cap -> single segment for 20s audio.
+        let healthyRoute = ShareTranscriptionPolicy.route(
+            modelReady: true,
+            headroomBytes: 120 * KeyboardMemory.megabyte
+        )
+        guard case let .transcribeInline(healthyCap) = healthyRoute else {
+            return XCTFail("expected inline route with 20s cap, got \(healthyRoute)")
+        }
+        XCTAssertEqual(healthyCap, 20)
+        let healthyEngine = SegmentRecordingEngine()
+        let healthyWriter = Writer(transcriber: LocalTranscriber(engine: healthyEngine))
+        try await healthyWriter.prepare(modelDirectory: tempDir)
+        _ = try await healthyWriter.write(
+            fileURL: audioURL,
+            polish: Polish(),
+            maxSegmentSeconds: healthyCap
+        )
+        let healthySampleCounts = await healthyEngine.recordedSegmentSampleCounts
+        XCTAssertEqual(healthySampleCounts.count, 1)
+        XCTAssertLessThanOrEqual(healthySampleCounts[0], healthyCap * Int(AudioFileReader.targetSampleRate))
+    }
+
+    func testShareExtensionSwipeDismissCleansUpUnsavedFilesAndUnloadsWriter() async throws {
+        let container = URL.temporaryDirectory.appending(path: "share-cleanup-\(UUID().uuidString)", directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: container) }
+        try FileManager.default.createDirectory(at: container, withIntermediateDirectories: true)
+
+        let sourceURL = container.appending(path: "note.wav")
+        try writeTone(to: sourceURL, seconds: 2.0)
+
+        // 1. Swipe-dismiss without Save removes staged file, cancels in-flight task, and unloads writer.
+        let engine = SegmentRecordingEngine()
+        let writer = Writer(transcriber: LocalTranscriber(engine: engine))
+        try await writer.prepare(modelDirectory: container)
+        let unloadExpectation = expectation(description: "writer unloaded on swipe-dismiss")
+        let cleanup = ShareSessionCleanup(onReleaseResources: {
+            Task {
+                await writer.unload()
+                unloadExpectation.fulfill()
+            }
+        })
+        let stagedUnsaved = try SharedImports.stage(from: sourceURL, suggestedExtension: "wav", container: container)
+        XCTAssertTrue(cleanup.registerStagedURL(stagedUnsaved))
+        XCTAssertEqual(SharedImports.listPending(container: container).count, 1)
+
+        let longTask = Task<Void, Never> {
+            _ = try? await Task.sleep(for: .seconds(60))
+        }
+        cleanup.setActiveTask(longTask)
+
+        cleanup.cleanupOnDismiss()
+        await fulfillment(of: [unloadExpectation], timeout: 2.0)
+
+        XCTAssertTrue(longTask.isCancelled, "in-flight transcription task must be cancelled on swipe-dismiss")
+        XCTAssertTrue(
+            SharedImports.listPending(container: container).isEmpty,
+            "unsaved staged file must be deleted from SharedImports on swipe-dismiss"
+        )
+        let unloadCount = await engine.unloadCount
+        XCTAssertEqual(unloadCount, 1)
+        let readyAfterUnload = await writer.isReady
+        XCTAssertFalse(readyAfterUnload)
+
+        // Late-arriving staged file after dismiss must be removed immediately.
+        let lateStaged = try SharedImports.stage(from: sourceURL, suggestedExtension: "wav", container: container)
+        XCTAssertFalse(cleanup.registerStagedURL(lateStaged))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: lateStaged.path))
+
+        // 2. Saving to Library preserves the staged file while still unloading writer on dismiss.
+        let savedEngine = SegmentRecordingEngine()
+        let savedWriter = Writer(transcriber: LocalTranscriber(engine: savedEngine))
+        try await savedWriter.prepare(modelDirectory: container)
+        let savedUnloadExpectation = expectation(description: "writer unloaded after saved dismiss")
+        let savedCleanup = ShareSessionCleanup(onReleaseResources: {
+            Task {
+                await savedWriter.unload()
+                savedUnloadExpectation.fulfill()
+            }
+        })
+        let stagedSaved = try SharedImports.stage(from: sourceURL, suggestedExtension: "wav", container: container)
+        XCTAssertTrue(savedCleanup.registerStagedURL(stagedSaved))
+        savedCleanup.markSavedToLibrary()
+        savedCleanup.cleanupOnDismiss()
+        await fulfillment(of: [savedUnloadExpectation], timeout: 2.0)
+
+        XCTAssertTrue(
+            FileManager.default.fileExists(atPath: stagedSaved.path),
+            "saved staged file must remain in SharedImports for the main app"
+        )
+        try? FileManager.default.removeItem(at: stagedSaved)
+
+        // 3. Dropping the coordinator (deinit) cleans up unsaved files even without viewDidDisappear.
+        let deinitUnloadExpectation = expectation(description: "deinit releases resources")
+        let deinitStaged = try SharedImports.stage(from: sourceURL, suggestedExtension: "wav", container: container)
+        do {
+            let scopedCleanup = ShareSessionCleanup(onReleaseResources: {
+                deinitUnloadExpectation.fulfill()
+            })
+            XCTAssertTrue(scopedCleanup.registerStagedURL(deinitStaged))
+            XCTAssertTrue(FileManager.default.fileExists(atPath: deinitStaged.path))
+        }
+        await fulfillment(of: [deinitUnloadExpectation], timeout: 2.0)
+        XCTAssertFalse(
+            FileManager.default.fileExists(atPath: deinitStaged.path),
+            "deinit must remove unsaved staged files from SharedImports"
         )
     }
 
@@ -657,6 +864,98 @@ final class RoadmapiOSFeaturesTests: XCTestCase {
         XCTAssertTrue(rig.dictation.ghostPersistenceAudit().isZeroTraceVerified)
     }
 
+    func testKeepDictationsNeverWritesZeroCrashRecoveryCheckpoints() async throws {
+        let rig = await Rig(autoCopy: { _ in })
+        defer { rig.clean() }
+        rig.dictation.watchesQuietWhileRecording = false
+        rig.dictation.keepDictations = .never
+        await rig.engine.say("Ephemeral secret dictation under keep never.")
+
+        let t0 = Date(timeIntervalSince1970: 1_800_000_000)
+        await rig.dictation.start()
+        XCTAssertTrue(rig.dictation.isRecording)
+        XCTAssertTrue(
+            rig.dictation.crashRecoveryStore.loadAll().isEmpty,
+            "keepDictations == .never must never write crash-recovery checkpoints on start"
+        )
+        XCTAssertFalse(
+            FileManager.default.fileExists(atPath: rig.dictation.crashRecoveryStore.indexURL.path),
+            "crash-recovery.json must not be created when keepDictations == .never"
+        )
+
+        rig.dictation.pauseRecording(at: t0)
+        XCTAssertTrue(rig.dictation.crashRecoveryStore.loadAll().isEmpty)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: rig.dictation.crashRecoveryStore.indexURL.path))
+
+        rig.dictation.resumeRecording(at: t0.addingTimeInterval(5))
+        XCTAssertTrue(rig.dictation.crashRecoveryStore.loadAll().isEmpty)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: rig.dictation.crashRecoveryStore.indexURL.path))
+
+        await rig.dictation.finish()
+        XCTAssertTrue(rig.store.takes.isEmpty)
+        XCTAssertTrue(rig.dictation.crashRecoveryStore.loadAll().isEmpty)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: rig.dictation.crashRecoveryStore.indexURL.path))
+    }
+
+    func testGhostModeBlocksPersistentContinuationAndWatchImport() async throws {
+        let rig = await Rig(autoCopy: { _ in })
+        defer { rig.clean() }
+        rig.dictation.watchesQuietWhileRecording = false
+
+        // Record one normal take before turning Ghost Mode on.
+        await rig.engine.say("Baseline persisted note.")
+        await rig.dictation.start()
+        await rig.dictation.finish()
+        let original = try XCTUnwrap(rig.store.takes.last)
+        let beforeAudioFiles = Set((try? FileManager.default.contentsOfDirectory(atPath: rig.store.audioFolder.path)) ?? [])
+        XCTAssertEqual(rig.store.takes.count, 1)
+
+        // Enable Ghost Mode: continuation and Watch import must not persist takes or audio segments.
+        rig.dictation.ghostModeEnabled = true
+        let withinWindow = original.recordedAt.addingTimeInterval(60)
+        XCTAssertFalse(rig.dictation.canContinue(original), "Ghost Mode must disallow continuing a persisted take")
+        XCTAssertNil(rig.dictation.latestContinuableTake(at: withinWindow))
+
+        await rig.engine.say("Sensitive ghost continuation never saved.")
+        await rig.dictation.continueRecording(original.id)
+        XCTAssertEqual(rig.dictation.phase, .idle)
+        XCTAssertNil(rig.dictation.continuingID)
+        XCTAssertNil(rig.store.take(original.id)?.pendingContinuation)
+        XCTAssertEqual(rig.store.take(original.id)?.text, original.text)
+        let afterContinueFiles = Set((try? FileManager.default.contentsOfDirectory(atPath: rig.store.audioFolder.path)) ?? [])
+        XCTAssertEqual(afterContinueFiles, beforeAudioFiles, "Ghost Mode must write zero continuation audio files")
+
+        // Watch clip intake while Ghost Mode is enabled must not insert into TakeStore or copy audio.
+        let inbox = rig.root.appending(path: "WatchGhostInbox", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
+        let clipURL = inbox.appending(path: "watch-ghost.wav")
+        try writeTone(to: clipURL, seconds: 2.0)
+        let metadata = WatchTransferMetadata(
+            clipID: UUID(),
+            recordedAt: Date(timeIntervalSince1970: 1_800_000_500),
+            durationSeconds: 2.0,
+            flaggedOffsets: [0.5]
+        )
+        let imported = await rig.dictation.importWatchClip(at: clipURL, metadata: metadata)
+        XCTAssertNil(imported, "Ghost Mode must not import persistent Watch takes")
+        XCTAssertEqual(rig.store.takes.count, 1)
+        let afterWatchFiles = Set((try? FileManager.default.contentsOfDirectory(atPath: rig.store.audioFolder.path)) ?? [])
+        XCTAssertEqual(afterWatchFiles, beforeAudioFiles, "Ghost Mode must copy zero Watch audio into TakeStore")
+        XCTAssertTrue(rig.dictation.ghostPersistenceAudit().isZeroTraceVerified)
+
+        // continueLastTake in Ghost Mode starts a fresh RAM-only ghost recording rather than appending.
+        await rig.engine.say("Fresh ghost ramble from CarPlay or intent.")
+        await rig.dictation.continueLastTake(at: withinWindow)
+        XCTAssertTrue(rig.dictation.isRecording)
+        XCTAssertNil(rig.dictation.continuingID)
+        await rig.dictation.finish()
+        XCTAssertEqual(rig.store.takes.count, 1)
+        XCTAssertEqual(rig.store.take(original.id)?.text, original.text)
+        let afterRollingFiles = Set((try? FileManager.default.contentsOfDirectory(atPath: rig.store.audioFolder.path)) ?? [])
+        XCTAssertEqual(afterRollingFiles, beforeAudioFiles)
+        XCTAssertTrue(rig.dictation.stageResult?.text.contains("Fresh ghost ramble") == true)
+    }
+
     func testSpokenReminderExtractorDetectsEnglishAndRussianActionReminders() throws {
         let english = SpokenReminderExtractor.extract(
             from: "Great meeting today. Remind me to send the revised contract tomorrow at 3 pm. Also don't forget to call Alex tonight."
@@ -672,5 +971,52 @@ final class RoadmapiOSFeaturesTests: XCTestCase {
         XCTAssertEqual(russian.count, 1)
         XCTAssertTrue(russian[0].title.lowercased().contains("отправить презентацию"))
         XCTAssertNotNil(russian[0].timeHint)
+    }
+}
+
+private actor SegmentRecordingEngine: BatchASREngineAdapting {
+    private(set) var recordedSegmentSampleCounts: [Int] = []
+    private(set) var trimCount = 0
+    private(set) var unloadCount = 0
+
+    func loadModels(from directory: URL) async throws {}
+
+    func unload() async {
+        unloadCount += 1
+    }
+
+    func trimMemory() async {
+        trimCount += 1
+    }
+
+    func transcribe(samples: [Float]) async throws -> ASRResult {
+        recordedSegmentSampleCounts.append(samples.count)
+        return ASRResult(
+            text: "segment note",
+            audioDuration: Double(samples.count) / AudioFileReader.targetSampleRate,
+            processingDuration: 0.01
+        )
+    }
+
+    func transcribe(
+        batch: [[Float]],
+        timestamps: Bool,
+        shouldYield: @escaping @Sendable () -> Bool
+    ) async throws -> [Result<ASRResult, ASREngineError>] {
+        batch.map { samples in
+            recordedSegmentSampleCounts.append(samples.count)
+            let words = timestamps
+                ? [
+                    ASRResult.Word(text: "segment", start: 0.1, end: 0.4),
+                    ASRResult.Word(text: "note", start: 0.5, end: 0.8),
+                ]
+                : []
+            return .success(ASRResult(
+                text: "segment note",
+                words: words,
+                audioDuration: Double(samples.count) / AudioFileReader.targetSampleRate,
+                processingDuration: 0.01
+            ))
+        }
     }
 }

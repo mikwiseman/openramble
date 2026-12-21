@@ -2,7 +2,7 @@ import DictationCore
 import Foundation
 import UIKit
 #if canImport(CarPlay)
-import CarPlay
+@preconcurrency import CarPlay
 #endif
 
 /// Pure, unit-testable 2-block hands-free CarPlay controller:
@@ -110,12 +110,12 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         _ templateApplicationScene: CPTemplateApplicationScene,
         didConnect interfaceController: CPInterfaceController
     ) {
-        Task { @MainActor in
+        MainActor.assumeIsolated {
             self.interfaceController = interfaceController
             let ctrl = CarPlayController(dictation: AppModel.shared.dictation)
             self.controller = ctrl
             let template = self.buildTemplate(using: ctrl)
-            _ = try? await interfaceController.setRootTemplate(template, animated: false)
+            interfaceController.setRootTemplate(template, animated: false) { _, _ in }
         }
     }
 
@@ -123,7 +123,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         _ templateApplicationScene: CPTemplateApplicationScene,
         didDisconnectInterfaceController interfaceController: CPInterfaceController
     ) {
-        Task { @MainActor in
+        MainActor.assumeIsolated {
             self.interfaceController = nil
             self.controller = nil
         }
@@ -139,7 +139,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
                     await controller.perform(model.action)
                     if let self, let ic = self.interfaceController {
                         let refreshed = self.buildTemplate(using: controller)
-                        _ = try? await ic.setRootTemplate(refreshed, animated: false)
+                        ic.setRootTemplate(refreshed, animated: false) { _, _ in }
                     }
                     completion()
                 }

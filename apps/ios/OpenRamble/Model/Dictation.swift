@@ -711,8 +711,8 @@ final class Dictation {
 
     /// Whether new audio can be appended to this take right now.
     func canContinue(_ take: Take) -> Bool {
-        guard phase == .idle, !writing.contains(take.id), take.pendingContinuation == nil,
-              take.voiceLockSuppressed != true, continuingID != take.id else {
+        guard ghostModePolicy.allowsHistoryStoreWrite, phase == .idle, !writing.contains(take.id),
+              take.pendingContinuation == nil, take.voiceLockSuppressed != true, continuingID != take.id else {
             return false
         }
         return take.state == .written || take.state == .silent
@@ -850,7 +850,7 @@ final class Dictation {
     private(set) var heldTakeID: Take.ID?
 
     var heldTake: Take? {
-        guard let heldTakeID, let take = store.take(heldTakeID),
+        guard ghostModePolicy.allowsHistoryStoreWrite, let heldTakeID, let take = store.take(heldTakeID),
               take.voiceLockSuppressed != true, keepDictations != .never else { return nil }
         return take
     }
@@ -1158,6 +1158,9 @@ final class Dictation {
     /// Imports an offline audio clip transferred from Apple Watch via WatchConnectivity.
     @discardableResult
     func importWatchClip(at fileURL: URL, metadata: WatchTransferMetadata) async -> Take? {
+        guard ghostModePolicy.allowsHistoryStoreWrite else {
+            return nil
+        }
         if let existing = store.take(metadata.clipID) {
             return existing
         }
@@ -1192,6 +1195,7 @@ final class Dictation {
 
     private func saveCrashRecoveryCheckpoint(at now: Date = .now) {
         guard ghostModePolicy.allowsCrashRecoveryDraftWrite,
+              keepDictations != .never,
               let take = current,
               activeGhostTake == nil else { return }
         let draft = CrashRecoveryDraft(
@@ -1329,7 +1333,8 @@ final class Dictation {
     /// audio stay untouched until the new part finishes, so discarding or
     /// cancelling leaves the original take intact.
     func continueRecording(_ id: Take.ID) async {
-        guard phase == .idle, voiceLockTeachingTask == nil, let existing = store.take(id), canContinue(existing) else { return }
+        guard ghostModePolicy.allowsHistoryStoreWrite, phase == .idle, voiceLockTeachingTask == nil,
+              let existing = store.take(id), canContinue(existing) else { return }
         beginVoiceLockCapture()
         stopOnStart = false
         pauseOnStart = false
