@@ -26,7 +26,6 @@ public enum SettingsDefaults {
     public static let detectCalls = true
     public static let spotlightIndexingEnabled = false
     public static let voiceLockEnabled = false
-    public static let notifyWhenVoiceLeftOut = true
 }
 
 /// Where the app lives on screen.

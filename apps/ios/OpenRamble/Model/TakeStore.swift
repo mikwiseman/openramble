@@ -95,6 +95,15 @@ final class TakeStore {
         save()
     }
 
+    /// Publish the merged take only when its index entry is durable.
+    func commitContinuation(_ take: Take) throws {
+        guard let index = takes.firstIndex(where: { $0.id == take.id }) else { throw CocoaError(.fileNoSuchFile) }
+        var updated = takes
+        updated[index] = take
+        try persist(updated)
+        takes = updated
+    }
+
     func delete(_ id: Take.ID) {
         guard let index = takes.firstIndex(where: { $0.id == id }) else { return }
         let take = takes.remove(at: index)
@@ -175,11 +184,15 @@ final class TakeStore {
         }
     }
 
+    private func persist(_ updated: [Take]) throws {
+        let data = try JSONEncoder.takes.encode(updated)
+        try data.write(to: indexURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        saveFailure = nil
+    }
+
     private func save() {
         do {
-            let data = try JSONEncoder.takes.encode(takes)
-            try data.write(to: indexURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
-            saveFailure = nil
+            try persist(takes)
         } catch {
             saveFailure = String(localized: "Your dictations could not be saved: \(error.localizedDescription)")
         }

@@ -71,8 +71,8 @@ struct RecordButton: View {
 struct RecordingDock: View {
     @Environment(Dictation.self) private var dictation
     @Environment(\.verticalSizeClass) private var verticalSizeClass
-    let search: () -> Void
-    let openFile: () -> Void
+    var search: (() -> Void)?
+    var openFile: (() -> Void)?
     var body: some View {
         let active = dictation.phase != .idle
         let compact = verticalSizeClass == .compact
@@ -81,9 +81,9 @@ struct RecordingDock: View {
             HStack(spacing: 12) {
                 Group {
                     if active {
-                        GlassCircle(tool: "il-delete", label: "Discard", action: dictation.discard)
+                        GlassCircle(tool: "il-delete", label: dictation.continuingID == nil ? "Discard" : "Discard New Part", action: dictation.discard)
                             .disabled(!dictation.isRecording)
-                    } else {
+                    } else if let search {
                         GlassCircle(tool: "il-search", label: "Search", action: search)
                     }
                 }
@@ -100,7 +100,7 @@ struct RecordingDock: View {
                         .buttonStyle(.plain)
                         .floatingGlassCapsule()
                         .accessibilityLabel("Done")
-                    } else {
+                    } else if let openFile {
                         GlassCircle(tool: "il-folder", label: "Add audio or video", action: openFile)
                     }
                 }
