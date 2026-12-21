@@ -2037,6 +2037,7 @@ public final class AppState: ObservableObject {
             let transcribeSamples: (@Sendable ([Float]) async throws -> ASRResult)?
             let hasSpeechAfter: (@Sendable (Int, [Float]) async throws -> Bool?)?
             let scoreSpan: AcousticSpanScorer?
+            let transcribeAnyVoice: (@Sendable ([Float]) async throws -> ASRResult)?
             if let transcriber {
                 transcribeSamples = { [weak self] samples in
                     let speakerCond: SpeakerConditioning?
@@ -2079,6 +2080,13 @@ public final class AppState: ObservableObject {
                         usedSpeakerConditioning: result.usedSpeakerConditioning
                     )
                 }
+                transcribeAnyVoice = { samples in
+                    try await transcriber.transcribeTimed(
+                        samples: samples,
+                        speakerConditioning: nil,
+                        shouldYield: { false }
+                    )
+                }
                 hasSpeechAfter = { cutSample, samples in
                     try await transcriber.hasSpeechAfter(cutSample: cutSample, in: samples)
                 }
@@ -2089,6 +2097,7 @@ public final class AppState: ObservableObject {
                 transcribeSamples = nil
                 hasSpeechAfter = nil
                 scoreSpan = nil
+                transcribeAnyVoice = nil
             }
             let baseTranscribeFile = transcribe(engineDirectory)
             let transcribeFile: @Sendable (URL) async throws -> ASRResult
@@ -2145,7 +2154,8 @@ public final class AppState: ObservableObject {
                 ),
                 insertionDeadline: TextInserter.insertionDeadline,
                 hasSpeechAfter: hasSpeechAfter,
-                scoreSpan: scoreSpan
+                scoreSpan: scoreSpan,
+                transcribeAnyVoice: transcribeAnyVoice
             )
             controller.onLivePreviewChange = { [weak self] text in
                 guard let self else { return }
@@ -2215,7 +2225,9 @@ public final class AppState: ObservableObject {
                 // loses nothing.
                 if let text = notice.recoverableText {
                     self?.recoveredText = text
-                    if notice.wordsDidNotLand {
+                    if notice.reason == .notYourVoice {
+                        self?.offerWordsOfAnotherVoice(text)
+                    } else if notice.wordsDidNotLand {
                         self?.wordsWait(
                             text,
                             failure: notice.insertionFailure,
@@ -2987,6 +2999,24 @@ public final class AppState: ObservableObject {
         )
         if isCopied {
             scheduleCopiedDismissal(after: copiedDismissDelay)
+        }
+    }
+
+    /// Voice Lock found nothing of its person in the take, and these are the
+    /// words it left out. One tap types them. They are never copied by
+    /// themselves, because they may be somebody else's, and the block leaves
+    /// on its own: most often the lock was right.
+    private func offerWordsOfAnotherVoice(_ words: String) {
+        isWaitingHovered = false
+        waitingWords = WaitingWords(words: words, cause: .notYourVoice)
+        copiedDismissal?.cancel()
+        copiedDismissal = Task { [weak self, copiedDismissDelay] in
+            try? await Task.sleep(for: copiedDismissDelay * 2)
+            guard let self, !Task.isCancelled, !self.isWaitingHovered,
+                  self.waitingWords?.cause == .notYourVoice else { return }
+            self.waitingWords = nil
+            // Not the last take either: the chord must not paste a stranger.
+            if self.recoveredText == words { self.recoveredText = nil }
         }
     }
 

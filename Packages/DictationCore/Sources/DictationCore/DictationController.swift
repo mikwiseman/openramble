@@ -317,6 +317,10 @@ public final class DictationController {
     /// Fast path for captures that already own recognizer-ready PCM. The file
     /// closure remains the compatibility and recovery path.
     private let transcribeSamples: (@Sendable ([Float]) async throws -> ASRResult)?
+    /// The same recognizer with Voice Lock off. A take the lock left without
+    /// a word is heard once more through it, and the words are offered, never
+    /// typed: only the person knows whether they were theirs.
+    private let transcribeAnyVoice: (@Sendable ([Float]) async throws -> ASRResult)?
     /// Reopen file-backed PCM after capture releases its bounded memory copy.
     private let readSamples: (@Sendable (URL) async throws -> [Float])?
     /// Lightweight neural VAD check for verifying whether low-energy post-cut
@@ -504,7 +508,8 @@ public final class DictationController {
         insertionDeadline: Duration = .seconds(2),
         returnDeadline: Duration = .seconds(1),
         hasSpeechAfter: (@Sendable (_ cutSample: Int, _ samples: [Float]) async throws -> Bool?)? = nil,
-        scoreSpan: AcousticSpanScorer? = nil
+        scoreSpan: AcousticSpanScorer? = nil,
+        transcribeAnyVoice: (@Sendable ([Float]) async throws -> ASRResult)? = nil
     ) {
         self.capture = capture
         self.transcribe = transcribe
@@ -512,6 +517,7 @@ public final class DictationController {
         self.readSamples = readSamples
         self.hasSpeechAfter = hasSpeechAfter
         self.scoreSpan = scoreSpan
+        self.transcribeAnyVoice = transcribeAnyVoice
         self.inserter = inserter
         self.targetApplicationSnapshot = targetApplicationSnapshot
             ?? { inserter.frontmostApplication() }
@@ -1103,6 +1109,30 @@ public final class DictationController {
         }
     }
 
+    /// The longest take worth hearing a second time while the person waits.
+    private nonisolated static let longestSecondHearing: TimeInterval = 60
+
+    /// What a take says with Voice Lock off, when the lock left nothing of it:
+    /// as it was heard, for History, and as it would have been typed.
+    private func wordsOfAnyVoice(
+        in samples: [Float]?,
+        after locked: ASRResult,
+        target: TargetApplication?
+    ) async -> (heard: String, written: String)? {
+        guard let transcribeAnyVoice, locked.usedSpeakerConditioning,
+              let samples, !samples.isEmpty else { return nil }
+        let duration = Double(samples.count) / Double(Self.sampleRate)
+        guard duration <= Self.longestSecondHearing else { return nil }
+        // A failure here changes nothing: the take goes on as a wordless one.
+        guard let result = try? await withTranscriptionDeadline(transcriptionDeadline(duration), operation: {
+            try await transcribeAnyVoice(samples)
+        }) else { return nil }
+        let heard = result.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !heard.isEmpty else { return nil }
+        let written = pipeline(target).run(heard).output.text
+        return written.isEmpty ? nil : (heard, written)
+    }
+
     /// Hand a take with no words to History, and say whether History kept it.
     ///
     /// With no words the file is all there is, so History must get it whole:
@@ -1117,6 +1147,7 @@ public final class DictationController {
     private func keepWordlessTake(
         _ file: Result<(url: URL, rebuiltFromPCM: Bool), any Error>,
         of recording: CapturedRecording,
+        words: String = "",
         target: TargetApplication?,
         session: DictationSessionID,
         since started: ContinuousClock.Instant
@@ -1137,7 +1168,7 @@ public final class DictationController {
             if source.rebuiltFromPCM { RecordingFileDisposer.shared.submit(source.url) }
             return false
         }
-        guard onTakeFinished?("", source.url, target) == true else {
+        guard onTakeFinished?(words, source.url, target) == true else {
             // Left where automatic recovery looks. A copy rebuilt from the
             // samples is the whole take, and the writer's partial file beside
             // it would come back as a second, shorter one.
@@ -1967,6 +1998,14 @@ public final class DictationController {
                     wordsDidNotLand: true
                 )
             } else {
+                // Voice Lock can miss its own person: a cold, a whisper, a
+                // microphone it was not taught on.
+                let locked = await wordsOfAnyVoice(in: heard, after: recognized, target: insertionTarget)
+                guard shouldContinue(session) else {
+                    await discard(recording.url, session: session)
+                    await finishWithoutInsertion(session: session)
+                    return
+                }
                 // History needs the take's file, which may still be on its
                 // way, and the person who was just told nothing was
                 // recognized is about to try again, so the foreground waits
@@ -1990,12 +2029,18 @@ public final class DictationController {
                 // take and the person being told.
                 let kept: Bool?
                 if let arrived {
-                    kept = keepWordlessTake(arrived, of: recording, target: insertionTarget, session: session, since: started)
+                    kept = keepWordlessTake(
+                        arrived, of: recording, words: locked?.heard ?? "",
+                        target: insertionTarget, session: session, since: started
+                    )
                 } else {
                     kept = nil
                     Task { [weak self] in
                         let late = await file.result
-                        _ = self?.keepWordlessTake(late, of: recording, target: insertionTarget, session: session, since: started)
+                        _ = self?.keepWordlessTake(
+                            late, of: recording, words: locked?.heard ?? "",
+                            target: insertionTarget, session: session, since: started
+                        )
                     }
                 }
                 guard shouldContinue(session) else {
@@ -2013,7 +2058,15 @@ public final class DictationController {
                 case nil:
                     message = L10n.tr("Nothing was recognized, so nothing was inserted.")
                 }
-                notice = DictationNotice(kind: .info, message: message, wordsDidNotLand: true)
+                notice = locked.map {
+                    DictationNotice(
+                        kind: .info,
+                        message: L10n.tr("That was not your voice. Nothing was typed."),
+                        recoverableText: $0.written,
+                        wordsDidNotLand: true,
+                        reason: .notYourVoice
+                    )
+                } ?? DictationNotice(kind: .info, message: message, wordsDidNotLand: true)
             }
             await report(notice, session: session)
             await cleanup(session: session)

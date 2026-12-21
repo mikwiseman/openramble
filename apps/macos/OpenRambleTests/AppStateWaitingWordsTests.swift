@@ -104,6 +104,55 @@ final class AppStateWaitingWordsTests: XCTestCase {
         await settle()
     }
 
+    // MARK: Words Voice Lock left out
+
+    /// A take the lock left without a word, and what another voice said in it.
+    private func takeOfAnotherVoice() async throws -> AppState {
+        try harness.installModelMarker()
+        let recognizer = ReadinessControlledRecognizer()
+        harness.recognizer = recognizer
+        await harness.capture.setBufferedSamples([Float](repeating: 0.1, count: 32_000))
+        let state = harness.makeState()
+        await state.refreshModelState()
+        for _ in 0..<400 where !state.isEngineReady { try await Task.sleep(for: .milliseconds(5)) }
+        await recognizer.setNextSamples([
+            ASRResult(text: "", audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true),
+            ASRResult(text: "see you on friday", audioDuration: 2, processingDuration: 0),
+        ])
+        harness.monitor.onPress?()
+        await settle()
+        harness.monitor.onRelease?()
+        for _ in 0..<400 where state.waitingWords == nil || state.dictationState != .idle {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        return state
+    }
+
+    func testWordsOfAnotherVoiceAreOfferedNotTypedAndNotCopied() async throws {
+        let state = try await takeOfAnotherVoice()
+
+        XCTAssertEqual(state.waitingWords, WaitingWords(words: "See you on friday", cause: .notYourVoice))
+        XCTAssertEqual(state.waitingWords?.reason(key: "Right ⌘"), "That was not your voice. Nothing was typed.")
+        XCTAssertEqual(harness.copied, [], "they may be somebody else's")
+        let typed = await harness.inserter.insertedTexts
+        XCTAssertEqual(typed, [])
+
+        await tap()
+        let accepted = await harness.inserter.insertedTexts
+        XCTAssertEqual(accepted, ["See you on friday"], "one tap says they were mine")
+        XCTAssertNil(state.waitingWords)
+    }
+
+    func testAnOfferNobodyTakesLeavesByItselfAndIsNotTheLastTake() async throws {
+        harness.copiedDismissDelay = .milliseconds(300)
+        let state = try await takeOfAnotherVoice()
+
+        for _ in 0..<400 where state.waitingWords != nil { try await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertNil(state.waitingWords)
+        XCTAssertNil(state.lastTakeText, "the paste chord must not type a stranger's words")
+        XCTAssertEqual(state.history.first?.text, "see you on friday", "History still has them")
+    }
+
     // MARK: Auto-copy when paste cannot land
 
     func testNoTextFieldAutoCopiesToClipboardAndShowsCopiedCard() async throws {
