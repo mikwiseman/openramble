@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "OpenRamble Offline",
+  "version": "0.63.0",
+  "description": "100% offline WebGPU/WASM voice dictation inside your browser. Zero network permissions.",
+  "permissions": [
+    "activeTab"
+  ],
+  "action": {
+    "default_title": "OpenRamble Offline",
+    "default_popup": "popup.html"
+  },
+  "content_security_policy": {
+    "extension_pages": "default-src 'self'; script-src 'self'; object-src 'none'; connect-src 'none'"
+  }
+}
