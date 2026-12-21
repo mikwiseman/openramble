@@ -6,6 +6,7 @@
 
 use crate::adapters::capture::{Capture, CaptureError};
 use crate::adapters::inject::{self, InjectError, Target};
+use crate::adapters::media::MediaPauseController;
 use crate::roadmap::RoadmapService;
 use crate::session::{Outcome, Refusal};
 use crate::stream::{finish_streamed, StreamedTake};
@@ -226,6 +227,7 @@ pub struct Dictation {
     roadmap: Arc<RoadmapService>,
     dictionary_directory: PathBuf,
     voice_lock: Arc<VoiceLockService>,
+    media: MediaPauseController,
     pub(crate) delivery: Delivery,
     /// Words that could not land. In memory only: they are in History as
     /// well, and keeping them anywhere else would be a third store.
@@ -280,6 +282,7 @@ impl Dictation {
             roadmap,
             dictionary_directory: root,
             voice_lock,
+            media: MediaPauseController::system(),
             delivery: Delivery::system(),
             waiting: Mutex::new(None),
             suppressed_take: Mutex::new(None),
@@ -319,6 +322,7 @@ impl Dictation {
             roadmap: Arc::new(RoadmapService::open(&root)),
             dictionary_directory: root.clone(),
             voice_lock: Arc::new(VoiceLockService::open(&root, &root.join("Models"))),
+            media: MediaPauseController::noop(),
             delivery,
             waiting: Mutex::new(None),
             suppressed_take: Mutex::new(None),
@@ -537,7 +541,7 @@ impl Dictation {
         &self.roadmap
     }
 
-    fn pipeline_for_current_prefs(&self) -> TextPipeline {
+    fn pipeline_for_current_prefs(&self, app_id: Option<&str>) -> TextPipeline {
         let mut pipeline = self
             .pipeline
             .lock()
@@ -546,7 +550,7 @@ impl Dictation {
         let prefs = self.preferences.get();
         let resolved = crate::roadmap::resolve_tone_profile(
             prefs.tone_profile,
-            None,
+            app_id,
             &prefs.tone_app_overrides,
         );
         pipeline.tone_profile = resolved;
@@ -591,6 +595,8 @@ impl Dictation {
             });
         }
         accepted();
+        self.media
+            .on_recording_start(self.preferences.get().media_auto_pause);
 
         let engine_dir = self.active_store().engine_directory();
         let engine_ref = Arc::clone(&self.engine);
@@ -631,6 +637,7 @@ impl Dictation {
                 Ok(())
             }
             Err(error) => {
+                self.media.on_recording_end();
                 if let Some(mut stream) = started_stream {
                     stream.cancel();
                 }
@@ -669,6 +676,7 @@ impl Dictation {
             .unwrap_or_else(|poisoned| poisoned.into_inner())
             .take();
         let Some(capture) = taken else {
+            self.media.on_recording_end();
             if let Some(mut stream) = active_stream {
                 stream.cancel();
             }
@@ -679,6 +687,7 @@ impl Dictation {
         let rate = capture.sample_rate();
         let device_uid = capture.device_uid().map(str::to_string);
         let (raw_samples, truncated) = capture.finish();
+        self.media.on_recording_end();
 
         // How much audio there actually is, not how long the key was down. Those
         // differ in exactly the case the silent-input rule exists for: a muted or
@@ -791,7 +800,7 @@ impl Dictation {
             &conditioned,
             device_uid,
         );
-        let pipeline = self.pipeline_for_current_prefs();
+        let pipeline = self.pipeline_for_current_prefs(None);
         let output = pipeline.process(&text);
         if !output.text.trim().is_empty() {
             self.remember_marked(&output.text, &conditioned, suppressed)
@@ -826,9 +835,13 @@ impl Dictation {
                     end_seconds: (w.end_ms.max(w.start_ms).max(0) as f64) / 1000.0,
                 })
                 .collect();
-            let filter_result = self
-                .voice_lock
-                .filter_words(samples, &viterbi_words, device_uid);
+            let allow_enrollment = !self.preferences.get().ghost_mode;
+            let filter_result = self.voice_lock.filter_words_with_enrollment(
+                samples,
+                &viterbi_words,
+                device_uid,
+                allow_enrollment,
+            );
             match filter_result {
                 VoiceLockWordFilterResult::PassThrough(reason) => {
                     let unverified = self.voice_lock.requires_match()
@@ -871,7 +884,8 @@ impl Dictation {
     ) -> Outcome {
         let (effective_text, effective_words, suppressed_all) =
             self.filter_speaker(raw_text, timed_words, route, samples, device_uid);
-        let pipeline = self.pipeline_for_current_prefs();
+        let app_id = target.as_ref().and_then(Target::app_id);
+        let pipeline = self.pipeline_for_current_prefs(app_id);
         let output = if !allow_acoustic_rescore || effective_words.is_empty() {
             pipeline.process(&effective_text)
         } else {
@@ -1099,6 +1113,7 @@ impl Dictation {
             .capture
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner()) = None;
+        self.media.on_recording_end();
         self.advance(Event::CancelRequested);
     }
 
@@ -1595,6 +1610,7 @@ mod tests {
             roadmap: Arc::new(RoadmapService::open(root)),
             dictionary_directory: root.to_path_buf(),
             voice_lock: Arc::new(VoiceLockService::open(root, &root.join("Models"))),
+            media: MediaPauseController::noop(),
             delivery: typing(pastes),
             waiting: Mutex::new(None),
             suppressed_take: Mutex::new(None),
@@ -2117,5 +2133,225 @@ mod tests {
         assert!(md.contains("sounds good to me"));
 
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn ghost_mode_does_not_persist_voice_lock_enrollment_updates() {
+        use ramble_core::voice_lock::{VoiceEmbedder, EMBEDDING_DIMENSION, SAMPLE_RATE};
+        use std::sync::atomic::{AtomicUsize, Ordering};
+
+        struct CountingEmbedder {
+            calls: Arc<AtomicUsize>,
+        }
+        impl VoiceEmbedder for CountingEmbedder {
+            fn is_available(&self) -> bool {
+                true
+            }
+            fn embed(&self, _samples: &[f32]) -> Option<Vec<f32>> {
+                self.calls.fetch_add(1, Ordering::SeqCst);
+                let mut v = vec![0.0_f32; EMBEDDING_DIMENSION];
+                v[0] = 1.0;
+                Some(v)
+            }
+        }
+
+        let root = std::env::temp_dir().join(format!(
+            "openramble-dictation-ghost-vl-{}-{:?}",
+            std::process::id(),
+            std::thread::current().id()
+        ));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+
+        let embed_calls = Arc::new(AtomicUsize::new(0));
+        let voice_lock = Arc::new(VoiceLockService::with_embedder(
+            &root,
+            Arc::new(CountingEmbedder {
+                calls: Arc::clone(&embed_calls),
+            }),
+        ));
+        voice_lock.set_enabled(true).unwrap();
+
+        let mut dictation = dictation_keeping_history_in(root.join("History"), &root);
+        dictation.voice_lock = Arc::clone(&voice_lock);
+        dictation.delivery = typing(pastes);
+        dictation
+            .preferences()
+            .update(|p| {
+                p.ghost_mode = true;
+            })
+            .unwrap();
+
+        // 4.2 s clean voiced speech would normally trigger background Voice Lock
+        // enrollment and persist voice-lock-profile.json on disk.
+        let n = (4.2 * f64::from(SAMPLE_RATE)) as usize;
+        let two_pi = 2.0 * std::f64::consts::PI;
+        let clean_speech: Vec<f32> = (0..n)
+            .map(|i| {
+                let t = i as f64 / f64::from(SAMPLE_RATE);
+                0.2 * (0.75 * (two_pi * 150.0 * t).sin() + 0.25 * (two_pi * 300.0 * t).sin()) as f32
+            })
+            .collect();
+
+        let outcome = dictation.process_and_deliver_recognized(
+            "Ghost mode enrollment guard.".into(),
+            vec![TimedWordSpan {
+                text: "Ghost".into(),
+                start_ms: 100,
+                end_ms: 600,
+            }],
+            false,
+            VoiceRoute::WordFilter,
+            &clean_speech,
+            Some("mic-ghost"),
+            false,
+            None,
+        );
+        assert_eq!(outcome, Outcome::Inserted);
+
+        // Give any erroneously spawned background enrollment thread time to run.
+        std::thread::sleep(std::time::Duration::from_millis(200));
+
+        assert_eq!(
+            embed_calls.load(Ordering::SeqCst),
+            0,
+            "Ghost Mode must not enroll audio into Voice Lock"
+        );
+        assert!(
+            !root.join(crate::voice_lock::PROFILE_FILENAME).exists(),
+            "Ghost Mode must never write voice-lock-profile.json"
+        );
+        assert!(voice_lock.profile().is_none());
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn per_app_tone_profile_auto_and_overrides_apply_from_foreground_target() {
+        let root = std::env::temp_dir().join(format!(
+            "openramble-dictation-app-tone-{}-{:?}",
+            std::process::id(),
+            std::thread::current().id()
+        ));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+
+        let dictation = dictation_keeping_history_in(root.join("History"), &root);
+        dictation
+            .preferences()
+            .update(|p| {
+                p.tone_profile = crate::preferences::ToneProfileChoice::Auto;
+                p.tone_app_overrides
+                    .insert("slack".into(), crate::preferences::ToneProfileChoice::Prose);
+                p.tone_app_overrides.insert(
+                    "obsidian".into(),
+                    crate::preferences::ToneProfileChoice::Literal,
+                );
+            })
+            .unwrap();
+
+        let samples = vec![0.1_f32; 16_000];
+
+        // Auto -> Casual for messaging app (Discord)
+        assert_eq!(
+            dictation.process_and_deliver_recognized(
+                "Sounds good to me.".into(),
+                vec![],
+                false,
+                VoiceRoute::Conditioned,
+                &samples,
+                None,
+                false,
+                Some(Target::for_app_id("discord")),
+            ),
+            Outcome::Inserted
+        );
+        assert_eq!(dictation.history().load()[0].text, "sounds good to me");
+
+        // Per-app override -> Prose for Slack (overrides Auto's Casual)
+        assert_eq!(
+            dictation.process_and_deliver_recognized(
+                "hello world. second sentence.".into(),
+                vec![],
+                false,
+                VoiceRoute::Conditioned,
+                &samples,
+                None,
+                false,
+                Some(Target::for_app_id("Slack")),
+            ),
+            Outcome::Inserted
+        );
+        assert_eq!(
+            dictation.history().load()[0].text,
+            "Hello world. Second sentence."
+        );
+
+        // Auto -> CodeTerminal for terminal emulator (Alacritty)
+        assert_eq!(
+            dictation.process_and_deliver_recognized(
+                "cargo test\n--all-targets.".into(),
+                vec![],
+                false,
+                VoiceRoute::Conditioned,
+                &samples,
+                None,
+                false,
+                Some(Target::for_app_id("Alacritty")),
+            ),
+            Outcome::Inserted
+        );
+        assert_eq!(
+            dictation.history().load()[0].text,
+            "cargo test --all-targets"
+        );
+
+        // Per-app override -> Literal for Obsidian (zero cleanup, keeps fillers & casing)
+        assert_eq!(
+            dictation.process_and_deliver_recognized(
+                "um, raw AS spoken.".into(),
+                vec![],
+                false,
+                VoiceRoute::Conditioned,
+                &samples,
+                None,
+                false,
+                Some(Target::for_app_id("obsidian")),
+            ),
+            Outcome::Inserted
+        );
+        assert_eq!(dictation.history().load()[0].text, "um, raw AS spoken.");
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn media_auto_pause_resumes_paused_players_on_cancel() {
+        use crate::adapters::media::{MediaBackend, MediaPauseController};
+
+        struct SpyMedia {
+            resumed: Mutex<Vec<Vec<String>>>,
+        }
+        impl MediaBackend for SpyMedia {
+            fn pause_playing(&self) -> Vec<String> {
+                vec!["spotify".into()]
+            }
+            fn resume_players(&self, players: &[String]) {
+                self.resumed.lock().unwrap().push(players.to_vec());
+            }
+        }
+
+        let spy = Arc::new(SpyMedia {
+            resumed: Mutex::new(Vec::new()),
+        });
+        let mut dictation = dictation_delivering(typing(pastes));
+        dictation.media = MediaPauseController::with_backend(Arc::clone(&spy) as _);
+
+        dictation.media.on_recording_start(true);
+        dictation.cancel();
+        assert_eq!(
+            *spy.resumed.lock().unwrap(),
+            vec![vec!["spotify".to_string()]]
+        );
     }
 }

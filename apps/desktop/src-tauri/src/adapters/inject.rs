@@ -43,7 +43,7 @@ impl PendingPaste {
 }
 
 /// The keyboard destination at the start of this gesture. Never persisted.
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone)]
 pub struct Target {
     #[cfg(windows)]
     window: super::windows_paste::PasteTarget,
@@ -51,6 +51,51 @@ pub struct Target {
     focus: u32,
     #[cfg(target_os = "linux")]
     active: u32,
+    /// Foreground application identifier captured when the gesture started
+    /// (X11 `WM_CLASS` on Linux, executable stem / window class on Windows).
+    /// Used for deterministic per-app tone profiles and never persisted.
+    app_id: Option<String>,
+}
+
+impl PartialEq for Target {
+    fn eq(&self, other: &Self) -> bool {
+        #[cfg(windows)]
+        {
+            self.window == other.window
+        }
+        #[cfg(target_os = "linux")]
+        {
+            self.focus == other.focus && self.active == other.active
+        }
+        #[cfg(not(any(windows, target_os = "linux")))]
+        {
+            let _ = other;
+            true
+        }
+    }
+}
+
+impl Eq for Target {}
+
+impl Target {
+    /// Foreground application identifier resolved when the gesture started.
+    pub fn app_id(&self) -> Option<&str> {
+        self.app_id.as_deref()
+    }
+
+    /// Construct a target with an explicit foreground app identifier for tests.
+    #[cfg(test)]
+    pub(crate) fn for_app_id(app_id: impl Into<String>) -> Self {
+        Self {
+            #[cfg(windows)]
+            window: super::windows_paste::PasteTarget::synthetic(),
+            #[cfg(target_os = "linux")]
+            focus: 1,
+            #[cfg(target_os = "linux")]
+            active: 1,
+            app_id: Some(app_id.into()),
+        }
+    }
 }
 
 pub fn target() -> Option<Target> {
@@ -60,11 +105,12 @@ pub fn target() -> Option<Target> {
     }
     #[cfg(windows)]
     {
-        super::windows_paste::PasteTarget::foreground().map(|window| Target { window })
+        super::windows_paste::PasteTarget::foreground()
+            .map(|(window, app_id)| Target { window, app_id })
     }
     #[cfg(not(any(windows, target_os = "linux")))]
     {
-        Some(Target {})
+        Some(Target { app_id: None })
     }
 }
 
@@ -80,8 +126,8 @@ impl ClipboardState {
         }
     }
 
-    fn require_target(&self, expected: Target) -> Result<(), InjectError> {
-        if self.target() == Some(expected) {
+    fn require_target(&self, expected: &Target) -> Result<(), InjectError> {
+        if self.target().as_ref() == Some(expected) {
             Ok(())
         } else {
             Err(InjectError::NoTarget)
@@ -164,29 +210,41 @@ impl X11Clipboard {
             .value32()
             .and_then(|mut values| values.next())
             .unwrap_or(focus);
-        (active != x11rb::NONE && active != self.root).then_some(Target { focus, active })
+        if active == x11rb::NONE || active == self.root {
+            return None;
+        }
+        let app_id = self
+            .window_app_id(active)
+            .or_else(|| self.window_app_id(focus));
+        Some(Target {
+            focus,
+            active,
+            app_id,
+        })
     }
 
-    fn focused_window_is_terminal(&self, window: x11rb::protocol::xproto::Window) -> bool {
+    fn window_wm_class(&self, window: x11rb::protocol::xproto::Window) -> Option<Vec<u8>> {
         use x11rb::protocol::xproto::{AtomEnum, ConnectionExt};
 
         if window == x11rb::NONE {
-            return false;
+            return None;
         }
-        let Ok(cookie) = self.connection.get_property(
-            false,
-            window,
-            AtomEnum::WM_CLASS,
-            AtomEnum::STRING,
-            0,
-            256,
-        ) else {
-            return false;
-        };
-        let Ok(reply) = cookie.reply() else {
-            return false;
-        };
-        is_linux_terminal_wm_class(&reply.value)
+        let cookie = self
+            .connection
+            .get_property(false, window, AtomEnum::WM_CLASS, AtomEnum::STRING, 0, 256)
+            .ok()?;
+        let reply = cookie.reply().ok()?;
+        Some(reply.value)
+    }
+
+    fn window_app_id(&self, window: x11rb::protocol::xproto::Window) -> Option<String> {
+        let raw = self.window_wm_class(window)?;
+        linux_wm_class_app_id(&raw)
+    }
+
+    fn focused_window_is_terminal(&self, window: x11rb::protocol::xproto::Window) -> bool {
+        self.window_wm_class(window)
+            .is_some_and(|raw| is_linux_terminal_wm_class(&raw))
     }
 
     fn owner(&self) -> Option<u32> {
@@ -251,6 +309,43 @@ pub enum Borrowed {
 /// If a second dictation replaced ours, that dictation owns the restore.
 pub fn should_restore(current: Option<&str>, what_we_wrote: &str) -> bool {
     current.is_some_and(|current| current == what_we_wrote)
+}
+
+/// Extract the primary application identifier from a Linux X11 `WM_CLASS`
+/// property (`instance\0class\0`), preferring the application class over
+/// sub-window instance names (such as Firefox's `Navigator\0firefox\0`).
+pub fn linux_wm_class_app_id(raw: &[u8]) -> Option<String> {
+    raw.split(|&byte| byte == 0)
+        .filter(|segment| !segment.is_empty())
+        .filter_map(|segment| std::str::from_utf8(segment).ok())
+        .map(str::trim)
+        .rfind(|segment| !segment.is_empty())
+        .map(str::to_string)
+}
+
+/// Extract a normalized application identifier from a Windows executable path
+/// (`C:\...\Slack.exe` -> `Slack`), falling back to the window class name when
+/// the process path cannot be queried.
+pub fn windows_app_id_from_path_or_class(
+    exe_path: Option<&str>,
+    class_name: &str,
+) -> Option<String> {
+    if let Some(path) = exe_path.map(str::trim).filter(|s| !s.is_empty()) {
+        let file_name = path.rsplit(['\\', '/']).next().unwrap_or(path);
+        let stem = if file_name.len() > 4
+            && file_name[file_name.len() - 4..].eq_ignore_ascii_case(".exe")
+        {
+            &file_name[..file_name.len() - 4]
+        } else {
+            file_name
+        }
+        .trim();
+        if !stem.is_empty() {
+            return Some(stem.to_string());
+        }
+    }
+    let class = class_name.trim();
+    (!class.is_empty()).then(|| class.to_string())
 }
 
 /// Whether a Linux X11 `WM_CLASS` property (`instance\0class\0`) belongs to a
@@ -425,7 +520,7 @@ pub fn insert(text: &str, target: Option<Target>) -> Result<(), InjectError> {
     // Take over the restore first. Otherwise a slow reader of the previous
     // shortcut can receive this take, even in a different window.
     let paste_number = with_clipboard(|state| {
-        state.require_target(target)?;
+        state.require_target(&target)?;
         state.paste_number = state.paste_number.wrapping_add(1);
         Ok(state.paste_number)
     })?;
@@ -433,7 +528,7 @@ pub fn insert(text: &str, target: Option<Target>) -> Result<(), InjectError> {
         let _ = worker.join();
     }
     let prepared = with_clipboard(|state| {
-        state.require_target(target)?;
+        state.require_target(&target)?;
         #[cfg(target_os = "linux")]
         let paste_with_shift = state
             .selection
@@ -461,7 +556,7 @@ pub fn insert(text: &str, target: Option<Target>) -> Result<(), InjectError> {
             },
         });
         // Reading another application's clipboard can block.
-        state.require_target(target)?;
+        state.require_target(&target)?;
         write_dictated_text(&mut state.clipboard, text)?;
         #[cfg(target_os = "linux")]
         {
@@ -490,7 +585,7 @@ pub fn insert(text: &str, target: Option<Target>) -> Result<(), InjectError> {
             if !paste.owns(current.as_deref(), state.owner()) {
                 return Err(InjectError::NoTarget);
             }
-            state.require_target(target)
+            state.require_target(&target)
         })
     };
     let sent = prepared.and_then(|shift| send_paste(shift, ready));
@@ -500,10 +595,12 @@ pub fn insert(text: &str, target: Option<Target>) -> Result<(), InjectError> {
     }
     sent?;
 
+    #[cfg(windows)]
+    let target_window = target.window;
     *previous = Some(std::thread::spawn(move || {
         std::thread::sleep(RESTORE_DELAY);
         #[cfg(windows)]
-        target.window.wait_for_input();
+        target_window.wait_for_input();
         restore(paste_number);
     }));
     Ok(())
@@ -782,5 +879,51 @@ mod tests {
         ] {
             assert!(!is_windows_shell_surface(class_name), "{class_name}");
         }
+    }
+
+    #[test]
+    fn linux_wm_class_extracts_application_class_for_tone_profiles() {
+        assert_eq!(
+            linux_wm_class_app_id(b"Navigator\0firefox\0").as_deref(),
+            Some("firefox")
+        );
+        assert_eq!(
+            linux_wm_class_app_id(b"slack\0Slack\0").as_deref(),
+            Some("Slack")
+        );
+        assert_eq!(
+            linux_wm_class_app_id(b"Alacritty\0Alacritty\0").as_deref(),
+            Some("Alacritty")
+        );
+        assert_eq!(
+            linux_wm_class_app_id(b"gnome-terminal-server\0Gnome-terminal\0").as_deref(),
+            Some("Gnome-terminal")
+        );
+        assert_eq!(linux_wm_class_app_id(b""), None);
+    }
+
+    #[test]
+    fn windows_app_id_prefers_executable_stem_and_falls_back_to_class() {
+        assert_eq!(
+            windows_app_id_from_path_or_class(
+                Some(r"C:\Users\dev\AppData\Local\slack\slack.exe"),
+                "Chrome_WidgetWin_1"
+            )
+            .as_deref(),
+            Some("slack")
+        );
+        assert_eq!(
+            windows_app_id_from_path_or_class(
+                Some(r"C:\Program Files\Microsoft VS Code\Code.EXE"),
+                "Chrome_WidgetWin_1"
+            )
+            .as_deref(),
+            Some("Code")
+        );
+        assert_eq!(
+            windows_app_id_from_path_or_class(None, "Notepad").as_deref(),
+            Some("Notepad")
+        );
+        assert_eq!(windows_app_id_from_path_or_class(None, ""), None);
     }
 }

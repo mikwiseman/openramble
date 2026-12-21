@@ -16,7 +16,7 @@ use crate::dictation::Dictation;
 use crate::l10n::{Line, Page, Words};
 use crate::meetings::format::MeetingEndReason;
 use crate::meetings::{MeetingRow, MeetingService, MeetingStatus, MeetingTranscriptView};
-use crate::preferences::{ToneProfileChoice, VaultExportMode};
+use crate::preferences::{PreferencesSnapshot, ToneProfileChoice, VaultExportMode};
 use crate::roadmap::{
     ContinuityExportResult, ContinuityImportResult, ShapeRecipe, ShapedTake, StatsSummary,
 };
@@ -130,18 +130,19 @@ pub fn microphone_name() -> Option<String> {
 }
 
 #[tauri::command]
-pub fn preferences(dictation: State<'_, Arc<Dictation>>) -> crate::preferences::Preferences {
-    dictation.preferences().get()
+pub fn preferences(dictation: State<'_, Arc<Dictation>>) -> PreferencesSnapshot {
+    dictation.preferences().get().into()
 }
 
 #[tauri::command]
 pub fn set_cover_history(
     dictation: State<'_, Arc<Dictation>>,
     enabled: bool,
-) -> Result<crate::preferences::Preferences, Line> {
+) -> Result<PreferencesSnapshot, Line> {
     dictation
         .preferences()
         .update(|p| p.cover_history = enabled)
+        .map(Into::into)
         .map_err(|error| action_error("error.settings", &error))
 }
 
@@ -150,24 +151,25 @@ pub fn set_keep_dictations(
     app: tauri::AppHandle,
     dictation: State<'_, Arc<Dictation>>,
     retention: crate::preferences::Retention,
-) -> Result<crate::preferences::Preferences, Line> {
+) -> Result<PreferencesSnapshot, Line> {
     let prefs = dictation
         .preferences()
         .update(|p| p.keep_dictations = retention)
         .map_err(|error| action_error("error.settings", &error))?;
     let _ = dictation.apply_retention();
     let _ = app.emit("history-changed", ());
-    Ok(prefs)
+    Ok(prefs.into())
 }
 
 #[tauri::command]
 pub fn set_show_words_while_talking(
     dictation: State<'_, Arc<Dictation>>,
     enabled: bool,
-) -> Result<crate::preferences::Preferences, Line> {
+) -> Result<PreferencesSnapshot, Line> {
     dictation
         .preferences()
         .update(|p| p.show_words_while_talking = enabled)
+        .map(Into::into)
         .map_err(|error| action_error("error.settings", &error))
 }
 
@@ -175,10 +177,11 @@ pub fn set_show_words_while_talking(
 pub fn set_notify_when_voice_left_out(
     dictation: State<'_, Arc<Dictation>>,
     enabled: bool,
-) -> Result<crate::preferences::Preferences, Line> {
+) -> Result<PreferencesSnapshot, Line> {
     dictation
         .preferences()
         .update(|p| p.notify_when_voice_left_out = enabled)
+        .map(Into::into)
         .map_err(|error| action_error("error.settings", &error))
 }
 
@@ -213,7 +216,7 @@ pub fn set_solid_surfaces(
     app: tauri::AppHandle,
     dictation: State<'_, Arc<Dictation>>,
     enabled: bool,
-) -> Result<crate::preferences::Preferences, Line> {
+) -> Result<PreferencesSnapshot, Line> {
     let prefs = dictation
         .preferences()
         .update(|p| p.solid_surfaces = enabled)
@@ -222,7 +225,7 @@ pub fn set_solid_surfaces(
         let theme = main.theme().ok();
         crate::apply_surface(&main, theme, prefs.solid_surfaces);
     }
-    Ok(prefs)
+    Ok(prefs.into())
 }
 
 #[tauri::command]
@@ -921,19 +924,16 @@ pub fn take_block_type_anyway(runner: State<'_, Arc<Runner>>) {
     runner.type_suppressed_anyway();
 }
 
-/// Toggle Ghost Mode (zero-trace RAM-only dictation).
+/// Toggle session-only Ghost Mode (zero-trace RAM-only dictation).
 #[tauri::command]
 pub fn set_ghost_mode(
     dictation: State<'_, Arc<Dictation>>,
     enabled: bool,
-) -> Result<crate::preferences::Preferences, Line> {
+) -> Result<PreferencesSnapshot, Line> {
     if enabled {
         dictation.roadmap().clear_pending_flags();
     }
-    dictation
-        .preferences()
-        .update(|p| p.ghost_mode = enabled)
-        .map_err(|error| action_error("error.settings", &error))
+    Ok(dictation.preferences().set_ghost_mode(enabled).into())
 }
 
 /// Toggle Whisper Mode (adaptive quiet gain lift).
@@ -941,10 +941,11 @@ pub fn set_ghost_mode(
 pub fn set_whisper_mode(
     dictation: State<'_, Arc<Dictation>>,
     enabled: bool,
-) -> Result<crate::preferences::Preferences, Line> {
+) -> Result<PreferencesSnapshot, Line> {
     dictation
         .preferences()
         .update(|p| p.whisper_mode = enabled)
+        .map(Into::into)
         .map_err(|error| action_error("error.settings", &error))
 }
 
@@ -953,10 +954,11 @@ pub fn set_whisper_mode(
 pub fn set_tone_profile(
     dictation: State<'_, Arc<Dictation>>,
     profile: ToneProfileChoice,
-) -> Result<crate::preferences::Preferences, Line> {
+) -> Result<PreferencesSnapshot, Line> {
     dictation
         .preferences()
         .update(|p| p.tone_profile = profile)
+        .map(Into::into)
         .map_err(|error| action_error("error.settings", &error))
 }
 
@@ -966,7 +968,7 @@ pub fn set_vault_settings(
     dictation: State<'_, Arc<Dictation>>,
     vault_dir: Option<String>,
     vault_mode: VaultExportMode,
-) -> Result<crate::preferences::Preferences, Line> {
+) -> Result<PreferencesSnapshot, Line> {
     let cleaned = vault_dir
         .map(|dir| dir.trim().to_string())
         .filter(|dir| !dir.is_empty());
@@ -976,6 +978,7 @@ pub fn set_vault_settings(
             p.vault_dir = cleaned;
             p.vault_mode = vault_mode;
         })
+        .map(Into::into)
         .map_err(|error| action_error("error.settings", &error))
 }
 
@@ -984,10 +987,11 @@ pub fn set_vault_settings(
 pub fn set_media_auto_pause(
     dictation: State<'_, Arc<Dictation>>,
     enabled: bool,
-) -> Result<crate::preferences::Preferences, Line> {
+) -> Result<PreferencesSnapshot, Line> {
     dictation
         .preferences()
         .update(|p| p.media_auto_pause = enabled)
+        .map(Into::into)
         .map_err(|error| action_error("error.settings", &error))
 }
 
@@ -996,11 +1000,12 @@ pub fn set_media_auto_pause(
 pub fn set_rolling_window_minutes(
     dictation: State<'_, Arc<Dictation>>,
     minutes: u32,
-) -> Result<crate::preferences::Preferences, Line> {
+) -> Result<PreferencesSnapshot, Line> {
     let clamped = minutes.clamp(5, 180);
     dictation
         .preferences()
         .update(|p| p.rolling_window_minutes = clamped)
+        .map(Into::into)
         .map_err(|error| action_error("error.settings", &error))
 }
 
