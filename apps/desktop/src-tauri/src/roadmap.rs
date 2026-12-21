@@ -243,7 +243,9 @@ fn auto_tone_for_app(app_id: &str) -> Option<ToneProfile> {
     if MESSAGING.iter().any(|key| lower.contains(key)) {
         return Some(ToneProfile::Casual);
     }
-    if CODE_TERMINAL.iter().any(|key| lower.contains(key)) {
+    if CODE_TERMINAL.iter().any(|key| lower.contains(key))
+        || matches!(lower.as_str(), "wt" | "cmd" | "conhost")
+    {
         return Some(ToneProfile::CodeTerminal);
     }
     if PROSE.iter().any(|key| lower.contains(key)) {
@@ -1005,61 +1007,74 @@ impl RoadmapService {
             .ok_or_else(|| "History entry not found.".to_string())?;
 
         let window_secs = f64::from(prefs.rolling_window_minutes.max(1)) * 60.0;
-        let pending_flags = self
-            .attach_pending_flags(prefs, entry_id)
-            .unwrap_or_default();
+        let existing_flags = self.get_moment_flags(&entry.id);
+        let pending_flags_preview: Vec<MomentFlag> = {
+            let pending = self
+                .pending_flags
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            pending.clone()
+        };
 
-        let updated = {
-            let mut guard = self
+        // Validate window & build the updated ramble in memory BEFORE touching
+        // disk, history, pending flags, or existing audio.
+        let mut candidate = {
+            let guard = self
                 .rolling
                 .lock()
                 .unwrap_or_else(|poisoned| poisoned.into_inner());
-            let ramble = guard.entry(entry.id.clone()).or_insert_with(|| {
+            guard.get(&entry.id).cloned().unwrap_or_else(|| {
                 let first = RollingSegment {
                     segment_id: format!("{}-seg-0", entry.id),
                     recorded_at: entry.date,
                     duration_secs: 0.0,
                     text: entry.text.clone(),
                     audio_file_name: entry.audio_file_name.clone(),
-                    flags: self.get_moment_flags(&entry.id),
+                    flags: existing_flags.clone(),
                 };
                 RollingRamble::start(entry.id.clone(), first)
-            });
-            let next_seg = RollingSegment {
-                segment_id: next_id("seg"),
-                recorded_at: now,
-                duration_secs: if duration_secs.is_finite() && duration_secs >= 0.0 {
-                    duration_secs
-                } else {
-                    0.0
-                },
-                text: trimmed.to_string(),
-                audio_file_name: None,
-                flags: pending_flags,
-            };
-            ramble
-                .append_segment(next_seg, window_secs)
-                .map_err(|err| err.to_string())?;
-            let snapshot = ramble.clone();
-            atomic_write_json(&self.root.join(ROLLING_FILE), &*guard)
-                .map_err(|err| err.to_string())?;
-            snapshot
+            })
+        };
+        let next_seg = RollingSegment {
+            segment_id: next_id("seg"),
+            recorded_at: now,
+            duration_secs: if duration_secs.is_finite() && duration_secs >= 0.0 {
+                duration_secs
+            } else {
+                0.0
+            },
+            text: trimmed.to_string(),
+            audio_file_name: None,
+            flags: pending_flags_preview,
+        };
+        candidate
+            .append_segment(next_seg, window_secs)
+            .map_err(|err| err.to_string())?;
+
+        // Copy preserved audio first; fail cleanly without touching the
+        // original entry or audio if the copy fails.
+        let preserved_audio: Option<PathBuf> = if let Some(src) = history.audio_path(&entry) {
+            let tmp = std::env::temp_dir().join(format!("openramble-roll-{}.wav", next_id("a")));
+            if let Err(err) = std::fs::copy(&src, &tmp) {
+                let _ = std::fs::remove_file(&tmp);
+                return Err(format!("Failed to preserve take audio: {err}"));
+            }
+            Some(tmp)
+        } else {
+            None
         };
 
-        // Update the matching HistoryStore row with the merged transcript while
-        // preserving its ID, audio file (if present), and metadata.
-        let merged = updated.merged_transcript();
-        let preserved_audio = history.audio_path(&entry).and_then(|src| {
-            let tmp = std::env::temp_dir().join(format!("openramble-roll-{}.wav", next_id("a")));
-            std::fs::copy(&src, &tmp).ok().map(|_| tmp)
-        });
-        let _ = history.delete(&entry.id);
+        // Write the updated entry under a fresh ID FIRST so any I/O error
+        // leaves the original HistoryStore row and its audio untouched, and
+        // ONLY THEN delete the superseded entry.
+        let merged = candidate.merged_transcript();
+        let updated_id = next_id("roll");
         let record_result = history.record_marked(
             &merged,
             preserved_audio.as_deref(),
             ramble_history::KEEP_ALL,
             entry.date,
-            entry.id.clone(),
+            updated_id.clone(),
             entry.voice_lock_suppressed,
         );
         if let Some(tmp) = preserved_audio {
@@ -1067,7 +1082,44 @@ impl RoadmapService {
         }
         record_result.map_err(|err| err.to_string())?;
 
-        Ok(updated)
+        // New entry + audio are durably stored; safely remove superseded row.
+        let _ = history.delete(&entry.id);
+
+        // Migrate flags (and drain pending flags) onto the committed entry ID.
+        let drained_pending = {
+            let mut pending = self
+                .pending_flags
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            std::mem::take(&mut *pending)
+        };
+        {
+            let mut flags_guard = self
+                .flags
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            let mut combined = flags_guard.remove(&entry.id).unwrap_or_default();
+            combined.extend(drained_pending);
+            if !combined.is_empty() {
+                flags_guard.insert(updated_id.clone(), sorted_flags(&combined));
+            }
+            let _ = atomic_write_json(&self.root.join(FLAGS_FILE), &*flags_guard);
+        }
+
+        // Persist updated rolling metadata keyed by the committed entry ID.
+        candidate.ramble_id = updated_id.clone();
+        {
+            let mut guard = self
+                .rolling
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            guard.remove(&entry.id);
+            guard.insert(updated_id, candidate.clone());
+            atomic_write_json(&self.root.join(ROLLING_FILE), &*guard)
+                .map_err(|err| err.to_string())?;
+        }
+
+        Ok(candidate)
     }
 
     /// Export a finished take or meeting into the configured local Markdown /
@@ -1909,12 +1961,121 @@ mod tests {
         let expired = service.continue_rolling_ramble(
             &prefs,
             &history,
-            "roll-1",
+            &continued.ramble_id,
             "Too late segment.",
             5.0,
             ReferenceDate(10_000.0 + 20.0 * 60.0 + 46.0 * 60.0),
         );
-        assert!(expired.is_err());
+        let err = expired.expect_err("expired rolling continuation must fail");
+        assert!(err.to_lowercase().contains("expired"), "{err}");
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn rolling_ramble_preserves_original_take_and_audio_when_copy_or_write_fails() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let root = temp_root("rolling-atomic");
+        let service = RoadmapService::open(&root);
+        let history_dir = root.join("History");
+        let history = HistoryStore::new(&history_dir);
+        let prefs = Preferences {
+            rolling_window_minutes: 45,
+            ..Default::default()
+        };
+
+        let src_wav = root.join("source.wav");
+        let audio_bytes = b"RIFF-original-rolling-audio-payload";
+        std::fs::write(&src_wav, audio_bytes).unwrap();
+        history
+            .record(
+                "First segment.",
+                Some(&src_wav),
+                ramble_history::KEEP_ALL,
+                ReferenceDate(10_000.0),
+                "roll-atomic".into(),
+            )
+            .unwrap();
+        service
+            .add_moment_flag(&prefs, Some("roll-atomic"), 3_000, Some("Pin".into()))
+            .unwrap();
+
+        let original_entry = history.load().into_iter().next().unwrap();
+        let original_audio = history.audio_path(&original_entry).unwrap();
+
+        // 1. If copying preserved audio fails, return Err and leave original take + audio intact.
+        std::fs::set_permissions(&original_audio, std::fs::Permissions::from_mode(0o000)).unwrap();
+        let copy_fail = service.continue_rolling_ramble(
+            &prefs,
+            &history,
+            "roll-atomic",
+            "Second segment when copy fails.",
+            8.0,
+            ReferenceDate(10_600.0),
+        );
+        std::fs::set_permissions(&original_audio, std::fs::Permissions::from_mode(0o644)).unwrap();
+        assert!(
+            copy_fail.is_err(),
+            "audio copy failure must abort continuation cleanly"
+        );
+        let after_copy_fail = history.load();
+        assert_eq!(after_copy_fail.len(), 1);
+        assert_eq!(after_copy_fail[0].id, "roll-atomic");
+        assert_eq!(after_copy_fail[0].text, "First segment.");
+        assert_eq!(
+            std::fs::read(history.audio_path(&after_copy_fail[0]).unwrap()).unwrap(),
+            audio_bytes
+        );
+
+        // 2. If writing the updated history entry fails, original take + audio stay untouched.
+        std::fs::set_permissions(&history_dir, std::fs::Permissions::from_mode(0o555)).unwrap();
+        let write_fail = service.continue_rolling_ramble(
+            &prefs,
+            &history,
+            "roll-atomic",
+            "Second segment when history is read-only.",
+            8.0,
+            ReferenceDate(10_600.0),
+        );
+        std::fs::set_permissions(&history_dir, std::fs::Permissions::from_mode(0o755)).unwrap();
+        assert!(
+            write_fail.is_err(),
+            "history write failure must abort continuation cleanly"
+        );
+        let after_write_fail = history.load();
+        assert_eq!(after_write_fail.len(), 1);
+        assert_eq!(after_write_fail[0].id, "roll-atomic");
+        assert_eq!(after_write_fail[0].text, "First segment.");
+        assert_eq!(
+            std::fs::read(history.audio_path(&after_write_fail[0]).unwrap()).unwrap(),
+            audio_bytes
+        );
+
+        // 3. Once writable, continuation writes updated take + audio atomically and drops superseded row.
+        let continued = service
+            .continue_rolling_ramble(
+                &prefs,
+                &history,
+                "roll-atomic",
+                "Second segment succeeds.",
+                12.0,
+                ReferenceDate(10_600.0),
+            )
+            .unwrap();
+        let final_rows = history.load();
+        assert_eq!(final_rows.len(), 1);
+        assert_eq!(final_rows[0].id, continued.ramble_id);
+        assert_eq!(
+            final_rows[0].text,
+            "First segment.\n\nSecond segment succeeds."
+        );
+        let final_audio = history
+            .audio_path(&final_rows[0])
+            .expect("preserved audio must remain attached");
+        assert_eq!(std::fs::read(final_audio).unwrap(), audio_bytes);
+        assert_eq!(service.get_moment_flags(&continued.ramble_id).len(), 1);
 
         let _ = std::fs::remove_dir_all(&root);
     }

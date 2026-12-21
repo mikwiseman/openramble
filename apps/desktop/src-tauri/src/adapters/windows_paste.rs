@@ -1,15 +1,19 @@
 //! Windows paste target detection, layout-independent Ctrl+V, and restore pacing.
 
-use super::inject::{is_windows_shell_surface, InjectError};
+use super::inject::{is_windows_shell_surface, windows_app_id_from_path_or_class, InjectError};
 use std::mem::{size_of, zeroed};
 use std::ptr::null_mut;
 use std::time::Duration;
 use winapi::shared::minwindef::{DWORD, UINT, WORD};
 use winapi::shared::windef::HWND;
+use winapi::um::handleapi::CloseHandle;
+use winapi::um::processthreadsapi::OpenProcess;
+use winapi::um::winbase::QueryFullProcessImageNameW;
+use winapi::um::winnt::PROCESS_QUERY_LIMITED_INFORMATION;
 use winapi::um::winuser::{
-    GetClassNameW, GetForegroundWindow, MapVirtualKeyW, SendInput, SendMessageTimeoutW, INPUT,
-    INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP, MAPVK_VK_TO_VSC, SMTO_ABORTIFHUNG, SMTO_BLOCK,
-    VK_CONTROL, WM_NULL,
+    GetClassNameW, GetForegroundWindow, GetWindowThreadProcessId, MapVirtualKeyW, SendInput,
+    SendMessageTimeoutW, INPUT, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP, MAPVK_VK_TO_VSC,
+    SMTO_ABORTIFHUNG, SMTO_BLOCK, VK_CONTROL, WM_NULL,
 };
 
 const WINDOW_TIMEOUT_MS: u32 = 2_000;
@@ -22,13 +26,19 @@ const SCAN_V_FALLBACK: WORD = 0x2F;
 pub(super) struct PasteTarget(usize);
 
 impl PasteTarget {
-    /// Return the active window if it can plausibly receive a paste.
+    #[cfg(test)]
+    pub(super) fn synthetic() -> Self {
+        Self(1)
+    }
+
+    /// Return the active window and its application identifier if it can
+    /// plausibly receive a paste.
     ///
     /// A missing foreground window, the desktop (`Progman`/`WorkerW`), or the
     /// taskbar (`Shell_TrayWnd`) has no text cursor; returning `None` lets the
     /// caller keep the words in the Waiting Words block instead of silently
     /// dropping them.
-    pub(super) fn foreground() -> Option<Self> {
+    pub(super) fn foreground() -> Option<(Self, Option<String>)> {
         // SAFETY: This read only returns an opaque handle or NULL.
         let window = unsafe { GetForegroundWindow() };
         if window.is_null() {
@@ -38,7 +48,9 @@ impl PasteTarget {
         if is_windows_shell_surface(&class_name) {
             return None;
         }
-        Some(Self(window as usize))
+        let exe_path = window_process_path(window);
+        let app_id = windows_app_id_from_path_or_class(exe_path.as_deref(), &class_name);
+        Some((Self(window as usize), app_id))
     }
 
     pub(super) fn wait_for_input(&self) {
@@ -79,6 +91,35 @@ fn window_class_name(window: HWND) -> String {
     }
     let len = (len as usize).min(buffer.len());
     String::from_utf16_lossy(&buffer[..len])
+}
+
+fn window_process_path(window: HWND) -> Option<String> {
+    let mut pid: DWORD = 0;
+    // SAFETY: `window` is a live foreground HWND and `pid` is a valid stack pointer.
+    unsafe {
+        GetWindowThreadProcessId(window, &mut pid);
+    }
+    if pid == 0 {
+        return None;
+    }
+    // SAFETY: Request read-only limited process metadata and close non-null handles.
+    let handle = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid) };
+    if handle.is_null() {
+        return None;
+    }
+    let mut buffer = [0_u16; 1024];
+    let mut len = buffer.len() as DWORD;
+    // SAFETY: `buffer` is writable for `len` UTF-16 code units.
+    let ok = unsafe { QueryFullProcessImageNameW(handle, 0, buffer.as_mut_ptr(), &mut len) };
+    // SAFETY: `handle` is non-null and owned by this function.
+    unsafe {
+        CloseHandle(handle);
+    }
+    if ok == 0 || len == 0 {
+        return None;
+    }
+    let len = (len as usize).min(buffer.len());
+    Some(String::from_utf16_lossy(&buffer[..len]))
 }
 
 fn scan_code(vk: WORD, fallback: WORD) -> WORD {

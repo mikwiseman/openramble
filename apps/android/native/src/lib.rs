@@ -428,6 +428,15 @@ pub fn run_pipeline_with_acoustic(
         })
         .collect();
 
+    let tone_profile = parse_tone_profile(cfg.tone_profile.as_deref());
+    if tone_profile == Some(ToneProfile::Literal) {
+        let response = PipelineResponse {
+            text: raw_text.to_string(),
+            trailing_command: None,
+        };
+        return serde_json::to_string(&response).map_err(|e| e.to_string());
+    }
+
     let marked = mark_paragraph_breaks(raw_text, &cfg.words);
     let timed_words: Vec<TimedWordSpan> = cfg
         .words
@@ -444,7 +453,7 @@ pub fn run_pipeline_with_acoustic(
         allow_press_return_command: cfg.allow_press_return,
         phonetic_matching: true,
         spoken_corrections: cfg.spoken_corrections,
-        mode: if cfg.prose_mode {
+        mode: if cfg.prose_mode && tone_profile != Some(ToneProfile::CodeTerminal) {
             PromptMode::Prose
         } else {
             PromptMode::Verbatim
@@ -453,7 +462,7 @@ pub fn run_pipeline_with_acoustic(
             use_built_in_pack: cfg.include_starter,
             ..Default::default()
         },
-        tone_profile: parse_tone_profile(cfg.tone_profile.as_deref()),
+        tone_profile,
     };
     let output = if scorer.is_some() && !timed_words.is_empty() {
         pipeline.process_with_acoustic(&marked, &timed_words, scorer)
@@ -1871,6 +1880,76 @@ mod tests {
             apply_tone_profile("raw AS spoken.", "literal", &protected),
             "raw AS spoken."
         );
+    }
+
+    #[test]
+    fn literal_tone_profile_bypasses_cleanup_and_paragraph_marking() {
+        let words = vec![
+            TimedWordDto {
+                text: "Um,".into(),
+                t0_ms: 0,
+                t1_ms: 200,
+            },
+            TimedWordDto {
+                text: "buy.".into(),
+                t0_ms: 250,
+                t1_ms: 500,
+            },
+            TimedWordDto {
+                text: "Scratch".into(),
+                t0_ms: 3000,
+                t1_ms: 3400,
+            },
+            TimedWordDto {
+                text: "that.".into(),
+                t0_ms: 3450,
+                t1_ms: 3700,
+            },
+        ];
+        let raw = "Um,  buy. Scratch that.";
+        let out = run_pipeline(
+            raw,
+            &serde_json::json!({
+                "words": words,
+                "includeStarter": true,
+                "proseMode": true,
+                "spokenCorrections": true,
+                "toneProfile": "literal"
+            })
+            .to_string(),
+        )
+        .unwrap();
+        let v: serde_json::Value = serde_json::from_str(&out).unwrap();
+        assert_eq!(v["text"], raw);
+    }
+
+    #[test]
+    fn code_terminal_tone_profile_forces_verbatim_no_paragraph_breaks() {
+        let words = vec![
+            TimedWordDto {
+                text: "First.".into(),
+                t0_ms: 0,
+                t1_ms: 400,
+            },
+            TimedWordDto {
+                text: "Second.".into(),
+                t0_ms: 2500,
+                t1_ms: 2900,
+            },
+        ];
+        let out = run_pipeline(
+            "First. Second.",
+            &serde_json::json!({
+                "words": words,
+                "includeStarter": false,
+                "proseMode": true,
+                "toneProfile": "code_terminal"
+            })
+            .to_string(),
+        )
+        .unwrap();
+        let v: serde_json::Value = serde_json::from_str(&out).unwrap();
+        assert_eq!(v["text"], "First. Second");
     }
 
     #[test]

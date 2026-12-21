@@ -697,20 +697,41 @@ impl VoiceLockService {
         samples_16k: &[f32],
         active_device_uid: Option<&str>,
     ) -> VoiceLockDecision {
-        self.evaluate_internal(samples_16k, active_device_uid, true)
+        self.evaluate_internal(samples_16k, active_device_uid, true, true)
     }
 
     /// Evaluates timed words from one recognized take using single-pass dense
     /// speaker scanning + 2-state Viterbi filtering, falling back cleanly to
     /// whole-take gating when word timestamps or dense scan curves are absent.
     /// Guarantees byte-identical `PassThrough` when disabled or unenrolled.
+    #[allow(dead_code)]
     pub fn filter_words(
         &self,
         samples_16k: &[f32],
         words: &[TimedWord],
         active_device_uid: Option<&str>,
     ) -> VoiceLockWordFilterResult {
-        self.filter_words_internal(samples_16k, words, active_device_uid, true)
+        self.filter_words_with_enrollment(samples_16k, words, active_device_uid, true)
+    }
+
+    /// Same as [`filter_words`], with an explicit `allow_enrollment` switch so
+    /// zero-trace modes (such as Ghost Mode) can still evaluate an existing
+    /// voiceprint in read-only mode without ever persisting enrollment updates
+    /// to `voice-lock-profile.json`.
+    pub fn filter_words_with_enrollment(
+        &self,
+        samples_16k: &[f32],
+        words: &[TimedWord],
+        active_device_uid: Option<&str>,
+        allow_enrollment: bool,
+    ) -> VoiceLockWordFilterResult {
+        self.filter_words_internal(
+            samples_16k,
+            words,
+            active_device_uid,
+            true,
+            allow_enrollment,
+        )
     }
 
     /// Computes in-encoder Target-Speaker conditioning inputs (`emb256` +
@@ -771,7 +792,7 @@ impl VoiceLockService {
         samples_16k: &[f32],
         active_device_uid: Option<&str>,
     ) -> VoiceLockDecision {
-        self.evaluate_internal(samples_16k, active_device_uid, false)
+        self.evaluate_internal(samples_16k, active_device_uid, false, true)
     }
 
     /// Deterministic synchronous per-word filter variant for unit tests.
@@ -782,7 +803,17 @@ impl VoiceLockService {
         words: &[TimedWord],
         active_device_uid: Option<&str>,
     ) -> VoiceLockWordFilterResult {
-        self.filter_words_internal(samples_16k, words, active_device_uid, false)
+        self.filter_words_internal(samples_16k, words, active_device_uid, false, true)
+    }
+
+    #[cfg(test)]
+    pub(crate) fn filter_words_sync_no_enroll(
+        &self,
+        samples_16k: &[f32],
+        words: &[TimedWord],
+        active_device_uid: Option<&str>,
+    ) -> VoiceLockWordFilterResult {
+        self.filter_words_internal(samples_16k, words, active_device_uid, false, false)
     }
 
     fn precheck_and_maybe_enroll(
@@ -790,6 +821,7 @@ impl VoiceLockService {
         samples_16k: &[f32],
         active_device_uid: Option<&str>,
         enroll_in_background: bool,
+        allow_enrollment: bool,
     ) -> Result<(VoiceLockProfile, VoiceLockAudioStats), VoiceLockKeepReason> {
         let key = device_key(active_device_uid);
         let (enabled, current_profile, had_other_device_profile, generation) = {
@@ -815,7 +847,8 @@ impl VoiceLockService {
                 .precheck_fail_open(&stats, active_device_uid, current_profile.as_ref())
         };
         if let Some(reason) = fail_open {
-            if !self.requires_match()
+            if allow_enrollment
+                && !self.requires_match()
                 && matches!(
                     reason,
                     VoiceLockKeepReason::ProfileNotReady | VoiceLockKeepReason::MicrophoneChanged
@@ -844,11 +877,13 @@ impl VoiceLockService {
         samples_16k: &[f32],
         active_device_uid: Option<&str>,
         enroll_in_background: bool,
+        allow_enrollment: bool,
     ) -> VoiceLockDecision {
         let (profile, stats) = match self.precheck_and_maybe_enroll(
             samples_16k,
             active_device_uid,
             enroll_in_background,
+            allow_enrollment,
         ) {
             Ok(ready) => ready,
             Err(reason) => return VoiceLockDecision::Keep(reason),
@@ -869,11 +904,13 @@ impl VoiceLockService {
         words: &[TimedWord],
         active_device_uid: Option<&str>,
         enroll_in_background: bool,
+        allow_enrollment: bool,
     ) -> VoiceLockWordFilterResult {
         let (profile, stats) = match self.precheck_and_maybe_enroll(
             samples_16k,
             active_device_uid,
             enroll_in_background,
+            allow_enrollment,
         ) {
             Ok(ready) => ready,
             Err(reason) => return VoiceLockWordFilterResult::PassThrough(reason),
@@ -1433,6 +1470,39 @@ mod tests {
                 .status_for_device(Some("mic-A"), Some("USB Mic".into()))
                 .profile_ready
         );
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn no_enroll_mode_skips_profile_persistence_while_still_filtering_enrolled_voice() {
+        let root = temp_root("no-enroll-ghost");
+        let embedder = Arc::new(PitchEmbedder::new());
+        let service = VoiceLockService::with_embedder(&root, Arc::clone(&embedder) as _);
+        service.set_enabled(true).unwrap();
+
+        let owner_clip = voiced_signal(4.2, 0.20, 150.0);
+        let stranger_clip = voiced_signal(2.5, 0.20, 290.0);
+        let word = vec![TimedWord {
+            start_seconds: 0.2,
+            end_seconds: 1.0,
+        }];
+
+        // Unenrolled with allow_enrollment = false: never embeds or writes voice-lock-profile.json.
+        assert_eq!(
+            service.filter_words_sync_no_enroll(&owner_clip, &word, Some("mic-A")),
+            VoiceLockWordFilterResult::PassThrough(VoiceLockKeepReason::ProfileNotReady)
+        );
+        assert_eq!(embedder.calls.load(Ordering::Relaxed), 0);
+        assert!(!root.join(PROFILE_FILENAME).exists());
+
+        // Once enrolled normally, allow_enrollment = false still filters strangers read-only.
+        for _ in 0..3 {
+            service.evaluate_take_sync(&owner_clip, Some("mic-A"));
+        }
+        assert!(service.status().profile_ready);
+        let res = service.filter_words_sync_no_enroll(&stranger_clip, &word, Some("mic-A"));
+        assert!(matches!(res, VoiceLockWordFilterResult::SuppressAll { .. }));
 
         let _ = std::fs::remove_dir_all(&root);
     }

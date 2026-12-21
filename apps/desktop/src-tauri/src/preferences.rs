@@ -112,7 +112,9 @@ pub struct Preferences {
     pub tone_app_overrides: BTreeMap<String, ToneProfileChoice>,
     #[serde(default)]
     pub whisper_mode: bool,
-    #[serde(default)]
+    /// Session-only zero-trace Ghost Mode toggle: never serialized to
+    /// `preferences.json` and always starts `false` on app launch.
+    #[serde(skip)]
     pub ghost_mode: bool,
     #[serde(default)]
     pub vault_dir: Option<String>,
@@ -122,8 +124,31 @@ pub struct Preferences {
     pub moment_flag_hotkey: Option<String>,
     #[serde(default = "default_rolling_window_minutes")]
     pub rolling_window_minutes: u32,
+    /// Pause active media players while dictating and resume them afterward
+    /// (wired via Linux MPRIS `playerctl`; safe no-op on platforms without a
+    /// non-toggling playback query).
     #[serde(default)]
     pub media_auto_pause: bool,
+}
+
+/// IPC view of [`Preferences`] sent to the settings window, including the
+/// live session-only `ghostMode` flag without ever persisting it to disk.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PreferencesSnapshot {
+    #[serde(flatten)]
+    pub persisted: Preferences,
+    pub ghost_mode: bool,
+}
+
+impl From<Preferences> for PreferencesSnapshot {
+    fn from(persisted: Preferences) -> Self {
+        let ghost_mode = persisted.ghost_mode;
+        Self {
+            persisted,
+            ghost_mode,
+        }
+    }
 }
 
 impl Default for Preferences {
@@ -170,6 +195,16 @@ impl PreferencesStore {
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
             .clone()
+    }
+
+    /// Toggle session-only Ghost Mode strictly in RAM (writes zero bytes to disk).
+    pub fn set_ghost_mode(&self, enabled: bool) -> Preferences {
+        let mut guard = self
+            .current
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        guard.ghost_mode = enabled;
+        guard.clone()
     }
 
     pub fn update(&self, mutate: impl FnOnce(&mut Preferences)) -> std::io::Result<Preferences> {
@@ -273,12 +308,70 @@ mod tests {
             Some(&ToneProfileChoice::Code)
         );
         assert!(got.whisper_mode);
-        assert!(got.ghost_mode);
+        // Ghost Mode is strictly session-only and always reloads as false.
+        assert!(!got.ghost_mode);
         assert_eq!(got.vault_dir.as_deref(), Some("/tmp/obsidian-vault"));
         assert_eq!(got.vault_mode, VaultExportMode::DailyVoiceLog);
         assert_eq!(got.moment_flag_hotkey.as_deref(), Some("Ctrl+Shift+M"));
         assert_eq!(got.rolling_window_minutes, 30);
         assert!(got.media_auto_pause);
+
+        // Live IPC snapshot still exposes active in-memory ghostMode to the UI.
+        let live_snapshot = PreferencesSnapshot::from(store.get());
+        let ipc_json = serde_json::to_string(&live_snapshot).unwrap();
+        assert!(ipc_json.contains("\"ghostMode\":true"));
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn ghost_mode_is_session_only_and_never_persisted_to_disk() {
+        let dir = std::env::temp_dir().join(format!(
+            "openramble-prefs-ghost-session-{}",
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let store = PreferencesStore::open(&dir);
+        assert!(!store.get().ghost_mode);
+
+        // Toggling Ghost Mode via set_ghost_mode writes zero bytes to disk.
+        let toggled = store.set_ghost_mode(true);
+        assert!(toggled.ghost_mode);
+        assert!(!dir.join("preferences.json").exists());
+
+        let updated = store
+            .update(|p| {
+                p.ghost_mode = true;
+                p.whisper_mode = true;
+            })
+            .unwrap();
+        assert!(updated.ghost_mode, "ghost_mode stays active in RAM");
+        assert!(store.get().ghost_mode);
+
+        // Must NEVER be written to preferences.json on disk.
+        let raw_json = std::fs::read_to_string(dir.join("preferences.json")).unwrap();
+        assert!(
+            !raw_json.contains("ghostMode"),
+            "preferences.json must never persist ghostMode: {raw_json}"
+        );
+
+        // Reopening from disk always starts with ghost_mode = false.
+        let reloaded = PreferencesStore::open(&dir);
+        assert!(!reloaded.get().ghost_mode);
+        assert!(reloaded.get().whisper_mode);
+
+        // Even a stale preferences.json with `"ghostMode": true` starts false on launch.
+        std::fs::write(
+            dir.join("preferences.json"),
+            r#"{"ghostMode": true, "whisperMode": true}"#,
+        )
+        .unwrap();
+        let from_stale = PreferencesStore::open(&dir);
+        assert!(!from_stale.get().ghost_mode);
+        assert!(from_stale.get().whisper_mode);
+
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
