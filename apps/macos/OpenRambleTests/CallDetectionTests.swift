@@ -1,96 +1,73 @@
 import XCTest
 
 final class CallDetectionTests: XCTestCase {
-    func testRequiresSustainedTicksBeforePresenting() {
-        var policy = CallDetectionPolicy(requiredConsecutiveTicks: 2)
-        let signal = CallDetectionSignal(
-            microphoneActive: true,
-            runningBundleIDs: ["us.zoom.xos", "com.apple.Notes"],
-            frontmostBundleID: "com.apple.Notes",
-            openRambleBusy: false
-        )
+    private let telegram = CallDetectionSignal(microphoneUsers: ["ru.keepcoder.Telegram"])
+    private let whatsapp = CallDetectionSignal(microphoneUsers: ["net.whatsapp.WhatsApp"])
+    private let silent = CallDetectionSignal(microphoneUsers: [])
 
-        XCTAssertEqual(policy.evaluate(signal), .none)
-        XCTAssertEqual(policy.evaluate(signal), .present(appName: "Zoom"))
-        // Already presented: stays quiet on subsequent ticks.
-        XCTAssertEqual(policy.evaluate(signal), .none)
+    func testDoesNotGuessWhatsAppWhenTelegramIsAlsoUsingTheMic() {
+        var policy = CallDetectionPolicy(requiredConsecutiveTicks: 1)
+        let simultaneous = CallDetectionSignal(microphoneUsers: ["net.whatsapp.WhatsApp", "ru.keepcoder.Telegram"])
+        XCTAssertEqual(policy.evaluate(simultaneous), .present(appName: nil))
     }
 
-    func testPrefersFrontmostDedicatedCallApp() {
+    func testTelegramDesktopHasItsOwnBundleID() {
         var policy = CallDetectionPolicy(requiredConsecutiveTicks: 1)
-        let signal = CallDetectionSignal(
-            microphoneActive: true,
-            runningBundleIDs: ["us.zoom.xos", "com.apple.FaceTime"],
-            frontmostBundleID: "com.apple.FaceTime",
-            openRambleBusy: false
-        )
-
-        XCTAssertEqual(policy.evaluate(signal), .present(appName: "FaceTime"))
+        let desktop = CallDetectionSignal(microphoneUsers: ["com.tdesktop.Telegram"])
+        XCTAssertEqual(policy.evaluate(desktop), .present(appName: "Telegram"))
     }
 
-    func testBrowserOnlyReportsGenericCallAndNonCallAppsStaySilent() {
-        var policy = CallDetectionPolicy(requiredConsecutiveTicks: 1)
-
-        let nonCall = CallDetectionSignal(
-            microphoneActive: true,
-            runningBundleIDs: ["com.apple.QuickTimePlayerX"],
-            frontmostBundleID: "com.apple.QuickTimePlayerX",
-            openRambleBusy: false
-        )
-        XCTAssertEqual(policy.evaluate(nonCall), .none)
-
-        let browser = CallDetectionSignal(
-            microphoneActive: true,
-            runningBundleIDs: ["com.google.Chrome"],
-            frontmostBundleID: "com.apple.Notes",
-            openRambleBusy: false
-        )
-        XCTAssertEqual(policy.evaluate(browser), .present(appName: nil))
+    func testNewCallCannotInheritTicksOrBannerFromPreviousApp() {
+        var policy = CallDetectionPolicy()
+        XCTAssertEqual(policy.evaluate(whatsapp), .none)
+        XCTAssertEqual(policy.evaluate(telegram), .none)
+        XCTAssertEqual(policy.evaluate(telegram), .present(appName: "Telegram"))
+        XCTAssertEqual(policy.evaluate(whatsapp), .dismiss)
+        XCTAssertEqual(policy.evaluate(whatsapp), .present(appName: "WhatsApp"))
+        XCTAssertEqual(policy.evaluate(whatsapp), .none)
+        XCTAssertEqual(policy.evaluate(silent), .dismiss)
     }
 
-    func testSnoozeSuppressesUntilMicrophoneStops() {
+    func testUnrelatedRecorderDoesNotTriggerOrKeepAnOldOffer() {
         var policy = CallDetectionPolicy(requiredConsecutiveTicks: 1)
-        let active = CallDetectionSignal(
-            microphoneActive: true,
-            runningBundleIDs: ["com.tinyspeck.slackmacgap"],
-            frontmostBundleID: "com.tinyspeck.slackmacgap",
-            openRambleBusy: false
-        )
-        let silent = CallDetectionSignal(
-            microphoneActive: false,
-            runningBundleIDs: ["com.tinyspeck.slackmacgap"],
-            frontmostBundleID: "com.tinyspeck.slackmacgap",
-            openRambleBusy: false
-        )
+        let other = CallDetectionSignal(microphoneUsers: ["com.apple.QuickTimePlayerX"])
+        XCTAssertEqual(policy.evaluate(other), .none)
+        XCTAssertEqual(policy.evaluate(telegram), .present(appName: "Telegram"))
+        XCTAssertEqual(policy.evaluate(other), .dismiss)
+        XCTAssertEqual(policy.evaluate(CallDetectionSignal(microphoneUsers: [nil])), .none)
+    }
 
-        XCTAssertEqual(policy.evaluate(active), .present(appName: "Slack"))
+    func testBrowserAndLegacyDetectionNeverNameAnApp() {
+        for signal in [
+            CallDetectionSignal(microphoneUsers: ["com.google.Chrome.helper"]),
+            CallDetectionSignal(microphoneUsers: ["com.apple.Safari"]),
+            CallDetectionSignal(microphoneUsers: ["us.zoom.xos", nil]),
+            CallDetectionSignal(microphoneUsers: [], unidentifiedCall: true),
+        ] {
+            var policy = CallDetectionPolicy(requiredConsecutiveTicks: 1)
+            XCTAssertEqual(policy.evaluate(signal), .present(appName: nil))
+        }
+    }
+
+    func testSnoozeFollowsTheCallButDoesNotHideANewSource() {
+        var policy = CallDetectionPolicy(requiredConsecutiveTicks: 1)
+        XCTAssertEqual(policy.evaluate(telegram), .present(appName: "Telegram"))
         policy.snooze()
-        // Same call still active: never nags again.
-        XCTAssertEqual(policy.evaluate(active), .none)
-        // Call ends, then a new call starts later.
+        XCTAssertEqual(policy.evaluate(telegram), .none)
+        XCTAssertEqual(policy.evaluate(whatsapp), .present(appName: "WhatsApp"))
+        policy.snooze()
         XCTAssertEqual(policy.evaluate(silent), .none)
-        XCTAssertEqual(policy.evaluate(active), .present(appName: "Slack"))
+        XCTAssertEqual(policy.evaluate(whatsapp), .present(appName: "WhatsApp"))
     }
 
-    func testBusyDismissesBannerAndSuppressesUntilSilence() {
+    func testBusyDismissesBannerAndSuppressesUntilCallStops() {
         var policy = CallDetectionPolicy(requiredConsecutiveTicks: 1)
-        let active = CallDetectionSignal(
-            microphoneActive: true,
-            runningBundleIDs: ["us.zoom.xos"],
-            frontmostBundleID: "us.zoom.xos",
-            openRambleBusy: false
-        )
-        let busy = CallDetectionSignal(
-            microphoneActive: true,
-            runningBundleIDs: ["us.zoom.xos"],
-            frontmostBundleID: "us.zoom.xos",
-            openRambleBusy: true
-        )
-
-        XCTAssertEqual(policy.evaluate(active), .present(appName: "Zoom"))
+        let busy = CallDetectionSignal(microphoneUsers: telegram.microphoneUsers, openRambleBusy: true)
+        XCTAssertEqual(policy.evaluate(telegram), .present(appName: "Telegram"))
         XCTAssertEqual(policy.evaluate(busy), .dismiss)
-        // Stopping recording while the same call continues does not immediately re-prompt.
-        XCTAssertEqual(policy.evaluate(active), .none)
+        XCTAssertEqual(policy.evaluate(telegram), .none)
+        XCTAssertEqual(policy.evaluate(silent), .none)
+        XCTAssertEqual(policy.evaluate(telegram), .present(appName: "Telegram"))
     }
 
     /// The offer to record a call is on unless the person turned it off. It
