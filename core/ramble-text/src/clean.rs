@@ -601,7 +601,7 @@ const SUBJECT_DETERMINERS: &[&str] = &[
 const DATE_TOKENS: &[&str] = &["d", "dd", "m", "mm", "y", "yy", "yyyy", "hh", "ss"];
 
 /// Words after which "scratch that" or Russian corrections are quoted, not said: "If I say, scratch that".
-const SPEECH_VERBS: &[&str] = &[
+pub(crate) const SPEECH_VERBS: &[&str] = &[
     "say",
     "says",
     "said",
@@ -940,9 +940,9 @@ const NOT_NAMES: &[&str] = &[
     "you", "his", "her", "its", "our", "their", "my", "your", "there", "here", "then",
 ];
 
-const TRAILING_PUNCTUATION: &[char] = &[',', '.', ';', ':', '!', '?', '…'];
-const SENTENCE_ENDING: &[char] = &['.', '!', '?', '…'];
-const CLOSERS: &[char] = &['"', '\'', '”', '’', '»', ')', ']'];
+pub(crate) const TRAILING_PUNCTUATION: &[char] = &[',', '.', ';', ':', '!', '?', '…'];
+pub(crate) const SENTENCE_ENDING: &[char] = &['.', '!', '?', '…'];
+pub(crate) const CLOSERS: &[char] = &['"', '\'', '”', '’', '»', ')', ']'];
 
 /// A Russian past-tense verb: "сделал", "упала", "ушли".
 fn is_russian_past_tense(word: &str) -> bool {
