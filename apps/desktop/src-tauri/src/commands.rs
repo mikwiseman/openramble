@@ -345,13 +345,13 @@ pub fn set_dictionary(
     devices: State<'_, Arc<Devices>>,
     rows: Vec<DictionaryRow>,
 ) -> Result<(), String> {
-    dictation
-        .set_personal_terms(
-            rows.into_iter()
-                .filter(|row| !row.spoken.trim().is_empty() && !row.written.trim().is_empty())
-                .map(|row| (row.spoken, row.written))
-                .collect(),
-        )
+    let terms = rows
+        .into_iter()
+        .filter(|row| !row.spoken.trim().is_empty() && !row.written.trim().is_empty())
+        .map(|row| (row.spoken, row.written))
+        .collect();
+    devices
+        .edit(|| dictation.set_personal_terms(terms))
         .map_err(|error| error.to_string())?;
     devices.touched();
     Ok(())

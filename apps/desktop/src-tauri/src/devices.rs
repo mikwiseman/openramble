@@ -116,19 +116,31 @@ impl Devices {
     /// Something here is different: the dictionary, or one more dictation is
     /// counted. The others hear about it once it has settled.
     pub fn touched(&self) {
-        let change = self.changes.fetch_add(1, Ordering::Relaxed) + 1;
-        let Some(this) = self.this.upgrade() else {
-            return;
-        };
-        if self.view().devices.is_empty() {
-            return;
+        self.changes.fetch_add(1, Ordering::Relaxed);
+        if !self.view().devices.is_empty() {
+            self.say_changed(SETTLE);
         }
+    }
+
+    /// Says after `wait` that something changed, if nothing else has by then.
+    fn say_changed(&self, wait: Duration) {
+        let change = self.changes.load(Ordering::Relaxed);
+        let this = self.this.clone();
         std::thread::spawn(move || {
-            std::thread::sleep(SETTLE);
-            if this.changes.load(Ordering::Relaxed) == change {
-                this.tell(Event::Changed);
+            std::thread::sleep(wait);
+            if let Some(this) = this.upgrade() {
+                if this.changes.load(Ordering::Relaxed) == change {
+                    this.tell(Event::Changed);
+                }
             }
         });
+    }
+
+    /// Changes the dictionary while nothing from another device is written in
+    /// it: what that brought would be lost, and look like words taken out.
+    pub fn edit<T>(&self, change: impl FnOnce() -> T) -> T {
+        let _circle = hold(&self.circle);
+        change()
     }
 
     /// Everything one event comes to is done before the next one is looked at.
@@ -154,8 +166,15 @@ impl Devices {
                     }
                 }
                 Effect::Send { call, frame } => self.order(call, Order::Send(frame)),
-                Effect::Wait { call, seconds } => {
+                Effect::Wait {
+                    call,
+                    seconds,
+                    longest,
+                } => {
                     self.order(call, Order::Wait(Duration::from_secs(seconds)));
+                    if let Some(nearby) = &*hold(&self.nearby) {
+                        nearby.allow(call, longest);
+                    }
                 }
                 Effect::Hang { call } => self.order(call, Order::Hang),
                 Effect::Save => {
@@ -176,6 +195,7 @@ impl Devices {
                     }
                 }
                 Effect::Show => shows = true,
+                Effect::Again { seconds } => self.say_changed(Duration::from_secs(seconds)),
             }
         }
         drop(circle);
@@ -186,6 +206,7 @@ impl Devices {
             (self.changed)();
         }
     }
+
     fn open_network(&self, name: String) -> Result<Nearby, String> {
         let this = self.this.clone();
         let listener = move |event| {
