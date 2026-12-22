@@ -47,6 +47,8 @@ struct AIWorkflowSettings: View {
                     // An optional link-up, never the screen's one main action.
                     .buttonStyle(SoftButtonStyle())
                     .disabled(isWorking)
+                    // At work the button is only three dots.
+                    .accessibilityLabel(snapshot.isConnected ? L10n.tr("Reconnect") : L10n.tr("Connect"))
                 },
                 below: { EmptyView() }
             )
@@ -86,6 +88,9 @@ struct AIWorkflowSettings: View {
             if refreshOnAppear {
                 snapshot = AIWorkflowBridge.inspect()
             }
+        }
+        .onChange(of: errorMessage) { _, problem in
+            if let problem { AccessibilityNotification.Announcement(problem).post() }
         }
     }
 
@@ -202,6 +207,7 @@ struct AIQuickConnectRow: View {
                     }
                     .buttonStyle(InkButtonStyle())
                     .disabled(isWorking)
+                    .accessibilityLabel(L10n.tr("Connect"))
                 }
             }
 
@@ -217,6 +223,9 @@ struct AIQuickConnectRow: View {
             if refreshOnAppear {
                 snapshot = AIWorkflowBridge.inspect()
             }
+        }
+        .onChange(of: errorMessage) { _, problem in
+            if let problem { AccessibilityNotification.Announcement(problem).post() }
         }
     }
 
