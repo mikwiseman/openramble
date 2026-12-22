@@ -17,7 +17,10 @@
 //!    with double-talk step-size attenuation so simultaneous near-end speech
 //!    does not corrupt the weights, then cancels the echo from sample 0 on
 //!    Pass 2 with gentle tracking.
-//! 4. **Residual echo gating**: on frames where the linear canceller removed
+//! 4. **A look at the result**: where too few frames became quieter there was
+//!    no echo, and the microphone track stays as it was; where one frame became
+//!    louder, that frame does.
+//! 5. **Residual echo gating**: on frames where the linear canceller removed
 //!    the bulk of microphone energy and no uncorrelated near-end speech is
 //!    present, smoothly attenuates nonlinear speaker reverb tail while leaving
 //!    simultaneous near-end user speech at unity gain.
@@ -27,6 +30,11 @@ const SYSTEM_ACTIVE_RMS: f32 = 0.002;
 /// Minimum normalized cross-correlation to engage echo cancellation
 /// (distinguishes speaker bleed from headphones with zero bleed).
 const MIN_ECHO_CORRELATION: f32 = 0.14;
+/// A quieter microphone frame says nothing about an echo.
+const MIC_ACTIVE_RMS: f32 = 0.0005;
+/// The share of frames that has to get quieter before an echo is believed.
+/// On 264 pairs of real voices without an echo it was 0.06 at most.
+const MIN_QUIETER_SHARE: f32 = 0.10;
 /// Maximum positive acoustic + OS pipeline delay searched (150 ms at 16 kHz).
 const MAX_POSITIVE_LAG: isize = 2_400;
 /// Small negative lag allowance (-10 ms at 16 kHz) for capture timestamp jitter.
@@ -106,6 +114,21 @@ pub fn remove_echo(microphone: &[f32], system: &[f32]) -> (Vec<f32>, EchoRemoval
         0.08,
         true,
     );
+
+    // An echo that is there makes frames quieter where it goes. Two people
+    // who talk at once can agree by chance, and then nothing gets quieter: the
+    // filter would only write their voice into the owner's.
+    if quieter_share(&microphone[..n], &system[..n], &cleaned) < MIN_QUIETER_SHARE {
+        return (
+            microphone.to_vec(),
+            EchoRemovalReport {
+                applied: false,
+                estimated_lag_samples: None,
+                peak_correlation: best_corr,
+            },
+        );
+    }
+    keep_where_louder(&microphone[..n], &mut cleaned);
 
     // Stage 3: smooth residual suppression on far-end-only frames where linear
     // cancellation already dominated (leaves simultaneous near-end speech intact).
@@ -338,6 +361,39 @@ fn run_nlms_pass(
     (error_out, pred_out)
 }
 
+/// Among the frames where both tracks have sound, the share that became at
+/// least 3 dB quieter.
+fn quieter_share(mic: &[f32], sys: &[f32], cleaned: &[f32]) -> f32 {
+    let (mut heard, mut quieter) = (0_u32, 0_u32);
+    let tracks = mic.chunks(FRAME_SIZE).zip(sys.chunks(FRAME_SIZE));
+    for ((mic, sys), cleaned) in tracks.zip(cleaned.chunks(FRAME_SIZE)) {
+        let was = rms(mic);
+        if was < MIC_ACTIVE_RMS || rms(sys) < SYSTEM_ACTIVE_RMS {
+            continue;
+        }
+        heard += 1;
+        if rms(cleaned) < was * std::f32::consts::FRAC_1_SQRT_2 {
+            quieter += 1;
+        }
+    }
+    quieter as f32 / heard.max(1) as f32
+}
+
+/// Taking an echo out can only make a frame quieter. Where it became louder,
+/// the filter was wrong there, and the frame stays as the microphone heard it.
+fn keep_where_louder(mic: &[f32], cleaned: &mut [f32]) {
+    let mut before = 0.0_f32;
+    for (mic, cleaned) in mic.chunks(FRAME_SIZE).zip(cleaned.chunks_mut(FRAME_SIZE)) {
+        let share = if rms(cleaned) < rms(mic) { 1.0 } else { 0.0 };
+        // Over the frame, not at once, so that nothing clicks.
+        let step = (share - before) / mic.len() as f32;
+        for (k, (is, was)) in cleaned.iter_mut().zip(mic).enumerate() {
+            *is = was + (*is - was) * (before + step * (k + 1) as f32);
+        }
+        before = share;
+    }
+}
+
 /// Smoothly attenuate residual nonlinear echo on far-end-only frames while
 /// keeping unity gain on simultaneous near-end user speech.
 fn suppress_residual(mic: &[f32], predicted: &[f32], cleaned: &mut [f32]) {
@@ -494,6 +550,64 @@ mod tests {
             "near-end speech amplitude attenuated too much: {:.3}",
             cleaned_doubletalk_rms / near_end_rms
         );
+    }
+
+    /// A voice as vowels are: a pitch that wanders and its overtones. Two of
+    /// them agree for half a second by chance, which noise never does.
+    fn sung_vowels(len: usize, pitch: f32, wander: f32) -> Vec<f32> {
+        let mut phase = 0.0_f32;
+        (0..len)
+            .map(|i| {
+                let t = i as f32 / 16_000.0;
+                phase += pitch * (1.0 + 0.2 * (t * wander * 2.0).sin()) / 16_000.0;
+                let turn = phase.fract() * std::f32::consts::TAU;
+                let syllable = (t * 3.0 * std::f32::consts::TAU + wander).sin().max(0.0);
+                (1..=6)
+                    .map(|n| (turn * n as f32).sin() / n as f32)
+                    .sum::<f32>()
+                    * 0.12
+                    * syllable
+            })
+            .collect()
+    }
+
+    #[test]
+    fn two_voices_in_headphones_do_not_get_into_each_other() {
+        for (mine, theirs) in [(118.0, 122.0), (105.0, 210.0), (180.0, 176.0)] {
+            let mic = sung_vowels(96_000, mine, 2.1);
+            let sys = sung_vowels(96_000, theirs, 3.7);
+            assert!(
+                estimate_delay(&mic, &sys).1 >= MIN_ECHO_CORRELATION,
+                "the pair has to look like an echo at first"
+            );
+
+            let (cleaned, report) = remove_echo(&mic, &sys);
+            assert!(!report.applied, "{mine} against {theirs}");
+            assert_eq!(cleaned, mic);
+        }
+    }
+
+    #[test]
+    fn taking_an_echo_out_never_adds_sound() {
+        let theirs = speech_like_signal(96_000, 0xA11C_E001, 0.45);
+        let mut mic = vec![0.0_f32; 96_000];
+        mic[64_000..].copy_from_slice(&sung_vowels(32_000, 118.0, 2.1));
+        for i in 700..mic.len() {
+            mic[i] += 0.3 * theirs[i - 700];
+        }
+
+        let (cleaned, report) = remove_echo(&mic, &theirs);
+        assert!(report.applied);
+        // After the first second and a half, in which the filter finds the room.
+        assert!(rms(&cleaned[24_000..60_000]) < 0.1 * rms(&mic[24_000..60_000]));
+        for (was, is) in mic.chunks(FRAME_SIZE).zip(cleaned.chunks(FRAME_SIZE)) {
+            assert!(
+                rms(is) <= rms(was) * 1.05 + 1e-4,
+                "{} -> {}",
+                rms(was),
+                rms(is)
+            );
+        }
     }
 
     #[test]
