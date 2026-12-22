@@ -23464,19 +23464,19 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zůstane tu jen do zavření Ramble."
+            "value": "Zůstane tu, jen dokud Ramble nezavřete."
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ligger her kun, indtil du lukker Ramble."
+            "value": "Er her kun, indtil du lukker Ramble."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bleibt hier nur, bis du Ramble schließt."
+            "value": "Nur hier, bis du Ramble schließt."
           }
         },
         "el": {
@@ -23494,31 +23494,31 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "On siin ainult seni, kuni sulgete Ramble’i."
+            "value": "Siin ainult seni, kuni sulgete Ramble’i."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tallessa täällä vain, kunnes suljet Ramblen."
+            "value": "Täällä vain, kunnes suljet Ramblen."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reste ici seulement jusqu’à ce que vous fermiez Ramble."
+            "value": "Ici seulement jusqu’à ce que vous fermiez Ramble."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "ההקלטה נשארת כאן רק עד לסגירת Ramble."
+            "value": "נשאר כאן רק עד לסגירת Ramble."
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ostaje ovdje samo dok ne zatvorite Ramble."
+            "value": "Ovdje je samo dok ne zatvorite Ramble."
           }
         },
         "hu": {
@@ -23530,37 +23530,37 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Resta qui solo finché non chiudi Ramble."
+            "value": "Qui solo finché non chiudi Ramble."
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Liks čia tik tol, kol uždarysite Ramble."
+            "value": "Čia tik tol, kol uždarysite Ramble."
           }
         },
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Paliks šeit tikai līdz brīdim, kad aizvērsiet Ramble."
+            "value": "Šeit tikai līdz brīdim, kad aizvērsiet Ramble."
           }
         },
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tibqa’ hawn biss sakemm tagħlaq Ramble."
+            "value": "Hawn biss sakemm tagħlaq Ramble."
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Blijft hier alleen tot je Ramble sluit."
+            "value": "Staat hier alleen tot je Ramble sluit."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pozostanie tu tylko do zamknięcia Ramble."
+            "value": "Jest tu, tylko dopóki nie zamkniesz Ramble."
           }
         },
         "pt": {
@@ -23584,13 +23584,13 @@
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zostane tu len do zatvorenia Ramble."
+            "value": "Zostane tu, len kým Ramble nezavriete."
           }
         },
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tu ostane le, dokler ne zaprete Ramble."
+            "value": "Tukaj ostane le, dokler ne zaprete Ramble."
           }
         },
         "sv": {
