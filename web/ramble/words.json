@@ -18,7 +18,7 @@
     "web.busy": "The server with the speech model is not working right now. Try again later.",
     "web.damaged": "The speech model is damaged. Download it again.",
     "web.memory": "There is too little memory for the speech model. Close this tab and open the page again.",
-    "web.broken": "Something went wrong on this page. Reload it.",
+    "web.broken": "Something went wrong. Try again.",
     "web.unreadable": "This file has no sound Ramble can read.",
     "web.old": "This browser can’t run Ramble. The app can.",
     "web.phone": "On this device, Ramble is an app."
@@ -42,7 +42,7 @@
     "web.busy": "Сървърът с речевия модел не работи в момента. Опитайте отново по-късно.",
     "web.damaged": "Речевият модел е повреден. Изтеглете го отново.",
     "web.memory": "Паметта не стига за речевия модел. Затворете този раздел и отворете страницата отново.",
-    "web.broken": "Нещо се обърка на тази страница. Презаредете я.",
+    "web.broken": "Нещо се обърка. Опитайте отново.",
     "web.unreadable": "В този файл няма звук, който може да се прочете.",
     "web.old": "Този браузър не може да изпълнява Ramble. Приложението може.",
     "web.phone": "На това устройство Ramble е приложение."
@@ -66,7 +66,7 @@
     "web.busy": "Server s řečovým modelem teď nefunguje. Zkuste to později.",
     "web.damaged": "Řečový model je poškozený. Stáhněte ho znovu.",
     "web.memory": "Na řečový model je málo paměti. Zavřete tuto kartu a otevřete stránku znovu.",
-    "web.broken": "Na této stránce se něco pokazilo. Načtěte ji znovu.",
+    "web.broken": "Něco se pokazilo. Zkuste to znovu.",
     "web.unreadable": "V tomto souboru není čitelný zvuk.",
     "web.old": "V tomto prohlížeči Ramble nefunguje. V aplikaci ano.",
     "web.phone": "Na tomto zařízení je Ramble aplikace."
@@ -90,7 +90,7 @@
     "web.busy": "Serveren med talemodellen virker ikke lige nu. Prøv igen senere.",
     "web.damaged": "Talemodellen er beskadiget. Hent den igen.",
     "web.memory": "Der er for lidt hukommelse til talemodellen. Luk denne fane, og åbn siden igen.",
-    "web.broken": "Noget gik galt på denne side. Genindlæs den.",
+    "web.broken": "Noget gik galt. Prøv igen.",
     "web.unreadable": "Filen har ingen lyd, som Ramble kan læse.",
     "web.old": "Denne browser kan ikke køre Ramble. Det kan appen.",
     "web.phone": "På denne enhed er Ramble en app."
@@ -114,7 +114,7 @@
     "web.busy": "Der Server mit dem Sprachmodell funktioniert gerade nicht. Versuche es später noch einmal.",
     "web.damaged": "Das Sprachmodell ist beschädigt. Lade es erneut herunter.",
     "web.memory": "Der Arbeitsspeicher reicht nicht für das Sprachmodell. Schließe diesen Tab und öffne die Seite neu.",
-    "web.broken": "Auf dieser Seite ist etwas schiefgegangen. Lade sie neu.",
+    "web.broken": "Etwas ist schiefgegangen. Versuche es noch einmal.",
     "web.unreadable": "Diese Datei enthält keinen Ton, den Ramble lesen kann.",
     "web.old": "In diesem Browser läuft Ramble nicht. In der App schon.",
     "web.phone": "Auf diesem Gerät ist Ramble eine App."
@@ -138,7 +138,7 @@
     "web.busy": "Ο διακομιστής με το μοντέλο ομιλίας δεν λειτουργεί αυτή τη στιγμή. Δοκιμάστε ξανά αργότερα.",
     "web.damaged": "Το μοντέλο ομιλίας είναι κατεστραμμένο. Κάντε λήψη ξανά.",
     "web.memory": "Η μνήμη δεν φτάνει για το μοντέλο ομιλίας. Κλείστε αυτήν την καρτέλα και ανοίξτε ξανά τη σελίδα.",
-    "web.broken": "Κάτι πήγε στραβά σε αυτήν τη σελίδα. Φορτώστε την ξανά.",
+    "web.broken": "Κάτι πήγε στραβά. Δοκιμάστε ξανά.",
     "web.unreadable": "Αυτό το αρχείο δεν έχει ήχο που να μπορεί να διαβάσει το Ramble.",
     "web.old": "Αυτό το πρόγραμμα περιήγησης δεν μπορεί να εκτελέσει το Ramble. Η εφαρμογή μπορεί.",
     "web.phone": "Σε αυτήν τη συσκευή το Ramble είναι εφαρμογή."
@@ -162,7 +162,7 @@
     "web.busy": "El servidor del modelo de voz no funciona ahora mismo. Inténtalo más tarde.",
     "web.damaged": "El modelo de voz está dañado. Descárgalo de nuevo.",
     "web.memory": "No hay memoria suficiente para el modelo de voz. Cierra esta pestaña y vuelve a abrir la página.",
-    "web.broken": "Algo ha fallado en esta página. Vuelve a cargarla.",
+    "web.broken": "Algo ha fallado. Inténtalo de nuevo.",
     "web.unreadable": "Este archivo no tiene sonido que Ramble pueda leer.",
     "web.old": "Ramble no funciona en este navegador. En la app sí.",
     "web.phone": "En este dispositivo, Ramble es una app."
@@ -186,7 +186,7 @@
     "web.busy": "Kõnemudeli server ei tööta praegu. Proovige hiljem uuesti.",
     "web.damaged": "Kõnemudel on kahjustatud. Laadige see uuesti alla.",
     "web.memory": "Kõnemudeli jaoks on liiga vähe mälu. Sulgege see vaheleht ja avage leht uuesti.",
-    "web.broken": "Sellel lehel läks midagi valesti. Laadige see uuesti.",
+    "web.broken": "Midagi läks valesti. Proovige uuesti.",
     "web.unreadable": "Selles failis pole heli, mida Ramble oskaks lugeda.",
     "web.old": "See brauser ei suuda Ramble’it käitada. Rakendus suudab.",
     "web.phone": "Selles seadmes on Ramble rakendus."
@@ -210,7 +210,7 @@
     "web.busy": "Puhemallin palvelin ei toimi juuri nyt. Yritä myöhemmin uudelleen.",
     "web.damaged": "Puhemalli on vioittunut. Lataa se uudelleen.",
     "web.memory": "Muisti ei riitä puhemallille. Sulje tämä välilehti ja avaa sivu uudelleen.",
-    "web.broken": "Sivulla meni jotain vikaan. Lataa se uudelleen.",
+    "web.broken": "Jokin meni vikaan. Yritä uudelleen.",
     "web.unreadable": "Tässä tiedostossa ei ole ääntä, jonka Ramble osaisi lukea.",
     "web.old": "Tämä selain ei pysty suorittamaan Ramblea. Sovellus pystyy.",
     "web.phone": "Tällä laitteella Ramble on sovellus."
@@ -234,7 +234,7 @@
     "web.busy": "Le serveur du modèle vocal ne fonctionne pas en ce moment. Réessayez plus tard.",
     "web.damaged": "Le modèle vocal est endommagé. Téléchargez-le à nouveau.",
     "web.memory": "Il n’y a pas assez de mémoire pour le modèle vocal. Fermez cet onglet et rouvrez la page.",
-    "web.broken": "Un problème est survenu sur cette page. Rechargez-la.",
+    "web.broken": "Un problème est survenu. Réessayez.",
     "web.unreadable": "Ce fichier ne contient aucun son que Ramble puisse lire.",
     "web.old": "Ramble ne fonctionne pas dans ce navigateur. L’app, si.",
     "web.phone": "Sur cet appareil, Ramble est une app."
@@ -258,7 +258,7 @@
     "web.busy": "השרת של מודל הדיבור לא פועל כרגע. נסו שוב מאוחר יותר.",
     "web.damaged": "מודל הדיבור פגום. הורידו אותו שוב.",
     "web.memory": "אין מספיק זיכרון למודל הדיבור. סגרו את הלשונית הזאת ופתחו את הדף שוב.",
-    "web.broken": "משהו השתבש בדף הזה. טענו אותו מחדש.",
+    "web.broken": "משהו השתבש. אפשר לנסות שוב.",
     "web.unreadable": "אין בקובץ הזה שמע שאפשר לקרוא.",
     "web.old": "הדפדפן הזה לא יכול להריץ את Ramble. האפליקציה יכולה.",
     "web.phone": "במכשיר הזה Ramble היא אפליקציה."
@@ -282,7 +282,7 @@
     "web.busy": "Poslužitelj s govornim modelom trenutačno ne radi. Pokušajte ponovno kasnije.",
     "web.damaged": "Govorni model je oštećen. Preuzmite ga ponovno.",
     "web.memory": "Nema dovoljno memorije za govorni model. Zatvorite ovu karticu i ponovno otvorite stranicu.",
-    "web.broken": "Nešto je na ovoj stranici pošlo po zlu. Učitajte je ponovno.",
+    "web.broken": "Nešto je pošlo po zlu. Pokušajte ponovno.",
     "web.unreadable": "U ovoj datoteci nema čitljivog zvuka.",
     "web.old": "Ovaj preglednik ne može pokrenuti Ramble. Aplikacija može.",
     "web.phone": "Na ovom je uređaju Ramble aplikacija."
@@ -306,7 +306,7 @@
     "web.busy": "A beszédmodell kiszolgálója most nem működik. Próbálja újra később.",
     "web.damaged": "A beszédmodell sérült. Töltse le újra.",
     "web.memory": "Kevés a memória a beszédmodellhez. Zárja be ezt a lapot, és nyissa meg újra az oldalt.",
-    "web.broken": "Valami hiba történt ezen az oldalon. Töltse be újra.",
+    "web.broken": "Valami hiba történt. Próbálja újra.",
     "web.unreadable": "Ebben a fájlban nincs olyan hang, amelyet a Ramble be tudna olvasni.",
     "web.old": "Ez a böngésző nem tudja futtatni a Ramble-t. Az app igen.",
     "web.phone": "Ezen az eszközön a Ramble egy app."
@@ -330,7 +330,7 @@
     "web.busy": "Il server del modello vocale al momento non funziona. Riprova più tardi.",
     "web.damaged": "Il modello vocale è danneggiato. Scaricalo di nuovo.",
     "web.memory": "Non c’è abbastanza memoria per il modello vocale. Chiudi questa scheda e riapri la pagina.",
-    "web.broken": "Qualcosa è andato storto in questa pagina. Ricaricala.",
+    "web.broken": "Qualcosa è andato storto. Riprova.",
     "web.unreadable": "Questo file non contiene un audio che Ramble possa leggere.",
     "web.old": "Ramble non funziona in questo browser. Nell’app sì.",
     "web.phone": "Su questo dispositivo Ramble è un’app."
@@ -354,7 +354,7 @@
     "web.busy": "Kalbos modelio serveris šiuo metu neveikia. Bandykite vėliau.",
     "web.damaged": "Kalbos modelis pažeistas. Atsisiųskite jį dar kartą.",
     "web.memory": "Kalbos modeliui per mažai atminties. Uždarykite šį skirtuką ir vėl atverkite puslapį.",
-    "web.broken": "Šiame puslapyje kažkas nepavyko. Įkelkite jį iš naujo.",
+    "web.broken": "Kažkas nepavyko. Bandykite dar kartą.",
     "web.unreadable": "Šio failo garso nepavyksta perskaityti.",
     "web.old": "Šioje naršyklėje Ramble neveikia. Programoje veikia.",
     "web.phone": "Šiame įrenginyje „Ramble“ yra programa."
@@ -378,7 +378,7 @@
     "web.busy": "Runas modeļa serveris pašlaik nedarbojas. Mēģiniet vēlāk.",
     "web.damaged": "Runas modelis ir bojāts. Lejupielādējiet to vēlreiz.",
     "web.memory": "Runas modelim pietrūkst atmiņas. Aizveriet šo cilni un atveriet lapu vēlreiz.",
-    "web.broken": "Šajā lapā kaut kas nogāja greizi. Ielādējiet to vēlreiz.",
+    "web.broken": "Kaut kas nogāja greizi. Mēģiniet vēlreiz.",
     "web.unreadable": "Šajā failā nav nolasāmas skaņas.",
     "web.old": "Šajā pārlūkā Ramble nedarbojas. Lietotnē darbojas.",
     "web.phone": "Šajā ierīcē Ramble ir lietotne."
@@ -402,7 +402,7 @@
     "web.busy": "Is-server tal-mudell tad-diskors mhux qed jaħdem bħalissa. Erġa’ pprova aktar tard.",
     "web.damaged": "Il-mudell tad-diskors huwa bil-ħsara. Niżżlu mill-ġdid.",
     "web.memory": "M’hemmx biżżejjed memorja għall-mudell tad-diskors. Agħlaq dan it-tab u erġa’ iftaħ il-paġna.",
-    "web.broken": "Xi ħaġa marret ħażin f’din il-paġna. Erġa’ tellagħha.",
+    "web.broken": "Xi ħaġa marret ħażin. Erġa’ pprova.",
     "web.unreadable": "Dan il-fajl m’għandux ħoss li Ramble jista’ jaqra.",
     "web.old": "Dan il-browser ma jistax iħaddem Ramble. L-app tista’.",
     "web.phone": "Fuq dan l-apparat, Ramble hija app."
@@ -426,7 +426,7 @@
     "web.busy": "De server met het spraakmodel werkt nu niet. Probeer het later opnieuw.",
     "web.damaged": "Het spraakmodel is beschadigd. Download het opnieuw.",
     "web.memory": "Er is te weinig geheugen voor het spraakmodel. Sluit dit tabblad en open de pagina opnieuw.",
-    "web.broken": "Er ging iets mis op deze pagina. Laad hem opnieuw.",
+    "web.broken": "Er ging iets mis. Probeer het opnieuw.",
     "web.unreadable": "Dit bestand bevat geen geluid dat Ramble kan lezen.",
     "web.old": "Ramble werkt niet in deze browser. In de app wel.",
     "web.phone": "Op dit apparaat is Ramble een app."
@@ -450,7 +450,7 @@
     "web.busy": "Serwer z modelem mowy teraz nie działa. Spróbuj ponownie później.",
     "web.damaged": "Model mowy jest uszkodzony. Pobierz go ponownie.",
     "web.memory": "Za mało pamięci na model mowy. Zamknij tę kartę i otwórz stronę ponownie.",
-    "web.broken": "Na tej stronie coś poszło nie tak. Załaduj ją ponownie.",
+    "web.broken": "Coś poszło nie tak. Spróbuj ponownie.",
     "web.unreadable": "W tym pliku nie ma dźwięku, który da się odczytać.",
     "web.old": "Ta przeglądarka nie uruchomi Ramble. Aplikacja tak.",
     "web.phone": "Na tym urządzeniu Ramble to aplikacja."
@@ -474,7 +474,7 @@
     "web.busy": "O servidor do modelo de fala não está funcionando agora. Tente de novo mais tarde.",
     "web.damaged": "O modelo de fala está danificado. Baixe-o novamente.",
     "web.memory": "Não há memória suficiente para o modelo de fala. Feche esta aba e abra a página de novo.",
-    "web.broken": "Algo deu errado nesta página. Recarregue-a.",
+    "web.broken": "Algo deu errado. Tente novamente.",
     "web.unreadable": "Este arquivo não tem som que o Ramble consiga ler.",
     "web.old": "O Ramble não funciona neste navegador. O app funciona.",
     "web.phone": "Neste aparelho, o Ramble é um app."
@@ -498,7 +498,7 @@
     "web.busy": "Serverul cu modelul vocal nu funcționează acum. Încearcă din nou mai târziu.",
     "web.damaged": "Modelul vocal este deteriorat. Descărcați-l din nou.",
     "web.memory": "Nu este destulă memorie pentru modelul vocal. Închide această filă și deschide din nou pagina.",
-    "web.broken": "Ceva nu a mers bine pe această pagină. Reîncarc-o.",
+    "web.broken": "Ceva nu a mers bine. Încercați din nou.",
     "web.unreadable": "Acest fișier nu are sunet pe care Ramble să-l poată citi.",
     "web.old": "Ramble nu poate rula în acest browser. Aplicația poate.",
     "web.phone": "Pe acest dispozitiv, Ramble este o aplicație."
@@ -522,7 +522,7 @@
     "web.busy": "Сервер с речевой моделью сейчас не работает. Попробуйте позже.",
     "web.damaged": "Речевая модель повреждена. Загрузите её снова.",
     "web.memory": "Речевой модели не хватает памяти. Закройте эту вкладку и откройте страницу снова.",
-    "web.broken": "На этой странице что-то пошло не так. Перезагрузите её.",
+    "web.broken": "Что-то пошло не так. Попробуйте ещё раз.",
     "web.unreadable": "В этом файле нет звука, который можно прочитать.",
     "web.old": "Этот браузер не может запустить Ramble. Приложение может.",
     "web.phone": "На этом устройстве Ramble — это приложение."
@@ -546,7 +546,7 @@
     "web.busy": "Server s rečovým modelom teraz nefunguje. Skúste to neskôr.",
     "web.damaged": "Rečový model je poškodený. Stiahnite ho znova.",
     "web.memory": "Na rečový model je málo pamäte. Zatvorte túto kartu a otvorte stránku znova.",
-    "web.broken": "Na tejto stránke sa niečo pokazilo. Načítajte ju znova.",
+    "web.broken": "Niečo sa pokazilo. Skúste to znova.",
     "web.unreadable": "V tomto súbore nie je čitateľný zvuk.",
     "web.old": "V tomto prehliadači Ramble nefunguje. V aplikácii áno.",
     "web.phone": "Na tomto zariadení je Ramble aplikácia."
@@ -570,7 +570,7 @@
     "web.busy": "Strežnik z govornim modelom trenutno ne deluje. Poskusite pozneje.",
     "web.damaged": "Govorni model je poškodovan. Prenesite ga znova.",
     "web.memory": "Za govorni model je premalo pomnilnika. Zaprite ta zavihek in znova odprite stran.",
-    "web.broken": "Na tej strani je šlo nekaj narobe. Znova jo naložite.",
+    "web.broken": "Nekaj je šlo narobe. Poskusite znova.",
     "web.unreadable": "V tej datoteki ni berljivega zvoka.",
     "web.old": "Ta brskalnik ne more zagnati Ramble. Aplikacija lahko.",
     "web.phone": "Na tej napravi je Ramble aplikacija."
@@ -594,7 +594,7 @@
     "web.busy": "Servern med talmodellen fungerar inte just nu. Försök igen senare.",
     "web.damaged": "Talmodellen är skadad. Hämta den igen.",
     "web.memory": "Minnet räcker inte till talmodellen. Stäng den här fliken och öppna sidan igen.",
-    "web.broken": "Något gick fel på den här sidan. Ladda om den.",
+    "web.broken": "Något gick fel. Försök igen.",
     "web.unreadable": "Filen har inget ljud som Ramble kan läsa.",
     "web.old": "Den här webbläsaren kan inte köra Ramble. Det kan appen.",
     "web.phone": "På den här enheten är Ramble en app."
@@ -618,7 +618,7 @@
     "web.busy": "Сервер із мовленнєвою моделлю зараз не працює. Спробуйте пізніше.",
     "web.damaged": "Мовленнєва модель пошкоджена. Завантажте її знову.",
     "web.memory": "Мовленнєвій моделі бракує пам’яті. Закрийте цю вкладку та відкрийте сторінку знову.",
-    "web.broken": "На цій сторінці щось пішло не так. Перезавантажте її.",
+    "web.broken": "Щось пішло не так. Спробуйте ще раз.",
     "web.unreadable": "У цьому файлі немає звуку, який можна прочитати.",
     "web.old": "Цей браузер не може запустити Ramble. Програма може.",
     "web.phone": "На цьому пристрої Ramble — це застосунок."
