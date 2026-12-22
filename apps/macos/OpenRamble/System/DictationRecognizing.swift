@@ -54,6 +54,7 @@ public protocol DictationRecognizing: Sendable {
     func transcribeTimed(
         samples: [Float],
         speakerConditioning: SpeakerConditioning?,
+        marks: Bool,
         shouldYield: @escaping @Sendable () -> Bool
     ) async throws -> ASRResult
 }
@@ -111,6 +112,7 @@ extension DictationRecognizing {
     public func transcribeTimed(
         samples: [Float],
         speakerConditioning _: SpeakerConditioning?,
+        marks _: Bool,
         shouldYield: @escaping @Sendable () -> Bool
     ) async throws -> ASRResult {
         try await transcribeTimed(samples: samples, shouldYield: shouldYield)

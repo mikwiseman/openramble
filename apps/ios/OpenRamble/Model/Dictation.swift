@@ -2310,17 +2310,21 @@ final class Dictation {
     /// What writes the words of one take while it is spoken.
     private func listener(on deviceUID: String?) -> LiveWriting {
         let quiet = QuietTake()
+        // The marks the engine adds afterwards would come and go in a look.
+        let hear: @Sendable (Bool, [Float], @escaping @Sendable () -> Bool) async throws -> ASRResult = {
+            [weak self, writer] marks, samples, shouldYield in
+            // Voice Lock knows the voice as the microphone hears it.
+            var speaker: SpeakerConditioning?
+            if writer.hasSpeakerConditioning, let self {
+                speaker = await self.prepareSpeakerConditioning(samples: samples, deviceUID: deviceUID)
+            }
+            return try await writer.hear(
+                quiet.raised(samples), speakerConditioning: speaker, marks: marks, shouldYield: shouldYield
+            )
+        }
         let live = LiveWriting(
-            listen: { [weak self, writer] samples, shouldYield in
-                // Voice Lock knows the voice as the microphone hears it.
-                var speaker: SpeakerConditioning?
-                if writer.hasSpeakerConditioning, let self {
-                    speaker = await self.prepareSpeakerConditioning(samples: samples, deviceUID: deviceUID)
-                }
-                return try await writer.hear(
-                    quiet.raised(samples), speakerConditioning: speaker, shouldYield: shouldYield
-                )
-            },
+            listen: { try await hear(true, $0, $1) },
+            look: { try await hear(false, $0, $1) },
             polish: polish
         )
         checkLiveSpeaker(live, deviceUID: deviceUID)

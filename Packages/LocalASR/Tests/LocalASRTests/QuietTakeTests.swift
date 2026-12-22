@@ -45,6 +45,18 @@ final class QuietTakeTests: XCTestCase {
         XCTAssertEqual(level(take.raised(said(2, at: -55))), -40, accuracy: 0.5)
     }
 
+    /// A look at a running take ends wherever the clock says, and may hear a
+    /// loud moment the take will hear in another piece. The take must not know.
+    func testALookIsRaisedAndNotRemembered() {
+        let take = QuietTake()
+        XCTAssertEqual(level(take.raisedForALook(said(2, at: -50))), -30, accuracy: 0.5)
+        _ = take.raisedForALook(said(2, at: -26))
+        XCTAssertEqual(level(take.raised(said(2, at: -50))), -30, accuracy: 0.5, "as if nobody had looked")
+        _ = take.raised(said(2, at: -26))
+        let far = said(2, at: -50)
+        XCTAssertEqual(take.raisedForALook(far), far, "a look knows how loud the take has been")
+    }
+
     func testTheNextTakeStartsAnew() {
         let take = QuietTake()
         _ = take.raised(said(2, at: -26))
