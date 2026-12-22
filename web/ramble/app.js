@@ -12,6 +12,8 @@ const paper = el("paper");
 const record = el("record");
 const pick = el("shape");
 const KEEP = "ramble-text";
+/** Beside it, the words that a shape was made from. */
+const ASIDE = "ramble-first";
 /** A press shorter than this starts a dictation that goes on by itself. */
 const TAP = 400;
 const RECIPES = ["bullets", "actionItems", "spec", "email", "post"];
@@ -308,21 +310,43 @@ function meter() {
 
 /** The words before they were given a shape, while nobody has changed them since. */
 let plain = null;
+/** The same words, once somebody has: Undo puts them back above the others. */
+let first = "";
 /** What was cleared last. Words that come later do not take it away. */
 let cleared = "";
+const together = (...parts) => parts.filter(Boolean).join("\n\n");
 
 function keep() {
   try {
     if (paper.value) localStorage.setItem(KEEP, paper.value);
     else localStorage.removeItem(KEEP);
+    if (paper.value && (first || plain !== null)) localStorage.setItem(ASIDE, JSON.stringify({ first, plain, recipe: pick.value }));
+    else localStorage.removeItem(ASIDE);
   } catch {
     // A private window keeps nothing. The words are on the page.
   }
 }
 
+/** Has on the page what this browser keeps of it. */
+function recall() {
+  let aside = null;
+  try {
+    paper.value = localStorage.getItem(KEEP) ?? "";
+    aside = JSON.parse(localStorage.getItem(ASIDE));
+  } catch {
+    // A private window has nothing to bring back.
+  }
+  ({ first, plain, recipe: pick.value } = aside ?? { first: "", plain: null, recipe: "" });
+}
+
 /** Adds words at the end. Whoever is writing in the middle stays there. */
 function put(text) {
   const typing = document.activeElement === paper;
+  // New words go to the ones that were said, not to the shape that was made of them.
+  if (plain !== null && !typing) {
+    paper.value = plain;
+    plain = null;
+  }
   const end = (typing ? paper.value : paper.value.trimEnd()).length;
   paper.setRangeText(end ? `\n\n${text}` : text, end, paper.value.length, typing ? "preserve" : "end");
   changed();
@@ -331,20 +355,21 @@ function put(text) {
 }
 
 function changed() {
+  if (plain !== null) first = together(first, plain);
   plain = null;
-  el("shape").value = "";
+  pick.value = "";
   keep();
   paint();
 }
 
 async function shape(recipe) {
-  plain ??= paper.value;
-  const from = plain;
+  const seen = paper.value;
+  const from = plain ?? seen;
   const shaped = recipe ? await ask("shape", { words: from, recipe: RECIPES.indexOf(recipe) }).catch(() => null) : from;
-  // New words came meanwhile, or somebody changed these.
-  if (plain !== from) return;
+  // New words came meanwhile, or somebody changed these, or wants another shape.
+  if (paper.value !== seen || pick.value !== recipe) return;
   paper.value = shaped ?? from;
-  if (!recipe || shaped === null) plain = null;
+  plain = recipe && shaped !== null ? from : null;
   if (shaped === null) {
     pick.value = "";
     note(say.say("web.broken"));
@@ -356,11 +381,9 @@ async function shape(recipe) {
 // Another tab has written, or cleared: both show the same words.
 addEventListener("storage", (event) => {
   // No key: everything of this site was cleared.
-  if (event.key !== null && event.key !== KEEP) return;
+  if (event.key !== null && event.key !== KEEP && event.key !== ASIDE) return;
   if (event.key === null) cleared = "";
-  paper.value = event.newValue ?? "";
-  plain = null;
-  el("shape").value = "";
+  recall();
   paint();
 });
 
@@ -446,9 +469,9 @@ function paint() {
   show(el("get-app"), stage !== "old" && stage !== "phone");
   show(el("app-store"), stage === "phone" && !/Android/.test(navigator.userAgent));
   show(el("google-play"), stage === "phone" && /Android/.test(navigator.userAgent));
-  show(el("choose"), stage === "ready" && !cleared);
-  show(el("undo"), !written && Boolean(cleared));
-  show(el("restore"), Boolean(cleared));
+  show(el("choose"), stage === "ready" && !cleared && !first);
+  show(el("undo"), !written && Boolean(cleared || first));
+  show(el("restore"), Boolean(cleared || first));
   el("small").textContent =
     stage === "away" ? say.say(lasting ? "web.model" : "web.storage", { size: say.size(model.size) })
     : stage === "coming" && come >= model.size ? say.label("try.almostReady")
@@ -458,8 +481,8 @@ function paint() {
 
   // The field is the whole page while it writes. When that takes long, the
   // words that are here already come back, and nobody who writes there loses them.
-  const [first] = takes;
-  const writing = Boolean(first) && stage === "ready" && !(written && (first.part || document.activeElement === paper));
+  const [take] = takes;
+  const writing = Boolean(take) && stage === "ready" && !(written && (take.part || document.activeElement === paper));
   document.body.classList.toggle("busy", phase !== "idle" || writing);
   document.body.classList.toggle("written", written);
   record.dataset.phase = phase === "live" || phase === "starting" ? "live" : "idle";
@@ -582,15 +605,15 @@ el("copy").onclick = async () => {
   setTimeout(() => { el("copy").textContent = say.label("history.copy"); }, 1600);
 };
 el("clear").onclick = () => {
-  const words = plain ?? paper.value;
-  paper.value = "";
+  cleared = together(first, plain ?? paper.value);
+  paper.value = first = "";
+  plain = null;
   changed();
-  cleared = words;
-  paint();
 };
 for (const undo of [el("undo"), el("restore")]) undo.onclick = () => {
-  paper.value = [cleared, paper.value].filter(Boolean).join("\n\n");
-  cleared = "";
+  paper.value = together(cleared, first, plain ?? paper.value);
+  cleared = first = "";
+  plain = null;
   changed();
 };
 pick.append(new Option(say.label("shape.title"), "", true), ...RECIPES.map((recipe) => new Option(say.label(`shape.${recipe}`), recipe)));
@@ -643,11 +666,7 @@ addEventListener("pageshow", ({ persisted }) => {
 const phone = navigator.userAgentData?.mobile ?? (/iPhone|iPad|Android/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1));
 const SIMD = [0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11];
 
-try {
-  paper.value = localStorage.getItem(KEEP) ?? "";
-} catch {
-  // A private window has nothing to bring back.
-}
+recall();
 if (phone) {
   stage = "phone";
 } else if (!crossOriginIsolated || !globalThis.SharedArrayBuffer || !WebAssembly.validate(new Uint8Array(SIMD))) {

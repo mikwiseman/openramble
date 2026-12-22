@@ -352,6 +352,56 @@ test("a shape is tried on, and the first words are kept", async () => {
   await page.waitForFunction((before) => document.getElementById("paper").value === before, before);
 });
 
+test("the words that a shape leaves out outlast a reload, a dictation and a change by hand", async () => {
+  const before = await page.inputValue("#paper");
+  const said = "We met on Monday. We need to call Anna. The weather was fine.";
+  const tasks = "- [ ] We need to call Anna";
+  await page.fill("#paper", said);
+  await page.selectOption("#shape", "actionItems");
+  await page.waitForFunction((tasks) => document.getElementById("paper").value === tasks, tasks);
+
+  await page.reload();
+  await stage("ready");
+  assert.equal(await page.inputValue("#paper"), tasks);
+  assert.equal(await page.inputValue("#shape"), "actionItems");
+  await page.selectOption("#shape", "");
+  assert.equal(await page.inputValue("#paper"), said);
+
+  await page.selectOption("#shape", "actionItems");
+  await page.waitForFunction((tasks) => document.getElementById("paper").value === tasks, tasks);
+  await page.reload();
+  await stage("ready");
+  await page.setInputFiles("#file", CLIP);
+  await page.waitForFunction((tasks) => document.getElementById("paper").value !== tasks, tasks, { timeout: LONG });
+  const [first, second] = (await words()).split("\n\n");
+  assert.equal(first, said);
+  assert.match(second, SAID);
+  assert.equal(await page.textContent("#shape option"), "Shape");
+  assert.equal(await page.isVisible("#restore"), false);
+
+  // Words that somebody has changed are that person's own. The first ones are one press away.
+  await page.fill("#paper", said);
+  await page.selectOption("#shape", "actionItems");
+  await page.waitForFunction((tasks) => document.getElementById("paper").value === tasks, tasks);
+  await page.locator("#paper").press("ControlOrMeta+End");
+  await page.keyboard.type(" today");
+  await page.reload();
+  await stage("ready");
+  assert.equal(await page.inputValue("#paper"), `${tasks} today`);
+  await page.click("#restore");
+  assert.equal(await page.inputValue("#paper"), `${said}\n\n${tasks} today`);
+  assert.equal(await page.isVisible("#restore"), false);
+
+  // What is cleared is gone from this browser, all of it.
+  await page.selectOption("#shape", "actionItems");
+  await page.waitForFunction(() => document.getElementById("paper").value.startsWith("- [ ] "));
+  await page.click("#clear");
+  assert.equal(await page.evaluate(() => localStorage.length), 0);
+  await page.click("#undo");
+  assert.equal(await page.inputValue("#paper"), `${said}\n\n${tasks} today`);
+  await page.fill("#paper", before);
+});
+
 /** A file of 16-bit sound, behind the clip's own description of its sound. */
 async function wave(sound) {
   const buffer = Buffer.concat([(await readFile(CLIP)).subarray(0, 36), Buffer.from("data1234"), sound]);
