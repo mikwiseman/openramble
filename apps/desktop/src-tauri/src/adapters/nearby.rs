@@ -25,7 +25,8 @@ const CONNECT_WITHIN: Duration = Duration::from_secs(4);
 const ANSWER_WITHIN: Duration = Duration::from_secs(10);
 /// Longer than the longest wait anyone asks for.
 const SILENT_FOR: Duration = Duration::from_secs(240);
-/// Enough for a household. A stranger who opens many gets no more.
+/// Enough for a household. A stranger who opens many gets fewer: the circle
+/// cuts one off when there are too many that it does not know.
 const MOST_AT_ONCE: usize = 8;
 /// And no more than ten in a second, however often they come.
 const BETWEEN_VISITORS: Duration = Duration::from_millis(100);
@@ -42,6 +43,8 @@ pub enum Order {
     Wait(Duration),
     /// Close it once everything is sent.
     Hang,
+    /// Close it now: others need its place.
+    Cut,
 }
 
 /// Where the orders for one call go, as long as it goes on.
@@ -223,11 +226,17 @@ impl Nearby {
         }
     }
 
-    /// What Bonjour would say of `other`, on the same computer.
     #[cfg(test)]
-    pub fn find(&self, other: &Nearby) -> Event {
+    pub fn port(&self) -> u16 {
+        self.port
+    }
+
+    /// What Bonjour would say of `other`, on the same computer. `port` is where
+    /// it answers, or somebody in between.
+    #[cfg(test)]
+    pub fn find(&self, other: &Nearby, port: u16) -> Event {
         let name = other.name.clone();
-        let address = (Ipv4Addr::LOCALHOST, other.port).into();
+        let address = (Ipv4Addr::LOCALHOST, port).into();
         hold(&self.found).insert(name.clone(), vec![address]);
         let text = hold(&other.said).clone();
         Event::Found { name, text }
@@ -299,6 +308,7 @@ fn talk(
                 }
                 Ok(Order::Wait(longer)) => wait = longer,
                 Ok(Order::Hang) => break Shutdown::Write,
+                Ok(Order::Cut) => break Shutdown::Both,
                 Err(_) => break Shutdown::Both,
             }
         };

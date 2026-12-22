@@ -22,6 +22,9 @@ const LAST_MOMENT: u64 = 253_402_300_799_999;
 const MOST_IN_A_DAY: u64 = 10_000_000;
 const MOST_EVER: u64 = 1_000_000_000_000;
 const MOST_COUNTERS: usize = 200;
+/// Two counters that begin with the same days, and so many words on them, count
+/// the same dictations. By chance that does not happen.
+const SAME_BEGINNING: u64 = 100;
 
 fn yes() -> bool {
     true
@@ -117,6 +120,11 @@ pub struct Ledger {
     pub entries: BTreeMap<String, Entry>,
     /// Each device counts its own dictations. The page of numbers adds them up.
     pub numbers: BTreeMap<String, RambleStats>,
+    /// The devices that a person took out, and when. Nothing takes one off this
+    /// list. A device that is added again is added after it
+    /// ([`Pair::known`](crate::Pair)).
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub gone: BTreeMap<String, u64>,
 }
 
 fn name_of(kind: &str, said: &str) -> String {
@@ -228,6 +236,13 @@ impl Ledger {
         changed
     }
 
+    /// Notes that the person took `device` out.
+    pub(crate) fn take_out(&mut self, device: &str, now: u64) {
+        let after = self.gone.get(device).map_or(0, |at| at + 1);
+        let at = now.max(after).min(LAST_MOMENT);
+        self.gone.insert(device.to_string(), at);
+    }
+
     /// Joins the copy of another device into this one. Joining twice, or in
     /// another order, gives the same. What no device writes is left out, and so
     /// is what would make this copy too long to send.
@@ -263,17 +278,37 @@ impl Ledger {
                 self.numbers.insert(device.clone(), both);
             }
         }
+        for (device, at) in &other.gone {
+            // Whoever was here once has a counter, so there is room for it even
+            // if somebody fills the list with devices that never were.
+            let has_room = self.gone.len() < MOST_COUNTERS
+                || self.gone.contains_key(device)
+                || self.numbers.contains_key(device);
+            if has_room && is_id(device) && *at <= LAST_MOMENT {
+                let ours = self.gone.entry(device.clone()).or_default();
+                *ours = (*ours).max(*at);
+            }
+        }
     }
 
     /// The numbers of all devices together, where this device, `me`, has
-    /// counted `mine` by now.
+    /// counted `mine` by now. A phone that was set up from the backup of an
+    /// older one brings what that one counted, and it counts once.
     pub fn together(&self, me: &str, mine: &RambleStats) -> RambleStats {
+        let known = self.numbers.get(me);
+        let own = known.map_or_else(|| mine.clone(), |known| later(known, mine));
         let others = self.numbers.iter().filter(|(device, _)| *device != me);
-        let own = later(
-            self.numbers.get(me).unwrap_or(&RambleStats::default()),
-            mine,
-        );
-        RambleStats::together(others.map(|(_, stats)| stats).chain([&own]))
+        let mut all: Vec<_> = others.map(|(device, stats)| (&**device, stats)).collect();
+        all.push((me, &own));
+        // The same on every device.
+        all.sort_by_key(|(device, _)| *device);
+        let counted = all.iter().enumerate().map(|(at, (_, stats))| {
+            let before = all[..at].iter();
+            let same = before.map(|(_, before)| same_beginning(before, stats));
+            let same = same.max_by_key(|same| same.total_words);
+            same.map_or_else(|| (*stats).clone(), |same| without(stats, &same))
+        });
+        RambleStats::together(&counted.collect::<Vec<_>>())
     }
 
     /// The words after a join. The ones that were here keep their places, and
@@ -361,6 +396,39 @@ fn is_counted(stats: &RambleStats) -> bool {
         })
 }
 
+/// The words and takes of all days together.
+fn on_days(stats: &RambleStats) -> (u64, u64) {
+    let days = stats.daily_activity.iter();
+    days.fold((0, 0), |(words, takes), day| {
+        (
+            words.saturating_add(day.words),
+            takes + u64::from(day.takes),
+        )
+    })
+}
+
+/// What was counted before there were days.
+fn before_days(stats: &RambleStats) -> (u64, u64) {
+    let (words, takes) = on_days(stats);
+    (
+        stats.total_words.saturating_sub(words),
+        stats.total_takes.saturating_sub(takes),
+    )
+}
+
+/// Whether `one` counted something that `other` did not. A counter only grows,
+/// so `other` is then an older copy.
+pub(crate) fn has_more(one: &RambleStats, other: &RambleStats) -> bool {
+    let counted = |stats: &RambleStats| {
+        (
+            stats.total_words,
+            stats.total_takes,
+            stats.daily_activity.clone(),
+        )
+    };
+    counted(&later(one, other)) != counted(&later(other, other))
+}
+
 /// Two copies of the counter of one device as one. A counter only grows, so the
 /// larger number of each day is the later one. A device that was put back to an
 /// older day gets what it had counted since from the others.
@@ -371,32 +439,50 @@ fn later(one: &RambleStats, other: &RambleStats) -> RambleStats {
         day.words = day.words.max(activity.words);
         day.takes = day.takes.max(activity.takes);
     }
-    let sum = |stats: &RambleStats| {
-        let days = &stats.daily_activity;
-        days.iter().fold((0u64, 0u64), |(words, takes), day| {
-            (
-                words.saturating_add(day.words),
-                takes + u64::from(day.takes),
-            )
-        })
-    };
-    // What was counted before there were days.
-    let earlier = [one, other].map(|stats| {
-        let (words, takes) = sum(stats);
-        (
-            stats.total_words.saturating_sub(words),
-            stats.total_takes.saturating_sub(takes),
-        )
-    });
+    let earlier = [one, other].map(before_days);
     let mut both = RambleStats {
         daily_activity: days.into_values().collect(),
         total_speaking_seconds: one.total_speaking_seconds.max(other.total_speaking_seconds),
         ..RambleStats::default()
     };
-    let (words, takes) = sum(&both);
+    let (words, takes) = on_days(&both);
     both.total_words = words.saturating_add(earlier[0].0.max(earlier[1].0));
     both.total_takes = takes.saturating_add(earlier[0].1.max(earlier[1].1));
     both
+}
+
+/// What two counters have in common, when one began as a copy of the other: the
+/// days up to the one on which they differ. On that day it is the smaller
+/// number, because nobody knows when the copy was made.
+fn same_beginning(one: &RambleStats, other: &RambleStats) -> RambleStats {
+    let mut same = RambleStats::default();
+    let mut proof = 0;
+    for (a, b) in one.daily_activity.iter().zip(&other.daily_activity) {
+        if a.day != b.day {
+            break;
+        }
+        same.total_words = same.total_words.saturating_add(a.words.min(b.words));
+        same.total_takes += u64::from(a.takes.min(b.takes));
+        same.daily_activity.push(DailyActivity {
+            day: a.day,
+            words: a.words.min(b.words),
+            takes: a.takes.min(b.takes),
+        });
+        if a != b {
+            break;
+        }
+        proof = same.total_words;
+    }
+    if proof < SAME_BEGINNING {
+        return RambleStats::default();
+    }
+    let (one_words, one_takes) = before_days(one);
+    let (words, takes) = before_days(other);
+    same.total_words = same.total_words.saturating_add(words.min(one_words));
+    same.total_takes += takes.min(one_takes);
+    let share = same.total_words as f64 / other.total_words.max(1) as f64;
+    same.total_speaking_seconds = other.total_speaking_seconds * share.min(1.0);
+    same
 }
 
 /// What is left of `all` without `part`, which is in it.
@@ -635,6 +721,10 @@ mod tests {
                 let device = ["mac", "phone"][self.below(2) as usize];
                 ledger.numbers.insert(device.into(), stats);
             }
+            if self.below(2) == 0 {
+                let device = ["mac", "phone"][self.below(2) as usize];
+                ledger.gone.insert(device.into(), self.below(3));
+            }
             ledger
         }
     }
@@ -758,6 +848,30 @@ mod tests {
         phone.entries.get_mut(&gone).unwrap().at = 2;
         mac.join(&phone);
         assert_eq!(mac.entries[&gone].snippet, None);
+    }
+
+    #[test]
+    fn nobody_can_hide_or_undo_that_a_device_was_taken_out() {
+        let mut mac = Ledger::default();
+        mac.count("phone", &RambleStats::default());
+        // The lost phone names devices that never were, until the list is full.
+        let mut phone = Ledger::default();
+        phone.gone = (0..5_000).map(|at| (format!("a{at}"), 1)).collect();
+        phone.gone.insert("../x".into(), 1);
+        phone.gone.insert("late".into(), u64::MAX);
+        mac.join(&phone);
+        assert_eq!(mac.gone.len(), MOST_COUNTERS);
+        let mut desk = Ledger::default();
+        desk.take_out("phone", 7);
+        mac.join(&desk);
+        phone.gone.insert("phone".into(), 0);
+        mac.join(&phone);
+        mac.join(&Ledger::default());
+        assert_eq!(mac.gone["phone"], 7);
+        // By a clock that is behind, it is still the later one.
+        mac.take_out("phone", 3);
+        assert_eq!(mac.gone["phone"], 8);
+        assert!(bytes_of(&mac.gone) < 20_000);
     }
 
     #[test]

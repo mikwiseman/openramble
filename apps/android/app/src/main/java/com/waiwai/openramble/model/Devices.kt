@@ -57,6 +57,7 @@ private sealed interface DeviceEffect {
     @Serializable @SerialName("send") data class Send(val call: Long, val frame: String) : DeviceEffect
     @Serializable @SerialName("wait") data class Wait(val call: Long, val seconds: Long, val longest: Int) : DeviceEffect
     @Serializable @SerialName("hang") data class Hang(val call: Long) : DeviceEffect
+    @Serializable @SerialName("cut") data class Cut(val call: Long) : DeviceEffect
     @Serializable @SerialName("save") data object Save : DeviceEffect
     @Serializable @SerialName("write") data class Write(
         val words: List<SharedWord>,
@@ -110,6 +111,8 @@ interface Network {
     /** The next frame of this call may take so many seconds, and have so many bytes. */
     fun wait(call: Long, seconds: Long, longest: Int)
     fun hang(call: Long)
+    /** Closes the call now: it is a stranger's, and others need its place. */
+    fun cut(call: Long)
     fun close()
 }
 
@@ -238,6 +241,7 @@ class Devices(
                 is DeviceEffect.Send -> network?.send(effect.call, Base64.getDecoder().decode(effect.frame))
                 is DeviceEffect.Wait -> network?.wait(effect.call, effect.seconds, effect.longest)
                 is DeviceEffect.Hang -> network?.hang(effect.call)
+                is DeviceEffect.Cut -> network?.cut(effect.call)
                 is DeviceEffect.Again -> if (settling == null) sayChanged(effect.seconds)
                 is DeviceEffect.Write, DeviceEffect.Save, DeviceEffect.Show -> Unit
             }

@@ -430,9 +430,15 @@ function standIn(languages, tables, manifestTotalBytes) {
       emit("model-finished", null);
     },
     dictionary: () => terms.map((row) => ({ ...row })),
-    set_dictionary: ({ rows }) => {
+    add_word: ({ spoken, written }) => {
       refused("error.dictionary", "There is not enough space on the disk. (os error 112)");
-      terms = rows;
+      const known = terms.find((row) => row.spoken.toLowerCase() === spoken.toLowerCase());
+      if (known) known.written = written;
+      else terms.push({ spoken, written });
+    },
+    remove_word: ({ spoken }) => {
+      refused("error.dictionary", "There is not enough space on the disk. (os error 112)");
+      terms = terms.filter((row) => row.spoken !== spoken);
     },
     devices: () => mine,
     set_adding_device: ({ adding }) => step({ adding, nearby: adding ? [{ id: "near", name: "Pixel 9", kind: "android" }] : [], problem: null }),

@@ -302,8 +302,8 @@ pub fn clear_history(dictation: State<'_, Arc<Dictation>>) -> Result<(), Line> {
         .map_err(|error| action_error("error.delete", &error))
 }
 
-/// A personal replacement, as the window edits it.
-#[derive(Debug, Clone, serde::Deserialize, Serialize)]
+/// A personal replacement, as the window shows it.
+#[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DictionaryRow {
     pub spoken: String,
@@ -322,27 +322,24 @@ pub fn dictionary(dictation: State<'_, Arc<Dictation>>) -> Vec<DictionaryRow> {
         .collect()
 }
 
-/// Replace the personal dictionary.
+/// Adds a word to the personal dictionary, or changes how one is written.
 ///
-/// Whole-list rather than add/remove: the list is short, editing it is rare, and
-/// a single write cannot leave the file half-updated the way a sequence of
-/// mutations can.
+/// The page sends the change and never the list: a word that another device
+/// brought after the page was drawn would look like one that was taken out.
 #[tauri::command]
-pub fn set_dictionary(
-    dictation: State<'_, Arc<Dictation>>,
+pub fn add_word(
     devices: State<'_, Arc<Devices>>,
-    rows: Vec<DictionaryRow>,
+    spoken: String,
+    written: String,
 ) -> Result<(), Line> {
-    let terms = rows
-        .into_iter()
-        .filter(|row| !row.spoken.trim().is_empty() && !row.written.trim().is_empty())
-        .map(|row| (row.spoken, row.written))
-        .collect();
-    devices
-        .edit(|| dictation.set_personal_terms(terms))
-        .map_err(|error| action_error("error.dictionary", &error))?;
-    devices.touched();
-    Ok(())
+    let added = devices.add_word(&spoken, &written);
+    added.map_err(|error| action_error("error.dictionary", &error))
+}
+
+#[tauri::command]
+pub fn remove_word(devices: State<'_, Arc<Devices>>, spoken: String) -> Result<(), Line> {
+    let removed = devices.remove_word(&spoken);
+    removed.map_err(|error| action_error("error.dictionary", &error))
 }
 
 /// Does OpenRamble start with the computer?

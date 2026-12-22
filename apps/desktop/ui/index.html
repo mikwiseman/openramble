@@ -3094,11 +3094,11 @@
         return button;
       }
 
-      /** Changes the words as they are now: another device may have brought one since they were drawn. */
-      async function changeTerms(change) {
+      /** Sends the change and not the list: another device may have brought a word since it was drawn. */
+      async function changeTerms(command, word) {
         let problem = null;
         try {
-          await invoke("set_dictionary", { rows: change(await invoke("dictionary")) });
+          await invoke(command, word);
         } catch (error) {
           problem = error;
         }
@@ -3127,7 +3127,7 @@
           const written = cell(row.written);
           const actions = document.createElement("td");
           const remove = toolButton("delete", say.say("terms.remove"));
-          remove.addEventListener("click", () => changeTerms((now) => now.filter((one) => one.spoken !== row.spoken)));
+          remove.addEventListener("click", () => changeTerms("remove_word", { spoken: row.spoken }));
           actions.appendChild(remove);
           tr.append(heard, written, actions);
           body.appendChild(tr);
@@ -3159,7 +3159,7 @@
         const spoken = el("term-spoken").value.trim();
         const written = el("term-written").value.trim();
         if (!spoken || !written) return;
-        if (!(await changeTerms((now) => [...now, { spoken, written }]))) return;
+        if (!(await changeTerms("add_word", { spoken, written }))) return;
         el("term-spoken").value = "";
         el("term-written").value = "";
         for (const id of ["term-spoken", "term-written"]) direct(el(id));

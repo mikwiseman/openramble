@@ -535,30 +535,6 @@ impl Dictation {
     /// Their own entries come after the supplied ones, so a person who disagrees
     /// with a shipped term simply wins: replacements layer, and the later rule
     /// rewrites what the earlier produced.
-    pub fn set_personal_terms(&self, terms: Vec<(String, String)>) -> std::io::Result<()> {
-        use ramble_text::dictionary::DictionaryReplacement;
-        // The page edits two columns. What else is known about a word, from
-        // another device or a file, stays with it.
-        let known = self.personal_terms();
-        let entries: Vec<_> = terms
-            .into_iter()
-            .enumerate()
-            .map(|(index, (spoken, written))| {
-                match known.iter().find(|entry| entry.spoken == spoken) {
-                    Some(entry) => DictionaryReplacement {
-                        written,
-                        ..entry.clone()
-                    },
-                    None => {
-                        DictionaryReplacement::new(format!("personal-{index}"), spoken, written)
-                    }
-                }
-            })
-            .collect();
-        self.set_personal_entries(&entries)
-    }
-
-    /// Store the dictionary as it is and put it into effect at once.
     pub fn set_personal_entries(
         &self,
         entries: &[ramble_text::dictionary::DictionaryReplacement],

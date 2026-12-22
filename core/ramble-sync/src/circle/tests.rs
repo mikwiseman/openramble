@@ -171,7 +171,7 @@ impl Home {
                     self.ahead.push_back((other, Event::Heard { call, frame }));
                 }
             }
-            Effect::Hang { call } => {
+            Effect::Hang { call } | Effect::Cut { call } => {
                 if let Some((other, call)) = self.apps[at].lines.remove(&call) {
                     self.ahead.push_back((other, Event::Closed { call }));
                 }
@@ -402,7 +402,8 @@ fn a_strangers_words(nonce: u8) -> (Vec<u8>, String) {
     let [promise, key, nonce] =
         [&promise[..], &key[..], &nonce[..]].map(|bytes| BASE64_STANDARD.encode(bytes));
     let device = r#"{"id":"abc","name":"lap","kind":"linux"}"#;
-    let first = format!(r#"{{"t":"pair","v":1,"device":{device},"promise":"{promise}"}}"#);
+    let first =
+        format!(r#"{{"t":"pair","v":1,"from":"abc","device":{device},"promise":"{promise}"}}"#);
     let last = format!(r#"{{"t":"shown","key":"{key}","nonce":"{nonce}"}}"#);
     (first.into_bytes(), last)
 }
@@ -732,4 +733,330 @@ fn devices_that_come_and_go_end_up_the_same() {
             assert_eq!(home.numbers(at), words, "turn {turn}, device {at}");
         }
     }
+}
+
+/// Three devices, each of which knows the two others.
+fn three() -> Home {
+    let mut home = two();
+    home.apps.push(App::new("phone", 3, &[("li", "Li")], 1));
+    home.add(0, 1);
+    home.add(0, 2);
+    home.add(1, 2);
+    home
+}
+
+impl Home {
+    fn knows(&self, one: usize, other: usize) -> bool {
+        let devices = self.apps[one].circle.view().devices;
+        let id = self.apps[other].id();
+        devices.iter().any(|known| known.device.id == id)
+    }
+
+    fn forget(&mut self, one: usize, other: usize) {
+        let id = self.apps[other].id().to_string();
+        self.tell(one, Event::Forget { id });
+    }
+
+    /// So many milliseconds pass, and every app that was asked to come back
+    /// does.
+    fn pass(&mut self, time: u64) {
+        for app in &mut self.apps {
+            app.here.now += time;
+        }
+        for at in 0..self.apps.len() {
+            if self.apps[at].said.is_some() {
+                self.tell(at, Event::Changed);
+            }
+        }
+    }
+}
+
+#[test]
+fn a_lost_phone_is_forgotten_on_one_computer_and_the_others_follow() {
+    let mut home = three();
+    home.forget(0, 2);
+    assert!(home.knows(1, 2), "a slip can still be made good");
+    let mut seconds = home.apps[0].hears(Event::Changed);
+    seconds.retain(|one| matches!(one, Effect::Again { .. }));
+    assert_eq!(seconds, [Effect::Again { seconds: 600 }]);
+    home.pass(TOLD_AFTER);
+    assert!(!home.knows(1, 2) && home.knows(1, 0) && home.knows(0, 1));
+    assert!(home.apps[0].saved.forgotten.is_empty());
+
+    // Whatever the phone says, nobody listens, and it stays out.
+    home.apps[2].writes(&[("li", "Gone")]);
+    for _ in 0..3 {
+        home.tell(2, Event::Changed);
+        home.pass(TOLD_AFTER);
+    }
+    for at in [0, 1] {
+        assert_eq!(
+            home.apps[at].written(),
+            ["Anna", "Kubernetes", "Li", "WaiWai"]
+        );
+        assert_eq!(home.numbers(at), 130, "what was said on it stays counted");
+        assert!(!home.knows(at, 2));
+    }
+
+    // Found again, it is added with six digits, and nobody takes it out again.
+    home.add(2, 1);
+    home.pass(TOLD_AFTER);
+    home.pass(TOLD_AFTER);
+    assert!(home.knows(1, 2) && home.knows(2, 1) && !home.knows(0, 2));
+    // A device that hears of the old removal only now from the phone itself.
+    home.apps.push(App::new("new", 4, &[], 0));
+    home.add(3, 2);
+    home.pass(TOLD_AFTER);
+    assert!(home.knows(3, 2) && home.knows(2, 3));
+    // It can be lost a second time.
+    home.forget(1, 2);
+    home.pass(TOLD_AFTER);
+    assert!(!home.knows(1, 2));
+    home.add(3, 0);
+    home.pass(TOLD_AFTER);
+    assert!(!home.knows(3, 2) && home.knows(3, 0));
+}
+
+/// Whoever gives a phone away forgets everything on it. The others stay
+/// together.
+#[test]
+fn a_phone_that_forgets_everybody_takes_nobody_from_the_others() {
+    let mut home = three();
+    home.forget(2, 0);
+    home.forget(2, 1);
+    home.pass(TOLD_AFTER);
+    home.pass(TOLD_AFTER);
+    assert!(home.knows(0, 1) && home.knows(1, 0));
+    assert!(home.apps[2].saved.forgotten.is_empty());
+    assert!(home.apps[2].saved.ledger.gone.is_empty());
+}
+
+#[test]
+fn a_slip_is_made_good_with_six_digits_and_nobody_hears_of_it() {
+    let mut home = three();
+    home.forget(0, 2);
+    home.add(0, 2);
+    home.pass(TOLD_AFTER);
+    assert!(home.knows(0, 2) && home.knows(1, 2) && home.knows(2, 1));
+}
+
+/// A lost phone can do on the others what its owner could. What it cannot do
+/// is come back, and the list of each device says whom it still talks to.
+#[test]
+fn a_lost_phone_that_forgets_the_others_first_is_still_shown() {
+    let mut home = three();
+    home.forget(2, 0);
+    home.pass(TOLD_AFTER);
+    assert!(!home.knows(1, 0) && home.knows(1, 2));
+    home.forget(1, 2);
+    home.pass(TOLD_AFTER);
+    assert!(!home.knows(1, 2));
+    home.add(0, 1);
+    assert!(home.knows(0, 2), "nobody has said so here");
+    home.forget(0, 2);
+    home.pass(TOLD_AFTER);
+    home.tell(2, Event::Changed);
+    assert!(home.knows(0, 1) && home.knows(1, 0));
+    assert!(!home.knows(0, 2) && !home.knows(1, 2));
+}
+
+#[test]
+fn two_devices_that_forget_each_other_stay_apart() {
+    let mut home = three();
+    home.forget(0, 1);
+    home.forget(1, 0);
+    home.pass(TOLD_AFTER);
+    home.pass(TOLD_AFTER);
+    assert!(!home.knows(0, 1) && !home.knows(1, 0));
+    let left = [0, 1].map(|at| home.knows(2, at));
+    assert!(left == [true, false] || left == [false, true], "{left:?}");
+}
+
+#[test]
+fn a_device_that_was_away_for_a_year_hears_of_it_at_the_next_meeting() {
+    let mut home = three();
+    // Its clock is wrong, too.
+    home.apps[1].here.now = 90_000_000_000_000;
+    home.tell(1, Event::Stop);
+    home.forget(0, 2);
+    home.pass(TOLD_AFTER);
+    home.pass(365 * 24 * 60 * 60 * 1_000);
+    home.apps[1].here.now = 5;
+    assert!(home.knows(1, 2));
+    home.tell(1, Event::Start);
+    assert!(!home.knows(1, 2) && home.knows(1, 0));
+}
+
+/// Two people press at the same moment, and what each device hears arrives in
+/// any order that a network can bring it in.
+#[test]
+fn two_devices_that_choose_each_other_at_once_show_the_same_digits() {
+    let mut chance = 7u64;
+    let mut below = |end: usize| {
+        chance = chance
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
+        (chance >> 33) as usize % end
+    };
+    for turn in 0..40 {
+        let mut home = two();
+        home.apps[0].seed += 10 * turn;
+        for at in [0, 1] {
+            home.tell(at, Event::Adding { adding: true });
+        }
+        let name = |home: &Home, at: usize| home.apps[at].said.clone().unwrap().0;
+        for (at, other) in [(0, 1), (1, 0)] {
+            let id = name(&home, other);
+            home.ahead.push_back((at, Event::Add { id }));
+        }
+        while !home.ahead.is_empty() {
+            // What one call brings stays in order.
+            let call = |event: &Event| match event {
+                Event::Called { call } | Event::Heard { call, .. } | Event::Closed { call } => {
+                    Some(*call)
+                }
+                _ => None,
+            };
+            let next = below(home.ahead.len());
+            let line = (home.ahead[next].0, call(&home.ahead[next].1));
+            let is_first = |(at, event): &(usize, Event)| (*at, call(event)) == line;
+            let first = home.ahead.iter().position(is_first).unwrap();
+            let (at, event) = home.ahead.remove(first).unwrap();
+            home.step(at, event);
+            let problem = home.apps[at].circle.view().problem;
+            assert_eq!(problem, None, "turn {turn}, device {at}");
+        }
+        let digits = [0, 1].map(|at| home.apps[at].circle.view().asking.unwrap().digits);
+        assert_eq!(digits[0], digits[1], "turn {turn}");
+        home.tell(0, Event::Compared { same: true });
+        home.tell(1, Event::Compared { same: true });
+        assert!(home.knows(0, 1) && home.knows(1, 0));
+        assert_eq!(home.apps[0].written(), home.apps[1].written());
+        for app in &home.apps {
+            assert!(app.circle.calls.is_empty() && app.circle.chosen.is_none());
+        }
+    }
+}
+
+#[test]
+fn a_second_click_changes_nothing_and_another_choice_replaces_the_first() {
+    let mut home = two();
+    home.apps.push(App::new("phone", 3, &[], 0));
+    for at in 0..3 {
+        home.tell(at, Event::Adding { adding: true });
+    }
+    let id = |home: &Home, at: usize| home.apps[at].said.clone().unwrap().0;
+    let (lap, phone) = (id(&home, 1), id(&home, 2));
+    let first = home.apps[0].hears(Event::Add { id: lap.clone() });
+    assert_eq!(sends(&first).len(), 1);
+    assert!(home.apps[0].hears(Event::Add { id: lap }).is_empty());
+    let other = home.apps[0].hears(Event::Add { id: phone });
+    assert!(matches!(other[0], Effect::Hang { call: -1 }));
+    // The first one closes, and that is not what the person waits for.
+    home.apps[0].hears(Event::Closed { call: -1 });
+    assert!(home.apps[0].circle.view().problem.is_none());
+    // Somebody else who asks meanwhile is not answered.
+    let (frame, _) = a_strangers_words(1);
+    home.apps[0].hears(Event::Called { call: 1 });
+    let answer = home.apps[0].hears(Event::Heard { call: 1, frame });
+    assert!(sends(&answer).is_empty());
+}
+
+/// Eight can be let in. Somebody who opens many calls and says nothing does
+/// not keep a known device out, or the one whose digits are on the screen.
+#[test]
+fn silent_strangers_make_room() {
+    let mut home = two();
+    home.add(0, 1);
+    let frame = greeting(&mut home, 1);
+    let desk = &mut home.apps[0];
+    desk.hears(Event::Adding { adding: true });
+    let (first, shown) = a_strangers_words(1);
+    desk.hears(Event::Called { call: 100 });
+    let (call, last) = (100, shown.into_bytes());
+    desk.hears(Event::Heard { call, frame: first });
+    desk.hears(Event::Heard { call, frame: last });
+    assert!(desk.circle.view().asking.is_some());
+    desk.hears(Event::Called { call: 101 });
+    let answer = desk.hears(Event::Heard { call: 101, frame });
+    assert_eq!(sends(&answer).len(), 1);
+    let cut: Vec<_> = (200..300)
+        .flat_map(|call| desk.hears(Event::Called { call }))
+        .filter_map(|effect| match effect {
+            Effect::Cut { call } => Some(call),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(cut, (200..294).collect::<Vec<_>>());
+    assert_eq!(desk.circle.calls.len(), 8);
+}
+
+/// Each device counts what is said on it, whatever happens to the files.
+#[test]
+fn every_dictation_counts_once() {
+    let day = 20_261_201;
+    let say = |home: &mut Home, at: usize, words: u64, day: u32| {
+        home.apps[at].here.numbers.record_take(words, 1.0, day);
+        home.tell(at, Event::Changed);
+    };
+    let mut home = two();
+    home.apps[0].here.numbers = RambleStats::default();
+    home.apps[1].here.numbers = RambleStats::default();
+    say(&mut home, 0, 500, day);
+    say(&mut home, 1, 300, day);
+    home.add(0, 1);
+    say(&mut home, 1, 40, day + 1);
+    let all = |home: &Home, words: u64| {
+        for at in 0..home.apps.len() {
+            assert_eq!(home.numbers(at), words, "device {at}");
+        }
+    };
+    all(&home, 840);
+
+    // Forgotten, used alone, and added again.
+    home.forget(0, 1);
+    home.forget(1, 0);
+    say(&mut home, 1, 60, day + 1);
+    home.add(1, 0);
+    all(&home, 900);
+
+    // A new phone that was set up from the backup of the old one. The list of
+    // devices is not in a backup. Both are used for a while.
+    let mut new = App::new("new phone", 9, &[], 0);
+    new.here.numbers = home.apps[1].here.numbers.clone();
+    home.apps.push(new);
+    say(&mut home, 2, 7, day + 2);
+    say(&mut home, 1, 3, day + 3);
+    home.add(2, 0);
+    all(&home, 910);
+    say(&mut home, 2, 5, day + 3);
+    all(&home, 915);
+
+    // A whole computer that was copied, with its list of devices.
+    let mut copy = App::new("copy", 11, &[], 0);
+    copy.circle = Circle::new(home.apps[0].saved.clone(), "copy", "linux");
+    copy.here = home.apps[0].here.clone();
+    home.apps.push(copy);
+    say(&mut home, 0, 20, day + 4);
+    home.tell(3, Event::Start);
+    all(&home, 935);
+    say(&mut home, 3, 10, day + 4);
+    say(&mut home, 0, 4, day + 4);
+    say(&mut home, 3, 1, day + 5);
+    all(&home, 950);
+
+    // The file with the numbers is lost, or put back to an older day.
+    home.apps[1].here.numbers = RambleStats::default();
+    home.tell(1, Event::Changed);
+    all(&home, 950);
+    say(&mut home, 1, 2, day + 5);
+    say(&mut home, 1, 2, day + 1);
+    all(&home, 954);
+    // Only what happened tells a device apart from its older self: at rest no
+    // new names are made.
+    let names = home.apps[0].saved.ledger.numbers.len();
+    for _ in 0..5 {
+        home.pass(1);
+    }
+    assert_eq!(home.apps[0].saved.ledger.numbers.len(), names);
 }

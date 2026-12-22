@@ -57,6 +57,8 @@ class Nearby(
         class Wait(val seconds: Long) : Order
         /** Close the call once everything is sent. */
         data object Hang : Order
+        /** Close it now: others need its place. */
+        data object Cut : Order
     }
 
     /** One call, as long as it goes on. */
@@ -141,6 +143,8 @@ class Nearby(
 
     override fun hang(call: Long) = order(call, Order.Hang)
 
+    override fun cut(call: Long) = order(call, Order.Cut)
+
     private fun order(call: Long, order: Order) {
         calls[call]?.orders?.put(order)
     }
@@ -199,7 +203,7 @@ class Nearby(
                             socket.shutdownOutput()
                             ear.join(ANSWER_WITHIN_S * 1_000)
                         }
-                        null -> line.isOver = true
+                        Order.Cut, null -> line.isOver = true
                     }
                 }
             } catch (_: IOException) {
@@ -216,7 +220,10 @@ class Nearby(
         private const val ANSWER_WITHIN_S = 10L
         /** Longer than the longest wait anyone asks for. */
         private const val SILENT_FOR_MS = 240_000
-        /** Enough for a household. A stranger who opens many gets no more. */
+        /**
+         * Enough for a household. A stranger who opens many gets fewer: the
+         * circle cuts one off when there are too many that it does not know.
+         */
         private const val MOST_AT_ONCE = 8
         /** And no more than ten in a second, however often they come. */
         private const val BETWEEN_VISITORS_MS = 100L
