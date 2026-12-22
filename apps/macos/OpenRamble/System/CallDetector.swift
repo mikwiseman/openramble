@@ -212,23 +212,43 @@ final class CallDetector {
         onDismiss?()
     }
 
+    /// The audio system answers each question from another process, and on a
+    /// busy Mac it takes its time. The main thread, which hears the dictation
+    /// key, must not wait for it.
+    private static let queue = DispatchQueue(label: "is.waiwai.dictation.call-detector", qos: .utility)
+    private var isLooking = false
+
     private func tick() {
-        guard isRunning else { return }
-        let busy = isOpenRambleBusy?() ?? false
-        let signal: CallDetectionSignal
-        if #available(macOS 14.2, *) {
-            signal = CallDetectionSignal(
-                microphoneUsers: AudioInputDevices.microphoneUsers(),
-                openRambleBusy: busy
-            )
-        } else {
-            // Older macOS only reports device activity. Never guess a name.
-            let front = NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? ""
-            let possibleCall = CallDetectionPolicy.dedicatedCallApps[front] != nil
-                && AudioInputDevices.isAnyMicrophoneActive()
-            signal = CallDetectionSignal(microphoneUsers: [], openRambleBusy: busy, unidentifiedCall: possibleCall)
+        guard isRunning, !isLooking else { return }
+        isLooking = true
+        let front = NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? ""
+        Self.queue.async { [weak self] in
+            let microphoneUsers: [String?]
+            let possibleCall: Bool
+            if #available(macOS 14.2, *) {
+                microphoneUsers = AudioInputDevices.microphoneUsers()
+                possibleCall = false
+            } else {
+                // Older macOS only reports device activity. Never guess a name.
+                microphoneUsers = []
+                possibleCall = CallDetectionPolicy.dedicatedCallApps[front] != nil
+                    && AudioInputDevices.isAnyMicrophoneActive()
+            }
+            Task { @MainActor [weak self] in
+                self?.judge(microphoneUsers, possibleCall: possibleCall)
+            }
         }
-        let event = policy.evaluate(signal)
+    }
+
+    private func judge(_ microphoneUsers: [String?], possibleCall: Bool) {
+        isLooking = false
+        // Turned off, or nobody there any more, while the system answered.
+        guard isRunning else { return }
+        let event = policy.evaluate(CallDetectionSignal(
+            microphoneUsers: microphoneUsers,
+            openRambleBusy: isOpenRambleBusy?() ?? false,
+            unidentifiedCall: possibleCall
+        ))
         switch event {
         case .none:
             break
