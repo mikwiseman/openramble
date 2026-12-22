@@ -36,16 +36,6 @@ extension AppState {
         }
     }
 
-    public func toggleRamblePause(at now: Date = Date()) {
-        guard dictationState == .listening,
-              controller?.setPaused(!ramblePauseState.isPaused) == true
-        else { return }
-        _ = ramblePauseState.togglePause(at: now)
-        isRamblePaused = ramblePauseState.isPaused
-        (overlay as? any OverlayModePresenting)?.setRamblePaused(isRamblePaused)
-        persistActiveRecoveryCheckpoint(at: now)
-    }
-
     /// Saves a live checkpoint (e.g. rolling preview update or periodic timer) for crash recovery.
     public func recordRecoveryCheckpoint(partialTranscript: String, at now: Date = Date()) {
         lastLivePreviewText = partialTranscript

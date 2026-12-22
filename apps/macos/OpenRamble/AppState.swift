@@ -2372,9 +2372,7 @@ public final class AppState: ObservableObject {
                     self?.isRamblePaused = false
                     (self?.overlay as? any OverlayModePresenting)?.setRamblePaused(false)
                     if let self {
-                        self.ramblePauseState = RamblePauseState(
-                            canceledDraftRetentionLimit: self.ramblePauseState.canceledDraftRetentionLimit
-                        )
+                        self.ramblePauseState = RamblePauseState()
                         self.reloadPendingRecoveryDrafts()
                     }
                     self?.clearFieldContext()

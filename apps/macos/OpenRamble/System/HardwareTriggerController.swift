@@ -109,10 +109,6 @@ public final class HardwareTriggerController: ObservableObject {
         return command
     }
 
-    public func resetState() {
-        policy.reset()
-    }
-
     /// Starts listening ONLY when at least one mouse or clicker binding is enabled
     /// and Accessibility is granted. Safe to skip in headless tests.
     public func startMonitoringIfNeeded(accessibilityTrusted: Bool) {
