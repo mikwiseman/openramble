@@ -114,6 +114,7 @@ struct TakeView: View {
                 if continuing { RecordingDock() }
             }
             .animation(reduceMotion ? nil : Bauspiel.Motion.move, value: continuing)
+            .announces(intelligenceError)
             .sheet(item: $shareItem) { item in
                 TakeShareSheet(item: item)
             }
@@ -767,6 +768,8 @@ struct TakeView: View {
         guard let result = await dictation.shapeTake(id, recipe: recipe) else { return }
         if result.shaped == nil {
             intelligenceError = String(localized: "Couldn’t shape this dictation. Your words are unchanged.")
+        } else {
+            AccessibilityNotification.Announcement(String(localized: "Done")).post()
         }
     }
 
@@ -1337,6 +1340,7 @@ private struct TakeSummarySheet: View {
                     Button {
                         Clipboard.copy(summary.markdown)
                         copied = true
+                        AccessibilityNotification.Announcement(String(localized: "Copied")).post()
                         Task {
                             try? await Task.sleep(for: .seconds(Bauspiel.Motion.Seconds.copiedHold))
                             copied = false

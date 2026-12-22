@@ -106,6 +106,7 @@ struct TakeShareSheet: View {
             }
         }
         .tint(Bauspiel.Palette.ink)
+        .announces(errorMessage)
         .presentationDetents([defaultDetent, .large])
     }
 

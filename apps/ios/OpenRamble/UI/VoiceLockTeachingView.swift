@@ -69,7 +69,7 @@ struct VoiceLockTeachingView: View {
         return false
     }
 
-    private var feedbackKey: LocalizedStringKey? {
+    private var feedbackKey: LocalizedStringResource? {
         switch dictation.voiceLockTeachingState {
         case .microphoneDenied:
             return "The microphone is off for Ramble."
@@ -82,7 +82,7 @@ struct VoiceLockTeachingView: View {
         }
     }
 
-    private func message(for feedback: Dictation.VoiceLockTeachingFeedback?) -> LocalizedStringKey? {
+    private func message(for feedback: Dictation.VoiceLockTeachingFeedback?) -> LocalizedStringResource? {
         switch feedback {
         case .tooQuiet:
             return "A little louder, or closer to the microphone."
@@ -126,6 +126,10 @@ struct VoiceLockTeachingView: View {
         .onDisappear {
             dictation.resetVoiceLockTeachingUI()
         }
+        // Only with the microphone closed: it would learn what VoiceOver says.
+        .announces(isCompleted
+            ? String(localized: "Voice Lock is on.")
+            : isListening ? nil : feedbackKey.map { String(localized: $0) })
         .task(id: isCompleted) {
             guard isCompleted else { return }
             try? await Task.sleep(for: .milliseconds(900))

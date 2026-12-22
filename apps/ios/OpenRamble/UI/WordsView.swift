@@ -81,6 +81,7 @@ struct WordsView: View {
             .padding(.bottom, 32)
         }
         .background { NeutralSurface() }
+        .announces(message ?? book.failure)
         .scrollDismissesKeyboard(.interactively)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

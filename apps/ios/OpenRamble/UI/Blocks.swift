@@ -364,4 +364,11 @@ extension View {
         frame(maxWidth: .infinity, alignment: .leading)
             .environment(\.layoutDirection, words.runsRightToLeft ? .rightToLeft : .leftToRight)
     }
+
+    /// Says a message aloud when it comes, for whoever does not see it appear.
+    func announces(_ message: String?) -> some View {
+        onChange(of: message) { _, message in
+            if let message { AccessibilityNotification.Announcement(message).post() }
+        }
+    }
 }
