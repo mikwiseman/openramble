@@ -362,6 +362,69 @@ fn is_local(address: IpAddr) -> bool {
     }
 }
 
+/// Others on the wire, for the tests of the devices.
+#[cfg(test)]
+pub mod wire {
+    use super::*;
+
+    fn reach(port: u16) -> TcpStream {
+        let here = SocketAddr::from((Ipv4Addr::LOCALHOST, port));
+        TcpStream::connect_timeout(&here, CONNECT_WITHIN).unwrap()
+    }
+
+    /// Somebody on the wire who gets every frame in their hands: whether the
+    /// caller said it, which one of theirs it is, and what it says. They pass
+    /// something on, or cut the line. Returns the port where they answer for
+    /// `port`.
+    pub fn between(
+        port: u16,
+        hands: impl FnMut(bool, usize, Vec<u8>) -> Option<Vec<u8>> + Send + 'static,
+    ) -> u16 {
+        let door = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+        let here = door.local_addr().unwrap().port();
+        let hands = Arc::new(Mutex::new(hands));
+        std::thread::spawn(move || {
+            for visitor in door.incoming().flatten() {
+                let other = reach(port);
+                let ways = [(true, &visitor, &other), (false, &other, &visitor)];
+                for (is_caller, from, to) in ways {
+                    let (mut from, mut to) = (from.try_clone().unwrap(), to.try_clone().unwrap());
+                    let hands = Arc::clone(&hands);
+                    std::thread::spawn(move || {
+                        for nth in 0.. {
+                            let Ok(frame) = read_frame(&mut from, &AtomicUsize::new(usize::MAX))
+                            else {
+                                // It has said everything.
+                                let _ = to.shutdown(Shutdown::Write);
+                                return;
+                            };
+                            let passes = hold(&hands)(is_caller, nth, frame);
+                            if passes.is_none_or(|frame| write_frame(&mut to, &frame).is_err()) {
+                                break;
+                            }
+                        }
+                        let _ = from.shutdown(Shutdown::Both);
+                        let _ = to.shutdown(Shutdown::Both);
+                    });
+                }
+            }
+        });
+        here
+    }
+
+    /// So many who hold the line and say nothing, or something else.
+    pub fn crowd(port: u16, count: usize) -> Vec<TcpStream> {
+        let join = |nth| {
+            let mut one = reach(port);
+            if nth % 2 == 0 {
+                let _ = write_frame(&mut one, b"hello");
+            }
+            one
+        };
+        (0..count).map(join).collect()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

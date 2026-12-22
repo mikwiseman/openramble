@@ -298,10 +298,9 @@ impl Devices {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::adapters::nearby::wire::{between, crowd};
     use crate::dictation::tests::dictation_keeping_history_in;
     use ramble_sync::Trouble;
-    use std::io::{Read, Write};
-    use std::net::{Ipv4Addr, Shutdown, TcpListener, TcpStream};
     use std::time::Instant;
 
     struct Computer {
@@ -518,50 +517,6 @@ mod tests {
         assert_eq!(desk.dictionary(), ["Anna"]);
     }
 
-    /// Somebody on the wire who gets every frame in their hands: whether the
-    /// caller said it, which one of theirs it is, and what it says. They pass
-    /// something on, or cut the line. Returns the port where they answer for
-    /// `port`.
-    fn between(
-        port: u16,
-        hands: impl FnMut(bool, usize, Vec<u8>) -> Option<Vec<u8>> + Send + 'static,
-    ) -> u16 {
-        let door = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
-        let here = door.local_addr().unwrap().port();
-        let hands = Arc::new(Mutex::new(hands));
-        std::thread::spawn(move || {
-            for visitor in door.incoming().flatten() {
-                let other = TcpStream::connect((Ipv4Addr::LOCALHOST, port)).unwrap();
-                let ways = [(true, &visitor, &other), (false, &other, &visitor)];
-                for (is_caller, from, to) in ways {
-                    let (mut from, mut to) = (from.try_clone().unwrap(), to.try_clone().unwrap());
-                    let hands = Arc::clone(&hands);
-                    std::thread::spawn(move || {
-                        for nth in 0.. {
-                            let mut length = [0; 4];
-                            if from.read_exact(&mut length).is_err() {
-                                let _ = to.shutdown(Shutdown::Write);
-                                return;
-                            }
-                            let mut frame = vec![0; u32::from_be_bytes(length) as usize];
-                            let whole = from.read_exact(&mut frame).is_ok();
-                            let Some(frame) = hold(&hands)(is_caller, nth, frame) else {
-                                break;
-                            };
-                            let length = (frame.len() as u32).to_be_bytes();
-                            if !whole || to.write_all(&[&length[..], &frame].concat()).is_err() {
-                                break;
-                            }
-                        }
-                        let _ = from.shutdown(Shutdown::Both);
-                        let _ = to.shutdown(Shutdown::Both);
-                    });
-                }
-            }
-        });
-        here
-    }
-
     fn digits(one: &Computer) -> Option<String> {
         one.devices.view().asking.map(|asking| asking.digits)
     }
@@ -701,16 +656,7 @@ mod tests {
     fn strangers_who_crowd_the_door_do_not_keep_a_known_device_out() {
         let (desk, lap) = (Computer::new("desk-crowd"), Computer::new("lap-crowd"));
         added(&desk, &lap);
-        let port = desk.port();
-        let _crowd: Vec<_> = (0..40)
-            .map(|nth| {
-                let mut one = TcpStream::connect((Ipv4Addr::LOCALHOST, port)).unwrap();
-                if nth % 2 == 0 {
-                    let _ = one.write_all(b"\0\0\0\x05hello");
-                }
-                one
-            })
-            .collect();
+        let _crowd = crowd(desk.port(), 40);
         lap.devices.add_word("anna", "Anna").unwrap();
         lap.finds(&desk);
         until("it gets in", || desk.dictionary() == ["Anna"]);

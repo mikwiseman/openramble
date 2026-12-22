@@ -855,8 +855,10 @@ mod tests {
         let mut mac = Ledger::default();
         mac.count("phone", &RambleStats::default());
         // The lost phone names devices that never were, until the list is full.
-        let mut phone = Ledger::default();
-        phone.gone = (0..5_000).map(|at| (format!("a{at}"), 1)).collect();
+        let mut phone = Ledger {
+            gone: (0..5_000).map(|at| (format!("a{at}"), 1)).collect(),
+            ..Ledger::default()
+        };
         phone.gone.insert("../x".into(), 1);
         phone.gone.insert("late".into(), u64::MAX);
         mac.join(&phone);
