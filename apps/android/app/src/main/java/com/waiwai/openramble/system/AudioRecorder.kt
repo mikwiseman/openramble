@@ -277,7 +277,7 @@ internal enum class CaptureEnd {
  * while exposing live normalized speech level and lock-free tail snapshots for
  * real-time rolling preview transcription.
  */
-class AudioRecorder {
+open class AudioRecorder {
     private val recording = AtomicBoolean(false)
     private var worker: Thread? = null
     private var audioRecord: AudioRecord? = null
@@ -303,8 +303,7 @@ class AudioRecorder {
 
     /** Why the recording ended by itself, until the next one starts. */
     @Volatile
-    internal var brokenOff: CaptureEnd? = null
-        private set
+    internal open var brokenOff: CaptureEnd? = null
 
     private val silence = object : AudioManager.AudioRecordingCallback() {
         override fun onRecordingConfigChanged(configs: List<AudioRecordingConfiguration>) {
@@ -317,10 +316,10 @@ class AudioRecorder {
     private var ringWritePos = 0
     private var ringCount = 0
 
-    val isRecording: Boolean
+    open val isRecording: Boolean
         get() = recording.get()
 
-    val durationSeconds: Double
+    open val durationSeconds: Double
         get() = totalSamplesWritten.toDouble() / WavFile.SAMPLE_RATE.toDouble()
 
     fun level(): Float = currentLevel
@@ -339,7 +338,7 @@ class AudioRecorder {
     }
 
     @SuppressLint("MissingPermission")
-    fun start(
+    open fun start(
         destination: File,
         append: Boolean = false,
         onFrame: ((FloatArray) -> Unit)? = null,
@@ -472,7 +471,7 @@ class AudioRecorder {
         currentLevel = Loudness.of(sqrt(sumSq / count))
     }
 
-    fun stop(): Pair<File?, Double> {
+    open fun stop(): Pair<File?, Double> {
         recording.set(false)
         worker?.join(3_000L)
         worker = null

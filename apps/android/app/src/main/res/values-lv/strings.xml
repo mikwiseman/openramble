@@ -167,6 +167,8 @@
     <string name="devices_waiting">Tagad atbildiet ierīcē %1$s.</string>
     <string name="devices_synced">Pēdējoreiz sinhronizēts: %1$s</string>
     <string name="devices_forget">Aizmirst</string>
+    <string name="devices_network_asks">Android jautās, vai Ramble drīkst atrast jūsu citas ierīces šajā tīklā.</string>
+    <string name="devices_network_denied">Ramble nav atļauts atrast jūsu citas ierīces. To var mainīt iestatījumos.</string>
     <string name="devices_no_network">Ramble neredz jūsu tīklu. Savienojiet abas ierīces ar vienu Wi-Fi un mēģiniet vēlreiz.</string>
     <string name="devices_differed">Skaitļi nesakrita, tāpēc nekas netika kopīgots. Mēģiniet vēlreiz.</string>
     <string name="devices_needs_update">Atjauniniet Ramble abās ierīcēs un mēģiniet vēlreiz.</string>

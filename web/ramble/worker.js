@@ -2,7 +2,7 @@
 // that draws. The page sends sound and gets words. Nothing here is stored
 // except the model.
 
-import { bring } from "./model.js";
+import { bring, forget } from "./model.js";
 
 const text = new TextDecoder();
 const bytes = new TextEncoder();
@@ -57,10 +57,16 @@ const memory = () => Object.assign(new Error("out of memory"), { kind: "memory" 
 /** Starts the engine's program and its threads, once, and gives the place for the model in its memory. */
 async function room(size) {
   if (!engine) {
-    const program = new URL(RELAXED ? "./engine-relaxed.js" : "./engine.js", import.meta.url).href;
-    const { default: start } = await import(program);
-    // Its threads are held by the page's policy too: see `work` in app.js.
-    const thread = new Blob([`import ${JSON.stringify(program)};`], { type: "text/javascript" });
+    const program = RELAXED ? "engine-relaxed" : "engine";
+    // Its threads are held by the page's policy too: see `work` in app.js. They
+    // bring the program with them: the engine would wait for a thread whose
+    // file did not come.
+    const [{ default: start }, source] = await Promise.all([
+      import(new URL(`./${program}.js`, import.meta.url).href),
+      fetch(new URL(`./${program}.js`, import.meta.url)),
+    ]);
+    if (!source.ok) throw new Error(`the server answered ${source.status}`);
+    const thread = new Blob([await source.arrayBuffer()], { type: "text/javascript" });
     // A browser without 640 MB to give says so in words of its own.
     const made = await start({ threads: THREADS, mainScriptUrlOrBlob: URL.createObjectURL(thread) }).catch((error) => {
       throw error instanceof RangeError || /memory/i.test(error.message) ? memory() : error;
@@ -73,12 +79,16 @@ async function room(size) {
 }
 
 /** Has the engine open the model, which is copied from `file` or lies in its place already. */
-async function openEngine(file, size) {
+async function openEngine(file, model) {
+  const { size } = model;
   const bytes = await room(size);
   for (let at = 0; file && at < size; at += PIECE) bytes.set(new Uint8Array(await file.slice(at, at + PIECE).arrayBuffer()), at);
   if (engine._ramble_open(place, size, THREADS)) return;
   const problem = engine.UTF8ToString(engine._ramble_problem());
-  throw problem === "out of memory" ? memory() : new Error(problem);
+  if (problem === "out of memory") throw memory();
+  // It was whole when it came. The browser has lost a part of it since.
+  await forget(model);
+  throw Object.assign(new Error(problem), { kind: "damaged" });
 }
 
 /** The words in one channel of sound, a piece at a time. */
@@ -106,7 +116,7 @@ const jobs = {
   async bring({ model }) {
     await openDesk();
     const told = (received, waiting) => postMessage({ what: "received", received, waiting });
-    await openEngine(await bring(model, sums, told, () => room(model.size)), model.size);
+    await openEngine(await bring(model, sums, told, () => room(model.size)), model);
   },
   hear,
   async shape({ words, recipe }) {

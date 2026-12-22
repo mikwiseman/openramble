@@ -169,6 +169,8 @@
     <string name="devices_waiting">Teď odpovězte na zařízení %1$s.</string>
     <string name="devices_synced">Naposledy synchronizováno: %1$s</string>
     <string name="devices_forget">Zapomenout</string>
+    <string name="devices_network_asks">Android se zeptá, jestli Ramble smí v této síti najít vaše další zařízení.</string>
+    <string name="devices_network_denied">Ramble nesmí hledat vaše další zařízení. Změnit to můžete v nastavení.</string>
     <string name="devices_no_network">Ramble nevidí vaši síť. Připojte obě zařízení ke stejné Wi-Fi a zkuste to znovu.</string>
     <string name="devices_differed">Čísla se neshodovala, proto se nic nesdílelo. Zkuste to znovu.</string>
     <string name="devices_needs_update">Aktualizujte Ramble na obou zařízeních a zkuste to znovu.</string>

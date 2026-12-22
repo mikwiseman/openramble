@@ -44,6 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -77,6 +78,7 @@ import com.waiwai.openramble.ui.components.Beside
 import com.waiwai.openramble.ui.components.Menu
 import com.waiwai.openramble.ui.components.SignView
 import com.waiwai.openramble.ui.components.SoftButton
+import com.waiwai.openramble.ui.components.WholeWords
 import com.waiwai.openramble.ui.components.WritingDots
 import com.waiwai.openramble.ui.components.labelCase
 import com.waiwai.openramble.ui.components.labelResource
@@ -303,7 +305,7 @@ private fun KeyboardCard(onDismiss: () -> Unit) {
             .padding(16.dp),
     ) {
         Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(
+            WholeWords(
                 text = stringResource(R.string.keyboard_card_title),
                 style = Bauspiel.Typography.label.textStyle(),
                 color = palette.ink,
@@ -341,7 +343,17 @@ private fun foundWords(hit: SearchHit, palette: BauspielPalette): AnnotatedStrin
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
+/** What became of a dictation, with its sign. */
+@Composable
+private fun State(text: String, color: Color = BauspielPaletteCurrent.ink, sign: (@Composable () -> Unit)? = null) = Row(
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(8.dp),
+) {
+    sign?.invoke()
+    Text(text = text, style = Bauspiel.Typography.smallLabel.textStyle(), color = color)
+}
+
+@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
 private fun TakeRow(
     take: Take,
@@ -377,9 +389,11 @@ private fun TakeRow(
                 }
                 .padding(vertical = 14.dp),
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
+            // What became of it stands under the time where there is no room beside it.
+            FlowRow(
+                itemVerticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(
@@ -399,37 +413,16 @@ private fun TakeRow(
                 }
                 when (take.state) {
                     TakeState.WRITTEN -> if (justKept) {
-                        SignView(BauspielSign.DONE, size = 14.dp)
-                        Text(
-                            text = labelResource(R.string.state_kept),
-                            style = Bauspiel.Typography.smallLabel.textStyle(),
-                            color = palette.ink,
-                        )
+                        State(labelResource(R.string.state_kept)) { SignView(BauspielSign.DONE, size = 14.dp) }
                     }
-                    TakeState.WRITING -> {
-                        WritingDots(dotSize = 4.dp)
-                        Text(
-                            text = WritingLine.percent(progress)
-                                ?.let { labelResource(R.string.state_writing_progress, it) }
-                                ?: labelResource(R.string.state_writing),
-                            style = Bauspiel.Typography.smallLabel.textStyle(),
-                            color = palette.ink,
-                        )
-                    }
-                    TakeState.SILENT -> {
-                        Text(
-                            text = labelResource(R.string.state_nothing_heard),
-                            style = Bauspiel.Typography.smallLabel.textStyle(),
-                            color = palette.grey,
-                        )
-                    }
-                    TakeState.FAILED -> {
+                    TakeState.WRITING -> State(
+                        WritingLine.percent(progress)
+                            ?.let { labelResource(R.string.state_writing_progress, it) }
+                            ?: labelResource(R.string.state_writing),
+                    ) { WritingDots(dotSize = 4.dp) }
+                    TakeState.SILENT -> State(labelResource(R.string.state_nothing_heard), palette.grey)
+                    TakeState.FAILED -> State(labelResource(R.string.state_not_written)) {
                         SignView(BauspielSign.NEEDS_YOU, size = 14.dp)
-                        Text(
-                            text = labelResource(R.string.state_not_written),
-                            style = Bauspiel.Typography.smallLabel.textStyle(),
-                            color = palette.ink,
-                        )
                     }
                 }
             }

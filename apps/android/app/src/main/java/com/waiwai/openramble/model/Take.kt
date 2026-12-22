@@ -54,6 +54,8 @@ data class Take(
     val flags: List<MomentFlag> = emptyList(),
     val rawVerbatimText: String? = null,
     val sourceKind: String = "dictation",
+    /** Written while nobody looked. With "Never" it stays until the person has read or copied it. */
+    val unseen: Boolean = false,
 ) {
     val hasWords: Boolean
         get() = state == TakeState.WRITTEN && text.isNotBlank()

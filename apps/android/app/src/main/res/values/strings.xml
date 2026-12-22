@@ -283,6 +283,10 @@
     <!-- Under the name of a device. %1$s is a date and a time. -->
     <string name="devices_synced">Last synced: %1$s</string>
     <string name="devices_forget">Forget</string>
+    <!-- Above the button “Add a device”, on Android 17 and later: the system’s own question comes when it is tapped. -->
+    <string name="devices_network_asks">Android will ask whether Ramble may find your other devices on this network.</string>
+    <!-- The person said no to that question. A button beside it opens the settings. -->
+    <string name="devices_network_denied">Ramble is not allowed to find your other devices. You can change that in settings.</string>
     <string name="devices_no_network">Ramble can’t see your network. Connect both devices to the same Wi-Fi and try again.</string>
     <string name="devices_differed">The numbers were not the same, so nothing was shared. Try again.</string>
     <!-- The other device speaks a newer or older version. -->

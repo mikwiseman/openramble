@@ -20,6 +20,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.em
@@ -61,7 +62,8 @@ val BauspielPaletteCurrent: BauspielPalette
 @ReadOnlyComposable
 fun Bauspiel.Typography.Role.textStyle(): TextStyle = style(
     if (LocalLayoutDirection.current == LayoutDirection.Rtl) TextDirection.Rtl else TextDirection.Ltr,
-)
+    // Only a word that is wider than its whole line gets one, such as the German one for privacy in large text.
+).copy(hyphens = Hyphens.Auto)
 
 /**
  * The style for the person's own words (a take, a dictionary entry, text

@@ -42,7 +42,7 @@ export async function begun(model) {
 }
 
 /** Forgets the model, for one that turned out to be damaged. */
-async function forget(model) {
+export async function forget(model) {
   const home = await folder();
   for (const name of [`${nameOf(model)}.checked`, nameOf(model)]) await home.removeEntry(name).catch(() => {});
 }

@@ -318,15 +318,13 @@
         mark = next;
       }
 
-      const needs = new Set(["noMicrophone", "microphonePermission", "voiceLocked", "failed", "failedHeld"]);
+      const needs = new Set(["noMicrophone", "microphonePermission", "voiceLocked", "voiceLockedHeld", "onlySilence", "failed", "failedHeld"]);
+      // Nothing was written and nothing is wrong: no sign says that.
+      const plain = new Set(["nothingToInsert", "nothingRecognized", "nothingRecognizedHeld"]);
       function drawEnding({ ending }) {
         mark = "";
-        if (ending === "nothingToInsert") {
-          // Nothing was done and nothing is wrong: no sign says that.
-          only("word");
-        } else {
-          only(needs.has(ending) ? "need" : "done", "word");
-        }
+        if (plain.has(ending)) only("word");
+        else only(needs.has(ending) ? "need" : "done", "word");
         const sign = el(needs.has(ending) ? "need" : "done");
         sign.classList.remove("is-new");
         void sign.getBoundingClientRect();

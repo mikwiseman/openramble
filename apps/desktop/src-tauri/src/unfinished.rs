@@ -3,10 +3,11 @@
 //! A failed dictation keeps its sound, so that it can be recognized again.
 //! With History on that is a row in History without words. Where the person
 //! chose that nothing is kept, or where the disk refuses the file, the sound
-//! stays here: in memory only, until they try it again, delete it, or Ramble
-//! closes.
+//! stays here, until they try it again, delete it, or Ramble closes. So do the
+//! words Voice Lock left out, which are nowhere else either.
 
-use ramble_history::{HistoryEntry, ReferenceDate};
+use crate::on_disk::TakeFiles;
+use ramble_history::HistoryEntry;
 use std::sync::{Arc, Mutex, MutexGuard};
 
 /// Sound and the rate it was recorded at.
@@ -15,6 +16,8 @@ pub type Sound = (Arc<Vec<f32>>, u32);
 struct Held {
     entry: HistoryEntry,
     sound: Sound,
+    /// What a crash would leave of it. Gone with the first word.
+    files: Option<TakeFiles>,
 }
 
 /// The dictations held in memory, newest first.
@@ -22,17 +25,16 @@ struct Held {
 pub struct HeldTakes(Mutex<Vec<Held>>);
 
 impl HeldTakes {
-    /// Hold a take. `words` are empty while there are none.
-    pub fn add(&self, id: String, words: &str, samples: &[f32], rate: u32) {
-        let entry = HistoryEntry {
-            id,
-            date: ReferenceDate::now(),
-            text: words.trim().to_string(),
-            audio_file_name: None,
-            voice_lock_suppressed: false,
-        };
-        let sound = (Arc::new(samples.to_vec()), rate);
-        self.held().insert(0, Held { entry, sound });
+    /// Hold a take. Its text is empty while there are no words.
+    pub fn add(&self, entry: HistoryEntry, sound: Sound, files: Option<TakeFiles>) {
+        self.held().insert(
+            0,
+            Held {
+                entry,
+                sound,
+                files,
+            },
+        );
     }
 
     pub fn list(&self) -> Vec<HistoryEntry> {
@@ -53,19 +55,31 @@ impl HeldTakes {
         };
         one.entry.text = words.trim().to_string();
         one.entry.voice_lock_suppressed = voice_lock_suppressed;
+        if let Some(files) = one.files.take() {
+            files.remove();
+        }
         true
     }
 
     /// `false` when it is not held here.
     pub fn delete(&self, id: &str) -> bool {
-        let mut held = self.held();
-        let before = held.len();
-        held.retain(|held| held.entry.id != id);
-        held.len() != before
+        self.let_go(|held| held.entry.id == id)
     }
 
     pub fn clear(&self) {
-        self.held().clear();
+        self.let_go(|_| true);
+    }
+
+    fn let_go(&self, which: impl Fn(&Held) -> bool) -> bool {
+        let mut held = self.held();
+        let (gone, kept) = held.drain(..).partition(which);
+        *held = kept;
+        let gone: Vec<Held> = gone;
+        let any = !gone.is_empty();
+        for files in gone.into_iter().filter_map(|held| held.files) {
+            files.remove();
+        }
+        any
     }
 
     fn held(&self) -> MutexGuard<'_, Vec<Held>> {

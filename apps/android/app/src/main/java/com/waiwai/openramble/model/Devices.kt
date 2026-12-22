@@ -200,6 +200,7 @@ class Devices(
         if (circle == 0L) circle = NativeBridge.openDevices(readBook(), name)
         // Nobody else writes in the dictionary between looking at it and
         // joining what the others wrote.
+        stats.load()
         val answer = wordBook.exchange { words, snippets, write ->
             val here = Here(
                 words = words.map { SharedWord(it.spoken, it.written, it.inflects, it.noAcousticBoost, it.allowsPhoneticMatching) }

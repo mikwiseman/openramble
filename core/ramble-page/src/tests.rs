@@ -122,6 +122,9 @@ fn the_page_asks_no_server_for_anything() {
     assert!(policy.contains(&format!("style-src {};", hash(style))));
     assert!(policy.contains(&format!("script-src {};", hash(script))));
     assert!(!script.lines().any(|line| line.starts_with("import ")));
+    // A browser hashes the blocks with line feeds only, wherever it was built.
+    assert!(!style.contains('\r') && !script.contains('\r'));
+    assert_eq!(unix("one\r\ntwo\rthree\n"), "one\ntwo\nthree\n");
 }
 
 #[test]

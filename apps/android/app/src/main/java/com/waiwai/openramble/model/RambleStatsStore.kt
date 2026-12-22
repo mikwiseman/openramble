@@ -9,6 +9,7 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.io.File
 import java.time.LocalDate
+import java.util.concurrent.Executor
 
 /** What was dictated on one calendar day. [day] is `YYYYMMDD` where the person was. */
 @Serializable
@@ -119,16 +120,28 @@ data class Numbers(
     fun dateOf(day: Int): LocalDate = today.minusDays((days.lastIndex - day).toLong())
 }
 
-class RambleStatsStore(private val file: File) {
+/** [reader] reads the file, away from the thread that draws. [onTake] hears of every dictation that is counted. */
+class RambleStatsStore(
+    private val file: File,
+    reader: Executor = Executor { it.run() },
+    private val onTake: () -> Unit = {},
+) {
     private val json = Json {
         ignoreUnknownKeys = true
         encodeDefaults = true
     }
-    private val _stats = MutableStateFlow(load())
+    private val _stats = MutableStateFlow(RambleStats())
     val stats: StateFlow<RambleStats> = _stats.asStateFlow()
+
+    private var loaded = false
+
+    init {
+        reader.execute(::load)
+    }
 
     @Synchronized
     fun recordTake(words: Long, speakingSeconds: Double, day: LocalDate = LocalDate.now()) {
+        load()
         val next = _stats.value.with(words, speakingSeconds, day.year * 10_000 + day.monthValue * 100 + day.dayOfMonth)
         _stats.value = next
         // Numbers are not worth a lost dictation: with a full disk the next take writes them down.
@@ -141,8 +154,14 @@ class RambleStatsStore(private val file: File) {
                 fresh.delete()
             }
         }
+        onTake()
     }
 
-    private fun load(): RambleStats =
-        runCatching { json.decodeFromString<RambleStats>(file.readText()) }.getOrDefault(RambleStats())
+    /** Reads the file once. Whoever needs the numbers before that reads them first. */
+    @Synchronized
+    fun load() {
+        if (loaded) return
+        loaded = true
+        runCatching { json.decodeFromString<RambleStats>(file.readText()) }.onSuccess { _stats.value = it }
+    }
 }

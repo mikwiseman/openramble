@@ -127,6 +127,31 @@ fn a_transcript_that_is_there_is_left_as_it_is() {
     assert_eq!(std::fs::read_to_string(out.join("a.txt")).unwrap(), "mine");
 }
 
+/// A system lets a program hold only so many files at once, and a folder can
+/// have more.
+#[test]
+fn more_files_than_may_be_open_at_once_are_all_taken() {
+    let folder = folder();
+    let names: Vec<String> = (0..200).map(|at| format!("{at}.wav")).collect();
+    for name in &names {
+        std::fs::write(folder.path().join(name), b"not a sound").unwrap();
+    }
+    let output = Command::new("sh")
+        .args([
+            "-c",
+            "ulimit -n 64 && exec \"$0\" --output-dir words \"$@\"",
+        ])
+        .arg(env!("CARGO_BIN_EXE_openramble"))
+        .args(&names)
+        .env("OPENRAMBLE_MODEL_DIR", folder.path())
+        .current_dir(folder.path())
+        .output()
+        .unwrap();
+    let said = said(&output);
+    assert!(!said.contains(".wav"), "{said}");
+    assert!(said.contains("could not start"), "{said}");
+}
+
 #[test]
 fn a_server_that_cannot_listen_says_why() {
     let folder = folder();

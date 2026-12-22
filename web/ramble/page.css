@@ -49,6 +49,9 @@ main:has(#sheet:not([hidden])) { align-content: start; }
 #failed { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 #failed:empty { display: none; }
 #failed li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 16px; border-radius: var(--r-box); background: var(--card); }
+#failed button { flex: none; }
+/* Without an engine there is one button, and it brings these words too. */
+body[data-stage="stopped"] #failed button { display: none; }
 
 /* While the microphone is open and while it writes, the field is the whole page. */
 canvas { position: fixed; inset: 0; width: 100%; height: 100%; scale: var(--toward) 1; pointer-events: none; color: CanvasText; }

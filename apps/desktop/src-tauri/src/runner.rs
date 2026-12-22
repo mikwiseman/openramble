@@ -415,7 +415,11 @@ fn report(outcome: &Outcome) {
         | Outcome::SilentInput
         | Outcome::TakenBack
         | Outcome::NothingToInsert
-        | Outcome::VoiceLocked => {}
+        | Outcome::NothingRecognized
+        | Outcome::NothingRecognizedHeld
+        | Outcome::OnlySilence
+        | Outcome::VoiceLocked
+        | Outcome::VoiceLockedHeld => {}
         Outcome::Truncated => {
             eprintln!("The recording reached the ten-minute limit and was cut short.")
         }

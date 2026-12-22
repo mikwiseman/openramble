@@ -51,7 +51,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -77,6 +76,7 @@ import com.waiwai.openramble.ui.components.Menu
 import com.waiwai.openramble.ui.components.QuietButton
 import com.waiwai.openramble.ui.components.SignView
 import com.waiwai.openramble.ui.components.SoftButton
+import com.waiwai.openramble.ui.components.WholeWords
 import com.waiwai.openramble.ui.components.isolated
 import com.waiwai.openramble.ui.components.labelResource
 import com.waiwai.openramble.ui.theme.Bauspiel
@@ -537,7 +537,7 @@ private fun SettingsCard(rows: @Composable () -> Unit) {
 private fun RowScope.RowText(title: String, note: String) {
     val palette = BauspielPaletteCurrent
     Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.weight(1f)) {
-        Text(text = title, style = Bauspiel.Typography.body.textStyle(), color = palette.ink)
+        WholeWords(text = title, style = Bauspiel.Typography.body.textStyle(), color = palette.ink)
         Text(text = note, style = Bauspiel.Typography.note.textStyle(), color = palette.grey)
     }
 }
@@ -602,8 +602,7 @@ private fun NavRow(
         Beside(
             modifier = Modifier.weight(1f).padding(end = 8.dp),
             words = {
-                // A word wider than the row gets a hyphen, such as the Russian one for privacy in large text.
-                Text(title, style = Bauspiel.Typography.body.textStyle().copy(hyphens = Hyphens.Auto), color = palette.ink)
+                WholeWords(title, style = Bauspiel.Typography.body.textStyle(), color = palette.ink)
             },
         ) {
             if (trailing != null) {

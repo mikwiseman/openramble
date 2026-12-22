@@ -6,17 +6,18 @@
 
 use std::collections::HashMap;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, Weak};
 use std::time::Duration;
 
+use ramble_history::kept::{write_json, Kept};
 use ramble_history::stats::Numbers;
-use ramble_sync::{Circle, Effect, Event, Here, View, Word};
+use ramble_sync::{Book, Circle, Effect, Event, Here, View, Word};
 use ramble_text::dictionary::DictionaryReplacement;
 
 use crate::adapters::nearby::{Nearby, Order};
 use crate::dictation::Dictation;
-use crate::roadmap::{now_unix_ms, read_json_or_default, today, write_private_json};
+use crate::roadmap::{now_unix_ms, open_kept, today};
 
 const FILE: &str = "devices.json";
 /// A change waits this long for the next one, so a list that is being typed
@@ -27,6 +28,9 @@ pub struct Devices {
     file: PathBuf,
     dictation: Arc<Dictation>,
     circle: Mutex<Circle>,
+    /// Not while the file is there and cannot be read. Until then nothing
+    /// happens here, so that no empty list is written over it.
+    is_read: AtomicBool,
     nearby: Mutex<Option<Nearby>>,
     /// Counts the changes, so that a change waits for the next one.
     changes: AtomicU64,
@@ -88,9 +92,12 @@ fn computer_name() -> String {
         .unwrap_or_else(|| if cfg!(windows) { "Windows" } else { "Linux" }.to_string())
 }
 
-fn circle_in(file: &std::path::Path) -> Circle {
+/// What was saved last, and whether it could be read.
+fn circle_in(file: &std::path::Path) -> (Circle, bool) {
     let kind = if cfg!(windows) { "windows" } else { "linux" };
-    Circle::new(read_json_or_default(file), &computer_name(), kind)
+    let mut book: Kept<Book> = open_kept(file.to_path_buf(), "notice.devicesDamaged");
+    let is_read = book.value().is_ok();
+    (Circle::new(book.get(), &computer_name(), kind), is_read)
 }
 
 impl Devices {
@@ -100,8 +107,10 @@ impl Devices {
         changed: impl Fn() + Send + Sync + 'static,
     ) -> Arc<Self> {
         let file = root.join(FILE);
+        let (circle, is_read) = circle_in(&file);
         Arc::new_cyclic(|this| Self {
-            circle: Mutex::new(circle_in(&file)),
+            circle: Mutex::new(circle),
+            is_read: AtomicBool::new(is_read),
             file,
             dictation,
             nearby: Mutex::default(),
@@ -189,6 +198,19 @@ impl Devices {
     /// Everything one event comes to is done before the next one is looked at.
     pub fn tell(&self, event: Event) {
         let mut circle = hold(&self.circle);
+        if !self.is_read.load(Ordering::Relaxed) {
+            let (saved, is_read) = circle_in(&self.file);
+            if !is_read {
+                return;
+            }
+            *circle = saved;
+            self.is_read.store(true, Ordering::Relaxed);
+            if event != Event::Start {
+                drop(circle);
+                self.tell(Event::Start);
+                circle = hold(&self.circle);
+            }
+        }
         let effects = circle.on(event, &self.here(), &mut random);
         let (mut shows, mut is_cut_off) = (false, false);
         for effect in effects {
@@ -222,7 +244,7 @@ impl Devices {
                 Effect::Hang { call } => self.order(call, Order::Hang),
                 Effect::Cut { call } => self.order(call, Order::Cut),
                 Effect::Save => {
-                    if let Err(error) = write_private_json(&self.file, circle.book()) {
+                    if let Err(error) = write_json(&self.file, circle.book()) {
                         eprintln!("The list of devices could not be saved: {error}");
                     }
                 }
@@ -233,7 +255,9 @@ impl Devices {
                         // was saved last, and is quiet until the next start.
                         eprintln!("The dictionary could not be saved: {error}");
                         drop(hold(&self.nearby).take());
-                        *circle = circle_in(&self.file);
+                        let (saved, is_read) = circle_in(&self.file);
+                        *circle = saved;
+                        self.is_read.store(is_read, Ordering::Relaxed);
                         shows = true;
                         break;
                     }
@@ -485,6 +509,28 @@ mod tests {
         let now = desk.dictation.personal_terms();
         assert_eq!((now.len(), &*now[0].written), (2, "Anya"));
         assert!(!now[0].inflects && now[0].id == ends[0].id);
+    }
+
+    /// A list that is locked for a moment is not an empty one.
+    #[test]
+    fn a_list_of_devices_that_cannot_be_read_is_not_written_over() {
+        let desk = Computer::new("desk-closed");
+        desk.devices.tell(Event::Start);
+        desk.is_adding();
+        desk.devices.tell(Event::Adding { adding: false });
+        let file = desk.root.join(FILE);
+        let whole = r#"{"name":"kept"}"#;
+        let _ = std::fs::remove_file(&file);
+        std::fs::create_dir(&file).unwrap();
+        let devices = Devices::open(Arc::clone(&desk.dictation), &desk.root, || {});
+        devices.tell(Event::Adding { adding: true });
+        assert!(hold(&devices.nearby).is_none(), "nothing is opened");
+        std::fs::remove_dir(&file).unwrap();
+        std::fs::write(&file, whole).unwrap();
+        assert!(!devices.is_read.load(Ordering::Relaxed));
+        devices.tell(Event::Adding { adding: true });
+        assert!(devices.is_read.load(Ordering::Relaxed));
+        assert!(hold(&devices.nearby).is_some());
     }
 
     #[test]
