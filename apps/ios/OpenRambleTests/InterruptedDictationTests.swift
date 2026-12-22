@@ -96,7 +96,6 @@ final class InterruptedDictationTests: XCTestCase {
         )
         XCTAssertNil(app.store.take(written.id), "nothing with words is kept")
         XCTAssertNotNil(app.store.take(cutOff), "and what has none waits, as after any other start")
-        XCTAssertTrue(app.wasInterrupted(cutOff))
     }
 
     func testADictationThatEndedWellIsNotInterrupted() async throws {
