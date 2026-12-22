@@ -105,7 +105,7 @@
     <string name="settings_backup_note">Dyktowania nigdy nie trafiają do kopii zapasowych w chmurze.</string>
     <string name="settings_clear_all">Usuń wszystko</string>
     <string name="settings_clear_title">Usunąć wszystkie dyktowania?</string>
-    <string name="settings_clear_body">Wszystkie zapisane dyktowania i nagrania zostaną trwale usunięte z tego telefonu.</string>
+    <string name="settings_clear_body">Wszystkie dyktowania i ich dźwięk zostaną usunięte na zawsze.</string>
     <string name="settings_remove_model_title">Usunąć model mowy?</string>
     <string name="settings_remove_model_body">Zwolni się %1$d MB. Możesz pobrać model ponownie w dowolnej chwili.</string>
     <string name="settings_section_language">Język aplikacji</string>

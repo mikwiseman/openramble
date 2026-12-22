@@ -45,7 +45,7 @@
   "error.meeting": "Impossible de mettre à jour l’enregistrement : {detail}",
   "error.microphoneSettings": "Impossible d’ouvrir les paramètres du micro : {detail}",
   "error.page": "Impossible de créer la page : {detail}",
-  "error.play": "Impossible de lire l’enregistrement : {detail}",
+  "error.play": "Impossible de lire l’enregistrement : {detail}",
   "error.settings": "Impossible de modifier ce paramètre : {detail}",
   "error.startAtLogin": "Impossible de modifier « Démarrer Ramble à la connexion » : {detail}",
   "error.voiceLock": "Impossible de mettre à jour Voice Lock : {detail}",

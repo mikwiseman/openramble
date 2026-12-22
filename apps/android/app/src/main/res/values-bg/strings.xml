@@ -101,7 +101,7 @@
     <string name="settings_backup_note">Диктовките никога не влизат в резервните копия в облака.</string>
     <string name="settings_clear_all">Изтрий всичко</string>
     <string name="settings_clear_title">Да се изтрият ли всички диктовки?</string>
-    <string name="settings_clear_body">Всички запазени диктовки и звукът им ще бъдат изтрити завинаги от този телефон.</string>
+    <string name="settings_clear_body">Всички диктовки и звукът им ще бъдат изтрити завинаги.</string>
     <string name="settings_remove_model_title">Да се изтрие ли моделът за реч?</string>
     <string name="settings_remove_model_body">Ще се освободят %1$d МБ. Можете да го изтеглите отново по всяко време.</string>
     <string name="settings_section_language">Език на приложението</string>

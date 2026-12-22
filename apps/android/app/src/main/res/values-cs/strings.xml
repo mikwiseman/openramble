@@ -105,7 +105,7 @@
     <string name="settings_backup_note">Diktování se nikdy neukládají do záloh v cloudu.</string>
     <string name="settings_clear_all">Smazat vše</string>
     <string name="settings_clear_title">Smazat všechna diktování?</string>
-    <string name="settings_clear_body">Všechna uložená diktování i nahrávky se z tohoto telefonu nenávratně smažou.</string>
+    <string name="settings_clear_body">Všechna diktování se i se zvukem nenávratně smažou.</string>
     <string name="settings_remove_model_title">Smazat řečový model?</string>
     <string name="settings_remove_model_body">Uvolní se %1$d MB. Model můžete kdykoli stáhnout znovu.</string>
     <string name="settings_section_language">Jazyk aplikace</string>

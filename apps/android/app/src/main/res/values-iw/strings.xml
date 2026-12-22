@@ -103,7 +103,7 @@
     <string name="settings_backup_note">ההכתבות אף פעם לא נכללות בגיבוי בענן.</string>
     <string name="settings_clear_all">מחיקת הכול</string>
     <string name="settings_clear_title">למחוק את כל ההכתבות?</string>
-    <string name="settings_clear_body">כל ההכתבות השמורות והשמע שלהן יימחקו לצמיתות מהטלפון הזה.</string>
+    <string name="settings_clear_body">כל ההכתבות והשמע שלהן יימחקו לצמיתות.</string>
     <string name="settings_remove_model_title">למחוק את מודל הדיבור?</string>
     <string name="settings_remove_model_body">יתפנו %1$d מ״ב. אפשר להוריד אותו שוב בכל רגע.</string>
     <string name="settings_section_language">שפת האפליקציה</string>

@@ -101,7 +101,7 @@
     <string name="settings_backup_note">Saneluja ei koskaan sisällytetä pilvivarmuuskopioihin.</string>
     <string name="settings_clear_all">Poista kaikki</string>
     <string name="settings_clear_title">Poistetaanko kaikki sanelut?</string>
-    <string name="settings_clear_body">Kaikki tallennetut sanelut ja niiden äänet poistetaan tästä puhelimesta lopullisesti.</string>
+    <string name="settings_clear_body">Kaikki sanelut ja niiden äänet poistetaan lopullisesti.</string>
     <string name="settings_remove_model_title">Poistetaanko puhemalli?</string>
     <string name="settings_remove_model_body">Vapauttaa %1$d Mt. Voit ladata sen uudelleen milloin tahansa.</string>
     <string name="settings_section_language">Sovelluksen kieli</string>

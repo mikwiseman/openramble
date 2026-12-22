@@ -107,7 +107,7 @@
     <string name="settings_backup_note">Id-dettaturi qatt ma jidħlu fil-backups fil-cloud.</string>
     <string name="settings_clear_all">Ħassar kollox</string>
     <string name="settings_clear_title">Tħassar id-dettaturi kollha?</string>
-    <string name="settings_clear_body">Id-dettaturi kollha ssejvjati u l-awdjo tagħhom jitħassru għal dejjem minn dan it-telefon.</string>
+    <string name="settings_clear_body">Kull dettatura u l-awdjo tagħha jitħassru għal dejjem.</string>
     <string name="settings_remove_model_title">Tħassar il-mudell tad-diskors?</string>
     <string name="settings_remove_model_body">Jillibera %1$d MB. Tista’ terġa’ tniżżlu meta trid.</string>
     <string name="settings_section_language">Lingwa tal-app</string>

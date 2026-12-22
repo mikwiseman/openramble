@@ -12,7 +12,7 @@
     <string name="action_copied">Kopirano</string>
     <string name="action_share">Dijeli</string>
     <string name="action_edit">Uredi</string>
-    <string name="action_search">Pretraživanje</string>
+    <string name="action_search">Pretraži</string>
     <string name="action_more">Više</string>
     <string name="action_play">Reproduciraj</string>
     <string name="action_pause">Pauza</string>
@@ -103,7 +103,7 @@
     <string name="settings_backup_note">Diktati nikad ne ulaze u sigurnosne kopije u oblaku.</string>
     <string name="settings_clear_all">Obriši sve</string>
     <string name="settings_clear_title">Obrisati sve diktate?</string>
-    <string name="settings_clear_body">Svi spremljeni diktati i njihov zvuk trajno će se obrisati s ovog telefona.</string>
+    <string name="settings_clear_body">Svi diktati i njihov zvuk bit će zauvijek obrisani.</string>
     <string name="settings_remove_model_title">Obrisati govorni model?</string>
     <string name="settings_remove_model_body">Oslobađa %1$d MB. Model možete ponovno preuzeti kad god želite.</string>
     <string name="settings_section_language">Jezik aplikacije</string>

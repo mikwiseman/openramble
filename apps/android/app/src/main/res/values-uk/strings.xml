@@ -105,7 +105,7 @@
     <string name="settings_backup_note">Диктування ніколи не потрапляють у хмарні резервні копії.</string>
     <string name="settings_clear_all">Видалити все</string>
     <string name="settings_clear_title">Видалити всі диктування?</string>
-    <string name="settings_clear_body">Усі збережені диктування й аудіо буде назавжди видалено з цього телефону.</string>
+    <string name="settings_clear_body">Усі диктування та їхнє аудіо буде видалено назавжди.</string>
     <string name="settings_remove_model_title">Видалити модель мовлення?</string>
     <string name="settings_remove_model_body">Буде звільнено %1$d МБ. Модель можна викачати знову будь-коли.</string>
     <string name="settings_section_language">Мова програми</string>

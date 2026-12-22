@@ -101,7 +101,7 @@
     <string name="settings_backup_note">A diktálások sosem kerülnek a felhőalapú biztonsági mentésbe.</string>
     <string name="settings_clear_all">Az összes törlése</string>
     <string name="settings_clear_title">Törli az összes diktálást?</string>
-    <string name="settings_clear_body">Minden mentett diktálás és a hangfelvétele végleg törlődik erről a telefonról.</string>
+    <string name="settings_clear_body">Minden diktálás és a hangja végleg törlődik.</string>
     <string name="settings_remove_model_title">Törli a beszédmodellt?</string>
     <string name="settings_remove_model_body">%1$d MB szabadul fel. Bármikor újra letöltheti.</string>
     <string name="settings_section_language">Alkalmazás nyelve</string>

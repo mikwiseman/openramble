@@ -101,7 +101,7 @@
     <string name="settings_backup_note">Οι υπαγορεύσεις δεν μπαίνουν ποτέ στα αντίγραφα ασφαλείας στο cloud.</string>
     <string name="settings_clear_all">Διαγραφή όλων</string>
     <string name="settings_clear_title">Διαγραφή όλων των υπαγορεύσεων;</string>
-    <string name="settings_clear_body">Όλες οι αποθηκευμένες υπαγορεύσεις και οι εγγραφές τους θα διαγραφούν οριστικά από αυτό το τηλέφωνο.</string>
+    <string name="settings_clear_body">Όλες οι υπαγορεύσεις και ο ήχος τους θα διαγραφούν οριστικά.</string>
     <string name="settings_remove_model_title">Διαγραφή του μοντέλου ομιλίας;</string>
     <string name="settings_remove_model_body">Ελευθερώνει %1$d MB. Μπορείτε να κάνετε ξανά λήψη οποιαδήποτε στιγμή.</string>
     <string name="settings_section_language">Γλώσσα εφαρμογής</string>

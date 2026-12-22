@@ -101,7 +101,7 @@
     <string name="settings_backup_note">Dikteerimised ei jõua kunagi pilvevarukoopiatesse.</string>
     <string name="settings_clear_all">Kustuta kõik</string>
     <string name="settings_clear_title">Kas kustutada kõik dikteerimised?</string>
-    <string name="settings_clear_body">Kõik salvestatud dikteerimised ja nende heli kustutatakse sellest telefonist jäädavalt.</string>
+    <string name="settings_clear_body">Kõik dikteerimised ja nende heli kustutatakse jäädavalt.</string>
     <string name="settings_remove_model_title">Kas kustutada kõnemudel?</string>
     <string name="settings_remove_model_body">Vabastab %1$d MB. Saate selle igal ajal uuesti alla laadida.</string>
     <string name="settings_section_language">Rakenduse keel</string>
@@ -177,7 +177,7 @@
     <string name="ime_tap_download">Puudutage kõnemudeli allalaadimiseks</string>
     <string name="ime_tap_allow_mic">Puudutage mikrofoni lubamiseks</string>
     <string name="ime_next_keyboard">Järgmine klaviatuur</string>
-    <string name="ime_undo">Tühista</string>
+    <string name="ime_undo">Võta tagasi</string>
     <string name="ime_space">Tühik</string>
     <string name="ime_return">Sisestusklahv</string>
     <string name="ime_backspace">Tagasilüke</string>

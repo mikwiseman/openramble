@@ -146,7 +146,7 @@
     <string name="words_tab_snippets">Fragmente</string>
     <string name="words_written_placeholder">Scrieți așa (de ex. Kubernetes)</string>
     <string name="words_spoken_placeholder">Auzit ca (opțional)</string>
-    <string name="words_add_word">Adăugați cuvântul</string>
+    <string name="words_add_word">Adăugați un cuvânt</string>
     <string name="words_trigger_placeholder">Fraza rostită (de ex. calendarul meu)</string>
     <string name="words_expansion_placeholder">Text sau link de inserat exact</string>
     <string name="words_add_snippet">Adăugați fragmentul</string>
