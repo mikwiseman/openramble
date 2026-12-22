@@ -230,6 +230,27 @@ class NativeSpeechSegmenter(sampleRate: Int = 16_000) : AutoCloseable {
     }
 }
 
+/** Whose recognition runs now, so that ending one recording never cuts another one's words short. */
+internal class RunningWork {
+    private var owner: Any? = null
+
+    @Synchronized
+    fun begin(owner: Any?, clearAbort: () -> Unit) {
+        this.owner = owner
+        clearAbort()
+    }
+
+    @Synchronized
+    fun end() {
+        owner = null
+    }
+
+    @Synchronized
+    fun abort(owner: Any, abort: () -> Unit) {
+        if (this.owner === owner) abort()
+    }
+}
+
 /**
  * Thread-safe owner of one loaded OpenRamble C recognition engine handle.
  *
@@ -306,35 +327,41 @@ class SpeechEngine {
         }
     }
 
-    fun abortCurrent() {
+    private val running = RunningWork()
+
+    /** Cuts the recognition that runs now short, if it runs for [owner]. Nobody else's words are touched. */
+    fun abortWorkOf(owner: Any) = running.abort(owner) {
         val h = handle
-        if (h != 0L) {
-            NativeBridge.nativeAbort(h)
-        }
+        if (h != 0L) NativeBridge.nativeAbort(h)
     }
 
     suspend fun recognize(
         samples: FloatArray,
         ownerEmbedding: FloatArray? = null,
         fddt: FloatArray? = null,
+        owner: Any? = null,
     ): RecognizeResult = withContext(Dispatchers.Default) {
         mutex.withLock {
             val h = handle
             if (h == 0L) {
                 return@withLock RecognizeResult(status = "error", error = "The voice model is not open.")
             }
-            NativeBridge.nativeClearAbort(h)
-            val raw = if (hasSpeakerCond && ownerEmbedding != null &&
-                ownerEmbedding.size == VoiceLockGate.EMBEDDING_DIMENSION
-            ) {
-                NativeBridge.nativeRecognizeWithSpeakerCond(
-                    h,
-                    samples,
-                    ownerEmbedding,
-                    fddt ?: FloatArray(0),
-                )
-            } else {
-                NativeBridge.nativeRecognize(h, samples)
+            running.begin(owner) { NativeBridge.nativeClearAbort(h) }
+            val raw = try {
+                if (hasSpeakerCond && ownerEmbedding != null &&
+                    ownerEmbedding.size == VoiceLockGate.EMBEDDING_DIMENSION
+                ) {
+                    NativeBridge.nativeRecognizeWithSpeakerCond(
+                        h,
+                        samples,
+                        ownerEmbedding,
+                        fddt ?: FloatArray(0),
+                    )
+                } else {
+                    NativeBridge.nativeRecognize(h, samples)
+                }
+            } finally {
+                running.end()
             }
             val parsed = NativeBridge.decodeRecognizeResult(raw)
             if (parsed.kernels.isNotEmpty()) {

@@ -8,11 +8,9 @@ import android.net.Uri
 import com.waiwai.openramble.model.TakeFailure
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
-import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 /** A file that cannot become a take, with the reason as a kind and not as a sentence. */
@@ -20,7 +18,8 @@ class AudioImportException(val failure: TakeFailure) : IOException(failure.name)
     companion object {
         /** The reason behind any failure of an import; one the decoder did not name is an unreadable file. */
         fun failureOf(error: Throwable): TakeFailure =
-            (error as? AudioImportException)?.failure ?: TakeFailure.FILE_UNREADABLE
+            (error as? AudioImportException)?.failure
+                ?: if (error.meansFullDisk()) TakeFailure.NO_SPACE else TakeFailure.FILE_UNREADABLE
     }
 }
 
@@ -52,18 +51,16 @@ object AudioDecoder {
                 return@withContext wavFloats.size.toDouble() / WavFile.SAMPLE_RATE.toDouble()
             }
 
-            val samples = decodeWithMediaCodec(tempCopy)
-            if (samples.isEmpty()) {
-                throw AudioImportException(TakeFailure.FILE_NO_SOUND)
-            }
-            WavFile.writeFloats(destinationWav, samples)
-            samples.size.toDouble() / WavFile.SAMPLE_RATE.toDouble()
+            val seconds = decodeWithMediaCodec(tempCopy, destinationWav)
+            if (seconds <= 0.0) throw AudioImportException(TakeFailure.FILE_NO_SOUND)
+            seconds
         } finally {
             tempCopy.delete()
         }
     }
 
-    private fun decodeWithMediaCodec(file: File): FloatArray {
+    /** Writes what [file] sounds like into [destination] while it decodes: an hour of video does not fit in memory. */
+    private fun decodeWithMediaCodec(file: File, destination: File): Double {
         val extractor = MediaExtractor()
         try {
             extractor.setDataSource(file.absolutePath)
@@ -88,7 +85,7 @@ object AudioDecoder {
             var channelCount = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT).coerceAtLeast(1)
 
             val codec = MediaCodec.createDecoderByType(mime)
-            val pcmOut = ByteArrayOutputStream()
+            var out: WavFile.Writer? = null
             val info = MediaCodec.BufferInfo()
             var inputDone = false
             var outputDone = false
@@ -126,9 +123,13 @@ object AudioDecoder {
                             if (outBuf != null && info.size > 0) {
                                 outBuf.position(info.offset)
                                 outBuf.limit(info.offset + info.size)
-                                val chunk = ByteArray(info.size)
-                                outBuf.get(chunk)
-                                pcmOut.write(chunk)
+                                val writer = out ?: WavFile.Writer(destination, sampleRate).also { out = it }
+                                outBuf.order(ByteOrder.LITTLE_ENDIAN)
+                                while (outBuf.remaining() >= channelCount * 2) {
+                                    var sum = 0f
+                                    repeat(channelCount) { sum += outBuf.short / 32768f }
+                                    writer.add(sum / channelCount)
+                                }
                             }
                             codec.releaseOutputBuffer(outIdx, false)
                             if ((info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) {
@@ -146,28 +147,11 @@ object AudioDecoder {
                         }
                     }
                 }
+                return out?.finish(destination) ?: 0.0
             } finally {
+                runCatching { out?.close() }
                 runCatching { codec.stop() }
                 runCatching { codec.release() }
-            }
-
-            val raw = pcmOut.toByteArray()
-            if (raw.size < 2) return FloatArray(0)
-            val bb = ByteBuffer.wrap(raw).order(ByteOrder.LITTLE_ENDIAN)
-            val frameBytes = channelCount * 2
-            val frames = raw.size / frameBytes
-            val mono = FloatArray(frames) { f ->
-                var sum = 0f
-                val base = f * frameBytes
-                for (c in 0 until channelCount) {
-                    sum += bb.getShort(base + c * 2) / 32768f
-                }
-                sum / channelCount
-            }
-            return if (sampleRate == WavFile.SAMPLE_RATE) {
-                mono
-            } else {
-                WavFile.resampleLinear(mono, sampleRate, WavFile.SAMPLE_RATE)
             }
         } finally {
             runCatching { extractor.release() }
