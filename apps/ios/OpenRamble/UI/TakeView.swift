@@ -428,11 +428,14 @@ struct TakeView: View {
                                             .padding(.horizontal, 10)
                                             .padding(.vertical, 4)
                                             .background(Bauspiel.Palette.ink, in: Capsule())
-                                        Button("Show original") {
-                                            dictation.revertShape(take.id)
+                                        Button { dictation.revertShape(take.id) } label: {
+                                            Text("Show original")
+                                                .typeset(Bauspiel.Typography.smallLabel)
+                                                .foregroundStyle(Bauspiel.Palette.ink)
+                                                .frame(minHeight: Bauspiel.Size.target)
+                                                .contentShape(.rect)
                                         }
-                                        .typeset(Bauspiel.Typography.smallLabel)
-                                        .foregroundStyle(Bauspiel.Palette.grey)
+                                        .buttonStyle(.plain)
                                         Spacer(minLength: 0)
                                     }
                                     ShapedText(text: shaped, role: WordsSize.for(shaped).role)
@@ -1197,6 +1200,7 @@ private struct WordFixSheet: View {
     @State private var written: String
     @State private var replaceAll: Bool
     @State private var always: Bool
+    @State private var height: CGFloat = 276
     @FocusState private var isFocused: Bool
 
     init(
@@ -1216,6 +1220,19 @@ private struct WordFixSheet: View {
     }
 
     var body: some View {
+        // As high as what stands in it, in every language and text size.
+        ScrollView {
+            fields.onGeometryChange(for: CGFloat.self, of: \.size.height) { height = $0 }
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .background { NeutralSurface() }
+        .tint(Bauspiel.Palette.ink)
+        .presentationDetents([.height(height)])
+        .presentationDragIndicator(.visible)
+        .onAppear { isFocused = true }
+    }
+
+    private var fields: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
@@ -1268,12 +1285,7 @@ private struct WordFixSheet: View {
             }
         }
         .padding(20)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background { NeutralSurface() }
-        .tint(Bauspiel.Palette.ink)
-        .presentationDetents([.height(item.occurrenceCount > 1 ? 324 : 276), .medium])
-        .presentationDragIndicator(.visible)
-        .onAppear { isFocused = true }
+        .frame(maxWidth: .infinity, alignment: .topLeading)
     }
 
     private func commit() {
