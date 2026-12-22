@@ -336,7 +336,16 @@ impl VoiceLockProfileStore {
         )
     }
 
+    /// Delete the voice, with whatever a write that was cut off left of it.
     pub fn clear(&self) -> io::Result<()> {
+        let unfinished = format!("{PROFILE_FILENAME}.tmp.");
+        if let Some(Ok(entries)) = self.path.parent().map(std::fs::read_dir) {
+            for entry in entries.flatten() {
+                if entry.file_name().to_string_lossy().starts_with(&unfinished) {
+                    std::fs::remove_file(entry.path())?;
+                }
+            }
+        }
         match std::fs::remove_file(&self.path) {
             Err(err) if err.kind() != io::ErrorKind::NotFound => Err(err),
             _ => Ok(()),
@@ -1377,7 +1386,14 @@ mod tests {
 
         // So does an app that ends while it writes the file.
         std::fs::write(root.join("voice-lock-profile.json.tmp.1.w-1-1"), b"{").unwrap();
-        assert!(service_at(&root).requires_match());
+        let after = service_at(&root);
+        assert!(after.requires_match());
+        after.reset().unwrap();
+        let left: Vec<_> = std::fs::read_dir(&root)
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name())
+            .collect();
+        assert_eq!(left, ["settings.json"], "deleting leaves nothing of it");
         let _ = std::fs::remove_dir_all(&root);
     }
 
