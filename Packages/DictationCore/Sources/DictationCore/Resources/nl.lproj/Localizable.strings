@@ -402,6 +402,7 @@
 "Heard only silence from %@." = "Alleen stilte gehoord van %@.";
 "Still nothing recognized." = "Nog steeds niets herkend.";
 "Nothing was recognized. The recording is in History." = "Er is niets herkend. De opname staat in Geschiedenis.";
+"Nothing was recognized. The recording stays in History only until you quit Ramble." = "Er is niets herkend. De opname blijft alleen in Geschiedenis tot je Ramble afsluit.";
 "The text was inserted, but pressing Return failed." = "De tekst is ingevoegd, maar op Return drukken is mislukt.";
 "Couldn't record audio." = "Kan geen audio opnemen.";
 "Couldn't transcribe speech." = "Kan spraak niet transcriberen.";

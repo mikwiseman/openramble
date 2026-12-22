@@ -71,8 +71,7 @@ class DevicesTest {
         }
     }
 
-    private inner class Phone(name: String, room: Room) {
-        val folder: File = tmp.newFolder(name)
+    private inner class Phone(name: String, room: Room, val folder: File = tmp.newFolder(name)) {
         val words = WordBook(File(folder, "words.json"))
         val stats = RambleStatsStore(File(folder, "stats.json"))
         val devices = Devices(File(folder, "devices.json"), name, words, stats) { tell -> Nearby(room::bonjour, tell) }
@@ -145,6 +144,56 @@ class DevicesTest {
         until("it is forgotten") { one.view.devices.isEmpty() }
         assertEquals(listOf("WaiWai"), one.written())
         assertEquals(120L, one.totalWords())
+    }
+
+    /** A word that is not on the disk is missing after the next start, which is not the same as taken out. */
+    @Test
+    fun aFullDiskTakesNoWordFromTheOtherDevice() {
+        val room = Room()
+        val (one, other) = Phone("one", room) to Phone("other", room)
+        compare(one, other)
+        listOf(one, other).forEach { it.devices.tell(DeviceEvent.Compared(true)) }
+        until("both are added") { listOf(one, other).all { it.view.devices.size == 1 && it.view.asking == null } }
+        one.devices.tell(DeviceEvent.Stop)
+
+        val full = File(one.folder, "words.json.tmp").also { File(it, "in the way").mkdirs() }
+        other.words.add(spoken = "anna", written = "Anna")
+        one.devices.tell(DeviceEvent.Start)
+        until("there is no room for it") { one.words.unsaved.value }
+        // Its own words are not shared either.
+        one.words.add(spoken = "sea i", written = "CI")
+        one.devices.tell(DeviceEvent.Start)
+        Thread.sleep(300)
+        assertEquals(listOf("Anna"), other.written())
+
+        // Android ends the app, and there is room when it starts again.
+        one.devices.tell(DeviceEvent.Stop)
+        Thread.sleep(100)
+        full.deleteRecursively()
+        val again = Phone("one", room, one.folder)
+        assertEquals(emptyList<String>(), again.written())
+        again.devices.tell(DeviceEvent.Start)
+        until("it comes again") { again.written() == listOf("Anna") }
+        assertEquals(listOf("Anna"), other.written())
+    }
+
+    @Test
+    fun wordsThatFoundNoRoomAreSharedOnceThereIsSome() {
+        val room = Room()
+        val (one, other) = Phone("one", room) to Phone("other", room)
+        compare(one, other)
+        listOf(one, other).forEach { it.devices.tell(DeviceEvent.Compared(true)) }
+        until("both are added") { listOf(one, other).all { it.view.devices.size == 1 && it.view.asking == null } }
+        val full = File(one.folder, "words.json.tmp").also { File(it, "in the way").mkdirs() }
+        one.words.add(spoken = "anna", written = "Anna")
+        one.devices.tell(DeviceEvent.Changed)
+        Thread.sleep(300)
+        assertTrue(other.written().isEmpty())
+        full.deleteRecursively()
+        one.devices.tell(DeviceEvent.Start)
+        until("it is there too") { other.written() == listOf("Anna") }
+        assertFalse(one.words.unsaved.value)
+        assertEquals(listOf("Anna"), WordBook(File(one.folder, "words.json")).entries.value.map { it.written })
     }
 
     @Test

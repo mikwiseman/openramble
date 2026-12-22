@@ -139,6 +139,46 @@ class TakeSafetyTest {
     }
 
     @Test
+    fun withNeverWhatHasNoWordsGoesWhenTheAppIsClosed() {
+        val never = FakeTestContext(tmp.root)
+        AppSettings(never).setKeepDictations(KeepDictations.NEVER)
+        val store = TakeStore(takesDir)
+        val controller = controller(store, never)
+        val silent = cutOff("silent")
+        store.add(Take(id = "silent", state = TakeState.SILENT, audioFileName = silent.name))
+        store.add(Take(id = "failed", state = TakeState.FAILED, audioFileName = cutOff("failed").name))
+        store.add(Take(id = "theirs", state = TakeState.WRITTEN, text = "another voice", voiceLockSuppressed = true))
+        store.add(Take(id = "waits", state = TakeState.WRITTEN, text = "nobody saw it", unseen = true))
+
+        controller.closeTakePage("theirs")
+        assertEquals("Voice Lock can be wrong", 4, store.takes.value.size)
+        controller.onClosed()
+        assertEquals(setOf("failed", "waits"), store.takes.value.map { it.id }.toSet())
+        assertFalse(silent.exists())
+    }
+
+    @Test
+    fun copiesAndroidLeftBehindAreDeletedAtTheNextStart() {
+        val context = FakeTestContext(tmp.root)
+        val left = listOf("openramble-import-1.tmp", "openramble-teach-1.wav").map { File(context.cacheDir, it) }
+        val foreign = File(context.cacheDir, "something else")
+        val now = File(context.cacheDir, "openramble-import-2.tmp")
+        (left + foreign + now).forEach { it.writeText("x") }
+        left.forEach { it.setLastModified(System.currentTimeMillis() - 60_000) }
+        now.setLastModified(System.currentTimeMillis() + 60_000)
+        controller(TakeStore(takesDir), context)
+        assertEquals("one that is being read now stays", setOf(foreign, now), context.cacheDir.listFiles()!!.toSet())
+    }
+
+    @Test
+    fun aTakeThatWasBeingWrittenAgainKeepsItsWords() {
+        TakeStore(takesDir).add(Take(id = "again", state = TakeState.WRITING, text = "said before", audioFileName = cutOff("again").name))
+        val found = TakeStore(takesDir).take("again")!!
+        assertTrue(found.hasWords)
+        assertEquals("said before", found.text)
+    }
+
+    @Test
     fun aListThatCannotBeReadDeletesNoSound() {
         val audio = cutOff(UUID.randomUUID().toString())
         File(takesDir, "takes.json").writeText("[{ broken")
@@ -160,6 +200,16 @@ class TakeSafetyTest {
         next.recoverUnlisted()
         assertTrue(next.takes.value.isEmpty())
         assertEquals(emptyList<String>(), takesDir.list()!!.filter { it.endsWith(".wav") })
+    }
+
+    @Test
+    fun aRecordingThatCouldNotBeSetAsideIsTakenBackWhole() {
+        val store = TakeStore(takesDir)
+        val audio = cutOff("here")
+        File(takesDir, "temp-here.wav/full").mkdirs()
+        val aside = store.setAside(audio)
+        assertEquals("the disk refused", audio, aside)
+        assertTrue(store.takeBack(aside).exists())
     }
 
     // ---- What may not be kept -------------------------------------------------

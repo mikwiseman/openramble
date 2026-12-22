@@ -322,7 +322,7 @@ impl Devices {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::adapters::nearby::wire::{between, crowd, ON_AIR};
+    use crate::adapters::nearby::wire::{between, crowd, sent_away, ON_AIR};
     use crate::dictation::tests::dictation_keeping_history_in;
     use ramble_sync::Trouble;
     use std::time::Instant;
@@ -708,10 +708,16 @@ mod tests {
     fn strangers_who_crowd_the_door_do_not_keep_a_known_device_out() {
         let (desk, lap) = (Computer::new("desk-crowd"), Computer::new("lap-crowd"));
         added(&desk, &lap);
-        let _crowd = crowd(desk.port(), 40);
+        let crowd = crowd(desk.port(), 40);
         lap.devices.add_word("anna", "Anna").unwrap();
         lap.finds(&desk);
-        until("it gets in", || desk.dictionary() == ["Anna"]);
+        let start = Instant::now();
+        while desk.dictionary() != ["Anna"] {
+            let gone = sent_away(&crowd);
+            let is_patient = start.elapsed() < Duration::from_secs(10);
+            assert!(is_patient, "it stays outside, {gone} of 40 were sent away");
+            std::thread::sleep(Duration::from_millis(10));
+        }
     }
 
     /// How long a long dictionary takes. By hand:

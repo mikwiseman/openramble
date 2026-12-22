@@ -3,11 +3,10 @@
 //! Defaults follow the privacy-first rules:
 //! - History text is visible by default (`cover_history = false`).
 //! - Dictations are kept forever unless a shorter window or `Never` is chosen.
-//! - Live words while talking stay off by default on desktop (`show_words_while_talking = false`).
 //! - Every setting has a default, and a setting that is no longer read is ignored,
 //!   so a file from an older version always loads.
 
-use crate::roadmap::open_kept;
+use crate::roadmap::{open_kept, say_closed};
 use ramble_history::kept::Kept;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -77,8 +76,6 @@ pub struct Preferences {
     #[serde(default)]
     pub keep_dictations: Retention,
     #[serde(default)]
-    pub show_words_while_talking: bool,
-    #[serde(default)]
     pub solid_surfaces: bool,
     #[serde(default)]
     pub tone_profile: ToneProfileChoice,
@@ -98,7 +95,6 @@ impl Default for Preferences {
         Self {
             cover_history: false,
             keep_dictations: Retention::Forever,
-            show_words_while_talking: false,
             solid_surfaces: false,
             tone_profile: ToneProfileChoice::Auto,
             tone_app_overrides: BTreeMap::new(),
@@ -127,6 +123,38 @@ impl PreferencesStore {
             .get()
     }
 
+    /// How long dictations are kept. Nothing while the file is there and cannot
+    /// be read: it may say Never, so nothing is stored then, and it may say
+    /// Forever, so nothing is deleted.
+    pub fn retention(&self) -> Option<Retention> {
+        let mut current = self
+            .current
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let known = current.value().ok().map(|it| it.keep_dictations);
+        say_closed("preferences", known.is_none());
+        known
+    }
+
+    /// Whether a dictation is not stored at all now.
+    pub fn keeps_nothing(&self) -> bool {
+        self.retention().is_none_or(Retention::is_never)
+    }
+
+    /// The file was damaged. Where History is empty the setting may have been
+    /// Never, so it is that until the person says otherwise.
+    pub fn mend(&self, history_is_empty: bool) -> std::io::Result<()> {
+        let was_damaged = self
+            .current
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .was_damaged();
+        if was_damaged && history_is_empty {
+            self.update(|it| it.keep_dictations = Retention::Never)?;
+        }
+        Ok(())
+    }
+
     pub fn update(&self, mutate: impl FnOnce(&mut Preferences)) -> std::io::Result<Preferences> {
         let mut guard = self
             .current
@@ -144,11 +172,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn defaults_show_history_and_keep_live_words_off() {
+    fn defaults_show_history_and_keep_it() {
         let prefs = Preferences::default();
         assert!(!prefs.cover_history);
         assert_eq!(prefs.keep_dictations, Retention::Forever);
-        assert!(!prefs.show_words_while_talking);
         assert_eq!(prefs.tone_profile, ToneProfileChoice::Auto);
         assert!(prefs.tone_app_overrides.is_empty());
         assert!(prefs.moment_flag_hotkey.is_none());
@@ -168,7 +195,6 @@ mod tests {
         let parsed: Preferences = serde_json::from_str(legacy).unwrap();
         assert!(parsed.cover_history);
         assert_eq!(parsed.keep_dictations, Retention::Days7);
-        assert!(parsed.show_words_while_talking);
         assert!(parsed.solid_surfaces);
         assert_eq!(parsed.tone_profile, ToneProfileChoice::Auto);
         assert!(!parsed.media_auto_pause);
@@ -189,7 +215,6 @@ mod tests {
             .update(|p| {
                 p.cover_history = true;
                 p.keep_dictations = Retention::Days7;
-                p.show_words_while_talking = true;
                 p.tone_profile = ToneProfileChoice::Casual;
                 p.tone_app_overrides
                     .insert("alacritty".into(), ToneProfileChoice::Code);
@@ -201,7 +226,6 @@ mod tests {
         let got = reloaded.get();
         assert!(got.cover_history);
         assert_eq!(got.keep_dictations, Retention::Days7);
-        assert!(got.show_words_while_talking);
         assert_eq!(got.tone_profile, ToneProfileChoice::Casual);
         assert_eq!(
             got.tone_app_overrides.get("alacritty"),
@@ -210,6 +234,44 @@ mod tests {
         assert_eq!(got.moment_flag_hotkey.as_deref(), Some("Ctrl+Shift+M"));
         assert!(got.media_auto_pause);
 
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Another program holds the file for a moment. A folder in its place fails
+    /// in the same way.
+    #[test]
+    fn a_file_that_cannot_be_read_now_is_no_answer_and_is_not_written_over() {
+        let dir =
+            std::env::temp_dir().join(format!("openramble-prefs-held-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let file = dir.join("preferences.json");
+        std::fs::create_dir_all(&file).unwrap();
+        let store = PreferencesStore::open(&dir);
+        assert_eq!(store.retention(), None);
+        assert!(store.keeps_nothing());
+        assert!(store.update(|it| it.cover_history = true).is_err());
+        store.mend(true).unwrap();
+
+        std::fs::remove_dir(&file).unwrap();
+        std::fs::write(&file, r#"{"keepDictations": "never"}"#).unwrap();
+        assert_eq!(store.retention(), Some(Retention::Never));
+        assert!(!store.get().cover_history);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Under Never there is no dictation in History. So one that has some was
+    /// not set to it, and one that has none may have been.
+    #[test]
+    fn a_damaged_file_does_not_turn_never_into_forever() {
+        let dir =
+            std::env::temp_dir().join(format!("openramble-prefs-broken-{}", std::process::id()));
+        for (history_is_empty, kept) in [(true, Retention::Never), (false, Retention::Forever)] {
+            let _ = std::fs::remove_dir_all(&dir);
+            std::fs::create_dir_all(&dir).unwrap();
+            std::fs::write(dir.join("preferences.json"), r#"{"keepDictations": "nev"#).unwrap();
+            PreferencesStore::open(&dir).mend(history_is_empty).unwrap();
+            assert_eq!(PreferencesStore::open(&dir).retention(), Some(kept));
+        }
         let _ = std::fs::remove_dir_all(&dir);
     }
 

@@ -125,6 +125,35 @@ final class LongInputRoutingTests: XCTestCase {
         }
     }
 
+    /// A whisper is raised while it is spoken, so the same whisper is raised
+    /// when its recording is recognized once more. An opened file is not a
+    /// dictation: its quiet voice may be somebody across the room.
+    func testAWhisperRecognizedAgainIsRaisedAsItWasWhileSpoken() async throws {
+        func level(_ samples: [Float]) -> Float {
+            let speech = samples.filter { $0 != 0 }
+            return 10 * log10(speech.reduce(0) { $0 + $1 * $1 } / Float(speech.count))
+        }
+        for sentences in [1, 6] {
+            let engine = PieceEngine()
+            let transcriber = LocalTranscriber(engine: engine)
+            try await transcriber.prepare(modelDirectory: URL(fileURLWithPath: "/unused"))
+            // Speech at about -50 dBFS.
+            let sentence = Self.speech(seconds: 6).map { $0 * 0.05 }
+            let samples = (0..<sentences).flatMap { _ in [Float](repeating: 0, count: 24_000) + sentence }
+            let url = try recording(samples)
+            defer { try? FileManager.default.removeItem(at: url) }
+
+            _ = try await transcriber.transcribe(dictationURL: url, speakerConditioning: nil)
+            let again = await engine.received
+            _ = try await transcriber.transcribe(fileURL: url)
+            let opened = await engine.received.dropFirst(again.count)
+
+            XCTAssertEqual(again.count > 1, sentences > 1, "one piece, and several")
+            for piece in again { XCTAssertEqual(level(piece), -30, accuracy: 2) }
+            for piece in opened { XCTAssertEqual(level(piece), -50, accuracy: 2) }
+        }
+    }
+
     /// Noise whose loudness changes every 20 ms, as syllables do. A constant
     /// signal is no speech to the file planner's gate.
     private static func speech(seconds: Int) -> [Float] {

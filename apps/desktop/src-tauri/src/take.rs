@@ -95,6 +95,12 @@ impl std::fmt::Debug for Waiting {
 }
 
 impl Waiting {
+    /// Whether the block is all there is of the words: neither History nor the
+    /// clipboard has them.
+    pub fn is_only_here(&self) -> bool {
+        self.kept_nowhere_else && !self.copied
+    }
+
     /// What a paste that failed leaves behind.
     ///
     /// The clipboard is written before the shortcut is sent, so a shortcut

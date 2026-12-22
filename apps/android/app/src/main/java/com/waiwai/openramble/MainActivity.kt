@@ -140,6 +140,10 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(settingsState.blockScreenshots) {
                 applyScreenshotPolicy(settingsState.blockScreenshots)
             }
+            // Until the system forgets the last choice, it would say that choice is the colour of the phone.
+            LaunchedEffect(settingsState.appearance) {
+                if (settingsState.appearance == Appearance.SYSTEM) tellSystemAppearance()
+            }
             val dark = isDark(settingsState.appearance, isSystemInDarkTheme())
             LaunchedEffect(dark) {
                 WindowCompat.getInsetsController(window, window.decorView).apply {
@@ -174,15 +178,22 @@ class MainActivity : ComponentActivity() {
     /** The other devices are looked for only while the app is on the screen. A waiting download tries again. */
     override fun onStart() {
         super.onStart()
+        container.dictation.isOnScreen = true
         networkAccess.value = LocalNetwork.access(LocalNetwork.isAllowed(this), networkAccess.value)
         container.devices.tell(DeviceEvent.Start)
         container.modelSetup.stopWaiting()
     }
 
     override fun onStop() {
+        if (!isChangingConfigurations) container.dictation.isOnScreen = false
         container.devices.tell(DeviceEvent.Stop)
         // The system draws the first picture of the next start by itself, so it has to know the choice.
         // Said while nobody looks: the page is laid out anew after a change.
+        tellSystemAppearance()
+        super.onStop()
+    }
+
+    private fun tellSystemAppearance() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             getSystemService(UiModeManager::class.java)?.setApplicationNightMode(
                 when (container.settings.state.value.appearance) {
@@ -192,7 +203,11 @@ class MainActivity : ComponentActivity() {
                 },
             )
         }
-        super.onStop()
+    }
+
+    override fun onDestroy() {
+        if (isFinishing) container.dictation.onClosed()
+        super.onDestroy()
     }
 
     private fun isDark(appearance: Appearance, system: Boolean): Boolean = when (appearance) {

@@ -11,12 +11,12 @@
 //! frame is ever written in a log.
 
 use std::collections::{BTreeMap, HashMap};
-use std::io::{Read, Write};
+use std::io::{ErrorKind, Read, Write};
 use std::net::{IpAddr, Ipv4Addr, Shutdown, SocketAddr, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::{Arc, Mutex, MutexGuard};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use mdns_sd::{IfKind, ServiceDaemon, ServiceEvent, ServiceInfo};
 use ramble_sync::{Event, SERVICE};
@@ -25,6 +25,8 @@ const CONNECT_WITHIN: Duration = Duration::from_secs(4);
 const ANSWER_WITHIN: Duration = Duration::from_secs(10);
 /// Longer than the longest wait anyone asks for.
 const SILENT_FOR: Duration = Duration::from_secs(240);
+/// How soon a line that was cut is let go.
+const LETS_GO_WITHIN: Duration = Duration::from_millis(100);
 /// Enough for a household. A stranger who opens many gets fewer: the circle
 /// cuts one off when there are too many that it does not know.
 const MOST_AT_ONCE: usize = 8;
@@ -132,14 +134,17 @@ impl Nearby {
         std::thread::spawn(move || {
             let busy = Arc::new(());
             let mut call = 0;
+            let mut last = Instant::now();
             for visitor in door.incoming() {
                 if closed.load(Ordering::Relaxed) {
                     break;
                 }
-                std::thread::sleep(BETWEEN_VISITORS);
+                // What the last one took is part of the pause.
+                std::thread::sleep(BETWEEN_VISITORS.saturating_sub(last.elapsed()));
+                last = Instant::now();
                 let Ok(stream) = visitor else { continue };
                 let is_near = stream.peer_addr().is_ok_and(|from| is_local(from.ip()));
-                if !is_near || Arc::strong_count(&busy) > MOST_AT_ONCE {
+                if !is_near || !has_place(&busy) {
                     continue;
                 }
                 call += 1;
@@ -271,8 +276,20 @@ impl Drop for Nearby {
     }
 }
 
+/// Whether one more can come in. A stranger who was sent away leaves a moment
+/// later, and a known device that finds no place calls again only in a minute.
+fn has_place(busy: &Arc<()>) -> bool {
+    (0..10).any(|_| {
+        let is_free = Arc::strong_count(busy) <= MOST_AT_ONCE;
+        if !is_free {
+            std::thread::sleep(BETWEEN_VISITORS);
+        }
+        is_free
+    })
+}
+
 /// Carries the frames of one call both ways on threads of its own. `guard`
-/// lives as long as the call.
+/// lives until the call is over, and is the place of a visitor.
 fn talk(
     line: Talk,
     connect: impl FnOnce() -> Option<TcpStream> + Send + 'static,
@@ -287,7 +304,14 @@ fn talk(
     } = line;
     let (calls, listener) = (Arc::clone(calls), Arc::clone(listener));
     std::thread::spawn(move || {
-        let reader = connect().and_then(|stream| Some((stream.try_clone().ok()?, stream)));
+        let is_cut = Arc::new(AtomicBool::new(false));
+        let hear = |stream: &TcpStream| {
+            Some(Ear {
+                stream: stream.try_clone().ok()?,
+                is_cut: Arc::clone(&is_cut),
+            })
+        };
+        let reader = connect().and_then(|stream| Some((hear(&stream)?, stream)));
         let Some((mut reader, mut stream)) = reader else {
             hold(&calls).remove(&call);
             listener(Event::Closed { call });
@@ -295,7 +319,7 @@ fn talk(
         };
         let _ = stream.set_nodelay(true);
         let _ = stream.set_write_timeout(Some(ANSWER_WITHIN));
-        let _ = stream.set_read_timeout(Some(SILENT_FOR));
+        let _ = stream.set_read_timeout(Some(LETS_GO_WITHIN));
         let is_over = Arc::new(AtomicBool::new(false));
         let (ear, silence) = channel::<()>();
         let (hears, lines) = (Arc::clone(&is_over), Arc::clone(&calls));
@@ -310,7 +334,7 @@ fn talk(
             }
             hold(&lines).remove(&call);
             listener(Event::Closed { call });
-            drop((guard, ear));
+            drop(ear);
         });
 
         let mut wait = ANSWER_WITHIN;
@@ -329,12 +353,42 @@ fn talk(
         };
         hold(&calls).remove(&call);
         is_over.store(true, Ordering::Relaxed);
+        is_cut.store(end == Shutdown::Both, Ordering::Relaxed);
         let _ = stream.shutdown(end);
+        // One that was sent away leaves its place at once. Its reader may take
+        // half a second more to see that the line is cut.
+        let place = (end == Shutdown::Write).then_some(guard);
         // The other device closes its side when it has read everything. One
         // that does not is not waited for.
         let _ = silence.recv_timeout(ANSWER_WITHIN);
+        is_cut.store(true, Ordering::Relaxed);
         let _ = stream.shutdown(Shutdown::Both);
+        drop(place);
     });
+}
+
+/// Hears what comes on a line until that is cut. Windows does not wake somebody
+/// who waits for bytes when the line is closed, and a stranger who says nothing
+/// would keep their place.
+struct Ear {
+    stream: TcpStream,
+    is_cut: Arc<AtomicBool>,
+}
+
+impl Read for Ear {
+    fn read(&mut self, bytes: &mut [u8]) -> std::io::Result<usize> {
+        let since = Instant::now();
+        loop {
+            let read = self.stream.read(bytes);
+            let is_early = read.as_ref().is_err_and(|error| {
+                matches!(error.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut)
+            }) && !self.is_cut.load(Ordering::Relaxed)
+                && since.elapsed() < SILENT_FOR;
+            if !is_early {
+                return read;
+            }
+        }
+    }
 }
 
 fn write_frame(to: &mut impl Write, frame: &[u8]) -> std::io::Result<()> {
@@ -348,7 +402,7 @@ fn read_frame(from: &mut impl Read, longest: &AtomicUsize) -> std::io::Result<Ve
     from.read_exact(&mut length)?;
     let length = u32::from_be_bytes(length) as usize;
     if length > longest.load(Ordering::Relaxed) {
-        return Err(std::io::ErrorKind::InvalidData.into());
+        return Err(ErrorKind::InvalidData.into());
     }
     // Grows as the bytes come, so a length alone takes no memory.
     let mut frame = Vec::new();
@@ -356,7 +410,7 @@ fn read_frame(from: &mut impl Read, longest: &AtomicUsize) -> std::io::Result<Ve
     if frame.len() == length {
         Ok(frame)
     } else {
-        Err(std::io::ErrorKind::UnexpectedEof.into())
+        Err(ErrorKind::UnexpectedEof.into())
     }
 }
 
@@ -443,6 +497,18 @@ pub mod wire {
             one
         };
         (0..count).map(join).collect()
+    }
+
+    /// How many of them were sent away.
+    pub fn sent_away(crowd: &[TcpStream]) -> usize {
+        let is_gone = |one: &&TcpStream| {
+            let _ = one.set_nonblocking(true);
+            match one.peek(&mut [0]) {
+                Ok(count) => count == 0,
+                Err(error) => error.kind() != ErrorKind::WouldBlock,
+            }
+        };
+        crowd.iter().filter(is_gone).count()
     }
 }
 

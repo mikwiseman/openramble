@@ -60,6 +60,10 @@ data class Take(
     val hasWords: Boolean
         get() = state == TakeState.WRITTEN && text.isNotBlank()
 
+    /** Spoken into Ramble, and not a file that was opened. */
+    val isRecorded: Boolean
+        get() = sourceKind == "dictation"
+
     val hasFlags: Boolean
         get() = flags.isNotEmpty()
 

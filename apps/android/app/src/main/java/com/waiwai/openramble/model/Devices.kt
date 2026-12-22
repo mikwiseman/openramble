@@ -210,12 +210,14 @@ class Devices(
                 now = System.currentTimeMillis(),
             )
             runCatching {
+                checkSaved()
                 val said = NativeBridge.tellDevices(circle, json.encodeToString(event), json.encodeToString(here))
                 val answer = json.decodeFromString<Answer>(said)
                 answer.effects.filterIsInstance<DeviceEffect.Write>().lastOrNull()?.let { joined ->
                     val ids = words.associate { key(it.spoken) to it.id }
                     val snippetIds = snippets.associate { key(it.trigger) to it.id }
                     write(joined.words.map { it.entry(ids) }, joined.snippets.orEmpty().map { it.entry(snippetIds) })
+                    checkSaved()
                 }
                 answer
             }.getOrNull()
@@ -251,6 +253,12 @@ class Devices(
         _others.value = answer.others
         if (isCutOff) answer(DeviceEvent.NoNetwork)
     }
+
+    /**
+     * A word that is noted as shared, but is not on the disk, is missing after the next start: it would look
+     * taken out, and go from every device.
+     */
+    private fun checkSaved() = check(!wordBook.unsaved.value) { "the dictionary is not on the disk" }
 
     private fun startOver() {
         network?.close()

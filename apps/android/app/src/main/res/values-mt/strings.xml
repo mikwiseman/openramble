@@ -224,6 +224,7 @@
     <string name="history_cover_text">Għatti t-test</string>
     <string name="history_covered_label">Dettatura mgħottija</string>
     <string name="history_another_voice">Leħen ieħor</string>
+    <string name="history_until_closed">Hawn biss sakemm tagħlaq Ramble.</string>
     <string name="settings_show_words">Uri l-kliem waqt li nitkellem</string>
     <string name="settings_show_words_note">Il-kliem ta’ din id-dettatura hekk kif tgħidu.</string>
     <string name="settings_cover_history">Għatti t-test fl-Istorja</string>

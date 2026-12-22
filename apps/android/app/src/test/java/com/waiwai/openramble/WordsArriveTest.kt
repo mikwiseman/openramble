@@ -6,9 +6,13 @@ import com.waiwai.openramble.model.AppSettings
 import com.waiwai.openramble.model.DictationController
 import com.waiwai.openramble.model.KeepDictations
 import com.waiwai.openramble.model.KeyboardField
+import com.waiwai.openramble.model.Notice
 import com.waiwai.openramble.model.Take
 import com.waiwai.openramble.model.TakeState
 import com.waiwai.openramble.model.TakeStore
+import com.waiwai.openramble.model.VoiceLockGate
+import com.waiwai.openramble.model.VoiceLockProfile
+import com.waiwai.openramble.model.VoiceLockProfileStore
 import com.waiwai.openramble.model.WordBook
 import com.waiwai.openramble.system.AudioRecorder
 import com.waiwai.openramble.system.CaptureEnd
@@ -68,6 +72,7 @@ class WordsArriveTest {
         var says = "Said before the call."
         var waitsFor: CompletableDeferred<Unit>? = null
         var runs = 0
+        var loudest = 0f
         override val isReady = true
         override suspend fun recognize(
             samples: FloatArray,
@@ -77,6 +82,7 @@ class WordsArriveTest {
             marks: Boolean,
         ): RecognizeResult {
             runs++
+            loudest = samples.max()
             waitsFor?.await()
             return RecognizeResult("ok", says)
         }
@@ -109,8 +115,13 @@ class WordsArriveTest {
     }
 
     /** The app, as it starts with what is on the disk. */
-    private fun app(keep: KeepDictations = KeepDictations.NEVER) = onMain {
+    private fun app(
+        keep: KeepDictations = KeepDictations.NEVER,
+        onScreen: Boolean = true,
+        copies: Boolean = false,
+    ) = onMain {
         AppSettings(context).setKeepDictations(keep)
+        AppSettings(context).setAutoCopy(copies)
         DictationController(
             context = context,
             scope = scope,
@@ -119,9 +130,29 @@ class WordsArriveTest {
             settings = AppSettings(context),
             engine = engine,
             recorder = microphone,
-            text = { "a sentence" },
-        ).also { it.writeWhatWasCutOff() }
+            text = { "sentence $it" },
+        ).also {
+            it.isOnScreen = onScreen
+            it.writeWhatWasCutOff()
+        }
     }
+
+    private fun sentence(id: Int) = Notice.Message("sentence $id")
+
+    /** From now on Voice Lock knows a voice, and it is not the one that speaks. */
+    private fun lockToAnotherVoice() {
+        val voice = VoiceLockProfile(
+            embedding = List(VoiceLockGate.EMBEDDING_DIMENSION) { if (it == 0) 1f else 0f },
+            enrolledSeconds = 12.0,
+            sampleCount = 3,
+            enrolledDeviceUID = null,
+            updatedAt = "2026-12-22T00:00:00Z",
+        )
+        VoiceLockProfileStore(File(context.filesDir, "voice-lock-profile.json")).save(mapOf("" to voice))
+        AppSettings(context).setVoiceLockEnabled(true)
+    }
+
+    private fun DictationController.dictate() = onMain { startRecording(); stopAndTranscribe() }
 
     private fun <T> onMain(work: () -> T): T = runBlocking { withContext(main) { work() } }
 
@@ -222,5 +253,156 @@ class WordsArriveTest {
         val joined = app.store.takes.value.single()
         assertEquals("First.\n\nSecond.", joined.text)
         assertEquals((4.4 * WavFile.SAMPLE_RATE).toInt(), WavFile.readAsFloats(app.store.audioFileFor(joined)!!).size)
+    }
+
+    // ---- Written once more ----------------------------------------------------
+
+    @Test
+    fun writingAgainHearsAQuietVoiceAndKeepsTheWordsWhenThereAreNoneNow() {
+        val app = app(KeepDictations.FOREVER)
+        val id = UUID.randomUUID().toString()
+        // A quiet room, and then a whisper in it.
+        val sound = ShortArray(2 * WavFile.SAMPLE_RATE) { if (it < WavFile.SAMPLE_RATE) 0 else if (it / 50 % 2 == 0) 60 else -60 }
+        WavFile.writePcm16(File(dir.apply { mkdirs() }, "$id.wav"), sound)
+        val take = Take(id = id, audioFileName = "$id.wav", durationSec = 2.0, text = "Whispered.", state = TakeState.WRITTEN)
+        onMain { app.store.add(take) }
+
+        engine.says = ""
+        onMain { app.rewriteTake(id) }
+        until("tried") { engine.runs == 1 && app.isDone() }
+        assertTrue("${engine.loudest}", engine.loudest > 100 / 32768f)
+        assertEquals(take, app.store.take(id))
+        assertEquals(sentence(R.string.take_nothing_heard), app.ui.value.notice)
+
+        engine.says = "Whispered again."
+        onMain { app.rewriteTake(id) }
+        until("written") { app.store.take(id)?.text == "Whispered again." && app.isDone() }
+        assertNull("its own page shows it", app.ui.value.stageResult)
+    }
+
+    @Test
+    fun writingAgainWithVoiceLockShowsNoStranger() {
+        lockToAnotherVoice()
+        val app = app(KeepDictations.FOREVER)
+        val id = cutOff()
+        onMain { app.store.add(Take(id = id, audioFileName = "$id.wav", durationSec = 2.0, state = TakeState.SILENT)) }
+        onMain { app.rewriteTake(id) }
+        until("tried") { engine.runs == 1 && app.isDone() }
+        assertTrue(app.store.take(id)!!.voiceLockSuppressed)
+
+        onMain { app.store.update(id) { it.copy(text = "Mine.", voiceLockSuppressed = false) } }
+        onMain { app.rewriteTake(id) }
+        until("tried again") { engine.runs == 2 && app.isDone() }
+        assertEquals("Mine.", app.store.take(id)!!.text)
+        assertFalse(app.store.take(id)!!.voiceLockSuppressed)
+        assertEquals(sentence(R.string.notice_voice_lock_ignored), app.ui.value.notice)
+    }
+
+    // ---- With Never -----------------------------------------------------------
+
+    @Test
+    fun whatVoiceLockLeftOutStaysUntilTheAppIsClosed() {
+        lockToAnotherVoice()
+        val app = app()
+        app.dictate()
+        until("left out") { app.store.takes.value.singleOrNull()?.voiceLockSuppressed == true && app.isDone() }
+        val id = app.store.takes.value.single().id
+        onMain { app.startRecording(); app.discardRecording() }
+        assertTrue("it can be tried again", app.store.audioFileFor(app.store.take(id)!!)!!.exists())
+        assertTrue(app().store.takes.value.isEmpty())
+        assertFalse(File(dir, "$id.wav").exists())
+    }
+
+    @Test
+    fun wordsThatComeDuringTheNextDictationWaitInTheApp() {
+        val app = app()
+        engine.waitsFor = CompletableDeferred()
+        engine.says = "One."
+        app.dictate()
+        until("it is being written") { engine.runs == 1 }
+        onMain { app.startRecording() }
+        engine.waitsFor!!.complete(Unit)
+        until("written") { app.texts() == listOf("One.") && !app.ui.value.isTranscribing }
+        assertNull("the microphone has its place", app.ui.value.stageResult)
+
+        engine.says = "Two."
+        onMain { app.stopAndTranscribe() }
+        until("on the page") { app.ui.value.stageResult?.text == "Two." && app.isDone() }
+        assertEquals(listOf("One."), app.texts())
+    }
+
+    @Test
+    fun wordsNobodyLookedAtWaitInTheApp() {
+        val hidden = app(onScreen = false)
+        hidden.dictate()
+        until("written") { hidden.texts() == listOf("Said before the call.") && hidden.isDone() }
+        assertNull(hidden.ui.value.stageResult)
+        val next = app()
+        assertEquals("Android ended the app meanwhile", listOf("Said before the call."), next.texts())
+
+        onMain { next.store.delete(next.store.takes.value.single().id) }
+        next.dictate()
+        until("on the page") { next.ui.value.stageResult?.text == "Said before the call." && next.isDone() }
+        assertTrue(next.store.takes.value.isEmpty())
+
+        onMain { next.isOnScreen = false; next.settings.setAutoCopy(true) }
+        next.dictate()
+        until("copied") { next.ui.value.notice == Notice.Copied && next.isDone() }
+        assertTrue(next.store.takes.value.isEmpty())
+    }
+
+    @Test
+    fun aJoinedDictationIsGoneOnceItsWordsAreShown() {
+        for (onScreen in listOf(true, false)) {
+            val app = app(onScreen = onScreen)
+            val id = cutOff()
+            onMain { app.store.add(Take(id = id, audioFileName = "$id.wav", durationSec = 2.0, text = "First.", state = TakeState.WRITTEN)) }
+            onMain { app.startContinuation(id); app.stopAndTranscribe() }
+            val joined = "First.\n\nSaid before the call."
+            if (onScreen) {
+                until("shown") { app.ui.value.stageResult?.text == joined && app.isDone() }
+                assertTrue(app.store.takes.value.isEmpty())
+                assertEquals(listOf("takes.json"), dir.list()!!.toList())
+            } else {
+                until("waits") { app.texts() == listOf(joined) && app.isDone() }
+                assertEquals(listOf(joined), app().texts())
+            }
+        }
+    }
+
+    // ---- What Android and the person do meanwhile ----------------------------------
+
+    @Test
+    fun wordsOfADeletedDictationAreNotCopied() {
+        val app = app(KeepDictations.FOREVER, copies = true)
+        engine.waitsFor = CompletableDeferred()
+        app.dictate()
+        until("the engine works") { engine.runs == 1 }
+        onMain { app.deleteTake(app.store.takes.value.single().id) }
+        engine.waitsFor!!.complete(Unit)
+        until("written") { app.isDone() }
+        assertEquals("it can still be undone", Notice.DeleteUndo, app.ui.value.notice)
+        assertNull(app.ui.value.stageResult)
+        onMain { app.undoDelete() }
+        assertEquals(listOf("Said before the call."), app.texts())
+    }
+
+    @Test
+    fun aRecordingThatNeedsThePageEndsWithIt() {
+        val app = app(KeepDictations.FOREVER)
+        context.allowsServices = false
+        onMain { app.startRecording() }
+        assertTrue("it goes on while the page is there", onMain { app.ui.value.isRecording })
+        onMain { app.isOnScreen = false }
+        until("what was heard is written") { app.texts() == listOf("Said before the call.") && app.isDone() }
+        assertEquals(Notice.Error("sentence ${R.string.notice_microphone_stopped}"), app.ui.value.notice)
+
+        // With the notification it goes on in other apps, until Android takes it back.
+        context.allowsServices = true
+        onMain { app.isOnScreen = true; app.startRecording(); app.isOnScreen = false }
+        assertTrue(onMain { app.ui.value.isRecording })
+        onMain { app.onNotificationRefused() }
+        assertFalse(onMain { app.ui.value.isRecording })
+        until("written too") { app.texts().size == 2 && app.isDone() }
     }
 }

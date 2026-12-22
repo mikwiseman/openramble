@@ -218,6 +218,7 @@
     <string name="history_cover_text">Kata tekst</string>
     <string name="history_covered_label">Kaetud dikteerimine</string>
     <string name="history_another_voice">Teine hääl</string>
+    <string name="history_until_closed">Siin ainult seni, kuni sulgete Ramble’i.</string>
     <string name="settings_show_words">Näita sõnu rääkimise ajal</string>
     <string name="settings_show_words_note">Selle dikteerimise sõnad rääkimise hetkel.</string>
     <string name="settings_cover_history">Kata tekst ajaloos</string>

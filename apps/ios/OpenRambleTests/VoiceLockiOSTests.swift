@@ -335,7 +335,9 @@ final class VoiceLockiOSTests: XCTestCase {
         assertOnlySound(try XCTUnwrap(rig.store.take(take.id)), in: rig)
     }
 
-    func testRetentionNeverKeepsNoSoundOfARejectedVoiceEither() async throws {
+    /// The lock can miss its own person, so the sound outlives the mistake
+    /// under "Never" too: until the app is started again.
+    func testUnderNeverTheSoundTheLockLeftOutStaysUntilTheNextStart() async throws {
         let rig = await Rig(voiceLockBackend: Self.pitchBackend(), autoCopy: { _ in })
         defer { rig.clean() }
         let app = rig.dictation
@@ -348,8 +350,50 @@ final class VoiceLockiOSTests: XCTestCase {
         await rig.engine.say("Not mine")
         await app.start()
         await app.finish()
-        XCTAssertTrue(rig.store.takes.isEmpty)
-        XCTAssertEqual(app.notice, .message(String(localized: "Your voice wasn’t heard")), "it is kept nowhere, so it is said")
+        let left = try XCTUnwrap(rig.store.takes.first)
+        assertOnlySound(left, in: rig)
+        XCTAssertTrue(app.staysUntilClosed(left), "and the page says so")
+        XCTAssertNil(app.stageResult)
+        XCTAssertEqual(app.notice, .message(String(localized: "Your voice wasn’t heard")))
+        app.handleApplicationState(active: false)
+        app.handleApplicationState(active: true)
+        XCTAssertEqual(rig.store.takes.map(\.id), [left.id])
+
+        app.voiceLockEnabled = false
+        await app.start()
+        await app.finish()
+        XCTAssertEqual(rig.store.takes.map(\.id), [left.id], "one with words goes at once")
+
+        let store = TakeStore(root: rig.root)
+        _ = Dictation(
+            store: store, writer: Writer(transcriber: LocalTranscriber(engine: FakeEngine())), recorder: FakeRecorder(),
+            liveActivity: nil, defaults: rig.defaults, keyboardContainer: rig.group,
+            spotlight: rig.spotlight.shelf, oldVault: rig.oldVault, autoCopy: { _ in }
+        )
+        XCTAssertTrue(store.takes.isEmpty)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: store.audioFolder.path), [])
+    }
+
+    /// Only a dictation from the watch can be added to under "Never". It keeps
+    /// its own hour; what the lock left out of it is a recording of its own.
+    func testUnderNeverAnAdditionTheLockLeftOutStaysToo() async throws {
+        let rig = await Rig(voiceLockBackend: Self.pitchBackend(), autoCopy: { _ in })
+        defer { rig.clean() }
+        let app = rig.dictation
+        var base = try await ownersTake(in: rig)
+        base.fromWatch = true
+        base.countsFrom = .now
+        rig.store.update(base)
+        await app.continueRecording(base.id)
+        app.keepDictations = .never
+        await app.finish()
+        XCTAssertEqual(rig.store.take(base.id)?.text, base.text)
+        XCTAssertNil(rig.store.take(base.id)?.pendingContinuation)
+        XCTAssertFalse(app.staysUntilClosed(base))
+        let addition = try XCTUnwrap(rig.store.takes.first { $0.id != base.id })
+        assertOnlySound(addition, in: rig)
+        XCTAssertTrue(app.staysUntilClosed(addition))
+        XCTAssertEqual(app.notice, .message(String(localized: "Your voice wasn’t heard")))
     }
 
     func testKeyboardRejectsAnUnmatchedVoiceAndNeverOffersIt() async throws {

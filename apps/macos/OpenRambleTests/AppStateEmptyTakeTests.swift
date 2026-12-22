@@ -58,6 +58,32 @@ final class AppStateEmptyTakeTests: XCTestCase {
         XCTAssertTrue(journal.contains("dictationUnrecognized"), "the kept take is counted, numbers only")
     }
 
+    /// "Never" keeps no words, but here there are none: the sound is all the
+    /// person has. It can be heard and tried again until Ramble quits, and is
+    /// not lying about for the next start.
+    func testWithHistoryOffAWordlessTakeStaysUntilQuit() async throws {
+        await harness.capture.setBufferedSamples(quiet + [0.1] + quiet)
+        let state = harness.makeState()
+        state.historyRetention = .never
+
+        try await dictate(state)
+
+        XCTAssertEqual(
+            state.lastNotice?.message,
+            "Nothing was recognized. The recording stays in History only until you quit Ramble."
+        )
+        let held = try XCTUnwrap(state.history.first)
+        XCTAssertEqual(state.history.map(\.text), [""])
+        XCTAssertNil(held.voiceLockDeviceKey)
+        let sound = try XCTUnwrap(state.historyAudioURL(for: held))
+        let take = try AppPaths(root: harness.root).takes().appending(path: "test-take.wav")
+        try await waitUntil { !FileManager.default.fileExists(atPath: take.path) }
+
+        state.forgetWhatStaysUntilQuit()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: sound.path))
+        XCTAssertTrue(harness.makeState().history.isEmpty)
+    }
+
     /// The journal counts a wordless take only once History holds it, so the
     /// count can be checked against the rows rather than proving itself. The
     /// take History could not store stays in Takes, where automatic recovery
@@ -273,5 +299,45 @@ final class AppStateEmptyTakeTests: XCTestCase {
 
         XCTAssertEqual(state.lastNotice?.message, "Nothing new was recognized, so the text was kept.")
         XCTAssertEqual(state.history, [entry])
+    }
+
+    /// A sound brought back from a damaged list does not say whether the lock
+    /// had left it out, so with the lock on its words are not shown unasked.
+    func testASoundFromADamagedListIsNotReadPastTheLock() async throws {
+        let recognizer = ReadinessControlledRecognizer()
+        await recognizer.setFileResult(ASRResult(text: "somebody else", audioDuration: 1, processingDuration: 0))
+        harness.recognizer = recognizer
+        let state = try seedWordlessTake()
+        try await waitUntil { state.isEngineReady }
+        state.voiceLockProfiles = ["mic": VoiceLockProfile(
+            embedding: [Float](repeating: 1 / 16, count: VoiceLockGate.embeddingDimension),
+            enrolledSeconds: 12, sampleCount: 3, enrolledDeviceUID: "mic"
+        )]
+        state.voiceLockEnabled = true
+        let entry = try XCTUnwrap(state.history.first)
+        XCTAssertNil(entry.voiceLockDeviceKey)
+
+        state.retranscribeHistoryEntry(entry)
+        try await waitUntil { state.lastNotice != nil && !state.isRetranscribing }
+
+        XCTAssertEqual(state.history, [entry])
+    }
+
+    /// The list is empty, and yet words of the person's are on the disk.
+    func testDeleteAllReachesADamagedListSetAside() throws {
+        let history = try AppPaths(root: harness.root).support()
+            .appending(path: "History", directoryHint: .isDirectory)
+        let state = harness.makeState()
+        XCTAssertFalse(state.canClearHistory)
+
+        try FileManager.default.createDirectory(at: history, withIntermediateDirectories: true)
+        let aside = history.appending(path: "history-unreadable-1.json")
+        try Data("words".utf8).write(to: aside)
+        XCTAssertTrue(state.history.isEmpty)
+        XCTAssertTrue(state.canClearHistory)
+
+        state.clearHistory()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: aside.path))
+        XCTAssertFalse(state.canClearHistory)
     }
 }

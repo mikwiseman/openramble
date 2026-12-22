@@ -211,7 +211,7 @@ struct HomeView: View {
                 ListeningPage(stopped: settling)
                     .transition(still ? .identity : .opacity.combined(with: .offset(y: 8)))
             } else if let result = dictation.stageResult, !searching, !hidden || !result.hasWords {
-                EphemeralResult(take: result, share: { openShare(result) })
+                EphemeralResult(take: result, share: { openShare(result) }).id(result.id)
             } else if wide {
                 if let take = takes.last {
                     ScrollView {
@@ -599,7 +599,8 @@ struct ListeningPage: View {
 }
 
 /// With "Keep dictations: Never" the finished text lives only in memory.
-/// It stays until the next take starts or the person clears it.
+/// It stays until the next take starts or the person clears it. Text that
+/// arrived by itself stays until it is cleared.
 private struct EphemeralResult: View {
     let take: Take
     let share: () -> Void
@@ -694,6 +695,8 @@ private struct CoveredHistoryRow: View {
         switch take.state {
         case .written: isCovered ? String(localized: "Covered dictation") : take.text
         case .writing: WritingLine.label(for: dictation.progress[take.id])
+        case .silent where dictation.staysUntilClosed(take):
+            String(localized: "Your voice wasn’t heard") + "\n" + String(localized: "Here only until you close Ramble.")
         case .silent: take.leftOutByLock ? String(localized: "Your voice wasn’t heard") : String(localized: "No speech detected")
         case .failed: String(localized: "Audio saved, not written yet.")
         }

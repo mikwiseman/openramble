@@ -907,7 +907,7 @@ private struct PrivacySettings: View {
                             .accessibilityLabel(L10n.tr("Export all dictations"))
                         Button(role: .destructive) { showClearConfirmation = true } label: { LabelText(L10n.tr("Delete all…")) }
                             .buttonStyle(QuietButtonStyle())
-                            .disabled(state.history.isEmpty)
+                            .disabled(!state.canClearHistory)
                     }
                 }
             }

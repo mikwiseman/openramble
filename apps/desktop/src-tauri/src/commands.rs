@@ -12,7 +12,7 @@ use crate::adapters::capture::{Capture, CaptureError};
 use crate::adapters::download;
 use crate::adapters::hotkey::{Hotkey, HotkeyStore};
 use crate::adapters::microphone;
-use crate::adapters::player::Player;
+use crate::adapters::player::{Player, Sound};
 use crate::devices::Devices;
 use crate::dictation::{Continuing, Dictation, WindowTake};
 use crate::l10n::{Line, Page, Words};
@@ -107,7 +107,8 @@ pub struct KeyWatch {
 /// recognizes, more slowly, and that sentence is listed here.
 ///
 /// A file of the person's that was damaged is said here too, until the person
-/// puts it away or Ramble is started again.
+/// puts it away or Ramble is started again, and one that another program holds,
+/// until it can be read.
 ///
 /// Each notice is the id of its sentence in the language tables.
 #[tauri::command]
@@ -185,17 +186,6 @@ pub fn set_keep_dictations(
     // The choice stands, and what it promises to delete is still there.
     deleted.map_err(|error| action_error("error.delete", &error.to_string()))?;
     Ok(prefs)
-}
-
-#[tauri::command]
-pub fn set_show_words_while_talking(
-    dictation: State<'_, Arc<Dictation>>,
-    enabled: bool,
-) -> Result<Preferences, Line> {
-    dictation
-        .preferences()
-        .update(|p| p.show_words_while_talking = enabled)
-        .map_err(|error| action_error("error.settings", &error))
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -296,9 +286,26 @@ pub struct HistoryRow {
     pub held: bool,
 }
 
+/// Look into a file, and tell the window when something is to be said about it
+/// that was not a moment ago, or no longer is.
+fn looking<T>(app: &tauri::AppHandle, look: impl FnOnce() -> T) -> T {
+    let before = crate::roadmap::damaged_files();
+    let found = look();
+    if crate::roadmap::damaged_files() != before {
+        let _ = app.emit_to("main", "notices-changed", ());
+    }
+    found
+}
+
 #[tauri::command]
-pub fn dictation_history(dictation: State<'_, Arc<Dictation>>) -> Vec<HistoryRow> {
-    let _ = dictation.apply_retention();
+pub fn dictation_history(
+    app: tauri::AppHandle,
+    dictation: State<'_, Arc<Dictation>>,
+) -> Vec<HistoryRow> {
+    let kept = looking(&app, || {
+        let _ = dictation.apply_retention();
+        dictation.listed()
+    });
     let unix = |date: ramble_history::ReferenceDate| {
         date.to_system_time()
             .duration_since(std::time::UNIX_EPOCH)
@@ -308,8 +315,7 @@ pub fn dictation_history(dictation: State<'_, Arc<Dictation>>) -> Vec<HistoryRow
     let held = dictation.held().list();
     let mut rows: Vec<(ramble_history::HistoryEntry, bool)> =
         held.into_iter().map(|entry| (entry, true)).collect();
-    let kept = dictation.history().load().into_iter();
-    rows.extend(kept.map(|entry| (entry, false)));
+    rows.extend(kept.into_iter().map(|entry| (entry, false)));
     // Newest first, as History itself is. The sort keeps equal dates in place.
     if rows.iter().any(|(_, held)| *held) {
         rows.sort_by(|(one, _), (other, _)| other.date.0.total_cmp(&one.date.0));
@@ -382,7 +388,12 @@ pub fn copy_history_text(text: String) -> Result<(), Line> {
 }
 
 #[tauri::command]
-pub fn delete_history_entry(dictation: State<'_, Arc<Dictation>>, id: String) -> Result<(), Line> {
+pub fn delete_history_entry(
+    dictation: State<'_, Arc<Dictation>>,
+    player: State<'_, Player>,
+    id: String,
+) -> Result<(), Line> {
+    player.let_go(&id);
     if dictation.held().delete(&id) {
         return Ok(());
     }
@@ -394,20 +405,14 @@ pub fn delete_history_entry(dictation: State<'_, Arc<Dictation>>, id: String) ->
 }
 
 #[tauri::command]
-pub fn clear_history(dictation: State<'_, Arc<Dictation>>) -> Result<(), Line> {
+pub fn clear_history(
+    dictation: State<'_, Arc<Dictation>>,
+    player: State<'_, Player>,
+) -> Result<(), Line> {
+    player.pause();
     dictation.clear_last_dictation();
-    dictation.held().clear();
-    let gone: Vec<String> = dictation
-        .history()
-        .load()
-        .into_iter()
-        .map(|row| row.id)
-        .collect();
     dictation
-        .history()
         .delete_all()
-        .and_then(|()| dictation.history().entries())
-        .and_then(|rows| dictation.roadmap().forget_deleted(&rows, &gone))
         .map_err(|error| action_error("error.delete", &error))
 }
 
@@ -420,9 +425,11 @@ pub struct DictionaryRow {
 }
 
 #[tauri::command]
-pub fn dictionary(dictation: State<'_, Arc<Dictation>>) -> Vec<DictionaryRow> {
-    dictation
-        .personal_terms()
+pub fn dictionary(
+    app: tauri::AppHandle,
+    dictation: State<'_, Arc<Dictation>>,
+) -> Vec<DictionaryRow> {
+    looking(&app, || dictation.personal_terms())
         .into_iter()
         .map(|entry| DictionaryRow {
             spoken: entry.spoken,
@@ -773,7 +780,6 @@ pub async fn make_recording_page(
         .map_err(|error| action_error("error.page", &error))
 }
 
-/// Permanently delete a local meeting recording directory.
 /// Play a recording from a moment, in seconds. The page hears where it is.
 #[tauri::command(async)]
 pub fn play_recording(
@@ -783,13 +789,78 @@ pub fn play_recording(
     id: String,
     from: f64,
 ) -> Result<(), Line> {
+    let sound = meetings
+        .sound_file(&id)
+        .and_then(|file| Sound::open(&file).map_err(|error| error.to_string()));
+    play(&app, &player, &id, from, sound)
+}
+
+fn play(
+    app: &tauri::AppHandle,
+    player: &Player,
+    id: &str,
+    from: f64,
+    sound: Result<Sound, String>,
+) -> Result<(), Line> {
+    let app = app.clone();
     let tell = move |playing| {
         let _ = app.emit_to("main", "recording-plays", playing);
     };
-    meetings
-        .sound_file(&id)
-        .and_then(|file| player.play(&id, &file, from, tell))
+    sound
+        .and_then(|sound| sound.from(from).map_err(|error| error.to_string()))
+        .and_then(|sound| player.play(id, sound, tell))
         .map_err(|error| action_error("error.play", &error))
+}
+
+/// How long before a word its sound begins. When it was said is reckoned from
+/// its place in the text, so the ear is given a moment to find it.
+const BEFORE_A_WORD: f64 = 1.0;
+
+/// Play a dictation from a moment, in seconds, or for a word: `share` is how
+/// much of the text stands before it, from 0 to 1.
+#[tauri::command(async)]
+pub fn play_dictation(
+    app: tauri::AppHandle,
+    dictation: State<'_, Arc<Dictation>>,
+    player: State<'_, Player>,
+    id: String,
+    from: f64,
+    share: Option<f64>,
+) -> Result<(), Line> {
+    let sound = dictation.sound(&id);
+    let from = match (&sound, share) {
+        (Ok(sound), Some(share)) => sound.seconds() * share - BEFORE_A_WORD,
+        _ => from,
+    };
+    play(&app, &player, &id, from, sound)
+}
+
+/// Write one word of a dictation as the person spells it, and with `always`
+/// in every later dictation too.
+#[tauri::command(async)]
+pub fn fix_word(
+    dictation: State<'_, Arc<Dictation>>,
+    devices: State<'_, Arc<Devices>>,
+    id: String,
+    index: usize,
+    written: String,
+    always: bool,
+) -> Result<(), Line> {
+    let heard = dictation
+        .fix_word(&id, index, &written)
+        .map_err(|error| action_error("error.meeting", &error))?;
+    if always {
+        let taught = devices.add_word(&heard, &written);
+        taught.map_err(|error| action_error("error.dictionary", &error))?;
+    }
+    Ok(())
+}
+
+/// Whether a word is one people say all the time, so that putting it right
+/// once is no rule for later.
+#[tauri::command]
+pub fn is_ordinary_word(word: String) -> bool {
+    crate::ordinary::is_ordinary(&word)
 }
 
 #[tauri::command(async)]
@@ -1291,6 +1362,7 @@ mod tests {
             Line::new("notice.keyStopped"),
             Line::new("notice.devicesDamaged"),
             Line::new("notice.dictionaryDamaged"),
+            Line::new("notice.filesClosed"),
             Line::new("notice.historyDamaged"),
             Line::new("notice.numbersDamaged"),
             Line::new("notice.settingsDamaged"),
@@ -1360,7 +1432,7 @@ impl LibraryRecorder {
     /// the sound stays on the disk for the next start.
     pub fn keep(&self, dictation: &Dictation) {
         let mut take = self.0.lock().unwrap_or_else(|e| e.into_inner());
-        let never = dictation.preferences().get().keep_dictations.is_never();
+        let never = dictation.preferences().keeps_nothing();
         if !never && take.finish(dictation).is_ok() {
             return;
         }

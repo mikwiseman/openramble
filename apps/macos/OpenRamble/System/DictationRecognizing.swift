@@ -51,6 +51,8 @@ public protocol DictationRecognizing: Sendable {
     /// speaker conditioning weights (FiLM and/or 80 ms FDDT).
     nonisolated var hasSpeakerConditioning: Bool { get }
     func transcribe(fileURL: URL, speakerConditioning: SpeakerConditioning?) async throws -> ASRResult
+    /// The same for a dictation's own recording, whose quiet voice is raised.
+    func transcribe(dictationURL: URL, speakerConditioning: SpeakerConditioning?) async throws -> ASRResult
     func transcribeTimed(
         samples: [Float],
         speakerConditioning: SpeakerConditioning?,
@@ -107,6 +109,13 @@ extension DictationRecognizing {
         speakerConditioning _: SpeakerConditioning?
     ) async throws -> ASRResult {
         try await transcribe(fileURL: fileURL)
+    }
+
+    public func transcribe(
+        dictationURL: URL,
+        speakerConditioning: SpeakerConditioning?
+    ) async throws -> ASRResult {
+        try await transcribe(fileURL: dictationURL, speakerConditioning: speakerConditioning)
     }
 
     public func transcribeTimed(

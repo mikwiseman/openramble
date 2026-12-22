@@ -220,6 +220,7 @@
     <string name="history_cover_text">Aizsegt tekstu</string>
     <string name="history_covered_label">Aizsegts diktāts</string>
     <string name="history_another_voice">Cita balss</string>
+    <string name="history_until_closed">Šeit tikai līdz brīdim, kad aizvērsiet Ramble.</string>
     <string name="settings_show_words">Rādīt vārdus runāšanas laikā</string>
     <string name="settings_show_words_note">Šī diktāta vārdi, kamēr tos sakāt.</string>
     <string name="settings_cover_history">Aizsegt tekstu vēsturē</string>

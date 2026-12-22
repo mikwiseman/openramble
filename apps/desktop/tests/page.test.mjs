@@ -217,13 +217,24 @@ test("a copy that fails is said", { skip }, async () => {
   await page.context().close();
 });
 
-test("the first page needs no scrolling in the smallest window, in any language", { skip }, async () => {
+// The hints are in the system's own font, and a wider one makes a line more of
+// them. No system's font is wider than the one with letters of one width.
+test("the first page has room to spare in the smallest window, in any language", { skip }, async () => {
   for (const language of languages) {
     const page = await open(`model=ready&language=${language}`, { width: 520, height: 480 });
     await phase(page, "idle");
-    await page.evaluate(() => document.fonts.ready);
+    await page.evaluate(() => {
+      document.documentElement.style.setProperty("--system", "monospace");
+      return document.fonts.ready;
+    });
     const over = await page.$eval("#content-scroll", (box) => [box.scrollHeight - box.clientHeight, box.scrollWidth - box.clientWidth]);
     assert.deepEqual(over, [0, 0], language);
+    const spare = await page.$eval("#view-stage", (stage) => {
+      const given = stage.getBoundingClientRect().height;
+      stage.style.minHeight = 0;
+      return given - stage.getBoundingClientRect().height;
+    });
+    assert.ok(spare >= 16, `${language}: ${spare} px to spare`);
     await page.context().close();
   }
 });
@@ -277,6 +288,7 @@ test("a button under the pointer stays readable", { skip }, async () => {
         });
         const still = await look();
         await page.hover(button);
+        await page.$eval(button, (node) => Promise.all(node.getAnimations().map((change) => change.finished)));
         const under = await look();
         assert.notEqual(under.background, still.background, `${button} answers on ${platform}, ${colorScheme}`);
         assert.ok(under.contrast >= 4.5, `${button} on ${platform}, ${colorScheme}: ${under.contrast.toFixed(1)}`);
@@ -449,6 +461,110 @@ test("About says which version runs and leads to new ones", { skip }, async () =
   await page.click("#new-versions");
   await page.waitForSelector("#website-problem:not([hidden])");
   assert.equal((await page.textContent("#website-problem")).trim(), "Couldn’t open ramble.is: no browser");
+  await page.context().close();
+});
+
+const wordPlace = (page, id, word) => page.$eval(`#history [data-id="${id}"] .said`, (node, wanted) => {
+  const range = document.createRange();
+  const at = node.firstChild.data.indexOf(wanted);
+  range.setStart(node.firstChild, at);
+  range.setEnd(node.firstChild, at + wanted.length);
+  const box = range.getBoundingClientRect();
+  return { x: box.left + box.width / 2, y: box.top + box.height / 2, right: box.right };
+}, word);
+
+test("a word of a dictation is put right with a press, and taught where it is a name", { skip }, async () => {
+  const page = await open("model=ready");
+  await page.click("#nav-history");
+  const row = '#history [data-id="take-2"]';
+  const press = async (word, by = 0) => {
+    const { x, y, right } = await wordPlace(page, "take-2", word);
+    await page.mouse.click(by ? right + by : x, y);
+  };
+  // Beside the last word nothing is meant.
+  await press("вагона", 60);
+  assert.equal(await page.$(`${row} .word-fix`), null);
+
+  // A double click means the same as one, and the hand stays in the field.
+  const { x, y } = await wordPlace(page, "take-2", "третьего");
+  await page.mouse.dblclick(x, y);
+  assert.ok(await page.$eval(`${row} .word-fix .field`, (field) => field === document.activeElement));
+  assert.equal(await page.inputValue(`${row} .word-fix .field`), "третьего");
+  assert.equal(await page.textContent(`${row} .is-fixing`), "третьего");
+  assert.ok(await page.isDisabled(`${row} .word-fix .btn.content`), "nothing has changed yet");
+  assert.equal(await page.isChecked(`${row} .word-fix .tog`), false);
+  await page.keyboard.type("Третьякова");
+  assert.ok(await page.isChecked(`${row} .word-fix .tog`), "nobody says it otherwise");
+  // A new dictation draws the list again, and what is typed stays.
+  await page.evaluate(() => window.__preview.emit("history-changed", null));
+  await page.waitForTimeout(100);
+  assert.equal(await page.inputValue(`${row} .word-fix .field`), "Третьякова");
+  await page.keyboard.press("Enter");
+  await page.waitForSelector(`${row} .word-fix`, { state: "detached" });
+  assert.equal(await page.textContent(`${row} .said`), "Поезд уходит в шесть. Встретимся у Третьякова вагона.");
+  await page.waitForFunction(() => document.getElementById("terms").textContent.includes("Третьякова"));
+
+  // An ordinary word is a fix of this place, and Escape changes nothing.
+  await press("Встретимся");
+  await page.keyboard.type("Увидимся");
+  assert.equal(await page.isChecked(`${row} .word-fix .tog`), false);
+  await page.keyboard.press("Escape");
+  assert.equal(await page.$(`${row} .word-fix`), null);
+  assert.match(await page.textContent(`${row} .said`), /Встретимся/);
+  await page.context().close();
+});
+
+test("a word can be put right with the keyboard alone, and a refusal is said", { skip }, async () => {
+  const page = await open("model=ready&broken");
+  await page.click("#nav-history");
+  const row = '#history [data-id="take-3"]';
+  await page.focus(row);
+  await page.keyboard.press("Enter");
+  const fixing = () => page.textContent(`${row} .is-fixing`);
+  assert.equal(await fixing(), "Let’s");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  assert.equal(await fixing(), "on");
+  await page.keyboard.press("ArrowUp");
+  assert.equal(await fixing(), "meet");
+  await page.keyboard.type("greet");
+  await page.keyboard.press("ArrowDown");
+  assert.equal(await fixing(), "meet", "what is typed is not lost to an arrow");
+  await page.keyboard.press("Enter");
+  await page.waitForSelector("#history-problem:not([hidden])");
+  assert.equal(await page.inputValue(`${row} .word-fix .field`), "greet");
+  await page.keyboard.press("Escape");
+  assert.ok(await page.$eval(row, (item) => item === document.activeElement));
+  await page.context().close();
+});
+
+test("a dictation can be heard, from its beginning or from the word that is put right", { skip }, async () => {
+  const page = await open("model=ready");
+  await page.click("#nav-history");
+  const play = async (id) => {
+    await page.hover(`#history [data-id="${id}"]`); // its tools show under the pointer
+    await page.click(`#history [data-id="${id}"] [data-does="play"]`);
+  };
+  const label = (id, wanted) => page.waitForFunction(([take, text]) => document.querySelector(`#history [data-id="${take}"] [data-does="play"]`).title === text, [id, wanted]);
+  const played = () => page.evaluate(() => window.__preview.played);
+  await play("take-3");
+  await label("take-3", "Pause");
+  assert.deepEqual(await played(), { id: "take-3", from: 0, share: null });
+  await page.waitForTimeout(300);
+  await play("take-3");
+  await label("take-3", "Play");
+  await play("take-3");
+  assert.ok((await played()).from > 0.1, "it goes on from where it was");
+  // Another one takes over, and only one of them plays.
+  await play("take-2");
+  await label("take-2", "Pause");
+  await label("take-3", "Play");
+  const { x, y } = await wordPlace(page, "take-2", "Встретимся");
+  await page.mouse.click(x, y);
+  await page.waitForFunction(() => window.__preview.played.share > 0.3 && window.__preview.played.share < 0.6);
+  await label("take-2", "Pause");
+  await page.click("#nav-stage");
+  await page.waitForFunction(() => window.__preview.sounds === false);
   await page.context().close();
 });
 

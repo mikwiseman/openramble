@@ -402,6 +402,7 @@
 "Heard only silence from %@." = "De la %@ s-a auzit doar liniște.";
 "Still nothing recognized." = "Tot nu s-a recunoscut nimic.";
 "Nothing was recognized. The recording is in History." = "Nu s-a recunoscut nimic. Înregistrarea este în Istoric.";
+"Nothing was recognized. The recording stays in History only until you quit Ramble." = "Nu s-a recunoscut nimic. Înregistrarea rămâne în Istoric doar până când ieșiți din Ramble.";
 "The text was inserted, but pressing Return failed." = "Textul a fost inserat, dar apăsarea tastei Retur a eșuat.";
 "Couldn't record audio." = "Nu s-a putut înregistra sunetul.";
 "Couldn't transcribe speech." = "Vorbirea nu a putut fi transcrisă.";

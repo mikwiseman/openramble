@@ -402,6 +402,7 @@
 "Heard only silence from %@." = "Laitteelta ”%@” tuli vain hiljaisuutta.";
 "Still nothing recognized." = "Vieläkään mitään ei tunnistettu.";
 "Nothing was recognized. The recording is in History." = "Mitään ei tunnistettu. Sanelu on tallessa historiassa.";
+"Nothing was recognized. The recording stays in History only until you quit Ramble." = "Mitään ei tunnistettu. Sanelu on tallessa historiassa vain, kunnes lopetat Ramblen.";
 "The text was inserted, but pressing Return failed." = "Teksti sijoitettiin, mutta Return-näppäimen painaminen epäonnistui.";
 "Couldn't record audio." = "Äänitys ei onnistunut.";
 "Couldn't transcribe speech." = "Puhetta ei voitu muuntaa tekstiksi.";

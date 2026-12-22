@@ -33,8 +33,8 @@ final class InPlaceDictation {
     }
 
     enum Outcome: Equatable {
-        /// The words, for the cursor.
-        case words(String)
+        /// The words, for the cursor, and the take they are of.
+        case words(String, of: UUID)
         /// Nothing for the cursor, and a sentence when there is one to say.
         case nothing(String?)
     }
@@ -307,7 +307,7 @@ final class InPlaceDictation {
             in: take.folder
         )
         wordsArrived += 1
-        return words.text.isEmpty ? .nothing(String(localized: "No speech detected")) : .words(words.text)
+        return words.text.isEmpty ? .nothing(String(localized: "No speech detected")) : .words(words.text, of: take.id)
     }
 
     // MARK: - The model

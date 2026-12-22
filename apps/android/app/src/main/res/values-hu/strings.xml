@@ -218,6 +218,7 @@
     <string name="history_cover_text">Szöveg eltakarása</string>
     <string name="history_covered_label">Eltakart diktálás</string>
     <string name="history_another_voice">Másik hang</string>
+    <string name="history_until_closed">Csak addig marad itt, amíg be nem zárja a Ramble-t.</string>
     <string name="settings_show_words">Szavak megjelenítése beszéd közben</string>
     <string name="settings_show_words_note">Ennek a diktálásnak a szavai kimondás közben.</string>
     <string name="settings_cover_history">Szöveg eltakarása az Előzményekben</string>

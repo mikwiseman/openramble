@@ -280,6 +280,11 @@ if FileManager.default.fileExists(atPath: voiceLockCorpusURL.path) {
             expectedKind = "keepSubset"
             expectedReason = nil
             expectedKept = keptIndices
+        case .unavailable:
+            // The app says so when the model is not there. The gate never does.
+            expectedKind = "unavailable"
+            expectedReason = nil
+            expectedKept = nil
         }
 
         return "{\"name\":\(jsonString(tc.name))," +

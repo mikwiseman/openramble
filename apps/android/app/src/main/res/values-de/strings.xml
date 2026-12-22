@@ -218,6 +218,7 @@
     <string name="history_cover_text">Text verdecken</string>
     <string name="history_covered_label">Verdecktes Diktat</string>
     <string name="history_another_voice">Andere Stimme</string>
+    <string name="history_until_closed">Nur hier, bis du Ramble schließt.</string>
     <string name="settings_show_words">Worte beim Sprechen zeigen</string>
     <string name="settings_show_words_note">Die Worte dieses Diktats, während du sprichst.</string>
     <string name="settings_cover_history">Text im Verlauf verdecken</string>

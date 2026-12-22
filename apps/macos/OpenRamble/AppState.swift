@@ -443,7 +443,7 @@ public struct AppEnvironment {
                     let readyAt = ContinuousClock.now
                     try await transcriber.prepare(modelDirectory: engineDirectory())
                     let prepared = readyAt.duration(to: .now)
-                    let result = try await transcriber.transcribe(fileURL: url)
+                    let result = try await transcriber.transcribe(dictationURL: url, speakerConditioning: nil)
                     return ASRResult(
                         text: result.text,
                         words: result.words,
@@ -2309,7 +2309,7 @@ public final class AppState: ObservableObject {
                         try await transcriber.prepare(modelDirectory: engineDirectory())
                         let prepared = readyAt.duration(to: .now)
                         let result = try await transcriber.transcribe(
-                            fileURL: url,
+                            dictationURL: url,
                             speakerConditioning: speakerCond
                         )
                         return ASRResult(
@@ -2388,6 +2388,7 @@ public final class AppState: ObservableObject {
                     // is the news now.
                     self?.waitingWords = nil
                     self?.takeNotKept = false
+                    self?.lockCouldNotCompareTake = false
                     self?.takePaging = TakePaging(diskReadBytes: ProcessDiskReads.bytesRead())
                 }
                 if state == .idle {
@@ -2548,24 +2549,32 @@ public final class AppState: ObservableObject {
                 defer { self.lockCouldNotCompareTake = false }
                 self.finishRambleSessionTracking()
 
-                // The lock can miss its own person, and with History off
-                // nothing would show that it did. So they are told, and the
-                // sound stays until Ramble quits. When the lock could not say
-                // whose take it was, the person was just told so: that one
-                // stays for recovery.
-                if leftOutByLock, text.isEmpty, self.historyRetention == .never {
+                // Nothing heard while the lock was on counts as left out too:
+                // a second look may find words, and they may be somebody else's.
+                let locked = leftOutByLock || (text.isEmpty && self.isVoiceLockActive)
+                let voiceLockDeviceKey = locked
+                    ? microphone
+                        ?? VoiceLockProfileStore.deviceKey(for: self.activeInputDeviceUID(self.preferredInputDeviceID))
+                    : nil
+
+                // The recognizer can miss words and the lock its own person,
+                // and with History off nothing would show it. So the sound of
+                // a take without words stays until Ramble quits, and the
+                // person is told, here or by the controller. When the
+                // lock could not say whose take it was, the person was just
+                // told so: that one stays for recovery.
+                if text.isEmpty, self.historyRetention == .never, !self.lockCouldNotCompareTake {
                     self.continuingHistoryEntryID = nil
-                    guard !self.lockCouldNotCompareTake,
-                          self.archive(
+                    guard self.archive(
                               text: "", audio: audio, appCategory: PromptModePolicy.category(for: target),
-                              voiceLockDeviceKey: microphone
-                                  ?? VoiceLockProfileStore.deviceKey(for: self.activeInputDeviceUID(self.preferredInputDeviceID)),
-                              untilQuit: true
+                              voiceLockDeviceKey: voiceLockDeviceKey, untilQuit: true
                           )
                     else { return false }
                     if let sound = self.history.first.flatMap(self.historyAudioURL(for:)) {
                         try? AppPaths.excludeFromBackup(sound)
                     }
+                    self.diagnostics.record(.dictationUnrecognized)
+                    guard leftOutByLock else { return true }
                     let notice = DictationNotice(
                         kind: .info,
                         message: L10n.tr("Your voice wasn’t heard. The recording stays in History only until you quit Ramble."),
@@ -2599,19 +2608,13 @@ public final class AppState: ObservableObject {
                 }
                 self.continuingHistoryEntryID = nil
 
-                // Nothing heard while the lock was on counts too: a second
-                // look may find words, and they may be somebody else's.
-                let locked = leftOutByLock || (text.isEmpty && self.isVoiceLockActive)
                 guard self.archive(
                           text: text,
                           audio: audio,
                           appCategory: PromptModePolicy.category(for: target),
                           appName: target?.localizedName,
                           language: self.keyboardLanguages().current,
-                          voiceLockDeviceKey: locked
-                              ? microphone
-                                  ?? VoiceLockProfileStore.deviceKey(for: self.activeInputDeviceUID(self.preferredInputDeviceID))
-                              : nil,
+                          voiceLockDeviceKey: voiceLockDeviceKey,
                           words: self.controller?.lastTakeWords
                       )
                 else { return false }
@@ -2629,6 +2632,7 @@ public final class AppState: ObservableObject {
                 if text.isEmpty { self.diagnostics.record(.dictationUnrecognized) }
                 return true
             }
+            controller.historyEndsWithApp = { [weak self] in self?.historyRetention == .never }
             controller.amendTakeNotice = { [weak self] notice in
                 self?.takeEndingNotice(notice) ?? notice
             }
@@ -3105,7 +3109,7 @@ public final class AppState: ObservableObject {
         Task { [weak self] in
             defer { Task { @MainActor in self?.isRetranscribing = false } }
             do {
-                let result = try await transcriber.transcribe(fileURL: audio)
+                let result = try await transcriber.transcribe(dictationURL: audio, speakerConditioning: nil)
                 guard let own = await self?.wordsAllowed(in: result, of: entry, audio: audio) else { return }
                 let text = self?.makePipeline(for: entry.appCategory ?? .unknown)
                     .run(ParagraphBreaks.mark(own.text, words: own.words))
@@ -3255,6 +3259,12 @@ public final class AppState: ObservableObject {
     /// Delete every copy of what was said: History, and the two in-memory
     /// slots behind Copy Last and Insert Last. A "Delete All" that left the
     /// last dictation one click away would not be one.
+    /// Whether "Delete all" has anything to delete. The list can be empty
+    /// while words wait in a copy of a damaged one, or in a take cut short.
+    public var canClearHistory: Bool {
+        !history.isEmpty || !pendingRecoveryDrafts.isEmpty || historyStore?.holdsMoreThanItsList == true
+    }
+
     public func clearHistory() {
         guard let historyStore else { return }
         do {
@@ -5955,7 +5965,8 @@ public final class AppState: ObservableObject {
             await queue.drain()
             var paused = await queue.isPaused
             guard let self, self.transcribingRecordingID == id else { return }
-            // Its sound stays, so that it can be read when the lock can compare.
+            // Not whole: its sound stays, and the person can have everyone in
+            // it written once Voice Lock is off (`canTranscribeAgain`).
             paused = paused || self.hasPiecesNobodyCompared
             self.closedUtterances += self.utteranceAssembler.flush()
             self.publishLiveTranscript()
@@ -7477,7 +7488,11 @@ public final class AppState: ObservableObject {
     private func wordsAllowed(
         in result: ASRResult, of entry: HistoryEntry, audio: URL
     ) async -> (text: String, words: [ASRResult.Word]) {
-        guard let key = entry.voiceLockDeviceKey else { return (result.text, result.words) }
+        // A sound brought back from a damaged list no longer says whether the
+        // lock left it out. While the lock is on, it is asked again.
+        guard let key = entry.voiceLockDeviceKey
+            ?? (entry.text.isEmpty && isVoiceLockActive ? VoiceLockProfileStore.defaultDeviceKey : nil)
+        else { return (result.text, result.words) }
         let gate = voiceLockGate
         guard let profile = VoiceLockReference.choose(
             from: voiceLockProfiles, key: key, requiredSeconds: gate.requiredEnrolledSeconds

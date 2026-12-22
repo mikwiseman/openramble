@@ -68,6 +68,7 @@ class DownloadGoesOnTest {
 
         online = true
         setup.resumeDownload()
+        assertEquals("Android's job looks at once, and ends when it waits", ModelPhase.Downloading(40, 100), setup.shown())
         advanceUntilIdle()
         assertEquals(arrived, setup.shown())
         assertEquals(listOf("begin 100", "begin 100", "end"), keeper.calls)
@@ -77,6 +78,16 @@ class DownloadGoesOnTest {
         setup.resumeDownload()
         advanceUntilIdle()
         assertEquals(3, keeper.calls.size)
+    }
+
+    @Test
+    fun theJobThatStartsTheAppAgainFindsTheDownloadUnderWay() = runTest {
+        val setup = setup { }
+        assertNull(setup.underWay.first())
+        setup.resumeDownload()
+        assertEquals("before the job looks", ModelPhase.Downloading(0, 100), setup.shown())
+        advanceUntilIdle()
+        assertEquals(arrived, setup.shown())
     }
 
     @Test

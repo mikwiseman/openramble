@@ -23453,6 +23453,160 @@
         }
       }
     },
+    "Here only until you close Ramble.": {
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Остава тук само докато не затворите Ramble."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zůstane tu, jen dokud Ramble nezavřete."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Er her kun, indtil du lukker Ramble."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur hier, bis du Ramble schließt."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Μένει εδώ μόνο μέχρι να κλείσετε το Ramble."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se queda aquí solo hasta que cierres Ramble."
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siin ainult seni, kuni sulgete Ramble’i."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Täällä vain, kunnes suljet Ramblen."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ici seulement jusqu’à ce que vous fermiez Ramble."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "נשאר כאן רק עד לסגירת Ramble."
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ovdje je samo dok ne zatvorite Ramble."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Csak addig marad itt, amíg be nem zárja a Ramble-t."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qui solo finché non chiudi Ramble."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Čia tik tol, kol uždarysite Ramble."
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Šeit tikai līdz brīdim, kad aizvērsiet Ramble."
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hawn biss sakemm tagħlaq Ramble."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Staat hier alleen tot je Ramble sluit."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jest tu, tylko dopóki nie zamkniesz Ramble."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fica aqui só até você fechar o Ramble."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rămâne aici doar până când închideți Ramble."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Хранится здесь, только пока вы не закроете Ramble."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zostane tu, len kým Ramble nezavriete."
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tukaj ostane le, dokler ne zaprete Ramble."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finns här bara tills du stänger Ramble."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Зберігається тут, лише доки ви не закриєте Ramble."
+          }
+        }
+      }
+    },
     "Hidden while the screen is recorded or shared.": {
       "localizations": {
         "bg": {

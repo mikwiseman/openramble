@@ -402,6 +402,7 @@
 "Heard only silence from %@." = "Iš įrenginio „%@“ gauta tik tyla.";
 "Still nothing recognized." = "Vis dar nieko neatpažinta.";
 "Nothing was recognized. The recording is in History." = "Nieko neatpažinta. Įrašas yra istorijoje.";
+"Nothing was recognized. The recording stays in History only until you quit Ramble." = "Nieko neatpažinta. Įrašas liks istorijoje tik tol, kol išeisite iš Ramble.";
 "The text was inserted, but pressing Return failed." = "Tekstas įterptas, bet nepavyko paspausti Return.";
 "Couldn't record audio." = "Nepavyko įrašyti garso.";
 "Couldn't transcribe speech." = "Nepavyko atpažinti kalbos.";

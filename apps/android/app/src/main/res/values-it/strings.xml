@@ -218,6 +218,7 @@
     <string name="history_cover_text">Copri testo</string>
     <string name="history_covered_label">Dettatura coperta</string>
     <string name="history_another_voice">Un’altra voce</string>
+    <string name="history_until_closed">Qui solo finché non chiudi Ramble.</string>
     <string name="settings_show_words">Mostra le parole mentre parlo</string>
     <string name="settings_show_words_note">Le parole di questa dettatura mentre le pronunci.</string>
     <string name="settings_cover_history">Copri il testo nella Cronologia</string>

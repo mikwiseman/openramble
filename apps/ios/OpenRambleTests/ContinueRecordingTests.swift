@@ -363,6 +363,31 @@ final class ContinueRecordingTests: XCTestCase {
 
         XCTAssertEqual(rig.store.take(before.id), before)
         XCTAssertEqual(rig.dictation.notice, .message("Nothing new heard."))
+
+        // The recognizer can be wrong: the sound stays, as that of any
+        // recording without words does.
+        let part = try XCTUnwrap(rig.store.takes.first { $0.id != before.id })
+        XCTAssertEqual(part.state, .silent)
+        XCTAssertNil(part.voiceLockDeviceKey)
+        XCTAssertNotNil(rig.store.audioURL(for: part))
+        XCTAssertEqual(rig.store.takes.count, 2)
+    }
+
+    func testUnderNeverASilentContinuationLeavesNoSound() async throws {
+        let rig = await Rig()
+        defer { rig.clean() }
+        await rig.engine.say("original words")
+        await rig.dictation.start()
+        await rig.dictation.finish()
+        let before = try XCTUnwrap(rig.store.takes.last)
+        await rig.engine.say("")
+        await rig.dictation.continueRecording(before.id)
+        rig.dictation.keepDictations = .never
+        await rig.dictation.finish()
+
+        XCTAssertFalse(rig.store.takes.contains { $0.state == .silent })
+        let sounds = try FileManager.default.contentsOfDirectory(atPath: rig.store.audioFolder.path)
+        XCTAssertLessThanOrEqual(sounds.count, 1, "at most the first recording's own")
     }
 
     func testContinuingASilentTakeUpgradesItToWritten() async throws {

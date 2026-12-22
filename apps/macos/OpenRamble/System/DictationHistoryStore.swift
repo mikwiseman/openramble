@@ -541,6 +541,14 @@ public struct DictationHistoryStore: Sendable {
         return remaining
     }
 
+    /// Whether something of the person's is here besides the list: a damaged
+    /// list set aside, or words and sound no list names.
+    var holdsMoreThanItsList: Bool {
+        ((try? fileManager.contentsOfDirectory(atPath: directory.path)) ?? []).contains {
+            $0.hasPrefix(Self.asidePrefix) || $0.hasSuffix(Self.wordsSuffix) || $0.hasSuffix(".wav")
+        }
+    }
+
     /// Remove every entry and its audio.
     public func deleteAll() throws {
         let entries = load()

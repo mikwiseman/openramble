@@ -280,6 +280,55 @@ final class NothingLostTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: rig.oldVault.path))
     }
 
+    /// Sound and word times that no list names, and a recording held behind
+    /// Undo, are the person's words too.
+    func testDeleteAllLeavesNothingAndUndoBringsNothingBack() async throws {
+        let rig = await Rig(autoCopy: { _ in })
+        defer { rig.clean() }
+        let app = rig.dictation, store = rig.store
+        await app.start()
+        await app.finish()
+        for folder in [store.audioFolder, store.timesFolder] {
+            try Data([1]).write(to: folder.appending(path: UUID().uuidString))
+        }
+        await app.start()
+        app.discard()
+        app.deleteAllTakes()
+        XCTAssertNil(app.notice, "there is nothing to undo")
+        app.undoDiscard()
+
+        XCTAssertTrue(store.takes.isEmpty)
+        for folder in [store.audioFolder, store.timesFolder] {
+            XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder.path), [])
+        }
+        XCTAssertTrue(TakeStore(root: rig.root).takes.isEmpty)
+        XCTAssertFalse(app.hasSomethingToDelete)
+    }
+
+    /// "Delete all" can be pressed while anything the person said is here,
+    /// also when History shows nothing.
+    func testDeleteAllIsOfferedForWhatHistoryDoesNotShow() async throws {
+        let rig = await Rig(modelReady: false, autoCopy: { _ in })
+        defer { rig.clean() }
+        let app = rig.dictation
+        XCTAssertFalse(app.hasSomethingToDelete)
+        let hidden: [() throws -> Void] = [
+            { try Data("words".utf8).write(to: rig.root.appending(path: "takes-unreadable-1.json")) },
+            { try Data([1]).write(to: rig.store.audioFolder.appending(path: "nobody.wav")) },
+            {
+                try app.crashRecoveryStore.saveCheckpoint(CrashRecoveryDraft(
+                    startedAt: .now, lastCheckpointAt: .now, activeSpeechDuration: 2, partialTranscript: "half a thought"
+                ))
+            },
+        ]
+        for leave in hidden {
+            try leave()
+            XCTAssertTrue(app.hasSomethingToDelete)
+            app.deleteAllTakes()
+            XCTAssertFalse(app.hasSomethingToDelete)
+        }
+    }
+
     // MARK: - Spotlight
 
     func testSpotlightShowsWhatHistoryHasAndNothingElse() async throws {

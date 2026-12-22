@@ -28,6 +28,7 @@ pub mod span;
 pub mod starter;
 pub mod tone;
 pub mod typography;
+pub mod word_fix;
 pub mod written;
 pub mod yo;
 
