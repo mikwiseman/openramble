@@ -311,7 +311,7 @@
     <string name="moment_flag">Znacznik</string>
     <string name="flags_count">Znaczniki: %1$d</string>
     <string name="history_flagged">Ze znacznikiem</string>
-    <string name="stats_title">Statystyki</string>
+    <string name="stats_title">Twoje liczby</string>
     <string name="take_parts">Części: %1$d</string>
     <string name="shape_note">Oryginalny tekst się nie zmienia.</string>
     <string name="shape_title">Przekształć</string>
@@ -326,18 +326,20 @@
     <string name="tone_literal">Dosłowny</string>
     <string name="tone_code">Kod</string>
     <string name="ime_style">Styl: %1$s</string>
-    <string name="stats_dictations">Dyktowania: %1$d</string>
     <string name="stats_speed">Słowa na minutę</string>
     <string name="stats_time_saved">Zaoszczędzony czas</string>
-    <string name="stats_days">Dni z rzędu / rekord</string>
-    <string name="stats_rescues">Uratowane z hałasu</string>
-    <string name="stats_longest">Najdłuższe dyktowanie</string>
+    <string name="stats_days">Dni z rzędu</string>
     <string name="stats_note">Liczone na tym telefonie, bez twoich słów.</string>
-    <string name="stats_typing">W porównaniu z pisaniem %1$d słów na minutę.</string>
+    <string name="stats_typing">Zaoszczędzony czas w porównaniu z pisaniem %1$s słów na minutę.</string>
     <string name="action_save">Zapisz</string>
     <string name="state_paused">Wstrzymano</string>
     <string name="voice_note_title">Notatka głosowa</string>
     <string name="shape_action_items">Zadania</string>
     <string name="tone_prose">Proza</string>
-    <string name="stats_words">Słowa</string>
+    <plurals name="stats_words">
+        <item quantity="one">%1$s słowo</item>
+        <item quantity="few">%1$s słowa</item>
+        <item quantity="many">%1$s słów</item>
+        <item quantity="other">%1$s słowa</item>
+    </plurals>
 </resources>

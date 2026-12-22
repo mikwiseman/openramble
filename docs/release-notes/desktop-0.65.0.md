@@ -3,6 +3,7 @@
 Less to look at, and what stays works better.
 
 - Recording looks different. Reeds bend in the wind of your voice, a red sun is up while the microphone is open, and at the end the reeds lie down as lines of writing. If your computer is set to reduce motion, they stand still.
+- Your numbers are a field too: one reed for every day, as tall as the words you said. Move along it and it reads the days to you. Open it from the word count beside "History".
 - One search in History. What holds every word you typed comes first. What only comes close, such as another ending or a slip of the finger, comes after it under "Similar". The found words are marked, and a recording opens at the sentence where they were said.
 - Voice Lock says in words who is written down: "Only me" or "Everyone here".
 - A quiet voice is raised by itself, unless the room is loud. The switch for it is gone.

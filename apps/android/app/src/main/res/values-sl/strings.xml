@@ -311,7 +311,7 @@
     <string name="moment_flag">Oznaka</string>
     <string name="flags_count">Oznake: %1$d</string>
     <string name="history_flagged">Z oznako</string>
-    <string name="stats_title">Statistika</string>
+    <string name="stats_title">Vaše številke</string>
     <string name="take_parts">Deli: %1$d</string>
     <string name="shape_note">Izvirno besedilo se ne spremeni.</string>
     <string name="shape_title">Preoblikuj</string>
@@ -326,18 +326,20 @@
     <string name="tone_literal">Dobeseden</string>
     <string name="tone_code">Koda</string>
     <string name="ime_style">Slog: %1$s</string>
-    <string name="stats_dictations">Nareki: %1$d</string>
     <string name="stats_speed">Besede na minuto</string>
     <string name="stats_time_saved">Prihranjen čas</string>
-    <string name="stats_days">Dnevi zapored / rekord</string>
-    <string name="stats_rescues">Rešeno pred hrupom</string>
-    <string name="stats_longest">Najdaljši narek</string>
+    <string name="stats_days">Dnevi zapored</string>
     <string name="stats_note">Šteto na tem telefonu, brez vaših besed.</string>
-    <string name="stats_typing">V primerjavi s tipkanjem %1$d besed na minuto.</string>
+    <string name="stats_typing">Prihranjen čas v primerjavi s tipkanjem %1$s besed na minuto.</string>
     <string name="action_save">Shrani</string>
     <string name="state_paused">Začasno ustavljeno</string>
     <string name="voice_note_title">Glasovni zapisek</string>
     <string name="shape_action_items">Naloge</string>
     <string name="tone_prose">Proza</string>
-    <string name="stats_words">Besede</string>
+    <plurals name="stats_words">
+        <item quantity="one">%1$s beseda</item>
+        <item quantity="two">%1$s besedi</item>
+        <item quantity="few">%1$s besede</item>
+        <item quantity="other">%1$s besed</item>
+    </plurals>
 </resources>

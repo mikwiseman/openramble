@@ -240,39 +240,6 @@ class RoadmapAndroidFeaturesTest {
         assertEquals("he said it's what it was, he did", fix("he said it's what he was, he did", 4, "it").text)
     }
 
-    // ---- #20 Local Ramble Telemetry & Bauspiel Stats ------------------------
-
-    @Test
-    fun rambleStatsStoresStrictlyNumericMetricsAndComputesStreaks() {
-        val statsFile = File(tmp.root, "stats/ramble-stats.json")
-        val store = RambleStatsStore(statsFile)
-
-        // Normal takes across year boundary -> 3-day streak.
-        store.recordTake(159, 60.0, 20261230, noisyRescue = true, voiceLockRescue = false)
-        store.recordTake(106, 60.0, 20261231, noisyRescue = false, voiceLockRescue = true)
-        store.recordTake(265, 120.0, 20270101, noisyRescue = true, voiceLockRescue = true)
-
-        val s = store.stats.value
-        assertEquals(530L, s.totalWords)
-        assertEquals(3L, s.totalTakes)
-        assertEquals(132.5, s.averageWpm(), 1e-6)
-        assertEquals(2.5, s.speedMultiplierVsTyping(), 1e-6)
-        assertEquals(6.0, s.minutesReclaimed(), 1e-6)
-        assertEquals(4L, s.totalRescues())
-        assertEquals(3, s.currentStreakDays)
-        assertEquals(3, s.longestStreakDays)
-
-        // Reload from disk verifies persistence & zero words stored.
-        val reloaded = RambleStatsStore(statsFile)
-        assertEquals(530L, reloaded.stats.value.totalWords)
-        assertEquals(3, reloaded.stats.value.longestStreakDays)
-
-        val svg = s.renderBauspielSvg(640, 400, useNative = false)
-        assertTrue(svg.startsWith("<svg "))
-        assertTrue(svg.endsWith("</svg>"))
-        assertTrue(svg.contains("530"))
-    }
-
     // ---- #21 Moment Flags & Flagged Filter ----------------------------------
 
     @Test

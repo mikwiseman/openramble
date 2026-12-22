@@ -17,13 +17,12 @@ use crate::l10n::{Line, Page, Words};
 use crate::meetings::format::MeetingEndReason;
 use crate::meetings::{MeetingRow, MeetingService, MeetingStatus, MeetingTranscriptView};
 use crate::preferences::{Preferences, ToneProfileChoice};
-use crate::roadmap::StatsSummary;
 use crate::runner::Runner;
 use crate::take::Block;
 use crate::voice_lock::VoiceLockStatus;
 use ramble_core::voice_lock::VoiceLockEnrollmentRejection;
 use ramble_history::flags::MomentFlag;
-use ramble_history::stats::CardWords;
+use ramble_history::stats::Numbers;
 use ramble_model::ModelState;
 use ramble_recall::Found;
 use serde::Serialize;
@@ -958,31 +957,10 @@ pub fn search_everything(
         .search(dictation.history(), Some(meetings.store()), &query)
 }
 
-/// Return strictly numeric local dictation statistics (zero words ever stored).
+/// What the page of numbers shows today.
 #[tauri::command]
-pub fn get_ramble_stats(dictation: State<'_, Arc<Dictation>>) -> StatsSummary {
-    dictation.roadmap().stats_summary()
-}
-
-/// Render a deterministic Bauspiel geometric SVG telemetry card, in the words
-/// the page says beside it.
-#[tauri::command]
-pub fn export_bauspiel_stats_svg(
-    dictation: State<'_, Arc<Dictation>>,
-    width: u32,
-    height: u32,
-    title: String,
-    rows: Vec<(String, String)>,
-) -> String {
-    let words = CardWords {
-        description: title.clone(),
-        title,
-        rows,
-        footer: String::new(),
-    };
-    dictation
-        .roadmap()
-        .export_bauspiel_svg(width, height, &words)
+pub fn numbers(dictation: State<'_, Arc<Dictation>>) -> Numbers {
+    dictation.roadmap().numbers()
 }
 
 /// Add a timestamped Moment Flag bookmark (to an existing entry or active take).

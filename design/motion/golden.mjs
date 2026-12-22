@@ -5,7 +5,7 @@
 //   node design/motion/golden.mjs
 
 import { writeFileSync } from "node:fs";
-import { plant, plantDays, step } from "../../apps/desktop/ui/reeds.js";
+import { brush, plant, plantDays, step } from "../../apps/desktop/ui/reeds.js";
 
 const words = [0, 120, 940, 310, 0, 0, 2210, 1480, 75, 640, 0, 1999, 505, 1210];
 const fields = {
@@ -24,6 +24,12 @@ const script = [
   { seconds: 0.5, phase: "listening", from: 0.3, to: 0.9 },
   { seconds: 1.0, phase: "writing", from: 0, to: 0 },
   { seconds: 0.5, phase: "resting", from: 0, to: 0 },
+];
+/** The hand that moves through the days, before the parts of the script it names. */
+const hand = [
+  { part: 1, x: 100, speed: 500 },
+  { part: 3, x: 250, speed: -2400 },
+  { part: 4, x: 240, speed: 90 },
 ];
 const FRAME = 1 / 60;
 
@@ -47,7 +53,8 @@ function record({ words: days, ...place }) {
   const field = days ? plantDays({ words: days, ...place }) : plant(place);
   const watched = pick(field.reeds);
   const states = [];
-  for (const part of script) {
+  for (const [at, part] of script.entries()) {
+    if (days) for (const move of hand) if (move.part === at) brush(field, move.x, move.speed);
     const frames = Math.round(part.seconds / FRAME);
     for (let frame = 0; frame < frames; frame += 1) {
       step(field, FRAME, part.from + ((part.to - part.from) * frame) / frames, part.phase);
@@ -59,7 +66,7 @@ function record({ words: days, ...place }) {
   }
   return {
     ...place,
-    ...(days && { words: days }),
+    ...(days && { words: days, hand }),
     count: field.reeds.length,
     watched,
     reeds: watched.map((index) => planted(field.reeds[index])),

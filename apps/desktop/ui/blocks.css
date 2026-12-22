@@ -110,6 +110,7 @@
 .il-copy { --icon: url(icons/il-copy.svg); }
 .il-delete { --icon: url(icons/il-delete.svg); }
 .il-info { --icon: url(icons/il-info.svg); }
+.il-close { --icon: url(icons/il-close.svg); }
 .il-back { --icon: url(icons/il-back.svg); }
 .il-forward { --icon: url(icons/il-forward.svg); }
 .il-download { --icon: url(icons/il-download.svg); }

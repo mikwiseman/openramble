@@ -86,7 +86,6 @@ fun SettingsScreen(
     onOpenVoiceLockTeaching: (Boolean) -> Unit,
     onReplayWalkthrough: () -> Unit,
     onOpenLicenses: () -> Unit,
-    onOpenStats: () -> Unit = {},
     onBack: () -> Unit,
 ) {
     val palette = BauspielPaletteCurrent
@@ -493,7 +492,6 @@ fun SettingsScreen(
                 trailing = AppLanguage.name(AppLanguage.current(context)),
                 onClick = onOpenLanguage,
             )
-            NavRow(title = stringResource(R.string.stats_title), onClick = onOpenStats)
             NavRow(title = stringResource(R.string.guide_title), onClick = onOpenGuide)
             NavRow(title = stringResource(R.string.settings_walkthrough), onClick = onReplayWalkthrough)
             NavRow(

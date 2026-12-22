@@ -303,7 +303,7 @@
     <string name="moment_flag">Знак</string>
     <string name="flags_count">Знаци: %1$d</string>
     <string name="history_flagged">Със знак</string>
-    <string name="stats_title">Статистика</string>
+    <string name="stats_title">Вашите числа</string>
     <string name="take_parts">Части: %1$d</string>
     <string name="shape_note">Оригиналният текст не се променя.</string>
     <string name="shape_title">Оформи</string>
@@ -318,18 +318,18 @@
     <string name="tone_literal">Дословен</string>
     <string name="tone_code">Код</string>
     <string name="ime_style">Стил: %1$s</string>
-    <string name="stats_dictations">Диктовки: %1$d</string>
     <string name="stats_speed">Думи в минута</string>
     <string name="stats_time_saved">Спестено време</string>
-    <string name="stats_days">Поредни дни / рекорд</string>
-    <string name="stats_rescues">Спасени от шума</string>
-    <string name="stats_longest">Най-дълга диктовка</string>
+    <string name="stats_days">Поредни дни</string>
     <string name="stats_note">Брои се на този телефон, без думите ви.</string>
-    <string name="stats_typing">В сравнение с писане от %1$d думи в минута.</string>
+    <string name="stats_typing">Спестеното време е спрямо писане с %1$s думи в минута.</string>
     <string name="action_save">Запазване</string>
     <string name="state_paused">На пауза</string>
     <string name="voice_note_title">Гласова бележка</string>
     <string name="shape_action_items">Задачи</string>
     <string name="tone_prose">Проза</string>
-    <string name="stats_words">Думи</string>
+    <plurals name="stats_words">
+        <item quantity="one">%1$s дума</item>
+        <item quantity="other">%1$s думи</item>
+    </plurals>
 </resources>

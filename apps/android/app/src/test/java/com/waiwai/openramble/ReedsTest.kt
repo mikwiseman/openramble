@@ -9,6 +9,7 @@ import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.io.File
@@ -28,7 +29,7 @@ class ReedsTest {
             val height = recorded.number("height")
             val seed = recorded.number("seed").toInt()
             val field = if (name == "days") {
-                ReedField.plantDays(recorded.getValue("words").jsonArray.map { it.jsonPrimitive.int }, width, height, seed)
+                ReedField.plantDays(recorded.getValue("words").jsonArray.map { it.jsonPrimitive.long }, width, height, seed)
             } else {
                 ReedField.plant(width, height, ReedField.Size.valueOf(name.uppercase()), seed)
             }
@@ -51,7 +52,10 @@ class ReedsTest {
                 }
             }
             val parts = golden.getValue("script").jsonArray.map { it.jsonObject }
+            val hand = recorded["hand"]?.jsonArray?.map { it.jsonObject }.orEmpty()
             parts.zip(recorded.getValue("states").jsonArray.map { it.jsonObject }).forEachIndexed { at, (part, state) ->
+                hand.filter { it.getValue("part").jsonPrimitive.int == at }
+                    .forEach { field.brush(it.number("x"), it.number("speed")) }
                 val frames = Math.round(part.number("seconds") / frame).toInt()
                 val phase = ReedField.Phase.valueOf(part.getValue("phase").jsonPrimitive.content.uppercase())
                 val from = part.number("from")

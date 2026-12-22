@@ -307,7 +307,7 @@
     <string name="moment_flag">Atzīme</string>
     <string name="flags_count">Atzīmes: %1$d</string>
     <string name="history_flagged">Ar atzīmi</string>
-    <string name="stats_title">Statistika</string>
+    <string name="stats_title">Jūsu skaitļi</string>
     <string name="take_parts">Daļas: %1$d</string>
     <string name="shape_note">Sākotnējais teksts nemainās.</string>
     <string name="shape_title">Pārveidot</string>
@@ -322,18 +322,19 @@
     <string name="tone_literal">Burtisks</string>
     <string name="tone_code">Kods</string>
     <string name="ime_style">Stils: %1$s</string>
-    <string name="stats_dictations">Diktāti: %1$d</string>
     <string name="stats_speed">Vārdi minūtē</string>
     <string name="stats_time_saved">Ietaupītais laiks</string>
-    <string name="stats_days">Dienas pēc kārtas / rekords</string>
-    <string name="stats_rescues">Izglābts no trokšņa</string>
-    <string name="stats_longest">Garākais diktāts</string>
+    <string name="stats_days">Dienas pēc kārtas</string>
     <string name="stats_note">Skaitīts šajā tālrunī, bez jūsu vārdiem.</string>
-    <string name="stats_typing">Salīdzinot ar rakstīšanu, %1$d vārdi minūtē.</string>
+    <string name="stats_typing">Ietaupītais laiks salīdzinājumā ar rakstīšanu %1$s vārdu minūtē.</string>
     <string name="action_save">Saglabāt</string>
     <string name="state_paused">Pauzēts</string>
     <string name="voice_note_title">Balss piezīme</string>
     <string name="shape_action_items">Uzdevumi</string>
     <string name="tone_prose">Proza</string>
-    <string name="stats_words">Vārdi</string>
+    <plurals name="stats_words">
+        <item quantity="zero">%1$s vārdu</item>
+        <item quantity="one">%1$s vārds</item>
+        <item quantity="other">%1$s vārdi</item>
+    </plurals>
 </resources>

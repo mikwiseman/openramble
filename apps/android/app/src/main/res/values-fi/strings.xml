@@ -303,7 +303,7 @@
     <string name="moment_flag">Merkki</string>
     <string name="flags_count">Merkit: %1$d</string>
     <string name="history_flagged">Merkityt</string>
-    <string name="stats_title">Tilastot</string>
+    <string name="stats_title">Lukusi</string>
     <string name="take_parts">Osat: %1$d</string>
     <string name="shape_note">Alkuperäinen tekstisi ei muutu.</string>
     <string name="shape_title">Muotoile</string>
@@ -318,18 +318,18 @@
     <string name="tone_literal">Sanatarkka</string>
     <string name="tone_code">Koodi</string>
     <string name="ime_style">Tyyli: %1$s</string>
-    <string name="stats_dictations">Sanelut: %1$d</string>
     <string name="stats_speed">Sanaa minuutissa</string>
     <string name="stats_time_saved">Säästetty aika</string>
-    <string name="stats_days">Päiviä putkeen / ennätys</string>
-    <string name="stats_rescues">Pelastettu melusta</string>
-    <string name="stats_longest">Pisin sanelu</string>
+    <string name="stats_days">Päiviä peräkkäin</string>
     <string name="stats_note">Lasketaan tässä puhelimessa, ilman sanojasi.</string>
-    <string name="stats_typing">Verrattuna kirjoittamiseen %1$d sanaa minuutissa.</string>
+    <string name="stats_typing">Säästetty aika verrattuna näppäilyyn, %1$s sanaa minuutissa.</string>
     <string name="action_save">Tallenna</string>
     <string name="state_paused">Keskeytetty</string>
     <string name="voice_note_title">Äänimuistio</string>
     <string name="shape_action_items">Tehtävät</string>
     <string name="tone_prose">Proosa</string>
-    <string name="stats_words">Sanat</string>
+    <plurals name="stats_words">
+        <item quantity="one">%1$s sana</item>
+        <item quantity="other">%1$s sanaa</item>
+    </plurals>
 </resources>

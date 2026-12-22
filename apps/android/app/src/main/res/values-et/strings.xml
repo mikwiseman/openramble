@@ -303,7 +303,7 @@
     <string name="moment_flag">Märgis</string>
     <string name="flags_count">Märgised: %1$d</string>
     <string name="history_flagged">Märgitud</string>
-    <string name="stats_title">Statistika</string>
+    <string name="stats_title">Teie arvud</string>
     <string name="take_parts">Osad: %1$d</string>
     <string name="shape_note">Algne tekst ei muutu.</string>
     <string name="shape_title">Vormi ümber</string>
@@ -318,18 +318,18 @@
     <string name="tone_literal">Sõnasõnaline</string>
     <string name="tone_code">Kood</string>
     <string name="ime_style">Stiil: %1$s</string>
-    <string name="stats_dictations">Dikteerimisi: %1$d</string>
     <string name="stats_speed">Sõna minutis</string>
     <string name="stats_time_saved">Säästetud aeg</string>
-    <string name="stats_days">Päevi järjest / rekord</string>
-    <string name="stats_rescues">Mürast päästetud</string>
-    <string name="stats_longest">Pikim dikteerimine</string>
+    <string name="stats_days">Päevi järjest</string>
     <string name="stats_note">Loetakse selles telefonis, ilma teie sõnadeta.</string>
-    <string name="stats_typing">Võrreldes tippimisega %1$d sõna minutis.</string>
+    <string name="stats_typing">Säästetud aeg võrreldes tippimisega %1$s sõna minutis.</string>
     <string name="action_save">Salvesta</string>
     <string name="state_paused">Pausil</string>
     <string name="voice_note_title">Häälmärge</string>
     <string name="shape_action_items">Ülesanded</string>
     <string name="tone_prose">Proosa</string>
-    <string name="stats_words">Sõnad</string>
+    <plurals name="stats_words">
+        <item quantity="one">%1$s sõna</item>
+        <item quantity="other">%1$s sõna</item>
+    </plurals>
 </resources>

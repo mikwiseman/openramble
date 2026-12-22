@@ -6,9 +6,10 @@
 
 use crate::meetings::store::MeetingStore;
 use crate::preferences::{Preferences, ToneProfileChoice};
+use chrono::Datelike;
 use ramble_history::flags::{sorted_flags, MomentFlag};
 use ramble_history::rolling::{can_continue, joined_words, CONTINUATION_WINDOW_SECS};
-use ramble_history::stats::{CardWords, RambleStats};
+use ramble_history::stats::{Numbers, RambleStats};
 use ramble_history::{HistoryEntry, HistoryStore, ReferenceDate};
 use ramble_recall::{Document, Span};
 use ramble_text::tone::ToneProfile;
@@ -25,45 +26,6 @@ const FLAGS_FILE: &str = "moment-flags.json";
 const CONTINUED_FILE: &str = "continued.json";
 /// What 0.64 kept instead: every part again, with its words.
 const OLD_PARTS_FILE: &str = "rolling-rambles.json";
-
-/// Numeric-only stats summary returned to the UI.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct StatsSummary {
-    pub total_words: u64,
-    pub total_speaking_seconds: f64,
-    pub total_takes: u64,
-    pub average_wpm: f64,
-    pub speed_multiplier: f64,
-    pub minutes_reclaimed: f64,
-    pub hours_reclaimed: f64,
-    pub longest_unbroken_seconds: f64,
-    pub longest_unbroken_words: u64,
-    pub noisy_rescues: u64,
-    pub voice_lock_rescues: u64,
-    pub current_streak_days: u32,
-    pub longest_streak_days: u32,
-}
-
-impl From<&RambleStats> for StatsSummary {
-    fn from(stats: &RambleStats) -> Self {
-        Self {
-            total_words: stats.total_words,
-            total_speaking_seconds: stats.total_speaking_seconds,
-            total_takes: stats.total_takes,
-            average_wpm: stats.average_wpm(),
-            speed_multiplier: stats.speed_multiplier_vs_typing(),
-            minutes_reclaimed: stats.minutes_reclaimed(),
-            hours_reclaimed: stats.hours_reclaimed(),
-            longest_unbroken_seconds: stats.longest_unbroken_seconds,
-            longest_unbroken_words: stats.longest_unbroken_words,
-            noisy_rescues: stats.noisy_rescues,
-            voice_lock_rescues: stats.voice_lock_rescues,
-            current_streak_days: stats.current_streak_days,
-            longest_streak_days: stats.longest_streak_days,
-        }
-    }
-}
 
 fn choice_to_tone(choice: ToneProfileChoice) -> Option<ToneProfile> {
     match choice {
@@ -191,27 +153,10 @@ pub fn apply_tone_profile(text: &str, profile: ToneProfile, protected_terms: &[&
     ramble_text::tone::apply(text, profile, protected_terms, &spans)
 }
 
-/// Convert Unix epoch seconds to UTC `YYYYMMDD` integer (Howard Hinnant algorithm).
-pub fn unix_secs_to_yyyymmdd(unix_secs: i64) -> u32 {
-    let days = unix_secs.div_euclid(86_400);
-    let z = days + 719_468;
-    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
-    let doe = (z - era * 146_097) as u64;
-    let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365;
-    let y = (yoe as i64) + era * 400;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let d = doy - (153 * mp + 2) / 5 + 1;
-    let m = if mp < 10 { mp + 3 } else { mp - 9 };
-    let year = (if m <= 2 { y + 1 } else { y }).max(1970) as u32;
-    year * 10_000 + (m as u32) * 100 + (d as u32)
-}
-
-fn now_unix_secs() -> i64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_secs() as i64)
-        .unwrap_or(0)
+/// Today where the person is, as `YYYYMMDD`.
+fn today() -> u32 {
+    let day = chrono::Local::now().date_naive();
+    day.year().unsigned_abs() * 10_000 + day.month() * 100 + day.day()
 }
 
 fn now_unix_ms() -> i64 {
@@ -325,43 +270,21 @@ impl RoadmapService {
         }
     }
 
-    /// Record strictly numeric take counters (zero words, zero filenames).
-    pub fn record_take_stats(
-        &self,
-        word_count: u64,
-        speaking_seconds: f64,
-        noisy_rescue: bool,
-        voice_lock_rescue: bool,
-    ) -> std::io::Result<()> {
-        let day = unix_secs_to_yyyymmdd(now_unix_secs());
-        let mut guard = self
+    /// Count one dictation: how many words, and how long it took.
+    pub fn count(&self, words: u64, seconds: f64) -> std::io::Result<()> {
+        let mut stats = self
             .stats
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
-        guard.record_take(
-            word_count,
-            speaking_seconds,
-            day,
-            noisy_rescue,
-            voice_lock_rescue,
-        );
-        atomic_write_json(&self.root.join(STATS_FILE), &*guard)
+        stats.record_take(words, seconds, today());
+        atomic_write_json(&self.root.join(STATS_FILE), &*stats)
     }
 
-    pub fn stats_summary(&self) -> StatsSummary {
-        let guard = self
-            .stats
+    pub fn numbers(&self) -> Numbers {
+        self.stats
             .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
-        StatsSummary::from(&*guard)
-    }
-
-    pub fn export_bauspiel_svg(&self, width: u32, height: u32, words: &CardWords) -> String {
-        let guard = self
-            .stats
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
-        guard.render_bauspiel_card(width, height, words)
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .numbers(today())
     }
 
     /// Add a timestamped Moment Flag to an entry and persist it, unless
@@ -608,38 +531,16 @@ mod tests {
     }
 
     #[test]
-    fn stats_are_strictly_numeric_persist_and_render_deterministic_bauspiel_svg() {
+    fn numbers_are_kept_on_disk() {
         let root = temp_root("stats");
         let service = RoadmapService::open(&root);
+        service.count(159, 60.0).unwrap();
+        service.count(106, 60.0).unwrap();
 
-        service.record_take_stats(159, 60.0, true, false).unwrap();
-        service.record_take_stats(106, 60.0, false, true).unwrap();
-
-        let summary = service.stats_summary();
-        assert_eq!(summary.total_words, 265);
-        assert_eq!(summary.total_takes, 2);
-        assert!((summary.average_wpm - 132.5).abs() < 0.01);
-        assert!((summary.speed_multiplier - 2.5).abs() < 0.01);
-        assert!((summary.minutes_reclaimed - 3.0).abs() < 0.01);
-        assert_eq!(summary.noisy_rescues, 1);
-        assert_eq!(summary.voice_lock_rescues, 1);
-
-        let words = CardWords {
-            title: "Your numbers".into(),
-            rows: vec![("Words".into(), summary.total_words.to_string())],
-            ..CardWords::default()
-        };
-        let svg1 = service.export_bauspiel_svg(640, 400, &words);
-        let svg2 = service.export_bauspiel_svg(640, 400, &words);
-        assert_eq!(svg1, svg2);
-        assert!(svg1.starts_with("<svg "));
-        assert!(svg1.ends_with("</svg>"));
-        assert!(svg1.contains("265"));
-
-        // Reloading from disk preserves numeric counters.
-        let reloaded = RoadmapService::open(&root);
-        assert_eq!(reloaded.stats_summary().total_words, 265);
-        assert_eq!(reloaded.stats_summary().total_takes, 2);
+        let numbers = RoadmapService::open(&root).numbers();
+        assert_eq!(numbers, service.numbers());
+        assert_eq!((numbers.words, numbers.days_in_a_row), (265, 1));
+        assert_eq!(numbers.days.last(), Some(&265));
 
         let _ = std::fs::remove_dir_all(&root);
     }
@@ -867,12 +768,5 @@ mod tests {
         assert_eq!(places, [("note", None), (id.as_str(), Some(85_000))]);
         assert!(found.related.is_empty(), "another voice is not an answer");
         let _ = std::fs::remove_dir_all(&root);
-    }
-
-    #[test]
-    fn yyyymmdd_conversion_handles_leap_days_and_year_boundaries() {
-        assert_eq!(unix_secs_to_yyyymmdd(0), 19700101);
-        assert_eq!(unix_secs_to_yyyymmdd(1_709_164_800), 20240229);
-        assert_eq!(unix_secs_to_yyyymmdd(1_797_863_405), 20261221);
     }
 }

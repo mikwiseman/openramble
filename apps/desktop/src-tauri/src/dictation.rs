@@ -17,6 +17,7 @@ use ramble_core::session::{Effect, Event, SessionMachine};
 use ramble_core::voice_lock::{TimedWord, VoiceLockFilterMode, VoiceLockWordFilterResult};
 use ramble_engine::{Engine, Recognized, SpeakerConditioning};
 use ramble_history::flags::MomentFlag;
+use ramble_history::stats::count_words;
 use ramble_history::HistoryStore;
 use ramble_model::{Manifest, ModelState, ModelStore};
 use ramble_text::pipeline::TextPipeline;
@@ -1205,12 +1206,10 @@ impl Dictation {
 
     /// Count the words said and the time it took, and nothing else about them.
     fn count(&self, words: &str, samples: &[f32], voice_locked: bool) {
-        let said = words.split_whitespace().count() as u64;
-        if said > 0 {
+        let said = count_words(words);
+        if said > 0 && !voice_locked {
             let seconds = samples.len() as f64 / f64::from(ramble_audio::ENGINE_SAMPLE_RATE);
-            let _ = self
-                .roadmap
-                .record_take_stats(said, seconds, false, voice_locked);
+            let _ = self.roadmap.count(said, seconds);
         }
     }
 
@@ -1871,7 +1870,8 @@ mod tests {
         // It was deleted while the person spoke.
         assert!(go_on("gone", false).kept_apart);
         assert_eq!(dictation.history().load().len(), 3);
-        assert_eq!(dictation.roadmap().stats_summary().total_takes, 4);
+        // Its words are not the owner's numbers either.
+        assert_eq!(dictation.roadmap().numbers().words, 9);
         let _ = std::fs::remove_dir_all(&root);
     }
 
@@ -2297,8 +2297,7 @@ mod tests {
         let rows = dictation.history().load();
         assert_eq!(rows.len(), 1);
         assert_eq!(rows[0].text, "sounds good to me");
-        assert_eq!(dictation.roadmap().stats_summary().total_words, 4);
-        assert_eq!(dictation.roadmap().stats_summary().total_takes, 1);
+        assert_eq!(dictation.roadmap().numbers().words, 4);
 
         let _ = std::fs::remove_dir_all(&root);
     }

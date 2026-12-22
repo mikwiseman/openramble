@@ -435,23 +435,22 @@ function standIn(languages, tables, manifestTotalBytes) {
         related: all.filter((one) => !holds(one, "every") && holds(one, "some")).map(hit),
       };
     },
-    get_ramble_stats: () => ({
-      totalWords: 1240,
-      totalSpeakingSeconds: 480,
-      totalTakes: 18,
-      averageWpm: 155,
-      speedMultiplier: 2.9,
-      minutesReclaimed: 15.4,
-      hoursReclaimed: 0.26,
-      longestUnbrokenSeconds: 95,
-      longestUnbrokenWords: 230,
-      noisyRescues: 4,
-      voiceLockRescues: 3,
-      currentStreakDays: 5,
-      longestStreakDays: 12,
-    }),
-    export_bauspiel_stats_svg: ({ title, rows }) =>
-      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360"><rect width="640" height="360" rx="16" fill="#F7F4EC"/><rect x="10" y="10" width="620" height="340" rx="10" fill="none" stroke="#141414" stroke-width="2"/><rect x="40" y="120" width="44" height="160" fill="#E03C28"/><rect x="96" y="80" width="44" height="200" fill="#1F56B8"/><rect x="152" y="150" width="44" height="130" fill="#F0B429"/><g font-family="system-ui" font-weight="700" fill="#141414"><text x="28" y="46" font-size="13" letter-spacing="2">${title}</text>${rows.map(([label, value], row) => `<text x="406" y="${69 + row * 52}" font-size="10" letter-spacing="1.5">${label}</text><text x="406" y="${88 + row * 52}" font-size="18">${value}</text>`).join("")}</g></svg>`,
+    numbers: () => {
+      const day = (ago) => {
+        const date = new Date(Date.now() - ago * 86_400_000);
+        return date.getFullYear() * 10000 + (date.getMonth() + 1) * 100 + date.getDate();
+      };
+      // A made-up autumn: quiet weekends, a few loud weeks, five days in a row.
+      const days = Array.from({ length: 84 }, (_, at) => {
+        const weekday = new Date(Date.now() - (83 - at) * 86_400_000).getDay();
+        const wave = Math.sin(at * 0.9) + Math.sin(at * 2.3 + 1) + Math.sin(at / 9) * 1.4;
+        if (at === 78 || (wave < -0.6 && at < 79)) return 0;
+        return Math.round((weekday % 6 === 0 ? 260 : 1100) * (1.2 + wave * 0.42) + 40);
+      });
+      const words = asked.get("numbers") === "few" ? 34 : days.reduce((sum, one) => sum + one, 0);
+      const shown = asked.get("numbers") === "few" ? [...Array(27).fill(0), 34] : days;
+      return { words, wordsPerMinute: 148.4, minutesSaved: words / 53 - words / 148.4, daysInARow: 5, today: day(0), days: shown };
+    },
     add_moment_flag: ({ entryId, offsetMs, label }) => {
       const flag = { id: `flag-${Date.now()}`, offset_ms: offsetMs || 0, label: label || null, created_at_ms: Date.now() };
       const row = history.find((h) => h.id === entryId);

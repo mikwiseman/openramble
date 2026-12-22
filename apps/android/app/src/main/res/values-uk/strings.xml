@@ -311,7 +311,7 @@
     <string name="moment_flag">Мітка</string>
     <string name="flags_count">Мітки: %1$d</string>
     <string name="history_flagged">З мітками</string>
-    <string name="stats_title">Статистика</string>
+    <string name="stats_title">Ваші цифри</string>
     <string name="take_parts">Частини: %1$d</string>
     <string name="shape_note">Початковий текст не змінюється.</string>
     <string name="shape_title">Оформити</string>
@@ -326,18 +326,20 @@
     <string name="tone_literal">Дослівний</string>
     <string name="tone_code">Код</string>
     <string name="ime_style">Стиль: %1$s</string>
-    <string name="stats_dictations">Диктування: %1$d</string>
     <string name="stats_speed">Слів за хвилину</string>
     <string name="stats_time_saved">Заощаджено часу</string>
-    <string name="stats_days">Днів поспіль / рекорд</string>
-    <string name="stats_rescues">Врятовано від шуму</string>
-    <string name="stats_longest">Найдовше диктування</string>
+    <string name="stats_days">Днів поспіль</string>
     <string name="stats_note">Рахується на цьому телефоні, без ваших слів.</string>
-    <string name="stats_typing">Порівняно з набором %1$d слів за хвилину.</string>
+    <string name="stats_typing">Час заощаджено порівняно з набором зі швидкістю %1$s слова за хвилину.</string>
     <string name="action_save">Зберегти</string>
     <string name="state_paused">Призупинено</string>
     <string name="voice_note_title">Голосова нотатка</string>
     <string name="shape_action_items">Завдання</string>
     <string name="tone_prose">Проза</string>
-    <string name="stats_words">Слова</string>
+    <plurals name="stats_words">
+        <item quantity="one">%1$s слово</item>
+        <item quantity="few">%1$s слова</item>
+        <item quantity="many">%1$s слів</item>
+        <item quantity="other">%1$s слова</item>
+    </plurals>
 </resources>

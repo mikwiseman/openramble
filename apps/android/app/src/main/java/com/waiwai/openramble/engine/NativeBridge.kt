@@ -124,7 +124,6 @@ object NativeBridge {
     external fun nativeApplyToneProfile(text: String, profile: String, protectedTerms: Array<String>): String
     external fun nativeShape(text: String, recipe: String): String
     external fun nativeFindJson(documentsJson: String, query: String): String
-    external fun nativeRenderBauspielStatsSvg(statsJson: String, width: Int, height: Int): String
 
     fun engineVersion(): String {
         ensureLoaded()
@@ -187,11 +186,6 @@ object NativeBridge {
     fun findJson(documentsJson: String, query: String): String {
         ensureLoaded()
         return nativeFindJson(documentsJson, query)
-    }
-
-    fun renderBauspielStatsSvg(statsJson: String, width: Int, height: Int): String {
-        ensureLoaded()
-        return nativeRenderBauspielStatsSvg(statsJson, width, height)
     }
 
 }

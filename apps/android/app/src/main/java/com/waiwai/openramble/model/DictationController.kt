@@ -1211,9 +1211,8 @@ class DictationController(
                     lastDictationSummary = merged.createdAtMs to merged.text,
                 )
                 statsStore.recordTake(
-                    wordCount = RambleStatsStore.countWords(polished),
+                    words = RambleStats.countWords(polished),
                     speakingSeconds = take.durationSec,
-                    voiceLockRescue = partialFiltered,
                 )
                 if (autoCopy) {
                     Clipboard.copy(context, polished)
@@ -1241,9 +1240,8 @@ class DictationController(
             val finishedTake = store.take(id)
             if (finishedTake != null && !suppressedAll) {
                 statsStore.recordTake(
-                    wordCount = RambleStatsStore.countWords(polished),
+                    words = RambleStats.countWords(polished),
                     speakingSeconds = finishedTake.durationSec,
-                    voiceLockRescue = partialFiltered,
                 )
             }
             if (finishedTake != null && fromMicrophone) {

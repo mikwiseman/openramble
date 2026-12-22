@@ -114,6 +114,7 @@ internal fun HistoryList(
     var keyboardState by remember { mutableStateOf(readKeyboardState(context)) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { keyboardState = readKeyboardState(context) }
 
+    val words = dictation.statsStore.stats.collectAsState().value.totalWords
     val anyFlagged = remember(takes) { takes.any { !it.voiceLockSuppressed && it.hasFlags } }
     val listed = remember(takes, flaggedOnly, anyFlagged) {
         if (flaggedOnly && anyFlagged) TakeGrouping.filterFlagged(takes) else takes
@@ -187,11 +188,24 @@ internal fun HistoryList(
                         maxLines = 1,
                         modifier = Modifier.weight(1f).align(Alignment.CenterVertically).padding(end = 8.dp),
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        if (words > 0) {
+                            Text(
+                                text = wordCount(words),
+                                style = Bauspiel.Typography.note.textStyle(),
+                                color = palette.grey,
+                                maxLines = 1,
+                                modifier = Modifier
+                                    .clickable(role = Role.Button, onClickLabel = stringResource(R.string.stats_title), onClick = onOpenStats)
+                                    .padding(vertical = 14.dp),
+                            )
+                        }
                         if (anyFlagged) {
                             FilterPill(stringResource(R.string.history_flagged), selected = flaggedOnly, onClick = onToggleFlaggedOnly)
                         }
-                        FilterPill(stringResource(R.string.stats_title), selected = false, onClick = onOpenStats)
                     }
                 }
             }

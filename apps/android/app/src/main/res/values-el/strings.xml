@@ -303,7 +303,7 @@
     <string name="moment_flag">Σημάδι</string>
     <string name="flags_count">Σημάδια: %1$d</string>
     <string name="history_flagged">Με σημάδι</string>
-    <string name="stats_title">Στατιστικά</string>
+    <string name="stats_title">Οι αριθμοί σας</string>
     <string name="take_parts">Μέρη: %1$d</string>
     <string name="shape_note">Το αρχικό σας κείμενο δεν αλλάζει.</string>
     <string name="shape_title">Μορφοποίηση</string>
@@ -318,18 +318,18 @@
     <string name="tone_literal">Κατά λέξη</string>
     <string name="tone_code">Κώδικας</string>
     <string name="ime_style">Ύφος: %1$s</string>
-    <string name="stats_dictations">Υπαγορεύσεις: %1$d</string>
     <string name="stats_speed">Λέξεις ανά λεπτό</string>
     <string name="stats_time_saved">Χρόνος που κερδίσατε</string>
-    <string name="stats_days">Συνεχόμενες ημέρες / ρεκόρ</string>
-    <string name="stats_rescues">Διασώθηκαν από τον θόρυβο</string>
-    <string name="stats_longest">Μεγαλύτερη υπαγόρευση</string>
+    <string name="stats_days">Συνεχόμενες ημέρες</string>
     <string name="stats_note">Μετριούνται σε αυτό το τηλέφωνο, χωρίς τα λόγια σας.</string>
-    <string name="stats_typing">Σε σύγκριση με πληκτρολόγηση %1$d λέξεων ανά λεπτό.</string>
+    <string name="stats_typing">Ο χρόνος που κερδίσατε, σε σύγκριση με πληκτρολόγηση %1$s λέξεων το λεπτό.</string>
     <string name="action_save">Αποθήκευση</string>
     <string name="state_paused">Σε παύση</string>
     <string name="voice_note_title">Φωνητική σημείωση</string>
     <string name="shape_action_items">Εργασίες</string>
     <string name="tone_prose">Πρόζα</string>
-    <string name="stats_words">Λέξεις</string>
+    <plurals name="stats_words">
+        <item quantity="one">%1$s λέξη</item>
+        <item quantity="other">%1$s λέξεις</item>
+    </plurals>
 </resources>

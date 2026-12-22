@@ -307,7 +307,7 @@
     <string name="moment_flag">Marcaj</string>
     <string name="flags_count">Marcaje: %1$d</string>
     <string name="history_flagged">Cu marcaj</string>
-    <string name="stats_title">Statistici</string>
+    <string name="stats_title">Cifrele dvs.</string>
     <string name="take_parts">Părți: %1$d</string>
     <string name="shape_note">Textul original nu se schimbă.</string>
     <string name="shape_title">Transformă</string>
@@ -322,18 +322,19 @@
     <string name="tone_literal">Literal</string>
     <string name="tone_code">Cod</string>
     <string name="ime_style">Stil: %1$s</string>
-    <string name="stats_dictations">Dictări: %1$d</string>
     <string name="stats_speed">Cuvinte pe minut</string>
     <string name="stats_time_saved">Timp economisit</string>
-    <string name="stats_days">Zile la rând / record</string>
-    <string name="stats_rescues">Salvate din zgomot</string>
-    <string name="stats_longest">Cea mai lungă dictare</string>
+    <string name="stats_days">Zile la rând</string>
     <string name="stats_note">Numărat pe acest telefon, fără cuvintele dvs.</string>
-    <string name="stats_typing">Comparat cu tastarea a %1$d de cuvinte pe minut.</string>
+    <string name="stats_typing">Timp economisit față de tastarea a %1$s de cuvinte pe minut.</string>
     <string name="action_save">Salvează</string>
     <string name="state_paused">În pauză</string>
     <string name="voice_note_title">Notiță vocală</string>
     <string name="shape_action_items">Acțiuni de urmat</string>
     <string name="tone_prose">Proză</string>
-    <string name="stats_words">Cuvinte</string>
+    <plurals name="stats_words">
+        <item quantity="one">%1$s cuvânt</item>
+        <item quantity="few">%1$s cuvinte</item>
+        <item quantity="other">%1$s de cuvinte</item>
+    </plurals>
 </resources>

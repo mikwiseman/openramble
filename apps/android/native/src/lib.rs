@@ -17,7 +17,6 @@ use jni::JNIEnv;
 use ramble_audio::pauses::{pieces_of, Envelope};
 use ramble_audio::quiet;
 use ramble_core::segmenter::{tail_start_after_segments, SpeechSegmenter};
-use ramble_history::stats::RambleStats;
 use ramble_text::dictionary::DictionaryReplacement;
 use ramble_text::pipeline::{TextPipeline, TrailingCommand, PARAGRAPH_MARK};
 use ramble_text::span;
@@ -499,16 +498,6 @@ pub fn apply_tone_profile(text: &str, profile: &str, protected_terms: &[String])
     let spans = span::detect(text);
     let term_refs: Vec<&str> = protected_terms.iter().map(String::as_str).collect();
     tone::apply(text, tone, &term_refs, &spans)
-}
-
-pub fn render_bauspiel_stats_svg(
-    stats_json: &str,
-    width: u32,
-    height: u32,
-) -> Result<String, String> {
-    let stats: RambleStats =
-        serde_json::from_str(stats_json).map_err(|e| format!("invalid stats json: {e}"))?;
-    Ok(stats.render_bauspiel_svg(width, height))
 }
 
 // ---- JNI Helpers ------------------------------------------------------------
@@ -1668,30 +1657,6 @@ pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeAppl
     to_jstring(&mut env, &out)
 }
 
-#[no_mangle]
-pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeRenderBauspielStatsSvg(
-    mut env: JNIEnv,
-    _class: JClass,
-    stats_json: JString,
-    width: jint,
-    height: jint,
-) -> jstring {
-    let raw: String = match env.get_string(&stats_json) {
-        Ok(s) => s.into(),
-        Err(e) => {
-            throw_runtime(&mut env, &format!("invalid stats json: {e}"));
-            return std::ptr::null_mut();
-        }
-    };
-    match render_bauspiel_stats_svg(&raw, width.max(0) as u32, height.max(0) as u32) {
-        Ok(svg) => to_jstring(&mut env, &svg),
-        Err(e) => {
-            throw_runtime(&mut env, &e);
-            std::ptr::null_mut()
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1894,30 +1859,5 @@ mod tests {
         .unwrap();
         let v: serde_json::Value = serde_json::from_str(&out).unwrap();
         assert_eq!(v["text"], "First. Second");
-    }
-
-    #[test]
-    fn bauspiel_stats_svg_bridge_renders_valid_svg() {
-        let stats_json = serde_json::json!({
-            "total_words": 530,
-            "total_speaking_seconds": 180.0,
-            "total_takes": 4,
-            "longest_unbroken_seconds": 90.0,
-            "longest_unbroken_words": 210,
-            "noisy_rescues": 1,
-            "voice_lock_rescues": 2,
-            "current_streak_days": 3,
-            "longest_streak_days": 5,
-            "daily_activity": [
-                {"day": 20261220, "words": 200, "takes": 2},
-                {"day": 20261221, "words": 330, "takes": 2}
-            ]
-        })
-        .to_string();
-        let svg = render_bauspiel_stats_svg(&stats_json, 640, 400).unwrap();
-        assert!(svg.starts_with("<svg "));
-        assert!(svg.ends_with("</svg>"));
-        assert!(svg.contains("530"));
-        assert!(svg.contains("viewBox=\"0 0 640 400\""));
     }
 }

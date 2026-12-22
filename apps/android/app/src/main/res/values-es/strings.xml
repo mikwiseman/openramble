@@ -303,7 +303,7 @@
     <string name="moment_flag">Marca</string>
     <string name="flags_count">Marcas: %1$d</string>
     <string name="history_flagged">Con marca</string>
-    <string name="stats_title">Estadísticas</string>
+    <string name="stats_title">Tus cifras</string>
     <string name="take_parts">Partes: %1$d</string>
     <string name="shape_note">Tu texto original no cambia.</string>
     <string name="shape_title">Dar forma</string>
@@ -318,18 +318,19 @@
     <string name="tone_literal">Literal</string>
     <string name="tone_code">Código</string>
     <string name="ime_style">Estilo: %1$s</string>
-    <string name="stats_dictations">Dictados: %1$d</string>
     <string name="stats_speed">Palabras por minuto</string>
     <string name="stats_time_saved">Tiempo ahorrado</string>
-    <string name="stats_days">Días seguidos / récord</string>
-    <string name="stats_rescues">Rescatados del ruido</string>
-    <string name="stats_longest">Dictado más largo</string>
+    <string name="stats_days">Días seguidos</string>
     <string name="stats_note">Se cuenta en este teléfono, sin tus palabras.</string>
-    <string name="stats_typing">Comparado con teclear %1$d palabras por minuto.</string>
+    <string name="stats_typing">Tiempo ahorrado frente a teclear %1$s palabras por minuto.</string>
     <string name="action_save">Guardar</string>
     <string name="state_paused">En pausa</string>
     <string name="voice_note_title">Nota de voz</string>
     <string name="shape_action_items">Tareas</string>
     <string name="tone_prose">Prosa</string>
-    <string name="stats_words">Palabras</string>
+    <plurals name="stats_words">
+        <item quantity="one">%1$s palabra</item>
+        <item quantity="many">%1$s de palabras</item>
+        <item quantity="other">%1$s palabras</item>
+    </plurals>
 </resources>
