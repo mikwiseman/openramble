@@ -22,6 +22,7 @@ struct RecordingDetail: View {
     @FocusState private var titleIsFocused: Bool
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -241,7 +242,7 @@ struct RecordingDetail: View {
 
             if !state.meetingNotes(for: recording.id).isEmpty {
                 Button {
-                    withAnimation(.easeInOut(duration: 0.18)) {
+                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.18)) {
                         showsNotesPane.toggle()
                     }
                 } label: {
@@ -293,7 +294,7 @@ struct RecordingDetail: View {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 8) {
                     Button {
-                        withAnimation(.easeInOut(duration: 0.18)) {
+                        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.18)) {
                             isSummaryExpanded.toggle()
                         }
                     } label: {
