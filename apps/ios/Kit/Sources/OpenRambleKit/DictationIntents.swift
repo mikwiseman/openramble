@@ -21,6 +21,26 @@ public enum IntentActions {
     /// Appends a new recording onto the latest take within the rolling window,
     /// or starts a fresh take when no recent take is eligible.
     public static var appendToLastTake: (@MainActor () async throws -> Void)?
+    /// Starts once more with the app in front, where the person can answer
+    /// the microphone's question or read what is wrong.
+    public static var startInFront: (@MainActor () async -> Void)?
+}
+
+extension AppIntent {
+    /// Begins a recording. A tile, a control and the Action button have no
+    /// place to say why it did not begin, and a press that does nothing reads
+    /// as a broken button. So the app opens and says it. Where it cannot open,
+    /// as on a locked phone or in the car, the reason is thrown for Siri to say.
+    @MainActor
+    fileprivate func begin(_ work: (@MainActor () async throws -> Void)?) async throws {
+        do {
+            try await work?()
+        } catch {
+            guard #available(iOS 26.0, *), systemContext.currentMode.canContinueInForeground else { throw error }
+            do { try await continueInForeground(alwaysConfirm: false) } catch _ { throw error }
+            await IntentActions.startInFront?()
+        }
+    }
 }
 
 /// Starts a take, or stops the one being recorded. The Action button, Control
@@ -38,14 +58,17 @@ public struct DictateIntent: AudioRecordingIntent, LiveActivityIntent {
     public static let description = IntentDescription(
         "Start or stop dictation on this device."
     )
+    /// Records behind everything else, and comes to the front if it cannot begin there.
+    @available(iOS 26.0, *)
+    public static var supportedModes: IntentModes { [.background, .foreground(.dynamic)] }
 
     public init() {}
 
     /// A plain result: a control runs silently, and the Live Activity is
-    /// what the person sees. A failure is thrown, and Siri or Shortcuts say it.
+    /// what the person sees.
     @MainActor
     public func perform() async throws -> some IntentResult {
-        try await IntentActions.dictate?()
+        try await begin(IntentActions.dictate)
         return .result()
     }
 }
@@ -55,6 +78,9 @@ public struct ToggleDictationIntent: SetValueIntent, AudioRecordingIntent, LiveA
     public static let title: LocalizedStringResource = "Dictate"
     public static let description = IntentDescription("Start or stop dictation on this device.")
     public static let isDiscoverable = false
+    /// Records behind everything else, and comes to the front if it cannot begin there.
+    @available(iOS 26.0, *)
+    public static var supportedModes: IntentModes { [.background, .foreground(.dynamic)] }
 
     @Parameter(title: "Listening")
     public var value: Bool
@@ -64,7 +90,7 @@ public struct ToggleDictationIntent: SetValueIntent, AudioRecordingIntent, LiveA
     @MainActor
     public func perform() async throws -> some IntentResult {
         if value {
-            try await IntentActions.dictate?()
+            try await begin(IntentActions.dictate)
         } else {
             await IntentActions.stop?()
         }
@@ -94,12 +120,15 @@ public struct AppendToLastTakeIntent: AudioRecordingIntent, LiveActivityIntent {
     public static let description = IntentDescription(
         "Goes on with your last dictation, or starts a new one."
     )
+    /// Records behind everything else, and comes to the front if it cannot begin there.
+    @available(iOS 26.0, *)
+    public static var supportedModes: IntentModes { [.background, .foreground(.dynamic)] }
 
     public init() {}
 
     @MainActor
     public func perform() async throws -> some IntentResult {
-        try await IntentActions.appendToLastTake?()
+        try await begin(IntentActions.appendToLastTake)
         return .result()
     }
 }
