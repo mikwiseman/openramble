@@ -22,7 +22,7 @@ body:not([data-stage="opening"]) #lost { display: none; }
 
 main { width: min(100%, 760px); margin-inline: auto; padding: 24px 28px 40px; display: grid; gap: 32px; align-content: center; }
 #hello { display: grid; justify-items: center; gap: 16px; text-align: center; }
-h1 { margin: 0; font: 400 clamp(2rem, 6vw, 3.25rem)/1.08 var(--text); letter-spacing: -0.03em; text-wrap: balance; }
+h1 { margin: 0; font: 400 clamp(2rem, min(6vw, 8.6vh), 3.25rem)/1.08 var(--text); letter-spacing: -0.03em; text-wrap: balance; }
 h1 .key { height: 1.5em; min-width: 0; padding-inline: 0.6em; border-radius: 0.3em; font: 500 0.5em/1 var(--face); vertical-align: 0.38em; }
 #lead:empty { display: none; }
 #lead { margin: 0; max-width: 44ch; color: var(--secondary); text-wrap: balance; }
@@ -41,7 +41,8 @@ main:has(#sheet:not([hidden])) { align-content: start; }
   font: var(--t-words-l); field-sizing: content; outline: none; caret-color: var(--ink);
 }
 .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.acts #clear { margin-inline-start: auto; }
+/* What takes away and what brings back stay side by side, in a second row too. */
+.back { display: flex; gap: 8px; margin-inline-start: auto; }
 /* One row of buttons: the chooser is drawn as its neighbours are. */
 .acts select { min-width: 0; border-radius: 999px; padding-inline: var(--size-button-padding) 26px; font: var(--t-label); letter-spacing: var(--t-label-tracking); field-sizing: content; }
 .acts .pick::after { inset-inline-end: 12px; }
@@ -114,6 +115,8 @@ body.over::after {
   .btn, .acts select { min-height: 44px; }
 }
 @media (max-height: 600px) {
+  header { padding-block: 8px; }
+  #lead, #small { max-width: none; }
   main { align-content: start; padding-block: 8px 0; }
   footer { --fade: 12px; min-height: 0; padding-block: 12px; }
   body:not(.written) footer { min-height: calc(var(--reeds) * 0.84); }
