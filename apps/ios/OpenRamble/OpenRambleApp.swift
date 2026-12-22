@@ -254,6 +254,15 @@ final class AppModel {
 /// Receives what UIKit hands the app outside SwiftUI; the model download's
 /// background events are handled beside the download, in ModelDownload.swift.
 final class AppDelegate: NSObject, UIApplicationDelegate {
+    /// Started in the background for a dictation from the watch, the app has
+    /// no window that would open the model and the way to the watch.
+    func application(
+        _: UIApplication, didFinishLaunchingWithOptions _: [UIApplication.LaunchOptionsKey: Any]? = nil
+    ) -> Bool {
+        _ = AppModel.shared
+        return true
+    }
+
     /// Closed from the app switcher while it recorded: the recording is on
     /// disk and is written at the next launch, but the card must go now.
     func applicationWillTerminate(_ application: UIApplication) {

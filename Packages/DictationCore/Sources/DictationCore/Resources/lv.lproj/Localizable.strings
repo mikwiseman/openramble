@@ -289,8 +289,6 @@
 "Privacy" = "Privātums";
 "Private dictation and recording for your Mac" = "Privāta diktēšana un ierakstīšana jūsu Mac datorā";
 "Quit OpenRamble" = "Iziet no OpenRamble";
-"Reads back the field it pasted into, to learn words you fix by hand." = "Nolasa lauku pēc ielīmēšanas, lai iemācītos vārdus, ko labojat ar roku.";
-"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation." = "Diktēšanas sākumā nolasa aktīvo teksta lauku, lai tikai šajā diktātā precīzāk atpazītu nosaukumus un koda terminus.";
 "Ready to dictate" = "Var diktēt";
 "Ready to record" = "Var ierakstīt";
 "Recognize this recording again" = "Atpazīt šo ierakstu vēlreiz";
@@ -733,7 +731,6 @@
 "Editing selection on this Mac" = "Rediģēju atlasi šajā Mac";
 "Say how to edit the selection" = "Pasakiet, kā rediģēt atlasi";
 "Edit selected text" = "Rediģēt atlasīto tekstu";
-"Select text, press this shortcut, and say how to rewrite it on-device." = "Atlasiet tekstu, nospiediet šo īsinājumtaustiņu un pasakiet, kā to lokāli pārrakstīt.";
 "Summarize On-Device" = "Apkopot lokāli";
 "Regenerate Summary" = "Apkopot vēlreiz";
 "Summarizing" = "Apkopoju";
@@ -916,7 +913,6 @@
 "Reconnect" = "Savienot vēlreiz";
 "Set Up Automatically" = "Iestatīt automātiski";
 "Prompt copied" = "Uzvedne nokopēta";
-"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Kopēt uzvedni, ko ielīmēt MI lietotnē, lai tā personalizētu jūsu Mac un iPhone vārdnīcu.";
 "Auto-publish finished recordings" = "Automātiski publicēt pabeigtos ierakstus";
 "Test on Latest Recording" = "Pārbaudīt ar jaunāko ierakstu";
 "Open Last Link" = "Atvērt pēdējo saiti";
@@ -1293,7 +1289,6 @@
 "Turn on Ramble in the list. Your Mac may ask for your password." = "Sarakstā ieslēdziet Ramble. Mac var paprasīt jūsu paroli.";
 "Update speech model" = "Atjaunināt Voice";
 "Voice Lock download failed" = "Runātāju noteikšanu neizdevās lejupielādēt";
-"Voice Lock needs one more small download." = "Voice Lock nepieciešama vēl viena neliela lejupielāde.";
 "When a voice is left out, a short note says so. If Ramble gets it wrong, “Type it anyway” brings the words back." = "Kad balss tiek izlaista, īsa piezīme par to paziņo. Ja Ramble kļūdās, “Ierakstīt tik un tā” atgriež vārdus.";
 "Words appear in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Vārdi parādās peldošajā diktēšanas panelī, kamēr runājat. Kamēr vārdi ir redzami, panelis netiek rādīts ekrānuzņēmumos un ekrāna kopīgošanā. Iestatījumos to var novietot augšā, zem MacBook izgriezuma vai apakšā.";
 "You are told" = "Tev tiek paziņots";
@@ -1420,7 +1415,6 @@
 "Code" = "Kods";
 "Literal" = "Burtiski";
 "Flag this moment" = "Atzīmēt šo brīdi";
-"Marks this moment in a dictation or a recording." = "Atzīmē šo brīdi diktātā vai ierakstā.";
 "Mouse and clicker" = "Pele un pults";
 "Mouse side buttons" = "Peles sānu pogas";
 "Bluetooth clicker" = "Bluetooth pults";
@@ -1485,6 +1479,12 @@
 "Finish downloading the speech model in Settings → About first (14 MB speaker model)." = "Vispirms pabeidziet Ramble Voice lejupielādi sadaļā Iestatījumi → Par lietotni (runātāju pakotne, 14 MB).";
 "Download Hebrew in Settings under About. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards." = "Lejupielādējiet ivritu iestatījumu sadaļā „Par lietotni”. Kad Mac tastatūra ir pārslēgta uz ivritu, Ramble automātiski klausās ivritā un pārslēdzas atpakaļ, kad maināt tastatūru.";
 "In Settings under Integrations, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "Iestatījumu sadaļā „Integrācijas” instalējiet komandrindas rīku, lai atšifrētu audio failus vienkāršā tekstā, JSON ar vārdu laikspiedoliem, SRT vai VTT subtitros, vai palaidiet to ar --diarize, lai atzīmētu runātājus.";
-"New microphones" = "Jauni mikrofoni";
-"Voice Lock learns a new microphone by itself, during dictation." = "Voice Lock diktēšanas laikā pats iemācās jaunu mikrofonu.";
+"Every microphone" = "Jebkurš mikrofons";
+"Teach your voice once. Voice Lock knows it on every microphone." = "Iemāci Ramble savu balsi vienreiz. Voice Lock to pazīst jebkurā mikrofonā.";
+"Reads back the field it pasted into, to learn words you fix by hand." = "Nolasa lauku pēc ielīmēšanas, lai iemācītos vārdus, ko labojat ar roku.";
+"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation." = "Diktēšanas sākumā nolasa aktīvo teksta lauku, lai tikai šajā diktātā precīzāk atpazītu nosaukumus un koda terminus.";
+"Select text, press this shortcut, and say how to rewrite it on-device." = "Atlasiet tekstu, nospiediet šo īsinājumtaustiņu un pasakiet, kā to lokāli pārrakstīt.";
+"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Kopēt uzvedni, ko ielīmēt MI lietotnē, lai tā personalizētu jūsu Mac un iPhone vārdnīcu.";
+"Voice Lock needs one more small download." = "Voice Lock nepieciešama vēl viena neliela lejupielāde.";
+"Marks this moment in a dictation or a recording." = "Atzīmē šo brīdi diktātā vai ierakstā.";
 "Words stay hidden while “%@” is on." = "Vārdi paliek paslēpti, kamēr ir ieslēgts „%@”.";

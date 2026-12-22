@@ -289,8 +289,6 @@
 "Privacy" = "Prywatność";
 "Private dictation and recording for your Mac" = "Prywatne dyktowanie i nagrywanie na Twoim Macu";
 "Quit OpenRamble" = "Zakończ OpenRamble";
-"Reads back the field it pasted into, to learn words you fix by hand." = "Odczytuje pole po wklejeniu, aby zapamiętać słowa poprawione ręcznie.";
-"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation." = "Odczytuje aktywne pole tekstowe na początku dyktowania, aby lepiej rozpoznać imiona i kod – tylko w tym dyktowaniu.";
 "Ready to dictate" = "Można dyktować";
 "Ready to record" = "Można nagrywać";
 "Recognize this recording again" = "Rozpoznaj to nagranie ponownie";
@@ -733,7 +731,6 @@
 "Editing selection on this Mac" = "Edycja zaznaczenia na tym Macu";
 "Say how to edit the selection" = "Powiedz, jak zmienić zaznaczenie";
 "Edit selected text" = "Edytuj zaznaczony tekst";
-"Select text, press this shortcut, and say how to rewrite it on-device." = "Zaznacz tekst, naciśnij ten skrót i powiedz, jak go przeredagować – lokalnie.";
 "Summarize On-Device" = "Podsumuj lokalnie";
 "Regenerate Summary" = "Utwórz podsumowanie ponownie";
 "Summarizing" = "Podsumowywanie";
@@ -916,7 +913,6 @@
 "Reconnect" = "Połącz ponownie";
 "Set Up Automatically" = "Skonfiguruj automatycznie";
 "Prompt copied" = "Skopiowano prompt";
-"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Kopiuje prompt do wklejenia w aplikacji AI, aby spersonalizowała słownik na Macu i iPhonie.";
 "Auto-publish finished recordings" = "Automatycznie publikuj zakończone nagrania";
 "Test on Latest Recording" = "Wypróbuj na ostatnim nagraniu";
 "Open Last Link" = "Otwórz ostatnie łącze";
@@ -1293,7 +1289,6 @@
 "Turn on Ramble in the list. Your Mac may ask for your password." = "Włącz Ramble na liście. Mac może poprosić o hasło.";
 "Update speech model" = "Uaktualnij Voice";
 "Voice Lock download failed" = "Nie udało się pobrać rozróżniania mówców";
-"Voice Lock needs one more small download." = "Voice Lock wymaga jeszcze jednego małego pobrania.";
 "When a voice is left out, a short note says so. If Ramble gets it wrong, “Type it anyway” brings the words back." = "Gdy głos zostanie pominięty, informuje o tym krótka notatka. Jeśli Ramble się pomyli, „Wpisz mimo to” przywróci słowa.";
 "Words appear in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Słowa pojawiają się w pływającym panelu dyktowania, gdy mówisz. Gdy widać słowa, panel jest ukryty na zrzutach ekranu i podczas udostępniania ekranu. W Ustawieniach możesz umieścić go na górze, pod wycięciem MacBooka lub na dole.";
 "You are told" = "Zawsze wiesz";
@@ -1420,7 +1415,6 @@
 "Code" = "Kod";
 "Literal" = "Dosłownie";
 "Flag this moment" = "Oznacz ten moment";
-"Marks this moment in a dictation or a recording." = "Oznacza ten moment w dyktowaniu lub nagraniu.";
 "Mouse and clicker" = "Mysz i pilot";
 "Mouse side buttons" = "Boczne przyciski myszy";
 "Bluetooth clicker" = "Pilot Bluetooth";
@@ -1485,6 +1479,12 @@
 "Finish downloading the speech model in Settings → About first (14 MB speaker model)." = "Najpierw dokończ pobieranie Ramble Voice (Ustawienia → Informacje; pakiet mówców 14 MB).";
 "Download Hebrew in Settings under About. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards." = "Pobierz hebrajski w Ustawieniach, w sekcji Informacje. Gdy klawiatura Maca jest ustawiona na hebrajską, Ramble automatycznie słucha po hebrajsku i wraca do poprzedniego modelu po zmianie klawiatury.";
 "In Settings under Integrations, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "W Ustawieniach, w sekcji Integracje, zainstaluj narzędzie wiersza poleceń, aby transkrybować pliki audio do zwykłego tekstu, JSON ze znacznikami czasu słów albo napisów SRT lub VTT, lub użyj --diarize, aby podpisać mówców.";
-"New microphones" = "Nowe mikrofony";
-"Voice Lock learns a new microphone by itself, during dictation." = "Voice Lock sam uczy się nowego mikrofonu podczas dyktowania.";
+"Every microphone" = "Każdy mikrofon";
+"Teach your voice once. Voice Lock knows it on every microphone." = "Naucz Ramble swojego głosu raz. Voice Lock rozpozna go na każdym mikrofonie.";
+"Reads back the field it pasted into, to learn words you fix by hand." = "Odczytuje pole po wklejeniu, aby zapamiętać słowa poprawione ręcznie.";
+"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation." = "Odczytuje aktywne pole tekstowe na początku dyktowania, aby lepiej rozpoznać imiona i kod – tylko w tym dyktowaniu.";
+"Select text, press this shortcut, and say how to rewrite it on-device." = "Zaznacz tekst, naciśnij ten skrót i powiedz, jak go przeredagować – lokalnie.";
+"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Kopiuje prompt do wklejenia w aplikacji AI, aby spersonalizowała słownik na Macu i iPhonie.";
+"Voice Lock needs one more small download." = "Voice Lock wymaga jeszcze jednego małego pobrania.";
+"Marks this moment in a dictation or a recording." = "Oznacza ten moment w dyktowaniu lub nagraniu.";
 "Words stay hidden while “%@” is on." = "Słowa pozostają ukryte, dopóki włączone jest „%@”.";

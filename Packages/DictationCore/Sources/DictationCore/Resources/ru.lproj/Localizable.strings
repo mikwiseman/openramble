@@ -289,8 +289,6 @@
 "Privacy" = "Приватность";
 "Private dictation and recording for your Mac" = "Личная диктовка и запись для вашего Mac";
 "Quit OpenRamble" = "Выйти из OpenRamble";
-"Reads back the field it pasted into, to learn words you fix by hand." = "Читает поле после вставки, чтобы запомнить слова, которые вы исправили вручную.";
-"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation." = "Читает активное поле в начале диктовки, чтобы точнее распознавать имена и код только в этой диктовке.";
 "Ready to dictate" = "Можно диктовать";
 "Ready to record" = "Можно начинать запись";
 "Recognize this recording again" = "Распознать эту запись ещё раз";
@@ -733,7 +731,6 @@
 "Editing selection on this Mac" = "Редактирую выделение на этом Mac";
 "Say how to edit the selection" = "Скажите, как изменить выделение";
 "Edit selected text" = "Редактировать выделенный текст";
-"Select text, press this shortcut, and say how to rewrite it on-device." = "Выделите текст, нажмите сочетание и скажите, как его переписать локально.";
 "Summarize On-Device" = "Сделать сводку локально";
 "Regenerate Summary" = "Обновить сводку";
 "Summarizing" = "Собираю сводку";
@@ -916,7 +913,6 @@
 "Reconnect" = "Обновить подключение";
 "Set Up Automatically" = "Настроить автоматически";
 "Prompt copied" = "Запрос скопирован";
-"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Скопировать запрос для ИИ-приложения, чтобы оно собрало словарь для Mac и iPhone.";
 "Auto-publish finished recordings" = "Автопубликация готовых записей";
 "Test on Latest Recording" = "Проверить на последней записи";
 "Open Last Link" = "Открыть последнюю ссылку";
@@ -1293,7 +1289,6 @@
 "Turn on Ramble in the list. Your Mac may ask for your password." = "Включите Ramble в списке. Mac может спросить пароль.";
 "Update speech model" = "Обновить Voice";
 "Voice Lock download failed" = "Не удалось загрузить Voice Lock";
-"Voice Lock needs one more small download." = "Для Voice Lock нужна ещё одна небольшая загрузка.";
 "When a voice is left out, a short note says so. If Ramble gets it wrong, “Type it anyway” brings the words back." = "Когда чужой голос отсекается, появляется короткая заметка. Если Ramble ошибся, кнопка «Всё равно ввести» вернёт слова.";
 "Words appear in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Слова появляются на плавающей панели диктовки прямо во время речи. Пока текст на экране, панель скрыта от скриншотов и демонстрации экрана. В Настройках ее можно разместить сверху, под вырезом MacBook или внизу.";
 "You are told" = "Вы всегда знаете";
@@ -1420,7 +1415,6 @@
 "Code" = "Код";
 "Literal" = "Дословно";
 "Flag this moment" = "Отметить этот момент";
-"Marks this moment in a dictation or a recording." = "Отмечает этот момент в диктовке или записи.";
 "Mouse and clicker" = "Мышь и пульт";
 "Mouse side buttons" = "Боковые кнопки мыши";
 "Bluetooth clicker" = "Пульт Bluetooth";
@@ -1485,6 +1479,12 @@
 "Finish downloading the speech model in Settings → About first (14 MB speaker model)." = "Сначала дождитесь загрузки Ramble Voice: Настройки → О приложении (14 МБ, чтобы различать голоса).";
 "Download Hebrew in Settings under About. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards." = "Скачайте иврит в Настройках, в разделе «О приложении». Когда раскладка клавиатуры на Mac переключена на иврит, Ramble автоматически слушает иврит, а при смене раскладки возвращается к основной модели.";
 "In Settings under Integrations, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "Установите инструмент командной строки в Настройках, в разделе «Интеграции», чтобы расшифровывать аудиофайлы в текст, JSON с таймкодами слов, субтитры SRT и VTT или разделять голоса флагом --diarize.";
-"New microphones" = "Новые микрофоны";
-"Voice Lock learns a new microphone by itself, during dictation." = "Voice Lock сам запоминает новый микрофон во время диктовки.";
+"Every microphone" = "Любой микрофон";
+"Teach your voice once. Voice Lock knows it on every microphone." = "Обучите Ramble своему голосу один раз. Voice Lock узнаёт его на любом микрофоне.";
+"Reads back the field it pasted into, to learn words you fix by hand." = "Читает поле после вставки, чтобы запомнить слова, которые вы исправили вручную.";
+"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation." = "Читает активное поле в начале диктовки, чтобы точнее распознавать имена и код только в этой диктовке.";
+"Select text, press this shortcut, and say how to rewrite it on-device." = "Выделите текст, нажмите сочетание и скажите, как его переписать локально.";
+"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Скопировать запрос для ИИ-приложения, чтобы оно собрало словарь для Mac и iPhone.";
+"Voice Lock needs one more small download." = "Для Voice Lock нужна ещё одна небольшая загрузка.";
+"Marks this moment in a dictation or a recording." = "Отмечает этот момент в диктовке или записи.";
 "Words stay hidden while “%@” is on." = "Слова не показываются, пока включена настройка «%@».";

@@ -289,8 +289,6 @@
 "Privacy" = "פרטיות";
 "Private dictation and recording for your Mac" = "הכתבה והקלטה פרטיות ל-Mac שלך";
 "Quit OpenRamble" = "יציאה מ-OpenRamble";
-"Reads back the field it pasted into, to learn words you fix by hand." = "קורא שוב את השדה שאליו הדביק, כדי ללמוד מילים שתיקנת ידנית.";
-"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation." = "קורא את שדה הטקסט הפעיל בתחילת ההכתבה כדי לזהות טוב יותר שמות ומונחי קוד, רק באותה הכתבה.";
 "Ready to dictate" = "מוכן להכתבה";
 "Ready to record" = "מוכן להקלטה";
 "Recognize this recording again" = "זיהוי חוזר של ההקלטה הזו";
@@ -733,7 +731,6 @@
 "Editing selection on this Mac" = "עורך את הטקסט שנבחר ב-Mac זה";
 "Say how to edit the selection" = "מה לשנות בטקסט שנבחר?";
 "Edit selected text" = "עריכת טקסט נבחר";
-"Select text, press this shortcut, and say how to rewrite it on-device." = "יש לבחור טקסט, ללחוץ על קיצור המקלדת ולומר איך לשכתב אותו במכשיר.";
 "Summarize On-Device" = "סיכום במכשיר";
 "Regenerate Summary" = "יצירת סיכום מחדש";
 "Summarizing" = "מסכם";
@@ -916,7 +913,6 @@
 "Reconnect" = "חיבור מחדש";
 "Set Up Automatically" = "הגדרה אוטומטית";
 "Prompt copied" = "ההנחיה הועתקה";
-"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "העתקת הנחיה להדבקה ביישום ה-AI שלך, כדי שיתאים את המילון ב-Mac וב-iPhone.";
 "Auto-publish finished recordings" = "פרסום אוטומטי של הקלטות שהסתיימו";
 "Test on Latest Recording" = "ניסיון על ההקלטה האחרונה";
 "Open Last Link" = "פתיחת הקישור האחרון";
@@ -1293,7 +1289,6 @@
 "Turn on Ramble in the list. Your Mac may ask for your password." = "מפעילים את Ramble ברשימה. ייתכן שה-Mac יבקש את הסיסמה שלך.";
 "Update speech model" = "עדכון Voice";
 "Voice Lock download failed" = "הורדת זיהוי הדוברים נכשלה";
-"Voice Lock needs one more small download." = "Voice Lock צריך עוד הורדה קטנה אחת.";
 "When a voice is left out, a short note says so. If Ramble gets it wrong, “Type it anyway” brings the words back." = "כאשר קול מושאר בחוץ, הערה קצרה מציינת זאת. אם Ramble טועה, ״להקליד בכל זאת״ מחזיר את המילים.";
 "Words appear in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "המילים מופיעות בחלונית ההכתבה הצפה תוך כדי דיבור. כל עוד רואים בה מילים, החלונית מוסתרת מצילומי מסך ומשיתופי מסך. בהגדרות אפשר למקם אותה למעלה, מתחת למגרעת של ה-MacBook או למטה.";
 "You are told" = "תקבל עדכון";
@@ -1420,7 +1415,6 @@
 "Code" = "קוד";
 "Literal" = "מילה במילה";
 "Flag this moment" = "סימון הרגע הזה";
-"Marks this moment in a dictation or a recording." = "מסמן את הרגע הזה בהכתבה או בהקלטה.";
 "Mouse and clicker" = "עכבר ושלט";
 "Mouse side buttons" = "כפתורי הצד של העכבר";
 "Bluetooth clicker" = "שלט Bluetooth";
@@ -1485,6 +1479,12 @@
 "Finish downloading the speech model in Settings → About first (14 MB speaker model)." = "יש להשלים קודם את הורדת Ramble Voice בהגדרות → אודות (14 מ״ב לזיהוי דוברים).";
 "Download Hebrew in Settings under About. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards." = "אפשר להוריד עברית בהגדרות, תחת ״אודות״. כשהמקלדת של ה-Mac מוגדרת לעברית, Ramble מקשיב בעברית אוטומטית, וחוזר כשמחליפים מקלדת.";
 "In Settings under Integrations, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "בהגדרות, תחת ״שילובים״, אפשר להתקין את כלי שורת הפקודה כדי לתמלל קובצי שמע לטקסט פשוט, ל-JSON עם חותמות זמן למילים או לכתוביות SRT או VTT, או להריץ עם --diarize כדי לסמן דוברים.";
-"New microphones" = "מיקרופונים חדשים";
-"Voice Lock learns a new microphone by itself, during dictation." = "Voice Lock לומד מיקרופון חדש מעצמו, תוך כדי הכתבה.";
+"Every microphone" = "כל מיקרופון";
+"Teach your voice once. Voice Lock knows it on every microphone." = "מלמדים את Ramble את הקול שלך פעם אחת. Voice Lock מזהה אותו בכל מיקרופון.";
+"Reads back the field it pasted into, to learn words you fix by hand." = "קורא שוב את השדה שאליו הדביק, כדי ללמוד מילים שתיקנת ידנית.";
+"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation." = "קורא את שדה הטקסט הפעיל בתחילת ההכתבה כדי לזהות טוב יותר שמות ומונחי קוד, רק באותה הכתבה.";
+"Select text, press this shortcut, and say how to rewrite it on-device." = "יש לבחור טקסט, ללחוץ על קיצור המקלדת ולומר איך לשכתב אותו במכשיר.";
+"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "העתקת הנחיה להדבקה ביישום ה-AI שלך, כדי שיתאים את המילון ב-Mac וב-iPhone.";
+"Voice Lock needs one more small download." = "Voice Lock צריך עוד הורדה קטנה אחת.";
+"Marks this moment in a dictation or a recording." = "מסמן את הרגע הזה בהכתבה או בהקלטה.";
 "Words stay hidden while “%@” is on." = "המילים מוסתרות כל עוד ״%@״ פועל.";

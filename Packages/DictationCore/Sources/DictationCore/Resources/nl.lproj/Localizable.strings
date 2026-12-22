@@ -289,8 +289,6 @@
 "Privacy" = "Privacy";
 "Private dictation and recording for your Mac" = "Privé dicteren en opnemen op je Mac";
 "Quit OpenRamble" = "Stop OpenRamble";
-"Reads back the field it pasted into, to learn words you fix by hand." = "Leest het veld na het plakken opnieuw, om woorden te leren die je zelf verbetert.";
-"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation." = "Leest bij het begin van een dictaat het actieve tekstveld, zodat namen en codetermen in dat ene dictaat beter worden herkend.";
 "Ready to dictate" = "Klaar om te dicteren";
 "Ready to record" = "Klaar om op te nemen";
 "Recognize this recording again" = "Herken deze opname opnieuw";
@@ -733,7 +731,6 @@
 "Editing selection on this Mac" = "Selectie bewerken op deze Mac";
 "Say how to edit the selection" = "Zeg hoe je de selectie wilt bewerken";
 "Edit selected text" = "Bewerk geselecteerde tekst";
-"Select text, press this shortcut, and say how to rewrite it on-device." = "Selecteer tekst, druk op deze toetscombinatie en zeg hoe die lokaal moet worden herschreven.";
 "Summarize On-Device" = "Vat lokaal samen";
 "Regenerate Summary" = "Maak nieuwe samenvatting";
 "Summarizing" = "Samenvatten";
@@ -916,7 +913,6 @@
 "Reconnect" = "Koppel opnieuw";
 "Set Up Automatically" = "Stel automatisch in";
 "Prompt copied" = "Prompt gekopieerd";
-"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Kopieer een prompt voor je AI-app, zodat die het woordenboek op je Mac en iPhone personaliseert.";
 "Auto-publish finished recordings" = "Publiceer afgeronde opnamen automatisch";
 "Test on Latest Recording" = "Test met nieuwste opname";
 "Open Last Link" = "Open laatste link";
@@ -1293,7 +1289,6 @@
 "Turn on Ramble in the list. Your Mac may ask for your password." = "Zet Ramble aan in de lijst. Je Mac kan om je wachtwoord vragen.";
 "Update speech model" = "Werk Voice bij";
 "Voice Lock download failed" = "Download van sprekerherkenning mislukt";
-"Voice Lock needs one more small download." = "Voice Lock heeft nog één kleine download nodig.";
 "When a voice is left out, a short note says so. If Ramble gets it wrong, “Type it anyway” brings the words back." = "Wanneer een stem wordt weggelaten, meldt een korte melding dat. Als Ramble het mis heeft, brengt ‘Toch typen’ de woorden terug.";
 "Words appear in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Woorden verschijnen in het zwevende dicteerpaneel terwijl je praat. Zolang er woorden te zien zijn, blijft het paneel verborgen voor schermafbeeldingen en schermdeling. In Instellingen zet je het bovenaan, onder de inkeping van de MacBook of onderaan.";
 "You are told" = "Je krijgt bericht";
@@ -1420,7 +1415,6 @@
 "Code" = "Code";
 "Literal" = "Letterlijk";
 "Flag this moment" = "Markeer dit moment";
-"Marks this moment in a dictation or a recording." = "Markeert dit moment in een dictaat of opname.";
 "Mouse and clicker" = "Muis en klikker";
 "Mouse side buttons" = "Zijknoppen van de muis";
 "Bluetooth clicker" = "Bluetooth-klikker";
@@ -1485,6 +1479,12 @@
 "Finish downloading the speech model in Settings → About first (14 MB speaker model)." = "Rond eerst de download van Ramble Voice af in Instellingen → Info (14 MB voor sprekerherkenning).";
 "Download Hebrew in Settings under About. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards." = "Download Hebreeuws in Instellingen bij Info. Staat je toetsenbord op Hebreeuws, dan luistert Ramble automatisch in het Hebreeuws en schakelt terug als je van toetsenbord wisselt.";
 "In Settings under Integrations, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "Installeer in Instellingen bij Integraties de opdrachtregeltool om audiobestanden te transcriberen naar platte tekst, JSON met tijdstempels per woord, of SRT- of VTT-ondertitels. Gebruik --diarize voor sprekerlabels.";
-"New microphones" = "Nieuwe microfoons";
-"Voice Lock learns a new microphone by itself, during dictation." = "Voice Lock leert een nieuwe microfoon vanzelf kennen tijdens het dicteren.";
+"Every microphone" = "Elke microfoon";
+"Teach your voice once. Voice Lock knows it on every microphone." = "Leer Ramble je stem één keer. Voice Lock herkent die op elke microfoon.";
+"Reads back the field it pasted into, to learn words you fix by hand." = "Leest het veld na het plakken opnieuw, om woorden te leren die je zelf verbetert.";
+"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation." = "Leest bij het begin van een dictaat het actieve tekstveld, zodat namen en codetermen in dat ene dictaat beter worden herkend.";
+"Select text, press this shortcut, and say how to rewrite it on-device." = "Selecteer tekst, druk op deze toetscombinatie en zeg hoe die lokaal moet worden herschreven.";
+"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Kopieer een prompt voor je AI-app, zodat die het woordenboek op je Mac en iPhone personaliseert.";
+"Voice Lock needs one more small download." = "Voice Lock heeft nog één kleine download nodig.";
+"Marks this moment in a dictation or a recording." = "Markeert dit moment in een dictaat of opname.";
 "Words stay hidden while “%@” is on." = "Woorden blijven verborgen zolang “%@” aanstaat.";

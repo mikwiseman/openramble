@@ -30,7 +30,7 @@ final class WatchLink: NSObject {
             && Date.now.timeIntervalSince(delivered[clip.id] ?? .distantPast) > Self.patience {
             #if targetEnvironment(simulator)
             // The Simulator carries messages, but no files and no user info.
-            guard let sound = try? Data(contentsOf: shelf.url(of: clip)) else { continue }
+            guard let sound = FileManager.default.contents(atPath: shelf.url(of: clip).path) else { continue }
             delivered[clip.id] = .now
             session.sendMessage(["name": clip.fileName, "sound": sound], replyHandler: nil)
             #else

@@ -289,8 +289,6 @@
 "Privacy" = "Privaatsus";
 "Private dictation and recording for your Mac" = "Privaatne dikteerimine ja salvestamine teie Macile";
 "Quit OpenRamble" = "Sulge OpenRamble";
-"Reads back the field it pasted into, to learn words you fix by hand." = "Loeb pärast kleepimist välja uuesti, et õppida sõnu, mida käsitsi parandate.";
-"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation." = "Loeb dikteerimise alguses aktiivset tekstivälja, et ainult selles dikteerimises nimesid ja koodi termineid paremini tuvastada.";
 "Ready to dictate" = "Valmis dikteerimiseks";
 "Ready to record" = "Valmis salvestamiseks";
 "Recognize this recording again" = "Tuvasta see salvestis uuesti";
@@ -733,7 +731,6 @@
 "Editing selection on this Mac" = "Muudan valikut selles Macis";
 "Say how to edit the selection" = "Öelge, kuidas valikut muuta";
 "Edit selected text" = "Muuda valitud teksti";
-"Select text, press this shortcut, and say how to rewrite it on-device." = "Valige tekst, vajutage seda kiirklahvi ja öelge, kuidas seda seadmes ümber kirjutada.";
 "Summarize On-Device" = "Tee kokkuvõte seadmes";
 "Regenerate Summary" = "Loo kokkuvõte uuesti";
 "Summarizing" = "Teen kokkuvõtet";
@@ -916,7 +913,6 @@
 "Reconnect" = "Ühenda uuesti";
 "Set Up Automatically" = "Häälesta automaatselt";
 "Prompt copied" = "Päring kopeeritud";
-"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Kopeeri päring, mille kleebite oma TI-rakendusse, et see isikupärastaks teie Maci ja iPhone'i sõnastiku.";
 "Auto-publish finished recordings" = "Avalda valmis salvestised automaatselt";
 "Test on Latest Recording" = "Proovi viimase salvestisega";
 "Open Last Link" = "Ava viimane link";
@@ -1293,7 +1289,6 @@
 "Turn on Ramble in the list. Your Mac may ask for your password." = "Lülitage Ramble loendis sisse. Mac võib küsida teie parooli.";
 "Update speech model" = "Värskenda Voice'i";
 "Voice Lock download failed" = "Kõnelejate tuvastamise allalaadimine nurjus";
-"Voice Lock needs one more small download." = "Voice Lock vajab veel ühte väikest allalaadimist.";
 "When a voice is left out, a short note says so. If Ramble gets it wrong, “Type it anyway” brings the words back." = "Kui hääl jäetakse välja, annab lühike teade sellest märku. Kui Ramble eksib, toob „Kirjuta ikkagi“ sõnad tagasi.";
 "Words appear in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Sõnad ilmuvad hõljuvale dikteerimispaneelile juba rääkimise ajal. Kuni sõnad on nähtaval, jääb paneel kuvatõmmistest ja ekraani jagamisest välja. Seadetes saate selle paigutada ekraani ülaserva, MacBooki sälgu alla või alaserva.";
 "You are told" = "Teid teavitatakse";
@@ -1420,7 +1415,6 @@
 "Code" = "Kood";
 "Literal" = "Sõna-sõnalt";
 "Flag this moment" = "Märgi see hetk";
-"Marks this moment in a dictation or a recording." = "Märgib selle hetke dikteerimises või salvestises.";
 "Mouse and clicker" = "Hiir ja pult";
 "Mouse side buttons" = "Hiire küljenupud";
 "Bluetooth clicker" = "Bluetooth-pult";
@@ -1485,6 +1479,12 @@
 "Finish downloading the speech model in Settings → About first (14 MB speaker model)." = "Lõpetage esmalt Ramble Voice'i allalaadimine: Seaded → Teave (kõnelejate tuvastamise pakett, 14 MB).";
 "Download Hebrew in Settings under About. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards." = "Laadige heebrea keel alla seadetes jaotises „Teave“. Kui Maci klaviatuur on heebrea keelel, kuulab Ramble automaatselt heebrea keelt ja lülitub klaviatuuri vahetamisel tagasi.";
 "In Settings under Integrations, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "Paigaldage seadetes jaotises „Integratsioonid“ käsurea tööriist, et tekstistada helifaile lihttekstiks, sõnade ajatemplitega JSON-iks, SRT- või VTT-subtiitriteks, või käivitage --diarize kõnelejate siltide saamiseks.";
-"New microphones" = "Uued mikrofonid";
-"Voice Lock learns a new microphone by itself, during dictation." = "Voice Lock õpib uue mikrofoni dikteerimise ajal ise selgeks.";
+"Every microphone" = "Iga mikrofon";
+"Teach your voice once. Voice Lock knows it on every microphone." = "Õpetage Ramble’ile oma häält üks kord. Voice Lock tunneb selle ära igas mikrofonis.";
+"Reads back the field it pasted into, to learn words you fix by hand." = "Loeb pärast kleepimist välja uuesti, et õppida sõnu, mida käsitsi parandate.";
+"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation." = "Loeb dikteerimise alguses aktiivset tekstivälja, et ainult selles dikteerimises nimesid ja koodi termineid paremini tuvastada.";
+"Select text, press this shortcut, and say how to rewrite it on-device." = "Valige tekst, vajutage seda kiirklahvi ja öelge, kuidas seda seadmes ümber kirjutada.";
+"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Kopeeri päring, mille kleebite oma TI-rakendusse, et see isikupärastaks teie Maci ja iPhone'i sõnastiku.";
+"Voice Lock needs one more small download." = "Voice Lock vajab veel ühte väikest allalaadimist.";
+"Marks this moment in a dictation or a recording." = "Märgib selle hetke dikteerimises või salvestises.";
 "Words stay hidden while “%@” is on." = "Sõnad on peidetud, kuni „%@“ on sisse lülitatud.";

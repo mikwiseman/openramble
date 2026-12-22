@@ -60,7 +60,7 @@ struct SettingsView: View {
                         if dictation.voiceLockEnabled { speakers }
                     } else {
                         Button {
-                            voiceLockTeachingFresh = dictation.voiceLockProfileForActiveDevice?.isReady == true
+                            voiceLockTeachingFresh = dictation.knowsVoice
                             showsVoiceLockTeaching = true
                         } label: {
                             row(dictation.knowsVoice ? "Teach again" : "Teach", tool: "il-voice")

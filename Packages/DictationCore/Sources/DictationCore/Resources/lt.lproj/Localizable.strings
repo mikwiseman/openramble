@@ -289,8 +289,6 @@
 "Privacy" = "Privatumas";
 "Private dictation and recording for your Mac" = "Privatus diktavimas ir įrašymas jūsų Mac kompiuteriui";
 "Quit OpenRamble" = "Išeiti iš OpenRamble";
-"Reads back the field it pasted into, to learn words you fix by hand." = "Po įklijavimo nuskaito lauką, kad išmoktų žodžius, kuriuos pataisote rankiniu būdu.";
-"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation." = "Diktavimo pradžioje nuskaito aktyvų teksto lauką, kad tiksliau atpažintų vardus ir kodo terminus – tik tame diktavime.";
 "Ready to dictate" = "Galima diktuoti";
 "Ready to record" = "Galima įrašyti";
 "Recognize this recording again" = "Atpažinti šį įrašą iš naujo";
@@ -733,7 +731,6 @@
 "Editing selection on this Mac" = "Pažymėtas tekstas redaguojamas šiame Mac kompiuteryje";
 "Say how to edit the selection" = "Pasakykite, kaip pakeisti pažymėtą tekstą";
 "Edit selected text" = "Redaguoti pažymėtą tekstą";
-"Select text, press this shortcut, and say how to rewrite it on-device." = "Pažymėkite tekstą, paspauskite šį derinį ir pasakykite, kaip jį perrašyti – viskas vyksta įrenginyje.";
 "Summarize On-Device" = "Apibendrinti įrenginyje";
 "Regenerate Summary" = "Sukurti santrauką iš naujo";
 "Summarizing" = "Apibendrinama";
@@ -916,7 +913,6 @@
 "Reconnect" = "Prijungti iš naujo";
 "Set Up Automatically" = "Nustatyti automatiškai";
 "Prompt copied" = "Užklausa nukopijuota";
-"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Kopijuoti užklausą DI programai, kad ji pritaikytų jūsų Mac ir iPhone žodyną.";
 "Auto-publish finished recordings" = "Automatiškai publikuoti baigtus įrašus";
 "Test on Latest Recording" = "Išbandyti su naujausiu įrašu";
 "Open Last Link" = "Atidaryti paskutinę nuorodą";
@@ -1293,7 +1289,6 @@
 "Turn on Ramble in the list. Your Mac may ask for your password." = "Sąraše įjunkite Ramble. Mac kompiuteris gali paprašyti slaptažodžio.";
 "Update speech model" = "Atnaujinti Voice";
 "Voice Lock download failed" = "Nepavyko atsisiųsti kalbėtojų atpažinimo";
-"Voice Lock needs one more small download." = "Voice Lock reikia dar vieno mažo atsisiuntimo.";
 "When a voice is left out, a short note says so. If Ramble gets it wrong, “Type it anyway” brings the words back." = "Kai balsas praleidžiamas, apie tai praneša trumpa žinutė. Jei Ramble suklysta, „Vis tiek įvesti“ grąžina žodžius.";
 "Words appear in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Jums kalbant, žodžiai atsiranda plaukiojančiame diktavimo skydelyje. Kol žodžiai matomi, skydelis nerodomas ekrano kopijose ir bendrinant ekraną. Nustatymuose galite jį padėti viršuje, po MacBook išpjova arba apačioje.";
 "You are told" = "Tau pranešama";
@@ -1420,7 +1415,6 @@
 "Code" = "Kodas";
 "Literal" = "Pažodžiui";
 "Flag this moment" = "Pažymėti šią akimirką";
-"Marks this moment in a dictation or a recording." = "Pažymi šią akimirką diktavime arba įraše.";
 "Mouse and clicker" = "Pelė ir pultelis";
 "Mouse side buttons" = "Šoniniai pelės mygtukai";
 "Bluetooth clicker" = "„Bluetooth“ pultelis";
@@ -1485,6 +1479,12 @@
 "Finish downloading the speech model in Settings → About first (14 MB speaker model)." = "Pirmiausia užbaikite Ramble Voice atsisiuntimą: Nustatymai → Apie (14 MB kalbėtojų paketas).";
 "Download Hebrew in Settings under About. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards." = "Atsisiųskite hebrajų kalbą Nustatymų skiltyje „Apie“. Kai Mac klaviatūra perjungta į hebrajų, Ramble automatiškai pereina prie hebrajų kalbos, o pakeitus klaviatūrą – grįžta atgal.";
 "In Settings under Integrations, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "Nustatymų skiltyje „Integracijos“ įdiekite komandų eilutės įrankį, kad galėtumėte transkribuoti garso failus į paprastą tekstą, JSON su žodžių laiko žymomis, SRT ar VTT subtitrus, arba paleiskite su --diarize, kad būtų pažymėti kalbėtojai.";
-"New microphones" = "Nauji mikrofonai";
-"Voice Lock learns a new microphone by itself, during dictation." = "Diktuojant Voice Lock pats išmoksta naują mikrofoną.";
+"Every microphone" = "Kiekvienas mikrofonas";
+"Teach your voice once. Voice Lock knows it on every microphone." = "Išmokyk Ramble savo balso vieną kartą. Voice Lock jį atpažins per bet kurį mikrofoną.";
+"Reads back the field it pasted into, to learn words you fix by hand." = "Po įklijavimo nuskaito lauką, kad išmoktų žodžius, kuriuos pataisote rankiniu būdu.";
+"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation." = "Diktavimo pradžioje nuskaito aktyvų teksto lauką, kad tiksliau atpažintų vardus ir kodo terminus – tik tame diktavime.";
+"Select text, press this shortcut, and say how to rewrite it on-device." = "Pažymėkite tekstą, paspauskite šį derinį ir pasakykite, kaip jį perrašyti – viskas vyksta įrenginyje.";
+"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Kopijuoti užklausą DI programai, kad ji pritaikytų jūsų Mac ir iPhone žodyną.";
+"Voice Lock needs one more small download." = "Voice Lock reikia dar vieno mažo atsisiuntimo.";
+"Marks this moment in a dictation or a recording." = "Pažymi šią akimirką diktavime arba įraše.";
 "Words stay hidden while “%@” is on." = "Žodžiai lieka paslėpti, kol įjungta „%@“.";

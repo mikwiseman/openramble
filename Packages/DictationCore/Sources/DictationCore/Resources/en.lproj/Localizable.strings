@@ -289,8 +289,6 @@
 "Privacy" = "Privacy";
 "Private dictation and recording for your Mac" = "Private dictation and recording for your Mac";
 "Quit OpenRamble" = "Quit OpenRamble";
-"Reads back the field it pasted into, to learn words you fix by hand." = "Reads back the field it pasted into, to learn words you fix by hand.";
-"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation." = "Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation.";
 "Ready to dictate" = "Ready to dictate";
 "Ready to record" = "Ready to record";
 "Recognize this recording again" = "Recognize this recording again";
@@ -733,7 +731,6 @@
 "Editing selection on this Mac" = "Editing selection on this Mac";
 "Say how to edit the selection" = "Say how to edit the selection";
 "Edit selected text" = "Edit selected text";
-"Select text, press this shortcut, and say how to rewrite it on-device." = "Select text, press this shortcut, and say how to rewrite it on-device.";
 "Summarize On-Device" = "Summarize On-Device";
 "Regenerate Summary" = "Regenerate Summary";
 "Summarizing" = "Summarizing";
@@ -916,7 +913,6 @@
 "Reconnect" = "Reconnect";
 "Set Up Automatically" = "Set Up Automatically";
 "Prompt copied" = "Prompt copied";
-"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary.";
 "Auto-publish finished recordings" = "Auto-publish finished recordings";
 "Test on Latest Recording" = "Test on Latest Recording";
 "Open Last Link" = "Open Last Link";
@@ -1293,7 +1289,6 @@
 "Turn on Ramble in the list. Your Mac may ask for your password." = "Turn on Ramble in the list. Your Mac may ask for your password.";
 "Update speech model" = "Update speech model";
 "Voice Lock download failed" = "Voice Lock download failed";
-"Voice Lock needs one more small download." = "Voice Lock needs one more small download.";
 "When a voice is left out, a short note says so. If Ramble gets it wrong, “Type it anyway” brings the words back." = "When a voice is left out, a short note says so. If Ramble gets it wrong, “Type it anyway” brings the words back.";
 "Words appear in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Words appear in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings.";
 "You are told" = "You are told";
@@ -1420,7 +1415,6 @@
 "Code" = "Code";
 "Literal" = "Literal";
 "Flag this moment" = "Flag this moment";
-"Marks this moment in a dictation or a recording." = "Marks this moment in a dictation or a recording.";
 "Mouse and clicker" = "Mouse and clicker";
 "Mouse side buttons" = "Mouse side buttons";
 "Bluetooth clicker" = "Bluetooth clicker";
@@ -1485,6 +1479,12 @@
 "Finish downloading the speech model in Settings → About first (14 MB speaker model)." = "Finish downloading the speech model in Settings → About first (14 MB speaker model).";
 "Download Hebrew in Settings under About. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards." = "Download Hebrew in Settings under About. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards.";
 "In Settings under Integrations, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "In Settings under Integrations, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels.";
-"New microphones" = "New microphones";
-"Voice Lock learns a new microphone by itself, during dictation." = "Voice Lock learns a new microphone by itself, during dictation.";
+"Every microphone" = "Every microphone";
+"Teach your voice once. Voice Lock knows it on every microphone." = "Teach your voice once. Voice Lock knows it on every microphone.";
+"Reads back the field it pasted into, to learn words you fix by hand." = "Reads back the field it pasted into, to learn words you fix by hand.";
+"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation." = "Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation.";
+"Select text, press this shortcut, and say how to rewrite it on-device." = "Select text, press this shortcut, and say how to rewrite it on-device.";
+"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary.";
+"Voice Lock needs one more small download." = "Voice Lock needs one more small download.";
+"Marks this moment in a dictation or a recording." = "Marks this moment in a dictation or a recording.";
 "Words stay hidden while “%@” is on." = "Words stay hidden while “%@” is on.";

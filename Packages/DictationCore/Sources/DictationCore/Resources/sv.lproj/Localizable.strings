@@ -289,8 +289,6 @@
 "Privacy" = "Integritet";
 "Private dictation and recording for your Mac" = "Privat diktering och inspelning för din Mac";
 "Quit OpenRamble" = "Avsluta OpenRamble";
-"Reads back the field it pasted into, to learn words you fix by hand." = "Läser fältet där texten klistrades in för att lära sig ord som du rättar för hand.";
-"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation." = "Läser det aktiva textfältet när dikteringen startar, för att känna igen namn och kodtermer bättre i just den dikteringen.";
 "Ready to dictate" = "Redo att diktera";
 "Ready to record" = "Redo att spela in";
 "Recognize this recording again" = "Transkribera inspelningen igen";
@@ -733,7 +731,6 @@
 "Editing selection on this Mac" = "Redigerar markeringen på den här Macen";
 "Say how to edit the selection" = "Säg hur markeringen ska ändras";
 "Edit selected text" = "Redigera markerad text";
-"Select text, press this shortcut, and say how to rewrite it on-device." = "Markera text, tryck på kortkommandot och säg hur den ska skrivas om på enheten.";
 "Summarize On-Device" = "Sammanfatta på enheten";
 "Regenerate Summary" = "Gör en ny sammanfattning";
 "Summarizing" = "Sammanfattar";
@@ -916,7 +913,6 @@
 "Reconnect" = "Anslut igen";
 "Set Up Automatically" = "Konfigurera automatiskt";
 "Prompt copied" = "Prompt kopierad";
-"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Kopiera en prompt att klistra in i din AI-app så att den anpassar ordlistan på din Mac och iPhone.";
 "Auto-publish finished recordings" = "Publicera färdiga inspelningar automatiskt";
 "Test on Latest Recording" = "Testa på senaste inspelningen";
 "Open Last Link" = "Öppna senaste länken";
@@ -1293,7 +1289,6 @@
 "Turn on Ramble in the list. Your Mac may ask for your password." = "Slå på Ramble i listan. Din Mac kan be om ditt lösenord.";
 "Update speech model" = "Uppdatera Voice";
 "Voice Lock download failed" = "Kunde inte hämta identifiering av talare";
-"Voice Lock needs one more small download." = "Voice Lock behöver ytterligare en liten hämtning.";
 "When a voice is left out, a short note says so. If Ramble gets it wrong, “Type it anyway” brings the words back." = "När en röst lämnas ute säger en kort notis det. Om Ramble har fel tar ”Skriv ändå” tillbaka orden.";
 "Words appear in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Orden visas i den flytande dikteringspanelen medan du pratar. Panelen döljs i skärmbilder och vid skärmdelning medan ord visas. I Inställningar kan du placera den överst, under kamerahuset på MacBook eller nederst.";
 "You are told" = "Du får veta";
@@ -1420,7 +1415,6 @@
 "Code" = "Kod";
 "Literal" = "Ordagrant";
 "Flag this moment" = "Markera det här ögonblicket";
-"Marks this moment in a dictation or a recording." = "Markerar det här ögonblicket i en diktering eller inspelning.";
 "Mouse and clicker" = "Mus och klickare";
 "Mouse side buttons" = "Musens sidoknappar";
 "Bluetooth clicker" = "Bluetooth-klickare";
@@ -1485,6 +1479,12 @@
 "Finish downloading the speech model in Settings → About first (14 MB speaker model)." = "Slutför först hämtningen av Ramble Voice i Inställningar → Om (talarpaket på 14 MB).";
 "Download Hebrew in Settings under About. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards." = "Hämta hebreiska i Inställningar under Om. När tangentbordet på din Mac är inställt på hebreiska lyssnar Ramble automatiskt på hebreiska och byter tillbaka när du byter tangentbord.";
 "In Settings under Integrations, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "Installera kommandoradsverktyget i Inställningar under Integrationer för att transkribera ljudfiler till vanlig text, JSON med tidsstämplar för varje ord, SRT- eller VTT-undertexter, eller kör --diarize för att märka ut talare.";
-"New microphones" = "Nya mikrofoner";
-"Voice Lock learns a new microphone by itself, during dictation." = "Voice Lock lär sig en ny mikrofon av sig själv under diktering.";
+"Every microphone" = "Alla mikrofoner";
+"Teach your voice once. Voice Lock knows it on every microphone." = "Lär Ramble din röst en gång. Voice Lock känner igen den i alla mikrofoner.";
+"Reads back the field it pasted into, to learn words you fix by hand." = "Läser fältet där texten klistrades in för att lära sig ord som du rättar för hand.";
+"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation." = "Läser det aktiva textfältet när dikteringen startar, för att känna igen namn och kodtermer bättre i just den dikteringen.";
+"Select text, press this shortcut, and say how to rewrite it on-device." = "Markera text, tryck på kortkommandot och säg hur den ska skrivas om på enheten.";
+"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Kopiera en prompt att klistra in i din AI-app så att den anpassar ordlistan på din Mac och iPhone.";
+"Voice Lock needs one more small download." = "Voice Lock behöver ytterligare en liten hämtning.";
+"Marks this moment in a dictation or a recording." = "Markerar det här ögonblicket i en diktering eller inspelning.";
 "Words stay hidden while “%@” is on." = "Orden förblir dolda så länge ”%@” är på.";

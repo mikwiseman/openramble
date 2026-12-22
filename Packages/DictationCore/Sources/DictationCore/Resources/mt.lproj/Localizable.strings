@@ -289,8 +289,6 @@
 "Privacy" = "Privatezza";
 "Private dictation and recording for your Mac" = "Dettatura u reġistrazzjoni privati għall-Mac tiegħek";
 "Quit OpenRamble" = "Oħroġ minn OpenRamble";
-"Reads back the field it pasted into, to learn words you fix by hand." = "Jerġa' jaqra l-qasam fejn waħħal, biex jitgħallem il-kliem li tikkoreġi int.";
-"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation." = "Jaqra l-qasam tat-test attiv fil-bidu tad-dettatura biex jagħraf aħjar ismijiet u termini tal-kodiċi għal dik id-dettatura biss.";
 "Ready to dictate" = "Lest għad-dettatura";
 "Ready to record" = "Lest biex jirreġistra";
 "Recognize this recording again" = "Agħraf din ir-reġistrazzjoni mill-ġdid";
@@ -733,7 +731,6 @@
 "Editing selection on this Mac" = "Qed neditja l-għażla fuq dan il-Mac";
 "Say how to edit the selection" = "Għid kif tibdel l-għażla";
 "Edit selected text" = "Editja t-test magħżul";
-"Select text, press this shortcut, and say how to rewrite it on-device." = "Agħżel test, agħfas dan ix-shortcut u għid kif jinkiteb mill-ġdid fuq l-apparat.";
 "Summarize On-Device" = "Agħmel sommarju lokalment";
 "Regenerate Summary" = "Erġa' agħmel is-sommarju";
 "Summarizing" = "Qed nagħmel sommarju";
@@ -916,7 +913,6 @@
 "Reconnect" = "Erġa' qabbad";
 "Set Up Automatically" = "Issettja awtomatikament";
 "Prompt copied" = "Prompt ikkupjat";
-"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Ikkopja prompt biex twaħħlu fl-app AI tiegħek ħalli tippersonalizza d-dizzjunarju tal-Mac u tal-iPhone.";
 "Auto-publish finished recordings" = "Ippubblika awtomatikament ir-reġistrazzjonijiet lesti";
 "Test on Latest Recording" = "Ipprova fuq l-aħħar reġistrazzjoni";
 "Open Last Link" = "Iftaħ l-aħħar link";
@@ -1293,7 +1289,6 @@
 "Turn on Ramble in the list. Your Mac may ask for your password." = "Ixgħel Ramble fil-lista. Il-Mac jista' jitolbok il-password.";
 "Update speech model" = "Aġġorna Voice";
 "Voice Lock download failed" = "It-tniżżil tal-identifikazzjoni tal-kelliema ma rnexxiex";
-"Voice Lock needs one more small download." = "Voice Lock jeħtieġ tniżżil żgħir ieħor.";
 "When a voice is left out, a short note says so. If Ramble gets it wrong, “Type it anyway” brings the words back." = "Meta vuċi titħalla barra, nota qasira tgħid hekk. Jekk Ramble jiżbalja, “Iktibha xorta waħda” iġġib il-kliem lura.";
 "Words appear in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Il-kliem jidher fil-pannell żgħir tad-dettatura waqt li titkellem. Il-pannell jibqa' moħbi mir-ritratti tal-iskrin u mill-qsim tal-iskrin waqt li jidher il-kliem. Fl-Issettjar tista' tqiegħdu fuq, taħt in-notch tal-MacBook, jew isfel.";
 "You are told" = "Tintqal lilek";
@@ -1420,7 +1415,6 @@
 "Code" = "Kodiċi";
 "Literal" = "Kelma b'kelma";
 "Flag this moment" = "Immarka dan il-mument";
-"Marks this moment in a dictation or a recording." = "Jimmarka dan il-mument f'dettatura jew reġistrazzjoni.";
 "Mouse and clicker" = "Maws u remote";
 "Mouse side buttons" = "Buttuni tal-ġenb tal-maws";
 "Bluetooth clicker" = "Remote Bluetooth";
@@ -1485,6 +1479,12 @@
 "Finish downloading the speech model in Settings → About first (14 MB speaker model)." = "L-ewwel lesti t-tniżżil ta' Ramble Voice fl-Issettjar → Dwar (pakkett ta' 14 MB għall-kelliema).";
 "Download Hebrew in Settings under About. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards." = "Niżżel l-Ebrajk fl-Issettjar, taħt “Dwar”. Meta t-tastiera tal-Mac tkun fuq l-Ebrajk, Ramble awtomatikament jisma' bl-Ebrajk, u jerġa' lura meta tibdel it-tastiera.";
 "In Settings under Integrations, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "Fl-Issettjar, taħt “Integrazzjonijiet”, installa l-għodda tal-linja tal-kmand biex tittraskrivi fajls tal-awdjo f'test sempliċi, JSON bil-ħin ta' kull kelma, sottotitli SRT jew VTT, jew ħaddem --diarize għall-ismijiet tal-kelliema.";
-"New microphones" = "Mikrofoni ġodda";
-"Voice Lock learns a new microphone by itself, during dictation." = "Voice Lock jitgħallem mikrofonu ġdid waħdu waqt id-dettatura.";
+"Every microphone" = "Kull mikrofonu";
+"Teach your voice once. Voice Lock knows it on every microphone." = "Għallem leħnek lil Ramble darba biss. Voice Lock jagħrfu fuq kull mikrofonu.";
+"Reads back the field it pasted into, to learn words you fix by hand." = "Jerġa' jaqra l-qasam fejn waħħal, biex jitgħallem il-kliem li tikkoreġi int.";
+"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation." = "Jaqra l-qasam tat-test attiv fil-bidu tad-dettatura biex jagħraf aħjar ismijiet u termini tal-kodiċi għal dik id-dettatura biss.";
+"Select text, press this shortcut, and say how to rewrite it on-device." = "Agħżel test, agħfas dan ix-shortcut u għid kif jinkiteb mill-ġdid fuq l-apparat.";
+"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Ikkopja prompt biex twaħħlu fl-app AI tiegħek ħalli tippersonalizza d-dizzjunarju tal-Mac u tal-iPhone.";
+"Voice Lock needs one more small download." = "Voice Lock jeħtieġ tniżżil żgħir ieħor.";
+"Marks this moment in a dictation or a recording." = "Jimmarka dan il-mument f'dettatura jew reġistrazzjoni.";
 "Words stay hidden while “%@” is on." = "Il-kliem jibqa’ moħbi sakemm “%@” ikun mixgħul.";
