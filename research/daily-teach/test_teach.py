@@ -1,0 +1,519 @@
+"""The whole tool on made-up takes in a throwaway folder: a pretend History, a pretend voice check, a pretend provider and a pretend machine."""
+import contextlib
+import io
+import json
+import math
+import os
+import plistlib
+import shutil
+import socket
+import stat
+import struct
+import subprocess
+import sys
+import tempfile
+import threading
+import unittest
+import wave
+from datetime import date
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+import machine
+import rules
+import teach
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE / "server"))
+import ask  # noqa: E402
+
+AFTER = rules.TEST_UNTIL + 3600
+SECRET = "zanzibar"         # stands for a dictated word: it must never be printed
+
+# The pretend voice check says what the sound's first sample tells it to.
+VOICE = '''#!/usr/bin/python3
+import sys, wave, struct
+for i, p in enumerate(open(sys.argv[2]).read().split("\\n")[:-1]):
+    w = wave.open(p); n = struct.unpack("h", w.readframes(1))[0]; s = w.getnframes() / 16000
+    if sys.argv[3] == "embed":
+        print(i, s, *([1.0, 0.0] if n < 5 else [0.0, 1.0]), *([0.0] * 254)); continue
+    print(i, s, {1: "0.9 200 0.0 0.0 0.5 0.0", 2: "0.2 200 0.9 5.0 0.1 0.9", 3: "0.9 200 0.0 2.0 0.5 0.0", 4: "skip"}.get(n, "0.9 200 0.0 0.0 0.5 0.0"))
+'''
+# The pretend provider keeps one machine in a file. ROOM=no: it has none to give. STUCK=yes: it never stops.
+CLOUD = '''#!/usr/bin/python3
+import json, os, sys
+f = os.environ["CLOUD"]; a = sys.argv[1:]; d = json.load(open(f)); d["asked"].append(a[:3]); m = d["machine"]
+def out(x): json.dump(d, open(f, "w")); print(json.dumps(x)); sys.exit(0)
+if a[0] == "billing": out({"hourly_cost": {"general": {"total": {"cost": str(d["price"])}}}} if d["price"] else {})
+if a[2] == "list": out({"items": [m] if m else []})
+if a[2] in ("create", "start"):
+    if d["room"] == "no": json.dump(d, open(f, "w")); sys.exit(1)
+    if a[2] == "create": d["described"] = json.loads(a[3])
+    d["machine"] = {"metadata": {"id": "i1", "name": "t"}, "status": {"state": "RUNNING", "network_interfaces": [{"public_ip_address": {"address": "192.0.2.1/32"}}]}}; out({})
+if a[2] == "stop":
+    if not d["stuck"]: m["status"]["state"] = "STOPPED"
+    out({})
+'''
+# The pretend machine runs what it is told here, in a folder instead of its memory; run.sh is replaced by a call of the real ask.py.
+SSH = '''#!/bin/bash
+cmd="${@: -1}"; cmd="${cmd//\\/dev\\/shm\\/teach/$FAR}"; echo "$cmd" >> "$FAR.log"
+case "$cmd" in
+  *is-active*) echo "${TIMER:-active}" ;;
+  bash*) [ -z "$BROKEN" ] || exit 14; /usr/bin/python3 "$FAR/ask.py" "$FAR" "$WEIGHTS" "$URL" ;;
+  *pkill*) rm -rf "$FAR"; [ -n "$DIRTY" ] || echo gone ;;
+  *) PATH="$BIN:$PATH" bash -c "$cmd" ;;
+esac
+'''
+SHASUM = '#!/bin/bash\nif [ "$1" = -c ]; then exec /usr/bin/shasum -a 256 -c "$3" > /dev/null; else exec /usr/bin/shasum -a 256; fi\n'
+
+
+class Teacher(BaseHTTPRequestHandler):
+    def do_POST(self):
+        q = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        said = q["messages"][0]["content"][0]["text"]
+        self.server.asked.append(q)
+        text = self.server.say(said)
+        body = json.dumps({"choices": [{"message": {"content": text}, "finish_reason": self.server.end}]}).encode()
+        self.send_response(200), self.end_headers(), self.wfile.write(body)
+
+    def log_message(self, *a):
+        pass
+
+
+TONE = struct.pack("16000h", *(int(8000 * math.sin(i / 7)) for i in range(16000)))
+
+
+class Quiet(ThreadingHTTPServer):
+    request_queue_size = 64
+    daemon_threads = True
+
+
+def sound(path, seconds, voice=1, gap=12):
+    """A tone with a second of silence every `gap` seconds. Its first sample names the voice."""
+    n = int(seconds * 16000)
+    x = b"".join(bytes(32000) if gap and s % gap == gap - 1 else TONE for s in range(int(seconds) + 1))[:2 * n]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with wave.open(str(path), "wb") as w:
+        w.setnchannels(1), w.setsampwidth(2), w.setframerate(16000), w.writeframes(struct.pack("h", voice) + x[2:])
+
+
+class Whole(unittest.TestCase):
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.d)
+        teach.HOME = self.d / "teach"
+        self.addCleanup(setattr, rules, "MIN_MINUTES", rules.MIN_MINUTES)
+        rules.MIN_MINUTES = 4       # half an hour of made-up sound in every test would take long
+        (self.d / "bin").mkdir()
+        for name, text in (("voice", VOICE), ("cloud", CLOUD), ("ssh", SSH), ("sha256sum", SHASUM)):
+            (self.d / "bin" / name).write_text(text)
+            (self.d / "bin" / name).chmod(stat.S_IRWXU)
+        (self.d / "weights").mkdir()
+        (self.d / "weights/config.json").write_text("{}")
+        (self.d / "model").write_text("x")
+        self.cloud(price=.75, room="yes", stuck=False, machine=None, asked=[])
+        self.server = Quiet(("127.0.0.1", 0), Teacher)
+        self.server.asked, self.server.end, self.server.say = [], "stop", lambda q: f"So {SECRET}, this is, um, it." if "verbatim" in q else f"So {SECRET}, this is it."
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.addCleanup(self.server.server_close)
+        self.addCleanup(self.server.shutdown)
+        env = {"CLOUD": str(self.d / "cloud.json"), "FAR": str(self.d / "far"), "BIN": str(self.d / "bin"), "WEIGHTS": str(self.d / "weights"),
+               "URL": f"http://127.0.0.1:{self.server.server_port}/", "TEACH_DEFAULTS": "is.waiwai.no-such-app"}
+        os.environ.update(env)
+        self.addCleanup(lambda: [os.environ.pop(k, None) for k in [*env, "TIMER", "BROKEN", "DIRTY"]])
+        teach.save("people.json", [{"code": "P1", "name": "Owner", "owner": True, "own_yes": "2026-12-22"},
+                                   {"code": "P2", "name": "Friend", "agreement_signed": "", "abroad_notice_filed": ""}])
+        one = {"platform": "card", "preset": "small", "name": "t"}
+        self.config = {"history": str(self.d / "History"), "folder": str(self.d / "Teaching"), "old_lists": str(self.d / "old"), "voice_model": str(self.d / "model"),
+                       "voice_check": str(self.d / "bin/voice"), "server": {
+                           "nebius": [str(self.d / "bin/cloud")], "ssh": [str(self.d / "bin/ssh")], "project": "p", "subnet": "s", "filesystem": "f", "images": "i", "ssh_key": "k",
+                           "ssh_public": "ssh-ed25519 AAAA t", "weights": "/w", "env": "/e", "teacher": "a-teacher", "wait": 0, "machines": [dict(one, spot=True), dict(one, name="u")]}}
+        teach.save("config.json", self.config)
+        (teach.HOME / "voices").mkdir()
+        (teach.HOME / "voices/P1.f32").write_bytes(bytes(1024))
+        self.records = []
+        self.history()
+
+    def cloud(self, **kw):
+        f = self.d / "cloud.json"
+        d = json.loads(f.read_text()) if f.exists() else {}
+        f.write_text(json.dumps({**d, **kw}))
+        return {**d, **kw}
+
+    def history(self):
+        (self.d / "History").mkdir(exist_ok=True)
+        (self.d / "History/history.json").write_text(json.dumps(self.records))
+
+    def take(self, name, at, seconds=60, voice=1, text=f"hello {SECRET}", gap=12):
+        if not (self.d / f"History/{name}.wav").exists():
+            sound(self.d / f"History/{name}.wav", seconds, voice, gap)
+        self.records.append({"id": name, "audioFileName": f"{name}.wav", "date": at - teach.APPLE, "durationSeconds": seconds, "text": text, "language": "en"})
+
+    def hour(self):
+        """6 minutes in sessions that teach, 1 minute in one that only tests."""
+        n, at = 0, AFTER
+        while n < 6:
+            if not rules.chosen_for_test("P1", at):
+                self.take(f"T{n}", at)
+                n += 1
+            elif "test-one" not in [r["id"] for r in self.records]:
+                self.take("test-one", at)
+            at += 5000
+        self.history()
+
+    def teach(self, *a):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+            code = teach.main(list(a))
+        text = out.getvalue()
+        self.assertNotIn(SECRET, text)
+        return code, text
+
+    def state(self):
+        return teach.load("state.json", {})["takes"]
+
+    def lessons(self):
+        return [json.loads(x) for f in sorted((teach.HOME / "lessons").glob("*.jsonl")) for x in f.read_text().splitlines()]
+
+    # --- the whole way
+
+    def test_a_run_makes_lessons_and_leaves_nothing_behind(self):
+        self.hour()
+        before = {p: p.read_bytes() for p in (self.d / "History").iterdir()}
+        code, out = self.teach("run")
+        self.assertEqual(code, 0, out)
+        ls = self.lessons()
+        self.assertEqual(sum(t.get("lesson") == date.today().isoformat() for t in self.state().values()), 6)
+        self.assertEqual({r["take"] for r in ls}, {f"T{i}" for i in range(6)})
+        r = ls[0]
+        self.assertEqual({k: r[k] for k in ("person", "half", "lang", "text", "clean", "teacher_model", "label_teachers", "date")},
+                         {"person": "P1", "half": "learn", "lang": "en", "text": f"So {SECRET}, this is, um, it.", "clean": f"So {SECRET}, this is it.", "teacher_model": "a-teacher",
+                          "label_teachers": ["a-teacher"], "date": date.today().isoformat()})
+        self.assertTrue({"id", "audio_path", "offset", "duration", "seconds", "teacher_version", "take"} <= set(r))
+        self.assertTrue(all(r["duration"] <= 20 for r in ls))
+        self.assertEqual(before, {p: p.read_bytes() for p in (self.d / "History").iterdir()}, "History was changed")
+        self.assertFalse((self.d / "far").exists())
+        self.assertEqual(list((teach.HOME / "tmp").iterdir()), [])
+        self.assertEqual(self.cloud()["machine"]["status"]["state"], "STOPPED")
+        self.assertIn("deleted, checked", out)
+        far = (self.d / "far.log").read_text()
+        self.assertNotIn("test-one", far)
+        book = teach.load("money.json", [])
+        self.assertEqual(len(book), 1)
+        self.assertLess(book[0]["cost"], .1)
+        # the same day again: everything is taught, nothing is asked for
+        self.assertIn("0.0 min in 0 takes", self.teach("run")[1])
+
+    def test_only_codes_and_seconds_go_out_with_the_sound(self):
+        self.hour()
+        c, people = teach.settings()
+        state = {"takes": {}}
+        teach.refresh(c, people, state)
+        keys = rules.to_send(state["takes"], people, set(), date.today())
+        rows, whole = teach.pack(c, people, state, keys, self.d / "pack", 3)
+        self.assertEqual({p.name for p in (self.d / "pack").iterdir()}, {"wav", "pieces.jsonl", "names.json"})
+        self.assertEqual({k for x in (self.d / "pack/pieces.jsonl").read_text().splitlines() for k in json.loads(x)}, {"id", "seconds"})
+        self.assertLessEqual(sum(r["seconds"] for r in rows), 181)
+        self.assertFalse(any("T1" in p.name for p in (self.d / "pack/wav").iterdir()))
+
+    def test_dry_run_asks_nobody(self):
+        self.hour()
+        code, out = self.teach("run", "--dry-run")
+        self.assertEqual(code, 0, out)
+        self.assertIn("6.0 min in 6 takes", out)
+        self.assertIn("no machine was asked for", out)
+        self.assertEqual(self.cloud()["asked"], [])
+        self.assertFalse((teach.HOME / "lessons").exists())
+        self.assertEqual(list((teach.HOME / "tmp").iterdir()), [])
+
+    def test_under_half_an_hour_nothing_happens(self):
+        self.take("a", AFTER)
+        self.history()
+        self.assertEqual(self.teach("run")[0], 0)
+        self.assertEqual(self.cloud()["asked"], [])
+
+    def test_speech_with_no_pause_is_dropped_and_no_machine_is_asked_for_it(self):
+        at = next(a for a in range(AFTER, AFTER + 10**6, 5000) if not rules.chosen_for_test("P1", a))
+        self.take("long", at, seconds=300, gap=None)
+        self.history()
+        self.assertIn("Packed: 0 pieces", self.teach("run")[1])
+        self.assertEqual(self.cloud()["asked"], [])
+        self.assertTrue(self.state()["long"]["dropped"])
+
+    # --- who stays
+
+    def test_other_voices_short_takes_and_unchecked_takes_stay(self):
+        at = next(a for a in range(AFTER, AFTER + 10**6, 5000) if not rules.chosen_for_test("P1", a))
+        for i, voice in enumerate((1, 2, 3, 4)):
+            self.take(f"v{voice}", at + i * 61, voice=voice)
+        self.history()
+        self.teach("status")
+        c, people = teach.settings()
+        self.assertEqual(rules.to_send(self.state(), people, set(), date.today()), ["v1"])
+        _, out = self.teach("status")
+        self.assertIn("a second voice: 2 takes (2.0 min), it is not known who the second voice is", out)
+        self.assertIn("1 takes (1.0 min), too short to tell", out)
+
+    def test_the_last_door_refuses_what_must_stay(self):
+        self.hour()
+        c, people = teach.settings()
+        state = {"takes": {}}
+        teach.refresh(c, people, state)
+        good = dict(state["takes"]["T0"])
+        for i, bad in enumerate([{"verdict": v} for v in ("other voice", "maybe others", "short", "little speech", "check failed", "not checked", None)]
+                                + [{"list": "test"}, {"list": "together"}, {"list": "left out"}, {"person": "P2"}, {"person": ""}]):
+            state["takes"]["T0"] = {**good, **bad}
+            with self.assertRaises(machine.Stop, msg=bad):
+                teach.pack(c, people, state, ["T1", "T0"], self.d / f"pack{i}", 120)
+            self.assertFalse((self.d / f"pack{i}").exists())
+
+    def test_no_voice_check_no_leaving(self):
+        self.hour()
+        (self.d / "bin/voice").write_text("#!/bin/sh\nexit 1\n")
+        _, out = self.teach("run")
+        self.assertIn("0.0 min in 0 takes", out)
+        self.assertEqual(self.cloud()["asked"], [])
+        (self.d / "model").unlink()
+        self.assertIn("nothing new may leave", self.teach("run")[1])
+
+    def test_a_friend_without_papers_is_never_sent_and_with_papers_is(self):
+        for i in range(9):
+            sound(self.d / f"Teaching/Friend/{i}.wav", 60 + i / 100)
+            os.utime(self.d / f"Teaching/Friend/{i}.wav", (AFTER + i * 5000,) * 2)
+        _, out = self.teach("run")
+        self.assertIn("0.0 min in 0 takes", out)
+        self.assertIn("Friend needs a signed agreement and the filed notice", self.teach("status")[1])
+        self.assertTrue((teach.HOME / "voices/P2.f32").exists())
+        people = teach.load("people.json", [])
+        people[1]["agreement_signed"] = "2026-12-22"
+        teach.save("people.json", people)
+        self.assertIn("0.0 min in 0 takes", self.teach("run")[1])
+        people[1]["abroad_notice_filed"] = "2026-12-22"
+        teach.save("people.json", people)
+        code, out = self.teach("run")
+        self.assertEqual({r["person"] for r in self.lessons()}, {"P2"}, out)
+
+    def test_two_people_together_wait(self):
+        sound(self.d / "Teaching/Together/talk.wav", 60)
+        _, out = self.teach("run")
+        self.assertIn("0.0 min in 0 takes", out)
+        _, out = self.teach("status")
+        self.assertIn("a second voice: 1 takes (1.0 min), it is not known who the second voice is", out)
+        self.assertNotIn("talk", out)
+
+    # --- lists
+
+    def test_old_lists_and_the_evening_of_22_december(self):
+        self.take("old-teach", rules.TEST_FROM - 9000)
+        self.take("old-test", rules.TEST_FROM - 8900)
+        self.take("old-none", rules.TEST_FROM - 8800)
+        self.take("evening", rules.TEST_FROM + 100)
+        (self.d / "old").mkdir()
+        (self.d / "old/teach.tsv").write_text("old-teach.wav\ten\t60\n")
+        (self.d / "old/test.tsv").write_text("old-test.wav\ten\t60\n")
+        self.history()
+        self.teach("status")
+        self.assertEqual({k: t["list"] for k, t in self.state().items()}, {"old-teach": "teach", "old-test": "test", "old-none": "left out", "evening": "test"})
+
+    # --- deleting
+
+    def test_a_deleted_take_takes_its_lesson_with_it(self):
+        self.hour()
+        self.teach("run")
+        self.records = [r for r in self.records if r["id"] != "T3"]
+        self.history()
+        _, out = self.teach("run")
+        self.assertIn("Deleted in Ramble since last time: 1 takes", out)
+        self.assertNotIn("T3", {r["take"] for r in self.lessons()})
+        self.assertIn("T4", {r["take"] for r in self.lessons()})
+
+    def test_an_unreadable_history_deletes_nothing(self):
+        self.hour()
+        self.teach("run")
+        n = len(self.lessons())
+        for bad in ("", "[{", '{"a": 1}'):
+            (self.d / "History/history.json").write_text(bad)
+            code, out = self.teach("run")
+            self.assertEqual(code, 1)
+            self.assertIn("could not be read", out)
+        (self.d / "History/history.json").unlink()
+        self.assertEqual(self.teach("run")[0], 1)
+        self.assertEqual(len(self.lessons()), n)
+
+    def test_a_hidden_folder_deletes_nothing_and_a_new_name_is_the_same_take(self):
+        f = self.d / "Teaching/Owner/a.wav"
+        sound(f, 5)
+        self.teach("status")
+        self.assertEqual(len(self.state()), 1)
+        f.rename(f.with_name("b.wav"))
+        shutil.copy(f.with_name("b.wav"), f.with_name("c.wav"))
+        self.teach("status")
+        self.assertEqual(len(self.state()), 1)
+        (self.d / "Teaching").chmod(0)
+        _, out = self.teach("status")
+        (self.d / "Teaching").chmod(0o700)
+        self.assertEqual(len(self.state()), 1)
+        self.assertIn("does not show it", out)
+        f.with_name("b.wav").unlink(), f.with_name("c.wav").unlink()
+        self.teach("status")
+        self.assertEqual(self.state(), {})
+        self.assertEqual(list((teach.HOME / "sound").iterdir()), [])
+
+    def test_a_music_file_is_turned_into_plain_sound(self):
+        sound(self.d / "x.wav", 3)
+        (self.d / "Teaching/Owner").mkdir(parents=True)
+        os.system(f'/usr/bin/afconvert -f m4af -d aac "{self.d}/x.wav" "{self.d}/Teaching/Owner/x.m4a"')
+        (self.d / "Teaching/Owner/broken.mp3").write_text("no sound")
+        (self.d / "Teaching/Owner/note.txt").write_text(SECRET)
+        code, out = self.teach("status")
+        self.assertEqual(code, 0, out)
+        self.assertEqual([round(t["seconds"]) for t in self.state().values()], [3])
+        self.assertIn("1 recordings that could not be opened", out)
+        self.assertIn("1 files of another kind", out)
+        self.assertNotIn("broken", out)
+
+    # --- the machine
+
+    def test_the_machine_is_stopped_and_cleared_whatever_breaks(self):
+        self.hour()
+        for name, value, words in (("TIMER", "inactive", "switch-off timer is not running"), ("BROKEN", "1", "did not finish")):
+            os.environ[name] = value
+            code, out = self.teach("run")
+            os.environ.pop(name)
+            self.assertEqual(code, 1)
+            self.assertIn(words, out)
+            self.assertEqual(self.cloud()["machine"]["status"]["state"], "STOPPED")
+            self.assertFalse((self.d / "far").exists())
+            teach.save("money.json", [])
+        self.assertFalse((teach.HOME / "lessons").exists())
+        self.assertIn("6.0 min in 6 takes", self.teach("run", "--dry-run")[1])
+
+    def test_deletion_that_is_not_confirmed_is_said(self):
+        self.hour()
+        os.environ["DIRTY"] = "1"
+        self.assertIn("not confirmed deleted", self.teach("run")[1])
+
+    def test_no_room_tries_the_next_card_and_costs_nothing(self):
+        self.hour()
+        self.cloud(room="no")
+        code, out = self.teach("run")
+        self.assertEqual(code, 1)
+        self.assertIn("no room", out)
+        self.assertEqual(sum(r["cost"] for r in teach.load("money.json", [])), 0)
+        self.assertEqual(sum(a[:3] == ["compute", "instance", "create"] for a in self.cloud()["asked"]), 2)
+
+    def test_no_price_or_a_price_over_the_limit_starts_nothing(self):
+        self.hour()
+        for p, words in ((None, "no price"), (9, "over the limit")):
+            self.cloud(price=p)
+            self.assertIn(words, self.teach("run")[1])
+        self.assertFalse(any(a[2] in ("create", "start") for a in self.cloud()["asked"] if len(a) > 2))
+
+    def test_a_machine_that_will_not_stop_is_said_loudly_and_booked_in_full(self):
+        self.hour()
+        self.cloud(stuck=True)
+        out = self.teach("run")[1]
+        self.assertIn("MAY STILL BE ON", out)
+        self.assertEqual(teach.load("money.json", [])[0]["cost"], .62)
+
+    def test_the_server_part_without_its_settings_says_so(self):
+        self.hour()
+        teach.save("config.json", dict(self.config, server={}))
+        code, out = self.teach("run")
+        self.assertEqual(code, 1)
+        self.assertIn("not set up yet", out)
+
+    def test_the_machine_switches_itself_off_after_every_start(self):
+        d = machine.describe(self.config["server"], self.config["server"]["machines"][0])
+        init = d["spec"]["cloud_init_user_data"]
+        self.assertIn("OnBootSec=45min", init)
+        self.assertIn("enable --now teach-off.timer", init)
+        self.assertEqual(d["spec"]["preemptible"], {"on_preemption": "STOP"})
+        self.assertNotIn("preemptible", machine.describe(self.config["server"], self.config["server"]["machines"][1])["spec"])
+
+    # --- the texts
+
+    def test_texts_that_are_not_believed(self):
+        row = lambda i, s=5: {"id": i, "seconds": s, "duration": s, "take": i, "person": "P1"}
+        t = {"a": {"spoken": "Well, um, fine.", "clean": "Well, fine."}, "b": {"spoken": "", "clean": ""}, "c": {"spoken": "a b c d e f g h", "clean": ""},
+             "e": {"spoken": "Fine", "clean": "Good"}, "f": {"spoken": "", "cut": True}, "g": {"spoken": "Ещё раз, это open ramble.", "spoken_named": "Ещё раз, это OpenRamble.", "clean": "Ещё раз, это open ramble.",
+                                                                                               "clean_named": "Ещё раз, это OpenRamble."}}
+        made, drops = teach.lessons([row("a"), row("b"), row("c", 1), row("d"), row("e"), row("f"), row("g")], t, ["OpenRamble"], "x", "v", "2027-01-01")
+        self.assertEqual([(r["id"], r["text"], r["clean"], r["lang"]) for r in made],
+                         [("a", "Well, um, fine.", "Well, fine.", "en"), ("e", "Fine", "", "en"), ("g", "Еще раз, это OpenRamble.", "Еще раз, это OpenRamble.", "en")])
+        self.assertEqual(dict(drops), {"empty": 1, "too fast": 1, "no answer": 1, "clean text not used (it changed words)": 1, "did not end": 1})
+
+    def test_the_script_on_the_machine(self):
+        """run.sh itself, with a pretend vllm and no real disk to mount."""
+        env, far, pretend = self.d / "env/bin", self.d / "far", self.d / "pretend"
+        for p in (env, far / "wav", pretend):
+            p.mkdir(parents=True)
+        (env / "vllm").write_text("#!/usr/bin/python3\nimport json, sys\nfrom http.server import *\nclass H(BaseHTTPRequestHandler):\n"
+                                  " def do_GET(s): s.send_response(200); s.end_headers()\n"
+                                  " def do_POST(s):\n  s.rfile.read(int(s.headers['Content-Length'])); s.send_response(200); s.end_headers()\n"
+                                  "  s.wfile.write(json.dumps({'choices': [{'message': {'content': 'It works.'}, 'finish_reason': 'stop'}]}).encode())\n"
+                                  "print(sys.argv[1:], flush=True)\nThreadingHTTPServer(('127.0.0.1', int(sys.argv[sys.argv.index('--port') + 1])), H).serve_forever()\n")
+        (pretend / "sudo").write_text('#!/bin/sh\necho "$@" >> "$MOUNTS"\n')
+        (pretend / "mountpoint").write_text("#!/bin/sh\nexit 1\n")
+        for f in (env / "vllm", pretend / "sudo", pretend / "mountpoint"):
+            f.chmod(0o700)
+        for f in ("run.sh", "ask.py"):
+            shutil.copy(HERE / "server" / f, far / f)
+        sound(far / "wav/P1-a.wav", 3)
+        (far / "pieces.jsonl").write_text('{"id": "P1-a", "seconds": 3}\n')
+        (far / "names.json").write_text('["OpenRamble"]')
+        with socket.socket() as s:
+            s.bind(("127.0.0.1", 0))
+            port = s.getsockname()[1]
+        run = lambda env_dir: subprocess.run(["/bin/bash", str(far / "run.sh"), str(self.d / "weights"), str(env_dir), "/one", "/two"], capture_output=True, text=True,
+                                             env={**os.environ, "PORT": str(port), "PATH": f"{pretend}:{os.environ['PATH']}", "MOUNTS": str(self.d / "mounts")})
+        self.assertEqual(run(self.d / "nothing").returncode, 13)
+        r = run(self.d / "env")
+        self.assertEqual((r.returncode, r.stdout), (0, "1 of 1 pieces have texts\n"), r.stderr)
+        head, one = [json.loads(x) for x in (far / "texts.jsonl").read_text().splitlines()]
+        self.assertEqual(one, {"id": "P1-a", **dict.fromkeys(("spoken", "spoken_named", "clean", "clean_named"), "It works.")})
+        self.assertEqual(len(head["version"]), 12)
+        self.assertIn("mount -t virtiofs -o ro shared /one", (self.d / "mounts").read_text())
+        self.assertIn("mount --bind /one /two", (self.d / "mounts").read_text())
+        self.assertIn("'--host', '127.0.0.1'", (far / "server.log").read_text())
+        with socket.socket() as s:
+            self.assertNotEqual(s.connect_ex(("127.0.0.1", port)), 0, "the teacher is still on")
+
+    def test_the_questions_to_the_teacher(self):
+        self.assertEqual(set(ask.questions([])), {"spoken", "clean"})
+        q = ask.questions(["OpenRamble", "Voice Lock"])
+        self.assertTrue(q["spoken_named"].endswith("Context terms: OpenRamble, Voice Lock."))
+        self.assertNotIn("Context", q["spoken"])
+        self.assertIn("Language: as spoken", q["spoken"])
+
+    def test_a_text_that_did_not_end_is_not_used(self):
+        self.hour()
+        self.server.end = "length"
+        self.teach("run")
+        self.assertEqual(self.lessons(), [])
+        self.assertEqual(sum(bool(t.get("dropped")) for t in self.state().values()), 6)
+
+    # --- the rest
+
+    def test_setup_writes_the_daily_job_and_does_not_load_it(self):
+        self.assertEqual(self.teach("setup")[0], 0)
+        self.assertEqual({p.name for p in (self.d / "Teaching").iterdir()}, {"Owner", "Friend", "Together"})
+        job = plistlib.loads((teach.HOME / "is.waiwai.ramble-teach.plist").read_bytes())
+        self.assertEqual(job["StartCalendarInterval"], {"Hour": 4, "Minute": 30})
+        self.assertEqual(job["ProcessType"], "Background")
+        self.assertTrue((teach.HOME / "app/server/ask.py").exists())
+
+    def test_a_fault_shows_its_place_and_no_words(self):
+        self.take("a", AFTER)
+        self.records[0]["date"] = SECRET
+        self.history()
+        code, out = self.teach("status")
+        self.assertEqual(code, 1)
+
+    def test_wrong_commands_do_nothing(self):
+        self.assertEqual(self.teach("run", "--now")[0], 2)
+        self.assertEqual(self.teach()[0], 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

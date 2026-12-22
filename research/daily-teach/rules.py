@@ -1,0 +1,286 @@
+"""The rules of the daily teaching. Every function here only looks at what it is given: no files, no sound, no network, no clock."""
+import hashlib
+import math
+import re
+import unicodedata
+from datetime import date
+from difflib import SequenceMatcher
+
+PAUSE = 1200                    # seconds without a take that end a session
+TEST_FROM = 1797948000          # 22 Dec 2026, 14:00 UTC: from here
+TEST_UNTIL = 1797973200         # 23 Dec 2026, 00:00 Moscow: to here every session is test-only
+ONE_IN = 5                      # after that one session in five is test-only
+MIN_MINUTES = 30                # new teaching sound that is worth a rented hour
+STEP = .08                      # seconds of one step of the voice check
+SECOND = ("other voice", "maybe others")
+
+# --- who may leave the Mac ----------------------------------------------------------------------------------------------
+
+
+def _day(value, today):
+    """A real date, not in the future."""
+    try:
+        return isinstance(value, str) and date.fromisoformat(value) <= today
+    except ValueError:
+        return False
+
+
+def missing(person, today):
+    """What this person still needs before their voice may be sent. Empty when nothing is missing."""
+    if person.get("owner"):
+        return [] if _day(person.get("own_yes"), today) else ["the owner's own yes"]
+    need = (("agreement_signed", "a signed agreement"), ("abroad_notice_filed", "the filed notice about sending voices abroad"))
+    return [words for key, words in need if not _day(person.get(key), today)]
+
+
+def may_leave(verdict, person, today):
+    """May this take leave the Mac? (yes or no, why not). Only a clear "solo" of a person with every paper; all else stays."""
+    if verdict != "solo":
+        return False, verdict or "not checked"
+    if not person:
+        return False, "nobody knows whose voice it is"
+    need = missing(person, today)
+    return (False, "needs " + " and ".join(need)) if need else (True, "")
+
+
+def to_send(takes, people, never, today):
+    """The takes that go to the teacher: on the teaching list, not taught yet, not on a test list, and allowed to leave."""
+    return [k for k, t in takes.items() if t.get("list") == "teach" and k not in never and not t.get("lesson") and not t.get("dropped")
+            and may_leave(t.get("verdict"), people.get(t.get("person")), today)[0]]
+
+
+def second_voice(take):
+    """Takes with, perhaps, someone else in them. They wait on this Mac, on a path of their own."""
+    return take.get("list") == "together" or take.get("verdict") in SECOND
+
+
+def why_waits(heard, people, today):
+    """Why a take with a second voice stays here. `heard` are the codes of everyone in it, None if nobody can say."""
+    if not heard or len(set(heard)) < 2 or any(c not in people for c in heard):
+        return "it is not known who the second voice is"
+    return "; ".join(f"{c} needs " + " and ".join(missing(people[c], today)) for c in sorted(set(heard)) if missing(people[c], today))
+
+
+# --- the voice check ----------------------------------------------------------------------------------------------------
+
+
+def verdict(fields):
+    """One line of voice_check without its index and length: is this the person alone?"""
+    if fields == ["skip"]:
+        return "short"
+    try:
+        whole, steps, low, run, _, loud = (float(x) for x in fields)
+    except ValueError:
+        return "check failed"
+    if not all(map(math.isfinite, (whole, steps, low, run, loud))):
+        return "check failed"
+    if steps * STEP < 1.5:
+        return "little speech"
+    if whole < .55:
+        return "other voice"
+    if run >= 1.2 or low > .08 or loud > .05:
+        return "maybe others"
+    return "solo"
+
+
+def verdicts(output, n):
+    got = {}
+    for line in output.splitlines():
+        f = line.split()
+        if len(f) > 2 and f[0].isdigit():
+            got[int(f[0])] = verdict(f[2:])
+    return [got.get(i, "not checked") for i in range(n)]
+
+
+def voiceprint(prints, least=3, seconds=60):
+    """The mean voice of someone's takes, [(seconds, numbers)], without those that sound like someone else. None if it is not clear."""
+    def unit(v):
+        n = math.sqrt(sum(x * x for x in v)) or 1
+        return [x / n for x in v]
+    takes = [(s, unit(e)) for s, e in prints]
+    alike = [[t for t in takes if sum(a * b for a, b in zip(e, t[1])) >= .45] for _, e in takes]
+    kept = max(alike, key=len, default=[])
+    if len(kept) < max(least, .7 * len(takes)) or sum(s for s, _ in kept) < seconds:
+        return None
+    return unit([sum(c) for c in zip(*(e for _, e in kept))])
+
+
+# --- lists --------------------------------------------------------------------------------------------------------------
+
+
+def sessions(takes):
+    """The start of the session of every take. People have sessions of their own."""
+    start, last = {}, {}
+    for k, t in sorted(takes.items(), key=lambda kt: (kt[1]["date"], str(kt[0]))):
+        p = t["person"]
+        begin, end = last.get(p, (None, -math.inf))
+        start[k] = t["date"] if t["date"] - end > PAUSE else begin
+        last[p] = start[k], t["date"] + t["seconds"]
+    return start
+
+
+def chosen_for_test(person, start):
+    return int(hashlib.sha256(f"{person}:{int(start)}".encode()).hexdigest()[:12], 16) % ONE_IN == 0
+
+
+def assign(takes, known):
+    """The list of every take: teach, test or left out. A list once given never changes; a session is never divided."""
+    start, mates = sessions(takes), {}
+    for k, lst in known.items():
+        if k in start:
+            mates.setdefault((takes[k]["person"], start[k]), set()).add(lst)
+    out = {}
+    for k, t in takes.items():
+        s = start[k]
+        if k in known:
+            out[k] = known[k]
+        elif s < TEST_UNTIL:
+            out[k] = "test" if t["date"] >= TEST_FROM else "left out"
+        else:
+            had = mates.get((t["person"], s), set())
+            out[k] = "test" if "test" in had or ("teach" not in had and chosen_for_test(t["person"], s)) else "teach"
+    return out
+
+
+def place(take):
+    """The one line of `teach status` a take is counted in."""
+    if second_voice(take):
+        return "second voice"
+    if take.get("verdict") in ("short", "little speech"):
+        return "too short"
+    if take.get("verdict") != "solo":
+        return "not checked"
+    if take["list"] != "teach":
+        return take["list"]
+    return "taught" if take.get("lesson") else "dropped" if take.get("dropped") else "waiting"
+
+
+# --- words --------------------------------------------------------------------------------------------------------------
+
+RUSSIAN, ENGLISH = re.compile("[а-яё]"), re.compile("[a-z]")
+_MAP = str.maketrans({"ё": "е", "Ё": "Е", "ς": "σ", "’": "'", "‘": "'", "ʼ": "'", "‐": "-", "‑": "-", "…": ".", ";": ",", **dict.fromkeys("«»“”„‟\"‹›()[]{}")})
+
+
+def words(text):
+    return re.findall(r"[^\W_]+(?:['’][^\W_]+)*", (text or "").lower().replace("ё", "е"))
+
+
+def language(text):
+    t = (text or "").lower()
+    ru, en = len(RUSSIAN.findall(t)), len(ENGLISH.findall(t))
+    return "?" if not ru + en else "ru" if ru > en else "en"
+
+
+def loops(ws):
+    """One to three words said four times in a row."""
+    return any(ws[i:i + n] * 3 == ws[i + n:i + 4 * n] for n in (1, 2, 3) for i in range(len(ws) - 4 * n + 1))
+
+
+def drop_reason(text, seconds):
+    """Why a text of the teacher is not believed. Empty when it is."""
+    ws = words(text)
+    if not ws:
+        return "empty"
+    if any(c.isalpha() and not RUSSIAN.match(c) and not ENGLISH.match(c) for c in unicodedata.normalize("NFC", text).lower()):
+        return "another alphabet"
+    if loops(ws):
+        return "repeats itself"
+    return "too fast" if len(ws) > 6 * seconds else ""
+
+
+def to_alphabet(text):
+    """The text in the characters our model has: no ё, quotes, brackets, long dashes or semicolons. The words stay."""
+    t = re.sub(r"[‒-―]|-{2,}|(?<!\S)-(?!\S)", " ", (text or "").translate(_MAP))
+    t = re.sub(r"\s+([.,?!:])", r"\1", " ".join(t.split()))
+    return re.sub(r"^[.,?!:\s]+", "", re.sub(r"([.,?!:])[.,]+", r"\1", t))
+
+
+def with_names(plain, listed, names):
+    """The text made with the word list, if the list only respelled names in it. Otherwise the text made without the list."""
+    a, b, known = words(plain), words(listed), {w for n in names for w in words(n)}
+    for op, a0, a1, b0, b1 in SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
+        if op != "equal" and (op != "replace" or not set(b[b0:b1]) <= known or abs((a1 - a0) - (b1 - b0)) > 2):
+            return plain
+    return listed if a else plain
+
+
+def only_leaves_out(spoken, clean):
+    """Is the clean text the spoken one with some words left out, and nothing else changed?"""
+    rest = iter(words(spoken))
+    return bool(words(clean)) and all(w in rest for w in words(clean))
+
+
+def terms(items, most=200):
+    """Names for the teacher's word list from Ramble's dictionary. No addresses, numbers or prepared answers."""
+    out = dict.fromkeys(w.strip() for w in (i.get("written") or "" for i in items)
+                        if w.strip() and len(w) <= 40 and len(w.split()) <= 3 and not re.search(r"[@/\n\r\t]|\d{3}", w))
+    return list(out)[:most]
+
+
+# --- pieces of 2 to 20 seconds ------------------------------------------------------------------------------------------
+
+
+def pauses(db, hop=.01, least=.25):
+    """(middle, length) in seconds of the quiet runs in a row of loudness values, one every `hop` seconds."""
+    if not len(db):
+        return []
+    s = sorted(db)
+    loud, low = s[int(.95 * (len(s) - 1))], s[int(.02 * (len(s) - 1))]
+    quiet = min(max(loud - 30, low + 6), loud - 10)     # sound of one loudness has no pauses
+    out, begin = [], None
+    for i, x in enumerate(list(db) + [math.inf]):
+        if x < quiet and begin is None:
+            begin = i
+        elif x >= quiet and begin is not None:
+            if (i - begin) * hop >= least:
+                out.append(((begin + i) / 2 * hop, (i - begin) * hop))
+            begin = None
+    return out
+
+
+def cuts(total, ps, least=2, most=20):
+    """(start, end) of the pieces of one take, cut only in pauses, in the longest one in reach. Speech with no pause is left out."""
+    out, s = [], 0
+    while total - s > most:
+        reach = [(round(n, 2), c) for c, n in ps if s + least <= c <= s + most]
+        if reach:
+            out.append((s, max(reach)[1]))
+            s = out[-1][1]
+        else:
+            s = min((c for c, _ in ps if c > s + most), default=total)
+    return out + [(s, total)] if total - s >= min(least, total) and total > s else out
+
+
+def pieces(total, db):
+    """The pieces of one take, cut in pauses of a quarter of a second, or in shorter ones where that saves more speech."""
+    return max((cuts(total, pauses(db, least=n)) for n in (.25, .15)), key=lambda plan: round(sum(b - a for a, b in plan), 1))
+
+
+# --- money and scores ---------------------------------------------------------------------------------------------------
+
+
+def may_spend(ledger, today, worst, limits, fixed=0.0):
+    """Why a run that costs at most `worst` dollars may not start. Empty when it may. `fixed` is what is paid in a month anyway."""
+    if not (isinstance(worst, (int, float)) and worst > 0):
+        return "no price is known, so nothing is started"
+    if worst > limits["run"]:
+        return f"a run could cost ${worst:.2f}, over the limit of ${limits['run']:.2f} a run"
+    if any(r["day"] == today.isoformat() and r["minutes"] > 0 for r in ledger):
+        return "one run a day: today's is done"
+    spent = month(ledger, today) + fixed
+    if spent + worst > limits["month"]:
+        return f"${spent:.2f} of ${limits['month']:.2f} is spent this month, a run could go over"
+    return ""
+
+
+def month(ledger, today):
+    return sum(r["cost"] for r in ledger if r["day"][:7] == today.isoformat()[:7])
+
+
+def score_line(teacher, other, other_name):
+    """A pupil is never scored against its own teacher alone. Wrong words of 100, against both texts, or no number at all."""
+    if other is None or not other_name:
+        return "not scored (no independent text yet)"
+    if teacher is None:
+        return "not scored (no teacher text yet)"
+    return f"{teacher:.1f} wrong words of 100 against the teacher, {other:.1f} against {other_name}"
