@@ -21,14 +21,6 @@ pub struct Book {
 }
 
 impl Book {
-    /// The id of this device, made of `random` the first time.
-    pub fn me(&mut self, random: [u8; 16]) -> &str {
-        if self.me.is_empty() {
-            self.me = random.iter().map(|byte| format!("{byte:02x}")).collect();
-        }
-        &self.me
-    }
-
     /// Keeps a new pair. The same device added again replaces the old key.
     pub fn keep(&mut self, pair: Pair) {
         self.pairs.retain(|known| known.device.id != pair.device.id);
@@ -59,9 +51,6 @@ mod tests {
             key: [key; 32],
         };
         let mut book = Book::default();
-        assert_eq!(book.me([0xab; 16]).len(), 32);
-        let me = book.me.clone();
-        assert_eq!(book.me([1; 16]), me);
         book.keep(pair(1));
         book.keep(pair(2));
         assert_eq!(book.pairs, [pair(2)]);

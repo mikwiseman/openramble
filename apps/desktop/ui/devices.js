@@ -70,7 +70,7 @@ export function devicesCard(root, problemLine, ask) {
         ),
       );
       problemLine.hidden = !problem;
-      problemLine.querySelector("span").textContent = problem ? say.say(problem, { add: button }) : "";
+      problemLine.querySelector("span").textContent = problem ? say.say(`devices.${problem}`) : "";
     },
   };
 }

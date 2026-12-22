@@ -229,11 +229,6 @@ impl Conversation {
         Self::new(me, ledger, random, false, step)
     }
 
-    /// Whether everything is said, so a connection that closes now lost nothing.
-    pub fn is_over(&self) -> bool {
-        matches!(self.step, Step::Over)
-    }
-
     /// The other device sent `frame`.
     pub fn hear(&mut self, frame: &[u8]) -> Vec<Effect> {
         let limit = match self.step {
@@ -618,7 +613,9 @@ mod tests {
         );
         let yes = mac.compared(true);
         carry(&mut mac, &mut phone, yes, true, &mut told, &mut |_| {});
-        assert!(mac.is_over() && phone.is_over());
+        assert!([&mac, &phone]
+            .iter()
+            .all(|one| matches!(one.step, Step::Over)));
         let (Effect::Paired(with_phone), Effect::Paired(with_mac)) =
             (told.caller.remove(0), told.listener.remove(0))
         else {
@@ -704,7 +701,7 @@ mod tests {
                 panic!()
             };
             assert_eq!(phone.hear(frame), [Effect::Failed(Problem::Stranger)]);
-            assert!(phone.is_over());
+            assert!(matches!(phone.step, Step::Over));
         };
         forgotten(Conversation::greet(device("mac"), with_phone, Ledger::default(), random(3)).1);
         forgotten(Conversation::pair(device("mac"), Ledger::default(), random(3)).1);

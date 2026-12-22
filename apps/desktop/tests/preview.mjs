@@ -404,7 +404,7 @@ function standIn(languages, tables, manifestTotalBytes) {
       step(
         same
           ? { asking: null, adding: false, nearby: [], devices: [...mine.devices, { id: "pixel", name: "Pixel 9", kind: "android", met: Date.now() }] }
-          : { asking: null, problem: "devices.differed" },
+          : { asking: null, problem: "differed" },
       ),
     forget_device: ({ id }) => step({ devices: mine.devices.filter((one) => one.id !== id) }),
     library_record: ({ action, continuing: id }) => {

@@ -10,55 +10,41 @@
 //! device. Only addresses of the local network are called or answered. And no
 //! frame is ever written in a log.
 
+use std::collections::{BTreeMap, HashMap};
 use std::io::{Read, Write};
-use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpListener, TcpStream};
+use std::net::{IpAddr, Ipv4Addr, Shutdown, SocketAddr, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{channel, RecvTimeoutError, Sender};
-use std::sync::Arc;
+use std::sync::mpsc::{channel, Sender};
+use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
 use mdns_sd::{IfKind, ServiceDaemon, ServiceEvent, ServiceInfo};
-use ramble_sync::{Conversation, Device, Effect, Ledger, Pair, Problem, LONGEST_FRAME, SERVICE};
+use ramble_sync::{Event, LONGEST_FRAME, SERVICE};
 
 const CONNECT_WITHIN: Duration = Duration::from_secs(4);
 const ANSWER_WITHIN: Duration = Duration::from_secs(10);
-/// Two people look at two screens.
-const COMPARE_WITHIN: Duration = Duration::from_secs(180);
+/// Longer than the longest wait anyone asks for.
+const SILENT_FOR: Duration = Duration::from_secs(240);
 /// Enough for a household. A stranger who opens many gets no more.
 const MOST_AT_ONCE: usize = 8;
 
-/// Another copy of Ramble on this network.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Found {
-    /// What it goes by until it is started again.
-    pub name: String,
-    pub addresses: Vec<SocketAddr>,
-    /// For the devices that know it. See [`Pair::find`].
-    pub hints: String,
-    /// What to call it and which sign to show, while a person adds a device there.
-    pub adding: Option<(String, String)>,
+/// Hears what happens on the network, from any thread.
+pub type Listener = Arc<dyn Fn(Event) + Send + Sync>;
+
+/// What to do with a call.
+pub enum Order {
+    Send(Vec<u8>),
+    /// The next order or frame may take this long.
+    Wait(Duration),
+    /// Close it once everything is sent.
+    Hang,
 }
 
-/// Why a conversation came to nothing.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Trouble {
-    /// The connection could not be made, or was lost.
-    Lost,
-    Said(Problem),
-}
+type Calls = Arc<Mutex<HashMap<i64, Sender<Order>>>>;
+type Addresses = Arc<Mutex<HashMap<String, Vec<SocketAddr>>>>;
 
-/// What the app does with what happens on the network.
-pub trait Listener: Send + Sync + 'static {
-    fn found(&self, other: Found);
-    fn gone(&self, name: &str);
-    /// Somebody calls. Who may, the conversation knows.
-    fn called(&self) -> Conversation;
-    /// Show the digits, and send the person's answer.
-    fn compare(&self, digits: String, device: Device, answer: Sender<bool>);
-    fn keep(&self, pair: Pair);
-    fn join(&self, from: &str, ledger: Ledger);
-    /// A conversation is over. `asked` says whether a person saw digits in it.
-    fn over(&self, asked: bool, end: Result<(), Trouble>);
+fn hold<T>(what: &Mutex<T>) -> MutexGuard<'_, T> {
+    what.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
 /// Ramble as the others see it. Closes everything when dropped.
@@ -67,22 +53,45 @@ pub struct Nearby {
     name: String,
     port: u16,
     closed: Arc<AtomicBool>,
+    found: Addresses,
+    calls: Calls,
+    listener: Listener,
+    #[cfg(test)]
+    said: Mutex<BTreeMap<String, String>>,
 }
 
 impl Nearby {
     /// Opens a door on the local network and looks for the others.
-    pub fn open(name: String, listener: Arc<dyn Listener>) -> Result<Self, String> {
+    pub fn open(name: String, listener: Listener) -> Result<Self, String> {
         let door = TcpListener::bind((Ipv4Addr::UNSPECIFIED, 0)).map_err(|e| e.to_string())?;
         let port = door.local_addr().map_err(|e| e.to_string())?.port();
         let daemon = ServiceDaemon::new().map_err(|e| e.to_string())?;
         let _ = daemon.disable_interface(IfKind::IPv6);
-        let closed = Arc::new(AtomicBool::new(false));
+        let this = Self {
+            daemon,
+            name,
+            port,
+            closed: Arc::default(),
+            found: Arc::default(),
+            calls: Arc::default(),
+            listener,
+            #[cfg(test)]
+            said: Mutex::default(),
+        };
+        this.answer(door);
+        this.look()?;
+        Ok(this)
+    }
 
-        let (for_door, door_closed) = (Arc::clone(&listener), Arc::clone(&closed));
+    /// Lets others in, one thread for each.
+    fn answer(&self, door: TcpListener) {
+        let (closed, calls) = (Arc::clone(&self.closed), Arc::clone(&self.calls));
+        let listener = Arc::clone(&self.listener);
         std::thread::spawn(move || {
             let busy = Arc::new(());
+            let mut call = 0;
             for visitor in door.incoming() {
-                if door_closed.load(Ordering::Relaxed) {
+                if closed.load(Ordering::Relaxed) {
                     break;
                 }
                 let Ok(stream) = visitor else { continue };
@@ -90,93 +99,98 @@ impl Nearby {
                 if !is_near || Arc::strong_count(&busy) > MOST_AT_ONCE {
                     continue;
                 }
-                let (listener, guard) = (Arc::clone(&for_door), Arc::clone(&busy));
-                std::thread::spawn(move || {
-                    talk(stream, listener.called(), Vec::new(), &*listener);
-                    drop(guard);
-                });
+                call += 1;
+                let guard = Arc::clone(&busy);
+                talk(call, move || Some(stream), &calls, &listener, guard);
+                listener(Event::Called { call });
             }
         });
+    }
 
-        let events = daemon.browse(&service()).map_err(|e| e.to_string())?;
-        let me = name.clone();
+    fn look(&self) -> Result<(), String> {
+        let events = self.daemon.browse(&service()).map_err(|e| e.to_string())?;
+        let (me, addresses) = (self.name.clone(), Arc::clone(&self.found));
+        let listener = Arc::clone(&self.listener);
         std::thread::spawn(move || {
             for event in events {
                 match event {
                     ServiceEvent::ServiceResolved(found) => {
-                        let name = instance(&found.fullname);
+                        let name = instance(&found.fullname).to_string();
                         if name == me {
                             continue;
                         }
-                        let text = |key| found.txt_properties.get_property_val_str(key);
-                        let hints = text("p").unwrap_or_default().to_string();
-                        let adding = text("n").map(|called| {
-                            (
-                                called.to_string(),
-                                text("k").unwrap_or_default().to_string(),
-                            )
-                        });
-                        let addresses = found
+                        let near = found
                             .addresses
                             .iter()
                             .map(|address| address.to_ip_addr())
                             .filter(|address| is_local(*address))
                             .map(|address| SocketAddr::new(address, found.port))
                             .collect();
-                        listener.found(Found {
-                            name: name.to_string(),
-                            addresses,
-                            hints,
-                            adding,
-                        });
+                        hold(&addresses).insert(name.clone(), near);
+                        let text = found.txt_properties.iter();
+                        let text = text
+                            .map(|said| (said.key().to_string(), said.val_str().to_string()))
+                            .collect();
+                        listener(Event::Found { name, text });
                     }
-                    ServiceEvent::ServiceRemoved(_, fullname) => listener.gone(instance(&fullname)),
+                    ServiceEvent::ServiceRemoved(_, fullname) => {
+                        let name = instance(&fullname).to_string();
+                        hold(&addresses).remove(&name);
+                        listener(Event::Gone { name });
+                    }
                     _ => {}
                 }
             }
         });
-
-        Ok(Self {
-            daemon,
-            name,
-            port,
-            closed,
-        })
+        Ok(())
     }
 
-    pub fn name(&self) -> &str {
-        &self.name
-    }
-
-    /// This device as another one on the same computer finds it.
-    #[cfg(test)]
-    pub fn found_here(&self, hints: String, adding: Option<(String, String)>) -> Found {
-        Found {
-            name: self.name.clone(),
-            addresses: vec![(Ipv4Addr::LOCALHOST, self.port).into()],
-            hints,
-            adding,
-        }
-    }
-
-    /// Says that this device is here. Its own name is said only while the
-    /// person is adding a device.
-    pub fn announce(&self, hints: &str, adding: Option<&Device>) -> Result<(), String> {
-        let mut text = vec![("v", "1"), ("p", hints)];
-        if let Some(device) = adding {
-            text.extend([("n", device.name.as_str()), ("k", device.kind.as_str())]);
-        }
+    /// Says `text` to everybody on the local network.
+    pub fn announce(&self, text: &BTreeMap<String, String>) -> Result<(), String> {
+        #[cfg(test)]
+        hold(&self.said).clone_from(text);
+        let text: Vec<(&str, &str)> = text.iter().map(|(key, said)| (&**key, &**said)).collect();
         let host = format!("{}.local.", self.name);
         let info = ServiceInfo::new(&service(), &self.name, &host, "", self.port, &text[..])
             .map_err(|e| e.to_string())?
             .enable_addr_auto();
         self.daemon.register(info).map_err(|e| e.to_string())
     }
+
+    /// Calls the device found as `name`. What is ordered before it answers
+    /// waits for it.
+    pub fn call(&self, call: i64, name: &str) {
+        let addresses = hold(&self.found).get(name).cloned().unwrap_or_default();
+        let connect = move || {
+            addresses
+                .iter()
+                .filter(|address| is_local(address.ip()))
+                .find_map(|address| TcpStream::connect_timeout(address, CONNECT_WITHIN).ok())
+        };
+        talk(call, connect, &self.calls, &self.listener, Arc::default());
+    }
+
+    pub fn order(&self, call: i64, order: Order) {
+        if let Some(line) = hold(&self.calls).get(&call) {
+            let _ = line.send(order);
+        }
+    }
+
+    /// What Bonjour would say of `other`, on the same computer.
+    #[cfg(test)]
+    pub fn find(&self, other: &Nearby) -> Event {
+        let name = other.name.clone();
+        let address = (Ipv4Addr::LOCALHOST, other.port).into();
+        hold(&self.found).insert(name.clone(), vec![address]);
+        let text = hold(&other.said).clone();
+        Event::Found { name, text }
+    }
 }
 
 impl Drop for Nearby {
     fn drop(&mut self) {
         self.closed.store(true, Ordering::Relaxed);
+        hold(&self.calls).clear();
         let _ = self
             .daemon
             .unregister(&format!("{}.{}", self.name, service()));
@@ -186,92 +200,53 @@ impl Drop for Nearby {
     }
 }
 
-/// Calls `other` and has the conversation. Blocks until it is over.
-pub fn call(other: &Found, conversation: (Conversation, Vec<Effect>), listener: &dyn Listener) {
-    let connected = other
-        .addresses
-        .iter()
-        .filter(|address| is_local(address.ip()))
-        .find_map(|address| TcpStream::connect_timeout(address, CONNECT_WITHIN).ok());
-    match connected {
-        Some(stream) => talk(stream, conversation.0, conversation.1, listener),
-        None => listener.over(false, Err(Trouble::Lost)),
-    }
-}
-
-enum Event {
-    Frame(Vec<u8>),
-    Closed,
-}
-
+/// Carries the frames of one call both ways on threads of its own. `guard`
+/// lives as long as the call.
 fn talk(
-    mut stream: TcpStream,
-    mut conversation: Conversation,
-    first: Vec<Effect>,
-    listener: &dyn Listener,
+    call: i64,
+    connect: impl FnOnce() -> Option<TcpStream> + Send + 'static,
+    calls: &Calls,
+    listener: &Listener,
+    guard: Arc<()>,
 ) {
-    let _ = stream.set_nodelay(true);
-    let _ = stream.set_write_timeout(Some(ANSWER_WITHIN));
-    let (heard, events) = channel();
-    if let Ok(mut reader) = stream.try_clone() {
+    let (line, orders) = channel();
+    hold(calls).insert(call, line);
+    let (calls, listener) = (Arc::clone(calls), Arc::clone(listener));
+    std::thread::spawn(move || {
+        let reader = connect().and_then(|stream| Some((stream.try_clone().ok()?, stream)));
+        let Some((mut reader, mut stream)) = reader else {
+            hold(&calls).remove(&call);
+            listener(Event::Closed { call });
+            return;
+        };
+        let _ = stream.set_nodelay(true);
+        let _ = stream.set_write_timeout(Some(ANSWER_WITHIN));
+        let _ = stream.set_read_timeout(Some(SILENT_FOR));
         std::thread::spawn(move || {
             while let Ok(frame) = read_frame(&mut reader) {
-                if heard.send(Event::Frame(frame)).is_err() {
-                    return;
-                }
+                listener(Event::Heard { call, frame });
             }
-            let _ = heard.send(Event::Closed);
+            listener(Event::Closed { call });
+            drop(guard);
         });
-    }
 
-    let mut asked = false;
-    let mut answers = None;
-    let mut effects = first;
-    let end = 'talk: loop {
-        for effect in effects.drain(..) {
-            match effect {
-                Effect::Send(frame) => {
+        let mut wait = ANSWER_WITHIN;
+        let end = loop {
+            match orders.recv_timeout(wait) {
+                Ok(Order::Send(frame)) => {
                     if write_frame(&mut stream, &frame).is_err() {
-                        break 'talk Err(Trouble::Lost);
+                        break Shutdown::Both;
                     }
                 }
-                Effect::Compare { digits, device } => {
-                    let (answer, answered) = channel();
-                    asked = true;
-                    answers = Some((answered, std::time::Instant::now()));
-                    listener.compare(digits, device, answer);
-                }
-                Effect::Paired(pair) => listener.keep(pair),
-                Effect::Join { from, ledger } => listener.join(&from, ledger),
-                Effect::Done => break 'talk Ok(()),
-                Effect::Failed(problem) => break 'talk Err(Trouble::Said(problem)),
+                Ok(Order::Wait(longer)) => wait = longer,
+                // The other device closes its side when it has read everything.
+                Ok(Order::Hang) => break Shutdown::Write,
+                Err(_) => break Shutdown::Both,
             }
-        }
-        // Either the person answers or the other device does, whichever is first.
-        let wait = if answers.is_some() {
-            Duration::from_millis(100)
-        } else {
-            ANSWER_WITHIN
         };
-        match events.recv_timeout(wait) {
-            Ok(Event::Frame(frame)) => effects = conversation.hear(&frame),
-            Ok(Event::Closed) | Err(RecvTimeoutError::Disconnected) => {
-                break Err(Trouble::Lost);
-            }
-            Err(RecvTimeoutError::Timeout) => {
-                let Some((answered, since)) = &answers else {
-                    break Err(Trouble::Lost);
-                };
-                if let Ok(same) = answered.try_recv() {
-                    effects = conversation.compared(same);
-                } else if since.elapsed() > COMPARE_WITHIN {
-                    break Err(Trouble::Lost);
-                }
-            }
-        }
-    };
-    let _ = stream.shutdown(std::net::Shutdown::Write);
-    listener.over(asked, end);
+        let _ = stream.shutdown(end);
+        hold(&calls).remove(&call);
+    });
 }
 
 fn write_frame(to: &mut impl Write, frame: &[u8]) -> std::io::Result<()> {

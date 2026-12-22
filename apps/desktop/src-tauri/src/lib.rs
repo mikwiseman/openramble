@@ -336,7 +336,7 @@ pub fn run() {
                 let _ = for_devices.emit_to("main", "devices-changed", ());
             });
             app.manage(Arc::clone(&devices));
-            std::thread::spawn(move || devices.start());
+            std::thread::spawn(move || devices.tell(ramble_sync::Event::Start));
             // Recover any incomplete meeting left behind by an earlier crash so
             // zero frames are ever lost on SIGKILL/power loss.
             let recovered = meetings_for_setup.recover_incomplete();

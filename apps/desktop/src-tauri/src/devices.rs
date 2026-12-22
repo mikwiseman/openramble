@@ -1,93 +1,42 @@
 //! One dictionary and one count of words on all devices of a person.
 //!
-//! Decides when to look for the others, what to tell the page about them, and
-//! what happens to this device's dictionary when they meet. The rules of
-//! joining are `ramble-sync`, the network is `adapters/nearby.rs`.
+//! Whom to look for, whom to call and what to share is decided by
+//! [`ramble_sync::Circle`]. This carries it out: the network is
+//! `adapters/nearby.rs`, the dictionary and the numbers are [`Dictation`]'s.
 
 use std::collections::HashMap;
 use std::path::PathBuf;
-use std::sync::mpsc::Sender;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, Weak};
 use std::time::Duration;
 
-use ramble_history::stats::{Numbers, RambleStats};
-use ramble_sync::{Book, Conversation, Device, Ledger, Pair, Problem, Word};
+use ramble_history::stats::Numbers;
+use ramble_sync::{Circle, Effect, Event, Here, View, Word};
 use ramble_text::dictionary::DictionaryReplacement;
-use serde::Serialize;
 
-use crate::adapters::nearby::{self, Found, Listener, Nearby, Trouble};
+use crate::adapters::nearby::{Nearby, Order};
 use crate::dictation::Dictation;
 use crate::roadmap::{now_unix_ms, read_json_or_default, today, write_private_json};
 
 const FILE: &str = "devices.json";
-/// Hints for more devices than this do not fit in what Bonjour carries.
-const MOST_PAIRS: usize = 30;
 /// A change waits this long for the next one, so a list that is being typed
 /// is sent once.
 const SETTLE: Duration = Duration::from_secs(3);
 
-/// What the page shows.
-#[derive(Debug, Clone, PartialEq, Default, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct DevicesView {
-    pub devices: Vec<KnownDevice>,
-    pub adding: bool,
-    pub nearby: Vec<NearbyDevice>,
-    pub asking: Option<Asking>,
-    /// The id of a sentence, when the last try came to nothing.
-    pub problem: Option<&'static str>,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize)]
-pub struct KnownDevice {
-    pub id: String,
-    pub name: String,
-    pub kind: String,
-    /// When it was last heard, in milliseconds since 1970.
-    pub met: Option<u64>,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize)]
-pub struct NearbyDevice {
-    /// What to say to [`Devices::add`].
-    pub id: String,
-    pub name: String,
-    pub kind: String,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize)]
-pub struct Asking {
-    pub name: String,
-    pub digits: String,
-    /// The person said yes here, and the other device has not said it yet.
-    pub waits: bool,
-}
-
-#[derive(Default)]
-struct Now {
-    nearby: Option<Nearby>,
-    found: HashMap<String, Found>,
-    adding: bool,
-    asking: Option<(Asking, Option<Sender<bool>>)>,
-    problem: Option<&'static str>,
-    /// Counts the changes, so that a change waits for the next one.
-    changes: u64,
-}
-
 pub struct Devices {
     file: PathBuf,
     dictation: Arc<Dictation>,
-    book: Mutex<Book>,
-    now: Mutex<Now>,
+    circle: Mutex<Circle>,
+    nearby: Mutex<Option<Nearby>>,
+    /// Counts the changes, so that a change waits for the next one.
+    changes: AtomicU64,
     /// Tells the window that something here is different.
     changed: Box<dyn Fn() + Send + Sync>,
     this: Weak<Self>,
 }
 
-fn random<const N: usize>() -> [u8; N] {
-    let mut bytes = [0; N];
-    getrandom::fill(&mut bytes).expect("the system always has randomness");
-    bytes
+fn random(bytes: &mut [u8]) {
+    getrandom::fill(bytes).expect("the system always has randomness");
 }
 
 fn hold<T>(what: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -106,7 +55,11 @@ fn as_word(entry: &DictionaryReplacement) -> Word {
 
 fn as_entry(word: &Word, known: Option<&DictionaryReplacement>) -> DictionaryReplacement {
     let id = known.map_or_else(
-        || format!("shared-{}", u64::from_be_bytes(random())),
+        || {
+            let mut id = [0; 8];
+            random(&mut id);
+            format!("shared-{}", u64::from_be_bytes(id))
+        },
         |known| known.id.clone(),
     );
     let mut entry = DictionaryReplacement::new(id, &word.spoken, &word.written);
@@ -127,6 +80,11 @@ fn computer_name() -> String {
         .unwrap_or_else(|| if cfg!(windows) { "Windows" } else { "Linux" }.to_string())
 }
 
+fn circle_in(file: &std::path::Path) -> Circle {
+    let kind = if cfg!(windows) { "windows" } else { "linux" };
+    Circle::new(read_json_or_default(file), &computer_name(), kind)
+}
+
 impl Devices {
     pub fn open(
         dictation: Arc<Dictation>,
@@ -135,328 +93,144 @@ impl Devices {
     ) -> Arc<Self> {
         let file = root.join(FILE);
         Arc::new_cyclic(|this| Self {
-            book: Mutex::new(read_json_or_default(&file)),
+            circle: Mutex::new(circle_in(&file)),
             file,
             dictation,
-            now: Mutex::default(),
+            nearby: Mutex::default(),
+            changes: AtomicU64::default(),
             changed: Box::new(changed),
             this: this.clone(),
         })
     }
 
-    /// Looks for the devices that were added before. Without any, nothing is
-    /// opened.
-    pub fn start(&self) {
-        if !hold(&self.book).pairs.is_empty() {
-            self.look();
-        }
-    }
-
-    pub fn view(&self) -> DevicesView {
-        let book = hold(&self.book);
-        let now = hold(&self.now);
-        let mut nearby: Vec<_> = now
-            .found
-            .values()
-            .filter(|other| Pair::find(&book.pairs, &other.name, &other.hints).is_none())
-            .filter_map(|other| {
-                let (name, kind) = other.adding.clone()?;
-                Some(NearbyDevice {
-                    id: other.name.clone(),
-                    name,
-                    kind,
-                })
-            })
-            .collect();
-        nearby.sort_by(|one, two| (&one.name, &one.id).cmp(&(&two.name, &two.id)));
-        DevicesView {
-            devices: book
-                .pairs
-                .iter()
-                .map(|pair| KnownDevice {
-                    id: pair.device.id.clone(),
-                    name: pair.device.name.clone(),
-                    kind: pair.device.kind.clone(),
-                    met: book.met.get(&pair.device.id).copied(),
-                })
-                .collect(),
-            adding: now.adding,
-            nearby: if now.adding { nearby } else { Vec::new() },
-            asking: now.asking.as_ref().map(|(asking, _)| asking.clone()),
-            problem: now.problem,
-        }
+    pub fn view(&self) -> View {
+        hold(&self.circle).view()
     }
 
     /// The numbers of this device and all others together.
     pub fn numbers(&self) -> Numbers {
-        let book = hold(&self.book);
         let mine = self.dictation.roadmap().stats();
-        let others = book.ledger.numbers.iter();
-        let others = others.filter_map(|(id, stats)| (*id != book.me).then_some(stats));
-        RambleStats::together(others.chain([&mine])).numbers(today())
-    }
-
-    /// The person is adding a device, or has finished.
-    pub fn set_adding(&self, adding: bool) {
-        {
-            let mut now = hold(&self.now);
-            now.adding = adding;
-            now.problem = None;
-        }
-        if adding {
-            self.look();
-        } else if hold(&self.book).pairs.is_empty() {
-            let nearby = hold(&self.now).nearby.take();
-            hold(&self.now).found.clear();
-            drop(nearby);
-        } else {
-            self.announce();
-        }
-        (self.changed)();
-    }
-
-    /// Calls a device of [`DevicesView::nearby`] to add it.
-    pub fn add(&self, id: &str) {
-        let Some(other) = hold(&self.now).found.get(id).cloned() else {
-            return;
-        };
-        hold(&self.now).problem = None;
-        let conversation = Conversation::pair(self.me(), self.fresh_ledger(), random());
-        self.call(other, conversation);
-    }
-
-    /// The person compared the digits.
-    pub fn answer(&self, same: bool) {
-        if let Some((asking, answer)) = &mut hold(&self.now).asking {
-            if let Some(answer) = answer.take() {
-                asking.waits = same;
-                let _ = answer.send(same);
-            }
-        }
-        (self.changed)();
-    }
-
-    pub fn forget(&self, id: &str) {
-        {
-            let mut book = hold(&self.book);
-            book.forget(id);
-            self.save(&book);
-        }
-        if hold(&self.book).pairs.is_empty() && !hold(&self.now).adding {
-            self.set_adding(false);
-        } else {
-            self.announce();
-            (self.changed)();
-        }
+        hold(&self.circle).numbers(&mine).numbers(today())
     }
 
     /// Something here is different: the dictionary, or one more dictation is
     /// counted. The others hear about it once it has settled.
     pub fn touched(&self) {
-        if hold(&self.book).pairs.is_empty() {
-            return;
-        }
-        let change = {
-            let mut now = hold(&self.now);
-            now.changes += 1;
-            now.changes
-        };
+        let change = self.changes.fetch_add(1, Ordering::Relaxed) + 1;
         let Some(this) = self.this.upgrade() else {
             return;
         };
+        if self.view().devices.is_empty() {
+            return;
+        }
         std::thread::spawn(move || {
             std::thread::sleep(SETTLE);
-            let now = hold(&this.now);
-            if now.changes == change {
-                let found: Vec<_> = now.found.values().cloned().collect();
-                drop(now);
-                for other in found {
-                    this.greet(other);
-                }
+            if this.changes.load(Ordering::Relaxed) == change {
+                this.tell(Event::Changed);
             }
         });
     }
 
-    fn me(&self) -> Device {
-        let mut book = hold(&self.book);
-        let is_new = book.me.is_empty();
-        let id = book.me(random()).to_string();
-        if is_new {
-            self.save(&book);
-        }
-        Device {
-            id,
-            name: computer_name(),
-            kind: if cfg!(windows) { "windows" } else { "linux" }.to_string(),
-        }
-    }
-
-    /// The ledger with what changed on this device a moment ago.
-    fn fresh_ledger(&self) -> Ledger {
-        let me = self.me().id;
-        let mut book = hold(&self.book);
-        self.note(&mut book, &me);
-        book.ledger.clone()
-    }
-
-    fn note(&self, book: &mut Book, me: &str) {
-        let words: Vec<_> = self
-            .dictation
-            .personal_terms()
-            .iter()
-            .map(as_word)
-            .collect();
-        book.ledger
-            .observe(&words, None, me, now_unix_ms().max(0) as u64);
-        book.ledger.count(me, &self.dictation.roadmap().stats());
-    }
-
-    fn save(&self, book: &Book) {
-        if let Err(error) = write_private_json(&self.file, book) {
-            eprintln!("The list of devices could not be saved: {error}");
-        }
-    }
-
-    fn look(&self) {
-        let is_open = hold(&self.now).nearby.is_some();
-        if !is_open {
-            let Some(this) = self.this.upgrade() else {
-                return;
-            };
-            let name: String = random::<6>()
-                .iter()
-                .map(|byte| format!("{byte:02x}"))
-                .collect();
-            match Nearby::open(name, this) {
-                Ok(nearby) => hold(&self.now).nearby = Some(nearby),
-                Err(_) => {
-                    hold(&self.now).problem = Some("devices.noNetwork");
-                    return;
-                }
-            }
-        }
-        self.announce();
-    }
-
-    fn announce(&self) {
-        let me = self.me();
-        let pairs = hold(&self.book).pairs.clone();
-        let now = hold(&self.now);
-        if let Some(nearby) = &now.nearby {
-            let hints = Pair::hints(&pairs[..pairs.len().min(MOST_PAIRS)], nearby.name());
-            let _ = nearby.announce(&hints, now.adding.then_some(&me));
-        }
-    }
-
-    /// Meets a device that is known. Others are left alone.
-    fn greet(&self, other: Found) {
-        let pairs = hold(&self.book).pairs.clone();
-        let Some(pair) = Pair::find(&pairs, &other.name, &other.hints) else {
-            return;
-        };
-        let conversation =
-            Conversation::greet(self.me(), pair.clone(), self.fresh_ledger(), random());
-        self.call(other, conversation);
-    }
-
-    fn call(&self, other: Found, conversation: (Conversation, Vec<ramble_sync::Effect>)) {
-        if let Some(this) = self.this.upgrade() {
-            std::thread::spawn(move || nearby::call(&other, conversation, &*this));
-        }
-    }
-}
-
-impl Listener for Devices {
-    fn found(&self, other: Found) {
-        let known = hold(&self.now)
-            .found
-            .insert(other.name.clone(), other.clone());
-        if known.is_none_or(|known| known.hints != other.hints) {
-            self.greet(other);
-        }
-        (self.changed)();
-    }
-
-    fn gone(&self, name: &str) {
-        hold(&self.now).found.remove(name);
-        (self.changed)();
-    }
-
-    fn called(&self) -> Conversation {
-        let ledger = self.fresh_ledger();
-        let pairs = hold(&self.book).pairs.clone();
-        let adding = hold(&self.now).adding;
-        Conversation::listen(self.me(), pairs, adding, ledger, random())
-    }
-
-    fn compare(&self, digits: String, device: Device, answer: Sender<bool>) {
-        let name = device.name;
-        let asking = Asking {
-            name,
-            digits,
-            waits: false,
-        };
-        hold(&self.now).asking = Some((asking, Some(answer)));
-        (self.changed)();
-    }
-
-    fn keep(&self, pair: Pair) {
-        {
-            let mut book = hold(&self.book);
-            book.keep(pair);
-            self.save(&book);
-        }
-        hold(&self.now).adding = false;
-        self.announce();
-    }
-
-    fn join(&self, from: &str, ledger: Ledger) {
-        let me = self.me().id;
-        let mut book = hold(&self.book);
-        // What changed here while the two talked is noted before it is joined.
-        self.note(&mut book, &me);
-        let before = book.ledger.clone();
-        book.ledger.join(&ledger, &me);
-        book.met
-            .insert(from.to_string(), now_unix_ms().max(0) as u64);
-        let is_new = book.ledger != before;
-        let here = self.dictation.personal_terms();
-        let joined = book.ledger.words(&here, as_word, as_entry);
-        if joined != here {
-            if let Err(error) = self.dictation.set_personal_entries(&joined) {
-                eprintln!("The dictionary could not be saved: {error}");
-                return;
-            }
-        }
-        self.save(&book);
-        // What one device brought, the others hear from this one.
-        let passes_on = is_new && book.pairs.len() > 1;
-        drop(book);
-        if passes_on {
-            self.touched();
-        }
-    }
-
-    fn over(&self, asked: bool, end: Result<(), Trouble>) {
-        {
-            let mut now = hold(&self.now);
-            // Only a person who is adding a device waits for an answer.
-            let waits = asked || now.adding;
-            if asked {
-                now.asking = None;
-            }
-            now.problem = match end {
-                Err(trouble) if waits => match trouble {
-                    // A device that was forgotten here calls again.
-                    Trouble::Said(Problem::Stranger) => None,
-                    Trouble::Said(Problem::Refused) => Some("devices.differed"),
-                    Trouble::Said(Problem::NeedsUpdate) => Some("devices.needsUpdate"),
-                    Trouble::Said(Problem::Damaged) | Trouble::Lost => Some("devices.lost"),
+    /// Everything one event comes to is done before the next one is looked at.
+    pub fn tell(&self, event: Event) {
+        let mut circle = hold(&self.circle);
+        let effects = circle.on(event, &self.here(), &mut random);
+        let (mut shows, mut is_cut_off) = (false, false);
+        for effect in effects {
+            match effect {
+                Effect::Open { name } => match self.open_network(name) {
+                    Ok(nearby) => *hold(&self.nearby) = Some(nearby),
+                    Err(_) => is_cut_off = true,
                 },
-                _ => None,
-            };
+                Effect::Close => drop(hold(&self.nearby).take()),
+                Effect::Announce { text } => {
+                    if let Some(nearby) = &*hold(&self.nearby) {
+                        let _ = nearby.announce(&text);
+                    }
+                }
+                Effect::Call { call, name } => {
+                    if let Some(nearby) = &*hold(&self.nearby) {
+                        nearby.call(call, &name);
+                    }
+                }
+                Effect::Send { call, frame } => self.order(call, Order::Send(frame)),
+                Effect::Wait { call, seconds } => {
+                    self.order(call, Order::Wait(Duration::from_secs(seconds)));
+                }
+                Effect::Hang { call } => self.order(call, Order::Hang),
+                Effect::Save => {
+                    if let Err(error) = write_private_json(&self.file, circle.book()) {
+                        eprintln!("The list of devices could not be saved: {error}");
+                    }
+                }
+                Effect::Write { words, .. } => {
+                    if let Err(error) = self.write(&words) {
+                        // Words that could not be written would look like words
+                        // that were taken out. So this device goes back to what
+                        // was saved last, and is quiet until the next start.
+                        eprintln!("The dictionary could not be saved: {error}");
+                        drop(hold(&self.nearby).take());
+                        *circle = circle_in(&self.file);
+                        shows = true;
+                        break;
+                    }
+                }
+                Effect::Show => shows = true,
+            }
         }
-        (self.changed)();
+        drop(circle);
+        if is_cut_off {
+            self.tell(Event::NoNetwork);
+        }
+        if shows {
+            (self.changed)();
+        }
+    }
+    fn open_network(&self, name: String) -> Result<Nearby, String> {
+        let this = self.this.clone();
+        let listener = move |event| {
+            if let Some(this) = this.upgrade() {
+                this.tell(event);
+            }
+        };
+        Nearby::open(name, Arc::new(listener))
+    }
+
+    fn here(&self) -> Here {
+        Here {
+            words: self
+                .dictation
+                .personal_terms()
+                .iter()
+                .map(as_word)
+                .collect(),
+            snippets: None,
+            numbers: self.dictation.roadmap().stats(),
+            now: now_unix_ms().max(0) as u64,
+        }
+    }
+
+    /// Puts what was joined into this device's dictionary. A word that was
+    /// here keeps its place and its id.
+    fn write(&self, words: &[Word]) -> Result<(), String> {
+        let here = self.dictation.personal_terms();
+        let known: HashMap<_, _> = here
+            .iter()
+            .map(|entry| (entry.spoken.trim().to_lowercase(), entry))
+            .collect();
+        let entries: Vec<_> = words
+            .iter()
+            .map(|word| as_entry(word, known.get(&word.spoken.trim().to_lowercase()).copied()))
+            .collect();
+        self.dictation
+            .set_personal_entries(&entries)
+            .map_err(|error| error.to_string())
+    }
+
+    fn order(&self, call: i64, order: Order) {
+        if let Some(nearby) = &*hold(&self.nearby) {
+            nearby.order(call, order);
+        }
     }
 }
 
@@ -464,6 +238,7 @@ impl Listener for Devices {
 mod tests {
     use super::*;
     use crate::dictation::tests::dictation_keeping_history_in;
+    use ramble_sync::Trouble;
     use std::time::Instant;
 
     struct Computer {
@@ -510,16 +285,24 @@ mod tests {
             words
         }
 
-        /// As the other one sees it, without waiting for Bonjour.
-        fn seen(&self) -> Found {
-            let pairs = hold(&self.devices.book).pairs.clone();
-            let now = hold(&self.devices.now);
-            let nearby = now.nearby.as_ref().unwrap();
-            let hints = Pair::hints(&pairs, nearby.name());
-            nearby.found_here(
-                hints,
-                now.adding.then(|| ("A computer".into(), "linux".into())),
-            )
+        fn finds(&self, other: &Computer) {
+            let found = {
+                let (here, there) = (hold(&self.devices.nearby), hold(&other.devices.nearby));
+                here.as_ref().unwrap().find(there.as_ref().unwrap())
+            };
+            self.devices.tell(found);
+        }
+
+        fn is_open(&self) -> bool {
+            hold(&self.devices.nearby).is_some()
+        }
+
+        fn is_adding(&self) {
+            self.devices.tell(Event::Adding { adding: true });
+        }
+
+        fn says(&self, same: bool) {
+            self.devices.tell(Event::Compared { same });
         }
     }
 
@@ -531,39 +314,39 @@ mod tests {
         }
     }
 
+    /// Both add a device, and the first one calls until both see digits.
+    fn compare(desk: &Computer, lap: &Computer) {
+        desk.is_adding();
+        lap.is_adding();
+        desk.finds(lap);
+        let id = desk.devices.view().nearby[0].id.clone();
+        desk.devices.tell(Event::Add { id });
+        let digits = |one: &Computer| one.devices.view().asking.map(|asking| asking.digits);
+        until("both show digits", || {
+            digits(desk).is_some() && digits(lap).is_some()
+        });
+        assert_eq!(digits(desk), digits(lap));
+    }
+
     #[test]
     fn two_computers_are_added_with_six_digits_and_then_meet_by_themselves() {
         let (desk, lap) = (Computer::new("desk"), Computer::new("lap"));
         desk.writes(&[("kuber neties", "Kubernetes"), ("anna", "Anna")]);
         lap.writes(&[("vai vai", "WaiWai")]);
+        let kept = desk.dictation.personal_terms();
         desk.dictation.roadmap().count(100, 60.0).unwrap();
         lap.dictation.roadmap().count(20, 10.0).unwrap();
-        assert!(
-            hold(&desk.devices.now).nearby.is_none(),
-            "nothing is open before a device is added"
-        );
+        desk.devices.tell(Event::Start);
+        assert!(!desk.is_open(), "nothing is open before a device is added");
 
-        desk.devices.set_adding(true);
-        lap.devices.set_adding(true);
-        let seen = lap.seen();
-        desk.devices.found(seen.clone());
-        let listed = desk.devices.view().nearby;
-        assert!(listed.iter().any(|one| one.id == seen.name), "{listed:?}");
-
-        desk.devices.add(&seen.name);
-        until("both show digits", || {
-            desk.devices.view().asking.is_some() && lap.devices.view().asking.is_some()
-        });
-        let digits = |computer: &Computer| computer.devices.view().asking.unwrap().digits;
-        assert_eq!(digits(&desk), digits(&lap));
+        compare(&desk, &lap);
         assert_eq!(
             desk.dictionary().len(),
             2,
             "nothing is shared before both agree"
         );
-        lap.devices.answer(true);
-        desk.devices.answer(true);
-
+        lap.says(true);
+        desk.says(true);
         let all = ["Anna", "Kubernetes", "WaiWai"];
         until("one dictionary", || {
             desk.dictionary() == all && lap.dictionary() == all
@@ -574,18 +357,20 @@ mod tests {
                 view.asking.is_none() && !view.adding && view.problem.is_none()
             })
         });
+        assert_eq!(
+            desk.dictation.personal_terms()[..2],
+            kept[..],
+            "with their ids"
+        );
         assert_eq!(desk.devices.numbers().words, 120);
         assert_eq!(lap.devices.numbers().words, 120);
-        assert_eq!(
-            desk.dictation.roadmap().numbers().words,
-            100,
-            "each counts its own"
-        );
+        let own = desk.dictation.roadmap().numbers().words;
+        assert_eq!(own, 100, "each counts its own");
         assert!(desk.devices.view().devices[0].met.is_some());
 
         // The next time nobody is asked. A word removed there is removed here.
         lap.writes(&[("vai vai", "WaiWai"), ("anna", "Anya")]);
-        lap.devices.found(desk.seen());
+        lap.finds(&desk);
         until("the change arrives", || {
             desk.dictionary() == ["Anya", "WaiWai"]
         });
@@ -594,64 +379,71 @@ mod tests {
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            let mode = std::fs::metadata(desk.root.join(FILE))
-                .unwrap()
-                .permissions()
-                .mode();
+            let file = std::fs::metadata(desk.root.join(FILE)).unwrap();
+            let mode = file.permissions().mode();
             assert_eq!(mode & 0o777, 0o600, "the keys are for this person only");
         }
 
-        // A forgotten device is not answered, and its words stay.
-        let id = desk.devices.view().devices[0].id.clone();
-        desk.devices.forget(&id);
-        assert!(
-            hold(&desk.devices.now).nearby.is_none(),
-            "the door is closed again"
-        );
+        // A forgotten device closes the door, and its words stay.
+        let id = desk.devices.view().devices[0].device.id.clone();
+        desk.devices.tell(Event::Forget { id });
+        assert!(!desk.is_open(), "the door is closed again");
         assert_eq!(desk.dictionary(), ["Anya", "WaiWai"]);
         assert_eq!(desk.devices.numbers().words, 120);
     }
 
     #[test]
-    fn digits_that_differ_share_nothing_and_say_so() {
+    fn digits_that_differ_share_nothing_and_both_say_so() {
         let (desk, lap) = (Computer::new("desk-no"), Computer::new("lap-no"));
         desk.writes(&[("anna", "Anna")]);
-        desk.devices.set_adding(true);
-        lap.devices.set_adding(true);
-        let seen = lap.seen();
-        desk.devices.found(seen.clone());
-        desk.devices.add(&seen.name);
-        until("both show digits", || {
-            desk.devices.view().asking.is_some() && lap.devices.view().asking.is_some()
+        compare(&desk, &lap);
+        lap.says(false);
+        until("both say why", || {
+            [&desk, &lap].iter().all(|one| {
+                let view = one.devices.view();
+                view.problem == Some(Trouble::Differed) && view.asking.is_none()
+            })
         });
-        lap.devices.answer(false);
-        until("the desk says why", || {
-            desk.devices.view().problem == Some("devices.differed")
-        });
-        assert!(desk.devices.view().asking.is_none());
-        assert!(desk.devices.view().devices.is_empty() && lap.devices.view().devices.is_empty());
-        assert!(lap.dictionary().is_empty());
+        assert!(lap.dictionary().is_empty() && lap.devices.view().devices.is_empty());
+    }
+
+    #[test]
+    fn a_dictionary_that_cannot_be_written_takes_no_words_from_the_others() {
+        let (desk, lap) = (Computer::new("desk-full"), Computer::new("lap-full"));
+        desk.writes(&[("anna", "Anna")]);
+        compare(&desk, &lap);
+        // A folder stands where the dictionary should be written.
+        std::fs::create_dir_all(lap.root.join("dictionary.json")).unwrap();
+        lap.says(true);
+        desk.says(true);
+        until("the lap gives up", || !lap.is_open());
+        lap.devices.tell(Event::Changed);
+        std::thread::sleep(Duration::from_millis(200));
+        assert_eq!(desk.dictionary(), ["Anna"]);
     }
 
     /// Needs a network that carries Bonjour, so it runs by hand:
-    /// `cargo test -- --ignored finds`.
+    /// `cargo test -- --ignored find_each_other`.
     #[test]
     #[ignore]
     fn two_computers_find_each_other_over_bonjour() {
         let (desk, lap) = (Computer::new("desk-air"), Computer::new("lap-air"));
         desk.writes(&[("anna", "Anna")]);
-        desk.devices.set_adding(true);
-        lap.devices.set_adding(true);
+        desk.is_adding();
+        lap.is_adding();
+        let sees = |one: &Computer| one.devices.view().nearby.first().cloned();
         until("each lists the other", || {
-            !desk.devices.view().nearby.is_empty() && !lap.devices.view().nearby.is_empty()
+            sees(&desk).is_some() && sees(&lap).is_some()
         });
-        let near = desk.devices.view().nearby[0].id.clone();
-        desk.devices.add(&near);
+        let id = sees(&desk).unwrap().id;
+        desk.devices.tell(Event::Add { id });
         until("both show digits", || {
-            desk.devices.view().asking.is_some() && lap.devices.view().asking.is_some()
+            [&desk, &lap]
+                .iter()
+                .all(|one| one.devices.view().asking.is_some())
         });
-        desk.devices.answer(true);
-        lap.devices.answer(true);
+        desk.says(true);
+        lap.says(true);
         until("one dictionary", || lap.dictionary() == ["Anna"]);
         // A change travels by itself.
         lap.writes(&[("anna", "Anna"), ("vai vai", "WaiWai")]);
