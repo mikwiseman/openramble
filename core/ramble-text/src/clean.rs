@@ -160,7 +160,7 @@ const UM_IS_A_WORD_LETTERS: &[char] = &['ä', 'ö', 'ü', 'ß', 'ã', 'õ'];
 
 /// Words no other language the model speaks writes. One of them makes a take
 /// English, where "um" is never a word.
-const ENGLISH_MARKERS: &[&str] = &[
+pub(crate) const ENGLISH_MARKERS: &[&str] = &[
     "the", "you", "your", "that", "this", "with", "what", "would", "should", "could", "they",
     "about", "think", "know", "there", "their", "it's", "don't", "i'm", "let's",
 ];
