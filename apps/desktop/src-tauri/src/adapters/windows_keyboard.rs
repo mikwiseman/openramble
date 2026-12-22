@@ -1,19 +1,20 @@
 //! Windows low-level keyboard events. Keep audio and UI work off the hook thread.
 
+use super::held_keys::HeldKeys;
 use rdev::Key;
 use std::cell::RefCell;
 use std::io;
 use std::mem::MaybeUninit;
 use std::ptr::{null, null_mut};
-use std::sync::mpsc::{self, Sender};
-use std::time::Instant;
+use std::sync::mpsc::{self, RecvTimeoutError, Sender};
+use std::time::{Duration, Instant};
 use winapi::shared::minwindef::{LPARAM, LRESULT, WPARAM};
 use winapi::um::libloaderapi::GetModuleHandleW;
 use winapi::um::winuser::{
-    CallNextHookEx, DispatchMessageW, GetMessageW, SetWindowsHookExW, TranslateMessage,
-    UnhookWindowsHookEx, HC_ACTION, KBDLLHOOKSTRUCT, LLKHF_EXTENDED, LLKHF_UP, MSG, VK_CONTROL,
-    VK_LCONTROL, VK_LMENU, VK_LSHIFT, VK_LWIN, VK_MENU, VK_RCONTROL, VK_RMENU, VK_RSHIFT, VK_RWIN,
-    VK_SHIFT, WH_KEYBOARD_LL,
+    CallNextHookEx, DispatchMessageW, GetAsyncKeyState, GetMessageW, SetWindowsHookExW,
+    TranslateMessage, UnhookWindowsHookEx, HC_ACTION, KBDLLHOOKSTRUCT, LLKHF_EXTENDED, LLKHF_UP,
+    MSG, VK_CONTROL, VK_LCONTROL, VK_LMENU, VK_LSHIFT, VK_LWIN, VK_MENU, VK_RCONTROL, VK_RMENU,
+    VK_RSHIFT, VK_RWIN, VK_SHIFT, WH_KEYBOARD_LL,
 };
 
 thread_local! {
@@ -99,11 +100,54 @@ fn message_loop(sender: Sender<Transition>) -> io::Result<()> {
     result
 }
 
+/// How often a held key is asked about. Nothing is asked while none is held.
+const ASK: Duration = Duration::from_millis(100);
+
+/// The code of a modifier, the only kind of key that is held to dictate.
+fn code(key: Key) -> Option<i32> {
+    Some(match key {
+        Key::ControlLeft => VK_LCONTROL,
+        Key::ControlRight => VK_RCONTROL,
+        Key::Alt => VK_LMENU,
+        Key::AltGr => VK_RMENU,
+        Key::ShiftLeft => VK_LSHIFT,
+        Key::ShiftRight => VK_RSHIFT,
+        Key::MetaLeft => VK_LWIN,
+        Key::MetaRight => VK_RWIN,
+        _ => return None,
+    })
+}
+
+fn is_down(key: Key) -> bool {
+    // SAFETY: The call takes a key code and touches no memory of ours. The
+    // highest bit says that the key is down, which makes the number negative.
+    code(key).is_some_and(|code| unsafe { GetAsyncKeyState(code) } < 0)
+}
+
 pub fn listen(mut on_key: impl FnMut(Key, bool, Instant)) -> io::Result<()> {
     let (sender, events) = mpsc::channel();
     let thread = std::thread::spawn(move || message_loop(sender));
-    for event in events {
-        on_key(event.key, event.pressed, event.at);
+    let mut held = HeldKeys::default();
+    loop {
+        let next = if held.is_empty() {
+            events.recv().map_err(RecvTimeoutError::from)
+        } else {
+            events.recv_timeout(ASK)
+        };
+        match next {
+            Ok(event) => {
+                if code(event.key).is_some() {
+                    held.heard(event.key, event.pressed);
+                }
+                on_key(event.key, event.pressed, event.at);
+            }
+            Err(RecvTimeoutError::Timeout) => {
+                for key in held.let_go(is_down) {
+                    on_key(key, false, Instant::now());
+                }
+            }
+            Err(RecvTimeoutError::Disconnected) => break,
+        }
     }
     thread
         .join()
@@ -122,5 +166,22 @@ mod tests {
             Key::ControlRight
         );
         assert_eq!(key(VK_SHIFT as u32, 0x36, 0), Key::ShiftRight);
+    }
+
+    #[test]
+    fn a_modifier_is_asked_about_by_the_code_it_came_with() {
+        for vk in [
+            VK_LCONTROL,
+            VK_RCONTROL,
+            VK_LMENU,
+            VK_RMENU,
+            VK_LSHIFT,
+            VK_RSHIFT,
+            VK_LWIN,
+            VK_RWIN,
+        ] {
+            assert_eq!(code(key(vk as u32, 0, 0)), Some(vk));
+        }
+        assert_eq!(code(Key::KeyA), None);
     }
 }

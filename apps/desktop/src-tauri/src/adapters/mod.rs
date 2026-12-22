@@ -6,6 +6,9 @@
 pub mod block_window;
 pub mod capture;
 pub mod download;
+// The decision is pure, so it is tested on every system.
+#[cfg(any(windows, test))]
+mod held_keys;
 pub mod hotkey;
 pub mod inject;
 #[cfg(target_os = "linux")]
