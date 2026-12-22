@@ -713,7 +713,7 @@
 "Copy last dictation" = "Kopēt pēdējo diktātu";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Ielīmē pēdējo diktātu aktīvajā lietotnē. Turiet Option, lai to nokopētu.";
 " The recording couldn’t be kept." = " Ierakstu neizdevās saglabāt.";
-" Your audio is saved, and Ramble will try again when it next opens." = " Jūsu audio ir saglabāts, un Ramble mēģinās vēlreiz nākamajā atvēršanas reizē.";
+" Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings." = " Jūsu audio ir saglabāts. Nākamreiz atverot Ramble, atradīsiet to izvēlnē pie „Atkoptie ieraksti”.";
 "%@ is blocking paste" = "%@ bloķē ielīmēšanu";
 "> Recorded with Ramble. This transcript was produced on this Mac." = "> Ierakstīts ar Ramble. Šis atšifrējums izveidots šajā Mac.";
 "Action items" = "Uzdevumi";
@@ -871,7 +871,7 @@
 "Stop and quit" = "Apturēt un iziet";
 "Stopped when Ramble quit." = "Apturēts, kad Ramble beidza darbu.";
 "Summarize on-device" = "Apkopot lokāli";
-"That dictation failed. Your audio is saved, and Ramble will try again when it next opens." = "Diktēšana neizdevās. Audio ir saglabāts, un Ramble mēģinās vēlreiz nākamajā atvēršanas reizē.";
+"That dictation failed. Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings." = "Diktēšana neizdevās. Jūsu audio ir saglabāts. Nākamreiz atverot Ramble, atradīsiet to izvēlnē pie „Atkoptie ieraksti”.";
 "That’s it. Ramble lives in the menu bar." = "Tas arī viss. Ramble dzīvo izvēļņu joslā.";
 "The dictations and their audio are removed from this Mac." = "Diktāti un to audio tiks izdzēsti no šī Mac.";
 "The last recording heard nothing from what this Mac plays. Allow Ramble under Screen & System Audio Recording, then relaunch the app." = "Pēdējā ierakstā nebija dzirdams nekas no tā, ko atskaņo šis Mac. Atļaujiet Ramble sadaļā „Screen & System Audio Recording” un restartējiet lietotni.";
@@ -1091,5 +1091,6 @@
 "Words stay hidden while “%@” is on." = "Vārdi paliek paslēpti, kamēr ir ieslēgts „%@”.";
 "Connected" = "Savienots";
 "Until it is here, dictations wait in History." = "Līdz tam diktāti gaida vēsturē.";
+"Until it is here, dictations wait under Recovered Recordings in the menu." = "Līdz tam diktāti gaida izvēlnē pie „Atkoptie ieraksti”.";
 "Your voice couldn't be saved on this Mac." = "Neizdevās saglabāt jūsu balsi šajā Mac datorā.";
 "Voice Lock is unavailable. Check Voice Lock in Settings." = "Voice Lock nav pieejams. Pārbaudiet to iestatījumos.";

@@ -713,7 +713,7 @@
 "Copy last dictation" = "Kopijuoti paskutinį diktavimą";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Įklijuoja paskutinį diktavimą į aktyvią programą. Laikykite Option, kad nukopijuotumėte.";
 " The recording couldn’t be kept." = " Įrašo išsaugoti nepavyko.";
-" Your audio is saved, and Ramble will try again when it next opens." = " Jūsų garsas išsaugotas, ir Ramble bandys dar kartą kitą kartą atidarius.";
+" Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings." = " Jūsų garsas išsaugotas. Kitą kartą atidarę Ramble, rasite jį meniu punkte „Atkurti įrašai“.";
 "%@ is blocking paste" = "%@ blokuoja įklijavimą";
 "> Recorded with Ramble. This transcript was produced on this Mac." = "> Įrašyta su Ramble. Ši transkripcija sukurta šiame Mac kompiuteryje.";
 "Action items" = "Užduotys";
@@ -871,7 +871,7 @@
 "Stop and quit" = "Stabdyti ir išeiti";
 "Stopped when Ramble quit." = "Sustabdyta išėjus iš Ramble.";
 "Summarize on-device" = "Apibendrinti įrenginyje";
-"That dictation failed. Your audio is saved, and Ramble will try again when it next opens." = "Diktavimas nepavyko. Garsas išsaugotas, ir Ramble bandys dar kartą kitą kartą atidarius.";
+"That dictation failed. Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings." = "Diktavimas nepavyko. Jūsų garsas išsaugotas. Kitą kartą atidarę Ramble, rasite jį meniu punkte „Atkurti įrašai“.";
 "That’s it. Ramble lives in the menu bar." = "Štai ir viskas. Ramble gyvena meniu juostoje.";
 "The dictations and their audio are removed from this Mac." = "Diktavimai ir jų garsas bus ištrinti iš šio Mac kompiuterio.";
 "The last recording heard nothing from what this Mac plays. Allow Ramble under Screen & System Audio Recording, then relaunch the app." = "Paskutiniame įraše negirdėti nieko, ką grojo šis Mac. Leiskite Ramble skiltyje „Screen & System Audio Recording“ ir paleiskite programą iš naujo.";
@@ -1091,5 +1091,6 @@
 "Words stay hidden while “%@” is on." = "Žodžiai lieka paslėpti, kol įjungta „%@“.";
 "Connected" = "Prijungta";
 "Until it is here, dictations wait in History." = "Iki tol diktavimai laukia istorijoje.";
+"Until it is here, dictations wait under Recovered Recordings in the menu." = "Iki tol diktavimai laukia meniu punkte „Atkurti įrašai“.";
 "Your voice couldn't be saved on this Mac." = "Nepavyko išsaugoti jūsų balso šiame „Mac“.";
 "Voice Lock is unavailable. Check Voice Lock in Settings." = "Voice Lock nepasiekiamas. Patikrinkite jį Nustatymuose.";

@@ -713,7 +713,7 @@
 "Copy last dictation" = "העתקת ההכתבה האחרונה";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "מדביק את ההכתבה האחרונה ביישום הפעיל. כדי להעתיק אותה במקום להדביק, מחזיקים את Option.";
 " The recording couldn’t be kept." = " לא ניתן היה לשמור את ההקלטה.";
-" Your audio is saved, and Ramble will try again when it next opens." = " השמע שלך נשמר, ו-Ramble ינסה שוב בפתיחה הבאה.";
+" Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings." = " השמע שלך נשמר. בפתיחה הבאה של Ramble הוא יופיע בתפריט, תחת ״הקלטות ששוחזרו״.";
 "%@ is blocking paste" = "%@ חוסם הדבקה";
 "> Recorded with Ramble. This transcript was produced on this Mac." = "> הוקלט ב-Ramble. התמליל הזה נוצר ב-Mac זה.";
 "Action items" = "משימות";
@@ -871,7 +871,7 @@
 "Stop and quit" = "עצירה ויציאה";
 "Stopped when Ramble quit." = "נעצרה ביציאה מ-Ramble.";
 "Summarize on-device" = "סיכום במכשיר";
-"That dictation failed. Your audio is saved, and Ramble will try again when it next opens." = "ההכתבה נכשלה. השמע שלך נשמר, ו-Ramble ינסה שוב בפתיחה הבאה.";
+"That dictation failed. Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings." = "ההכתבה נכשלה. השמע שלך נשמר. בפתיחה הבאה של Ramble הוא יופיע בתפריט, תחת ״הקלטות ששוחזרו״.";
 "That’s it. Ramble lives in the menu bar." = "זה הכול. Ramble נמצא בשורת התפריטים.";
 "The dictations and their audio are removed from this Mac." = "ההכתבות והשמע שלהן יוסרו מ-Mac זה.";
 "The last recording heard nothing from what this Mac plays. Allow Ramble under Screen & System Audio Recording, then relaunch the app." = "בהקלטה האחרונה לא נשמע דבר ממה שמתנגן ב-Mac. יש לאשר את Ramble תחת ״הקלטת המסך ושמע המערכת״ ולהפעיל מחדש את היישום.";
@@ -1091,5 +1091,6 @@
 "Words stay hidden while “%@” is on." = "המילים מוסתרות כל עוד ״%@״ פועל.";
 "Connected" = "מחובר";
 "Until it is here, dictations wait in History." = "עד אז ההכתבות ממתינות בהיסטוריה.";
+"Until it is here, dictations wait under Recovered Recordings in the menu." = "עד אז ההכתבות ממתינות בתפריט, תחת ״הקלטות ששוחזרו״.";
 "Your voice couldn't be saved on this Mac." = "לא ניתן היה לשמור את הקול שלך ב-Mac הזה.";
 "Voice Lock is unavailable. Check Voice Lock in Settings." = "‏Voice Lock לא זמין. כדאי לבדוק אותו בהגדרות.";

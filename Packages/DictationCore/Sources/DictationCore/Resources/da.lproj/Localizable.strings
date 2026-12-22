@@ -713,7 +713,7 @@
 "Copy last dictation" = "Kopier seneste diktering";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Indsætter den seneste diktering i den aktive app. Hold Option nede for at kopiere i stedet.";
 " The recording couldn’t be kept." = " Lydoptagelsen kunne ikke gemmes.";
-" Your audio is saved, and Ramble will try again when it next opens." = " Din lyd er gemt, og Ramble prøver igen, næste gang appen åbnes.";
+" Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings." = " Din lyd er gemt. Næste gang Ramble åbnes, finder du den i menuen under »Gendannede optagelser«.";
 "%@ is blocking paste" = "%@ blokerer indsætning";
 "> Recorded with Ramble. This transcript was produced on this Mac." = "> Optaget med Ramble. Denne transskription er lavet på denne Mac.";
 "Action items" = "Opgaver";
@@ -871,7 +871,7 @@
 "Stop and quit" = "Stop og slut";
 "Stopped when Ramble quit." = "Stoppet, da Ramble blev afsluttet.";
 "Summarize on-device" = "Opsummer på enheden";
-"That dictation failed. Your audio is saved, and Ramble will try again when it next opens." = "Dikteringen mislykkedes. Din lyd er gemt, og Ramble prøver igen, næste gang appen åbnes.";
+"That dictation failed. Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings." = "Dikteringen mislykkedes. Din lyd er gemt. Næste gang Ramble åbnes, finder du den i menuen under »Gendannede optagelser«.";
 "That’s it. Ramble lives in the menu bar." = "Det var det. Ramble bor i menulinjen.";
 "The dictations and their audio are removed from this Mac." = "Dikteringerne og deres lyd fjernes fra denne Mac.";
 "The last recording heard nothing from what this Mac plays. Allow Ramble under Screen & System Audio Recording, then relaunch the app." = "Den seneste optagelse fik ingen lyd fra det, denne Mac afspiller. Tillad Ramble under »Optagelse af skærm og systemlyd«, og genstart appen.";
@@ -1091,5 +1091,6 @@
 "Words stay hidden while “%@” is on." = "Ordene forbliver skjult, så længe »%@« er slået til.";
 "Connected" = "Forbundet";
 "Until it is here, dictations wait in History." = "Indtil da venter dikteringerne i Historik.";
+"Until it is here, dictations wait under Recovered Recordings in the menu." = "Indtil da venter dikteringerne i menuen under »Gendannede optagelser«.";
 "Your voice couldn't be saved on this Mac." = "Din stemme kunne ikke gemmes på denne Mac.";
 "Voice Lock is unavailable. Check Voice Lock in Settings." = "Voice Lock er ikke tilgængelig. Tjek den i Indstillinger.";

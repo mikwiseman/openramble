@@ -713,7 +713,7 @@
 "Copy last dictation" = "Kopiraj zadnji diktat";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Lijepi zadnji diktat u aktivnu aplikaciju. Držite Option ako ga želite kopirati.";
 " The recording couldn’t be kept." = " Snimku nije moguće sačuvati.";
-" Your audio is saved, and Ramble will try again when it next opens." = " Vaš zvuk je spremljen i Ramble će pokušati ponovno pri sljedećem otvaranju.";
+" Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings." = " Vaš zvuk je spremljen. Kad se Ramble sljedeći put otvori, naći ćete ga u izborniku pod „Oporavljene snimke”.";
 "%@ is blocking paste" = "%@ blokira lijepljenje";
 "> Recorded with Ramble. This transcript was produced on this Mac." = "> Snimljeno aplikacijom Ramble. Ovaj je transkript izrađen na ovom Macu.";
 "Action items" = "Zadaci";
@@ -871,7 +871,7 @@
 "Stop and quit" = "Zaustavi i zatvori";
 "Stopped when Ramble quit." = "Zaustavljeno pri zatvaranju aplikacije Ramble.";
 "Summarize on-device" = "Sažmi lokalno";
-"That dictation failed. Your audio is saved, and Ramble will try again when it next opens." = "Diktat nije uspio. Vaš zvuk je spremljen i Ramble će pokušati ponovno pri sljedećem otvaranju.";
+"That dictation failed. Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings." = "Diktat nije uspio. Vaš zvuk je spremljen. Kad se Ramble sljedeći put otvori, naći ćete ga u izborniku pod „Oporavljene snimke”.";
 "That’s it. Ramble lives in the menu bar." = "To je to. Ramble živi u traci s izbornicima.";
 "The dictations and their audio are removed from this Mac." = "Diktati i njihov zvuk uklanjaju se s ovog Maca.";
 "The last recording heard nothing from what this Mac plays. Allow Ramble under Screen & System Audio Recording, then relaunch the app." = "Prošla snimka nije zabilježila zvuk koji Mac reproducira. Uključite Ramble u odjeljku „Snimanje zaslona i zvuka sustava”, pa ponovno pokrenite aplikaciju.";
@@ -1091,5 +1091,6 @@
 "Words stay hidden while “%@” is on." = "Riječi ostaju skrivene dok je uključeno „%@”.";
 "Connected" = "Povezano";
 "Until it is here, dictations wait in History." = "Dotad diktati čekaju u Povijesti.";
+"Until it is here, dictations wait under Recovered Recordings in the menu." = "Dotad diktati čekaju u izborniku pod „Oporavljene snimke”.";
 "Your voice couldn't be saved on this Mac." = "Vaš glas nije moguće spremiti na ovaj Mac.";
 "Voice Lock is unavailable. Check Voice Lock in Settings." = "Voice Lock nije dostupan. Provjerite ga u Postavkama.";

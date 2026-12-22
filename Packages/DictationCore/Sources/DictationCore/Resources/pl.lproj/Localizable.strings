@@ -713,7 +713,7 @@
 "Copy last dictation" = "Kopiuj ostatnie dyktowanie";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Wkleja ostatnie dyktowanie do aktywnej aplikacji. Przytrzymaj Option, aby skopiować.";
 " The recording couldn’t be kept." = " Nie udało się zachować nagrania.";
-" Your audio is saved, and Ramble will try again when it next opens." = " Twoje nagranie jest zapisane, a Ramble spróbuje ponownie przy następnym otwarciu.";
+" Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings." = " Twoje nagranie jest zapisane. Gdy Ramble otworzy się następnym razem, znajdziesz je w menu w pozycji „Odzyskane nagrania”.";
 "%@ is blocking paste" = "%@ blokuje wklejanie";
 "> Recorded with Ramble. This transcript was produced on this Mac." = "> Nagrano w Ramble. Transkrypcja powstała na tym Macu.";
 "Action items" = "Zadania";
@@ -871,7 +871,7 @@
 "Stop and quit" = "Zatrzymaj i zakończ";
 "Stopped when Ramble quit." = "Zatrzymano przy zamykaniu Ramble.";
 "Summarize on-device" = "Podsumuj lokalnie";
-"That dictation failed. Your audio is saved, and Ramble will try again when it next opens." = "Dyktowanie nie powiodło się. Nagranie jest zapisane, a Ramble spróbuje ponownie przy następnym otwarciu.";
+"That dictation failed. Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings." = "Dyktowanie nie powiodło się. Twoje nagranie jest zapisane. Gdy Ramble otworzy się następnym razem, znajdziesz je w menu w pozycji „Odzyskane nagrania”.";
 "That’s it. Ramble lives in the menu bar." = "To wszystko. Ramble mieszka na pasku menu.";
 "The dictations and their audio are removed from this Mac." = "Dyktowania i ich nagrania zostaną usunięte z tego Maca.";
 "The last recording heard nothing from what this Mac plays. Allow Ramble under Screen & System Audio Recording, then relaunch the app." = "Ostatnie nagranie nie zarejestrowało dźwięku odtwarzanego przez tego Maca. Pozwól Ramble na dostęp w sekcji „Nagrywanie ekranu i dźwięku systemowego”, a potem uruchom aplikację ponownie.";
@@ -1091,5 +1091,6 @@
 "Words stay hidden while “%@” is on." = "Słowa pozostają ukryte, dopóki włączone jest „%@”.";
 "Connected" = "Połączono";
 "Until it is here, dictations wait in History." = "Do tego czasu dyktowania czekają w Historii.";
+"Until it is here, dictations wait under Recovered Recordings in the menu." = "Do tego czasu dyktowania czekają w menu w pozycji „Odzyskane nagrania”.";
 "Your voice couldn't be saved on this Mac." = "Nie udało się zapisać Twojego głosu na tym Macu.";
 "Voice Lock is unavailable. Check Voice Lock in Settings." = "Voice Lock jest niedostępny. Sprawdź go w Ustawieniach.";

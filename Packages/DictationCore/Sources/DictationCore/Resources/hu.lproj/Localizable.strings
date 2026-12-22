@@ -713,7 +713,7 @@
 "Copy last dictation" = "Legutóbbi diktálás másolása";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Beilleszti a legutóbbi diktálást az aktív alkalmazásba. Az Option nyomva tartásával másolhatja.";
 " The recording couldn’t be kept." = " Nem sikerült megőrizni a felvételt.";
-" Your audio is saved, and Ramble will try again when it next opens." = " A hangfelvétel mentve van, a Ramble a következő megnyitáskor újra megpróbálja.";
+" Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings." = " A hangfelvétel mentve van. A Ramble következő megnyitásakor a menüben, a „Helyreállított felvételek” alatt találja.";
 "%@ is blocking paste" = "%@ blokkolja a beillesztést";
 "> Recorded with Ramble. This transcript was produced on this Mac." = "> A Ramble-lel rögzítve. Az átirat ezen a Macen készült.";
 "Action items" = "Teendők";
@@ -871,7 +871,7 @@
 "Stop and quit" = "Leállítás és kilépés";
 "Stopped when Ramble quit." = "Leállt, amikor a Ramble kilépett.";
 "Summarize on-device" = "Helyi összefoglalás";
-"That dictation failed. Your audio is saved, and Ramble will try again when it next opens." = "A diktálás sikertelen volt. A hang mentve van, a Ramble a következő megnyitáskor újra megpróbálja.";
+"That dictation failed. Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings." = "A diktálás sikertelen volt. A hangfelvétel mentve van. A Ramble következő megnyitásakor a menüben, a „Helyreállított felvételek” alatt találja.";
 "That’s it. Ramble lives in the menu bar." = "Ennyi. A Ramble a menüsorban lakik.";
 "The dictations and their audio are removed from this Mac." = "A diktálások és a hangjuk törlődnek erről a Macről.";
 "The last recording heard nothing from what this Mac plays. Allow Ramble under Screen & System Audio Recording, then relaunch the app." = "A legutóbbi felvételbe semmi sem jutott abból, amit ez a Mac lejátszik. Engedélyezze a Ramble-t a Képernyő- és rendszerhangfelvétel részben, majd indítsa újra az alkalmazást.";
@@ -1091,5 +1091,6 @@
 "Words stay hidden while “%@” is on." = "A szavak rejtve maradnak, amíg a(z) „%@” be van kapcsolva.";
 "Connected" = "Csatlakoztatva";
 "Until it is here, dictations wait in History." = "Addig a diktálások az Előzményekben várnak.";
+"Until it is here, dictations wait under Recovered Recordings in the menu." = "Addig a diktálások a menüben, a „Helyreállított felvételek” alatt várnak.";
 "Your voice couldn't be saved on this Mac." = "Nem sikerült menteni az Ön hangját ezen a Macen.";
 "Voice Lock is unavailable. Check Voice Lock in Settings." = "A Voice Lock nem érhető el. Ellenőrizze a Beállításokban.";

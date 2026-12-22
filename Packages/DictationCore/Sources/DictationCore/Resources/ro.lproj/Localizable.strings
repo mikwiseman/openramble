@@ -713,7 +713,7 @@
 "Copy last dictation" = "Copiați ultima dictare";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Lipește ultima dictare în aplicația activă. Țineți apăsat Option pentru a o copia în schimb.";
 " The recording couldn’t be kept." = " Înregistrarea nu a putut fi păstrată.";
-" Your audio is saved, and Ramble will try again when it next opens." = " Sunetul este salvat, iar Ramble va încerca din nou la următoarea deschidere.";
+" Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings." = " Sunetul este salvat. La următoarea deschidere a Ramble, îl găsiți în meniu, la „Înregistrări recuperate”.";
 "%@ is blocking paste" = "%@ blochează lipirea";
 "> Recorded with Ramble. This transcript was produced on this Mac." = "> Înregistrat cu Ramble. Această transcriere a fost creată pe acest Mac.";
 "Action items" = "Acțiuni de urmat";
@@ -871,7 +871,7 @@
 "Stop and quit" = "Opriți și ieșiți";
 "Stopped when Ramble quit." = "Oprită la ieșirea din Ramble.";
 "Summarize on-device" = "Rezumați local";
-"That dictation failed. Your audio is saved, and Ramble will try again when it next opens." = "Dictarea a eșuat. Sunetul este salvat, iar Ramble va încerca din nou la următoarea deschidere.";
+"That dictation failed. Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings." = "Dictarea a eșuat. Sunetul este salvat. La următoarea deschidere a Ramble, îl găsiți în meniu, la „Înregistrări recuperate”.";
 "That’s it. Ramble lives in the menu bar." = "Atât. Ramble stă în bara de meniu.";
 "The dictations and their audio are removed from this Mac." = "Dictările și sunetul lor vor fi șterse de pe acest Mac.";
 "The last recording heard nothing from what this Mac plays. Allow Ramble under Screen & System Audio Recording, then relaunch the app." = "Ultima înregistrare nu a captat nimic din ce redă acest Mac. Permiteți Ramble în „Înregistrare ecran și audio sistem”, apoi reporniți aplicația.";
@@ -1091,5 +1091,6 @@
 "Words stay hidden while “%@” is on." = "Cuvintele rămân ascunse cât timp „%@” este activat.";
 "Connected" = "Conectat";
 "Until it is here, dictations wait in History." = "Până atunci, dictările așteaptă în Istoric.";
+"Until it is here, dictations wait under Recovered Recordings in the menu." = "Până atunci, dictările așteaptă în meniu, la „Înregistrări recuperate”.";
 "Your voice couldn't be saved on this Mac." = "Vocea dvs. nu a putut fi salvată pe acest Mac.";
 "Voice Lock is unavailable. Check Voice Lock in Settings." = "Voice Lock nu este disponibil. Verificați-l în Configurări.";

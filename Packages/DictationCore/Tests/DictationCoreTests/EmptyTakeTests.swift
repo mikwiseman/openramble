@@ -111,7 +111,7 @@ final class EmptyTakeTests: XCTestCase {
     }
 
     private static let leftForRecovery = "Nothing was recognized, so nothing was inserted."
-        + " Your audio is saved, and Ramble will try again when it next opens."
+        + " Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings."
 
     func testAnEmptyTakeWithSoundIsKeptInHistoryWithoutText() async throws {
         await capture.setBufferedSamples(quiet + [0.1] + quiet)
@@ -208,7 +208,7 @@ final class EmptyTakeTests: XCTestCase {
             XCTAssertEqual(
                 notice?.message,
                 "Voice Lock is unavailable. Check Voice Lock in Settings."
-                    + (keeps ? "" : " Your audio is saved, and Ramble will try again when it next opens.")
+                    + (keeps ? "" : " Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings.")
             )
         }
     }

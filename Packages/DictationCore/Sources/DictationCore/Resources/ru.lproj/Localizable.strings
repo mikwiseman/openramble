@@ -713,7 +713,7 @@
 "Copy last dictation" = "Скопировать последнюю диктовку";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Вставляет последнюю диктовку в активное приложение. Удерживайте Option, чтобы скопировать.";
 " The recording couldn’t be kept." = " Не удалось сохранить запись.";
-" Your audio is saved, and Ramble will try again when it next opens." = " Аудио сохранено, Ramble попробует снова при следующем запуске.";
+" Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings." = " Аудио сохранено. При следующем запуске Ramble вы найдёте его в меню, в пункте «Восстановленные записи».";
 "%@ is blocking paste" = "%@ блокирует вставку";
 "> Recorded with Ramble. This transcript was produced on this Mac." = "> Записано в Ramble. Расшифровка создана на этом Mac.";
 "Action items" = "Задачи";
@@ -871,7 +871,7 @@
 "Stop and quit" = "Остановить и выйти";
 "Stopped when Ramble quit." = "Запись остановлена при выходе из Ramble.";
 "Summarize on-device" = "Сделать сводку локально";
-"That dictation failed. Your audio is saved, and Ramble will try again when it next opens." = "Диктовка не удалась. Аудио сохранено, Ramble попробует снова при следующем запуске.";
+"That dictation failed. Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings." = "Диктовка не удалась. Аудио сохранено. При следующем запуске Ramble вы найдёте его в меню, в пункте «Восстановленные записи».";
 "That’s it. Ramble lives in the menu bar." = "Готово. Ramble живёт в строке меню.";
 "The dictations and their audio are removed from this Mac." = "Диктовки и их звук будут удалены с этого Mac.";
 "The last recording heard nothing from what this Mac plays. Allow Ramble under Screen & System Audio Recording, then relaunch the app." = "В прошлый раз системный звук не поступал. Разрешите Ramble доступ в разделе «Запись экрана и системного звука» и перезапустите приложение.";
@@ -1091,5 +1091,6 @@
 "Words stay hidden while “%@” is on." = "Слова не показываются, пока включена настройка «%@».";
 "Connected" = "Подключено";
 "Until it is here, dictations wait in History." = "До этого диктовки ждут в истории.";
+"Until it is here, dictations wait under Recovered Recordings in the menu." = "До этого диктовки ждут в меню, в пункте «Восстановленные записи».";
 "Your voice couldn't be saved on this Mac." = "Не удалось сохранить ваш голос на этом Mac.";
 "Voice Lock is unavailable. Check Voice Lock in Settings." = "Voice Lock недоступен. Проверьте его в Настройках.";

@@ -713,7 +713,7 @@
 "Copy last dictation" = "Скопіювати останнє диктування";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Вставляє останнє диктування в активну програму. Утримуйте Option, щоб скопіювати.";
 " The recording couldn’t be kept." = " Не вдалося зберегти запис.";
-" Your audio is saved, and Ramble will try again when it next opens." = " Аудіо збережено, і Ramble спробує знову під час наступного запуску.";
+" Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings." = " Аудіо збережено. Під час наступного запуску Ramble ви знайдете його в меню, у пункті «Відновлені записи».";
 "%@ is blocking paste" = "%@ блокує вставлення";
 "> Recorded with Ramble. This transcript was produced on this Mac." = "> Записано в Ramble. Цю розшифровку створено на цьому Mac.";
 "Action items" = "Завдання";
@@ -871,7 +871,7 @@
 "Stop and quit" = "Зупинити й вийти";
 "Stopped when Ramble quit." = "Зупинено під час виходу з Ramble.";
 "Summarize on-device" = "Підсумувати на пристрої";
-"That dictation failed. Your audio is saved, and Ramble will try again when it next opens." = "Диктування не вдалося. Аудіо збережено, і Ramble спробує знову під час наступного запуску.";
+"That dictation failed. Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings." = "Диктування не вдалося. Аудіо збережено. Під час наступного запуску Ramble ви знайдете його в меню, у пункті «Відновлені записи».";
 "That’s it. Ramble lives in the menu bar." = "Готово. Ramble живе в смузі меню.";
 "The dictations and their audio are removed from this Mac." = "Диктування та їхній звук буде видалено з цього Mac.";
 "The last recording heard nothing from what this Mac plays. Allow Ramble under Screen & System Audio Recording, then relaunch the app." = "Минулий запис не отримав жодного звуку, який відтворює цей Mac. Дозвольте Ramble у розділі «Записування системного звуку й екрана» і перезапустіть програму.";
@@ -1091,5 +1091,6 @@
 "Words stay hidden while “%@” is on." = "Слова не показуються, доки ввімкнено «%@».";
 "Connected" = "Під’єднано";
 "Until it is here, dictations wait in History." = "До того диктування чекають в Історії.";
+"Until it is here, dictations wait under Recovered Recordings in the menu." = "До того диктування чекають у меню, у пункті «Відновлені записи».";
 "Your voice couldn't be saved on this Mac." = "Не вдалося зберегти ваш голос на цьому Mac.";
 "Voice Lock is unavailable. Check Voice Lock in Settings." = "Voice Lock недоступний. Перевірте його в Параметрах.";

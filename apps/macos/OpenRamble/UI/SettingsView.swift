@@ -389,7 +389,7 @@ private struct VoiceLockSettings: View {
                     BlockRow(
                         title: speaker.title,
                         detail: speaker.progressLabel ?? (state.knowsVoice
-                            ? L10n.tr("Until it is here, dictations wait in History.")
+                            ? whereDictationsWait
                             : L10n.tr("Dictation keeps working without it.")),
                         symbol: "arrow.down.circle"
                     ) {
@@ -455,6 +455,14 @@ private struct VoiceLockSettings: View {
 
     private static var privacy: String {
         L10n.tr("Your voice profile is about 1 KB and is saved only on this Mac. It is never uploaded.")
+    }
+
+    /// With nothing kept in History, a dictation the lock could not check
+    /// stays with the unfinished ones.
+    private var whereDictationsWait: String {
+        state.historyRetention == .never
+            ? L10n.tr("Until it is here, dictations wait under Recovered Recordings in the menu.")
+            : L10n.tr("Until it is here, dictations wait in History.")
     }
 
     /// Something of the voice is saved, on any microphone, so it can be deleted.

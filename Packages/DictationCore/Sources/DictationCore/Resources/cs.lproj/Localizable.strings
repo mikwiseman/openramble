@@ -713,7 +713,7 @@
 "Copy last dictation" = "Zkopírovat poslední diktování";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Vloží poslední diktování do aktivní aplikace. Podržením Option jej zkopírujete.";
 " The recording couldn’t be kept." = " Nahrávku se nepodařilo uchovat.";
-" Your audio is saved, and Ramble will try again when it next opens." = " Zvuk je uložen a Ramble to zkusí znovu při příštím otevření.";
+" Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings." = " Zvuk je uložen. Až Ramble příště otevřete, najdete ho v nabídce pod „Obnovené nahrávky“.";
 "%@ is blocking paste" = "%@ blokuje vkládání";
 "> Recorded with Ramble. This transcript was produced on this Mac." = "> Nahráno v Ramble. Tento přepis vznikl na tomto Macu.";
 "Action items" = "Úkoly";
@@ -871,7 +871,7 @@
 "Stop and quit" = "Zastavit a ukončit";
 "Stopped when Ramble quit." = "Zastaveno při ukončení Ramble.";
 "Summarize on-device" = "Shrnout v zařízení";
-"That dictation failed. Your audio is saved, and Ramble will try again when it next opens." = "Diktování selhalo. Zvuk je uložen a Ramble to zkusí znovu při příštím otevření.";
+"That dictation failed. Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings." = "Diktování selhalo. Zvuk je uložen. Až Ramble příště otevřete, najdete ho v nabídce pod „Obnovené nahrávky“.";
 "That’s it. Ramble lives in the menu bar." = "To je vše. Ramble žije v řádku nabídek.";
 "The dictations and their audio are removed from this Mac." = "Diktování i jejich nahrávky se z tohoto Macu odstraní.";
 "The last recording heard nothing from what this Mac plays. Allow Ramble under Screen & System Audio Recording, then relaunch the app." = "Poslední nahrávka nezachytila nic z toho, co Mac přehrává. Povolte Ramble v části „Záznam obrazovky a systémového zvuku“ a restartujte aplikaci.";
@@ -1091,5 +1091,6 @@
 "Words stay hidden while “%@” is on." = "Slova zůstanou skrytá, dokud je zapnuto „%@“.";
 "Connected" = "Propojeno";
 "Until it is here, dictations wait in History." = "Do té doby diktování čekají v historii.";
+"Until it is here, dictations wait under Recovered Recordings in the menu." = "Do té doby diktování čekají v nabídce pod „Obnovené nahrávky“.";
 "Your voice couldn't be saved on this Mac." = "Váš hlas se na tomto Macu nepodařilo uložit.";
 "Voice Lock is unavailable. Check Voice Lock in Settings." = "Voice Lock není dostupný. Zkontrolujte ho v Nastavení.";

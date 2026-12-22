@@ -713,7 +713,7 @@
 "Copy last dictation" = "Kopiera senaste dikteringen";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Klistrar in den senaste dikteringen i den aktiva appen. Håll Option nedtryckt för att kopiera.";
 " The recording couldn’t be kept." = " Inspelningen kunde inte sparas.";
-" Your audio is saved, and Ramble will try again when it next opens." = " Ditt ljud är sparat och Ramble försöker igen nästa gång appen öppnas.";
+" Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings." = " Ditt ljud är sparat. Nästa gång Ramble öppnas hittar du det i menyn under Återställda inspelningar.";
 "%@ is blocking paste" = "%@ blockerar inklistring";
 "> Recorded with Ramble. This transcript was produced on this Mac." = "> Inspelad med Ramble. Transkriptionen skapades på den här Macen.";
 "Action items" = "Att göra";
@@ -871,7 +871,7 @@
 "Stop and quit" = "Stoppa och avsluta";
 "Stopped when Ramble quit." = "Stoppades när Ramble avslutades.";
 "Summarize on-device" = "Sammanfatta på enheten";
-"That dictation failed. Your audio is saved, and Ramble will try again when it next opens." = "Dikteringen misslyckades. Ljudet är sparat och Ramble försöker igen nästa gång appen öppnas.";
+"That dictation failed. Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings." = "Dikteringen misslyckades. Ditt ljud är sparat. Nästa gång Ramble öppnas hittar du det i menyn under Återställda inspelningar.";
 "That’s it. Ramble lives in the menu bar." = "Så där. Ramble bor i menyraden.";
 "The dictations and their audio are removed from this Mac." = "Dikteringarna och deras ljud tas bort från den här Macen.";
 "The last recording heard nothing from what this Mac plays. Allow Ramble under Screen & System Audio Recording, then relaunch the app." = "Den senaste inspelningen fick inget ljud från det som den här Macen spelar upp. Tillåt Ramble under Skärm- och systemljudsinspelning och starta sedan om appen.";
@@ -1091,5 +1091,6 @@
 "Words stay hidden while “%@” is on." = "Orden förblir dolda så länge ”%@” är på.";
 "Connected" = "Ansluten";
 "Until it is here, dictations wait in History." = "Tills dess väntar dikteringarna i historiken.";
+"Until it is here, dictations wait under Recovered Recordings in the menu." = "Tills dess väntar dikteringarna i menyn under Återställda inspelningar.";
 "Your voice couldn't be saved on this Mac." = "Din röst kunde inte sparas på den här Mac-datorn.";
 "Voice Lock is unavailable. Check Voice Lock in Settings." = "Voice Lock är inte tillgängligt. Kontrollera det i Inställningar.";

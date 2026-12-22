@@ -713,7 +713,7 @@
 "Copy last dictation" = "Kopioi viimeisin sanelu";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Sijoittaa viimeisimmän sanelun aktiiviseen appiin. Jos haluat vain kopioida sen, pidä Option-näppäintä painettuna.";
 " The recording couldn’t be kept." = " Ääntä ei voitu säilyttää.";
-" Your audio is saved, and Ramble will try again when it next opens." = " Äänesi on tallennettu, ja Ramble yrittää uudelleen seuraavalla avauskerralla.";
+" Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings." = " Äänesi on tallennettu. Kun Ramble avataan seuraavan kerran, löydät sen valikosta kohdasta Palautetut tallenteet.";
 "%@ is blocking paste" = "%@ estää sijoittamisen";
 "> Recorded with Ramble. This transcript was produced on this Mac." = "> Tallennettu Ramblella. Tämä tekstimuunnos tehtiin tällä Macilla.";
 "Action items" = "Tehtävät";
@@ -871,7 +871,7 @@
 "Stop and quit" = "Pysäytä ja lopeta";
 "Stopped when Ramble quit." = "Pysähtyi, kun Ramble lopetettiin.";
 "Summarize on-device" = "Tee yhteenveto laitteella";
-"That dictation failed. Your audio is saved, and Ramble will try again when it next opens." = "Sanelu epäonnistui. Äänesi on tallennettu, ja Ramble yrittää uudelleen seuraavalla avauskerralla.";
+"That dictation failed. Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings." = "Sanelu epäonnistui. Äänesi on tallennettu. Kun Ramble avataan seuraavan kerran, löydät sen valikosta kohdasta Palautetut tallenteet.";
 "That’s it. Ramble lives in the menu bar." = "Siinä kaikki. Ramble asuu valikkorivillä.";
 "The dictations and their audio are removed from this Mac." = "Sanelut ja niiden ääni poistetaan tältä Macilta.";
 "The last recording heard nothing from what this Mac plays. Allow Ramble under Screen & System Audio Recording, then relaunch the app." = "Edellinen tallenne ei saanut Macin toistamaa ääntä. Salli Ramble kohdassa ”Näytön ja järjestelmän äänen tallennus” ja avaa appi uudelleen.";
@@ -1091,5 +1091,6 @@
 "Words stay hidden while “%@” is on." = "Sanat pysyvät piilossa, kun ”%@” on päällä.";
 "Connected" = "Yhdistetty";
 "Until it is here, dictations wait in History." = "Siihen asti sanelut odottavat historiassa.";
+"Until it is here, dictations wait under Recovered Recordings in the menu." = "Siihen asti sanelut odottavat valikossa kohdassa Palautetut tallenteet.";
 "Your voice couldn't be saved on this Mac." = "Ääntäsi ei voitu tallentaa tälle Macille.";
 "Voice Lock is unavailable. Check Voice Lock in Settings." = "Voice Lock ei ole käytettävissä. Tarkista se asetuksista.";

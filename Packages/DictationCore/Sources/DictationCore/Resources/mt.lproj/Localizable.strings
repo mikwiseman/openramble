@@ -713,7 +713,7 @@
 "Copy last dictation" = "Ikkopja l-aħħar dettatura";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Twaħħal l-aħħar dettatura fl-app attiva. Żomm Option biex tikkopjaha minflok.";
 " The recording couldn’t be kept." = " Ir-reġistrazzjoni ma setgħetx tinżamm.";
-" Your audio is saved, and Ramble will try again when it next opens." = " L-awdjo tiegħek issejvjat, u Ramble jerġa' jipprova meta terġa' tiftħu.";
+" Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings." = " L-awdjo tiegħek issejvjat. Meta terġa' tiftaħ Ramble, issibu fil-menu taħt “Reġistrazzjonijiet irkuprati”.";
 "%@ is blocking paste" = "%@ qed jimblokka t-twaħħil";
 "> Recorded with Ramble. This transcript was produced on this Mac." = "> Irreġistrat b'Ramble. Din it-traskrizzjoni saret fuq dan il-Mac.";
 "Action items" = "Kompiti";
@@ -871,7 +871,7 @@
 "Stop and quit" = "Waqqaf u oħroġ";
 "Stopped when Ramble quit." = "Waqfet meta Ramble ingħalaq.";
 "Summarize on-device" = "Agħmel sommarju lokalment";
-"That dictation failed. Your audio is saved, and Ramble will try again when it next opens." = "Dik id-dettatura ma rnexxietx. L-awdjo tiegħek issejvjat, u Ramble jerġa' jipprova meta terġa' tiftħu.";
+"That dictation failed. Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings." = "Dik id-dettatura ma rnexxietx. L-awdjo tiegħek issejvjat. Meta terġa' tiftaħ Ramble, issibu fil-menu taħt “Reġistrazzjonijiet irkuprati”.";
 "That’s it. Ramble lives in the menu bar." = "Daqshekk. Ramble jinsab fil-bar tal-menu.";
 "The dictations and their audio are removed from this Mac." = "Id-dettaturi u l-awdjo tagħhom jitneħħew minn dan il-Mac.";
 "The last recording heard nothing from what this Mac plays. Allow Ramble under Screen & System Audio Recording, then relaunch the app." = "L-aħħar reġistrazzjoni ma semgħet xejn minn dak li jdoqq dan il-Mac. Ippermetti lil Ramble taħt “Screen & System Audio Recording”, imbagħad erġa' iftaħ l-app.";
@@ -1091,5 +1091,6 @@
 "Words stay hidden while “%@” is on." = "Il-kliem jibqa’ moħbi sakemm “%@” ikun mixgħul.";
 "Connected" = "Imqabbad";
 "Until it is here, dictations wait in History." = "Sa dakinhar id-dettaturi jistennew fl-Istorja.";
+"Until it is here, dictations wait under Recovered Recordings in the menu." = "Sa dakinhar id-dettaturi jistennew fil-menu taħt “Reġistrazzjonijiet irkuprati”.";
 "Your voice couldn't be saved on this Mac." = "Leħnek ma setax jiġi ssejvjat fuq dan il-Mac.";
 "Voice Lock is unavailable. Check Voice Lock in Settings." = "Voice Lock mhux disponibbli. Iċċekkjah fl-Issettjar.";
