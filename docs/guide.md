@@ -11,7 +11,7 @@ Hold the key, talk, let go. The text appears where your cursor is, and your clip
 | | Dictation key | Without holding |
 |---|---|---|
 | Mac | right ⌘ | press it twice, then once to stop |
-| Windows, Linux | right Ctrl | click the red button in the window, then click it again to stop |
+| Windows, Linux | right Ctrl | press it twice, then once to stop, or click the red button in the window |
 | iPhone, Android | the record button, or the Ramble keyboard in another app | tap, then tap again |
 
 You can choose another key in Settings. On the Mac, Escape throws the dictation away.
