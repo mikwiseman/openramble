@@ -2035,7 +2035,7 @@ final class Dictation {
         do {
             stagedName = try await Self.stageImportedFile(from: file, id: takeID, into: audioFolder)
         } catch {
-            show(.message(String(localized: "That file could not be opened. \(Self.describe(error))")), for: 3.5)
+            show(.message(Self.couldNotOpen(error)), for: 3.5)
             return nil
         }
         let take = Take(id: takeID, duration: 0, state: .writing, audioFileName: stagedName, source: .file)
@@ -2147,7 +2147,7 @@ final class Dictation {
     }
 
     func reportFilePickerFailure(_ error: any Error) {
-        show(.message(String(localized: "That file could not be opened. \(Self.describe(error))")), for: 3.5)
+        show(.message(Self.couldNotOpen(error)), for: 3.5)
     }
 
     func copy(_ take: Take) {
@@ -2796,6 +2796,15 @@ final class Dictation {
 
     static func seconds(_ duration: Duration) -> Double {
         Double(duration.components.seconds) + Double(duration.components.attoseconds) / 1e18
+    }
+
+    /// Why a file did not open. The system's own sentence about a file begins
+    /// with the same words as ours, so it stands alone.
+    static func couldNotOpen(_ error: any Error) -> String {
+        let why = describe(error)
+        let ns = error as NSError
+        return ns.domain == NSCocoaErrorDomain && why == ns.localizedDescription
+            ? why : String(localized: "That file could not be opened. \(why)")
     }
 
     static func describe(_ error: any Error) -> String {
