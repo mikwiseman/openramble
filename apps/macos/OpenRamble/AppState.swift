@@ -3096,7 +3096,7 @@ public final class AppState: ObservableObject {
     ) {
         do {
             let changed = try change()
-            let words = Dictionary(uniqueKeysWithValues: changed.map { ($0.id, $0.text) })
+            let words = Dictionary(changed.map { ($0.id, $0.text) }, uniquingKeysWith: { first, _ in first })
             for old in history where words[old.id] != old.text { forgetWhatWasMade(of: old.id) }
             history = changed
         } catch {
