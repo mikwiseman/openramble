@@ -128,7 +128,7 @@ async function bring() {
     await ask("bring", { model });
     stage = "ready";
     // What could not be written before is written now.
-    for (const again of el("failed").querySelectorAll("button")) again.click();
+    for (const again of el("failed").querySelectorAll("li:not(.by-hand) button")) again.click();
   } catch (error) {
     stop(error);
     // Any other trouble is the desk's own, and it would have it again.
@@ -245,13 +245,21 @@ async function write(take) {
     if (!text) note(say.say("web.silence"));
   } catch {
     takes.delete(take);
-    keepForAnotherTry(take);
+    // The engine broke on this very sound, and may be broken for the next one
+    // too: another one starts. It hears this again only when a hand asks, or a
+    // sound that breaks every engine would go round for ever.
+    const broke = stage === "ready";
+    keepForAnotherTry(take, broke && lasting);
+    if (broke) lose();
+    // Elsewhere the model has to be downloaded again, and a person says when.
+    if (broke && lasting) bring();
     paint();
   }
 }
 
-function keepForAnotherTry(take) {
+function keepForAnotherTry(take, byHand) {
   const row = document.createElement("li");
+  row.classList.toggle("by-hand", byHand);
   const text = document.createElement("span");
   text.textContent = say.say("web.failed");
   const again = document.createElement("button");

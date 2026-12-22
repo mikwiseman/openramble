@@ -442,6 +442,24 @@ test("what was said is kept when a file of the page is missing, and written when
   troubles.length = 0;
 });
 
+test("an engine that broke on a dictation is let go, and another one hears the same sound", async () => {
+  let desks = 0;
+  const other = await another({ "worker.js": (text) => (desks += 1) === 1 ? text.replace("engine._ramble_hear(count)", "(engine = null)") : text });
+  await stage("ready", other);
+  await other.setInputFiles("#file", [CLIP, CLIP]);
+  await other.waitForSelector("#failed li");
+  // The next words come from another engine, without a hand.
+  await other.waitForFunction(() => document.getElementById("paper").value, null, { timeout: LONG });
+  assert.match(await other.textContent("#failed li"), /Your recording is still here/);
+  await other.click("#failed button");
+  await other.waitForFunction(() => document.getElementById("paper").value.includes("\n\n"), null, { timeout: LONG });
+  for (const part of (await other.inputValue("#paper")).split("\n\n")) assert.match(part, SAID);
+  assert.equal(await other.locator("#failed li").count(), 0);
+  assert.equal(desks, 2);
+  await other.click("#clear");
+  await other.done();
+});
+
 test("a file of the page that never comes is an end, not a wait", async () => {
   const soon = (text) => text.replace("gone, 60_000", "gone, 1_000");
   for (const [name, file] of [["app.js", "/worker.js"], ["worker.js", "/ramble_web.wasm"], ["worker.js", "/engine-relaxed.wasm"]]) {
