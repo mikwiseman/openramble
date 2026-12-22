@@ -9,6 +9,7 @@ import LocalASR
 @MainActor
 final class FakeRecorder: VoiceRecording {
     var onInterruption: (() -> Void)?
+    var writeFailure: (any Error)?
     var isAllowed = true
     var activeInputDeviceUID: String? = "iPhoneBuiltInMic"
     var preferBuiltInMicOverAirPods = false

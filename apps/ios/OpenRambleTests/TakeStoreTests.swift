@@ -1,3 +1,5 @@
+import DictationCore
+import LocalASR
 import XCTest
 @testable import OpenRamble
 
@@ -56,6 +58,71 @@ final class TakeStoreTests: XCTestCase {
         XCTAssertNotNil(store.saveFailure, "the person is told")
         let names = try FileManager.default.contentsOfDirectory(atPath: root.path)
         XCTAssertTrue(names.contains { $0.hasPrefix("takes-unreadable-") }, "the old index is kept for recovery")
+
+        store.deleteAll()
+        let left = try FileManager.default.contentsOfDirectory(atPath: root.path)
+        XCTAssertFalse(left.contains { $0.hasPrefix("takes-unreadable-") }, "it holds the words of what is deleted")
+    }
+
+    func testADamagedListKeepsWhatItStillSaysAndTheSoundOfTheRest() async throws {
+        let store = TakeStore(root: root)
+        let whole = Take(recordedAt: .now.addingTimeInterval(-60), duration: 2, text: "Whole", state: .written, audioFileName: "a.wav")
+        let id = UUID()
+        let broken = Take(id: id, duration: 2, text: "Broken", state: .written, audioFileName: "\(id.uuidString).wav")
+        for take in [whole, broken] {
+            try writeTone(to: store.audioFolder.appending(path: try XCTUnwrap(take.audioFileName)), seconds: 2)
+            store.insert(take)
+        }
+        let index = root.appending(path: "takes.json")
+        var list = try XCTUnwrap(JSONSerialization.jsonObject(with: LocalFile.read(index)) as? [[String: Any]])
+        list[1]["duration"] = "two seconds"
+        try JSONSerialization.data(withJSONObject: list).write(to: index)
+
+        let reopened = TakeStore(root: root)
+        XCTAssertNotNil(reopened.saveFailure)
+        XCTAssertEqual(reopened.take(whole.id)?.text, "Whole")
+        let again = try XCTUnwrap(reopened.take(id))
+        XCTAssertEqual(again.state, .writing)
+        XCTAssertNotNil(reopened.audioURL(for: again))
+        XCTAssertEqual(TakeStore(root: root).takes.count, 2, "and it is on the disk")
+
+        var copied: [String] = []
+        let app = Dictation(
+            store: reopened, writer: Writer(transcriber: LocalTranscriber(engine: FakeEngine())), recorder: FakeRecorder(),
+            liveActivity: nil, defaults: try XCTUnwrap(UserDefaults(suiteName: "damaged-\(id.uuidString)")),
+            keyboardContainer: root.appending(path: "group"), autoCopy: { copied.append($0) }
+        )
+        await app.modelBecameReady(at: root)
+        XCTAssertEqual(reopened.take(id)?.state, .written)
+        XCTAssertEqual(copied, [], "what is on the clipboard now stays")
+        XCTAssertEqual(
+            app.notice, .message(String(localized: "The list of dictations could not be read and was set aside.")),
+            "the person is told, although the list has been saved since"
+        )
+    }
+
+    /// iOS can start the app before the iPhone is unlocked for the first time
+    /// after a restart: the list is there and cannot be read yet.
+    func testALockedListIsReadAgainAndNeverWrittenOver() throws {
+        let before = Take(recordedAt: .now.addingTimeInterval(-60), duration: 2, text: "Yesterday", state: .written)
+        TakeStore(root: root).insert(before)
+        let index = root.appending(path: "takes.json")
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: index.path)
+
+        let store = TakeStore(root: root)
+        XCTAssertTrue(store.isUnread)
+        let now = Take(duration: 1, text: "Today", state: .written)
+        store.insert(now)
+        XCTAssertNotNil(store.saveFailure, "the person is told while it cannot be saved")
+        XCTAssertFalse(store.readAgain())
+
+        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: index.path)
+        XCTAssertEqual(TakeStore(root: root).takes.map(\.id), [before.id], "the old list is as it was")
+        XCTAssertTrue(store.readAgain())
+        XCTAssertNil(store.saveFailure)
+        XCTAssertEqual(store.takes.map(\.id), [before.id, now.id])
+        XCTAssertEqual(TakeStore(root: root).takes.map(\.id), [before.id, now.id])
+        XCTAssertFalse(store.readAgain(), "once")
     }
 
     func testLatestWrittenSkipsTakesWithoutWords() {

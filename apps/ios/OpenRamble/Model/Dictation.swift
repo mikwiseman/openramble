@@ -456,13 +456,21 @@ final class Dictation {
             if let self, self.voiceLockTeachingTask != nil {
                 self.interruptTeaching()
             } else {
-                Task { await self?.finish() }
+                Task {
+                    await self?.finish()
+                    // What was heard until then is written; it ends where it
+                    // does for a reason the person has to know.
+                    guard let self, let failure = self.recorder.writeFailure else { return }
+                    self.show(.message(Self.describe(failure)), for: nil)
+                }
             }
         }
-        applyRetention()
+        applyRetention(atLaunch: true)
         takeUpInterrupted()
         store.onChange = { [weak self] in self?.takesChanged() }
         if spotlightIndexingEnabled { spotlight.rebuild(takesForSpotlight) }
+        // The next save that succeeds clears it, often before anybody looked.
+        if let failure = store.saveFailure { show(.message(failure), for: nil) }
     }
 
     private func takesChanged() {
@@ -491,14 +499,17 @@ final class Dictation {
     func deletesDictations(keeping choice: KeepDictations, now: Date = .now) -> Bool {
         guard choice != keepDictations, let maxAge = choice.maxAgeSeconds else { return false }
         return store.takes.contains {
-            $0.state != .writing && $0.id != current?.id && ($0.countsFrom ?? $0.recordedAt) < now.addingTimeInterval(-maxAge)
+            $0.state != .writing && $0.pendingContinuation == nil && $0.id != current?.id
+                && $0.agesFrom < now.addingTimeInterval(-maxAge)
         }
     }
 
-    func applyRetention(now: Date = .now) {
+    /// At launch "Never" leaves alone what still has no words: the person was
+    /// told that it can be written again.
+    func applyRetention(now: Date = .now, atLaunch: Bool = false) {
         if keepDictations == .never {
             let completed = store.takes.filter {
-                $0.state != .writing && $0.id != current?.id
+                $0.state != .writing && $0.id != current?.id && !(atLaunch && $0.lacksWords)
                     && $0.countsFrom.map { $0.addingTimeInterval(Self.watchGrace) < now } ?? true
             }
             for take in completed { store.delete(take.id) }
@@ -802,6 +813,10 @@ final class Dictation {
     /// active in the foreground; background takes run on NEON CPU).
     func handleApplicationState(active: Bool) {
         writer.setGPUEnabledImmediately(active)
+        if active, store.readAgain() {
+            takeUpInterrupted()
+            if isModelOpen { Task { await writeUnfinished() } }
+        }
         // iOS keeps the app in memory for days: what expired meanwhile goes now.
         guard active, phase == .idle, writing.isEmpty else { return }
         if keepDictations != .never { return applyRetention() }
@@ -1105,15 +1120,17 @@ final class Dictation {
     /// closed. The sound is on disk; the words are written when the model
     /// opens, and Home opens the newest of them.
     private func takeUpInterrupted() {
+        guard !store.isUnread else { return }
+        // Under "Never" there is no draft that leads to them.
+        for take in store.unfinished {
+            if let sound = store.pendingAudioURL(for: take) ?? store.audioURL(for: take) { try? WaveFileWriter.mend(sound) }
+        }
         for draft in crashRecoveryStore.pendingRecoveryDrafts() {
             let id = draft.id
             if let take = store.take(id) {
                 guard take.state == .writing || take.pendingContinuation != nil else {
                     dismissCrashDraft(id)
                     continue
-                }
-                if let sound = store.pendingAudioURL(for: take) ?? store.audioURL(for: take) {
-                    try? WaveFileWriter.mend(sound)
                 }
             } else if let name = draft.audioRelativePath,
                       FileManager.default.fileExists(atPath: store.audioFolder.appending(path: name).path) {
@@ -1701,7 +1718,10 @@ final class Dictation {
                     if current.duration == 0 { current.duration = words.audioDuration }
                     store.update(current)
                     tellWatch(current)
-                    if keepDictations == .never { letGo(current) }
+                    if keepDictations == .never, case .refused(nil) = verdict {
+                        letGo(current)
+                        show(.message(String(localized: "Your voice wasn’t heard")), for: 3)
+                    }
                 } else {
                     store.update(before)
                 }
@@ -1924,13 +1944,14 @@ final class Dictation {
     }
 
     /// Imports every audio or video file left by the Share Extension in the
-    /// shared App Group container.
+    /// shared App Group container, and those that arrive while it does.
     func importPendingSharedFiles(container: URL? = nil) async {
         guard !drainingShared else { return }
         drainingShared = true
         defer { drainingShared = false }
-        let pending = SharedImports.listPending(container: container)
-        for url in pending {
+        var tried: Set<URL> = []
+        while let url = SharedImports.listPending(container: container).first(where: { !tried.contains($0) }) {
+            tried.insert(url)
             _ = await open(file: url)
         }
     }
@@ -2087,6 +2108,7 @@ final class Dictation {
                 guard var latest = store.take(id), latest.pendingContinuation == take.pendingContinuation else { return }
                 if keepDictations == .never {
                     clearPendingContinuation(for: id, removeFile: true)
+                    show(.message(String(localized: "Your voice wasn’t heard")), for: 3)
                 } else {
                     var part = Take(duration: added.audioDuration, state: .silent, audioFileName: partURL.lastPathComponent)
                     part.voiceLockDeviceKey = lockedKey ?? VoiceLockProfileStore.deviceKey(for: recordedDeviceUID)
@@ -2193,12 +2215,13 @@ final class Dictation {
 
     private func writeUnfinished() async {
         for take in store.unfinished where take.id != current?.id && take.id != continuingID && !writing.contains(take.id) {
+            let copies = !interrupted.contains(take.id) && !store.found.contains(take.id)
             if take.pendingContinuation != nil {
-                await finishContinuation(take.id, copies: !interrupted.contains(take.id))
+                await finishContinuation(take.id, copies: copies)
             } else {
                 // What was said before the app was closed does not replace
                 // what is on the clipboard now.
-                await write(take.id, copies: !interrupted.contains(take.id))
+                await write(take.id, copies: copies)
             }
         }
     }

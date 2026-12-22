@@ -81,6 +81,23 @@ final class MeetingAudioExporterTests: XCTestCase {
         XCTAssertLessThan(archivedBytes * 3, sourceBytes, "the completed archive should not retain raw PCM size")
     }
 
+    /// The original goes once the archive is there, so a source that says less
+    /// than it holds gets no archive.
+    func testARecordingWhoseHeaderSaysLessThanItHoldsIsNotArchived() throws {
+        let source = try writeRecording(seconds: 2)
+        let whole = try Data(contentsOf: source)
+        var short = whole
+        let half = UInt32(whole.count - 44) / 2
+        for index in 0..<4 { short[40 + index] = UInt8(truncatingIfNeeded: half >> (8 * index)) }
+        try short.write(to: source)
+        let archive = directory.appending(path: "short.m4a")
+        XCTAssertThrowsError(try MeetingAudioExporter.archive(from: source, to: archive))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: archive.path))
+
+        try whole.write(to: source)
+        XCTAssertNoThrow(try MeetingAudioExporter.archive(from: source, to: archive))
+    }
+
     func testEitherSourceAndBothTogetherAreAudibleInTheExport() throws {
         let writer = MeetingWriter(directory: directory)
         try writer.open()

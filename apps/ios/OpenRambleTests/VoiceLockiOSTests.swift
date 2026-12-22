@@ -348,6 +348,7 @@ final class VoiceLockiOSTests: XCTestCase {
         await app.start()
         await app.finish()
         XCTAssertTrue(rig.store.takes.isEmpty)
+        XCTAssertEqual(app.notice, .message(String(localized: "Your voice wasn’t heard")), "it is kept nowhere, so it is said")
     }
 
     func testKeyboardRejectsAnUnmatchedVoiceAndNeverOffersIt() async throws {

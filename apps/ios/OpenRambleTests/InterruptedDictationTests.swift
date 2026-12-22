@@ -132,6 +132,20 @@ final class InterruptedDictationTests: XCTestCase {
         XCTAssertEqual(mended.count, 44 + samples * 2)
     }
 
+    /// Under "Never" nothing is noted while it records, but the sound is there.
+    func testTheLastSecondIsNotLostWithoutANoteEither() async throws {
+        let rig = await Rig(modelReady: false, autoCopy: { _ in })
+        defer { rig.clean() }
+        let id = try leave(rig)
+        rig.dictation.keepDictations = .never
+        XCTAssert(rig.dictation.crashRecoveryStore.loadAll().isEmpty)
+        let url = rig.store.audioFolder.appending(path: "\(id.uuidString).wav")
+        try (WaveFileWriter.header(frames: 23_000) + Data(count: 64_000)).write(to: url)
+
+        _ = relaunch(rig)
+        XCTAssertEqual(FileManager.default.contents(atPath: url.path)?.prefix(44), WaveFileWriter.header(frames: 32_000))
+    }
+
     func testANoteWithNothingBehindItGoes() async throws {
         let rig = await Rig(modelReady: false, autoCopy: { _ in })
         defer { rig.clean() }

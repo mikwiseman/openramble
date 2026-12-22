@@ -25,6 +25,11 @@ final class AudioSink: @unchecked Sendable {
     private let continuation: AsyncStream<[Float]>.Continuation
     private var loudness: Float = -.infinity
     private var paused: Bool = false
+    /// The file took no more sound, and `onFull` was told.
+    private var full = false
+    /// Told once when the file takes no more sound, as on a full disk, from
+    /// the thread the sound arrived on. Set before the sound begins.
+    var onFull: (@Sendable (any Error) -> Void)?
 
     init(url: URL, continuation: AsyncStream<[Float]>.Continuation) throws {
         guard let format = AVAudioFormat(
@@ -98,7 +103,7 @@ final class AudioSink: @unchecked Sendable {
 
     private func receive(_ buffer: AVAudioPCMBuffer) {
         lock.withLock {
-            guard !paused, let writer, let converter, buffer.frameLength > 0 else { return }
+            guard !paused, !full, let writer, let converter, buffer.frameLength > 0 else { return }
             let ratio = format.sampleRate / buffer.format.sampleRate
             let capacity = AVAudioFrameCount(Double(buffer.frameLength) * ratio) + 64
             guard let output = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: capacity) else { return }
@@ -126,9 +131,16 @@ final class AudioSink: @unchecked Sendable {
             heard[index] = WaveFileWriter.heard(stored[index])
             power += heard[index] * heard[index]
         }
-        // A full disk ends the stream of words, never the app: what is in the
-        // file so far stays, and the take is written from it.
-        guard (try? writer.append(stored)) != nil else { return }
+        // A full disk ends the take, never the app: what is in the file so far
+        // stays, and the take is written from it.
+        do {
+            try writer.append(stored)
+        } catch {
+            full = true
+            loudness = -.infinity
+            onFull?(error)
+            return
+        }
         loudness = 10 * log10(max(power / Float(samples.count), 1e-12))
         continuation.yield(heard)
     }
