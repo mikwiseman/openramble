@@ -30,8 +30,8 @@ export function plantYear({ days, width, height }) {
   const side = width * (isMonth && lies ? 0.17 : lies ? 0.08 : 0.1);
   const top = height * (lies ? 0.13 : 0.1);
   const row = (height * (lies ? 0.815 : 0.87) - top) / lines;
-  // The tallest reeds of a month bend far to the right, so they get room there.
-  const step = (width - side * 2 - (isMonth ? unit * 0.06 : 0)) / longest;
+  // The last reeds bend beyond the line, those of a month the furthest: they get room there.
+  const step = (width - side * 2 - unit * (isMonth ? 0.12 : 0.02)) / longest;
   const tall = isMonth ? Math.min(height * 0.45, step * 21) : row * 1.6;
   const best = Math.max(1, ...days.map((day) => day.words));
 
