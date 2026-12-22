@@ -11,9 +11,10 @@ use winapi::um::processthreadsapi::OpenProcess;
 use winapi::um::winbase::QueryFullProcessImageNameW;
 use winapi::um::winnt::PROCESS_QUERY_LIMITED_INFORMATION;
 use winapi::um::winuser::{
-    GetClassNameW, GetForegroundWindow, GetWindowThreadProcessId, MapVirtualKeyW, SendInput,
-    SendMessageTimeoutW, INPUT, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP, MAPVK_VK_TO_VSC,
-    SMTO_ABORTIFHUNG, SMTO_BLOCK, VK_CONTROL, WM_NULL,
+    CloseDesktop, GetClassNameW, GetForegroundWindow, GetUserObjectInformationW,
+    GetWindowThreadProcessId, MapVirtualKeyW, OpenInputDesktop, SendInput, SendMessageTimeoutW,
+    DESKTOP_READOBJECTS, INPUT, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP, MAPVK_VK_TO_VSC,
+    SMTO_ABORTIFHUNG, SMTO_BLOCK, UOI_NAME, VK_CONTROL, WM_NULL,
 };
 
 const WINDOW_TIMEOUT_MS: u32 = 2_000;
@@ -72,6 +73,30 @@ impl PasteTarget {
             std::thread::sleep(INPUT_GRACE);
         }
     }
+}
+
+/// Whether the keyboard writes on another desktop than the person's: the locked
+/// screen, or a question of Windows itself. A program cannot open that one.
+pub(super) fn is_locked() -> bool {
+    // SAFETY: This returns a handle that is closed below, or NULL.
+    let desktop = unsafe { OpenInputDesktop(0, 0, DESKTOP_READOBJECTS) };
+    if desktop.is_null() {
+        return true;
+    }
+    let mut name = [0_u16; 16];
+    // SAFETY: `name` is writable for the size given in bytes. A longer name
+    // leaves it as it is.
+    unsafe {
+        GetUserObjectInformationW(
+            desktop.cast(),
+            UOI_NAME as i32,
+            name.as_mut_ptr().cast(),
+            size_of::<[u16; 16]>() as DWORD,
+            null_mut(),
+        );
+        CloseDesktop(desktop);
+    }
+    !String::from_utf16_lossy(&name).starts_with("Default\0")
 }
 
 fn window_class_name(window: HWND) -> String {

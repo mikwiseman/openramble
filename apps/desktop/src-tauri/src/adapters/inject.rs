@@ -98,6 +98,22 @@ impl Target {
     }
 }
 
+/// Whether the screen is locked, as far as this system tells.
+pub fn is_locked() -> bool {
+    #[cfg(target_os = "linux")]
+    {
+        super::linux_lock::is_locked()
+    }
+    #[cfg(windows)]
+    {
+        super::windows_paste::is_locked()
+    }
+    #[cfg(not(any(windows, target_os = "linux")))]
+    {
+        false
+    }
+}
+
 pub fn target() -> Option<Target> {
     #[cfg(target_os = "linux")]
     {
