@@ -396,6 +396,25 @@ impl MeetingService {
         })
     }
 
+    /// The sound of a recording, to be played.
+    pub fn sound_file(&self, id: &str) -> Result<PathBuf, String> {
+        is_valid_uuid(id)
+            .then(|| self.store.audio_path(id))
+            .flatten()
+            .ok_or_else(|| "Recording not found.".to_string())
+    }
+
+    /// How loud a recording is along its length, in as many slices as the
+    /// field has reeds. Empty when there is nothing to draw.
+    pub fn loudness(&self, id: &str) -> Vec<u32> {
+        let peaks = is_valid_uuid(id)
+            .then(|| self.store.peaks_path(id))
+            .flatten()
+            .and_then(|path| std::fs::read(path).ok())
+            .unwrap_or_default();
+        ramble_page::slices(&ramble_page::loudness(&peaks))
+    }
+
     /// Makes one page of a recording, with its words and its sound, and saves it
     /// into `folder`. `title` and `when` are what stands at its head.
     pub fn make_page(

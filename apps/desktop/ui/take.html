@@ -260,8 +260,8 @@
       // What a block says, apart from what it draws. Said when the block
       // arrives and again, on its own, when the language changes.
       function sayTake({ mark }) {
-        const label = mark === "recording" ? "take.listening" : mark === "starting" ? null : "take.writing";
-        const word = label ? say.label(label) : "";
+        const label = { recording: "take.listening", handsFree: "take.handsFree", starting: null }[mark];
+        const word = label === null ? "" : say.label(label ?? "take.writing");
         el("word").textContent = word;
         el("caps").setAttribute("aria-label", word || say.label("take.starting"));
       }
@@ -309,14 +309,16 @@
       function drawTake({ mark: next, elapsedMs }) {
         // Nothing is heard before the microphone is open: the reeds only grow.
         if (next === "recording") only("reeds", "word", "clock");
+        // How to end it stays in sight: no hand is on the key to remind of it.
+        else if (next === "handsFree") only("reeds", "word");
         else if (next === "starting") only("reeds");
         else only("reeds", "word");
-        reeds.phase(next === "starting" || next === "recording" ? "listening" : "writing");
+        reeds.phase(["starting", "recording", "handsFree"].includes(next) ? "listening" : "writing");
         if (next === "recording") runClock(elapsedMs);
         mark = next;
       }
 
-      const needs = new Set(["noMicrophone", "microphonePermission", "voiceLocked", "failed"]);
+      const needs = new Set(["noMicrophone", "microphonePermission", "voiceLocked", "failed", "failedHeld"]);
       function drawEnding({ ending }) {
         mark = "";
         if (ending === "nothingToInsert") {
@@ -477,7 +479,7 @@
 
       // How loud the microphone is, while it is open. Only drawn, never kept.
       listen("take-level", ({ payload }) => {
-        if (mark !== "recording") return;
+        if (mark !== "recording" && mark !== "handsFree") return;
         reeds.level(Number(payload));
       });
 

@@ -186,6 +186,28 @@ test("a change in the dictionary leaves alone what came after the page was drawn
   await page.context().close();
 });
 
+test("a dictation that failed can be tried again until it has words", { skip }, async () => {
+  const page = await open("model=ready&failed=again");
+  await page.click("#nav-history");
+  const row = page.locator("#view-history .history > li").first();
+  assert.equal(await row.locator(".said").textContent(), "Nothing recognized");
+  assert.equal(await row.locator("[data-does=copy], [data-does=shape]").count(), 0, "there are no words to copy or shape");
+  await row.locator("[data-does=again]").click();
+  await page.waitForSelector("#history-problem:not([hidden])");
+  assert.equal((await page.textContent("#history-problem")).trim(), "Still nothing recognized.");
+  assert.equal(await row.locator("[data-does=again]").count(), 1, "its sound is still there");
+  await page.context().close();
+
+  const never = await open("model=ready&failed=1&never=1");
+  await never.click("#nav-history");
+  const held = never.locator("#view-history .history > li").first();
+  assert.equal(await held.locator(".until").textContent(), "Here only until you quit Ramble.");
+  await held.locator("[data-does=again]").click();
+  await never.waitForFunction(() => !document.querySelector("#view-history .is-wordless"));
+  assert.match(await held.locator(".said").textContent(), /Thursday/);
+  await never.context().close();
+});
+
 test("a copy that fails is said", { skip }, async () => {
   const page = await open("model=ready&broken=1");
   await page.click("#nav-history");
@@ -232,4 +254,82 @@ test("whatever Tab reaches has a name and shows that it is reached", { skip }, a
 
 test("nothing went wrong on the way", { skip }, () => {
   assert.deepEqual(troubles, []);
+});
+
+test("an opened recording plays, from a word and from the field, and stops when it closes", { skip }, async () => {
+  const page = await open("model=ready");
+  await page.click("#nav-history");
+  await page.click(".meeting-head");
+  const button = page.locator(".player [data-does=play]");
+  const time = () => page.$eval(".player-time", (node) => node.textContent);
+  const until = (text) => page.waitForFunction((text) => document.querySelector(".player-time").textContent === text, text);
+  await page.waitForSelector(".player-field:not([hidden])");
+  assert.equal(await time(), "00:00");
+  assert.equal(await page.$$eval(".is-now", (all) => all.length), 0, "nothing is being said before it plays");
+
+  // A word: the second line runs from 12 to 21 seconds, and "disk" is its last.
+  const text = page.locator(".utterance-text").nth(1);
+  await text.scrollIntoViewIfNeeded();
+  const word = await text.evaluate((node) => {
+    const range = document.createRange();
+    range.setStart(node.firstChild, node.textContent.indexOf("disk") + 1);
+    range.setEnd(node.firstChild, node.textContent.indexOf("disk") + 2);
+    const box = range.getBoundingClientRect();
+    return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+  });
+  await page.mouse.click(word.x, word.y);
+  await until("00:20");
+  assert.equal(await button.getAttribute("aria-label"), "Pause");
+  assert.match(await page.$eval(".is-now", (node) => node.textContent), /Sounds great/);
+
+  // Another list drawn over it leaves the sound alone.
+  await page.evaluate(() => window.__preview.emit("meetings-changed"));
+  await until("00:21");
+  await button.click();
+  await page.waitForSelector(".player [aria-label=Play]");
+  const at = await time();
+  await page.waitForTimeout(200);
+  assert.equal(await time(), at, "a pause stays where it is");
+
+  await page.focus(".player-field");
+  await page.keyboard.press("End");
+  assert.equal(await time(), "03:04");
+  assert.equal(await page.getAttribute(".player-field", "aria-valuetext"), "03:04");
+  await page.keyboard.press("Home");
+  await page.keyboard.press("Enter");
+  await page.waitForSelector(".player [aria-label=Pause]");
+  assert.equal(await time(), "00:00");
+
+  await page.click(".meeting-head");
+  await page.waitForFunction(() => !document.querySelector(".player") && !window.__preview.sounds);
+  await page.context().close();
+});
+
+test("a recording that cannot be played says why", { skip }, async () => {
+  const page = await open("model=ready&broken=1");
+  await page.click("#nav-history");
+  await page.click(".meeting-head");
+  await page.click(".player [data-does=play]");
+  await page.waitForFunction(() => document.body.innerText.includes("Couldn’t play the recording: no speakers"));
+  assert.equal(await page.getAttribute(".player [data-does=play]", "aria-label"), "Play");
+  await page.context().close();
+});
+
+test("a key that falls silent is said on the open page", { skip }, async () => {
+  const page = await open("model=ready");
+  const says = "Ramble doesn’t notice the dictation key. Quit Ramble and open it again.";
+  await page.evaluate(() => {
+    window.__preview.notices.push("notice.keyStopped");
+    window.__preview.emit("notices-changed");
+  });
+  await page.waitForFunction((says) => document.querySelector("#view-stage").innerText.includes(says), says);
+  assert.equal(await page.$eval("#limits", (list) => list.textContent), says, "and it stands among the limits in Settings");
+  await page.context().close();
+});
+
+test("a copy from the tray that failed is said in the window", { skip }, async () => {
+  const page = await open("model=ready");
+  await page.evaluate(() => window.__preview.emit("tray-problem", { id: "error.copy", with: { detail: "no clipboard" } }));
+  await page.waitForFunction(() => document.body.innerText.includes("Couldn’t copy the text: no clipboard"));
+  await page.context().close();
 });

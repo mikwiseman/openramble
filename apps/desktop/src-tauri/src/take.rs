@@ -43,6 +43,8 @@ pub enum Mark {
     Starting,
     /// The microphone is capturing. The only red there is.
     Recording,
+    /// The same, with no hand on the key: the next press ends it.
+    HandsFree,
     /// The microphone has closed. Gray again, because most takes are text
     /// before a color could be read.
     Closed,
@@ -133,9 +135,12 @@ pub enum Ending {
     Kept,
     /// Voice Lock judged the dictation to be another voice. Nothing was typed.
     VoiceLocked,
-    /// The dictation failed, and neither its words nor its sound are kept.
-    /// History has no row that could be recognized again later.
+    /// The dictation failed. Its sound is in History, and is recognized again
+    /// when the person asks or when Ramble next opens.
     Failed,
+    /// The dictation failed where History keeps nothing. It is in the list
+    /// all the same, but only until Ramble closes.
+    FailedHeld,
     /// Cleanup took every word back, and History keeps nothing.
     NothingToInsert,
     /// The recording reached the ten-minute limit and typed what was heard.
@@ -154,7 +159,8 @@ impl Ending {
             Ending::Pasted => Duration::from_millis(700),
             Ending::Copied => Duration::from_secs(4),
             Ending::Kept | Ending::NothingToInsert => Duration::from_millis(1_500),
-            Ending::VoiceLocked | Ending::Failed | Ending::Truncated => Duration::from_secs(4),
+            Ending::VoiceLocked | Ending::Truncated => Duration::from_secs(4),
+            Ending::Failed | Ending::FailedHeld => Duration::from_secs(6),
             Ending::NoMicrophone | Ending::MicrophonePermission => Duration::from_secs(3),
         }
     }
@@ -187,6 +193,17 @@ pub enum Block {
 }
 
 impl Block {
+    /// Whether the microphone is open and heard.
+    pub fn is_listening(&self) -> bool {
+        matches!(
+            self,
+            Block::Take {
+                mark: Mark::Recording | Mark::HandsFree,
+                ..
+            }
+        )
+    }
+
     pub fn take(mark: Mark, elapsed: Duration) -> Self {
         Block::Take {
             mark,
@@ -243,6 +260,9 @@ impl Block {
             },
             Outcome::Failed(_) => Block::Ending {
                 ending: Ending::Failed,
+            },
+            Outcome::FailedHeld(_) => Block::Ending {
+                ending: Ending::FailedHeld,
             },
             Outcome::Inserted | Outcome::DroppedSilently | Outcome::WordsWait => Block::Hidden,
         }
@@ -313,7 +333,7 @@ impl Phase {
                 ..
             } => Phase::Idle,
             Block::Take {
-                mark: Mark::Recording,
+                mark: Mark::Recording | Mark::HandsFree,
                 ..
             } => Phase::Listening,
             Block::Take { .. } => Phase::Writing,
@@ -326,6 +346,7 @@ impl Phase {
                 | Ending::Kept
                 | Ending::VoiceLocked
                 | Ending::Failed
+                | Ending::FailedHeld
                 | Ending::NothingToInsert
                 | Ending::Truncated => Phase::Idle,
             },
@@ -421,6 +442,7 @@ mod tests {
         // Silence is never red: the microphone is not open yet.
         assert_eq!(at(Mark::Starting), Phase::Idle);
         assert_eq!(at(Mark::Recording), Phase::Listening);
+        assert_eq!(at(Mark::HandsFree), Phase::Listening);
         assert_eq!(at(Mark::Closed), Phase::Writing);
         assert_eq!(at(Mark::Working), Phase::Writing);
         assert_eq!(Phase::of(&Block::Hidden), Phase::Idle);
@@ -497,6 +519,7 @@ mod tests {
             Ending::Kept,
             Ending::VoiceLocked,
             Ending::Failed,
+            Ending::FailedHeld,
             Ending::NothingToInsert,
             Ending::Truncated,
             Ending::NoMicrophone,
@@ -509,6 +532,7 @@ mod tests {
                 | Ending::Kept
                 | Ending::VoiceLocked
                 | Ending::Failed
+                | Ending::FailedHeld
                 | Ending::NothingToInsert
                 | Ending::Truncated
                 | Ending::NoMicrophone
@@ -586,6 +610,7 @@ mod tests {
             Ending::Kept,
             Ending::VoiceLocked,
             Ending::Failed,
+            Ending::FailedHeld,
             Ending::NothingToInsert,
             Ending::Truncated,
             Ending::NoMicrophone,
@@ -597,7 +622,7 @@ mod tests {
                 "{ending:?} can be read"
             );
             assert!(
-                after <= Duration::from_secs(4),
+                after <= Duration::from_secs(6),
                 "{ending:?} is not in the way"
             );
         }
@@ -681,6 +706,12 @@ mod tests {
             Block::after(&Outcome::Failed("model crashed".into()), None, key),
             Block::Ending {
                 ending: Ending::Failed
+            }
+        );
+        assert_eq!(
+            Block::after(&Outcome::FailedHeld("model crashed".into()), None, key),
+            Block::Ending {
+                ending: Ending::FailedHeld
             }
         );
         // A paste that landed leaves no banner.

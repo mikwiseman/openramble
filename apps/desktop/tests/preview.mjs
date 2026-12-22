@@ -16,7 +16,8 @@
 //             &started=1             a first run that got past its welcome
 //             &microphone=off        ready (default), off (Windows' switch),
 //                                    missing; Open Settings turns it on
-//             &notices=notice.clipboardOnly,notice.slowProcessor
+//             &notices=notice.clipboardOnly,notice.slowProcessor,
+//                      notice.keyStopped
 //             &nokey=1               a session that cannot watch a key
 //                                    (Wayland: notice.noKey comes with it)
 //             &stall=1               a download that stops arriving halfway
@@ -27,6 +28,8 @@
 //             &voicelock=on          Voice Lock: not taught and off (default),
 //                                    on, unreadable, missing (its model)
 //             &teach=fails           a disk that cannot keep the voice
+//             &failed=1              a dictation that came to no words (again:
+//                                    trying it again hears nothing either)
 //             &othervoice=1          Voice Lock holds a take recorded here
 //             &emptied=1             clean-up takes back all of a take
 //                                    recorded here
@@ -37,15 +40,15 @@
 //             &recording=failed      where the words of the recording stand:
 //                                    live, partial, failed, waitingForModel
 //             &many=2000             that many dictations more
-//             &broken=1              no clipboard, and a disk nothing can be
-//                                    written to
+//             &broken=1              no clipboard, no speakers, and a disk
+//                                    nothing can be written to
 //             &noplayerctl=1         a Linux that cannot pause its players
 //             &key=rightAlt          the dictation key: rightControl (default),
 //                                    rightAlt, rightShift, leftControl
-//   /take.html?block=recording       starting, recording, closed, working,
+//   /take.html?block=recording       starting, recording, handsFree, closed, working,
 //                                    pasted, copied, kept, voiceLocked,
-//                                    failed, nothingToInsert, truncated,
-//                                    noMicrophone, microphonePermission,
+//                                    failed, failedHeld, nothingToInsert,
+//                                    truncated, noMicrophone, microphonePermission,
 //                                    waiting, waitingCopied, waitingUnkept
 //
 // In the page, `__preview.emit(event, payload)` sends what the app would, as
@@ -139,6 +142,9 @@ function standIn(languages, tables, manifestTotalBytes) {
     { id: "take-2", at: nowUnix - 1400, text: "Поезд уходит в шесть. Встретимся у третьего вагона.", voiceLockSuppressed: false, flags: [] },
     { id: "take-1", at: nowUnix - 90_000, text: "נפגש ביום רביעי בעשר, ליד Sentry.", voiceLockSuppressed: false, flags: [] },
   ];
+  if (asked.has("failed")) {
+    history.unshift({ id: "take-4", at: nowUnix - 30, text: "", voiceLockSuppressed: false, flags: [], hasAudio: true, held: asked.has("never") });
+  }
   if (asked.has("empty")) history = [];
   for (let at = 0; at < Number(asked.get("many")); at++) {
     history.push({ id: `old-${at}`, at: nowUnix - 200_000 - at * 5000, text: `${at}. Bring the printed contract, then call the office in Madrid.`, voiceLockSuppressed: false, flags: [] });
@@ -174,6 +180,7 @@ function standIn(languages, tables, manifestTotalBytes) {
   const blocks = {
     starting: { kind: "take", mark: "starting", elapsedMs: 0 },
     recording: { kind: "take", mark: "recording", elapsedMs: 7250 },
+    handsFree: { kind: "take", mark: "handsFree", elapsedMs: 7250 },
     closed: { kind: "take", mark: "closed", elapsedMs: 7250 },
     working: { kind: "take", mark: "working", elapsedMs: 7250 },
     waiting: waiting(),
@@ -230,6 +237,8 @@ function standIn(languages, tables, manifestTotalBytes) {
     else if (["lost", "noNetwork", "needsUpdate"].includes(asked.get("devices"))) mine.problem = asked.get("devices");
     else if (asked.has("devices")) mine = { ...mine, adding: true, nearby: near, asking };
   }
+  let playing = null;
+  let stopped = null;
   let meetings = asked.has("empty")
     ? []
     : [
@@ -355,6 +364,28 @@ function standIn(languages, tables, manifestTotalBytes) {
       if (!m) throw { id: "error.meeting", with: { detail: "Recording not found." } };
       return { ...m, systemAudio: { wasRequested: true, everDeliveredBuffers: true, everDeliveredAudio: true }, gaps: [], plainText: "" };
     },
+    recording_loudness: () => Array.from({ length: 160 }, (_, at) => (at < 8 || at > 150 ? 0 : 20 + Math.round(60 * Math.abs(Math.sin(at * 0.7) * Math.cos(at * 0.13))))),
+    play_recording: ({ id, from }) => {
+      refused("error.play", "no speakers");
+      clearInterval(playing);
+      let at = from;
+      const { duration } = meetings.find((one) => one.id === id);
+      const tell = (more) => {
+        window.__preview.sounds = more?.playing ?? true;
+        emit("recording-plays", { id, at, level: 0.4 + 0.3 * Math.sin(at * 9), playing: true, ended: false, ...more });
+      };
+      playing = setInterval(() => {
+        at = Math.min(duration, at + 0.05);
+        if (at < duration) return tell();
+        clearInterval(playing);
+        tell({ playing: false, ended: true });
+      }, 50);
+      stopped = () => tell({ playing: false });
+    },
+    pause_recording: () => {
+      clearInterval(playing);
+      stopped?.();
+    },
     make_recording_page: () => new Promise((done) => setTimeout(done, 600)),
     delete_meeting: ({ id }) => {
       refused("error.meeting", "Access is denied. (os error 5)");
@@ -366,7 +397,7 @@ function standIn(languages, tables, manifestTotalBytes) {
       : "~/.local/share/OpenRamble/Recordings"),
     open_meetings_folder: () => {},
     app_version: () => "0.56.1",
-    session_notices: () => [...(asked.has("nokey") ? ["notice.noKey"] : []), ...(asked.get("notices") || "").split(",").filter(Boolean)],
+    session_notices: () => [...window.__preview.notices],
     microphone: () => microphone,
     microphone_name: () => "USB-C Microphone",
     preferences: () => ({ ...prefs }),
@@ -470,6 +501,12 @@ function standIn(languages, tables, manifestTotalBytes) {
     },
     library_level: voice,
     dictation_history: () => history.map((row) => ({ ...row, continueUntil: continueUntil(row) })),
+    // `&failed=again` still hears nothing.
+    retry_dictation: async ({ id }) => {
+      await new Promise((done) => setTimeout(done, 300));
+      if (asked.get("failed") === "again") throw { id: "history.stillNothing" };
+      history = history.map((row) => (row.id === id ? { ...row, text: "Let’s move the call to Thursday." } : row));
+    },
     copy_history_text: () => refused("error.copy", "the clipboard is in use by another application"),
     delete_history_entry: ({ id }) => {
       refused("error.delete", "Access is denied. (os error 5)");
@@ -553,7 +590,11 @@ function standIn(languages, tables, manifestTotalBytes) {
     else localStorage.removeItem("openramble.onboardingStep");
   } catch {}
 
-  window.__preview = { emit, fits: null };
+  window.__preview = {
+    emit,
+    fits: null,
+    notices: [...(asked.has("nokey") ? ["notice.noKey"] : []), ...(asked.get("notices") || "").split(",").filter(Boolean)],
+  };
   window.__TAURI__ = {
     core: {
       invoke: async (command, values = {}) => {

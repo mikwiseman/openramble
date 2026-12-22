@@ -555,6 +555,10 @@
       .history > li:is(:hover, :focus-within, .is-open) .ibtn:not(:hover, :active, .is-asking) { background: var(--page); }
       .history > li > .t-meta { grid-column: 1; grid-row: 1; white-space: nowrap; }
       .history .said { grid-column: 1 / -1; font: var(--t-words-s); overflow-wrap: anywhere; white-space: pre-wrap; -webkit-user-select: text; user-select: text; cursor: pointer; }
+      .is-wordless { color: var(--secondary); }
+      .history .said.is-wordless { cursor: default; }
+      .history .until { grid-column: 1 / -1; }
+      .history > li:has(> .is-wordless) .acts { opacity: 1; pointer-events: auto; } /* it asks for a press */
       .history .acts {
         grid-column: 2; grid-row: 1; align-self: start; display: flex; gap: calc(2 * var(--grid)); min-height: 28px;
         opacity: 0; pointer-events: none; transition: opacity var(--quick);
@@ -588,11 +592,19 @@
         grid-column: 1 / -1; display: grid; gap: calc(2 * var(--grid));
         padding-top: calc(2 * var(--grid)); border-top: 1px solid var(--divider);
       }
+      .player { grid-column: 1 / -1; display: flex; align-items: center; gap: calc(4 * var(--grid)); min-width: 0; padding-block: calc(2 * var(--grid)); }
+      .player svg { width: var(--size-icon); height: var(--size-icon); fill: currentColor; }
+      .player-field { flex: 1; min-width: 0; margin-inline: calc(2 * var(--grid)); border-radius: 4px; cursor: pointer; touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
+      .player-field canvas { display: block; width: calc(100% + 40px); height: 56px; margin-inline: -20px; } /* the outermost reeds bend beyond it */
+      [dir="rtl"] .player-field canvas { transform: scaleX(-1); }
+      .player-time { min-width: 5ch; text-align: end; }
       .utterances { list-style: none; padding: 0; display: grid; gap: calc(2 * var(--grid)); max-height: max(280px, 60vh); overflow-y: auto; }
       .utterances li { display: grid; gap: 2px; }
       .utterances li.is-found { background: var(--page); border-radius: var(--r); padding: calc(2 * var(--grid)) calc(3 * var(--grid)); margin-inline: calc(-1 * var(--grid)); }
       .utterance-head { display: flex; align-items: baseline; gap: calc(2 * var(--grid)); }
       .utterance-speaker.is-you { color: var(--ink); }
+      .utterances.is-heard li:not(.is-now) .utterance-text { color: var(--caption); }
+      .player ~ .meeting-transcript .utterance-text { cursor: pointer; }
       .utterance-text { font: var(--t-words-s); overflow-wrap: anywhere; white-space: pre-wrap; -webkit-user-select: text; user-select: text; }
 
       /* ---------- the first run: three screens, one idea each ---------- */
@@ -654,6 +666,7 @@
         gap: calc(2 * var(--grid));
       }
       .try-sub .lead { margin: 0; }
+      .try-sub .hands-free { flex-basis: 100%; }
       .try-key-link {
         appearance: none; border: 0; margin: 0; padding: 2px 4px; background: transparent; border-radius: var(--r-s);
         color: var(--ink); font: var(--t-body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
@@ -1018,6 +1031,7 @@
               <div class="try-sub" id="try-sub">
                 <p class="lead" id="try-how"></p>
                 <span class="try-key-link" id="try-change-key"><span data-label="try.changeKey"></span><select id="try-key-select" data-say-aria-label="dictating.key"></select></span>
+                <p class="t-note hands-free"></p>
               </div>
               <p class="lead" id="try-no-key" data-say="notice.noKey" hidden></p>
             </div>
@@ -1151,6 +1165,7 @@
                   <div class="settings-row-text">
                     <b class="t-label" data-label="dictating.key"></b>
                     <span class="t-note" data-say="dictating.keyNote"></span>
+                    <span class="t-note hands-free"></span>
                   </div>
                   <span class="pick content"><select id="dictation-key" data-say-aria-label="dictating.key"></select></span>
                 </div>
@@ -1552,6 +1567,7 @@
       import { watchGlass, lens } from "./lens.js";
       import { grow } from "./field.js";
       import { openNumbers } from "./numbers.js";
+      import { recordingPlayer } from "./player.js";
       import { shapedLines } from "./shape.mjs";
       import { devicesCard } from "./devices.js";
 
@@ -1731,6 +1747,8 @@
       /** The recording a page was last made of, and why it could not be. */
       let pageNews = null;
       let openMeetingId = null;
+      // The sound of the opened recording. It outlives a redrawn list.
+      let player = null;
       let openMeetingTranscript = null;
       let showCleaned = true;
       let preferences = {
@@ -1843,7 +1861,13 @@
         el(intoId).appendChild(guide);
       }
 
+      function closePlayer() {
+        player?.close();
+        player = null;
+      }
+
       function resetHistoryCover() {
+        closePlayer();
         historyShowAll = false;
         windowTakeShown = false;
         revealedHistoryIds.clear();
@@ -2356,8 +2380,11 @@
           const time = document.createElement("small"), words = document.createElement("span");
           time.textContent = relativeAge(row.at);
           if (row.voiceLockSuppressed) words.textContent = say.label("history.anotherVoice");
-          else if (preferences.coverHistory) words.className = "concealed";
-          else words.textContent = row.text;
+          else if (preferences.coverHistory && !isWordless(row)) words.className = "concealed";
+          else if (isWordless(row)) {
+            words.className = "is-wordless";
+            words.textContent = say.label("history.wordless");
+          } else words.textContent = row.text;
           words.dir = "auto";
           button.append(time, words);
           button.onclick = () => openInHistory(row.id);
@@ -2366,7 +2393,7 @@
           item.className = "recent-row";
           item.dataset.id = row.id;
           item.append(button);
-          if (!row.voiceLockSuppressed) item.append(copyButton("history.copy", () => row.text, recordSays));
+          if (!row.voiceLockSuppressed && !isWordless(row)) item.append(copyButton("history.copy", () => row.text, recordSays));
           return item;
         })));
         if (recordPhase === "idle") updateRecorder();
@@ -2424,8 +2451,8 @@
           statusBtn.textContent = say.label("voice.download");
           stageStatusActionFn = () => startDownload();
           statusRow.hidden = false;
-        } else if (notices.includes("notice.noKey")) {
-          statusText.textContent = say.say("notice.noKey");
+        } else if (notices.some((notice) => ["notice.noKey", "notice.keyStopped"].includes(notice))) {
+          statusText.textContent = say.say(notices.includes("notice.noKey") ? "notice.noKey" : "notice.keyStopped");
           statusRow.hidden = false;
         } else if (microphone === "off") {
           statusText.textContent = say.say("setup.micOffTitle");
@@ -2552,6 +2579,8 @@
           preferences = await invoke("set_keep_dictations", { retention });
           preferencesProblem = null;
         } catch (error) {
+          // The choice can stand although not everything could be deleted.
+          preferences = await invoke("preferences").catch(() => preferences);
           preferencesProblem = error;
         }
         paintPreferences();
@@ -2693,8 +2722,7 @@
           el("start-at-login").checked = checked;
           loginProblem = null;
         } catch (error) {
-          const actual = await invoke("start_at_login");
-          el("start-at-login").checked = actual;
+          el("start-at-login").checked = await invoke("start_at_login").catch(() => !checked);
           loginProblem = error;
         }
         paintLoginProblem();
@@ -2725,6 +2753,7 @@
         if (!say) return;
         document.querySelectorAll("[data-key]").forEach((node) => (node.textContent = keyName()));
         say.into(el("try-how"), "try.how", { key: keyCap() });
+        for (const node of document.querySelectorAll(".hands-free")) node.textContent = say.say("dictating.handsFree", { key: keyName() });
         say.into(el("guide-waiting"), "guide.waitingText", { key: keyCap(), later: say.label("take.later") });
         say.into(el("history-empty-detail"), "history.empty", { key: keyCap() });
         paintHotkey();
@@ -3409,6 +3438,14 @@
         }
 
         const utterances = (openMeetingTranscript?.utterances ?? []).filter((u) => (u.text || "").trim().length > 0);
+        if (isOpen && row.duration > 0) {
+          if (player?.id !== row.id) {
+            closePlayer();
+            player = recordingPlayer({ id: row.id, seconds: row.duration, say, clock: formatDuration, invoke, failed: historySays });
+          }
+          item.append(player.node);
+          requestAnimationFrame(player.grow);
+        }
         // Where there are no words, the line above says why, if there is a reason.
         if (isOpen && openMeetingTranscript && (utterances.length > 0 || !note)) {
           const panel = document.createElement("div");
@@ -3422,6 +3459,7 @@
             const ul = document.createElement("ul");
             ul.className = "utterances";
             ul.tabIndex = 0;
+            const lines = [];
             for (const utt of utterances) {
               const li = document.createElement("li");
               const from = Math.round(utt.start * 1000);
@@ -3445,7 +3483,9 @@
               text.textContent = utt.text;
               li.append(uhead, text);
               ul.appendChild(li);
+              lines.push({ item: li, text, start: utt.start, end: utt.end });
             }
+            player?.reads(lines);
             panel.appendChild(ul);
           }
           item.appendChild(panel);
@@ -3470,11 +3510,14 @@
         turning = false;
       });
 
-      // The tray could not start or end a recording.
-      listen("meeting-problem", ({ payload }) => {
+      // The tray could not do what was asked of it.
+      listen("tray-problem", ({ payload }) => {
         if (onboarding()) return;
         showMode("history");
         historySays(payload);
+      });
+      listen("recording-plays", ({ payload }) => {
+        if (payload.id === player?.id) player.heard(payload);
       });
       listen("meetings-changed", () => {
         if (say && !el("view-history").hidden) refreshMeetings();
@@ -3645,13 +3688,43 @@
         return picker;
       }
 
+      /** A dictation that came to no words. Its sound is kept, so it can be tried again. */
+      const isWordless = (row) => !row.text.trim();
+      const retrying = new Set();
+
+      /** Recognizes it once more. What came of it, if no words did, is said on the page. */
+      function retryButton(row) {
+        const again = document.createElement("button");
+        again.type = "button";
+        again.className = "btn content";
+        again.dataset.does = "again";
+        again.textContent = say.label("voice.retry");
+        again.setAttribute("aria-disabled", String(retrying.has(row.id)));
+        again.addEventListener("click", async () => {
+          if (retrying.has(row.id)) return;
+          retrying.add(row.id);
+          renderHistoryList();
+          let problem = null;
+          try {
+            await invoke("retry_dictation", { id: row.id });
+          } catch (error) {
+            problem = error;
+          }
+          retrying.delete(row.id);
+          historySays(problem);
+          refreshHistory();
+        });
+        return again;
+      }
+
       /** One dictation. `hit` is the passage in it that the search found; a click shows the rest. */
       function historyItem([row, hit], isSimilar) {
         const item = document.createElement("li");
         item.tabIndex = 0;
         item.dataset.id = row.id;
         const suppressed = Boolean(row.voiceLockSuppressed);
-        const revealed = (!suppressed && (!preferences.coverHistory || historyShowAll)) || revealedHistoryIds.has(row.id);
+        const wordless = isWordless(row);
+        const revealed = wordless || (!suppressed && (!preferences.coverHistory || historyShowAll)) || revealedHistoryIds.has(row.id);
         const text = shapedByEntryId.get(row.id)?.text ?? row.text;
 
         const when = document.createElement("span");
@@ -3665,7 +3738,11 @@
         }
 
         let body;
-        if (revealed) {
+        if (wordless) {
+          body = document.createElement("p");
+          body.className = "said is-wordless";
+          body.textContent = say.label(retrying.has(row.id) ? "take.writing" : "history.wordless");
+        } else if (revealed) {
           // textContent, never innerHTML: these are dictated words.
           body = document.createElement("p");
           body.className = "said";
@@ -3736,7 +3813,8 @@
 
         const actions = document.createElement("span");
         actions.className = "acts";
-        if (!suppressed && row.continueUntil > Date.now() / 1000 && recordPhase === "idle") {
+        if (wordless) actions.append(retryButton(row));
+        else if (!suppressed && row.continueUntil > Date.now() / 1000 && recordPhase === "idle") {
           const more = document.createElement("button");
           more.type = "button";
           more.className = "btn content";
@@ -3748,9 +3826,16 @@
           });
           actions.append(more);
         }
-        if (revealed && !suppressed) actions.append(shapePicker(row));
-        actions.append(copyButton("history.copy", () => text), remove);
+        if (revealed && !suppressed && !wordless) actions.append(shapePicker(row));
+        if (!wordless) actions.append(copyButton("history.copy", () => text));
+        actions.append(remove);
         item.append(when, actions, body);
+        if (row.held) {
+          const until = document.createElement("p");
+          until.className = "t-note until";
+          until.textContent = say.say("history.held");
+          item.append(until);
+        }
 
         const flags = revealed && !suppressed ? row.flags || [] : [];
         if (flags.length > 0) {
@@ -3797,6 +3882,7 @@
           }),
         );
         el("similar").replaceChildren(...(found ? hitsIn(found.related) : []).map((entry) => item(entry, true)));
+        if (player && !player.node.isConnected) closePlayer();
         syncHistoryCoverButton(rows.length > 0);
         paintSearchState();
         // Continue leaves a row the moment its window closes.
@@ -3857,6 +3943,14 @@
           }),
         );
       }
+      // The dictation key fell silent after the page had asked.
+      listen("notices-changed", async () => {
+        notices = await invoke("session_notices");
+        if (!say) return;
+        paintNotices();
+        paintStage();
+        if (onboarding()) renderTry();
+      });
       function paintNotices() {
         fillLimits(el("limits"), notices);
         el("limits-section").hidden = notices.length === 0;
@@ -3878,6 +3972,7 @@
 
         // Sentences with something drawn or named inside them.
         say.into(el("try-how"), "try.how", { key: keyCap() });
+        for (const node of document.querySelectorAll(".hands-free")) node.textContent = say.say("dictating.handsFree", { key: keyName() });
         say.into(el("guide-waiting"), "guide.waitingText", { key: keyCap(), later: say.label("take.later") });
         const commands = (name) => ({ english: say.say(`commands.${name}.en`), russian: say.say(`commands.${name}.ru`) });
         say.into(el("guide-scratch"), "guide.scratchText", commands("scratch"));
@@ -3915,7 +4010,10 @@
       Promise.all([
         invoke("l10n"),
         invoke("dictation_hotkey"),
-        invoke("start_at_login"),
+        invoke("start_at_login").catch((problem) => {
+          loginProblem = problem;
+          return false;
+        }),
         invoke("session_notices"),
         invoke("model_report"),
         invoke("voice_lock_status"),

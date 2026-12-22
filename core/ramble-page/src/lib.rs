@@ -299,7 +299,7 @@ fn turns(letter: char) -> bool {
 /// loudest one, which is 1000. It grows with the square, because the drawing
 /// takes the root. A slice with any voice in it is at least 1, so that someone
 /// who speaks softly beside someone loud is not drawn as silence.
-fn slices(loudness: &[u8]) -> Vec<u32> {
+pub fn slices(loudness: &[u8]) -> Vec<u32> {
     let count = REEDS_IN_FIELD.min(loudness.len());
     let means: Vec<f64> = (0..count)
         .map(|at| {
