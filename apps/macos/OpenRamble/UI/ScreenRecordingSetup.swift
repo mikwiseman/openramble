@@ -58,6 +58,7 @@ struct ScreenRecordingSetup: View {
     /// only where there is one.
     private var height: CGFloat {
         480 + (permissionIssue == nil ? 0 : 128) + (showsCamera ? 160 : 0)
+            - (state.screenDisplays.isEmpty && !state.isLoadingScreenDisplays ? 84 : 0)
     }
 
     private var showsCamera: Bool {
