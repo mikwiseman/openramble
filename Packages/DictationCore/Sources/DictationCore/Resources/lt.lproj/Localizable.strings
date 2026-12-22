@@ -987,7 +987,7 @@
 "You can keep working. The download won’t be interrupted." = "Galite dirbti toliau. Atsisiuntimas nenutrūks.";
 "Your last dictation was not pasted." = "Paskutinis diktavimas nebuvo įklijuotas.";
 "Your last dictation, one shortcut away" = "Paskutinis diktavimas vienu sparčiuoju klavišu";
-"macOS calls this Accessibility. Ramble puts text at your cursor and reads nothing else." = "macOS tai vadina Prieinamumu. Ramble įrašo tekstą prie žymeklio ir nieko kito neskaito.";
+"macOS calls this Accessibility. Ramble puts text at your cursor and reads nothing else." = "macOS tai vadina „Accessibility“. Ramble įrašo tekstą prie žymeklio ir nieko kito neskaito.";
 "macOS will remove only Ramble’s Accessibility entries. After the relaunch you will need to grant access again." = "macOS pašalins tik Ramble įrašus „Accessibility“ sąraše. Paleidus iš naujo, leidimą reikės suteikti dar kartą.";
 "Nothing is on show." = "Nieko nerodoma.";
 "Pick a dictation to read it. Ramble opens here every time, with the text covered." = "Pasirinkite diktavimą, kad jį perskaitytumėte. Ramble visada atsidaro čia su uždengtu tekstu.";
@@ -1037,7 +1037,7 @@
 "Hold %@ and talk. Let go, and your words are typed." = "Laikykite %@ ir kalbėkite. Atleiskite, ir jūsų žodžiai bus įrašyti.";
 "Change key" = "Keisti klavišą";
 "Ramble can type for you" = "Ramble gali rašyti už jus";
-"Accessibility is on. Ramble puts text at your cursor and reads nothing else." = "Prieinamumas įjungtas. Ramble įrašo tekstą ties žymekliu ir nieko kito neskaito.";
+"Accessibility is on. Ramble puts text at your cursor and reads nothing else." = "„Accessibility“ leidimas suteiktas. Ramble įrašo tekstą ties žymekliu ir nieko kito neskaito.";
 "Not in the list?" = "Nėra sąraše?";
 "See everything Ramble can do" = "Peržiūrėkite viską, ką gali Ramble";
 "Still recording?" = "Vis dar įrašote?";

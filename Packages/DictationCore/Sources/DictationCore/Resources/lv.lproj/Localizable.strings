@@ -987,7 +987,7 @@
 "You can keep working. The download won’t be interrupted." = "Varat turpināt darbu. Lejupielāde netiks pārtraukta.";
 "Your last dictation was not pasted." = "Pēdējais diktējums netika ielīmēts.";
 "Your last dictation, one shortcut away" = "Pēdējais diktējums ar vienu īsinājumtaustiņu";
-"macOS calls this Accessibility. Ramble puts text at your cursor and reads nothing else." = "macOS to sauc par Pieejamību. Ramble ievieto tekstu pie kursora un neko citu nelasa.";
+"macOS calls this Accessibility. Ramble puts text at your cursor and reads nothing else." = "macOS to sauc par „Accessibility”. Ramble ievieto tekstu pie kursora un neko citu nelasa.";
 "macOS will remove only Ramble’s Accessibility entries. After the relaunch you will need to grant access again." = "macOS noņems tikai Ramble pieejamības vienumus. Pēc restartēšanas piekļuve būs jāatļauj vēlreiz.";
 "Nothing is on show." = "Nekas netiek rādīts.";
 "Pick a dictation to read it. Ramble opens here every time, with the text covered." = "Izvēlieties diktātu, lai to lasītu. Ramble vienmēr atveras šeit ar aizsegtu tekstu.";
