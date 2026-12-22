@@ -175,6 +175,9 @@ test("a page that is older than the site starts again before it asks for the eng
 });
 
 test("words said during the download come when the model is here", async () => {
+  // The first connection brings 80 MB. The next one waits until the second tab is there.
+  let release;
+  server.manner.held = new Promise((done) => { release = done; });
   await page.click("#download");
   await stage("coming");
   // A second tab does not download, and tells how far the first one is.
@@ -183,6 +186,7 @@ test("words said during the download come when the model is here", async () => {
   const far = () => other.evaluate(() => parseInt(document.getElementById("small").textContent));
   await other.waitForFunction(() => document.body.dataset.stage === "coming");
   const seen = await far();
+  release();
   await other.waitForFunction((seen) => parseInt(document.getElementById("small").textContent) > seen, seen, { timeout: 30_000 });
   await other.close();
   await page.click("#record");
@@ -221,7 +225,8 @@ test("two tabs show the same words, and neither writes over the other", async ()
   const first = await page.inputValue("#paper");
   await other.locator("#paper").press("ControlOrMeta+End");
   await other.keyboard.type(" And more.");
-  await page.waitForFunction((words) => document.getElementById("paper").value === words, `${first} And more.`);
+  await page.waitForFunction((words) => document.getElementById("paper").value === words, `${first} And more.`).catch(() => {});
+  assert.equal(await page.inputValue("#paper"), `${first} And more.`);
   await page.fill("#paper", first);
   await other.waitForFunction((words) => document.getElementById("paper").value === words, first);
   await other.close();
