@@ -3,6 +3,7 @@ package com.waiwai.openramble.ui.components
 import android.animation.ValueAnimator
 import android.graphics.Canvas
 import android.graphics.LinearGradient
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PorterDuff
@@ -44,10 +45,12 @@ import com.waiwai.openramble.model.shape
 import com.waiwai.openramble.ui.theme.Bauspiel
 import com.waiwai.openramble.ui.theme.BauspielPalette
 import com.waiwai.openramble.ui.theme.BauspielPaletteCurrent
+import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.min
+import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /** Moves a field with the frames of the screen, and only while there is something to see. */
@@ -70,8 +73,9 @@ class ReedMotion(private val size: ReedField.Size, private val seed: Int = 7) {
         // The last field is gone: a new recording starts from bare ground.
         if (phase == ReedField.Phase.RESTING && next != phase) {
             field = field?.let { ReedField.plant(it.width, it.height, size, seed) }
-            last = 0L
         }
+        // A field that had come to rest goes on from now, not from when it stopped.
+        if (next != phase) last = 0L
         phase = next
     }
 
@@ -87,41 +91,72 @@ class ReedMotion(private val size: ReedField.Size, private val seed: Int = 7) {
             field.step(if (last == 0L) 0.0 else (nanos - last) / 1e9, level.toDouble(), phase)
         }
         last = nanos
-        return phase != ReedField.Phase.RESTING || field.grown > 0
+        return field.isMoving(phase)
     }
+
+    /**
+     * How long the next picture can wait: while no voice is heard the reeds only
+     * breathe, too slowly to need every frame of the screen.
+     */
+    val rest: Long get() = if (this.field?.isBreathing(phase) == true) 50 else 0
+
+    /** Nothing stands on the ground, and nothing is about to grow. */
+    val isBare: Boolean get() = phase == ReedField.Phase.RESTING && (this.field?.grown ?: 0.0) == 0.0
 }
 
 /** Paints a field. One brush for the page and for the voice keyboard. */
 class ReedPainter(private val ink: Int, private val sun: Int?, private val sunHigh: Int, private val density: Float) {
     private val brush = Paint(Paint.ANTI_ALIAS_FLAG)
     private val eraser = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT) }
-    private val path = Path()
+
+    /** Reeds of one shade are filled together: a few dozen shapes, not hundreds. */
+    private val shades = arrayOfNulls<Path>(SHADES + 1)
+    private val oval = Path()
+    private val turned = Matrix()
 
     fun draw(canvas: Canvas, field: ReedField) {
         val stage = field.size == ReedField.Size.STAGE
         val restore = canvas.save()
         canvas.scale(density, density)
-        if (stage) canvas.saveLayer(0f, 0f, field.width.toFloat(), field.height.toFloat(), null)
+        // The glow of a loud voice reaches over the field.
+        if (stage) canvas.saveLayer(0f, -(field.height * SKY).toFloat(), field.width.toFloat(), field.height.toFloat(), null)
         if (stage && sun != null) sun(canvas, field, sun)
+        var depth = 0
         for (reed in field.reeds) {
+            // The far row is painted before the near one.
+            if (reed.depth != depth) {
+                fill(canvas)
+                depth = reed.depth
+            }
             val shape = field.shape(reed) ?: continue
-            brush.shader = null
-            brush.color = ink.faded(shape.ink)
-            blade(canvas, shape)
-            if (reed.ear && shape.lying == 0.0) ear(canvas, shape, reed)
+            val shade = (shape.ink * SHADES).roundToInt()
+            if (shade == 0) continue
+            val path = shades[shade] ?: Path().also { shades[shade] = it }
+            blade(path, shape)
+            if (reed.ear && shape.lying == 0.0) ear(path, shape, reed)
         }
+        fill(canvas)
         if (stage && field.lying < 1) mist(canvas, field)
         canvas.restoreToCount(restore)
     }
 
+    private fun fill(canvas: Canvas) {
+        brush.shader = null
+        shades.forEachIndexed { shade, path ->
+            if (path == null || path.isEmpty) return@forEachIndexed
+            brush.color = ink.faded(shade.toDouble() / SHADES)
+            canvas.drawPath(path, brush)
+            path.rewind()
+        }
+    }
+
     /** One reed: widest at the foot, thin at the tip, and round at both ends. */
-    private fun blade(canvas: Canvas, shape: ReedShape) = with(shape) {
+    private fun blade(path: Path, shape: ReedShape) = with(shape) {
         val half = thick / 2
         val low = atan2(bellyY - footY, bellyX - footX) + PI / 2
         val high = atan2(tipY - bellyY, tipX - bellyX) + PI / 2
         val middle = (low + high) / 2
         val waist = half * ReedField.mix(taper, 1.0, 0.6)
-        path.rewind()
         path.moveTo(footX, low, half, footY)
         path.quadTo(
             (bellyX + cos(middle) * waist).toFloat(), (bellyY + sin(middle) * waist).toFloat(),
@@ -134,7 +169,6 @@ class ReedPainter(private val ink: Int, private val sun: Int?, private val sunHi
         )
         path.arc(footX, footY, half, low + PI)
         path.close()
-        canvas.drawPath(path, brush)
     }
 
     private fun Path.moveTo(x: Double, angle: Double, by: Double, y: Double) =
@@ -146,17 +180,20 @@ class ReedPainter(private val ink: Int, private val sun: Int?, private val sunHi
         Math.toDegrees(from).toFloat(), -180f, false,
     )
 
-    /** The seed head on some of the reeds: a slim drop that ends at the tip. */
-    private fun ear(canvas: Canvas, shape: ReedShape, reed: ReedField.Reed) {
+    /**
+     * The seed head on some of the reeds: a slim drop that ends at the tip. It is
+     * drawn the same way round as the blade, or the two would cut a hole.
+     */
+    private fun ear(path: Path, shape: ReedShape, reed: ReedField.Reed) {
         val angle = atan2(shape.tipY - shape.bellyY, shape.tipX - shape.bellyX)
         val long = (6 + reed.length * 0.045) * shape.grown
         val x = shape.tipX - cos(angle) * long * 0.7
         val y = shape.tipY - sin(angle) * long * 0.7
         val wide = reed.width * 0.85
-        canvas.save()
-        canvas.rotate(Math.toDegrees(angle).toFloat(), x.toFloat(), y.toFloat())
-        canvas.drawOval((x - long).toFloat(), (y - wide).toFloat(), (x + long).toFloat(), (y + wide).toFloat(), brush)
-        canvas.restore()
+        oval.rewind()
+        oval.addOval((x - long).toFloat(), (y - wide).toFloat(), (x + long).toFloat(), (y + wide).toFloat(), Path.Direction.CCW)
+        turned.setRotate(Math.toDegrees(angle).toFloat(), x.toFloat(), y.toFloat())
+        path.addPath(oval, turned)
     }
 
     /** The feet of the reeds are lost in mist, so the field has no hard edge. */
@@ -188,6 +225,12 @@ class ReedPainter(private val ink: Int, private val sun: Int?, private val sunHi
 
     private companion object {
         const val BLACK = 0xFF000000.toInt()
+
+        /** Steps of ink between nothing and full: finer than an eye can tell. */
+        const val SHADES = 48
+
+        /** A loud voice lights this much of the field's height above it too. */
+        const val SKY = 0.19
 
         fun Int.faded(alpha: Double): Int = (this and 0xFFFFFF) or ((alpha.coerceIn(0.0, 1.0) * 255 + 0.5).toInt() shl 24)
     }
@@ -221,6 +264,7 @@ fun Reeds(
                 drawn = now
                 motion.move(now, loud, still = !ValueAnimator.areAnimatorsEnabled())
             }
+            delay(motion.rest)
         } while (more)
     }
     val rightToLeft = LocalLayoutDirection.current == LayoutDirection.Rtl

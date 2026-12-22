@@ -213,6 +213,7 @@
   "take.onClipboard": "Copié. Appuyez sur {shortcut} pour coller.",
   "take.paste": "Coller",
   "take.pasted": "Collé",
+  "take.paused": "En pause",
   "take.showAll": "Tout afficher",
   "take.starting": "Activation du microphone",
   "take.truncated": "Arrêté à 10 minutes. Ce que vous avez dit a été saisi.",

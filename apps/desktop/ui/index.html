@@ -885,7 +885,7 @@
       .numbers-count strong { font: 400 3.5rem/4rem var(--text); letter-spacing: -0.02em; color: var(--ink); margin-inline-end: 4px; }
       .numbers-field { margin-top: calc(4 * var(--grid)); cursor: crosshair; touch-action: pan-y; border-radius: 12px; }
       .numbers-field:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
-      .numbers-field canvas { display: block; width: 100%; height: 168px; scale: var(--toward) 1; color: CanvasText; }
+      .numbers-field canvas { display: block; width: calc(100% + 40px); margin-inline: -20px; height: 168px; scale: var(--toward) 1; color: CanvasText; }
       .numbers-span { display: flex; justify-content: space-between; margin: 8px 0 0; font: var(--t-meta); color: var(--secondary); }
       .numbers-facts {
         display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(4 * var(--grid));
@@ -2268,7 +2268,7 @@
           const seconds = Math.floor((elapsed + (live ? performance.now() - started : 0)) / 1000);
           const clock = Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
           el("record-status").textContent = recordPhase === "working" ? "…" : recordPhase === "idle" ? say.label("nav.dictate") :
-            (paused ? "Ⅱ " : say.label(continuing ? "history.continue" : "meetings.recording") + " · ") + clock;
+            say.label(paused ? "take.paused" : continuing ? "history.continue" : "meetings.recording") + " · " + clock;
           // A moment is worth marking once a recording is long enough to lose it in.
           el("take-flag").hidden = !(live || paused) || seconds < 60;
           if (live) {

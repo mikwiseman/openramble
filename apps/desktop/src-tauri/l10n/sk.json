@@ -214,6 +214,7 @@
   "take.onClipboard": "Skopírované. Vložte stlačením {shortcut}.",
   "take.paste": "Vložiť",
   "take.pasted": "Vložené",
+  "take.paused": "Pozastavené",
   "take.showAll": "Zobraziť všetko",
   "take.starting": "Zapínanie mikrofónu",
   "take.truncated": "Zastavené po 10 minútach. Napísalo sa, čo ste povedali.",

@@ -213,6 +213,7 @@
   "take.onClipboard": "Kopirano. Pritisnite {shortcut} za lijepljenje.",
   "take.paste": "Zalijepi",
   "take.pasted": "Zalijepljeno",
+  "take.paused": "Pauzirano",
   "take.showAll": "Prikaži sve",
   "take.starting": "Uključivanje mikrofona",
   "take.truncated": "Zaustavljeno na 10 minuta. Upisano je što ste rekli.",

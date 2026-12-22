@@ -222,6 +222,7 @@
   "take.onClipboard": "Copied. Press {shortcut} to paste.",
   "take.paste": "Paste",
   "take.pasted": "Pasted",
+  "take.paused": "Paused",
   "take.showAll": "Show all",
   "take.starting": "Turning on the microphone",
   "take.truncated": "Stopped at 10 minutes. Typed what you said.",

@@ -214,6 +214,7 @@
   "take.onClipboard": "Kopirano. Za lepljenje pritisnite {shortcut}.",
   "take.paste": "Prilepi",
   "take.pasted": "Prilepljeno",
+  "take.paused": "Začasno ustavljeno",
   "take.showAll": "Prikaži vse",
   "take.starting": "Vklop mikrofona",
   "take.truncated": "Ustavljeno po 10 minutah. Zapisano, kar ste rekli.",

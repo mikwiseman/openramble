@@ -214,6 +214,7 @@
   "take.onClipboard": "Nukopijuota. Paspauskite {shortcut}, kad įklijuotumėte.",
   "take.paste": "Įklijuoti",
   "take.pasted": "Įklijuota",
+  "take.paused": "Pristabdyta",
   "take.showAll": "Rodyti viską",
   "take.starting": "Įjungiamas mikrofonas",
   "take.truncated": "Sustabdyta ties 10 minučių. Įrašyta, ką pasakėte.",

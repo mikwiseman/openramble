@@ -214,6 +214,7 @@
   "take.onClipboard": "Skopiowano. Naciśnij {shortcut}, aby wkleić.",
   "take.paste": "Wklej",
   "take.pasted": "Wklejono",
+  "take.paused": "Wstrzymano",
   "take.showAll": "Pokaż wszystko",
   "take.starting": "Włączanie mikrofonu",
   "take.truncated": "Zatrzymano po 10 minutach. Wpisano to, co powiedziałeś.",

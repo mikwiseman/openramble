@@ -212,6 +212,7 @@
   "take.onClipboard": "Kopeeritud. Kleepimiseks vajutage {shortcut}.",
   "take.paste": "Kleebi",
   "take.pasted": "Kleebitud",
+  "take.paused": "Pausil",
   "take.showAll": "Näita kõike",
   "take.starting": "Mikrofoni sisselülitamine",
   "take.truncated": "Peatus 10 minuti juures. Kirjutas öeldu.",

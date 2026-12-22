@@ -1,7 +1,7 @@
 // Puts the reeds of reeds.js on a page: their size, their colours, and when to
-// move. Nothing runs while the field is bare.
+// move. Nothing runs while nothing moves.
 
-import { brush, draw, plant, plantDays, step } from "./reeds.js";
+import { brush, draw, goOn, isBreathing, isMoving, plant, plantDays, replant, step } from "./reeds.js";
 
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 const forced = matchMedia("(forced-colors: active)");
@@ -49,6 +49,7 @@ export function grow(canvas, { size, seed, ink = "--ink", hears = true }) {
   let level = 0;
   let last = 0;
   let frame = 0;
+  let slow = 0;
   let paint = null;
 
   function measure() {
@@ -56,16 +57,11 @@ export function grow(canvas, { size, seed, ink = "--ink", hears = true }) {
     if (!width || !height) return false;
     const ratio = window.devicePixelRatio || 1;
     if (!field || field.width !== width || field.height !== height || canvas.width !== Math.round(width * ratio)) {
-      const grown = field;
       sharpen(canvas, context);
-      field = plant({ width, height, size, seed });
-      // A window that is resized keeps the field it had, not a new spring.
-      if (grown) for (const name of ["time", "grown", "down", "lying", "room", "level", "heard"]) field[name] = grown[name];
+      field = field ? replant(field, { width, height, seed }) : plant({ width, height, size, seed });
     }
     return true;
   }
-
-  const bare = () => phase === "resting" && field.grown === 0;
 
   function turn(now) {
     frame = 0;
@@ -81,10 +77,18 @@ export function grow(canvas, { size, seed, ink = "--ink", hears = true }) {
     step(field, last ? (now - last) / 1000 : 0, hears ? level : breeze(field.time), phase);
     last = now;
     draw(context, field, paint);
-    if (bare()) last = 0;
-    else frame = requestAnimationFrame(turn);
+    if (!isMoving(field, phase)) last = 0;
+    // While no voice is heard the reeds only breathe, too slowly to need every
+    // picture.
+    else if (isBreathing(field, phase)) slow = setTimeout(move, 50);
+    else move();
   }
-  const move = () => { frame ||= requestAnimationFrame(turn); };
+  const move = () => {
+    clearTimeout(slow);
+    frame ||= requestAnimationFrame(turn);
+  };
+  // A field that has come to rest is painted again for a window of another size.
+  new ResizeObserver(() => { if (phase !== "resting") move(); }).observe(canvas);
 
   return {
     phase(next) {
@@ -106,11 +110,14 @@ export function grow(canvas, { size, seed, ink = "--ink", hears = true }) {
     },
     /** A hand at `x`, moving by `speed` points a second. */
     brush(x, speed) {
-      if (field && !still.matches) brush(field, x, speed);
+      if (!field || still.matches) return;
+      brush(field, x, speed);
+      move();
     },
     /** Bare ground at once, for a surface that has already left the screen. */
     clear() {
       cancelAnimationFrame(frame);
+      clearTimeout(slow);
       frame = last = level = 0;
       phase = "resting";
       field = null;
@@ -118,6 +125,9 @@ export function grow(canvas, { size, seed, ink = "--ink", hears = true }) {
     },
   };
 }
+
+/** Room beside the days, where the outermost reeds bend to. The page's own margin is wider. */
+const SIDE = 20;
 
 /**
  * The statistics on `canvas`: a reed for each day of `words`. It grows once,
@@ -132,11 +142,15 @@ export function growDays(canvas, words) {
 
   function lay() {
     const old = field;
-    field = plantDays({ words, width: canvas.clientWidth, height: canvas.clientHeight });
-    if (old) Object.assign(field, { grown: old.grown, chosen: old.chosen });
+    field = plantDays({ words, width: canvas.clientWidth - SIDE * 2, height: canvas.clientHeight });
+    if (old) {
+      Object.assign(field, { grown: old.grown, chosen: old.chosen });
+      goOn(field, old);
+    }
     if (still.matches) field.grown = 1;
     paint = paintOf(canvas, "--ink");
     sharpen(canvas, context);
+    context.translate(SIDE, 0);
     move();
   }
   const quiet = () => field.grown === 1 && field.reeds.every((reed) => Math.abs(reed.speed) < 0.002);
@@ -144,6 +158,7 @@ export function growDays(canvas, words) {
   function turn(now) {
     frame = 0;
     step(field, last ? (now - last) / 1000 : 0, 0);
+    context.clearRect(-SIDE, 0, canvas.clientWidth, field.height);
     draw(context, field, paint);
     last = quiet() ? 0 : now;
     if (last) move();
@@ -152,7 +167,7 @@ export function growDays(canvas, words) {
 
   lay();
   const resized = new ResizeObserver(() => {
-    if (canvas.clientWidth !== field.width || canvas.clientHeight !== field.height) lay();
+    if (canvas.clientWidth !== field.width + SIDE * 2 || canvas.clientHeight !== field.height) lay();
   });
   resized.observe(canvas);
   return {
@@ -170,7 +185,7 @@ export function growDays(canvas, words) {
     clear() {
       resized.disconnect();
       cancelAnimationFrame(frame);
-      context.clearRect(0, 0, canvas.width, canvas.height);
+      context.clearRect(-SIDE, 0, canvas.width, canvas.height);
     },
   };
 }

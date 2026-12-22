@@ -212,6 +212,7 @@
   "take.onClipboard": "Kimásolva. Beillesztés: {shortcut}.",
   "take.paste": "Beillesztés",
   "take.pasted": "Beillesztve",
+  "take.paused": "Szüneteltetve",
   "take.showAll": "Összes megjelenítése",
   "take.starting": "Mikrofon bekapcsolása",
   "take.truncated": "10 percnél megállt. Beírta, amit mondtál.",

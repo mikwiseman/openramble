@@ -212,6 +212,7 @@
   "take.onClipboard": "Αντιγράφηκε. Πατήστε {shortcut} για επικόλληση.",
   "take.paste": "Επικόλληση",
   "take.pasted": "Επικολλήθηκε",
+  "take.paused": "Σε παύση",
   "take.showAll": "Εμφάνιση όλων",
   "take.starting": "Ενεργοποίηση μικροφώνου",
   "take.truncated": "Σταμάτησε στα 10 λεπτά. Γράφτηκε ό,τι είπατε.",

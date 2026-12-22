@@ -212,6 +212,7 @@
   "take.onClipboard": "Kopiert. Drücke {shortcut} zum Einfügen.",
   "take.paste": "Einfügen",
   "take.pasted": "Eingefügt",
+  "take.paused": "Pausiert",
   "take.showAll": "Alles anzeigen",
   "take.starting": "Mikrofon wird eingeschaltet",
   "take.truncated": "Nach 10 Minuten gestoppt. Gesagtes wurde getippt.",

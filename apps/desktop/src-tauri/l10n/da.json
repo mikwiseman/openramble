@@ -212,6 +212,7 @@
   "take.onClipboard": "Kopieret. Tryk på {shortcut} for at indsætte.",
   "take.paste": "Indsæt",
   "take.pasted": "Indsat",
+  "take.paused": "På pause",
   "take.showAll": "Vis alt",
   "take.starting": "Tænder mikrofonen",
   "take.truncated": "Stoppet ved 10 minutter. Skrev det, du sagde.",

@@ -214,6 +214,7 @@
   "take.onClipboard": "Скопійовано. Натисніть {shortcut}, щоб вставити.",
   "take.paste": "Вставити",
   "take.pasted": "Вставлено",
+  "take.paused": "Призупинено",
   "take.showAll": "Показати все",
   "take.starting": "Вмикаю мікрофон",
   "take.truncated": "Зупинено на 10 хвилинах. Введено те, що ви сказали.",

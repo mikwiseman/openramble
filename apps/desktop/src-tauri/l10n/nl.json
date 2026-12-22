@@ -212,6 +212,7 @@
   "take.onClipboard": "Gekopieerd. Druk op {shortcut} om te plakken.",
   "take.paste": "Plakken",
   "take.pasted": "Geplakt",
+  "take.paused": "Gepauzeerd",
   "take.showAll": "Alles tonen",
   "take.starting": "Microfoon inschakelen",
   "take.truncated": "Gestopt na 10 minuten. Getypt wat je zei.",

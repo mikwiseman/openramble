@@ -212,6 +212,7 @@
   "take.onClipboard": "Копирано. Натиснете {shortcut}, за да поставите.",
   "take.paste": "Поставяне",
   "take.pasted": "Поставено",
+  "take.paused": "На пауза",
   "take.showAll": "Покажи всичко",
   "take.starting": "Включване на микрофона",
   "take.truncated": "Спря на 10 минути. Въведе казаното.",

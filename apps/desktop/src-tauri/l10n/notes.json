@@ -222,6 +222,7 @@
   "take.onClipboard": "First line of the panel when the words are on the clipboard. {shortcut} is Ctrl+V.",
   "take.paste": "Button next to the dictation key that retries pasting.",
   "take.pasted": "On the floating indicator: the text was put into the app.",
+  "take.paused": "Status under the record button while a dictation is paused, followed by its length.",
   "take.showAll": "Button in the waiting panel to expand dictated text beyond four lines.",
   "take.starting": "Accessible label for the capsule while turning on the microphone.",
   "take.truncated": "Capsule message when a dictation hit the ten-minute recording limit and typed what was heard.",

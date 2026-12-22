@@ -213,6 +213,7 @@
   "take.onClipboard": "Copiado. Pressione {shortcut} para colar.",
   "take.paste": "Colar",
   "take.pasted": "Colado",
+  "take.paused": "Em pausa",
   "take.showAll": "Mostrar tudo",
   "take.starting": "A ligar o microfone",
   "take.truncated": "Parou em 10 minutos. Digitou o que você disse.",

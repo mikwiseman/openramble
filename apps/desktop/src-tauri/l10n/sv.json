@@ -212,6 +212,7 @@
   "take.onClipboard": "Kopierad. Klistra in med {shortcut}.",
   "take.paste": "Klistra in",
   "take.pasted": "Inklistrad",
+  "take.paused": "Pausad",
   "take.showAll": "Visa allt",
   "take.starting": "Slår på mikrofonen",
   "take.truncated": "Stoppades vid 10 minuter. Skrev det du sa.",

@@ -212,6 +212,7 @@
   "take.onClipboard": "Kopioitu. Liitä painamalla {shortcut}.",
   "take.paste": "Liitä",
   "take.pasted": "Liitetty",
+  "take.paused": "Keskeytetty",
   "take.showAll": "Näytä kaikki",
   "take.starting": "Käynnistetään mikrofonia",
   "take.truncated": "Pysähtyi 10 minuutissa. Kirjoitti sanomasi.",
