@@ -173,6 +173,15 @@
         gap: calc(5 * var(--grid));
         padding-bottom: calc(6 * var(--grid));
       }
+      /* The field is the whole window while the microphone is open. */
+      .field {
+        position: absolute; inset: 0; width: 100%; height: 100%;
+        pointer-events: none; color: CanvasText;
+      }
+      .field + main { position: relative; }
+      .stage.is-recording .stage-center { visibility: hidden; }
+      .stage.is-recording .stage-foot { background: none; }
+      .stage.is-recording #record-status { padding: 2px 10px; border-radius: 999px; background: var(--page); color: var(--ink); }
       .stage-top {
         display: flex;
         align-items: center;
@@ -894,7 +903,6 @@
       @media (prefers-reduced-motion: no-preference) {
         #take-record, #take-record::before { transition: transform .24s cubic-bezier(.2,.9,.3,1.18), border-radius .2s, box-shadow .16s }
         #take-record:active { transform:scale(.94) }
-        #take-record[data-phase="live"] { box-shadow:0 0 0 calc(4px + 16px * var(--power,0)) #ff3b301e, inset 0 1px 1px #ffffff80; }
         #recent { animation:arrive .24s ease-out both }
         @keyframes arrive { from { opacity:0; transform:translateY(5px) } }
       }
@@ -964,6 +972,7 @@
       </nav>
 
       <div class="content-scroll" id="content-scroll">
+        <canvas class="field" id="stage-field" aria-hidden="true"></canvas>
         <main class="page">
           <header class="top" id="onboarding-top" hidden>
             <span class="ic mark" role="img" aria-label="Ramble"></span>
@@ -1669,6 +1678,7 @@
       import { words } from "./l10n.mjs";
       import * as first from "./onboarding.mjs";
       import { watchGlass, lens } from "./lens.js";
+      import { grow } from "./field.js";
 
       const refreshGlassLenses = watchGlass(document);
       let platformSurface = { os: "linux", win11: false, transparencyEnabled: false, solidSurfaces: false };
@@ -2311,10 +2321,14 @@
       }
 
       const recordButton = el("take-record");
+      const stageField = grow(el("stage-field"), { size: "stage", seed: 7 });
+      const fieldPhases = { idle: "resting", live: "listening", paused: "paused", working: "writing" };
       let recordPhase = "idle", press = null, elapsed = 0, started = 0, meter = null, chain = Promise.resolve();
       function updateRecorder() {
         const live = recordPhase === "live", paused = recordPhase === "paused";
         recordButton.dataset.phase = recordPhase;
+        el("view-stage").classList.toggle("is-recording", recordPhase !== "idle");
+        stageField.phase(fieldPhases[recordPhase]);
         recordButton.disabled = recordPhase === "working" || !(modelReport.ready || modelReport.previousReady);
         recordButton.setAttribute("aria-label", say.label(live ? "meetings.stop" : "nav.dictate"));
         el("take-done").hidden = el("take-discard").hidden = !paused;
@@ -2328,11 +2342,11 @@
           el("take-flag").hidden = !(live || paused) || seconds < 60;
           if (live) {
             if (seconds >= 600) { queueMicrotask(() => recordAction("finish")); return; }
-            invoke("library_level").then(level => recordButton.style.setProperty("--power", level)).catch(() => {});
+            invoke("library_level").then(level => stageField.level(level)).catch(() => {});
           }
         };
         tick();
-        if (live) meter = setInterval(tick, 120);
+        if (live) meter = setInterval(tick, 50);
       }
       function paintWindowTake() {
         const words = windowTake?.unkept || "";

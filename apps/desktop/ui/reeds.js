@@ -128,6 +128,7 @@ function bare({ width, height, size, reeds }) {
     grown: 0, // 0 bare ground, 1 the full field
     down: 0, // 0 the sun is up, 1 it has set (paused)
     lying: 0, // 0 standing, 1 lying as lines of text
+    room: 0, // how loud the place is when nobody speaks close by
     level: 0,
     heard: new Float32Array(128), // the loudness of the last second, newest first
   };
@@ -161,8 +162,11 @@ function tick(field, level, phase) {
   field.grown = toward(field.grown, phase === "resting" ? 0 : 1, dt / MOTION.rise);
   field.down = toward(field.down, phase === "paused" || phase === "writing" ? 1 : 0, dt / MOTION.sink);
   field.lying = toward(field.lying, phase === "writing" ? 1 : 0, dt / MOTION.settle);
+  // Noise that never stops is not wind: only what rises above the room moves the reeds.
+  field.room += (level - field.room) * (level > field.room ? 0.0014 : 0.02);
+  const wind = clamp((level - field.room) / (1 - field.room), 0, 1);
   // A gust comes at once and leaves slowly.
-  field.level += (level - field.level) * (level > field.level ? 0.22 : 0.05);
+  field.level += (wind - field.level) * (wind > field.level ? 0.22 : 0.05);
   field.heard.copyWithin(1, 0);
   field.heard[0] = field.level;
 

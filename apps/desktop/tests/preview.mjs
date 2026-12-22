@@ -167,6 +167,14 @@ function standIn(languages, tables, manifestTotalBytes) {
     waitingCopied: waiting({ copied: true, job: "copy" }),
     waitingUnkept: waiting({ job: "copy", keptNowhereElse: true }),
   };
+  // A made-up voice: syllables in words, words in sentences, and a breath between them.
+  const voice = () => {
+    const time = performance.now() / 1000;
+    if (time % 4.2 > 3.4) return 0.1;
+    const word = 0.5 + 0.5 * Math.sin(time * 5.3 + Math.sin(time * 1.7) * 2);
+    return 0.14 + 0.62 * word * (0.55 + 0.45 * Math.sin(time * 23));
+  };
+  setInterval(() => emit("take-level", voice()), 66);
   const block = () => {
     const name = asked.get("block") || "recording";
     return blocks[name] ?? { kind: "ending", ending: name };
@@ -389,7 +397,7 @@ function standIn(languages, tables, manifestTotalBytes) {
         nothingToInsert,
       };
     },
-    library_level: () => 0.45,
+    library_level: voice,
     dictation_history: () => history.map((row) => ({ ...row, continueUntil: continueUntil(row) })),
     copy_history_text: () => {},
     delete_history_entry: ({ id }) => void (history = history.filter((row) => row.id !== id)),
