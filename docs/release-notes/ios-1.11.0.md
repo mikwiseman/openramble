@@ -14,4 +14,6 @@ Ramble is on Apple Watch, your devices know the same words, and spoken English g
 - Reeds bend in the wind of your voice while you record, on the page and in the keyboard.
 - Your numbers are one page: every word so far, and one reed for every day.
 - A dictation shaped into a list is drawn with boxes and dots. Copying it still gives Markdown.
+- Your words are safer. Deleting a dictation in the list asks first, and so does a shorter "Keep dictations" when it would delete something. A dictation goes on when you put headphones on in the middle. If the iPhone is full, the recording ends and Ramble says why.
+- VoiceOver says what happened: the words are here, they are copied, or why it did not work.
 - The app's own words were read again and corrected in all 26 languages.
