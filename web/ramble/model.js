@@ -4,8 +4,12 @@
 
 const TRIES = [1, 2, 4, 8, 15, 30];
 const PIECE = 16 * 1024 * 1024;
+/** A connection that brings nothing for so many milliseconds is a lost one. */
+const SILENCE = 20_000;
 
-const folder = () => navigator.storage.getDirectory();
+const folder = async () => navigator.storage.getDirectory();
+/** Whether this window keeps files. A private one of Safari or Firefox does not. */
+export const keeps = () => folder().then(() => true, () => false);
 /** The name says which model it is, so that another model is another file. */
 const nameOf = (model) => `voice-${model.sum.slice(0, 16)}.gguf`;
 
@@ -46,66 +50,118 @@ async function forget(model) {
 /**
  * Brings the model into this browser, going on from where it stopped, and
  * checks every byte. `told` hears how much has come, or that the connection
- * is being waited for. One tab at a time: another waits and finds it here.
+ * is being waited for. One tab at a time: another tells how far that one is,
+ * and finds the model here.
+ *
+ * Gives the model's file. A window that keeps no files has none: there the
+ * model comes straight to the place in memory that `room` gives, where the
+ * engine reads it, and stays as long as the tab.
  */
-export function bring(model, sums, told) {
-  return navigator.locks.request("ramble-model", async () => {
-    const here = await kept(model);
-    if (here) return here;
-    const home = await folder();
-    await removeOthers(home, nameOf(model));
-    const { quota = Infinity, usage = 0 } = await navigator.storage.estimate();
-    if (quota - usage < model.size - (await begun(model))) throw Object.assign(new Error("no room"), { kind: "full" });
+export async function bring(model, sums, told, room) {
+  if (!(await keeps())) return hold(model, sums, told, await room());
+  const watch = setInterval(async () => told(await begun(model), false), 1000);
+  const mine = () => {
+    clearInterval(watch);
+    return receiveAll(model, sums, told);
+  };
+  return navigator.locks.request("ramble-model", mine).finally(() => clearInterval(watch));
+}
 
-    const handle = await home.getFileHandle(nameOf(model), { create: true });
-    const out = await handle.createSyncAccessHandle();
+async function receiveAll(model, sums, told) {
+  const here = await kept(model);
+  if (here) return here;
+  const home = await folder();
+  await removeOthers(home, nameOf(model));
+  const { quota = Infinity, usage = 0 } = await navigator.storage.estimate();
+  if (quota - usage < model.size - (await begun(model))) throw Object.assign(new Error("no room"), { kind: "full" });
+
+  const handle = await home.getFileHandle(nameOf(model), { create: true });
+  const out = await handle.createSyncAccessHandle();
+  try {
+    await fill(model, out, told);
+    out.flush();
+  } finally {
+    out.close();
+  }
+
+  const file = await handle.getFile();
+  if (!(await whole(model, sums, (from, to) => file.slice(from, to).arrayBuffer()))) {
+    await forget(model);
+    throw Object.assign(new Error("damaged"), { kind: "damaged" });
+  }
+  await home.getFileHandle(`${nameOf(model)}.checked`, { create: true });
+  return file;
+}
+
+/** What has come into memory, for a tab that asks again. */
+let held = null;
+
+async function hold(model, sums, told, bytes) {
+  // Written as a file is.
+  held ??= {
+    size: 0,
+    getSize: () => held.size,
+    truncate: (size) => { held.size = size; },
+    write(part, { at }) {
+      bytes.set(part, at);
+      held.size = at + part.length;
+    },
+  };
+  await fill(model, held, told);
+  if (await whole(model, sums, (from, to) => bytes.subarray(from, to))) return null;
+  held = null;
+  throw Object.assign(new Error("damaged"), { kind: "damaged" });
+}
+
+/** Has the rest of the model written to `out`, over as many connections as it takes. */
+async function fill(model, out, told) {
+  for (let tries = 0; out.getSize() < model.size; ) {
+    const from = out.getSize();
     try {
-      for (let tries = 0; out.getSize() < model.size; ) {
-        const from = out.getSize();
-        try {
-          await receive(model, out, told);
-        } catch (error) {
-          if (error.name === "QuotaExceededError") throw Object.assign(error, { kind: "full" });
-          if (error.kind) throw error;
-          // Anything that came is a reason to begin counting again.
-          tries = out.getSize() > from ? 0 : tries + 1;
-          if (tries >= TRIES.length) throw Object.assign(error, { kind: "connection" });
-          told(out.getSize(), true);
-          await new Promise((go) => setTimeout(go, TRIES[tries] * 1000));
-        }
-      }
-      out.flush();
-    } finally {
-      out.close();
+      await receive(model, out, told);
+    } catch (error) {
+      if (error.name === "QuotaExceededError") throw Object.assign(error, { kind: "full" });
+      if (error.kind === "damaged") throw error;
+      // Anything that came is a reason to begin counting again.
+      tries = out.getSize() > from ? 0 : tries + 1;
+      if (tries >= TRIES.length) throw Object.assign(error, { kind: error.kind ?? "connection" });
+      told(out.getSize(), true);
+      await new Promise((go) => setTimeout(go, TRIES[tries] * 1000));
     }
+  }
+}
 
-    const file = await handle.getFile();
-    for (let at = 0; at < file.size; at += PIECE) sums.more(await file.slice(at, at + PIECE).arrayBuffer());
-    if (sums.sum() !== model.sum) {
-      await forget(model);
-      throw Object.assign(new Error("damaged"), { kind: "damaged" });
-    }
-    await home.getFileHandle(`${nameOf(model)}.checked`, { create: true });
-    return file;
-  });
+/** Whether every byte is the one it has to be. */
+async function whole(model, sums, read) {
+  for (let at = 0; at < model.size; at += PIECE) sums.more(await read(at, Math.min(model.size, at + PIECE)));
+  return sums.sum() === model.sum;
 }
 
 /** One connection, for as long as it lasts. */
 async function receive(model, out, told) {
   const from = out.getSize();
-  const answer = await fetch(model.address, {
-    headers: from ? { Range: `bytes=${from}-` } : {},
-    credentials: "omit",
-    referrerPolicy: "no-referrer",
-  });
-  if (!answer.ok) throw new Error(`the server answered ${answer.status}`);
-  let at = answer.status === 206 ? from : 0;
-  if (!at) out.truncate(0);
-  const reader = answer.body.getReader();
+  const line = new AbortController();
+  let silence = 0;
+  const listen = () => {
+    clearTimeout(silence);
+    silence = setTimeout(() => line.abort(), SILENCE);
+  };
+  listen();
   try {
+    const answer = await fetch(model.address, {
+      headers: from ? { Range: `bytes=${from}-` } : {},
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
+      signal: line.signal,
+    });
+    if (!answer.ok) throw Object.assign(new Error(`the server answered ${answer.status}`), { kind: "busy" });
+    let at = answer.status === 206 ? from : 0;
+    if (!at) out.truncate(0);
+    const reader = answer.body.getReader();
     for (;;) {
       const { done, value } = await reader.read();
       if (done) return;
+      listen();
       if (at + value.length > model.size) {
         out.truncate(0);
         throw Object.assign(new Error("larger than the model"), { kind: "damaged" });
@@ -115,6 +171,7 @@ async function receive(model, out, told) {
       told(at, false);
     }
   } finally {
-    reader.cancel().catch(() => {});
+    clearTimeout(silence);
+    line.abort();
   }
 }

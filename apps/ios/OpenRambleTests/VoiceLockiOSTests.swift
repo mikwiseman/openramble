@@ -377,6 +377,27 @@ final class VoiceLockiOSTests: XCTestCase {
         XCTAssertEqual(app.wordsArrived, 0)
     }
 
+    /// Headphones put on in the middle of a take used to end it.
+    func testTheTakeGoesOnWhenTheMicrophoneChanges() async throws {
+        let owner = Self.voicedSignal(durationSeconds: 4.2, amplitude: 0.20, fundamentalHz: 150)
+        let rig = await Rig(voiceLockBackend: Self.pitchBackend())
+        defer { rig.clean() }
+        let app = rig.dictation
+        app.voiceLockEnabled = true
+        for _ in 0..<3 {
+            _ = try await app.learnSample(owner, deviceUID: try XCTUnwrap(rig.recorder.activeInputDeviceUID)).get()
+        }
+        rig.recorder.seconds = 4.2
+        rig.recorder.recordedSamples = owner
+        await rig.engine.say("Both microphones hear one voice.")
+        await app.start()
+        rig.recorder.activeInputDeviceUID = "AirPods"
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertTrue(app.isRecording)
+        await app.finish()
+        XCTAssertEqual(rig.store.takes.last?.text, "Both microphones hear one voice.")
+    }
+
     func testVoiceLockDefaultsOffEnrollsTwelveSecondsGatesStrangerAndResets() async {
         let rig = await Rig(voiceLockBackend: Self.pitchBackend())
         defer { rig.clean() }

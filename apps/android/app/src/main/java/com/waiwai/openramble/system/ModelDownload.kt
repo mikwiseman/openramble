@@ -18,6 +18,9 @@ import java.security.MessageDigest
 /** The whole download arrived and is not the pinned model: wrong size or wrong checksum. */
 class ModelDamagedException(message: String) : IOException(message)
 
+/** The server was reached and did not send the model. */
+class ServerRefusedException(code: Int) : IOException("Server returned HTTP $code")
+
 /**
  * The ONE file in OpenRamble for Android permitted to access the network.
  * Enforced by `scripts/check-network-surface.sh`.
@@ -142,7 +145,7 @@ object ModelDownload {
                     }
                     false
                 }
-                else -> throw IOException("Server returned HTTP $code")
+                else -> throw ServerRefusedException(code)
             }
 
             var received = existingBytes

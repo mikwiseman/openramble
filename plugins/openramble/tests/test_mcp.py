@@ -251,7 +251,7 @@ class MCPServerEndToEndTests(unittest.TestCase):
 
     def test_initialize_tools_list_and_all_five_tools_over_jsonl_stdio(self) -> None:
         # Build 18 project terms where 4 are already right in the take and 14 are misheard,
-        # proving personalize_verify reports "18 of 18 project terms fixed" (4 before -> 18 after).
+        # proving personalize_verify counts the 4 that were right before apart from the 18 after.
         project_pairs = [
             ("communities", "Kubernetes"),
             ("old off", "OAuth"),
@@ -335,6 +335,8 @@ class MCPServerEndToEndTests(unittest.TestCase):
         init_res = responses[0]["result"]
         self.assertEqual(init_res["protocolVersion"], "2025-03-26")
         self.assertEqual(init_res["serverInfo"]["name"], "openramble")
+        plugin = json.loads((Path(__file__).resolve().parents[1] / "plugin.json").read_text())
+        self.assertEqual(init_res["serverInfo"]["version"], plugin["version"])
 
         # 2. ping
         self.assertEqual(responses[1]["result"], {})
@@ -384,9 +386,9 @@ class MCPServerEndToEndTests(unittest.TestCase):
         self.assertIn("Mik:", meeting["content"])
         self.assertIn("Keep MCP stdio-only", meeting["content"])
 
-        # 8. personalize_verify (18 of 18 project terms fixed)
+        # 8. personalize_verify
         verify = responses[7]["result"]["structuredContent"]
-        self.assertEqual(verify["summary"], "18 of 18 project terms fixed")
+        self.assertEqual(verify["summary"], "18 of 18 terms come out right, 4 did before")
         self.assertEqual(verify["beforeMatched"], 4)
         self.assertEqual(verify["afterMatched"], 18)
         self.assertEqual(verify["newlyFixed"], 14)

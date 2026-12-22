@@ -7,7 +7,7 @@
     <string name="action_done">Gotowe</string>
     <string name="action_delete">Usuń</string>
     <string name="action_remove">Usuń</string>
-    <string name="action_try_again">Spróbuj ponownie</string>
+    <string name="action_try_again">Ponów</string>
     <string name="action_copy">Kopiuj</string>
     <string name="action_copied">Skopiowano</string>
     <string name="action_share">Udostępnij</string>
@@ -23,7 +23,7 @@
     <string name="record_stop">Zakończ</string>
 
     <!-- ===== First screen and the list of takes ===== -->
-    <string name="home_empty_title">Dotknij i mów.</string>
+    <string name="home_empty_title">Stuknij i mów.</string>
     <string name="home_search_placeholder">Szukaj w dyktowaniach</string>
     <string name="home_close_search">Zamknij wyszukiwanie</string>
     <string name="home_no_matches">Brak pasujących dyktowań.</string>
@@ -44,11 +44,12 @@
     <string name="state_nothing_heard">Nic nie usłyszano</string>
     <string name="state_not_written">Nie udało się zapisać tego dyktowania</string>
     <string name="failure_not_written">Nie udało się zapisać słów.</string>
-    <string name="failure_interrupted">Zapisywanie słów zostało przerwane.</string>
+    <string name="failure_interrupted">Zapisywanie zostało przerwane.</string>
     <string name="failure_recording_missing">Brakuje nagrania.</string>
     <string name="failure_file_no_sound">W tym pliku nie ma dźwięku.</string>
     <string name="failure_file_not_on_phone">Można otwierać tylko pliki zapisane na tym telefonie.</string>
-    <string name="failure_file_unreadable">Nie udało się otworzyć tego pliku w Ramble.</string>
+    <string name="failure_file_unreadable">Ramble nie mógł otworzyć tego pliku.</string>
+    <string name="failure_no_space">Na tym telefonie jest za mało wolnego miejsca.</string>
 
     <!-- ===== Short messages at the bottom of the first screen ===== -->
     <string name="notice_microphone_off">Brak dostępu do mikrofonu</string>
@@ -57,32 +58,32 @@
     <string name="notice_model_needed_for_files">Najpierw pobierz model mowy, a potem otwórz plik.</string>
     <string name="notice_model_not_opened">Nie udało się otworzyć modelu mowy.</string>
     <string name="notice_microphone_failed">Nie udało się włączyć mikrofonu.</string>
+    <string name="notice_microphone_stopped">Mikrofon przestał działać. Ramble zapisuje to, co usłyszał.</string>
+    <string name="notice_words_in_ramble">Słowa czekają w Ramble.</string>
 
     <!-- ===== Downloading the speech model ===== -->
     <string name="setup_note">Model mowy jest pobierany jeden raz i zostaje na tym telefonie.</string>
-    <string name="setup_download">Pobierz · %1$d MB</string>
-    <string name="setup_progress">%1$d z %2$d MB</string>
+    <string name="setup_download">Pobierz · %1$d MB</string>
+    <string name="setup_progress">%1$d z %2$d MB</string>
     <string name="setup_waiting_network">Czekam na sieć</string>
     <string name="setup_less_than_minute">Została niecała minuta</string>
     <plurals name="setup_minutes_left">
-        <item quantity="one">Zostało około %1$d min</item>
-        <item quantity="few">Zostało około %1$d min</item>
-        <item quantity="many">Zostało około %1$d min</item>
-        <item quantity="other">Zostało około %1$d min</item>
+        <item quantity="one">Zostało około %1$d min</item>
+        <item quantity="few">Zostało około %1$d min</item>
+        <item quantity="many">Zostało około %1$d min</item>
+        <item quantity="other">Zostało około %1$d min</item>
     </plurals>
-    <string name="setup_checking">Sprawdzanie modelu</string>
+    <string name="setup_checking">Sprawdzanie pobranego pliku</string>
     <string name="setup_failed_stopped">Pobieranie zostało przerwane. Sprawdź połączenie i spróbuj ponownie.</string>
     <string name="setup_failed_damaged">Model mowy jest uszkodzony. Pobierz go ponownie.</string>
 
     <!-- ===== One take on its own page ===== -->
-    <string name="take_deleted">Usunięte</string>
-    <string name="take_tap_word_hint">Kliknij słowo, aby je usłyszeć lub poprawić.</string>
+    <string name="take_deleted">Usunięto</string>
+    <string name="take_tap_word_hint">Stuknij słowo, aby je usłyszeć lub poprawić.</string>
     <string name="take_nothing_heard">Nic nie usłyszano.</string>
     <string name="take_write_again">Transkrybuj ponownie</string>
     <string name="take_share_audio">Udostępnij nagranie</string>
     <string name="take_share_text">Udostępnij tekst</string>
-    <string name="take_delete_title">Usunąć to dyktowanie?</string>
-    <string name="take_delete_body">Słowa i nagranie zostaną usunięte z tego telefonu.</string>
 
     <!-- ===== Settings ===== -->
     <string name="settings_keyboard_name">Klawiatura Ramble</string>
@@ -93,7 +94,7 @@
     <string name="settings_auto_copy">Kopiuj każde dyktowanie</string>
     <string name="settings_auto_copy_note">Kopiuje je, gdy jest gotowe. Schowek zostaje na tym telefonie.</string>
     <string name="settings_section_model">Model mowy</string>
-    <string name="model_name_and_size">%1$s · %2$d MB</string>
+    <string name="model_name_and_size">%1$s · %2$d MB</string>
     <string name="settings_remove_model">Usuń model mowy…</string>
     <plurals name="settings_takes_saved">
         <item quantity="one">Na tym telefonie zapisano %1$d dyktowanie</item>
@@ -104,12 +105,12 @@
     <string name="settings_backup_note">Dyktowania nigdy nie trafiają do kopii zapasowych w chmurze.</string>
     <string name="settings_clear_all">Usuń wszystko</string>
     <string name="settings_clear_title">Usunąć wszystkie dyktowania?</string>
-    <string name="settings_clear_body">Wszystkie zapisane słowa i nagrania zostaną trwale usunięte z tego telefonu.</string>
+    <string name="settings_clear_body">Wszystkie zapisane dyktowania i nagrania zostaną trwale usunięte z tego telefonu.</string>
     <string name="settings_remove_model_title">Usunąć model mowy?</string>
-    <string name="settings_remove_model_body">Zwolni się %1$d MB. Możesz pobrać model ponownie w dowolnej chwili.</string>
+    <string name="settings_remove_model_body">Zwolni się %1$d MB. Możesz pobrać model ponownie w dowolnej chwili.</string>
     <string name="settings_section_language">Język aplikacji</string>
-    <string name="language_note">To język samej aplikacji. Nie zmienia języka, w którym dyktujesz.</string>
-    <string name="settings_walkthrough">Pokaż ekran powitalny ponownie…</string>
+    <string name="language_note">Zmienia menu i etykiety. Język, w którym mówisz, jest rozpoznawany automatycznie.</string>
+    <string name="settings_walkthrough">Uruchom wprowadzenie ponownie…</string>
     <string name="settings_privacy_policy">Polityka prywatności</string>
     <string name="settings_licences">Licencje open source</string>
     <string name="licences_title">Licencje</string>
@@ -120,14 +121,14 @@
     <string name="guide_on_phone_title">Wszystko dzieje się na tym telefonie</string>
     <string name="guide_on_phone_body">Ramble zamienia mowę na tekst na tym telefonie. Po jednorazowym pobraniu działa w trybie samolotowym.</string>
     <string name="guide_keyboard_title">Klawiatura głosowa w każdej aplikacji</string>
-    <string name="guide_keyboard_body">Włącz Ramble w ustawieniach klawiatury Androida. Przełączaj się na nią, gdy chcesz dyktować prosto w aplikacjach Telegram, WhatsApp, Slack, Gmail lub Notatki.</string>
-    <string name="guide_clean_title">Usunięte wypełniacze, zrozumiałe polecenia</string>
-    <string name="guide_clean_body">Gdy mówisz po angielsku lub rosyjsku, wypełniacze i powtórzone słowa znikają, a Twoje sformułowania zostają bez zmian. Powiedz „scratch that”, aby cofnąć poprzednie zdanie, „new paragraph”, aby zacząć akapit, lub „bullet point”, aby zacząć punkt listy. Po rosyjsku powiedz „отмени последнее”, „новый абзац” lub „новый пункт”. Dłuższa pauza po zdaniu zaczyna nowy akapit w każdym języku.</string>
-    <string name="guide_words_title">Kliknij dowolne słowo, aby je usłyszeć</string>
-    <string name="guide_words_body">Nagranie każdego dyktowania zostaje na tym telefonie, dopóki go nie usuniesz. Otwórz dyktowanie i kliknij dowolne słowo, aby odsłuchać nagranie od tego miejsca.</string>
+    <string name="guide_keyboard_body">Włącz klawiaturę Ramble w ustawieniach Androida. Przełączaj się na nią, gdy chcesz dyktować prosto w aplikacjach Telegram, WhatsApp, Slack, Gmail lub Notatki.</string>
+    <string name="guide_clean_title">Bez wypełniaczy, z poleceniami</string>
+    <string name="guide_clean_body">Wypełniacze i powtórzenia znikają, a Twoje sformułowania zostają bez zmian. Powiedz „scratch that”, aby cofnąć ostatnie zdanie, „new paragraph”, aby zacząć nowy akapit, lub „bullet point”, aby dodać punkt listy. Po rosyjsku powiedz „отмени последнее”, „новый абзац” lub „новый пункт”.</string>
+    <string name="guide_words_title">Kliknij słowo, aby je usłyszeć lub poprawić</string>
+    <string name="guide_words_body">Nagranie dyktowania zostaje na tym telefonie tak długo, jak wybierzesz w Ustawieniach.</string>
     <string name="guide_share_title">Udostępniaj wiadomości głosowe</string>
     <string name="guide_share_body">Udostępnij do Ramble wiadomość głosową lub wideo z aplikacji Telegram, WhatsApp lub Pliki, a słowa zostaną zapisane na tym telefonie, bez internetu.</string>
-    <string name="guide_dictionary_body">Dodaj nazwy, terminy i fragmenty w Ustawieniach w sekcji Słownik.</string>
+    <string name="guide_dictionary_body">Dodaj nazwy, terminy i wstawki w Ustawieniach, w sekcji „Słownik”.</string>
 
     <!-- ===== The first run, and its replay from Settings ===== -->
     <string name="action_continue">Dalej</string>
@@ -136,9 +137,9 @@
     <string name="first_run_subtitle">Działa na tym telefonie. Połączenie nie jest potrzebne.</string>
     <string name="first_run_privacy">Nagrania pozostają na tym telefonie.</string>
     <string name="first_run_get_started">Zaczynamy</string>
-    <string name="first_run_download_note">Jedno pobranie %1$d MB. Bez konta.</string>
+    <string name="first_run_download_note">Jedno pobranie (%1$d MB). Bez konta.</string>
     <string name="first_run_reason_busy">Najpierw zakończ lub anuluj bieżące dyktowanie.</string>
-    <string name="first_run_try_title">Spróbuj.</string>
+    <string name="first_run_try_title">Wypróbuj.</string>
     <string name="first_run_try_gesture">Przytrzymaj czerwony przycisk i mów. Puść, aby wstrzymać, stuknij, aby zakończyć.</string>
     <string name="first_run_sign_listening">Słucham</string>
 
@@ -151,16 +152,16 @@
     <string name="words_trigger_placeholder">Fraza (np. mój kalendarz)</string>
     <string name="words_expansion_placeholder">Tekst lub link do wstawienia</string>
     <string name="words_add_snippet">Dodaj wstawkę</string>
-    <string name="words_empty_words">Imiona, skróty i nazwy projektów, które tu dodasz, zostają na tym telefonie i pomagają Ramble pisać je poprawnie.</string>
+    <string name="words_empty_words">Zapisuj imiona, nazwy i terminy w wybranej pisowni.</string>
     <string name="words_empty_snippets">Wstawka głosowa zamienia krótką wypowiedzianą frazę w dokładny link, adres lub szablon.</string>
     <string name="words_heard_as">Słyszane jako „%1$s”</string>
     <string name="words_snippet_phrase">„%1$s”</string>
     <string name="words_remove">Usuń %1$s</string>
 
     <string name="devices_title">Twoje urządzenia</string>
-    <string name="devices_note">Słownik i twoje liczby są na wszystkich takie same, przez twoją własną sieć i bez internetu.</string>
+    <string name="devices_note">Słownik i Twoje liczby są na wszystkich takie same, przez Twoją własną sieć i bez internetu.</string>
     <string name="devices_add">Dodaj urządzenie</string>
-    <string name="devices_looking">Na drugim urządzeniu otwórz Ramble i tam też wybierz „%1$s” w ustawieniach. Oba muszą być w tej samej sieci.</string>
+    <string name="devices_looking">Na drugim urządzeniu otwórz Ramble i tam też wybierz „%1$s” w Ustawieniach. Oba muszą być w tej samej sieci.</string>
     <string name="devices_connect">Połącz</string>
     <string name="devices_compare">Czy %1$s pokazuje tę samą liczbę?</string>
     <string name="devices_same">Tak, tę samą</string>
@@ -168,52 +169,55 @@
     <string name="devices_waiting">Teraz odpowiedz na urządzeniu %1$s.</string>
     <string name="devices_synced">Ostatnia synchronizacja: %1$s</string>
     <string name="devices_forget">Zapomnij</string>
-    <string name="devices_no_network">Ramble nie widzi twojej sieci. Połącz oba urządzenia z tą samą siecią Wi-Fi i spróbuj ponownie.</string>
+    <string name="devices_no_network">Ramble nie widzi Twojej sieci. Połącz oba urządzenia z tą samą siecią Wi-Fi i spróbuj ponownie.</string>
     <string name="devices_differed">Liczby nie były takie same, więc nic nie udostępniono. Spróbuj ponownie.</string>
-    <string name="devices_needs_update">Zaktualizuj Ramble na obu urządzeniach i spróbuj ponownie.</string>
+    <string name="devices_needs_update">Uaktualnij Ramble na obu urządzeniach i spróbuj ponownie.</string>
     <string name="devices_lost">Połączenie zostało przerwane. Spróbuj ponownie.</string>
 
     <!-- ===== The voice keyboard ===== -->
-    <string name="ime_tap_to_speak">Dotknij i mów</string>
-    <string name="ime_tap_download">Kliknij, aby pobrać model mowy</string>
-    <string name="ime_tap_allow_mic">Kliknij, aby zezwolić na mikrofon</string>
+    <string name="ime_tap_to_speak">Stuknij i mów</string>
+    <string name="ime_tap_download">Stuknij, aby pobrać model mowy</string>
+    <string name="ime_tap_allow_mic">Stuknij, aby zezwolić na mikrofon</string>
     <string name="ime_next_keyboard">Następna klawiatura</string>
     <string name="ime_undo">Cofnij</string>
     <string name="ime_space">Spacja</string>
     <string name="ime_return">Enter</string>
-    <string name="ime_backspace">Backspace</string>
+    <string name="ime_backspace">Usuń znak</string>
 
     <!-- ===== Quick Settings tile, home screen widget, notification ===== -->
     <string name="tile_label">Dyktuj</string>
     <string name="widget_label">Ramble</string>
-    <string name="widget_description">Jedno dotknięcie, by dyktować nawet w głośnym pokoju.</string>
-    <string name="notification_channel_recording">Słuchanie</string>
+    <string name="widget_description">Dyktowanie jednym stuknięciem, nawet w głośnym pokoju.</string>
+    <string name="notification_channel_recording">Słucham</string>
     <string name="notification_recording_title">Słucham</string>
     <string name="notification_recording_text">Nic nie opuszcza tego telefonu.</string>
-    <string name="notification_recording_text_voice_lock">Voice Lock włączony. Nic nie opuszcza tego telefonu.</string>
+    <string name="notification_recording_text_voice_lock">Voice Lock jest włączony. Nic nie opuszcza tego telefonu.</string>
 
     <string name="notice_voice_lock_ignored">Voice Lock pominął inny głos.</string>
     <string name="settings_voice_lock">Voice Lock</string>
     <string name="settings_voice_lock_note">Skupia się na Twoim głosie. Wyłącz, aby mówić razem z innymi.</string>
     <string name="settings_voice_lock_learning">Uczenie się Twojego głosu: %1$d z 12 sekund.</string>
+    <string name="settings_voice_lock_once">Naucz Ramble swojego głosu raz. Voice Lock rozpozna go na każdym mikrofonie.</string>
+    <string name="settings_voice_lock_known">Zna Twój głos</string>
+    <string name="settings_voice_lock_unreadable">Ramble nie może odczytać Twojego profilu głosu. Naucz go ponownie swojego głosu.</string>
     <string name="settings_voice_lock_reset">Usuń profil głosu</string>
     <string name="settings_voice_lock_reset_title">Usunąć Twój profil głosu?</string>
-    <string name="settings_voice_lock_reset_body">Voice Lock wyłączy się, dopóki ponownie nie nauczysz Ramble swojego głosu.</string>
+    <string name="settings_voice_lock_reset_body">Voice Lock będzie wyłączony, dopóki ponownie nie nauczysz Ramble swojego głosu.</string>
     <string name="settings_block_screenshots">Blokuj zrzuty ekranu</string>
     <string name="settings_block_screenshots_note">Ukrywa też Ramble w podglądzie ostatnio używanych aplikacji.</string>
-    <string name="notice_discarded">Odrzucono · Cofnij</string>
-    <string name="stage_headline">Dotknij i mów.</string>
+    <string name="notice_discarded">Odrzucono</string>
+    <string name="stage_headline">Stuknij i mów.</string>
     <string name="stage_tap_to_finish">Stuknij, aby zakończyć</string>
     <string name="stage_everyone">Wszyscy tutaj</string>
     <string name="stage_only_me">Tylko ja</string>
     <string name="stage_voice_lock_on">Voice Lock</string>
-    <string name="stage_copied_seconds">Skopiowano · %1$d s</string>
-    <string name="stage_done_seconds">Gotowe · %1$d s</string>
+    <string name="stage_copied_seconds">Skopiowano · %1$d s</string>
+    <string name="stage_done_seconds">Gotowe · %1$d s</string>
     <string name="stage_voice_lock_partial">Voice Lock pominął inny głos.</string>
     <string name="history_title">Historia</string>
     <string name="history_cover_note">Tekst jest zakryty. Stuknij dyktowanie, aby je przeczytać, lub oko, aby pokazać wszystkie.</string>
     <string name="history_show_text">Pokaż tekst</string>
-    <string name="history_cover_text">Zasłoń tekst</string>
+    <string name="history_cover_text">Zakryj tekst</string>
     <string name="history_covered_label">Zakryte dyktowanie</string>
     <string name="history_another_voice">Inny głos</string>
     <string name="settings_show_words">Pokazuj słowa podczas mówienia</string>
@@ -240,22 +244,21 @@
     <string name="teach_line_4">Gdy mówi ktoś inny, zostaw jego słowa tam, gdzie są.</string>
     <string name="teach_too_quiet">Trochę głośniej albo bliżej mikrofonu.</string>
     <string name="teach_too_noisy">Jest tu głośno. Spróbuj jeszcze raz albo w cichszym miejscu.</string>
-    <string name="teach_another_voice">Ramble usłyszał też kogoś innego. Przeczytaj zdanie sam.</string>
+    <string name="teach_another_voice">Ramble usłyszał też kogoś innego. Przeczytaj zdanie, gdy nikt inny nie mówi.</string>
     <string name="teach_silence">Ramble Cię nie słyszy. Sprawdź mikrofon.</string>
     <string name="teach_mic_denied">Mikrofon jest wyłączony dla Ramble.</string>
     <string name="teach_mic_missing">Ramble nie może znaleźć mikrofonu.</string>
     <string name="settings_voice_lock_teach">Naucz</string>
     <string name="settings_voice_lock_teach_again">Naucz ponownie</string>
     <string name="settings_voice_lock_getting_ready">Przygotowywanie Voice Lock…</string>
-    <string name="teach_counter">%1$d z 12 s</string>
-    <string name="settings_voice_lock_active_mic">Wł. Podąża za twoim głosem na %1$s.</string>
+    <string name="teach_counter">%1$d z 12 s</string>
     <string name="teach_phone_mic">Mikrofon telefonu</string>
-    <string name="teach_privacy">Twój profil głosu zajmuje około 1 KB. Zostaje na tym telefonie i możesz go usunąć w Ustawieniach.</string>
+    <string name="teach_privacy">Twój profil głosu zajmuje około 1 KB. Zostaje na tym telefonie i możesz go usunąć w Ustawieniach.</string>
     <string name="action_download">Pobierz</string>
     <string name="first_run_almost_ready">Prawie gotowe</string>
     <string name="first_run_see_all">Zobacz wszystko, co potrafi Ramble</string>
     <string name="first_run_downloading_pct">Pobieranie modelu mowy · %1$d%%</string>
-    <string name="first_run_checking_download">Sprawdzanie pobierania</string>
+    <string name="first_run_checking_download">Sprawdzanie pobranego pliku</string>
     <string name="first_run_model_ready">Model mowy gotowy</string>
     <string name="keyboard_card_title">Używaj Ramble w każdej aplikacji</string>
     <string name="keyboard_card_body">Dodaj klawiaturę Ramble, aby dyktować wszędzie tam, gdzie piszesz.</string>
@@ -266,16 +269,16 @@
     <string name="appearance_dark">Ciemny</string>
     <string name="word_fix_always">Zawsze pisz w ten sposób</string>
     <string name="walk_not_recording">Nic się nie nagrywa</string>
-    <string name="ime_paused_in_app">Wstrzymane w Ramble. Kliknij, aby otworzyć.</string>
-    <string name="file_shown_once_note">Dźwięk i tekst zostaną usunięte, gdy to zamkniesz.</string>
+    <string name="ime_paused_in_app">Wstrzymane w Ramble. Stuknij, aby otworzyć.</string>
+    <string name="file_shown_once_note">Dźwięk i tekst zostaną usunięte, gdy zamkniesz to okno.</string>
     <string name="walk_title">Spacer</string>
     <string name="walk_pause_note">Nie słucha, dopóki nie wznowisz.</string>
-    <string name="walk_flag_note">Zaznacza ten moment w nagraniu.</string>
+    <string name="walk_flag_note">Oznacza ten moment w nagraniu.</string>
     <string name="walk_last_flag">Ostatni znacznik: %1$s</string>
-    <string name="walk_finish_note">Zatrzymuje i zapisuje słowa.</string>
+    <string name="walk_finish_note">Przestaje słuchać i zapisuje Twoje słowa.</string>
     <string name="moment_flag">Znacznik</string>
     <string name="flags_count">Znaczniki: %1$d</string>
-    <string name="history_flagged">Ze znacznikiem</string>
+    <string name="history_flagged">Oznaczone</string>
     <string name="stats_title">Twoje liczby</string>
     <string name="take_parts">Części: %1$d</string>
     <string name="shape_note">Oryginalny tekst się nie zmienia.</string>
@@ -287,14 +290,14 @@
     <string name="shape_post">Post</string>
     <string name="settings_style">Styl pisania</string>
     <string name="tone_auto">Auto</string>
-    <string name="tone_casual">Swobodny</string>
-    <string name="tone_literal">Dosłowny</string>
+    <string name="tone_casual">Swobodnie</string>
+    <string name="tone_literal">Dosłownie</string>
     <string name="tone_code">Kod</string>
     <string name="stats_speed">Słowa na minutę</string>
     <string name="stats_time_saved">Zaoszczędzony czas</string>
     <string name="stats_days">Dni z rzędu</string>
-    <string name="stats_note">Liczone na tym telefonie, bez twoich słów.</string>
-    <string name="stats_typing">Zaoszczędzony czas w porównaniu z pisaniem %1$s słów na minutę.</string>
+    <string name="stats_note">Tylko liczby, przechowywane na twoich urządzeniach.</string>
+    <string name="stats_typing">Zaoszczędzony czas w porównaniu z pisaniem w tempie %1$s słów na minutę.</string>
     <string name="action_save">Zapisz</string>
     <string name="state_paused">Wstrzymano</string>
     <string name="voice_note_title">Notatka głosowa</string>

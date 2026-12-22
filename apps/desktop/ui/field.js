@@ -5,6 +5,7 @@ import { brush, draw, goOn, isBreathing, isMoving, plant, plantDays, replant, st
 
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 const forced = matchMedia("(forced-colors: active)");
+const dark = matchMedia("(prefers-color-scheme: dark)");
 
 /** Any colour of the page as [red, green, blue]. */
 function rgb(colour) {
@@ -23,6 +24,17 @@ function paintOf(canvas, ink) {
   }
   const named = (name) => rgb(style.getPropertyValue(name).trim());
   return { ink: named(ink), sun: named("--live"), sunHigh: named("--brand-dot") };
+}
+
+/** Calls `then` when the page changes its colours, until what it gives is called. */
+function onColours(then) {
+  const themed = new MutationObserver(then);
+  themed.observe(document.documentElement, { attributeFilter: ["class"] });
+  for (const query of [forced, dark]) query.addEventListener("change", then);
+  return () => {
+    themed.disconnect();
+    for (const query of [forced, dark]) query.removeEventListener("change", then);
+  };
 }
 
 /** Makes `canvas` as sharp as the screen it is on. */
@@ -87,8 +99,18 @@ export function grow(canvas, { size, seed, ink = "--ink", hears = true }) {
     clearTimeout(slow);
     frame ||= requestAnimationFrame(turn);
   };
-  // A field that has come to rest is painted again for a window of another size.
+  function colour() {
+    paint = paintOf(canvas, ink);
+    if (!hears) paint.sun = null;
+  }
+  // A field that has come to rest is painted again for a window of another
+  // size, and for a page of another colour.
   new ResizeObserver(() => { if (phase !== "resting") move(); }).observe(canvas);
+  onColours(() => {
+    if (!paint) return;
+    colour();
+    if (phase !== "resting") move();
+  });
 
   return {
     phase(next) {
@@ -97,8 +119,7 @@ export function grow(canvas, { size, seed, ink = "--ink", hears = true }) {
         // The last field is gone: a new recording starts from bare ground.
         field = null;
         last = 0;
-        paint = paintOf(canvas, ink);
-        if (!hears) paint.sun = null;
+        colour();
       }
       phase = next;
       if (next !== "listening") level = 0;
@@ -175,6 +196,10 @@ export function growDays(canvas, words) {
     if (canvas.clientWidth !== field.width + SIDE * 2 || canvas.clientHeight !== field.height) lay();
   });
   resized.observe(canvas);
+  const settled = onColours(() => {
+    paint = paintOf(canvas, "--ink");
+    move();
+  });
   return {
     /** The day that is read out. */
     choose(day) {
@@ -194,6 +219,7 @@ export function growDays(canvas, words) {
     },
     clear() {
       resized.disconnect();
+      settled();
       cancelAnimationFrame(frame);
       context.clearRect(-SIDE, 0, canvas.width, canvas.height);
     },

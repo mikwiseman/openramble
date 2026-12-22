@@ -12,6 +12,7 @@ use crate::adapters::capture::{Capture, CaptureError};
 use crate::adapters::download;
 use crate::adapters::hotkey::{Hotkey, HotkeyStore};
 use crate::adapters::microphone;
+use crate::adapters::player::Player;
 use crate::devices::Devices;
 use crate::dictation::{Continuing, Dictation, WindowTake};
 use crate::l10n::{Line, Page, Words};
@@ -20,7 +21,7 @@ use crate::meetings::{MeetingRow, MeetingService, MeetingStatus, MeetingTranscri
 use crate::preferences::{Preferences, ToneProfileChoice};
 use crate::runner::Runner;
 use crate::take::Block;
-use crate::voice_lock::VoiceLockStatus;
+use crate::voice_lock::{NotTaught, VoiceLockStatus};
 use ramble_core::voice_lock::VoiceLockEnrollmentRejection;
 use ramble_history::flags::MomentFlag;
 use ramble_history::stats::Numbers;
@@ -28,7 +29,7 @@ use ramble_model::ModelState;
 use ramble_recall::Found;
 use ramble_sync::Event;
 use serde::Serialize;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use tauri::{Emitter, Manager, State};
@@ -86,6 +87,13 @@ pub fn model_report(dictation: State<'_, Arc<Dictation>>) -> ModelReport {
     }
 }
 
+/// Whether the key can be heard. It is found out on a thread of its own, after
+/// the window may already have asked.
+#[derive(Default)]
+pub struct KeyWatch {
+    pub stopped: AtomicBool,
+}
+
 /// What this desktop session will not let the app do, and what this
 /// computer does more slowly.
 ///
@@ -99,7 +107,7 @@ pub fn model_report(dictation: State<'_, Arc<Dictation>>) -> ModelReport {
 ///
 /// Each notice is the id of its sentence in the language tables.
 #[tauri::command]
-pub fn session_notices() -> Vec<&'static str> {
+pub fn session_notices(key: State<'_, KeyWatch>) -> Vec<&'static str> {
     // Windows and macOS place no restrictions comparable to a Linux
     // session's on a tool that has been granted its permissions.
     #[cfg(target_os = "linux")]
@@ -110,6 +118,9 @@ pub fn session_notices() -> Vec<&'static str> {
     // says the same thing from its own table.
     if ramble_engine::processor_notice().is_some() {
         notices.push("notice.slowProcessor");
+    }
+    if key.stopped.load(Ordering::SeqCst) {
+        notices.push("notice.keyStopped");
     }
     notices
 }
@@ -152,8 +163,10 @@ pub fn set_keep_dictations(
         .preferences()
         .update(|p| p.keep_dictations = retention)
         .map_err(|error| action_error("error.settings", &error))?;
-    let _ = dictation.apply_retention();
+    let deleted = dictation.apply_retention();
     let _ = app.emit("history-changed", ());
+    // The choice stands, and what it promises to delete is still there.
+    deleted.map_err(|error| action_error("error.delete", &error.to_string()))?;
     Ok(prefs)
 }
 
@@ -214,15 +227,6 @@ pub fn set_solid_surfaces(
     Ok(prefs)
 }
 
-#[tauri::command]
-pub fn copy_last_dictation(dictation: State<'_, Arc<Dictation>>) -> Result<bool, String> {
-    let Some(text) = dictation.last_dictation_text() else {
-        return Ok(false);
-    };
-    crate::adapters::inject::copy(&text).map_err(|error| error.to_string())?;
-    Ok(true)
-}
-
 /// Open Windows Settings at its microphone switches.
 #[tauri::command]
 pub fn open_microphone_settings() -> Result<(), Line> {
@@ -243,6 +247,8 @@ pub struct HistoryRow {
     pub has_audio: bool,
     pub voice_lock_suppressed: bool,
     pub flags: Vec<MomentFlag>,
+    /// In memory only: a dictation that failed where History keeps nothing.
+    pub held: bool,
 }
 
 #[tauri::command]
@@ -254,35 +260,80 @@ pub fn dictation_history(dictation: State<'_, Arc<Dictation>>) -> Vec<HistoryRow
             .map(|since| since.as_secs_f64())
             .unwrap_or(0.0)
     };
-    dictation
-        .history()
-        .load()
-        .into_iter()
-        .map(|entry| {
+    let held = dictation.held().list();
+    let mut rows: Vec<(ramble_history::HistoryEntry, bool)> =
+        held.into_iter().map(|entry| (entry, true)).collect();
+    let kept = dictation.history().load().into_iter();
+    rows.extend(kept.map(|entry| (entry, false)));
+    // Newest first, as History itself is. The sort keeps equal dates in place.
+    if rows.iter().any(|(_, held)| *held) {
+        rows.sort_by(|(one, _), (other, _)| other.date.0.total_cmp(&one.date.0));
+    }
+    rows.into_iter()
+        .map(|(entry, held)| {
             let flags = dictation.roadmap().get_moment_flags(&entry.id);
             HistoryRow {
                 at: unix(entry.date),
-                continue_until: unix(dictation.roadmap().continue_until(&entry)),
-                has_audio: dictation.history().audio_path(&entry).is_some(),
+                // There is no stored dictation for a held one to grow in.
+                continue_until: if held {
+                    0.0
+                } else {
+                    unix(dictation.roadmap().continue_until(&entry))
+                },
+                has_audio: held || dictation.history().audio_path(&entry).is_some(),
                 id: entry.id,
                 text: entry.text,
                 voice_lock_suppressed: entry.voice_lock_suppressed,
                 flags,
+                held,
             }
         })
         .collect()
 }
 
-#[tauri::command]
-pub fn copy_history_text(text: String) -> Result<(), String> {
-    crate::adapters::inject::copy(&text).map_err(|error| error.to_string())
+/// Try again: recognize a dictation that failed once more.
+#[tauri::command(async)]
+pub fn retry_dictation(
+    app: tauri::AppHandle,
+    dictation: State<'_, Arc<Dictation>>,
+    id: String,
+) -> Result<(), Line> {
+    if !dictation.model_is_ready() {
+        return Err(Line::new("voice.missing"));
+    }
+    match dictation.retry_failed(&id) {
+        Ok(true) => {
+            let _ = app.emit("history-changed", ());
+            Ok(())
+        }
+        Ok(false) => Err(Line::new("history.stillNothing")),
+        Err(error) => {
+            eprintln!("A dictation could not be recognized again: {error}");
+            Err(Line::new("history.retryFailed"))
+        }
+    }
+}
+
+/// Recognize the dictations that failed once more, on a thread of their own.
+pub fn retry_failed_dictations(app: &tauri::AppHandle, dictation: &Arc<Dictation>) {
+    let (app, dictation) = (app.clone(), Arc::clone(dictation));
+    std::thread::spawn(move || {
+        dictation.retry_all_failed(|| {
+            let _ = app.emit("history-changed", ());
+        });
+    });
 }
 
 #[tauri::command]
-pub fn delete_history_entry(
-    dictation: State<'_, Arc<Dictation>>,
-    id: String,
-) -> Result<(), String> {
+pub fn copy_history_text(text: String) -> Result<(), Line> {
+    crate::adapters::inject::copy(&text).map_err(|error| action_error("error.copy", &error))
+}
+
+#[tauri::command]
+pub fn delete_history_entry(dictation: State<'_, Arc<Dictation>>, id: String) -> Result<(), Line> {
+    if dictation.held().delete(&id) {
+        return Ok(());
+    }
     dictation
         .history()
         .delete(&id)
@@ -291,12 +342,13 @@ pub fn delete_history_entry(
                 .roadmap()
                 .forget_deleted(dictation.history(), &[id])
         })
-        .map_err(|error| error.to_string())
+        .map_err(|error| action_error("error.delete", &error))
 }
 
 #[tauri::command]
-pub fn clear_history(dictation: State<'_, Arc<Dictation>>) -> Result<(), String> {
+pub fn clear_history(dictation: State<'_, Arc<Dictation>>) -> Result<(), Line> {
     dictation.clear_last_dictation();
+    dictation.held().clear();
     let gone: Vec<String> = dictation
         .history()
         .load()
@@ -311,11 +363,11 @@ pub fn clear_history(dictation: State<'_, Arc<Dictation>>) -> Result<(), String>
                 .roadmap()
                 .forget_deleted(dictation.history(), &gone)
         })
-        .map_err(|error| error.to_string())
+        .map_err(|error| action_error("error.delete", &error))
 }
 
-/// A personal replacement, as the window edits it.
-#[derive(Debug, Clone, serde::Deserialize, Serialize)]
+/// A personal replacement, as the window shows it.
+#[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DictionaryRow {
     pub spoken: String,
@@ -334,34 +386,33 @@ pub fn dictionary(dictation: State<'_, Arc<Dictation>>) -> Vec<DictionaryRow> {
         .collect()
 }
 
-/// Replace the personal dictionary.
+/// Adds a word to the personal dictionary, or changes how one is written.
 ///
-/// Whole-list rather than add/remove: the list is short, editing it is rare, and
-/// a single write cannot leave the file half-updated the way a sequence of
-/// mutations can.
+/// The page sends the change and never the list: a word that another device
+/// brought after the page was drawn would look like one that was taken out.
 #[tauri::command]
-pub fn set_dictionary(
-    dictation: State<'_, Arc<Dictation>>,
+pub fn add_word(
     devices: State<'_, Arc<Devices>>,
-    rows: Vec<DictionaryRow>,
-) -> Result<(), String> {
-    dictation
-        .set_personal_terms(
-            rows.into_iter()
-                .filter(|row| !row.spoken.trim().is_empty() && !row.written.trim().is_empty())
-                .map(|row| (row.spoken, row.written))
-                .collect(),
-        )
-        .map_err(|error| error.to_string())?;
-    devices.touched();
-    Ok(())
+    spoken: String,
+    written: String,
+) -> Result<(), Line> {
+    let added = devices.add_word(&spoken, &written);
+    added.map_err(|error| action_error("error.dictionary", &error))
+}
+
+#[tauri::command]
+pub fn remove_word(devices: State<'_, Arc<Devices>>, spoken: String) -> Result<(), Line> {
+    let removed = devices.remove_word(&spoken);
+    removed.map_err(|error| action_error("error.dictionary", &error))
 }
 
 /// Does OpenRamble start with the computer?
 #[tauri::command]
-pub fn start_at_login(app: tauri::AppHandle) -> bool {
+pub fn start_at_login(app: tauri::AppHandle) -> Result<bool, Line> {
     use tauri_plugin_autostart::ManagerExt;
-    app.autolaunch().is_enabled().unwrap_or(false)
+    app.autolaunch()
+        .is_enabled()
+        .map_err(|error| action_error("error.startAtLogin", &error.to_string()))
 }
 
 /// Turn starting with the computer on or off.
@@ -388,7 +439,7 @@ pub fn current_voice_lock_status(dictation: &Dictation) -> VoiceLockStatus {
         .status_for_device(uid.as_deref(), name)
 }
 
-/// Current state of local Pause-Only Voice Lock for the active microphone.
+/// Current state of local Pause-Only Voice Lock.
 #[tauri::command]
 pub fn voice_lock_status(dictation: State<'_, Arc<Dictation>>) -> VoiceLockStatus {
     current_voice_lock_status(&dictation)
@@ -434,43 +485,35 @@ struct TeachingEvent {
     accepted: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     rejection: Option<&'static str>,
+    /// What ended the lesson before it was whole.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    problem: Option<Line>,
     done: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     status: Option<VoiceLockStatus>,
 }
 
-static TEACHING_RUNNING: AtomicBool = AtomicBool::new(false);
-static TEACHING_STOP: AtomicBool = AtomicBool::new(false);
+/// The lesson that is running. Another start, or a stop, ends it by counting on.
+static LESSON: AtomicU64 = AtomicU64::new(0);
 
-/// Start live Voice Lock teaching outside a dictation (needs only the 7 MB
+/// Start teaching Ramble the voice, outside a dictation (needs only the 7 MB
 /// speaker model, never the large speech model). Streams levels and enrolls
-/// ~3.5 s voiced chunks until 12 s are learned or stopped.
+/// ~3.5 s voiced chunks until 12 s are learned or stopped. A voice that is
+/// known stays as it is until the new one is whole.
 #[tauri::command]
 pub fn start_voice_lock_teaching(
     app: tauri::AppHandle,
     dictation: State<'_, Arc<Dictation>>,
-    fresh: Option<bool>,
 ) -> Result<VoiceLockStatus, Line> {
-    if TEACHING_RUNNING.swap(true, Ordering::SeqCst) {
-        return Ok(current_voice_lock_status(&dictation));
-    }
-    TEACHING_STOP.store(false, Ordering::SeqCst);
+    let mine = LESSON.fetch_add(1, Ordering::SeqCst) + 1;
+    let stopped = move || LESSON.load(Ordering::SeqCst) != mine;
 
     let dictation = Arc::clone(&dictation);
-    let fresh = fresh.unwrap_or(false);
     let (tx, rx) = std::sync::mpsc::sync_channel::<Result<VoiceLockStatus, Line>>(1);
 
     std::thread::Builder::new()
         .name("openramble-voicelock-teach".into())
         .spawn(move || {
-            struct Guard;
-            impl Drop for Guard {
-                fn drop(&mut self) {
-                    TEACHING_RUNNING.store(false, Ordering::SeqCst);
-                }
-            }
-            let _guard = Guard;
-
             let capture = match Capture::start() {
                 Ok(cap) => cap,
                 Err(CaptureError::PermissionDenied) => {
@@ -490,13 +533,10 @@ pub fn start_voice_lock_teaching(
             let sample_rate = capture.sample_rate();
             let device_uid = capture.device_uid().map(str::to_string);
             let mic_name = microphone::default_name();
-            if fresh {
-                let _ = dictation.voice_lock().reset_device(device_uid.as_deref());
-            }
-            let initial_status = dictation
-                .voice_lock()
-                .status_for_device(device_uid.as_deref(), mic_name.clone());
-            let mut enrolled_seconds = initial_status.enrolled_seconds;
+            let voice_lock = dictation.voice_lock();
+            let status = || voice_lock.status_for_device(device_uid.as_deref(), mic_name.clone());
+            let mut lesson = voice_lock.begin_lesson(device_uid.as_deref());
+            let initial_status = status();
             let required_seconds = initial_status.required_seconds;
             let _ = tx.send(Ok(initial_status));
 
@@ -505,7 +545,7 @@ pub fn start_voice_lock_teaching(
             let mut last_voiced_at = Instant::now();
             let mut silence_warned = false;
 
-            while !TEACHING_STOP.load(Ordering::SeqCst) {
+            while !stopped() {
                 std::thread::sleep(Duration::from_millis(60));
                 let level = capture.level();
                 if level > 0.08 {
@@ -519,10 +559,11 @@ pub fn start_voice_lock_teaching(
 
                 let mut event = TeachingEvent {
                     level,
-                    enrolled_seconds,
+                    enrolled_seconds: lesson.seconds(),
                     required_seconds,
                     accepted: false,
                     rejection: None,
+                    problem: None,
                     done: false,
                     status: None,
                 };
@@ -534,39 +575,41 @@ pub fn start_voice_lock_teaching(
                 } else if pending.len() >= chunk_samples {
                     let raw = std::mem::take(&mut pending);
                     if let Ok(samples_16k) = ramble_audio::resample(&raw, sample_rate) {
-                        match dictation.voice_lock().enroll_teaching_chunk(
-                            &samples_16k,
-                            device_uid.as_deref(),
-                            mic_name.clone(),
-                        ) {
-                            Ok(outcome) => {
-                                enrolled_seconds = outcome.enrolled_seconds;
-                                event.enrolled_seconds = outcome.enrolled_seconds;
+                        let heard = voice_lock.hear(&samples_16k);
+                        if stopped() {
+                            break;
+                        }
+                        match heard.and_then(|heard| voice_lock.teach(&mut lesson, heard)) {
+                            Ok(done) => {
+                                event.enrolled_seconds = lesson.seconds();
                                 event.accepted = true;
-                                event.done = outcome.done;
-                                event.status = Some(outcome.status.clone());
-                                let _ = app.emit("voice-lock-changed", outcome.status);
-                                if outcome.done {
-                                    crate::tray::speak(&app);
-                                    let _ = app.emit("voice-lock-teaching", event);
-                                    break;
-                                }
+                                event.done = done;
+                                event.status = Some(status());
                             }
-                            Err(VoiceLockEnrollmentRejection::TooShort) => {}
-                            Err(VoiceLockEnrollmentRejection::TooQuiet) => {
-                                event.rejection = Some("tooQuiet");
+                            Err(NotTaught::Rejected(reason)) => {
+                                event.rejection = match reason {
+                                    VoiceLockEnrollmentRejection::TooShort => None,
+                                    VoiceLockEnrollmentRejection::TooQuiet => Some("tooQuiet"),
+                                    VoiceLockEnrollmentRejection::TooNoisy => Some("tooNoisy"),
+                                    VoiceLockEnrollmentRejection::AnotherVoice => {
+                                        Some("anotherVoice")
+                                    }
+                                };
                             }
-                            Err(VoiceLockEnrollmentRejection::TooNoisy) => {
-                                event.rejection = Some("tooNoisy");
-                            }
-                            Err(VoiceLockEnrollmentRejection::AnotherVoice) => {
-                                event.rejection = Some("anotherVoice");
+                            Err(NotTaught::Failed(error)) => {
+                                event.problem = Some(action_error("error.voiceLock", &error));
+                                event.status = Some(status());
                             }
                         }
                     }
                 }
 
+                let ended = event.done || event.problem.is_some();
                 let _ = app.emit("voice-lock-teaching", event);
+                if ended {
+                    crate::tray::speak(&app);
+                    break;
+                }
             }
         })
         .map_err(|error| action_error("error.voiceLock", &error))?;
@@ -578,7 +621,7 @@ pub fn start_voice_lock_teaching(
 /// Stop any active Voice Lock teaching capture.
 #[tauri::command]
 pub fn stop_voice_lock_teaching() {
-    TEACHING_STOP.store(true, Ordering::SeqCst);
+    LESSON.fetch_add(1, Ordering::SeqCst);
 }
 
 /// Current live state of the local dual-track meeting recorder.
@@ -609,18 +652,35 @@ pub fn stop_meeting(
     app: tauri::AppHandle,
     meetings: State<'_, Arc<MeetingService>>,
 ) -> Result<MeetingRow, Line> {
-    let emit_app = app.clone();
     let row = meetings
-        .stop(
-            MeetingEndReason::StoppedByUser,
-            Some(Box::new(move |_id| {
-                let _ = emit_app.emit("meetings-changed", ());
-            })),
-        )
+        .stop(MeetingEndReason::StoppedByUser, meetings_changed(&app))
         .map_err(|error| action_error("error.meeting", &error))?;
     let _ = app.emit("meetings-changed", ());
     crate::tray::speak(&app);
     Ok(row)
+}
+
+/// Tells the page that a recording changed.
+pub fn meetings_changed(app: &tauri::AppHandle) -> crate::meetings::Changed {
+    let app = app.clone();
+    Box::new(move || {
+        let _ = app.emit("meetings-changed", ());
+    })
+}
+
+/// Write the words of a recording down once more, after that failed.
+#[tauri::command]
+pub fn transcribe_meeting(
+    app: tauri::AppHandle,
+    meetings: State<'_, Arc<MeetingService>>,
+    dictation: State<'_, Arc<Dictation>>,
+    id: String,
+) -> Result<(), Line> {
+    if !dictation.model_is_ready() {
+        return Err(Line::new("voice.missing"));
+    }
+    meetings.transcribe(vec![id], meetings_changed(&app));
+    Ok(())
 }
 
 /// List every locally published meeting recording, newest first.
@@ -667,12 +727,43 @@ pub async fn make_recording_page(
 }
 
 /// Permanently delete a local meeting recording directory.
-#[tauri::command]
+/// Play a recording from a moment, in seconds. The page hears where it is.
+#[tauri::command(async)]
+pub fn play_recording(
+    app: tauri::AppHandle,
+    meetings: State<'_, Arc<MeetingService>>,
+    player: State<'_, Player>,
+    id: String,
+    from: f64,
+) -> Result<(), Line> {
+    let tell = move |playing| {
+        let _ = app.emit_to("main", "recording-plays", playing);
+    };
+    meetings
+        .sound_file(&id)
+        .and_then(|file| player.play(&id, &file, from, tell))
+        .map_err(|error| action_error("error.play", &error))
+}
+
+#[tauri::command(async)]
+pub fn pause_recording(player: State<'_, Player>) {
+    player.pause();
+}
+
+/// How loud a recording is along its length, for the field that shows it.
+#[tauri::command(async)]
+pub fn recording_loudness(meetings: State<'_, Arc<MeetingService>>, id: String) -> Vec<u32> {
+    meetings.loudness(&id)
+}
+
+#[tauri::command(async)]
 pub fn delete_meeting(
     app: tauri::AppHandle,
     meetings: State<'_, Arc<MeetingService>>,
+    player: State<'_, Player>,
     id: String,
 ) -> Result<(), Line> {
+    player.let_go(&id);
     meetings
         .delete(&id)
         .map_err(|error| action_error("error.meeting", &error))?;
@@ -700,7 +791,7 @@ pub fn app_version() -> &'static str {
 
 /// Per-action failure line: names what could not be done, then includes the
 /// underlying system detail.
-fn action_error(id: &'static str, error: &dyn std::fmt::Display) -> Line {
+pub fn action_error(id: &'static str, error: &dyn std::fmt::Display) -> Line {
     Line::new(id).with("detail", error.to_string())
 }
 
@@ -842,6 +933,9 @@ pub fn install_model(
         let message = match result {
             Ok(()) => {
                 dictation.retire_previous_model();
+                app.state::<Arc<MeetingService>>()
+                    .transcribe_waiting(meetings_changed(&app));
+                retry_failed_dictations(&app, &dictation);
                 None
             }
             Err(error) => failure(error),
@@ -874,20 +968,12 @@ pub fn install_speaker_model(
 
     let dictation = Arc::clone(&dictation);
     std::thread::spawn(move || {
-        let emit = app.clone();
-        let result = download::install(
-            dictation.speaker_store(),
-            &move |received, total| {
-                let _ = emit.emit("model-progress", Progress { received, total });
-            },
-            &|| CANCEL.load(Ordering::SeqCst),
-        );
-        let message = match result {
-            Ok(()) => None,
-            Err(error) => failure(error),
-        };
+        let result = download::install(dictation.speaker_store(), &|_, _| {}, &|| {
+            CANCEL.load(Ordering::SeqCst)
+        });
         DOWNLOADING.store(false, Ordering::SeqCst);
-        let _ = app.emit("model-finished", message);
+        // Its own event: the speech model has nothing to do with it.
+        let _ = app.emit("voice-lock-problem", result.err().and_then(failure));
         let _ = app.emit("voice-lock-changed", current_voice_lock_status(&dictation));
     });
     Ok(())
@@ -1131,16 +1217,24 @@ mod tests {
             failure(DownloadError::Write("disk full".into())).unwrap(),
             failure(DownloadError::Corrupt("checksum".into())).unwrap(),
             action_error("error.microphoneSettings", &"access denied"),
+            action_error("error.copy", &"no clipboard"),
+            action_error("error.delete", &"access denied"),
+            action_error("error.dictionary", &"disk full"),
+            action_error("error.settings", &"disk full"),
+            action_error("error.page", &"disk full"),
             action_error("error.startAtLogin", &"access denied"),
             action_error("error.voiceLock", &"access denied"),
             action_error("error.meeting", &"access denied"),
+            action_error("error.play", &"no speakers"),
             action_error("error.language", &"unknown language"),
             action_error("error.hotkey", &"disk full"),
+            Line::new("history.stillNothing"),
+            Line::new("history.retryFailed"),
             Line::new("record.failed"),
-            Line::new("record.otherMicrophone"),
             capture_line(&CaptureError::PermissionDenied),
             capture_line(&CaptureError::NoDevice),
             Line::new("notice.slowProcessor"),
+            Line::new("notice.keyStopped"),
         ];
         for line in lines {
             let with: Vec<(&str, &str)> = line
@@ -1200,6 +1294,20 @@ mod tests {
 
 #[derive(Default)]
 pub struct LibraryRecorder(std::sync::Mutex<LibraryTake>);
+
+impl LibraryRecorder {
+    /// The app leaves: what was recorded in the window goes into History.
+    pub fn keep(&self, dictation: &Dictation) {
+        let mut take = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        if take.finish(dictation).is_err() {
+            eprintln!("The recording in the window could not be turned into text.");
+            // Its sound stays in History, and is recognized when Ramble next opens.
+            if !take.samples.is_empty() {
+                dictation.keep_failed(&take.samples, ramble_audio::ENGINE_SAMPLE_RATE);
+            }
+        }
+    }
+}
 
 /// Why the microphone did not start, as the block says it.
 fn capture_line(error: &CaptureError) -> Line {
@@ -1290,9 +1398,6 @@ pub async fn library_record(
             }
             if take.capture.is_none() {
                 let capture = Capture::start().map_err(|error| capture_line(&error))?;
-                if !take.samples.is_empty() && take.device.as_deref() != capture.device_uid() {
-                    return Err(Line::new("record.otherMicrophone"));
-                }
                 if take.samples.is_empty() {
                     take.continuing = continuing.map(|entry_id| Continuing {
                         entry_id,

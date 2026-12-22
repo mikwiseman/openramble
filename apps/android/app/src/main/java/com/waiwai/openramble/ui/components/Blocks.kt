@@ -8,6 +8,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -25,22 +28,19 @@ import androidx.compose.foundation.progressSemantics
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.waitForUpOrCancellation
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.semantics.onClick
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,17 +50,27 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.times
 import com.waiwai.openramble.R
 import com.waiwai.openramble.ui.theme.Bauspiel
 import com.waiwai.openramble.ui.theme.BauspielPaletteCurrent
@@ -76,6 +86,66 @@ val PAGE_WIDTH = 640.dp
 @Composable
 @ReadOnlyComposable
 fun pageEdge(edge: Dp): Dp = maxOf(edge, (LocalConfiguration.current.screenWidthDp.dp - PAGE_WIDTH) / 2)
+
+/**
+ * Words with something beside them, such as a name and its button. Where a word would break,
+ * or the words would get less than two fifths of the line, the other thing stands under them.
+ */
+@Composable
+fun Beside(
+    modifier: Modifier = Modifier,
+    gap: Dp = 8.dp,
+    words: @Composable () -> Unit,
+    other: @Composable () -> Unit,
+) = Layout(contents = listOf(words, other), modifier = modifier) { (left, right), constraints ->
+    val loose = constraints.copy(minWidth = 0, minHeight = 0)
+    val side = right.map { it.measure(loose) }
+    val sideWidth = side.maxOfOrNull { it.width } ?: 0
+    val space = if (sideWidth > 0) gap.roundToPx() else 0
+    val room = constraints.maxWidth - sideWidth - space
+    val longestWord = left.maxOfOrNull { it.minIntrinsicWidth(Constraints.Infinity) } ?: 0
+    val wholeLine = left.maxOfOrNull { it.maxIntrinsicWidth(Constraints.Infinity) } ?: 0
+    val stands = wholeLine <= room || (longestWord <= room && room >= constraints.maxWidth * 2 / 5)
+    val said = left.map { it.measure(if (stands) loose.copy(maxWidth = room) else loose) }
+    val saidWidth = said.maxOfOrNull { it.width } ?: 0
+    val saidHeight = said.maxOfOrNull { it.height } ?: 0
+    val sideHeight = side.maxOfOrNull { it.height } ?: 0
+    if (stands) {
+        val width = constraints.constrainWidth(saidWidth + space + sideWidth)
+        val height = constraints.constrainHeight(maxOf(saidHeight, sideHeight))
+        layout(width, height) {
+            said.forEach { it.placeRelative(0, (height - it.height) / 2) }
+            side.forEach { it.placeRelative(width - sideWidth, (height - it.height) / 2) }
+        }
+    } else {
+        val height = constraints.constrainHeight(saidHeight + space + sideHeight)
+        layout(constraints.constrainWidth(maxOf(saidWidth, sideWidth)), height) {
+            said.forEach { it.placeRelative(0, 0) }
+            side.forEach { it.placeRelative(0, saidHeight + space) }
+        }
+    }
+}
+
+/** A short label that has to stay on [lines] lines: where it does not fit, its letters get smaller. */
+@Composable
+fun FittingText(
+    text: String,
+    style: TextStyle,
+    color: Color,
+    modifier: Modifier = Modifier,
+    lines: Int = 1,
+    textAlign: TextAlign = TextAlign.Center,
+) = BasicText(
+    text = text,
+    style = style.copy(color = color, textAlign = textAlign),
+    maxLines = lines,
+    softWrap = lines > 1,
+    // With an ellipsis the letters always shrink to the smallest size (Compose 1.8).
+    overflow = TextOverflow.Clip,
+    // An em grows with the letters, so the line height has to follow them.
+    autoSize = TextAutoSize.StepBased(minFontSize = style.fontSize * 0.4f, maxFontSize = style.fontSize, stepSize = 0.5.sp),
+    modifier = modifier,
+)
 
 @Composable
 fun InkButton(
@@ -181,12 +251,14 @@ private fun PaperButton(
             .background(bg, CircleShape)
             .padding(horizontal = padding, vertical = 6.dp),
     ) {
-        Text(
-            text = labelCase(text),
-            style = Bauspiel.Typography.label.textStyle(),
-            color = fg,
-            textAlign = TextAlign.Center,
-        )
+        val label = labelCase(text)
+        val letters = Bauspiel.Typography.label.textStyle()
+        // One word stays whole; more of them may take a second line.
+        if (label.any(Char::isWhitespace)) {
+            Text(text = label, style = letters, color = fg, textAlign = TextAlign.Center)
+        } else {
+            FittingText(text = label, style = letters, color = fg)
+        }
     }
 }
 
@@ -282,11 +354,18 @@ fun CircleActionButton(
 @Composable
 fun RecordBlock(
     recording: Boolean,
+    paused: Boolean = false,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     onHoldRelease: (() -> Unit)? = null,
 ) {
-    val description = stringResource(if (recording) R.string.record_stop else R.string.record_start)
+    val description = stringResource(
+        when {
+            recording -> R.string.record_stop
+            paused -> R.string.action_continue
+            else -> R.string.record_start
+        },
+    )
     val haptics = LocalHapticFeedback.current
     val action by rememberUpdatedState(onClick)
     val release by rememberUpdatedState(onHoldRelease)
@@ -457,11 +536,10 @@ fun BauspielSegment(
                     .selectable(selected = selected, role = Role.Tab) { onSelect(idx) }
                     .padding(horizontal = Bauspiel.Size.segmentPadding),
             ) {
-                Text(
+                FittingText(
                     text = labelCase(label),
                     style = Bauspiel.Typography.labelCompact.textStyle(),
                     color = if (selected) palette.ink else palette.grey,
-                    textAlign = TextAlign.Center,
                 )
             }
         }

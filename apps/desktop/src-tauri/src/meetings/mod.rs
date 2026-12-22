@@ -27,6 +27,7 @@ use format::{
 use serde::Serialize;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::SystemTime;
 use store::{default_recordings_root, MeetingStore};
@@ -76,6 +77,9 @@ pub struct MeetingTranscriptView {
     pub plain_text: String,
 }
 
+/// Called whenever the words of a recording are there, or could not be had.
+pub type Changed = Box<dyn Fn() + Send>;
+
 struct ActiveSession {
     id: String,
     metadata: MeetingRecordingMetadata,
@@ -88,7 +92,12 @@ pub struct MeetingService {
     dictation: Arc<Dictation>,
     words: Words,
     active: Mutex<Option<ActiveSession>>,
-    transcribing: Arc<Mutex<HashSet<String>>>,
+    /// The recordings whose words are being written now, or stand in the line.
+    transcribing: Mutex<HashSet<String>>,
+    /// Held by the one that is written now: an hour of sound fills memory once.
+    turn: Mutex<()>,
+    /// Set when the app leaves.
+    leaving: AtomicBool,
 }
 
 impl MeetingService {
@@ -99,7 +108,9 @@ impl MeetingService {
             dictation,
             words,
             active: Mutex::new(None),
-            transcribing: Arc::new(Mutex::new(HashSet::new())),
+            transcribing: Mutex::new(HashSet::new()),
+            turn: Mutex::new(()),
+            leaving: AtomicBool::new(false),
         }
     }
 
@@ -212,12 +223,12 @@ impl MeetingService {
         })
     }
 
-    /// Stop the active meeting recording, publish it atomically, and optionally
-    /// start background offline transcription (calling `on_transcribed` when done).
+    /// Stop the active meeting recording, publish it atomically, and write its
+    /// words down in the background (calling `changed` when done).
     pub fn stop(
-        &self,
+        self: &Arc<Self>,
         reason: MeetingEndReason,
-        on_transcribed: Option<Box<dyn FnOnce(String) + Send>>,
+        changed: Changed,
     ) -> Result<MeetingRow, String> {
         let session = self
             .active
@@ -250,62 +261,103 @@ impl MeetingService {
         self.store.publish(&session.id).map_err(|e| e.to_string())?;
 
         if will_transcribe {
-            self.spawn_transcription(session.id.clone(), on_transcribed);
+            self.transcribe(vec![session.id], changed);
         }
 
         Ok(self.row_from_metadata(metadata))
     }
 
     /// Cleanly seal and publish an active recording if the app is quitting.
-    pub fn shutdown(&self) {
-        let _ = self.stop(MeetingEndReason::ApplicationQuit, None);
+    /// The next start writes its words down.
+    pub fn shutdown(self: &Arc<Self>) {
+        self.leaving.store(true, Ordering::SeqCst);
+        let _ = self.stop(MeetingEndReason::ApplicationQuit, Box::new(|| {}));
+        for id in self.being_transcribed().iter() {
+            self.note_state(id, MeetingTranscriptionState::Live);
+        }
     }
 
-    /// Queue offline transcription on a background thread for an already-published recording.
-    pub fn spawn_transcription(
-        &self,
-        id: String,
-        on_transcribed: Option<Box<dyn FnOnce(String) + Send>>,
-    ) {
-        if !self.dictation.model_is_ready() || !is_valid_uuid(&id) {
+    /// Write down the words of every recording that still waits for them: made
+    /// before the speech model was there, or left when the app was quit.
+    pub fn transcribe_waiting(self: &Arc<Self>, changed: Changed) {
+        let waiting = self
+            .store
+            .list()
+            .into_iter()
+            .filter(|meta| waits_for_words(meta, self.store.transcript(&meta.id).is_some()))
+            .map(|meta| meta.id)
+            .collect();
+        self.transcribe(waiting, changed);
+    }
+
+    /// Write down the words of published recordings on a background thread,
+    /// one after another.
+    pub fn transcribe(self: &Arc<Self>, ids: Vec<String>, changed: Changed) {
+        if self.leaving.load(Ordering::SeqCst) || !self.dictation.model_is_ready() {
             return;
         }
-        {
-            let mut active = self.transcribing.lock().unwrap_or_else(|p| p.into_inner());
-            if !active.insert(id.clone()) {
-                return;
-            }
+        let ids: Vec<String> = {
+            let mut line = self.being_transcribed();
+            ids.into_iter()
+                .filter(|id| is_valid_uuid(id) && line.insert(id.clone()))
+                .collect()
+        };
+        if ids.is_empty() {
+            return;
         }
-
-        let store = self.store.clone();
-        let dictation = Arc::clone(&self.dictation);
-        let transcribing = Arc::clone(&self.transcribing);
-
+        let service = Arc::clone(self);
         let _ = std::thread::Builder::new()
             .name("openramble-meeting-transcribe".into())
             .spawn(move || {
-                let pipeline = dictation.meeting_text_pipeline();
-                let result = transcribe::transcribe_recording_with(
-                    &store,
-                    &id,
-                    &pipeline,
-                    |_channel, samples| dictation.transcribe_meeting_segment(samples),
-                );
-                if let Err(err) = result {
-                    eprintln!("Meeting transcription failed for {id}: {err}");
-                    if let Some(mut meta) = store.metadata(&id) {
-                        meta.transcription_state = MeetingTranscriptionState::Failed;
-                        let _ = store.write_metadata(&meta, false);
-                    }
-                }
-                transcribing
-                    .lock()
-                    .unwrap_or_else(|p| p.into_inner())
-                    .remove(&id);
-                if let Some(callback) = on_transcribed {
-                    callback(id);
+                for id in ids {
+                    service.transcribe_one(&id);
+                    service.being_transcribed().remove(&id);
+                    changed();
                 }
             });
+    }
+
+    fn transcribe_one(&self, id: &str) {
+        let _turn = self.turn.lock().unwrap_or_else(|p| p.into_inner());
+        let goes_on = || !self.leaving.load(Ordering::SeqCst) && self.store.is_published(id);
+        if !goes_on() {
+            return;
+        }
+        // Said first and taken back by success: a recording that ends the app
+        // itself is tried again when the person asks, and not at every start.
+        self.note_state(id, MeetingTranscriptionState::Failed);
+        let pipeline = self.dictation.meeting_text_pipeline();
+        let result = transcribe::transcribe_recording_with(
+            &self.store,
+            id,
+            &pipeline,
+            goes_on,
+            |_channel, samples| self.dictation.transcribe_meeting_segment(samples),
+        );
+        if let Err(err) = result {
+            eprintln!("Meeting transcription failed for {id}: {err}");
+        }
+    }
+
+    fn being_transcribed(&self) -> std::sync::MutexGuard<'_, HashSet<String>> {
+        self.transcribing.lock().unwrap_or_else(|p| p.into_inner())
+    }
+
+    /// Writes where the words of a recording stand. One that was deleted stays so.
+    fn note_state(&self, id: &str, state: MeetingTranscriptionState) {
+        if let Some(mut meta) = self.store.metadata(id) {
+            meta.transcription_state = state;
+            let _ = self.store.write_metadata(&meta, false);
+        }
+    }
+
+    /// What the person sees of it: written now, or as the disk has it.
+    fn state_of(&self, meta: &MeetingRecordingMetadata) -> MeetingTranscriptionState {
+        if self.being_transcribed().contains(&meta.id) {
+            MeetingTranscriptionState::Live
+        } else {
+            meta.transcription_state
+        }
     }
 
     /// List every published recording, newest first.
@@ -331,17 +383,36 @@ impl MeetingService {
         let plain_text = format_plain_text(&transcript.utterances, &you, &them);
         Ok(MeetingTranscriptView {
             started_at_unix: meta.started_at_unix(),
+            transcription_state: self.state_of(&meta),
             id: meta.id,
             title: meta.title,
             started_at: meta.started_at,
             duration: meta.duration,
-            transcription_state: meta.transcription_state,
             end_reason: meta.end_reason,
             system_audio: meta.system_audio,
             gaps: meta.gaps,
             utterances: transcript.utterances,
             plain_text,
         })
+    }
+
+    /// The sound of a recording, to be played.
+    pub fn sound_file(&self, id: &str) -> Result<PathBuf, String> {
+        is_valid_uuid(id)
+            .then(|| self.store.audio_path(id))
+            .flatten()
+            .ok_or_else(|| "Recording not found.".to_string())
+    }
+
+    /// How loud a recording is along its length, in as many slices as the
+    /// field has reeds. Empty when there is nothing to draw.
+    pub fn loudness(&self, id: &str) -> Vec<u32> {
+        let peaks = is_valid_uuid(id)
+            .then(|| self.store.peaks_path(id))
+            .flatten()
+            .and_then(|path| std::fs::read(path).ok())
+            .unwrap_or_default();
+        ramble_page::slices(&ramble_page::loudness(&peaks))
     }
 
     /// Makes one page of a recording, with its words and its sound, and saves it
@@ -406,16 +477,27 @@ impl MeetingService {
         };
         MeetingRow {
             started_at_unix: meta.started_at_unix(),
+            transcription_state: self.state_of(&meta),
             is_meeting: meta.is_meeting(),
             id: meta.id,
             title: meta.title,
             started_at: meta.started_at,
             duration: meta.duration,
-            transcription_state: meta.transcription_state,
             end_reason: meta.end_reason,
             utterance_count,
             preview,
         }
+    }
+}
+
+/// Whether the words of a recording are still to be written, without anybody
+/// asking. A failure is not: the person sees it and can try again.
+fn waits_for_words(meta: &MeetingRecordingMetadata, has_transcript: bool) -> bool {
+    match meta.transcription_state {
+        MeetingTranscriptionState::WaitingForModel | MeetingTranscriptionState::Live => true,
+        // Found again after a crash, before anything was written down.
+        MeetingTranscriptionState::Partial => !has_transcript,
+        _ => false,
     }
 }
 
@@ -432,7 +514,7 @@ mod tests {
     };
     use crate::meetings::writer::MeetingWriter;
 
-    fn test_service(name: &str) -> (std::path::PathBuf, MeetingService) {
+    fn test_service(name: &str) -> (std::path::PathBuf, Arc<MeetingService>) {
         let dir = std::env::temp_dir().join(format!(
             "openramble-meeting-service-{name}-{}-{:?}",
             std::process::id(),
@@ -450,9 +532,54 @@ mod tests {
             dictation,
             words: Words::with_system(&dir, vec!["en".into()]),
             active: Mutex::new(None),
-            transcribing: Arc::new(Mutex::new(HashSet::new())),
+            transcribing: Mutex::new(HashSet::new()),
+            turn: Mutex::new(()),
+            leaving: AtomicBool::new(false),
         };
-        (dir, service)
+        (dir, Arc::new(service))
+    }
+
+    /// No recording is left without its words and without a word about it.
+    #[test]
+    fn a_recording_without_words_waits_for_them_until_it_fails() {
+        use MeetingTranscriptionState::{Complete, Failed, Live, Partial, WaitingForModel};
+        let (dir, service) = test_service("waiting");
+        let id = new_uuid_v4();
+        let mut meta = MeetingRecordingMetadata::new(
+            id.clone(),
+            system_time_from_unix_secs(1_756_900_000),
+            SystemAudioSummary::default(),
+        );
+        for (state, has_transcript, waits) in [
+            (WaitingForModel, false, true),
+            (Live, false, true),
+            (Partial, false, true),
+            (Partial, true, false),
+            (Failed, false, false),
+            (Complete, false, false),
+        ] {
+            meta.transcription_state = state;
+            assert_eq!(waits_for_words(&meta, has_transcript), waits, "{state:?}");
+        }
+
+        // Quit in the middle of it: the next start goes on, and until then
+        // the row does not call it a failure.
+        meta.transcription_state = Failed;
+        service.store().write_metadata(&meta, false).unwrap();
+        service.being_transcribed().insert(id.clone());
+        assert_eq!(service.list()[0].transcription_state, Live);
+        service.shutdown();
+        assert_eq!(
+            service.store().metadata(&id).unwrap().transcription_state,
+            Live
+        );
+
+        // One that is deleted meanwhile does not come back.
+        service.delete(&id).unwrap();
+        service.note_state(&id, Failed);
+        service.transcribe_one(&id);
+        assert!(!service.store().directory(&id).exists());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -546,7 +673,7 @@ mod tests {
             "lang=\"ru\"",
             ">Я</b>",
             "Testing You channel.",
-            "data-kind=\"audio/webm\">GkXf",
+            "src=\"data:audio/webm;base64,GkXf",
         ] {
             assert!(page.contains(part), "{part}");
         }

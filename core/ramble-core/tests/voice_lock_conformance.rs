@@ -1,10 +1,11 @@
 use ramble_core::voice_lock::{
-    TimedWord, VoiceLockAdaptationCandidate, VoiceLockAdaptationRejection,
-    VoiceLockAdaptationTrigger, VoiceLockAudioStats, VoiceLockFilterMode, VoiceLockGate,
-    VoiceLockKeepReason, VoiceLockProfile, VoiceLockPrototype, VoiceLockPrototypeSlot,
-    VoiceLockWordFilterResult, WordFilterConfig, EMBEDDING_DIMENSION,
+    choose_reference, device_key, TimedWord, VoiceLockAdaptationCandidate,
+    VoiceLockAdaptationRejection, VoiceLockAdaptationTrigger, VoiceLockAudioStats,
+    VoiceLockFilterMode, VoiceLockGate, VoiceLockKeepReason, VoiceLockProfile, VoiceLockPrototype,
+    VoiceLockPrototypeSlot, VoiceLockWordFilterResult, WordFilterConfig, EMBEDDING_DIMENSION,
 };
 use serde::Deserialize;
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 #[derive(Deserialize)]
@@ -160,6 +161,71 @@ fn voice_lock_policy_matches_shared_conformance_fixtures() {
         count += 1;
     }
     assert_eq!(count, 4, "expected 4 policy matrix cases, ran {count}");
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct KnownVoiceFixture {
+    #[serde(rename = "enrolledDeviceUID")]
+    enrolled_device_uid: Option<String>,
+    enrolled_seconds: f64,
+    updated_at: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ReferenceFixture {
+    name: String,
+    profiles: Vec<KnownVoiceFixture>,
+    #[serde(rename = "activeDeviceUID")]
+    active_device_uid: Option<String>,
+    expected_key: Option<String>,
+}
+
+#[test]
+fn voice_lock_reference_matches_shared_conformance_fixtures() {
+    let fixture_path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../conformance/fixtures/voice-lock-reference.jsonl");
+    let raw = std::fs::read_to_string(&fixture_path)
+        .expect("voice-lock-reference.jsonl conformance fixture must exist");
+    let mut count = 0usize;
+    for line in raw.lines().filter(|l| !l.trim().is_empty()) {
+        let case: ReferenceFixture =
+            serde_json::from_str(line).expect("valid reference fixture json");
+        let known: BTreeMap<String, VoiceLockProfile> = case
+            .profiles
+            .into_iter()
+            .map(|voice| {
+                (
+                    device_key(voice.enrolled_device_uid.as_deref()).to_owned(),
+                    VoiceLockProfile {
+                        embedding: vec_at_cosine(1.0, 1),
+                        enrolled_seconds: voice.enrolled_seconds,
+                        sample_count: 3,
+                        enrolled_device_uid: voice.enrolled_device_uid,
+                        updated_at: voice.updated_at,
+                        prototypes: Vec::new(),
+                    },
+                )
+            })
+            .collect();
+        let chosen = choose_reference(
+            &known,
+            case.active_device_uid.as_deref(),
+            VoiceLockGate::new().required_enrolled_seconds,
+        );
+        assert_eq!(
+            chosen.map(|voice| device_key(voice.enrolled_device_uid.as_deref())),
+            case.expected_key.as_deref(),
+            "case `{}` failed",
+            case.name
+        );
+        count += 1;
+    }
+    assert!(
+        count >= 7,
+        "expected at least 7 reference cases, ran {count}"
+    );
 }
 
 #[derive(Deserialize)]

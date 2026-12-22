@@ -31,7 +31,9 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
 object IncomingIntentPolicy {
-    fun shouldHandleOnCreate(savedInstanceStatePresent: Boolean): Boolean = !savedInstanceStatePresent
+    /** Opened again from the recent apps, the activity gets its old intent, which was answered long ago. */
+    fun shouldHandleOnCreate(savedInstanceStatePresent: Boolean, flags: Int = 0): Boolean =
+        !savedInstanceStatePresent && flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0
 
     fun shouldConsumeAndClear(action: String?): Boolean =
         action == Intent.ACTION_VIEW ||
@@ -147,15 +149,16 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        if (IncomingIntentPolicy.shouldHandleOnCreate(savedInstanceState != null)) {
+        if (IncomingIntentPolicy.shouldHandleOnCreate(savedInstanceState != null, intent?.flags ?: 0)) {
             handleIncomingIntent(intent)
         }
     }
 
-    /** The other devices are looked for only while the app is on the screen. */
+    /** The other devices are looked for only while the app is on the screen. A waiting download tries again. */
     override fun onStart() {
         super.onStart()
         container.devices.tell(DeviceEvent.Start)
+        container.modelSetup.stopWaiting()
     }
 
     override fun onStop() {
@@ -235,11 +238,10 @@ class MainActivity : ComponentActivity() {
                 }
             }
             Intent.ACTION_VIEW -> {
+                // The manifest lets only audio and video through, and many apps do not repeat the kind here.
                 val uri = intent.data ?: return
-                if (intent.type?.startsWith("audio/") == true || intent.type?.startsWith("video/") == true) {
-                    pendingRoute.value = ROUTE_HISTORY
-                    container.importAudioUri(uri)
-                }
+                pendingRoute.value = ROUTE_HISTORY
+                container.importAudioUri(uri)
             }
             Intent.ACTION_SEND -> {
                 val streamUri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

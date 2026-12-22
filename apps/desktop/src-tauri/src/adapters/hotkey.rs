@@ -177,6 +177,12 @@ impl HotkeyTracker {
         self.machine.rebind()
     }
 
+    /// Say whether a hands-free take runs, before each event: then the same
+    /// press that would start a dictation ends one.
+    pub fn set_hands_free(&mut self, is_active: bool) {
+        self.machine.is_hands_free_active = is_active;
+    }
+
     pub fn key_down(&mut self, key: Key, at: Duration) -> Action {
         self.pressed.insert(key);
         if !is_modifier(key) {
@@ -235,6 +241,25 @@ mod tests {
                 after: Duration::ZERO
             }
         );
+    }
+
+    /// Twice, quickly: hands-free. The person types and lets go as they like,
+    /// and the next press ends it.
+    #[test]
+    fn two_quick_presses_go_hands_free_and_the_next_one_ends_it() {
+        let mut tracker = tracker();
+        let key = Key::ControlRight;
+        assert_eq!(tracker.key_down(key, at(0)), Action::Press);
+        assert_eq!(
+            tracker.key_up(key, at(100)),
+            Action::Release { after: at(250) }
+        );
+        assert_eq!(tracker.key_down(key, at(250)), Action::DoubleTap);
+        tracker.set_hands_free(true);
+        assert_eq!(tracker.key_up(key, at(320)), Action::None);
+        assert_eq!(tracker.key_down(Key::KeyA, at(400)), Action::None);
+        assert_eq!(tracker.key_up(Key::KeyA, at(450)), Action::None);
+        assert_eq!(tracker.key_down(key, at(5_000)), Action::StopHandsFree);
     }
 
     /// The bug this whole design exists to avoid: the other Control is held, so

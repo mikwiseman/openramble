@@ -7141,6 +7141,8 @@ public final class AppState: ObservableObject {
                 return
             }
             let deviceUID = self.activeInputDeviceUID(self.preferredInputDeviceID)
+            // A kept voice that cannot be read stays until the new one is whole.
+            let fresh = fresh || self.voiceLockStore?.isUnreadable == true
             var taught = fresh ? nil : self.voiceLockProfiles[VoiceLockProfileStore.deviceKey(for: deviceUID)]
 
             let required = self.voiceLockGate.requiredEnrolledSeconds
@@ -7502,7 +7504,7 @@ public final class AppState: ObservableObject {
             guard !Task.isCancelled, let embedding else { return }
             await MainActor.run { [weak self] in
                 guard let self,
-                      self.voiceLockEnabled, !self.knowsVoice,
+                      self.voiceLockEnabled, !self.knowsVoice, self.voiceLockStore?.isUnreadable != true,
                       self.voiceLockResetGeneration == generation else { return }
                 guard let updated = gate.enroll(
                     profile: self.voiceLockProfiles[VoiceLockProfileStore.deviceKey(for: deviceUID)],
@@ -7938,14 +7940,16 @@ public final class AppState: ObservableObject {
     ) -> any TextProcessing {
         let category = PromptModePolicy.category(for: target)
         // Chats, mail and notes are written the way people write there. Code
-        // and unknown apps get the words with no style of their own.
+        // and unknown apps get the words with no style of their own. Whoever
+        // had chosen "Literal" keeps the words as they were said.
+        let isLiteral = RetiredStyles.isLiteral(target, in: defaults)
         let style = target == nil ? nil : ToneProfile.defaultProfile(for: category)
-        let toneProfile = style == .codeTerminal ? nil : style
+        let toneProfile = isLiteral ? .literal : style == .codeTerminal ? nil : style
         let contextCategory = PromptModePolicy.contextCategory(for: target)
         return makePipeline(
             for: category,
             target: target,
-            mode: ToneProfilePolicy().profile(for: target).promptMode,
+            mode: isLiteral ? .verbatim : ToneProfilePolicy().profile(for: target).promptMode,
             contextCategory: contextCategory,
             spokenCorrections: spokenCorrections,
             toneProfile: toneProfile

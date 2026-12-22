@@ -1,0 +1,181 @@
+package com.waiwai.openramble
+
+import com.waiwai.openramble.model.RambleStatsStore
+import com.waiwai.openramble.model.Take
+import com.waiwai.openramble.model.TakeState
+import com.waiwai.openramble.model.TakeStore
+import com.waiwai.openramble.model.WordBook
+import com.waiwai.openramble.system.AudioRecorder
+import com.waiwai.openramble.system.CaptureEnd
+import com.waiwai.openramble.system.WavFile
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
+import java.io.IOException
+import java.util.concurrent.Executor
+
+/** A phone without free space loses no words, and does not end the app. */
+class FullDiskTest {
+    @get:Rule
+    val tmp = TemporaryFolder()
+
+    /** Nothing can be written to [file] until the returned directory is deleted. */
+    private fun block(file: File): File = File(file.path + ".tmp").also {
+        it.mkdirs()
+        File(it, "in the way").writeText("x")
+    }
+
+    private fun take(id: String, text: String) = Take(id = id, state = TakeState.WRITTEN, text = text)
+
+    @Test
+    fun aTakeStaysOnTheScreenAndIsWrittenDownWhenThereIsRoom() {
+        val dir = tmp.newFolder("takes")
+        val store = TakeStore(dir)
+        store.add(take("a", "said before"))
+        val full = block(File(dir, "takes.json"))
+
+        store.add(take("b", "said now"))
+        assertEquals(setOf("a", "b"), store.takes.value.map { it.id }.toSet())
+        assertTrue(store.unsaved.value)
+        assertEquals("the old list is still whole", listOf("a"), TakeStore(dir).takes.value.map { it.id })
+
+        full.deleteRecursively()
+        store.update("a") { it.copy(text = "said before, and corrected") }
+        assertFalse(store.unsaved.value)
+        assertEquals(setOf("a", "b"), TakeStore(dir).takes.value.map { it.id }.toSet())
+    }
+
+    @Test
+    fun theListIsWrittenAgainOnceSoundWasDeleted() {
+        val dir = tmp.newFolder("takes")
+        val later = ArrayDeque<Runnable>()
+        val store = TakeStore(dir, Executor { later += it })
+        val sound = File(dir, "a.wav").apply { writeText("sound") }
+        store.add(take("a", "long").copy(audioFileName = "a.wav"))
+        later.removeFirst().run()
+
+        val full = block(File(dir, "takes.json"))
+        store.delete("a")
+        later.removeFirst().run()
+        assertTrue(store.unsaved.value)
+        assertTrue("the sound goes after the list", sound.exists())
+        full.deleteRecursively()
+        later.removeFirst().run()
+        assertFalse(sound.exists())
+        assertFalse(store.unsaved.value)
+        assertTrue(TakeStore(dir).takes.value.isEmpty())
+    }
+
+    @Test
+    fun severalChangesAreWrittenOnce() {
+        val dir = tmp.newFolder("takes")
+        val later = ArrayDeque<Runnable>()
+        val store = TakeStore(dir, Executor { later += it })
+        store.add(take("a", "1"))
+        store.add(take("b", "2"))
+        assertEquals(2, store.takes.value.size)
+        later.removeFirst().run()
+        assertEquals("the first writing holds them all", 2, TakeStore(dir).takes.value.size)
+        val written = File(dir, "takes.json").lastModified()
+        later.removeFirst().run()
+        assertEquals(written, File(dir, "takes.json").lastModified())
+    }
+
+    @Test
+    fun wordsAndNumbersOnlyWait() {
+        val words = File(tmp.root, "words.json")
+        val stats = File(tmp.root, "stats.json")
+        val book = WordBook(words)
+        val numbers = RambleStatsStore(stats)
+        val full = listOf(block(words), block(stats))
+
+        assertTrue(book.add("kubernetis", "Kubernetes"))
+        assertTrue(book.unsaved.value)
+        numbers.recordTake(words = 5, speakingSeconds = 2.0)
+        assertEquals(5L, numbers.stats.value.totalWords)
+
+        full.forEach { it.deleteRecursively() }
+        book.add("ci", "CI")
+        numbers.recordTake(words = 1, speakingSeconds = 1.0)
+        assertFalse(book.unsaved.value)
+        assertEquals(2, WordBook(words).entries.value.size)
+        assertEquals(6L, RambleStatsStore(stats).stats.value.totalWords)
+    }
+
+    // ---- The recording itself ------------------------------------------------
+
+    /** Half a second of sound in five reads, and then [then]. */
+    private fun microphone(then: () -> Int): (ShortArray) -> Int {
+        var reads = 0
+        return { buffer ->
+            if (reads++ < 5) {
+                buffer.fill(1000)
+                buffer.size
+            } else {
+                then()
+            }
+        }
+    }
+
+    @Test
+    fun aRecordingTheMicrophoneLeavesIsWhole() {
+        val file = tmp.newFile("a.wav")
+        val end = AudioRecorder.capture(
+            read = microphone { -6 }, // AudioRecord.ERROR_DEAD_OBJECT
+            destination = file,
+            previousBytes = 0L,
+            running = { true },
+            onSound = { _, _ -> },
+        )
+        assertEquals(CaptureEnd.MICROPHONE_STOPPED, end)
+        assertEquals(8000, WavFile.readAsFloats(file).size)
+    }
+
+    @Test
+    fun aMicrophoneThatOnlyAnswersWithNothingIsGone() {
+        val end = AudioRecorder.capture(
+            read = microphone { 0 },
+            destination = tmp.newFile("a.wav"),
+            previousBytes = 0L,
+            running = { true },
+            onSound = { _, _ -> },
+            pause = {},
+        )
+        assertEquals(CaptureEnd.MICROPHONE_STOPPED, end)
+    }
+
+    @Test
+    fun aRecordingThatNoLongerFitsOnThePhoneIsKeptUpToThere() {
+        val file = tmp.newFile("a.wav")
+        val end = AudioRecorder.capture(
+            read = microphone { throw IOException("No space left on device") },
+            destination = file,
+            previousBytes = 0L,
+            running = { true },
+            onSound = { _, _ -> },
+        )
+        assertEquals(CaptureEnd.NO_SPACE, end)
+        assertEquals(8000, WavFile.readAsFloats(file).size)
+    }
+
+    @Test
+    fun aRecordingThatGoesOnKeepsItsBeginning() {
+        val file = tmp.newFile("a.wav")
+        for (previous in listOf(0L, 16_000L)) {
+            var left = 5
+            val end = AudioRecorder.capture(
+                read = { it.size },
+                destination = file,
+                previousBytes = previous,
+                running = { left-- > 0 },
+                onSound = { _, _ -> },
+            )
+            assertEquals(CaptureEnd.STOPPED, end)
+        }
+        assertEquals(16_000, WavFile.readAsFloats(file).size)
+    }
+}

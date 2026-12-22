@@ -1,4 +1,4 @@
-# Release process
+# Mac release process
 
 This page is about the Mac app. The other apps are released on their own:
 
@@ -7,8 +7,10 @@ This page is about the Mac app. The other apps are released on their own:
   builds the packages and publishes them with the notes in
   `docs/release-notes/desktop-<version>.md`.
 - iPhone and Apple Watch: `./scripts/upload-ios.sh` sends a build to TestFlight.
+  "What's New" for the App Store is in `docs/release-notes/ios-<version>.md`.
 - Android: `./scripts/build-android-release.sh` builds the signed bundle and
-  `scripts/play-publish.py` uploads it to Google Play.
+  `scripts/play-publish.py` uploads it to Google Play with the texts and the
+  release notes in `apps/android/store/listing.json`.
 
 Mac releases are Developer ID signed, notarized by Apple, stapled, checked by
 Gatekeeper, signed for Sparkle with the permanent EdDSA key, uploaded to GitHub
@@ -133,19 +135,20 @@ permanent bundle identifier, Release configuration, archive layout, and DMG
 name. It is structural coverage only; it cannot substitute for Developer ID,
 notarization, Gatekeeper, or the release-time offline-recognition gate.
 
-The build signs nested Sparkle components from the inside out, submits the DMG
-for notarization, staples the ticket, and verifies Gatekeeper acceptance. It
-then mounts that exact read-only DMG and verifies the app name, production
-bundle identifier, version, build, feed URL, permanent public key, minimum
-macOS version, signatures, entitlements, architectures, and resources. Finally,
-the packaged command-line tool (`openramble-cli`) loads the installed model and
-recognizes a synthetic fixture while an OS sandbox denies all network access.
-Only after those checks does the script sign the same DMG with Sparkle EdDSA
-and update `docs/appcast.xml`.
+The build signs nested Sparkle components and the command-line tool from the
+inside out, submits the DMG for notarization, staples the ticket, and verifies
+Gatekeeper acceptance. It then mounts that exact read-only DMG and verifies the
+app name, production bundle identifier, version, build, feed URL, permanent
+public key, minimum macOS version, signatures, entitlements, architectures, and
+resources. Finally, the packaged command-line tool (`openramble-cli`) loads the
+installed model and recognizes a synthetic fixture while an OS sandbox denies
+all network access. Only after those checks does the script sign the same DMG
+with Sparkle EdDSA and update `docs/appcast.xml`.
 
 The command-line tool links the complete `LocalASR` product, so its binary
-contains downloader code. Do not describe it as free of network code: what a
-release proves is recognition while the system denies the network.
+contains the model downloader although it offers no command that downloads.
+Do not describe this binary as transport-free: what a release proves is that it
+recognizes speech while the system denies it the network.
 
 ## Symbols
 
@@ -193,3 +196,14 @@ feed must exactly match the uploaded DMG.
    and downloads the same DMG.
 6. An older installed build can discover and install the update through
    Sparkle.
+
+## Model files
+
+Each app names one exact revision of its model in a committed manifest, with
+the size and the SHA-256 of every file. `scripts/generate-model-manifest.py`
+writes it. A new model needs a new manifest, updated credits in
+`THIRD_PARTY_LICENSES.md`, the package tests, the offline checks and a written
+comparison with the model before it.
+
+The GitHub releases named `models-…` are the second place the apps download a
+model from. Never delete them when old application releases are cleaned up.

@@ -4,6 +4,8 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,6 +35,7 @@ import com.waiwai.openramble.model.DevicesView
 import com.waiwai.openramble.model.OtherDevice
 import com.waiwai.openramble.model.Wording
 import com.waiwai.openramble.ui.components.BauspielSign
+import com.waiwai.openramble.ui.components.Beside
 import com.waiwai.openramble.ui.components.IconBlock
 import com.waiwai.openramble.ui.components.InkButton
 import com.waiwai.openramble.ui.components.SignView
@@ -135,23 +138,24 @@ private fun Rows(
     val palette = BauspielPaletteCurrent
     Column {
         devices.forEach { device ->
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            Beside(
+                gap = 12.dp,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(vertical = 10.dp),
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = device.name,
-                        style = Bauspiel.Typography.words.contentStyle(),
-                        color = palette.ink,
-                    )
-                    under(device)?.let {
-                        Text(text = it, style = Bauspiel.Typography.note.textStyle(), color = palette.grey)
+                words = {
+                    Column {
+                        Text(
+                            text = device.name,
+                            style = Bauspiel.Typography.words.contentStyle(),
+                            color = palette.ink,
+                        )
+                        under(device)?.let {
+                            Text(text = it, style = Bauspiel.Typography.note.textStyle(), color = palette.grey)
+                        }
                     }
-                }
+                },
+            ) {
                 val label = stringResource(action)
                 SoftButton(
                     text = label,
@@ -165,6 +169,7 @@ private fun Rows(
 }
 
 /** Six digits, the same on both screens, and the one question about them. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Question(asking: Asking, onAnswer: (Boolean) -> Unit) {
     val palette = BauspielPaletteCurrent
@@ -190,7 +195,7 @@ private fun Question(asking: Asking, onAnswer: (Boolean) -> Unit) {
             modifier = Modifier.semantics { contentDescription = asking.digits.toList().joinToString(" ") },
         )
         if (!asking.waits) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 InkButton(text = stringResource(R.string.devices_same), onClick = { onAnswer(true) })
                 SoftButton(text = stringResource(R.string.devices_different), onClick = { onAnswer(false) })
             }

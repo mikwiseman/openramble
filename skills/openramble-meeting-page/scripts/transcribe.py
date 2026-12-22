@@ -133,7 +133,7 @@ def cli_asr(cli):
         if parent.suffix == ".app":
             try:
                 info = plistlib.loads((parent / "Contents/Info.plist").read_bytes())
-                return f"OpenRamble {info.get('CFBundleShortVersionString', '')} (Parakeet)".replace("  ", " ")
+                return f"OpenRamble {info.get('CFBundleShortVersionString', '')}".strip()
             except (OSError, plistlib.InvalidFileException):
                 break
     return "OpenRamble command-line tool"
@@ -197,8 +197,8 @@ PROGRESS = re.compile(r"^Transcribing\b(?: (\d+/\d+):)?")
 
 
 def run_quiet(cmd):
-    """Run the CLI with its progress cut to one line per file. It prints a line per few percent (macOS) or
-    rewrites one with \\r (Linux), and "Saved:" lines name a temporary folder: none of it helps whoever waits.
+    """Run the CLI with its progress cut to one line per file. The macOS one prints a line per few percent, and
+    both name what they wrote in a temporary folder: none of it helps whoever waits.
     Other lines, such as errors, pass through. stdout is dropped, so no transcript text can reach the log."""
     shown, rest = set(), b""
 
@@ -209,7 +209,7 @@ def run_quiet(cmd):
             if m.group(1) and m.group(1) not in shown:
                 shown.add(m.group(1))
                 log(f"transcribing {m.group(1)}")
-        elif line and not line.startswith(("Saved: ", "wrote ")):
+        elif line and not line.startswith("Saved: ") and ": wrote " not in line:
             log(line)
 
     with subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE) as proc:
@@ -227,7 +227,7 @@ def run_cli(cli, files, out_dir):
         raise Fail(f"the OpenRamble model is not ready: {(check.stderr or check.stdout).strip()}\n"
                    "Install or repair it in OpenRamble Settings; do not download another model.")
     asr = cli_asr(cli)
-    # absolute paths never start with "-", and the Linux build has no "--"
+    # absolute paths never start with "-"
     paths = [str(Path(f).resolve()) for f in files]
     with tempfile.TemporaryDirectory(dir=out_dir, prefix=".raw-") as raw_dir:
         codes = []
@@ -296,7 +296,7 @@ def post_server(url, key, path):
 
 def run_server(url, key, files, out_dir):
     def one(f):
-        return write_normalized(out_dir, f, "OpenRamble server (Parakeet)", post_server(url, key, f))
+        return write_normalized(out_dir, f, "OpenRamble server", post_server(url, key, f))
     errors = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=SERVER_PARALLEL) as pool:
         for f, fut in [(f, pool.submit(one, f)) for f in files]:

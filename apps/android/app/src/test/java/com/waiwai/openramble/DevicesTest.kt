@@ -23,7 +23,9 @@ import java.io.File
 import java.io.IOException
 import java.net.InetAddress
 import java.net.InetSocketAddress
+import java.net.Socket
 import java.time.LocalDate
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Two phones on one computer: the real protocol from the native library, the
@@ -38,6 +40,9 @@ class DevicesTest {
         private class One(val lines: Nearby.Lines, var port: Int = 0, var text: Map<String, String>? = null)
 
         private val all = mutableListOf<One>()
+
+        /** Where the one who is on the air answers. */
+        val port get() = synchronized(all) { all.single().port }
 
         fun bonjour(lines: Nearby.Lines): Nearby.Bonjour {
             val me = One(lines)
@@ -153,6 +158,27 @@ class DevicesTest {
         assertTrue(other.written().isEmpty() && other.view.devices.isEmpty())
     }
 
+    /** They hold the line and say nothing, or something else. */
+    @Test
+    fun strangersWhoCrowdTheDoorDoNotKeepAKnownDeviceOut() {
+        val room = Room()
+        val (one, other) = Phone("one", room) to Phone("other", room)
+        compare(one, other)
+        listOf(one, other).forEach { it.devices.tell(DeviceEvent.Compared(true)) }
+        until("both are added") { listOf(one, other).all { it.view.devices.size == 1 && it.view.asking == null } }
+        one.devices.tell(DeviceEvent.Stop)
+        one.words.add(spoken = "anna", written = "Anna")
+        Thread.sleep(500)
+        val crowd = List(40) { nth ->
+            Socket(InetAddress.getLoopbackAddress(), room.port).also {
+                if (nth % 2 == 0) runCatching { it.getOutputStream().write(Nearby.framed("hello".toByteArray())) }
+            }
+        }
+        one.devices.tell(DeviceEvent.Start)
+        until("it gets in") { other.written() == listOf("Anna") }
+        crowd.forEach { it.close() }
+    }
+
     @Test
     fun onlyAnAddressAtHomeIsCalled() {
         for (near in listOf("192.168.1.7", "10.0.0.3", "172.16.4.4", "169.254.1.1", "127.0.0.1")) {
@@ -165,11 +191,46 @@ class DevicesTest {
 
     @Test
     fun aFrameComesBackAsItWasAndALongOneIsRefused() {
-        fun read(bytes: ByteArray) = Nearby.readFrame(DataInputStream(ByteArrayInputStream(bytes)))
+        fun read(bytes: ByteArray) = Nearby.readFrame(DataInputStream(ByteArrayInputStream(bytes)), longest = 5)
         val framed = Nearby.framed("hello".toByteArray())
         assertEquals("hello", read(framed).toString(Charsets.UTF_8))
-        for (wrong in listOf(framed.copyOf(7), byteArrayOf(0x7f, 0, 0, 0), byteArrayOf(-1, 0, 0, 0))) {
+        for (wrong in listOf(framed.copyOf(7), Nearby.framed("longer".toByteArray()), byteArrayOf(-1, 0, 0, 0))) {
             assertNotNull(runCatching { read(wrong) }.exceptionOrNull() as? IOException)
+        }
+    }
+
+    /** Somebody on the same network who opens many connections and never stops talking. */
+    @Test
+    fun aStrangerWhoNeverStopsTalkingIsNotHeardForLong() {
+        val heard = AtomicInteger()
+        var nearby: Nearby? = null
+        val silent = object : Nearby.Bonjour {
+            override fun announce(port: Int, text: Map<String, String>) = Unit
+            override fun close() = Unit
+        }
+        nearby = Nearby({ silent }) { event ->
+            when (event) {
+                is DeviceEvent.Called -> nearby!!.wait(event.call, seconds = 5, longest = 2_048)
+                is DeviceEvent.Heard -> {
+                    heard.incrementAndGet()
+                    nearby!!.hang(event.call)
+                }
+                else -> Unit
+            }
+        }
+        try {
+            Socket(InetAddress.getLoopbackAddress(), nearby.port).use { stranger ->
+                stranger.soTimeout = 5_000
+                val to = stranger.getOutputStream()
+                to.write(Nearby.framed(ByteArray(8)))
+                assertEquals("the end of what the phone says", -1, stranger.getInputStream().read())
+                val before = heard.get()
+                val talks = runCatching { repeat(200_000) { to.write(Nearby.framed(ByteArray(8))) } }
+                assertTrue("the phone has closed the door", talks.isFailure)
+                assertTrue("${heard.get() - before}", heard.get() - before <= 1)
+            }
+        } finally {
+            nearby.close()
         }
     }
 

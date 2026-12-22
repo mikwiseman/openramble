@@ -3,9 +3,10 @@
 //!
 //! The page is what a person sends to someone else, so it carries everything
 //! with it: the words, the sound, the font and the drawing. It asks no server
-//! for anything, and its content policy says so to the browser. Without scripts
-//! it still reads, because every word is plain HTML; scripts add the sound and
-//! let the reeds move.
+//! for anything, and its content policy says so to the browser. Without scripts,
+//! as in the preview of a mail program, it still reads and plays, because every
+//! word is plain HTML and the sound is a plain player; scripts let the page
+//! follow the voice and the reeds move.
 //!
 //! The crate reads and writes nothing. The app hands over what is on the page,
 //! already in the person's language, and gets text back.
@@ -27,6 +28,8 @@ const MEDIUM: &[u8] = include_bytes!("../../../apps/desktop/ui/fonts/Onest-Mediu
 
 /// Reeds in the field, each one a slice of the recording.
 const REEDS_IN_FIELD: usize = 96;
+/// The mean loudness of a slice, 0 to 255, below which nobody spoke in it.
+const QUIETEST_VOICE: f64 = 1.0;
 /// One person who goes on talking gets a new time after this many seconds.
 const LONGEST_TURN: f64 = 90.0;
 
@@ -109,6 +112,12 @@ pub fn render(recording: &Recording) -> Page {
         "ltr"
     };
     let words = &recording.words;
+    // A recording without a name is called by its moment.
+    let (title, when) = match (recording.title.trim(), recording.when.trim()) {
+        ("", "") => ("Ramble", ""),
+        ("", when) => (when, ""),
+        named => named,
+    };
     let mut page = String::with_capacity(style.len() + script.len() + 64 * 1024);
 
     let _ = write!(
@@ -118,7 +127,7 @@ pub fn render(recording: &Recording) -> Page {
             "<html lang=\"{language}\" dir=\"{direction}\">\n<head>\n",
             "<meta charset=\"utf-8\">\n",
             "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; ",
-            "style-src {style_hash}; script-src {script_hash}; font-src data:; media-src blob:; ",
+            "style-src {style_hash}; script-src {script_hash}; font-src data:; media-src data: blob:; ",
             "base-uri 'none'; form-action 'none'\">\n",
             "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n",
             "<meta name=\"color-scheme\" content=\"light dark\">\n",
@@ -133,8 +142,8 @@ pub fn render(recording: &Recording) -> Page {
         direction = direction,
         style_hash = hash(&style),
         script_hash = hash(&script),
-        title = escape(&recording.title),
-        when = escape(&recording.when),
+        title = escape(title),
+        when = escape(when),
         copy = escape(&words.copy),
         copied = escape(&words.copied),
         style = style,
@@ -179,12 +188,12 @@ pub fn render(recording: &Recording) -> Page {
         Some(kind) => {
             let _ = write!(
                 page,
-                "<script type=\"text/plain\" id=\"sound\" data-kind=\"{}\">",
+                "<audio id=\"sound\" controls preload=\"none\" src=\"data:{};base64,",
                 escape(kind)
             );
             Page {
                 before: page,
-                after: format!("</script>\n{tail}"),
+                after: format!("\"></audio>\n{tail}"),
             }
         }
     }
@@ -201,13 +210,11 @@ fn field(page: &mut String, recording: &Recording) {
     let _ = write!(
         page,
         concat!(
-            "<figure class=\"field\" role=\"slider\" tabindex=\"0\" aria-label=\"{name}\" aria-valuemin=\"0\" ",
-            "aria-valuemax=\"{last}\" aria-valuenow=\"0\" aria-valuetext=\"0:00\" ",
+            "<figure class=\"field\" role=\"img\" aria-label=\"{name}\" ",
             "data-seconds=\"{seconds:.1}\" data-loudness=\"{list}\">\n",
             "<svg viewBox=\"0 0 960 200\" preserveAspectRatio=\"none\" aria-hidden=\"true\">"
         ),
         name = escape(&recording.words.field),
-        last = slices.len() - 1,
         seconds = recording.seconds,
         list = list.join(","),
     );
@@ -249,6 +256,10 @@ pub fn loudness(peaks: &[u8]) -> Vec<u8> {
         .collect()
 }
 
+/// The longest name a file system takes is 255 bytes; this leaves room for a
+/// number and the ending.
+const LONGEST_NAME: usize = 240;
+
 /// A name for the file that every system takes.
 pub fn file_name(title: &str) -> String {
     let safe: String = title
@@ -257,29 +268,53 @@ pub fn file_name(title: &str) -> String {
             ':' => '.',
             '/' | '\\' | '|' => '-',
             '*' | '?' | '"' | '<' | '>' => ' ',
-            _ if letter.is_control() => ' ',
+            _ if letter.is_control() || turns(letter) => ' ',
             _ => letter,
         })
         .collect();
     let words: Vec<&str> = safe.split_whitespace().collect();
-    let short: String = words.join(" ").chars().take(80).collect();
+    let mut bytes = 0;
+    let short: String = words
+        .join(" ")
+        .chars()
+        .take(80)
+        .take_while(|letter| {
+            bytes += letter.len_utf8();
+            bytes <= LONGEST_NAME
+        })
+        .collect();
     match short.trim_matches(|end: char| end == '.' || end == ' ') {
         "" => "Ramble.html".to_owned(),
         name => format!("{name}.html"),
     }
 }
 
-/// The loudness in as many slices as the field has reeds, growing with the
-/// square so that a quiet stretch looks quiet beside a loud one.
-fn slices(loudness: &[u8]) -> Vec<u32> {
+/// Marks that turn the direction of what comes after them. In a file's name
+/// they can make one ending look like another.
+fn turns(letter: char) -> bool {
+    matches!(letter, '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
+}
+
+/// The loudness in as many slices as the field has reeds, measured against the
+/// loudest one, which is 1000. It grows with the square, because the drawing
+/// takes the root. A slice with any voice in it is at least 1, so that someone
+/// who speaks softly beside someone loud is not drawn as silence.
+pub fn slices(loudness: &[u8]) -> Vec<u32> {
     let count = REEDS_IN_FIELD.min(loudness.len());
-    (0..count)
+    let means: Vec<f64> = (0..count)
         .map(|at| {
             let from = at * loudness.len() / count;
             let to = ((at + 1) * loudness.len() / count).max(from + 1);
             let sum: u64 = loudness[from..to].iter().map(|&one| u64::from(one)).sum();
-            let mean = sum as f64 / (to - from) as f64 / 255.0;
-            (mean * mean * 1000.0).round() as u32
+            sum as f64 / (to - from) as f64
+        })
+        .collect();
+    let best = means.iter().copied().fold(0.0, f64::max);
+    means
+        .iter()
+        .map(|&mean| match (mean / best).powi(2) * 1000.0 {
+            share if mean >= QUIETEST_VOICE => share.round().max(1.0) as u32,
+            _ => 0,
         })
         .collect()
 }
@@ -379,6 +414,8 @@ fn escape(text: &str) -> String {
             '>' => safe.push_str("&gt;"),
             '"' => safe.push_str("&quot;"),
             '\'' => safe.push_str("&#39;"),
+            // Nothing to see, and HTML allows none of them.
+            _ if letter.is_control() && !letter.is_whitespace() => {}
             _ => safe.push(letter),
         }
     }

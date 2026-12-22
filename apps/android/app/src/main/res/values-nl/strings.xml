@@ -20,13 +20,13 @@
     <string name="action_allow">Instellingen openen</string>
     <string name="action_discard">Weggooien</string>
     <string name="record_start">Dicteren</string>
-    <string name="record_stop">Voltooien</string>
+    <string name="record_stop">Afronden</string>
 
     <!-- ===== First screen and the list of takes ===== -->
     <string name="home_empty_title">Tik en spreek.</string>
     <string name="home_search_placeholder">Zoeken in dictaten</string>
     <string name="home_close_search">Zoeken sluiten</string>
-    <string name="home_no_matches">Geen dictaten gevonden.</string>
+    <string name="home_no_matches">Geen overeenkomende dictaten.</string>
     <string name="history_similar">Vergelijkbaar</string>
     <string name="home_menu_open_file">Audio of video toevoegen</string>
     <string name="guide_title">Hoe Ramble werkt</string>
@@ -37,26 +37,29 @@
 
     <!-- ===== States of a take ===== -->
     <string name="state_listening">Luistert…</string>
-    <string name="state_writing">Schrijft op</string>
-    <string name="state_writing_progress">Schrijft op · %1$d%%</string>
-    <string name="state_writing_now">Schrijft op…</string>
+    <string name="state_writing">Schrijft</string>
+    <string name="state_writing_progress">Schrijft · %1$d%%</string>
+    <string name="state_writing_now">Schrijft…</string>
     <string name="state_kept">Klaar</string>
     <string name="state_nothing_heard">Niets gehoord</string>
-    <string name="state_not_written">Kon deze dictatie niet schrijven</string>
+    <string name="state_not_written">Dit dictaat kon niet worden opgeschreven</string>
     <string name="failure_not_written">De woorden konden niet worden opgeschreven.</string>
     <string name="failure_interrupted">Het opschrijven is onderbroken.</string>
     <string name="failure_recording_missing">De opname ontbreekt.</string>
     <string name="failure_file_no_sound">Er zit geen geluid in dit bestand.</string>
     <string name="failure_file_not_on_phone">Alleen bestanden die op deze telefoon staan, kunnen worden geopend.</string>
-    <string name="failure_file_unreadable">Dit bestand kon niet worden geopend in Ramble.</string>
+    <string name="failure_file_unreadable">Ramble kon dat bestand niet openen.</string>
+    <string name="failure_no_space">Er is niet genoeg vrije ruimte op deze telefoon.</string>
 
     <!-- ===== Short messages at the bottom of the first screen ===== -->
-    <string name="notice_microphone_off">Microfoon staat uit</string>
+    <string name="notice_microphone_off">De microfoon staat uit</string>
     <string name="notice_model_getting_ready">Het spraakmodel wordt nog klaargemaakt.</string>
     <string name="notice_too_short">Te kort om iets te horen.</string>
     <string name="notice_model_needed_for_files">Download eerst het spraakmodel en open daarna het bestand.</string>
     <string name="notice_model_not_opened">Het spraakmodel kon niet worden geopend.</string>
     <string name="notice_microphone_failed">De microfoon kon niet worden gestart.</string>
+    <string name="notice_microphone_stopped">De microfoon is gestopt. Ramble schrijft op wat het heeft gehoord.</string>
+    <string name="notice_words_in_ramble">De woorden staan klaar in Ramble.</string>
 
     <!-- ===== Downloading the speech model ===== -->
     <string name="setup_note">Het spraakmodel wordt één keer gedownload en blijft op deze telefoon.</string>
@@ -68,8 +71,8 @@
         <item quantity="one">Nog ongeveer %1$d min</item>
         <item quantity="other">Nog ongeveer %1$d min</item>
     </plurals>
-    <string name="setup_checking">Model controleren</string>
-    <string name="setup_failed_stopped">De download is gestopt. Controleer de verbinding en probeer het opnieuw.</string>
+    <string name="setup_checking">Download controleren</string>
+    <string name="setup_failed_stopped">De download is gestopt. Controleer je verbinding en probeer het opnieuw.</string>
     <string name="setup_failed_damaged">Het spraakmodel is beschadigd. Download het opnieuw.</string>
 
     <!-- ===== One take on its own page ===== -->
@@ -79,16 +82,14 @@
     <string name="take_write_again">Opnieuw transcriberen</string>
     <string name="take_share_audio">Audio delen</string>
     <string name="take_share_text">Tekst delen</string>
-    <string name="take_delete_title">Dit dictaat verwijderen?</string>
-    <string name="take_delete_body">De tekst en de opname worden van deze telefoon verwijderd.</string>
 
     <!-- ===== Settings ===== -->
     <string name="settings_keyboard_name">Ramble-toetsenbord</string>
-    <string name="settings_keyboard_on">Ingeschakeld. Wissel in een app van toetsenbord om offline te dicteren.</string>
+    <string name="settings_keyboard_on">Ingeschakeld. Wissel in een app van toetsenbord om zonder internet te dicteren.</string>
     <string name="settings_keyboard_off">Schakel het in bij de toetsenbordinstellingen van Android om in elke app te dicteren.</string>
     <string name="words_title">Woordenboek</string>
-    <string name="settings_section_dictation">Dicteren</string>
-    <string name="settings_auto_copy">Elke dictatie kopiëren</string>
+    <string name="settings_section_dictation">Dictaat</string>
+    <string name="settings_auto_copy">Elk dictaat kopiëren</string>
     <string name="settings_auto_copy_note">Kopieert het zodra het klaar is. Het klembord blijft op deze telefoon.</string>
     <string name="settings_section_model">Spraakmodel</string>
     <string name="model_name_and_size">%1$s · %2$d MB</string>
@@ -98,37 +99,37 @@
         <item quantity="other">%1$d dictaten bewaard op deze telefoon</item>
     </plurals>
     <string name="settings_backup_note">Dictaten worden nooit meegenomen in back-ups in de cloud.</string>
-    <string name="settings_clear_all">Alles wissen</string>
-    <string name="settings_clear_title">Alle dictaten wissen?</string>
-    <string name="settings_clear_body">Alle bewaarde tekst en opnamen worden definitief van deze telefoon verwijderd.</string>
+    <string name="settings_clear_all">Alles verwijderen</string>
+    <string name="settings_clear_title">Alle dictaten verwijderen?</string>
+    <string name="settings_clear_body">Alle dictaten en hun audio worden definitief verwijderd.</string>
     <string name="settings_remove_model_title">Spraakmodel verwijderen?</string>
     <string name="settings_remove_model_body">Maakt %1$d MB vrij. Je kunt het altijd opnieuw downloaden.</string>
-    <string name="settings_section_language">App-taal</string>
-    <string name="language_note">Dit is de taal van de app zelf. Het verandert niets aan de taal waarin je dicteert.</string>
-    <string name="settings_walkthrough">Welkom opnieuw tonen…</string>
+    <string name="settings_section_language">Taal van de app</string>
+    <string name="language_note">Verandert menu’s en labels. De taal die je spreekt, wordt vanzelf herkend.</string>
+    <string name="settings_walkthrough">Rondleiding opnieuw starten…</string>
     <string name="settings_privacy_policy">Privacybeleid</string>
     <string name="settings_licences">Opensourcelicenties</string>
     <string name="licences_title">Licenties</string>
 
     <!-- ===== How it works ===== -->
-    <string name="guide_noisy_title">Luidruchtige ruimtes</string>
+    <string name="guide_noisy_title">Rumoerige ruimtes</string>
     <string name="guide_noisy_body">Praat je samen? Laat Voice Lock uit. Dicteer je alleen, leer het dan je stem met 12 seconden spraak.</string>
     <string name="guide_on_phone_title">Alles gebeurt op deze telefoon</string>
-    <string name="guide_on_phone_body">Ramble zet spraak om in tekst op deze telefoon. Na de eenmalige download werkt het in vliegtuigmodus.</string>
+    <string name="guide_on_phone_body">Ramble zet spraak om in tekst op deze telefoon. Na de eenmalige download werkt het ook in de vliegtuigmodus.</string>
     <string name="guide_keyboard_title">Spraaktoetsenbord in elke app</string>
-    <string name="guide_keyboard_body">Zet Ramble aan in de toetsenbordinstellingen van Android. Schakel ernaar over als je rechtstreeks in Telegram, WhatsApp, Slack, Gmail of je notities wilt dicteren.</string>
+    <string name="guide_keyboard_body">Zet het Ramble-toetsenbord aan in de toetsenbordinstellingen van Android. Schakel ernaar over als je rechtstreeks in Telegram, WhatsApp, Slack, Gmail of je notities wilt dicteren.</string>
     <string name="guide_clean_title">Stopwoorden weg, opdrachten begrepen</string>
     <string name="guide_clean_body">Als je Engels of Russisch spreekt, verdwijnen stopwoorden en dubbel gezegde woorden, en wordt er niets herschreven. Zeg “scratch that” om de zin ervoor terug te nemen, “new paragraph” om een alinea te beginnen of “bullet point” voor een nieuw punt in een lijst. In het Russisch zeg je “отмени последнее”, “новый абзац” of “новый пункт”. Een lange pauze na een zin begint in elke taal een nieuwe alinea.</string>
-    <string name="guide_words_title">Tik op een woord om het te horen</string>
-    <string name="guide_words_body">Elk dictaat houdt zijn opname op deze telefoon tot je het verwijdert. Open een dictaat en tik op een woord om de opname vanaf dat moment te horen.</string>
+    <string name="guide_words_title">Tik op een woord om het te horen of te verbeteren</string>
+    <string name="guide_words_body">De opname van een dictaat blijft op deze telefoon zolang je kiest in Instellingen.</string>
     <string name="guide_share_title">Spraakberichten delen</string>
     <string name="guide_share_body">Deel een spraakbericht of video vanuit Telegram, WhatsApp of Bestanden met Ramble, en de woorden worden op deze telefoon opgeschreven, zonder internet.</string>
-    <string name="guide_dictionary_body">Voeg namen, termen en fragmenten toe in Instellingen onder Woordenboek.</string>
+    <string name="guide_dictionary_body">Voeg namen, termen en tekstfragmenten toe in Instellingen onder “Woordenboek”.</string>
 
     <!-- ===== The first run, and its replay from Settings ===== -->
-    <string name="action_continue">Doorgaan</string>
+    <string name="action_continue">Verder</string>
     <string name="first_run_step">Stap %1$d van %2$d</string>
-    <string name="first_run_motto">Denk hardop in een drukke ruimte.</string>
+    <string name="first_run_motto">Denk hardop in een rumoerige ruimte.</string>
     <string name="first_run_subtitle">Draait op deze telefoon. Geen verbinding nodig.</string>
     <string name="first_run_privacy">Je opnamen blijven op deze telefoon.</string>
     <string name="first_run_get_started">Aan de slag</string>
@@ -140,21 +141,21 @@
 
     <!-- ===== Your words: the dictionary and voice snippets ===== -->
     <string name="words_tab_words">Woorden</string>
-    <string name="words_tab_snippets">Teksten</string>
+    <string name="words_tab_snippets">Fragmenten</string>
     <string name="words_written_placeholder">Schrijf het zo (bijv. Kubernetes)</string>
     <string name="words_spoken_placeholder">Gehoord als (optioneel)</string>
     <string name="words_add_word">Woord toevoegen</string>
     <string name="words_trigger_placeholder">Zeg dit (bijv. mijn agenda)</string>
     <string name="words_expansion_placeholder">Exacte tekst of link invoegen</string>
     <string name="words_add_snippet">Tekstfragment toevoegen</string>
-    <string name="words_empty_words">Namen, afkortingen en projecttermen die je hier toevoegt, blijven op deze telefoon en helpen Ramble ze goed te spellen.</string>
+    <string name="words_empty_words">Bewaar namen en termen met de gewenste spelling.</string>
     <string name="words_empty_snippets">Een tekstfragment maakt van een korte gesproken zin een exacte link, een adres of een sjabloon.</string>
     <string name="words_heard_as">Gehoord als “%1$s”</string>
     <string name="words_snippet_phrase">“%1$s”</string>
     <string name="words_remove">%1$s verwijderen</string>
 
     <string name="devices_title">Je apparaten</string>
-    <string name="devices_note">Het woordenboek en je cijfers zijn op allemaal gelijk, via je eigen netwerk en zonder internet.</string>
+    <string name="devices_note">Het woordenboek en je cijfers zijn op al je apparaten gelijk, via je eigen netwerk en zonder internet.</string>
     <string name="devices_add">Apparaat toevoegen</string>
     <string name="devices_looking">Open Ramble op het andere apparaat en kies daar in de instellingen ook “%1$s”. Beide moeten op hetzelfde netwerk zitten.</string>
     <string name="devices_connect">Verbinden</string>
@@ -182,24 +183,27 @@
     <!-- ===== Quick Settings tile, home screen widget, notification ===== -->
     <string name="tile_label">Dicteren</string>
     <string name="widget_label">Ramble</string>
-    <string name="widget_description">Eén tik om te dicteren, zelfs in een drukke ruimte.</string>
+    <string name="widget_description">Eén tik om te dicteren, zelfs in een rumoerige ruimte.</string>
     <string name="notification_channel_recording">Luisteren</string>
     <string name="notification_recording_title">Luistert</string>
     <string name="notification_recording_text">Niets verlaat deze telefoon.</string>
     <string name="notification_recording_text_voice_lock">Voice Lock aan. Niets verlaat deze telefoon.</string>
 
-    <string name="notice_voice_lock_ignored">Voice Lock heeft een andere stem weggelaten.</string>
+    <string name="notice_voice_lock_ignored">Voice Lock liet een andere stem weg.</string>
     <string name="settings_voice_lock">Voice Lock</string>
     <string name="settings_voice_lock_note">Richt zich op jouw stem. Zet dit uit om samen te praten.</string>
     <string name="settings_voice_lock_learning">Je stem leren: %1$d van 12 seconden.</string>
+    <string name="settings_voice_lock_once">Leer Ramble je stem één keer. Voice Lock herkent die op elke microfoon.</string>
+    <string name="settings_voice_lock_known">Kent je stem</string>
+    <string name="settings_voice_lock_unreadable">Ramble kan je stemprofiel niet lezen. Leer Ramble je stem opnieuw.</string>
     <string name="settings_voice_lock_reset">Stemprofiel verwijderen</string>
     <string name="settings_voice_lock_reset_title">Je stemprofiel verwijderen?</string>
     <string name="settings_voice_lock_reset_body">Voice Lock gaat uit totdat je Ramble je stem opnieuw leert.</string>
     <string name="settings_block_screenshots">Schermafbeeldingen blokkeren</string>
     <string name="settings_block_screenshots_note">Houdt Ramble ook uit het overzicht met recente apps.</string>
-    <string name="notice_discarded">Verwijderd · Ongedaan maken</string>
+    <string name="notice_discarded">Weggegooid</string>
     <string name="stage_headline">Tik en spreek.</string>
-    <string name="stage_tap_to_finish">Tik om te stoppen</string>
+    <string name="stage_tap_to_finish">Tik om af te ronden</string>
     <string name="stage_everyone">Iedereen hier</string>
     <string name="stage_only_me">Alleen ik</string>
     <string name="stage_voice_lock_on">Voice Lock</string>
@@ -207,16 +211,16 @@
     <string name="stage_done_seconds">Klaar · %1$d s</string>
     <string name="stage_voice_lock_partial">Voice Lock liet een andere stem weg.</string>
     <string name="history_title">Geschiedenis</string>
-    <string name="history_cover_note">Tekst is afgedekt. Tik op een dictee om het te lezen of op het oog om alles te tonen.</string>
+    <string name="history_cover_note">Tekst is afgedekt. Tik op een dictaat om het te lezen of op het oog om alles te tonen.</string>
     <string name="history_show_text">Tekst tonen</string>
-    <string name="history_cover_text">Tekst bedekken</string>
-    <string name="history_covered_label">Afgedekt dictee</string>
+    <string name="history_cover_text">Tekst afdekken</string>
+    <string name="history_covered_label">Afgedekt dictaat</string>
     <string name="history_another_voice">Andere stem</string>
-    <string name="settings_show_words">Woorden tonen terwijl ik spreek</string>
-    <string name="settings_show_words_note">De woorden van dit dictee terwijl je ze uitspreekt.</string>
+    <string name="settings_show_words">Woorden tonen terwijl ik praat</string>
+    <string name="settings_show_words_note">De woorden van dit dictaat terwijl je ze uitspreekt.</string>
     <string name="settings_cover_history">Tekst in Geschiedenis afdekken</string>
     <string name="settings_cover_history_note">Tekst blijft afgedekt tot je erom vraagt.</string>
-    <string name="settings_keep_dictations">Dictees bewaren</string>
+    <string name="settings_keep_dictations">Dictaten bewaren</string>
     <string name="keep_forever">Altijd</string>
     <string name="keep_30d">30 dagen</string>
     <string name="keep_7d">7 dagen</string>
@@ -228,7 +232,7 @@
     <string name="teach_body">Lees op een rustige plek hardop voor tot je 12 seconden spraak hebt opgenomen.</string>
     <string name="teach_start">Start</string>
     <string name="teach_read_aloud">Lees dit hardop</string>
-    <string name="teach_skip">Later</string>
+    <string name="teach_skip">Niet nu</string>
     <string name="teach_done">Voice Lock staat aan.</string>
     <string name="teach_line_1">Koffieapparaten, open kantoren en treinen vind ik allemaal prima.</string>
     <string name="teach_line_2">Ik praat, Ramble typt en de kamer blijft erbuiten.</string>
@@ -236,18 +240,17 @@
     <string name="teach_line_4">Als iemand anders praat, laat die woorden dan liggen.</string>
     <string name="teach_too_quiet">Iets harder, of dichter bij de microfoon.</string>
     <string name="teach_too_noisy">Het is hier rumoerig. Probeer het nog eens of op een rustigere plek.</string>
-    <string name="teach_another_voice">Ramble hoorde ook iemand anders. Lees de regel alleen.</string>
+    <string name="teach_another_voice">Ramble hoorde ook iemand anders. Lees de regel in je eentje.</string>
     <string name="teach_silence">Ramble kan je niet horen. Controleer de microfoon.</string>
     <string name="teach_mic_denied">De microfoon staat uit voor Ramble.</string>
     <string name="teach_mic_missing">Ramble kan geen microfoon vinden.</string>
-    <string name="settings_voice_lock_teach">Leren</string>
+    <string name="settings_voice_lock_teach">Stem leren</string>
     <string name="settings_voice_lock_teach_again">Opnieuw leren</string>
     <string name="settings_voice_lock_getting_ready">Voice Lock voorbereiden…</string>
     <string name="teach_counter">%1$d van 12 s</string>
-    <string name="settings_voice_lock_active_mic">Aan. Volgt jouw stem op %1$s.</string>
     <string name="teach_phone_mic">Telefoonmicrofoon</string>
     <string name="teach_privacy">Je stemprofiel is ongeveer 1 KB. Het blijft op deze telefoon staan en je kunt het verwijderen in Instellingen.</string>
-    <string name="action_download">Download</string>
+    <string name="action_download">Downloaden</string>
     <string name="first_run_almost_ready">Bijna klaar</string>
     <string name="first_run_see_all">Bekijk alles wat Ramble kan</string>
     <string name="first_run_downloading_pct">Spraakmodel downloaden · %1$d%%</string>
@@ -264,8 +267,8 @@
     <string name="walk_not_recording">Er wordt niet opgenomen</string>
     <string name="ime_paused_in_app">Gepauzeerd in Ramble. Tik om te openen.</string>
     <string name="file_shown_once_note">Het geluid en de tekst worden verwijderd als je dit sluit.</string>
-    <string name="walk_title">Wandeling</string>
-    <string name="walk_pause_note">Luistert niet tot je verdergaat.</string>
+    <string name="walk_title">Wandelmodus</string>
+    <string name="walk_pause_note">Luistert niet tot je doorgaat.</string>
     <string name="walk_flag_note">Markeert dit moment in de opname.</string>
     <string name="walk_last_flag">Laatste markering: %1$s</string>
     <string name="walk_finish_note">Stopt en schrijft de woorden op.</string>
@@ -283,19 +286,19 @@
     <string name="shape_post">Bericht</string>
     <string name="settings_style">Schrijfstijl</string>
     <string name="tone_auto">Auto</string>
-    <string name="tone_casual">Informeel</string>
+    <string name="tone_casual">Losjes</string>
     <string name="tone_literal">Letterlijk</string>
     <string name="tone_code">Code</string>
     <string name="stats_speed">Woorden per minuut</string>
-    <string name="stats_time_saved">Tijd bespaard</string>
+    <string name="stats_time_saved">Bespaarde tijd</string>
     <string name="stats_days">Dagen op rij</string>
-    <string name="stats_note">Geteld op deze telefoon, zonder je woorden.</string>
-    <string name="stats_typing">Tijd bespaard vergeleken met %1$s woorden per minuut typen.</string>
+    <string name="stats_note">Alleen cijfers, op je eigen apparaten.</string>
+    <string name="stats_typing">Bespaarde tijd, vergeleken met %1$s getypte woorden per minuut.</string>
     <string name="action_save">Opslaan</string>
     <string name="state_paused">Gepauzeerd</string>
     <string name="voice_note_title">Spraaknotitie</string>
-    <string name="shape_action_items">Actiepunten</string>
-    <string name="tone_prose">Lopende tekst</string>
+    <string name="shape_action_items">Taken</string>
+    <string name="tone_prose">Proza</string>
     <plurals name="stats_words">
         <item quantity="one">%1$s woord</item>
         <item quantity="other">%1$s woorden</item>

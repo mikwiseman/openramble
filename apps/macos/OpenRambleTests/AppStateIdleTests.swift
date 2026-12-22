@@ -548,13 +548,13 @@ final class AppStateIdleTests: XCTestCase {
         try await waitFor("recording has started") { state.dictationState == .listening }
         try await waitFor("wake pulses while listening") { spy.wakeCount >= 2 }
 
-        state.toggleRamblePause()
+        state.handleHandsFreeSpacebar()
         XCTAssertTrue(state.isRamblePaused)
         let wakesAtPause = spy.wakeCount
         try await Task.sleep(for: .milliseconds(150))
         XCTAssertEqual(spy.wakeCount, wakesAtPause, "a paused ramble must not keep the GPU awake")
 
-        state.toggleRamblePause()
+        state.handleHandsFreeSpacebar()
         try await waitFor("wake pulses go on") { spy.wakeCount > wakesAtPause }
         monitor.onEscape?()
         try await waitFor("dictation cancelled") { state.dictationState == .idle }

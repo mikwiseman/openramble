@@ -643,6 +643,22 @@ enum RetiredSwitch: String {
     func isOff(in defaults: UserDefaults) -> Bool { defaults.object(forKey: rawValue) as? Bool == false }
 }
 
+/// Up to 0.65 every app could have a style of its own. Ramble now goes by the
+/// kind of app, except where a person had asked for no changes at all.
+enum RetiredStyles {
+    static func isLiteral(_ target: TargetApplication?, in defaults: UserDefaults) -> Bool {
+        let literal = ToneProfile.literal.rawValue
+        guard let id = target?.bundleIdentifier?.lowercased() else { return false }
+        if let chosen = (defaults.dictionary(forKey: "appToneOverrides") as? [String: String])?
+            .first(where: { $0.key.lowercased() == id })?.value {
+            return chosen == literal
+        }
+        // The style for apps Ramble does not know.
+        return ToneProfile.defaultProfile(for: PromptModePolicy.category(for: target)) == nil
+            && defaults.string(forKey: "defaultToneProfile") == literal
+    }
+}
+
 enum RoadmapKeys {
     static let autoPauseMedia = "autoPauseMedia"
     static let targetAppLockEnabled = "targetAppLockEnabled"

@@ -4,7 +4,8 @@
   --page: #FFFFFF; --soft: #F1F3F6; --divider: #D7DBE1; --caption: #656972; --grey: #555A63;
   --ink: #191A1E; --on-ink: #F9FAFB;
 }
-@media (prefers-color-scheme: dark) {
+/* On paper the page is always the light one. */
+@media screen and (prefers-color-scheme: dark) {
   :root {
     --page: #121316; --soft: #22252A; --divider: #3A3D44; --caption: #A9B0BA; --grey: #BCBFC5;
     --ink: #F5F5F6; --on-ink: #121316;
@@ -13,7 +14,7 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html { background: var(--page); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-body { margin: 0; color: var(--ink); font: 400 1.0625rem/1.6 Onest, system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+body { margin: 0; color: var(--ink); font: 400 1.0625rem/1.6 Onest, system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; overflow-wrap: anywhere; }
 main { max-width: 768px; margin: 0 auto; padding: clamp(40px, 9vw, 88px) 24px 160px; }
 h1 { margin: 0; font-weight: 400; font-size: clamp(1.875rem, 1.3rem + 2.6vw, 2.75rem); line-height: 1.12; letter-spacing: -.02em; text-wrap: balance; }
 .when { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 36px; margin: 8px 0 0; color: var(--caption); font-size: .9375rem; line-height: 1.4; }
@@ -49,7 +50,7 @@ b { font-weight: 500; }
 .said { margin-top: 56px; }
 .notes + .said, .notes + .unfinished + .said { margin-top: 44px; padding-top: 44px; border-top: 1px solid var(--divider); }
 article { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 0 24px; margin-bottom: 28px; }
-article header { display: flex; flex-direction: column; padding-top: 3px; overflow-wrap: anywhere; }
+article header { display: flex; flex-direction: column; padding-top: 3px; }
 article header b { font-size: .9375rem; line-height: 1.45; }
 article p { margin: 0 0 8px; scroll-margin-block: 30vh; transition: color .25s; text-wrap: pretty; }
 article p:last-child { margin-bottom: 0; }
@@ -70,6 +71,9 @@ button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .play svg { width: 24px; height: 24px; fill: var(--on-ink); }
 .play .stands, .playing + .bar .goes { display: none; }
 .playing + .bar .stands { display: inline; }
+/* The browser's own player, for a page that may not run scripts. */
+#sound { position: fixed; bottom: max(20px, env(safe-area-inset-bottom)); inset-inline: 16px; width: calc(100% - 32px); max-width: 420px; margin-inline: auto; }
+.bar:not([hidden]) + #sound { display: none; }
 .clock b { display: inline-block; min-width: 4ch; color: var(--ink); text-align: end; }
 
 @media (max-width: 640px) {
@@ -77,10 +81,23 @@ button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
   article header { flex-direction: row; align-items: baseline; gap: 10px; }
   .field svg, .field canvas { height: 132px; }
 }
+/* Colours that the person's system has chosen: what a background said, a line says. */
+@media (forced-colors: active) {
+  .play, .copy { border: 1px solid; }
+  .play svg { fill: ButtonText; }
+  .notes ul li::before { background: CanvasText; forced-color-adjust: none; }
+  .notes ul li.to-do::before { background: Canvas; border-color: CanvasText; }
+  .playing article p.now { text-decoration: underline; }
+}
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 @media print {
   main { padding: 0; max-width: none; }
-  .field canvas, .bar, .copy { display: none; }
+  .field canvas, .here, .bar, .copy, #sound { display: none !important; }
   .field svg { display: block !important; }
-  article { break-inside: avoid; }
+  /* Printers leave out backgrounds, and a box without its tick is not done. */
+  .notes li::before, .notes li::after, .notes .at, .unfinished { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .notes h2, article header { break-after: avoid; }
+  .notes li, article { break-inside: avoid; }
+  article p { color: inherit !important; text-decoration: none !important; }
+  article .missing { color: var(--caption) !important; }
 }

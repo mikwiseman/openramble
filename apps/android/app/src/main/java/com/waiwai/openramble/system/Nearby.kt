@@ -57,12 +57,24 @@ class Nearby(
         class Wait(val seconds: Long) : Order
         /** Close the call once everything is sent. */
         data object Hang : Order
+        /** Close it now: others need its place. */
+        data object Cut : Order
+    }
+
+    /** One call, as long as it goes on. */
+    private class Line {
+        val orders = LinkedBlockingQueue<Order>()
+        /** The most bytes the next frame may have. [wait] says so. */
+        @Volatile var longest = 0
+        /** The last word is said, and nothing is heard any more. */
+        @Volatile var isOver = false
     }
 
     private val door = ServerSocket(0)
-    private val calls = ConcurrentHashMap<Long, LinkedBlockingQueue<Order>>()
+    private val calls = ConcurrentHashMap<Long, Line>()
     private val sockets = ConcurrentHashMap.newKeySet<Socket>()
     private val addresses = ConcurrentHashMap<String, List<InetSocketAddress>>()
+    private val said = ConcurrentHashMap<String, Map<String, String>>()
     private val visitors = AtomicInteger()
 
     val port: Int get() = door.localPort
@@ -70,11 +82,13 @@ class Nearby(
     private val bonjour = bonjour(object : Lines {
         override fun found(name: String, addresses: List<InetSocketAddress>, text: Map<String, String>) {
             this@Nearby.addresses[name] = addresses.filter { isLocal(it.address) }
-            tell(DeviceEvent.Found(name, text))
+            // Android says it again every few seconds.
+            if (said.put(name, text) != text) tell(DeviceEvent.Found(name, text))
         }
 
         override fun gone(name: String) {
             addresses.remove(name)
+            said.remove(name)
             tell(DeviceEvent.Gone(name))
         }
 
@@ -85,6 +99,7 @@ class Nearby(
         thread(name = "nearby-door", isDaemon = true) {
             var call = 0L
             while (!door.isClosed) {
+                Thread.sleep(BETWEEN_VISITORS_MS)
                 val visitor = try {
                     door.accept()
                 } catch (_: IOException) {
@@ -96,8 +111,10 @@ class Nearby(
                 }
                 visitors.incrementAndGet()
                 call += 1
-                talk(call, connect = { visitor }, onEnd = { visitors.decrementAndGet() })
+                // It is said that somebody called before anything they say.
+                calls[call] = Line()
                 tell(DeviceEvent.Called(call))
+                talk(call, connect = { visitor }, onEnd = { visitors.decrementAndGet() })
             }
         }
     }
@@ -105,35 +122,44 @@ class Nearby(
     override fun announce(text: Map<String, String>) = bonjour.announce(port, text)
 
     override fun call(call: Long, name: String) {
-        val near = addresses[name].orEmpty()
+        val near = addresses[name].orEmpty().take(MOST_ADDRESSES)
+        calls[call] = Line()
         talk(call, connect = {
             near.firstNotNullOfOrNull { address ->
-                runCatching { Socket().apply { connect(address, CONNECT_WITHIN_MS) } }.getOrNull()
+                val socket = Socket()
+                runCatching { socket.apply { connect(address, CONNECT_WITHIN_MS) } }
+                    .onFailure { runCatching { socket.close() } }
+                    .getOrNull()
             }
         })
     }
 
     override fun send(call: Long, frame: ByteArray) = order(call, Order.Send(frame))
 
-    override fun wait(call: Long, seconds: Long) = order(call, Order.Wait(seconds))
+    override fun wait(call: Long, seconds: Long, longest: Int) {
+        calls[call]?.longest = longest
+        order(call, Order.Wait(seconds))
+    }
 
     override fun hang(call: Long) = order(call, Order.Hang)
 
+    override fun cut(call: Long) = order(call, Order.Cut)
+
     private fun order(call: Long, order: Order) {
-        calls[call]?.put(order)
+        calls[call]?.orders?.put(order)
     }
 
     override fun close() {
         bonjour.close()
         runCatching { door.close() }
         sockets.forEach { runCatching { it.close() } }
+        calls.values.forEach { it.orders.put(Order.Hang) }
         calls.clear()
     }
 
     /** Carries the frames of one call both ways, on threads of its own. */
     private fun talk(call: Long, connect: () -> Socket?, onEnd: () -> Unit = {}) {
-        val orders = LinkedBlockingQueue<Order>()
-        calls[call] = orders
+        val line = calls[call] ?: Line()
         thread(name = "nearby-call", isDaemon = true) {
             val socket = connect()
             if (socket == null) {
@@ -145,48 +171,64 @@ class Nearby(
             sockets.add(socket)
             socket.tcpNoDelay = true
             socket.soTimeout = SILENT_FOR_MS
-            thread(name = "nearby-ear", isDaemon = true) {
+            val ear = thread(name = "nearby-ear", isDaemon = true) {
                 try {
                     val from = DataInputStream(socket.getInputStream().buffered())
-                    while (true) tell(DeviceEvent.Heard(call, readFrame(from)))
+                    // What one frame comes to is done before the next one is read.
+                    while (true) {
+                        val frame = readFrame(from, line.longest)
+                        if (line.isOver) break
+                        tell(DeviceEvent.Heard(call, frame))
+                    }
                 } catch (_: IOException) {
                     // The other device has said everything, or is gone.
                 }
                 runCatching { socket.close() }
                 sockets.remove(socket)
+                line.orders.put(Order.Hang)
                 onEnd()
                 tell(DeviceEvent.Closed(call))
             }
             try {
                 val to = socket.getOutputStream()
                 var wait = ANSWER_WITHIN_S
-                while (true) {
-                    when (val order = orders.poll(wait, TimeUnit.SECONDS)) {
+                while (!line.isOver) {
+                    when (val order = line.orders.poll(wait, TimeUnit.SECONDS)) {
                         is Order.Send -> to.write(framed(order.frame))
                         is Order.Wait -> wait = order.seconds
-                        // The other device closes its side when it has read everything.
-                        Order.Hang -> return@thread socket.shutdownOutput()
-                        null -> return@thread socket.close()
+                        // The other device closes its side when it has read
+                        // everything. One that does not is not waited for.
+                        Order.Hang -> {
+                            line.isOver = true
+                            socket.shutdownOutput()
+                            ear.join(ANSWER_WITHIN_S * 1_000)
+                        }
+                        Order.Cut, null -> line.isOver = true
                     }
                 }
             } catch (_: IOException) {
-                runCatching { socket.close() }
-            } finally {
-                calls.remove(call)
+                // The other device is gone.
             }
+            calls.remove(call)
+            runCatching { socket.close() }
         }
     }
 
     companion object {
         const val SERVICE = "_ramble-sync._tcp"
-        /** As in `core/ramble-sync/src/lib.rs`. */
-        const val LONGEST_FRAME = 8 * 1024 * 1024
         private const val CONNECT_WITHIN_MS = 4_000
         private const val ANSWER_WITHIN_S = 10L
         /** Longer than the longest wait anyone asks for. */
         private const val SILENT_FOR_MS = 240_000
-        /** Enough for a household. A stranger who opens many gets no more. */
+        /**
+         * Enough for a household. A stranger who opens many gets fewer: the
+         * circle cuts one off when there are too many that it does not know.
+         */
         private const val MOST_AT_ONCE = 8
+        /** And no more than ten in a second, however often they come. */
+        private const val BETWEEN_VISITORS_MS = 100L
+        /** Nobody has more than a few addresses in one house. */
+        private const val MOST_ADDRESSES = 4
 
         /** An address at home or at work, not on the internet. */
         fun isLocal(address: InetAddress?): Boolean =
@@ -196,9 +238,9 @@ class Nearby(
         fun framed(frame: ByteArray): ByteArray =
             java.nio.ByteBuffer.allocate(4 + frame.size).putInt(frame.size).put(frame).array()
 
-        fun readFrame(from: DataInputStream): ByteArray {
+        fun readFrame(from: DataInputStream, longest: Int): ByteArray {
             val length = from.readInt()
-            if (length < 0 || length > LONGEST_FRAME) throw IOException("a frame that is too long")
+            if (length < 0 || length > longest) throw IOException("a frame that is too long")
             // Grows as the bytes come, so a length alone takes no memory.
             val frame = java.io.ByteArrayOutputStream()
             val piece = ByteArray(16 * 1024)

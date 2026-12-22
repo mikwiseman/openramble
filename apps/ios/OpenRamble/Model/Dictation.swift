@@ -462,8 +462,7 @@ final class Dictation {
         ) ?? .forever
         preferBuiltInMicOverAirPods = defaults.object(forKey: Self.preferBuiltInMicKey) as? Bool ?? true
         duckBackgroundAudio = defaults.object(forKey: Self.duckBackgroundAudioKey) as? Bool ?? true
-        voiceLockProfiles = resolvedStore.loadAll()
-        voiceLockProfile = resolvedStore.load()
+        readVoiceAgain()
         spotlightIndexingEnabled = defaults.bool(forKey: Self.spotlightKey)
         recorder.preferBuiltInMicOverAirPods = preferBuiltInMicOverAirPods
         recorder.duckBackgroundAudio = duckBackgroundAudio
@@ -672,6 +671,8 @@ final class Dictation {
             voiceLockTeachingState = .completed
             return
         }
+        // A kept voice that cannot be read stays until the new one is whole.
+        let fresh = fresh || voiceLockStore.isUnreadable
         var profile = fresh ? nil : voiceLockProfile(forDeviceUID: uid)
         var prompt = profile?.sampleCount ?? 0
         var feedback: VoiceLockTeachingFeedback?
@@ -828,6 +829,7 @@ final class Dictation {
     /// active in the foreground; background takes run on NEON CPU).
     func handleApplicationState(active: Bool) {
         writer.setGPUEnabledImmediately(active)
+        if active { readVoiceAgain() }
         if active, store.readAgain() {
             takeUpInterrupted()
             if isModelOpen { Task { await writeUnfinished() } }
@@ -1374,11 +1376,7 @@ final class Dictation {
         continuationBaseDuration = 0
 
         if let uid = recorder.activeInputDeviceUID {
-            if hasEnrolledVoice && takeDeviceUIDs[take.id] != uid {
-                takeDeviceUIDs[take.id] = nil
-            } else {
-                takeDeviceUIDs[take.id] = uid
-            }
+            takeDeviceUIDs[take.id] = uid
         }
 
         let isContinuation = continuingID == take.id && take.pendingContinuation != nil
@@ -1694,6 +1692,7 @@ final class Dictation {
         }
         defer { background.end() }
 
+        readVoiceAgain()
         let lockedKey = take.voiceLockDeviceKey
         let recordedDeviceUID = takeDeviceUIDs.removeValue(forKey: id) ?? (capture == nil ? lockedKey : nil)
         let onProgress: @Sendable (FileTranscriptionProgress) -> Void = { [weak self] update in
@@ -1887,6 +1886,8 @@ final class Dictation {
         switch result {
         case .suppressAll:
             return .refused(nil)
+        case .unavailable:
+            return .refused(String(localized: "Voice Lock is unavailable. Check Voice Lock in Settings."))
         case .passThrough(let reason):
             guard requiresMatch && reason != .speakerMatched else { return all }
             if reason == .similarityUnavailable {
@@ -2293,6 +2294,15 @@ final class Dictation {
         hasEnrolledVoice ? VoiceLockProfileStore.deviceKey(for: recorder.activeInputDeviceUID) : nil
     }
 
+    /// The watch can start the app before the iPhone is first unlocked, and
+    /// then no file can be read yet. Without this the lock would let everyone
+    /// through until the next start.
+    private func readVoiceAgain() {
+        guard voiceLockProfiles.isEmpty else { return }
+        voiceLockProfiles = voiceLockStore.loadAll()
+        voiceLockProfile = voiceLockStore.load()
+    }
+
     private var hasEnrolledVoice: Bool {
         voiceLockEnabled && knowsVoice
     }
@@ -2321,14 +2331,13 @@ final class Dictation {
     private func checkLiveSpeaker(_ live: LiveWriting, deviceUID: String?) {
         guard hasEnrolledVoice else { return }
         live.previewCheck = { [weak self] samples, words in
-            guard let self, self.recorder.activeInputDeviceUID == deviceUID,
-                  let backend = self.voiceLockBackend, backend.isModelReady() else { return false }
+            guard let self, let backend = self.voiceLockBackend, backend.isModelReady() else { return false }
             let times = words.map { TimedWord(text: $0.text, start: $0.start, end: $0.end) }
             let verdict = await self.checkSpeaker(samples, words: times, deviceUID: deviceUID,
                                                  backend: backend, capture: nil)
             // A mixed preview can change at the next recognition pass. Publish
             // only the filtered final words when the whole piece isn't a match.
-            return verdict == .passThrough(.speakerMatched) && self.recorder.activeInputDeviceUID == deviceUID
+            return verdict == .passThrough(.speakerMatched)
         }
     }
 
@@ -2433,7 +2442,7 @@ final class Dictation {
             guard !Task.isCancelled, let embedding else { return }
             await MainActor.run { [weak self] in
                 guard let self,
-                      self.voiceLockEnabled, !self.knowsVoice,
+                      self.voiceLockEnabled, !self.knowsVoice, !self.voiceLockStore.isUnreadable,
                       capture > self.voiceLockRevokedThrough else { return }
                 guard let updated = gate.enroll(
                     profile: self.voiceLockProfile(forDeviceUID: deviceUID),
@@ -2528,12 +2537,6 @@ final class Dictation {
                 if self.isPaused {
                     try? await Task.sleep(for: .milliseconds(50))
                     continue
-                }
-                if self.hasEnrolledVoice, let id = self.recordingID,
-                   let uid = self.recorder.activeInputDeviceUID, self.takeDeviceUIDs[id] != uid {
-                    await self.finish()
-                    self.show(.message(String(localized: "Microphone changed. Check Voice Lock.")))
-                    return
                 }
                 loudest = max(loudest, self.recorder.decibels())
                 ticks += 1

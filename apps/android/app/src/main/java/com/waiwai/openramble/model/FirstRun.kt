@@ -53,11 +53,12 @@ object FirstRun {
 
     /**
      * Android may freeze the app while the person is in Settings and drop an
-     * active download. Pick up where it stopped upon returning.
+     * active download, or the person went there to make room. Pick up where it
+     * stopped upon returning.
      */
     fun resumesDownloadOnReturn(step: FirstRunStep, model: ModelPhase): Boolean =
         step != FirstRunStep.WELCOME &&
-            model is ModelPhase.Failed && model.reason == ModelFailure.DOWNLOAD_STOPPED
+            model is ModelPhase.Failed && model.reason != ModelFailure.DAMAGED
 }
 
 /** Where the person's keyboard stands with Ramble keyboard. */

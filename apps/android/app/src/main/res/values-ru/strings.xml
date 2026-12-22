@@ -18,7 +18,7 @@
     <string name="action_pause">Пауза</string>
     <string name="action_stop">Стоп</string>
     <string name="action_allow">Открыть настройки</string>
-    <string name="action_discard">Сбросить</string>
+    <string name="action_discard">Удалить</string>
     <string name="record_start">Диктовать</string>
     <string name="record_stop">Закончить</string>
 
@@ -26,7 +26,7 @@
     <string name="home_empty_title">Нажмите и говорите.</string>
     <string name="home_search_placeholder">Поиск по диктовкам</string>
     <string name="home_close_search">Закрыть поиск</string>
-    <string name="home_no_matches">Подходящих диктовок нет.</string>
+    <string name="home_no_matches">Диктовок не найдено.</string>
     <string name="history_similar">Похожие</string>
     <string name="home_menu_open_file">Добавить аудио или видео</string>
     <string name="guide_title">Как работает Ramble</string>
@@ -37,18 +37,19 @@
 
     <!-- ===== States of a take ===== -->
     <string name="state_listening">Слушаю…</string>
-    <string name="state_writing">Записываю</string>
-    <string name="state_writing_progress">Записываю · %1$d%%</string>
-    <string name="state_writing_now">Записываю…</string>
+    <string name="state_writing">Пишу</string>
+    <string name="state_writing_progress">Пишу · %1$d%%</string>
+    <string name="state_writing_now">Пишу…</string>
     <string name="state_kept">Готово</string>
     <string name="state_nothing_heard">Речи не слышно</string>
-    <string name="state_not_written">Не удалось записать эту диктовку</string>
-    <string name="failure_not_written">Не удалось записать слова.</string>
-    <string name="failure_interrupted">Запись слов была прервана.</string>
-    <string name="failure_recording_missing">Аудио отсутствует.</string>
+    <string name="state_not_written">Не удалось расшифровать эту диктовку</string>
+    <string name="failure_not_written">Не удалось расшифровать речь.</string>
+    <string name="failure_interrupted">Расшифровка прервалась.</string>
+    <string name="failure_recording_missing">Аудио не найдено.</string>
     <string name="failure_file_no_sound">В этом файле нет звука.</string>
     <string name="failure_file_not_on_phone">Открыть можно только файлы, которые хранятся на этом телефоне.</string>
     <string name="failure_file_unreadable">Ramble не смог открыть этот файл.</string>
+    <string name="failure_no_space">На этом телефоне недостаточно свободного места.</string>
 
     <!-- ===== Short messages at the bottom of the first screen ===== -->
     <string name="notice_microphone_off">Нет доступа к микрофону</string>
@@ -56,33 +57,33 @@
     <string name="notice_too_short">Слишком коротко, ничего не разобрать.</string>
     <string name="notice_model_needed_for_files">Сначала скачайте речевую модель, затем откройте файл.</string>
     <string name="notice_model_not_opened">Не удалось открыть речевую модель.</string>
-    <string name="notice_microphone_failed">Не удалось запустить микрофон.</string>
+    <string name="notice_microphone_failed">Микрофон не включился.</string>
+    <string name="notice_microphone_stopped">Микрофон отключился. Ramble пишет то, что услышал.</string>
+    <string name="notice_words_in_ramble">Слова ждут в Ramble.</string>
 
     <!-- ===== Downloading the speech model ===== -->
     <string name="setup_note">Речевая модель скачивается один раз и остаётся на этом телефоне.</string>
-    <string name="setup_download">Скачать · %1$d МБ</string>
-    <string name="setup_progress">%1$d из %2$d МБ</string>
+    <string name="setup_download">Загрузить · %1$d МБ</string>
+    <string name="setup_progress">%1$d из %2$d МБ</string>
     <string name="setup_waiting_network">Ожидание сети</string>
     <string name="setup_less_than_minute">Осталось меньше минуты</string>
     <plurals name="setup_minutes_left">
-        <item quantity="one">Осталось около %1$d мин</item>
-        <item quantity="few">Осталось около %1$d мин</item>
-        <item quantity="many">Осталось около %1$d мин</item>
-        <item quantity="other">Осталось около %1$d мин</item>
+        <item quantity="one">Осталось около %1$d мин</item>
+        <item quantity="few">Осталось около %1$d мин</item>
+        <item quantity="many">Осталось около %1$d мин</item>
+        <item quantity="other">Осталось около %1$d мин</item>
     </plurals>
     <string name="setup_checking">Проверка загрузки</string>
-    <string name="setup_failed_stopped">Загрузка остановилась. Проверьте соединение и попробуйте ещё раз.</string>
+    <string name="setup_failed_stopped">Загрузка остановилась. Проверьте подключение и попробуйте ещё раз.</string>
     <string name="setup_failed_damaged">Речевая модель повреждена. Скачайте её заново.</string>
 
     <!-- ===== One take on its own page ===== -->
-    <string name="take_deleted">Удалена</string>
+    <string name="take_deleted">Удалено</string>
     <string name="take_tap_word_hint">Нажмите на слово, чтобы услышать или исправить его.</string>
     <string name="take_nothing_heard">Речи не слышно.</string>
-    <string name="take_write_again">Расшифровать снова</string>
+    <string name="take_write_again">Расшифровать заново</string>
     <string name="take_share_audio">Поделиться аудио</string>
     <string name="take_share_text">Поделиться текстом</string>
-    <string name="take_delete_title">Удалить эту диктовку?</string>
-    <string name="take_delete_body">Текст и аудио будут удалены с этого телефона.</string>
 
     <!-- ===== Settings ===== -->
     <string name="settings_keyboard_name">Клавиатура Ramble</string>
@@ -93,7 +94,7 @@
     <string name="settings_auto_copy">Копировать каждую диктовку</string>
     <string name="settings_auto_copy_note">Копирует диктовку, как только она готова. Буфер обмена остаётся на этом телефоне.</string>
     <string name="settings_section_model">Речевая модель</string>
-    <string name="model_name_and_size">%1$s · %2$d МБ</string>
+    <string name="model_name_and_size">%1$s · %2$d МБ</string>
     <string name="settings_remove_model">Удалить речевую модель…</string>
     <plurals name="settings_takes_saved">
         <item quantity="one">%1$d диктовка сохранена на этом телефоне</item>
@@ -102,14 +103,14 @@
         <item quantity="other">%1$d диктовки сохранено на этом телефоне</item>
     </plurals>
     <string name="settings_backup_note">Диктовки никогда не попадают в облачные резервные копии.</string>
-    <string name="settings_clear_all">Удалить все</string>
+    <string name="settings_clear_all">Удалить всё</string>
     <string name="settings_clear_title">Удалить все диктовки?</string>
     <string name="settings_clear_body">Все сохранённые диктовки и аудио будут безвозвратно удалены с этого телефона.</string>
     <string name="settings_remove_model_title">Удалить речевую модель?</string>
-    <string name="settings_remove_model_body">Освободится %1$d МБ. Модель можно скачать снова в любой момент.</string>
+    <string name="settings_remove_model_body">Освободится %1$d МБ. Модель можно скачать снова в любой момент.</string>
     <string name="settings_section_language">Язык приложения</string>
     <string name="language_note">Меняет язык меню и подписей. Язык речи определяется сам.</string>
-    <string name="settings_walkthrough">Показать приветствие снова…</string>
+    <string name="settings_walkthrough">Пройти знакомство заново…</string>
     <string name="settings_privacy_policy">Политика конфиденциальности</string>
     <string name="settings_licences">Лицензии открытого ПО</string>
     <string name="licences_title">Лицензии</string>
@@ -120,23 +121,23 @@
     <string name="guide_on_phone_title">Всё происходит на этом телефоне</string>
     <string name="guide_on_phone_body">Ramble превращает речь в текст прямо на этом телефоне. После разовой загрузки он работает даже в авиарежиме.</string>
     <string name="guide_keyboard_title">Голосовая клавиатура в любом приложении</string>
-    <string name="guide_keyboard_body">Включите Ramble в настройках клавиатуры Android. Переключайтесь на неё, когда хотите диктовать прямо в Telegram, WhatsApp, Slack, Gmail или заметки.</string>
+    <string name="guide_keyboard_body">Включите клавиатуру Ramble в настройках Android. Переключайтесь на неё, когда хотите диктовать прямо в Telegram, WhatsApp, Slack, Gmail или заметки.</string>
     <string name="guide_clean_title">Без слов-паразитов, с командами</string>
-    <string name="guide_clean_body">Слова-паразиты и повторы убираются, но смысл не переписывается. Скажите «отмени последнее», чтобы убрать последнее предложение, «новый абзац» для абзаца или «новый пункт» для списка. По-английски — “scratch that”, “new paragraph” или “bullet point”.</string>
-    <string name="guide_words_title">Нажмите на слово, чтобы услышать его</string>
-    <string name="guide_words_body">Каждая диктовка хранит аудио на этом телефоне, пока вы её не удалите. Откройте диктовку и нажмите на любое слово, чтобы услышать этот момент.</string>
+    <string name="guide_clean_body">Слова-паразиты и повторы убираются, формулировки остаются вашими. Скажите «отмени последнее», чтобы убрать последнее предложение, «новый абзац» для нового абзаца или «новый пункт» для пункта списка. По-английски говорите «scratch that», «new paragraph» или «bullet point».</string>
+    <string name="guide_words_title">Нажмите на слово, чтобы услышать или исправить его</string>
+    <string name="guide_words_body">Аудио диктовки хранится на этом телефоне столько, сколько вы выберете в Настройках.</string>
     <string name="guide_share_title">Голосовые сообщения в текст</string>
     <string name="guide_share_body">Поделитесь голосовым сообщением или видео из Telegram, WhatsApp или «Файлов» с Ramble, и слова будут записаны прямо на телефоне, без интернета.</string>
-    <string name="guide_dictionary_body">Добавьте имена, термины и сниппеты в Настройках, в разделе Словарь.</string>
+    <string name="guide_dictionary_body">Добавьте имена, термины и сниппеты в Настройках, в разделе «Словарь».</string>
 
     <!-- ===== The first run, and its replay from Settings ===== -->
     <string name="action_continue">Продолжить</string>
     <string name="first_run_step">Шаг %1$d из %2$d</string>
     <string name="first_run_motto">Думайте вслух даже в шумной комнате.</string>
     <string name="first_run_subtitle">Работает на этом телефоне. Подключение не нужно.</string>
-    <string name="first_run_privacy">Аудиозаписи остаются на телефоне.</string>
+    <string name="first_run_privacy">Аудио остаётся на этом телефоне.</string>
     <string name="first_run_get_started">Начать</string>
-    <string name="first_run_download_note">Одна загрузка %1$d МБ. Без аккаунта.</string>
+    <string name="first_run_download_note">Одна загрузка %1$d МБ. Без аккаунта.</string>
 
     <string name="first_run_reason_busy">Сначала завершите или отмените текущую диктовку.</string>
 
@@ -152,16 +153,16 @@
     <string name="words_spoken_placeholder">Как слышится (необяз., напр. кубернетис)</string>
     <string name="words_add_word">Добавить слово</string>
     <string name="words_trigger_placeholder">Фраза (например, мой календарь)</string>
-    <string name="words_expansion_placeholder">Вставить этот текст или ссылку</string>
+    <string name="words_expansion_placeholder">Вставить точный текст или ссылку</string>
     <string name="words_add_snippet">Добавить сниппет</string>
-    <string name="words_empty_words">Имена, сокращения и названия, которые вы сюда добавите, остаются на этом телефоне и помогают Ramble писать их правильно.</string>
+    <string name="words_empty_words">Сохраните имена и термины так, как их нужно писать.</string>
     <string name="words_empty_snippets">Голосовой сниппет превращает короткую фразу в точную ссылку, адрес или шаблон.</string>
     <string name="words_heard_as">Слышится как «%1$s»</string>
     <string name="words_snippet_phrase">«%1$s»</string>
     <string name="words_remove">Удалить: %1$s</string>
 
     <string name="devices_title">Ваши устройства</string>
-    <string name="devices_note">Словарь и цифры одинаковые на всех. Они передаются по вашей сети, без интернета.</string>
+    <string name="devices_note">Словарь и статистика одинаковые на всех. Они передаются по вашей сети, без интернета.</string>
     <string name="devices_add">Добавить устройство</string>
     <string name="devices_looking">На другом устройстве откройте Ramble и там тоже выберите «%1$s» в настройках. Оба должны быть в одной сети.</string>
     <string name="devices_connect">Подключить</string>
@@ -184,43 +185,46 @@
     <string name="ime_undo">Отменить</string>
     <string name="ime_space">Пробел</string>
     <string name="ime_return">Ввод</string>
-    <string name="ime_backspace">Backspace</string>
+    <string name="ime_backspace">Удалить символ</string>
 
     <!-- ===== Quick Settings tile, home screen widget, notification ===== -->
     <string name="tile_label">Диктовать</string>
     <string name="widget_label">Ramble</string>
-    <string name="widget_description">Одно нажатие для диктовки, даже в шумной комнате.</string>
-    <string name="notification_channel_recording">Прослушивание</string>
+    <string name="widget_description">Диктовка одним нажатием, даже в шумной комнате.</string>
+    <string name="notification_channel_recording">Слушаю</string>
     <string name="notification_recording_title">Слушаю</string>
     <string name="notification_recording_text">Ничего не покидает этот телефон.</string>
     <string name="notification_recording_text_voice_lock">Voice Lock включён. Ничего не покидает этот телефон.</string>
 
-    <string name="notice_voice_lock_ignored">Voice Lock пропустил чужой голос.</string>
+    <string name="notice_voice_lock_ignored">Voice Lock отсеял чужой голос.</string>
     <string name="settings_voice_lock">Voice Lock</string>
     <string name="settings_voice_lock_note">Выделяет ваш голос. Говорите вместе? Выключите Voice Lock.</string>
     <string name="settings_voice_lock_learning">Изучаю ваш голос: %1$d из 12 секунд.</string>
+    <string name="settings_voice_lock_once">Обучите Ramble своему голосу один раз. Voice Lock узнаёт его на любом микрофоне.</string>
+    <string name="settings_voice_lock_known">Знает ваш голос</string>
+    <string name="settings_voice_lock_unreadable">Ramble не может прочитать ваш голосовой профиль. Научите его своему голосу ещё раз.</string>
     <string name="settings_voice_lock_reset">Удалить голосовой профиль</string>
     <string name="settings_voice_lock_reset_title">Удалить ваш голосовой профиль?</string>
-    <string name="settings_voice_lock_reset_body">Voice Lock выключится, пока вы снова не обучите Ramble своему голосу.</string>
+    <string name="settings_voice_lock_reset_body">Voice Lock будет выключен, пока вы снова не научите Ramble узнавать ваш голос.</string>
     <string name="settings_block_screenshots">Запретить скриншоты</string>
-    <string name="settings_block_screenshots_note">Также скрывает Ramble из предпросмотра недавних приложений.</string>
-    <string name="notice_discarded">Удалено · Вернуть</string>
+    <string name="settings_block_screenshots_note">Также скрывает Ramble в списке недавних приложений.</string>
+    <string name="notice_discarded">Удалено</string>
     <string name="stage_headline">Нажмите и говорите.</string>
     <string name="stage_tap_to_finish">Нажмите, чтобы закончить</string>
     <string name="stage_everyone">Все рядом</string>
     <string name="stage_only_me">Только я</string>
     <string name="stage_voice_lock_on">Voice Lock</string>
-    <string name="stage_copied_seconds">Скопировано · %1$d с</string>
-    <string name="stage_done_seconds">Готово · %1$d с</string>
+    <string name="stage_copied_seconds">Скопировано · %1$d с</string>
+    <string name="stage_done_seconds">Готово · %1$d с</string>
     <string name="stage_voice_lock_partial">Voice Lock отсеял чужой голос.</string>
     <string name="history_title">История</string>
     <string name="history_cover_note">Текст скрыт. Нажмите на диктовку, чтобы прочитать её, или на глаз, чтобы показать все.</string>
     <string name="history_show_text">Показать текст</string>
     <string name="history_cover_text">Скрыть текст</string>
     <string name="history_covered_label">Скрытая диктовка</string>
-    <string name="history_another_voice">Другой голос</string>
+    <string name="history_another_voice">Чужой голос</string>
     <string name="settings_show_words">Показывать слова, пока я говорю</string>
-    <string name="settings_show_words_note">Слова текущей диктовки по мере того, как вы их произносите.</string>
+    <string name="settings_show_words_note">Слова этой диктовки, пока вы говорите.</string>
     <string name="settings_cover_history">Скрывать текст в Истории</string>
     <string name="settings_cover_history_note">Текст остаётся скрытым, пока вы его не откроете.</string>
     <string name="settings_keep_dictations">Хранить диктовки</string>
@@ -250,11 +254,10 @@
     <string name="settings_voice_lock_teach">Обучить</string>
     <string name="settings_voice_lock_teach_again">Обучить заново</string>
     <string name="settings_voice_lock_getting_ready">Подготовка Voice Lock…</string>
-    <string name="teach_counter">%1$d из 12 с</string>
-    <string name="settings_voice_lock_active_mic">Вкл. Следует за вашим голосом на %1$s.</string>
+    <string name="teach_counter">%1$d из 12 с</string>
     <string name="teach_phone_mic">Микрофон телефона</string>
-    <string name="teach_privacy">Ваш голосовой профиль занимает около 1 КБ. Он хранится только на этом телефоне, и его можно удалить в Настройках.</string>
-    <string name="action_download">Скачать</string>
+    <string name="teach_privacy">Ваш голосовой профиль занимает около 1 КБ. Он хранится только на этом телефоне, и его можно удалить в Настройках.</string>
+    <string name="action_download">Загрузить</string>
     <string name="first_run_almost_ready">Почти готово</string>
     <string name="first_run_see_all">Посмотреть всё, что умеет Ramble</string>
     <string name="first_run_downloading_pct">Загрузка речевой модели · %1$d%%</string>
@@ -275,34 +278,34 @@
     <string name="walk_pause_note">Не слушает, пока вы не продолжите.</string>
     <string name="walk_flag_note">Отмечает этот момент в записи.</string>
     <string name="walk_last_flag">Последняя метка: %1$s</string>
-    <string name="walk_finish_note">Останавливает и записывает слова.</string>
+    <string name="walk_finish_note">Перестаёт слушать и пишет ваш текст.</string>
     <string name="moment_flag">Метка</string>
     <string name="flags_count">Метки: %1$d</string>
-    <string name="history_flagged">С метками</string>
-    <string name="stats_title">Ваши цифры</string>
+    <string name="history_flagged">Отмеченные</string>
+    <string name="stats_title">Ваша статистика</string>
     <string name="take_parts">Части: %1$d</string>
     <string name="shape_note">Исходный текст не меняется.</string>
     <string name="shape_title">Оформить</string>
     <string name="shape_original">Оригинал</string>
     <string name="shape_bullets">Список</string>
     <string name="shape_email">Письмо</string>
-    <string name="shape_spec">Задание</string>
+    <string name="shape_spec">Спецификация</string>
     <string name="shape_post">Пост</string>
-    <string name="settings_style">Стиль текста</string>
+    <string name="settings_style">Стиль письма</string>
     <string name="tone_auto">Авто</string>
-    <string name="tone_casual">Разговорный</string>
-    <string name="tone_literal">Дословный</string>
+    <string name="tone_casual">Чат</string>
+    <string name="tone_literal">Дословно</string>
     <string name="tone_code">Код</string>
     <string name="stats_speed">Слов в минуту</string>
     <string name="stats_time_saved">Сэкономлено времени</string>
     <string name="stats_days">Дней подряд</string>
-    <string name="stats_note">Считается на этом телефоне, без ваших слов.</string>
+    <string name="stats_note">Только цифры, и только на ваших устройствах.</string>
     <string name="stats_typing">Время сэкономлено по сравнению с набором со скоростью %1$s слова в минуту.</string>
     <string name="action_save">Сохранить</string>
     <string name="state_paused">Пауза</string>
     <string name="voice_note_title">Голосовая заметка</string>
     <string name="shape_action_items">Задачи</string>
-    <string name="tone_prose">Проза</string>
+    <string name="tone_prose">Текст</string>
     <plurals name="stats_words">
         <item quantity="one">%1$s слово</item>
         <item quantity="few">%1$s слова</item>
