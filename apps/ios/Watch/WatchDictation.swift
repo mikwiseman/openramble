@@ -35,9 +35,10 @@ final class WatchDictation {
     /// The clip this page tells about: the last one recorded here.
     @ObservationIgnored private var shown: UUID?
     @ObservationIgnored private var starting = false
-    @ObservationIgnored private var started = Date.now
+    /// Not `Date`: the watch may set its clock while it records.
+    @ObservationIgnored private var started = ContinuousClock.now
     /// As on the iPhone.
-    private static let shortest: TimeInterval = 0.5
+    private static let shortest = Duration.seconds(0.5)
 
     init() {
         shelf = try? WatchShelf.standard()
@@ -100,7 +101,7 @@ final class WatchDictation {
         recording = clip
         shown = clip.id
         started = .now
-        stage = .listening(since: started)
+        stage = .listening(since: .now)
         WKInterfaceDevice.current().play(.start)
     }
 
@@ -109,7 +110,7 @@ final class WatchDictation {
         recorder.stop()
         recording = nil
         // Two taps by mistake: there is nothing in it, and nothing to wait for.
-        guard Date.now.timeIntervalSince(started) >= Self.shortest else {
+        guard started.duration(to: .now) >= Self.shortest else {
             try? FileManager.default.removeItem(at: shelf.url(of: clip))
             stage = .ready
             WKInterfaceDevice.current().play(.stop)
