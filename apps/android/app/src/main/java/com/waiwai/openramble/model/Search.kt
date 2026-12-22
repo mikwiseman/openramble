@@ -1,16 +1,14 @@
 package com.waiwai.openramble.model
 
 import com.waiwai.openramble.engine.NativeBridge
-import kotlinx.serialization.EncodeDefault
-import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
-/** A take that was found, and its words around the match. */
+/** A take that was found, its words around the match, and where in them the found words are. */
 @Serializable
-data class SearchHit(val id: String, val snippet: String)
+data class SearchHit(val id: String, val snippet: String, val matches: List<List<Int>> = emptyList())
 
 /** What holds every word asked for, newest first, and apart from it what only resembles it. */
 @Serializable
@@ -23,14 +21,11 @@ data class SearchFound(
 object Search {
     private val json = Json { ignoreUnknownKeys = true }
 
-    @OptIn(ExperimentalSerializationApi::class)
     @Serializable
     private data class Document(
         val id: String,
         val text: String,
         @SerialName("created_at_ms") val createdAtMs: Long,
-        @EncodeDefault val title: String = "",
-        @EncodeDefault val kind: String = "ramble",
     )
 
     /** Words of another voice are covered in History, so a search does not give them away. */

@@ -595,6 +595,7 @@
         text-align: start; display: grid; gap: 2px; min-width: 0;
       }
       .meeting-meta { display: flex; align-items: center; gap: calc(2 * var(--grid)); flex-wrap: wrap; }
+      :is(.said, .meeting-preview) mark { background: var(--ink); color: var(--on-ink); border-radius: 3px; padding: 0 2px; }
       .meeting-preview { font: var(--t-note); color: var(--grey); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .meetings .acts {
         grid-column: 2; display: flex; gap: calc(2 * var(--grid)); margin-top: -4px;
@@ -3348,6 +3349,19 @@
         paintMeetings();
       }
 
+      /** The passage a search found, with the found words on ink. */
+      function foundWords({ snippet, matches }) {
+        const parts = [];
+        let cursor = 0;
+        for (const [from, to] of matches) {
+          const word = document.createElement("mark");
+          word.textContent = snippet.slice(from, to);
+          parts.push(snippet.slice(cursor, from), word);
+          cursor = to;
+        }
+        return [...parts, snippet.slice(cursor)];
+      }
+
       let meetingRows = [];
       const hitsIn = (hits, rows) => hits.map((hit) => [rows.find((row) => row.id === hit.id), hit]).filter(([row]) => row);
 
@@ -3409,7 +3423,8 @@
             const preview = document.createElement("span");
             preview.className = "meeting-preview";
             preview.dir = "auto";
-            preview.textContent = excerpt;
+            if (hit?.snippet) preview.append(...foundWords(hit));
+            else preview.textContent = excerpt;
             head.appendChild(preview);
           } else {
             const bars = document.createElement("span");
@@ -3547,6 +3562,8 @@
       const copiedHold = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--copied-hold")) || 1000;
       let historyShowAll = false;
       const revealedHistoryIds = new Set();
+      /** The found dictations shown whole and not only around the found words. */
+      const wholeHistoryIds = new Set();
 
       function syncHistoryCoverButton(hasRows) {
         const btn = el("toggle-history-cover");
@@ -3581,6 +3598,7 @@
         const answer = query ? await invoke("search_everything", { query }) : null;
         if (query !== historyQuery.trim()) return;
         found = answer;
+        wholeHistoryIds.clear();
         highlightedHistoryId = null;
         renderHistoryList();
         paintMeetings();
@@ -3667,7 +3685,8 @@
         return picker;
       }
 
-      function historyItem(row) {
+      /** One dictation. `hit` is the passage in it that the search found; a click shows the rest. */
+      function historyItem([row, hit]) {
         const item = document.createElement("li");
         item.tabIndex = 0;
         item.dataset.id = row.id;
@@ -3692,8 +3711,15 @@
           body = document.createElement("p");
           body.className = "said";
           body.dir = "auto";
-          body.textContent = text;
+          const isPassage = hit && !wholeHistoryIds.has(row.id);
+          if (isPassage) body.append(...foundWords(hit));
+          else body.textContent = text;
           body.addEventListener("click", () => {
+            if (isPassage) {
+              wholeHistoryIds.add(row.id);
+              renderHistoryList();
+              return;
+            }
             if (!preferences.coverHistory && !suppressed) return;
             revealedHistoryIds.delete(row.id);
             renderHistoryList();
@@ -3776,8 +3802,8 @@
       function renderHistoryList() {
         if (!say) return;
         const focused = document.activeElement?.closest?.(".history li")?.dataset.id;
-        const rows = found ? hitsIn(found.exact, historyRows).map(([row]) => row) : historyRows;
-        const similar = found ? hitsIn(found.related, historyRows).map(([row]) => row) : [];
+        const rows = found ? hitsIn(found.exact, historyRows) : historyRows.map((row) => [row, null]);
+        const similar = found ? hitsIn(found.related, historyRows) : [];
         el("history").replaceChildren(...rows.map(historyItem));
         el("similar").replaceChildren(...similar.map(historyItem));
         el("history-actions").hidden = historyRows.length === 0;

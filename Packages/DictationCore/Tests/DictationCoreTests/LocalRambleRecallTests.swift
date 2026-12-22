@@ -79,16 +79,27 @@ final class LocalRambleRecallTests: XCTestCase {
     // MARK: - Words that say nothing
 
     func testTheWordsOfAQuestionAreIgnored() {
-        XCTAssertEqual(LocalRambleRecallIndex.terms("What did we decide about the lease?"), ["decide", "lease?"])
+        XCTAssertEqual(LocalRambleRecallIndex.terms("What did we decide about the lease?"), ["decide", "lease"])
         XCTAssertEqual(LocalRambleRecallIndex.terms("что мы говорили про договор"), ["договор"])
+        XCTAssertEqual(LocalRambleRecallIndex.terms("co powiedział był mówiła kontrakt"), ["kontrakt"])
         XCTAssertEqual(LocalRambleRecallIndex.terms("Was haben wir über den Vertrag gesagt"), ["Vertrag"])
         XCTAssertEqual(LocalRambleRecallIndex.terms("מה אמרנו על החוזה"), ["החוזה"])
         XCTAssertEqual(LocalRambleRecallIndex.terms("τι είπαμε για το συμβόλαιο"), ["συμβόλαιο"])
     }
 
+    func testTheMarksOfASentenceAreNotSearchedFor() {
+        XCTAssertEqual(LocalRambleRecallIndex.terms("«lease», (rent)"), ["lease", "rent"])
+        XCTAssertEqual(LocalRambleRecallIndex.terms("C++ or C#"), ["C++", "C#"])
+        XCTAssertEqual(LocalRambleRecallIndex.terms("?"), ["?"])
+        let note = said("The lease ends in June.")
+        XCTAssertEqual(LocalRambleRecallIndex(documents: [note]).find("When does the lease end?").exact.map(\.id), [note.id])
+    }
+
     func testAWordIsIgnoredOnlyInItsOwnLanguage() {
         XCTAssertEqual(LocalRambleRecallIndex.terms("the war in the north"), ["war", "north"])
         XCTAssertEqual(LocalRambleRecallIndex.terms("our son and the car"), ["son", "car"])
+        XCTAssertEqual(LocalRambleRecallIndex.terms("на back"), ["back"], "every language with it agrees")
+        XCTAssertEqual(LocalRambleRecallIndex.terms("on на back"), ["on", "на", "back"], "two languages, one word each")
     }
 
     func testASearchForNothingButSuchWordsStillSearchesForThem() {
@@ -215,9 +226,9 @@ final class LocalRambleRecallTests: XCTestCase {
 
     func testTenThousandDictationsAnswerWhileTyping() {
         let vocabulary = (0..<4_000).map { "слово\($0 * 7_919 % 10_007)" }
-        let documents = (0..<10_000).map { take in
-            said((0..<50).map { vocabulary[(take * 31 + $0 * $0 * 17) % vocabulary.count] }.joined(separator: " "),
-                 at: Double(take))
+        let documents = (0..<10_000).map { take -> RecallDocument in
+            let words = (0..<50).map { at -> String in vocabulary[(take * 31 + at * at * 17) % vocabulary.count] }
+            return said(words.joined(separator: " "), at: Double(take))
         }
         let clock = ContinuousClock()
         var index = LocalRambleRecallIndex()

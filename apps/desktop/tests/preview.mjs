@@ -421,14 +421,20 @@ function standIn(languages, tables, manifestTotalBytes) {
     search_everything: ({ query }) => {
       const asked = query.toLowerCase().split(/\s+/).filter(Boolean);
       const all = [
-        ...history.map((row) => ({ id: row.id, kind: "ramble", snippet: row.text, startMs: null, text: row.text })),
+        ...history.map((row) => ({ id: row.id, snippet: row.text, startMs: null, text: row.text })),
         ...meetings.map((row) => {
           const said = row.utterances.find((one) => asked.some((word) => one.text.toLowerCase().includes(word))) ?? row.utterances[0];
-          return { id: row.id, kind: "meeting", snippet: said.text, startMs: said.start * 1000, text: row.utterances.map((one) => one.text).join(" ") };
+          return { id: row.id, snippet: said.text, startMs: said.start * 1000, text: row.utterances.map((one) => one.text).join(" ") };
         }),
       ];
+      const matches = (text) =>
+        asked
+          .map((word) => [text.toLowerCase().indexOf(word), word.length])
+          .filter(([from]) => from >= 0)
+          .map(([from, length]) => [from, from + length])
+          .sort(([one], [two]) => one - two);
       const holds = (one, how) => asked[how]((word) => one.text.toLowerCase().includes(word));
-      const hit = ({ text, ...rest }) => rest;
+      const hit = ({ text, ...rest }) => ({ ...rest, matches: matches(rest.snippet) });
       return {
         exact: all.filter((one) => holds(one, "every")).map(hit),
         related: all.filter((one) => !holds(one, "every") && holds(one, "some")).map(hit),

@@ -10,7 +10,7 @@ use ramble_history::flags::{sorted_flags, MomentFlag};
 use ramble_history::rolling::{can_continue, joined_words, CONTINUATION_WINDOW_SECS};
 use ramble_history::stats::{CardWords, RambleStats};
 use ramble_history::{HistoryEntry, HistoryStore, ReferenceDate};
-use ramble_recall::{DocumentKind, RecallDocument, WordSpan};
+use ramble_recall::{Document, Span};
 use ramble_text::tone::ToneProfile;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
@@ -639,11 +639,11 @@ impl RoadmapService {
         meetings: Option<&MeetingStore>,
         query: &str,
     ) -> ramble_recall::Found {
-        let mut documents: Vec<RecallDocument> = history
+        let mut documents: Vec<Document> = history
             .load()
             .into_iter()
             .filter(|entry| !entry.voice_lock_suppressed && !entry.text.trim().is_empty())
-            .map(|entry| RecallDocument {
+            .map(|entry| Document {
                 created_at_ms: entry
                     .date
                     .to_system_time()
@@ -651,11 +651,8 @@ impl RoadmapService {
                     .map_or(0, |since| since.as_millis() as i64),
                 id: entry.id,
                 title: String::new(),
-                kind: DocumentKind::Ramble,
                 text: entry.text,
-                words: Vec::new(),
-                speaker: None,
-                tags: Vec::new(),
+                spans: Vec::new(),
             })
             .collect();
         if let Some(store) = meetings {
@@ -666,44 +663,33 @@ impl RoadmapService {
                     .filter_map(|meta| recording_document(store, meta)),
             );
         }
-        ramble_recall::find(documents, query)
+        ramble_recall::find(&documents, query)
     }
 }
 
-/// A recording's transcript for the search. Its sentences are timed, and the
-/// words inside one share its time evenly.
+/// A recording's transcript for the search, with the start of every sentence.
 fn recording_document(
     store: &MeetingStore,
     meta: crate::meetings::format::MeetingRecordingMetadata,
-) -> Option<RecallDocument> {
-    let transcript = store.transcript(&meta.id)?;
-    let mut words = Vec::new();
-    let milliseconds = |seconds: f64| (seconds.max(0.0) * 1_000.0).round() as u64;
-    for utterance in &transcript.utterances {
-        let said: Vec<&str> = utterance.text.split_whitespace().collect();
-        let start = milliseconds(utterance.start);
-        let length = milliseconds(utterance.end).saturating_sub(start);
-        let count = said.len().max(1) as u64;
-        words.extend(said.iter().enumerate().map(|(at, word)| WordSpan {
-            text: (*word).to_string(),
-            t0_ms: start + length * at as u64 / count,
-            t1_ms: start + length * (at as u64 + 1) / count,
-        }));
-    }
-    let text = words
-        .iter()
-        .map(|word| word.text.as_str())
-        .collect::<Vec<_>>()
-        .join(" ");
-    (!text.is_empty()).then(|| RecallDocument {
+) -> Option<Document> {
+    let spans: Vec<Span> = store
+        .transcript(&meta.id)?
+        .utterances
+        .into_iter()
+        .filter(|utterance| !utterance.text.trim().is_empty())
+        .map(|utterance| Span {
+            start_ms: (utterance.start.max(0.0) * 1_000.0).round() as u64,
+            text: utterance.text,
+        })
+        .collect();
+    let lines: Vec<&str> = spans.iter().map(|span| span.text.trim()).collect();
+    let text = lines.join("\n");
+    (!text.is_empty()).then(|| Document {
         created_at_ms: (meta.started_at_unix() * 1_000.0).round() as i64,
         title: meta.title.unwrap_or_default(),
         id: meta.id,
-        kind: DocumentKind::Meeting,
         text,
-        words,
-        speaker: None,
-        tags: Vec::new(),
+        spans,
     })
 }
 

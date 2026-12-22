@@ -53,6 +53,9 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -64,6 +67,7 @@ import com.waiwai.openramble.model.DictationUiState
 import com.waiwai.openramble.model.KeyboardState
 import com.waiwai.openramble.model.Search
 import com.waiwai.openramble.model.SearchFound
+import com.waiwai.openramble.model.SearchHit
 import com.waiwai.openramble.model.Take
 import com.waiwai.openramble.model.TakeGrouping
 import com.waiwai.openramble.model.TakeState
@@ -76,6 +80,7 @@ import com.waiwai.openramble.ui.components.WritingDots
 import com.waiwai.openramble.ui.components.labelCase
 import com.waiwai.openramble.ui.components.labelResource
 import com.waiwai.openramble.ui.theme.Bauspiel
+import com.waiwai.openramble.ui.theme.BauspielPalette
 import com.waiwai.openramble.ui.theme.BauspielPaletteCurrent
 import com.waiwai.openramble.ui.theme.contentStyle
 import com.waiwai.openramble.ui.theme.textStyle
@@ -123,8 +128,8 @@ internal fun HistoryList(
             value = withContext(Dispatchers.Default) { Search.find(takes, query) }
         }
     }
-    val snippets = remember(found) {
-        found?.let { it.exact + it.related }.orEmpty().associate { hit -> hit.id to hit.snippet }
+    val hits = remember(found) {
+        found?.let { it.exact + it.related }.orEmpty().associateBy { it.id }
     }
     val groups = remember(listed, found) {
         val exact = found?.exact?.mapTo(HashSet()) { it.id }
@@ -153,7 +158,7 @@ internal fun HistoryList(
             progress = ui.progressByTakeId[take.id],
             draft = ui.draftsByTakeId[take.id],
             justKept = ui.recentlyKeptTakeId == take.id,
-            snippet = snippets[take.id],
+            hit = hits[take.id],
             onOpen = { onOpenTake(take.id) },
             onCopy = { dictation.copyTake(take) },
             onDelete = { dictation.deleteTake(take.id) },
@@ -311,6 +316,14 @@ private fun KeyboardCard(onDismiss: () -> Unit) {
     }
 }
 
+/** The passage a search found, with the found words on ink. */
+private fun foundWords(hit: SearchHit, palette: BauspielPalette): AnnotatedString = buildAnnotatedString {
+    append(hit.snippet)
+    hit.matches.forEach { (from, to) ->
+        addStyle(SpanStyle(color = palette.onInk, background = palette.ink), from, to)
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun TakeRow(
@@ -324,7 +337,7 @@ private fun TakeRow(
     onDelete: () -> Unit,
     onRetry: () -> Unit,
     // The words around what was searched for, in place of the first lines.
-    snippet: String? = null,
+    hit: SearchHit? = null,
 ) {
     val palette = BauspielPaletteCurrent
     val context = LocalContext.current
@@ -431,10 +444,10 @@ private fun TakeRow(
                         }
                     } else {
                         Text(
-                            text = snippet ?: take.text,
+                            text = hit?.let { foundWords(it, palette) } ?: AnnotatedString(take.text),
                             style = Bauspiel.Typography.wordsSmall.contentStyle(),
                             color = palette.ink,
-                            maxLines = 2,
+                            maxLines = if (hit == null) 2 else 4,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.fillMaxWidth(),
                         )

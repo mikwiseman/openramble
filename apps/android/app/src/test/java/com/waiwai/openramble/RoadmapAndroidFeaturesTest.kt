@@ -359,10 +359,10 @@ class RoadmapAndroidFeaturesTest {
         val found = Search.find(takes, "launch") { documents, query ->
             asked = documents
             assertEquals("launch", query)
-            """{"exact":[{"id":"mine","kind":"ramble","snippet":"The launch","startMs":null}],"related":[{"id":"x","snippet":"y"}]}"""
+            """{"exact":[{"id":"mine","snippet":"The launch","matches":[[4,10]],"startMs":null}],"related":[{"id":"x","snippet":"y","matches":[]}]}"""
         }
-        assertEquals("""[{"id":"mine","text":"The launch is on Friday","created_at_ms":7,"title":"","kind":"ramble"}]""", asked)
-        assertEquals(listOf(SearchHit("mine", "The launch")), found.exact)
+        assertEquals("""[{"id":"mine","text":"The launch is on Friday","created_at_ms":7}]""", asked)
+        assertEquals(listOf(SearchHit("mine", "The launch", listOf(listOf(4, 10)))), found.exact)
         assertEquals(listOf("x"), found.related.map { it.id })
 
         assertEquals(SearchFound(), Search.find(takes, "  ") { _, _ -> error("nothing was asked for") })
