@@ -2552,7 +2552,7 @@ public final class AppState: ObservableObject {
                 // The recognizer can miss words and the lock its own person,
                 // and with History off nothing would show it. So the sound of
                 // a take without words stays until Ramble quits, and the
-                // person is told: here, or in `takeEndingNotice`. When the
+                // person is told, here or by the controller. When the
                 // lock could not say whose take it was, the person was just
                 // told so: that one stays for recovery.
                 if text.isEmpty, self.historyRetention == .never, !self.lockCouldNotCompareTake {
@@ -2624,6 +2624,7 @@ public final class AppState: ObservableObject {
                 if text.isEmpty { self.diagnostics.record(.dictationUnrecognized) }
                 return true
             }
+            controller.historyEndsWithApp = { [weak self] in self?.historyRetention == .never }
             controller.amendTakeNotice = { [weak self] notice in
                 self?.takeEndingNotice(notice) ?? notice
             }
@@ -3012,14 +3013,6 @@ public final class AppState: ObservableObject {
     /// reason this app stopped the take, instead of hiding it or being hidden
     /// by it.
     private func takeEndingNotice(_ notice: DictationNotice?) -> DictationNotice? {
-        if historyRetention == .never,
-           notice?.message == L10n.tr("Nothing was recognized. The recording is in History.") {
-            return DictationNotice(
-                kind: .info,
-                message: L10n.tr("Nothing was recognized. The recording stays in History only until you quit Ramble."),
-                wordsDidNotLand: true
-            )
-        }
         guard takeNotKept else { return notice }
         takeNotKept = false
         let notKept = L10n.tr("This dictation couldn't be saved to History.")

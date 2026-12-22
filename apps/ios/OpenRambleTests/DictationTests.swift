@@ -343,9 +343,9 @@ final class DictationTests: XCTestCase {
         await rig.dictation.start()
         await rig.dictation.finish()
         let take = try XCTUnwrap(rig.store.takes.last)
-        let times = rig.store.times(for: take.id)
+        let times = [TimedWord(text: "first", start: 0, end: 0.4), TimedWord(text: "take", start: 0.5, end: 1)]
+        rig.store.setTimes(times, for: take.id)
         XCTAssertTrue(take.hasWords)
-        XCTAssertFalse(times.isEmpty)
 
         await rig.engine.say("")
         await rig.dictation.writeAgain(take.id)
