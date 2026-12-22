@@ -76,11 +76,10 @@
       .clock { direction: ltr; font: var(--t-time); letter-spacing: var(--t-time-tracking); font-variant-numeric: tabular-nums; min-width: 2.6em; }
 
       /* Reeds in the wind of the voice: red while the microphone is open. On
-         key release they lie down as a line of writing. */
+         key release they lie down as a line of writing, in ink. */
       .reeds { display: block; width: 72px; height: 28px; color: CanvasText; scale: var(--toward, 1) 1; }
       .caps:has(.word[hidden]) .reeds { grid-column: 1 / -1; justify-self: center; }
       .caps .sg { width: 18px; height: 18px; }
-      .caps .sg.need { width: 20px; height: 20px; }
 
       /* ---------- words that wait ---------- */
       .panel {
@@ -313,7 +312,7 @@
         else if (next === "handsFree") only("reeds", "word");
         else if (next === "starting") only("reeds");
         else only("reeds", "word");
-        reeds.phase(["starting", "recording", "handsFree"].includes(next) ? "listening" : "writing");
+        reeds.phase(["starting", "recording", "handsFree"].includes(next) ? "listening" : "writing", ["recording", "handsFree"].includes(next));
         if (next === "recording") runClock(elapsedMs);
         mark = next;
       }
