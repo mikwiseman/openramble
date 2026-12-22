@@ -22,8 +22,12 @@ struct SettingsView: View {
     @State private var showsGuide = false
     @State private var importingContinuityPack = false
     @State private var pickingVaultFolder = false
+    @State private var afterVaultFolder: VaultWish?
     @State private var statusMessage: String?
     @ScaledMetric(relativeTo: .body) private var iconSide: CGFloat = 22
+
+    /// What was asked for before there was a vault folder to do it in.
+    private enum VaultWish { case autoExport, exportAll }
 
     var body: some View {
         @Bindable var dictation = dictation
@@ -231,7 +235,16 @@ struct SettingsView: View {
                         row("Import Continuity Pack (.ramblepack)", tool: "il-download")
                     }
 
-                    Toggle(isOn: $dictation.markdownVaultAutoExportEnabled) {
+                    Toggle(isOn: Binding(
+                        get: { dictation.markdownVaultAutoExportEnabled && dictation.markdownVaultFolderName != nil },
+                        set: { enabled in
+                            if enabled && !dictation.hasMarkdownVaultFolder {
+                                pickVaultFolder(for: .autoExport)
+                            } else {
+                                dictation.markdownVaultAutoExportEnabled = enabled
+                            }
+                        }
+                    )) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Auto-export Markdown vault")
                             Text("Skipped automatically in Ghost Mode.")
@@ -242,11 +255,13 @@ struct SettingsView: View {
                     .tint(Self.switchOn)
 
                     Button {
-                        pickingVaultFolder = true
+                        pickVaultFolder()
                     } label: {
                         LabeledContent {
-                            Text(verbatim: dictation.markdownVaultFolderName ?? "On My iPhone")
-                                .foregroundStyle(Bauspiel.Palette.grey)
+                            if let folder = dictation.markdownVaultFolderName {
+                                Text(verbatim: folder)
+                                    .foregroundStyle(Bauspiel.Palette.grey)
+                            }
                         } label: {
                             row("Vault folder", tool: "il-folder")
                         }
@@ -265,10 +280,11 @@ struct SettingsView: View {
                     .tint(Self.switchOn)
 
                     Button {
-                        let count = dictation.exportAllTakesToMarkdownVault()
-                        statusMessage = count > 0
-                            ? "Exported \(count) dictations to Markdown vault."
-                            : "No dictations exported."
+                        if dictation.hasMarkdownVaultFolder {
+                            exportToVault()
+                        } else {
+                            pickVaultFolder(for: .exportAll)
+                        }
                     } label: {
                         row("Export all to vault now", tool: "il-share")
                     }
@@ -451,23 +467,45 @@ struct SettingsView: View {
                     statusMessage = error.localizedDescription
                 }
             }
-            .fileImporter(isPresented: $pickingVaultFolder, allowedContentTypes: [.folder]) { result in
-                switch result {
-                case let .success(url):
-                    do {
-                        try dictation.setMarkdownVaultFolder(url)
-                        statusMessage = "Vault folder set to \(url.lastPathComponent)."
-                    } catch {
-                        statusMessage = error.localizedDescription
-                    }
-                case let .failure(error):
-                    statusMessage = error.localizedDescription
-                }
+            // On a view of its own, so the two importers cannot get in each other’s way.
+            .background {
+                Color.clear.fileImporter(
+                    isPresented: $pickingVaultFolder, allowedContentTypes: [.folder], onCompletion: vaultFolderPicked
+                )
             }
         }
         .tint(Bauspiel.Palette.ink)
         .presentationSizing(.form)
         .presentationDetents([.large])
+    }
+
+    /// Asks for the vault folder, and then does what needed one.
+    private func pickVaultFolder(for wish: VaultWish? = nil) {
+        afterVaultFolder = wish
+        pickingVaultFolder = true
+    }
+
+    private func vaultFolderPicked(_ result: Result<URL, any Error>) {
+        do {
+            let url = try result.get()
+            try dictation.setMarkdownVaultFolder(url)
+            statusMessage = "Vault folder set to \(url.lastPathComponent)."
+            switch afterVaultFolder {
+            case .autoExport: dictation.markdownVaultAutoExportEnabled = true
+            case .exportAll: exportToVault()
+            case nil: break
+            }
+        } catch {
+            statusMessage = error.localizedDescription
+        }
+        afterVaultFolder = nil
+    }
+
+    private func exportToVault() {
+        let count = dictation.exportAllTakesToMarkdownVault()
+        statusMessage = count > 0
+            ? "Exported \(count) dictations to Markdown vault."
+            : "No dictations exported."
     }
 
     /// Optional upgrade to the shipping speech model while an earlier verified

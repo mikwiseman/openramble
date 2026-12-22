@@ -76,8 +76,8 @@ enum MarkdownVaultExporter {
         return url
     }
 
-    /// Exports one take to the user's bookmarked vault folder (or falls back to
-    /// a local Documents/Vault folder if none was bookmarked yet).
+    /// Exports one take to the vault folder the person chose. Without one
+    /// nothing is written: a copy of a take never goes where nobody put it.
     @discardableResult
     static func exportToConfiguredFolder(
         take: Take,
@@ -85,17 +85,11 @@ enum MarkdownVaultExporter {
         ghostMode: GhostModePolicy,
         defaults: UserDefaults = .standard
     ) throws -> URL? {
-        guard ghostMode.allowsMarkdownVaultWrite else { return nil }
-        if let bookmarked = resolveSavedFolder(defaults: defaults) {
-            let scoped = bookmarked.startAccessingSecurityScopedResource()
-            defer { if scoped { bookmarked.stopAccessingSecurityScopedResource() } }
-            return try export(take: take, to: bookmarked, config: config, ghostMode: ghostMode)
-        }
-        guard let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else {
-            return nil
-        }
-        let fallback = docs.appending(path: "OpenRambleVault", directoryHint: .isDirectory)
-        return try export(take: take, to: fallback, config: config, ghostMode: ghostMode)
+        guard ghostMode.allowsMarkdownVaultWrite,
+              let folder = resolveSavedFolder(defaults: defaults) else { return nil }
+        let scoped = folder.startAccessingSecurityScopedResource()
+        defer { if scoped { folder.stopAccessingSecurityScopedResource() } }
+        return try export(take: take, to: folder, config: config, ghostMode: ghostMode)
     }
 
     /// Stages a single rendered `.md` file in temporary storage for the Share Sheet.

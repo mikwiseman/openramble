@@ -15,6 +15,8 @@ protocol VoiceRecording: AnyObject {
     func discard()
     /// How loud the voice is right now, 0 to 1.
     func level() -> Float
+    /// The same in decibels, which also tells a whisper from silence.
+    func decibels() -> Float
     /// Called when the system takes the microphone away (a call, Siri).
     var onInterruption: (() -> Void)? { get set }
     /// Whether recording can start without asking the person first, which
@@ -145,6 +147,10 @@ final class MicrophoneRecorder: VoiceRecording {
         sink?.level ?? 0
     }
 
+    func decibels() -> Float {
+        sink?.decibels ?? -.infinity
+    }
+
     // MARK: - The engine
 
     private func listen(with sink: AudioSink) throws {
@@ -228,11 +234,11 @@ final class ReplayRecorder: VoiceRecording {
     private var continuation: AsyncStream<[Float]>.Continuation?
     private var playing: Task<Void, Never>?
     private var destination: URL?
-    private var loudness: Float = 0
+    private var loudness: Float = -.infinity
 
     func setPaused(_ paused: Bool) {
         isPaused = paused
-        if paused { loudness = 0 }
+        if paused { loudness = -.infinity }
     }
 
     init(source: URL) {
@@ -283,7 +289,7 @@ final class ReplayRecorder: VoiceRecording {
         writer = nil
         continuation?.finish()
         continuation = nil
-        loudness = 0
+        loudness = -.infinity
         return Double(frames) / Double(WaveFileWriter.sampleRate)
     }
 
@@ -292,7 +298,9 @@ final class ReplayRecorder: VoiceRecording {
         if let destination { try? FileManager.default.removeItem(at: destination) }
     }
 
-    func level() -> Float { loudness }
+    func level() -> Float { AudioSink.normalized(decibels: loudness) }
+
+    func decibels() -> Float { loudness }
 
     private func deliver(_ samples: [Float]) {
         guard !isPaused, let writer, let continuation else { return }
@@ -300,7 +308,7 @@ final class ReplayRecorder: VoiceRecording {
         let heard = stored.map(WaveFileWriter.heard)
         guard (try? writer.append(stored)) != nil else { return }
         let power = heard.reduce(0) { $0 + $1 * $1 } / Float(max(heard.count, 1))
-        loudness = AudioSink.normalized(decibels: 10 * log10(max(power, 1e-12)))
+        loudness = 10 * log10(max(power, 1e-12))
         continuation.yield(heard)
     }
 }

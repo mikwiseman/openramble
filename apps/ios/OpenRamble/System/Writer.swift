@@ -217,8 +217,8 @@ actor Writer {
 
     /// A whole recording: a file the person opened, a take whose writing was
     /// interrupted, or a take written again. Passing `maxSegmentSeconds` caps
-    /// every streamed inference window (used by the Share Extension under tight
-    /// memory headroom).
+    /// every piece the engine is given, cut at pauses as the file is read
+    /// (used by the Share Extension under tight memory headroom).
     func write(
         fileURL: URL,
         polish: Polish,
@@ -256,8 +256,7 @@ actor Writer {
         maxSegmentSeconds: Int,
         onProgress: (@Sendable (FileTranscriptionProgress) -> Void)?
     ) async throws -> Words {
-        let cappedSeconds = max(1, min(30, maxSegmentSeconds))
-        let maxSamplesPerSegment = cappedSeconds * Int(AudioFileReader.targetSampleRate)
+        let cappedSeconds = max(8, min(30, maxSegmentSeconds))
         let stream: AudioFileStream
         do {
             stream = try await AudioFileStream(url: fileURL)
@@ -269,81 +268,78 @@ actor Writer {
 
         var combinedText = ""
         var combinedWords: [ASRResult.Word] = []
+        var cutter = PauseCutter(seconds: cappedSeconds)
         var processedFrames = 0
         var allConditioned = true
         var decodedSegments = 0
+        var ended = false
 
-        while true {
-            try Task.checkCancellation()
-            var segment: [Float] = []
-            segment.reserveCapacity(min(maxSamplesPerSegment, 16_384))
-            while segment.count < maxSamplesPerSegment {
+        while !ended {
+            while cutter.room > 0, !ended {
                 try Task.checkCancellation()
-                let remaining = maxSamplesPerSegment - segment.count
                 let chunk: [Float]
                 do {
-                    chunk = try await stream.read(frames: min(16_384, remaining))
+                    chunk = try await stream.read(frames: min(16_384, cutter.room))
                 } catch let failure as AudioFileReader.Failure {
                     throw ASREngineError.unsupportedAudioFormat(String(describing: failure))
                 }
-                if chunk.isEmpty { break }
-                segment.append(contentsOf: chunk)
+                ended = chunk.isEmpty
+                cutter.push(chunk)
+                processedFrames += chunk.count
             }
-            guard !segment.isEmpty else { break }
 
-            let segmentStartFrame = processedFrames
-            let segmentEndFrame = segmentStartFrame + segment.count
-            let segmentOffset = Double(segmentStartFrame) / AudioFileReader.targetSampleRate
-            processedFrames = segmentEndFrame
-
-            let segmentConditioning = speakerConditioning?.sliced(
-                startSample: segmentStartFrame,
-                endSample: segmentEndFrame
-            )
-            let cancelled = OSAllocatedUnfairLock(initialState: false)
-            let result = try await withTaskCancellationHandler {
-                try await transcriber.transcribeTimed(
-                    samples: segment,
-                    speakerConditioning: segmentConditioning,
-                    shouldYield: { cancelled.withLock { $0 } }
+            for piece in cutter.cut(atEnd: ended) {
+                try Task.checkCancellation()
+                let segmentOffset = Double(piece.start) / AudioFileReader.targetSampleRate
+                let segmentConditioning = speakerConditioning?.sliced(
+                    startSample: piece.start,
+                    endSample: piece.end
                 )
-            } onCancel: {
-                cancelled.withLock { $0 = true }
-            }
-            decodedSegments += 1
-            allConditioned = allConditioned && result.usedSpeakerConditioning
+                let cancelled = OSAllocatedUnfairLock(initialState: false)
+                let result = try await withTaskCancellationHandler {
+                    try await transcriber.transcribeTimed(
+                        samples: piece.samples,
+                        speakerConditioning: segmentConditioning,
+                        shouldYield: { cancelled.withLock { $0 } }
+                    )
+                } onCancel: {
+                    cancelled.withLock { $0 = true }
+                }
+                decodedSegments += 1
+                allConditioned = allConditioned && result.usedSpeakerConditioning
 
-            let trimmed = result.text.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !trimmed.isEmpty {
-                combinedText = combinedText.isEmpty ? trimmed : combinedText + " " + trimmed
-            }
-            var previousStart = combinedWords.last?.start ?? 0
-            for word in result.words {
-                let rawStart = segmentOffset + word.start
-                let clampedStart = totalDuration > 0 ? min(totalDuration, rawStart) : rawStart
-                let start = max(previousStart, clampedStart)
-                let rawEnd = segmentOffset + word.end
-                let clampedEnd = totalDuration > 0 ? min(totalDuration, rawEnd) : rawEnd
-                combinedWords.append(ASRResult.Word(
-                    text: word.text,
-                    start: start,
-                    end: max(start, clampedEnd),
-                    confidence: word.confidence
+                let trimmed = result.text.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !trimmed.isEmpty {
+                    combinedText = combinedText.isEmpty ? trimmed : combinedText + " " + trimmed
+                }
+                var previousStart = combinedWords.last?.start ?? 0
+                for word in result.words {
+                    let rawStart = segmentOffset + word.start
+                    let clampedStart = totalDuration > 0 ? min(totalDuration, rawStart) : rawStart
+                    let start = max(previousStart, clampedStart)
+                    let rawEnd = segmentOffset + word.end
+                    let clampedEnd = totalDuration > 0 ? min(totalDuration, rawEnd) : rawEnd
+                    combinedWords.append(ASRResult.Word(
+                        text: word.text,
+                        start: start,
+                        end: max(start, clampedEnd),
+                        confidence: word.confidence
+                    ))
+                    previousStart = start
+                }
+
+                let position = Double(piece.end) / AudioFileReader.targetSampleRate
+                let fraction = totalDuration > 0 ? min(1, position / totalDuration) : 1
+                onProgress?(FileTranscriptionProgress(
+                    fraction: fraction,
+                    audioDuration: totalDuration,
+                    text: combinedText,
+                    words: combinedWords
                 ))
-                previousStart = start
-            }
 
-            let position = Double(processedFrames) / AudioFileReader.targetSampleRate
-            let fraction = totalDuration > 0 ? min(1, position / totalDuration) : 1
-            onProgress?(FileTranscriptionProgress(
-                fraction: fraction,
-                audioDuration: totalDuration,
-                text: combinedText,
-                words: combinedWords
-            ))
-
-            if cappedSeconds <= 8 {
-                await transcriber.trimMemory()
+                if cappedSeconds <= 8 {
+                    await transcriber.trimMemory()
+                }
             }
         }
 
@@ -363,5 +359,61 @@ actor Writer {
 extension TimedWord {
     init(_ word: ASRResult.Word) {
         self.init(text: word.text, start: word.start, end: word.end)
+    }
+}
+
+/// Cuts a file into pieces the engine has room for, as it is read.
+///
+/// The share sheet may hold neither a long note nor a long piece of one, so
+/// it cannot plan its cuts over the whole file as the app does. It reads a
+/// few pieces' worth, lets the same planner (`FilePiecePlanner`) cut that at
+/// its quietest moments, and holds the last piece back until it has heard
+/// what follows: the end of what was read is not a pause.
+struct PauseCutter {
+    struct Piece {
+        /// The piece's first sample, counted from the start of the file.
+        let start: Int
+        let samples: [Float]
+        var end: Int { start + samples.count }
+    }
+
+    /// How many samples it wants before the next cut.
+    var room: Int { max(0, window - buffer.count) }
+
+    private let seconds: Int
+    private let window: Int
+    private var buffer: [Float] = []
+    /// Where the buffer begins in the file.
+    private var start = 0
+
+    init(seconds: Int) {
+        self.seconds = seconds
+        window = 3 * seconds * FilePiecePlanner.sampleRate
+    }
+
+    mutating func push(_ samples: [Float]) {
+        buffer += samples
+    }
+
+    /// The pieces that are finished, in order. `atEnd` says no more is coming.
+    mutating func cut(atEnd: Bool) -> [Piece] {
+        var pieces = FilePiecePlanner.pieces(of: buffer, atMost: seconds)
+        let kept: Int
+        if atEnd {
+            kept = buffer.count
+        } else if let last = pieces.last {
+            // A piece that ends before the buffer does ends in a pause.
+            // One that reaches the end may be in the middle of a word.
+            kept = last.upperBound < buffer.count ? last.upperBound : last.lowerBound
+            if last.upperBound == buffer.count { pieces.removeLast() }
+        } else {
+            // Nothing but quiet. A word may be starting at its very end.
+            kept = max(0, buffer.count - FilePiecePlanner.sampleRate)
+        }
+        defer {
+            buffer.removeFirst(kept)
+            start += kept
+        }
+        return pieces.map { Piece(start: start + $0.lowerBound, samples: Array(buffer[$0])) }
     }
 }

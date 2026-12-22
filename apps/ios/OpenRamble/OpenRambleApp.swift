@@ -122,6 +122,7 @@ final class AppModel {
                 await diarization.voiceFDDT(samples: samples, against: voiceprint)
             }
         )
+        Dictation.removeGhostSound()
         dictation = Dictation(
             store: TakeStore.standard(),
             writer: Writer(transcriber: transcriber),

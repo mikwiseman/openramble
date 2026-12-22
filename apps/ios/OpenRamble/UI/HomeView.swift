@@ -122,7 +122,6 @@ struct HomeView: View {
             if phase != .active {
                 Task { await dictation.cancelPress() }
                 closeSearch()
-                dictation.clearStageResult()
                 if hidden { selectedTarget = nil; path = [] }
             }
         }
@@ -160,8 +159,8 @@ struct HomeView: View {
             if active {
                 ListeningPage()
                     .transition(still ? .identity : .opacity.combined(with: .offset(y: 8)))
-            } else if !hidden, (dictation.keepDictations == .never || dictation.ghostModeEnabled), let result = dictation.stageResult {
-                EphemeralResult(take: result, isGhost: dictation.ghostModeEnabled, share: { openShare(result) })
+            } else if let result = dictation.stageResult, !searching, !hidden || !result.hasWords {
+                EphemeralResult(take: result, isGhost: dictation.stageIsGhost, share: { openShare(result) })
             } else if wide {
                 if let take = takes.last {
                     ScrollView {
@@ -596,6 +595,7 @@ struct ListeningPage: View {
 }
 
 /// When retention is Never or Ghost Mode is active, the finished text lives only in RAM.
+/// It stays until the next take starts or the person clears it.
 private struct EphemeralResult: View {
     let take: Take
     var isGhost: Bool = false
@@ -605,7 +605,8 @@ private struct EphemeralResult: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 20) {
-                if isGhost {
+                // The sound of a take that waits for another try is still there.
+                if isGhost, take.hasWords {
                     Text("Ghost Mode · Not saved to disk")
                         .typeset(Bauspiel.Typography.smallLabel)
                         .foregroundStyle(Bauspiel.Palette.onInk)
@@ -613,7 +614,28 @@ private struct EphemeralResult: View {
                         .padding(.vertical, 5)
                         .background(Bauspiel.Palette.ink, in: Capsule())
                 }
-                if take.voiceLockSuppressed != true {
+                switch take.state {
+                case .writing:
+                    WritingStatus(title: WritingLine.label(for: nil))
+                case let .failed(reason):
+                    VStack(spacing: 8) {
+                        HStack(spacing: 8) {
+                            SignView(sign: .needsYou, size: 20)
+                            Text("Couldn’t write this dictation")
+                                .typeset(Bauspiel.Typography.heading)
+                                .foregroundStyle(Bauspiel.Palette.ink)
+                        }
+                        Text(reason)
+                            .typeset(Bauspiel.Typography.note)
+                            .foregroundStyle(Bauspiel.Palette.grey)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    HStack {
+                        Button("Try again") { Task { await dictation.retryGhost() } }.prominentGlassAction()
+                        Button("Clear") { dictation.clearStageResult() }.buttonStyle(.quiet)
+                    }
+                case .written, .silent:
                     Text(take.text)
                         .typeset(Bauspiel.Typography.words)
                         .inItsOwnDirection(take.text)
@@ -622,9 +644,7 @@ private struct EphemeralResult: View {
                     HStack {
                         Button("Copy") { dictation.copy(take) }.prominentGlassAction()
                         Button("Share", action: share).buttonStyle(.glass).controlSize(.large)
-                        if isGhost {
-                            Button("Clear") { dictation.clearStageResult() }.buttonStyle(.quiet)
-                        }
+                        Button("Clear") { dictation.clearStageResult() }.buttonStyle(.quiet)
                     }
                 }
             }.padding(24)

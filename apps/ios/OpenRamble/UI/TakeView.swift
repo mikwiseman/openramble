@@ -144,8 +144,8 @@ struct TakeView: View {
                             player.playSlice(audio, range: item.slice)
                         }
                     },
-                    onSave: { written, replaceAll in
-                        applyWordFix(item: item, written: written, replaceAll: replaceAll)
+                    onSave: { written, replaceAll, always in
+                        applyWordFix(item: item, written: written, replaceAll: replaceAll, always: always)
                     }
                 )
             }
@@ -949,14 +949,15 @@ struct TakeView: View {
             wordIndex: wordIndex,
             spoken: spoken,
             occurrenceCount: WordFix.occurrenceCount(of: spoken, in: text),
+            isOrdinary: OrdinaryWords.contains(spoken, in: text),
             slice: slice
         )
     }
 
-    private func applyWordFix(item: WordFixSheetItem, written: String, replaceAll: Bool) {
+    private func applyWordFix(item: WordFixSheetItem, written: String, replaceAll: Bool, always: Bool) {
         let cleanWritten = written.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !cleanWritten.isEmpty else { return }
-        wordBook.add(spoken: item.spoken, written: cleanWritten)
+        if always { wordBook.add(spoken: item.spoken, written: cleanWritten) }
         text = replaceAll
             ? WordFix.rewriteAll(in: text, spoken: item.spoken, to: cleanWritten)
             : WordFix.rewrite(in: text, wordIndex: item.wordIndex, to: cleanWritten)
@@ -1435,6 +1436,7 @@ private struct WordFixSheetItem: Identifiable {
     let wordIndex: Int
     let spoken: String
     let occurrenceCount: Int
+    let isOrdinary: Bool
     let slice: Range<TimeInterval>
 }
 
@@ -1442,18 +1444,19 @@ private struct WordFixSheet: View {
     let item: WordFixSheetItem
     let hasAudio: Bool
     let onReplay: () -> Void
-    let onSave: (_ written: String, _ replaceAll: Bool) -> Void
+    let onSave: (_ written: String, _ replaceAll: Bool, _ always: Bool) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var written: String
     @State private var replaceAll: Bool
+    @State private var always: Bool
     @FocusState private var isFocused: Bool
 
     init(
         item: WordFixSheetItem,
         hasAudio: Bool,
         onReplay: @escaping () -> Void,
-        onSave: @escaping (_ written: String, _ replaceAll: Bool) -> Void
+        onSave: @escaping (_ written: String, _ replaceAll: Bool, _ always: Bool) -> Void
     ) {
         self.item = item
         self.hasAudio = hasAudio
@@ -1461,6 +1464,8 @@ private struct WordFixSheet: View {
         self.onSave = onSave
         _written = State(initialValue: item.spoken)
         _replaceAll = State(initialValue: item.occurrenceCount > 1)
+        // A word of the language is right in other places: fix it here only.
+        _always = State(initialValue: !item.isOrdinary)
     }
 
     var body: some View {
@@ -1502,6 +1507,10 @@ private struct WordFixSheet: View {
                     .tint(Bauspiel.Palette.ink)
             }
 
+            Toggle("Always write it this way", isOn: $always)
+                .typeset(Bauspiel.Typography.note)
+                .tint(Bauspiel.Palette.ink)
+
             HStack(spacing: 10) {
                 Button("Cancel") { dismiss() }
                     .buttonStyle(.quiet)
@@ -1515,7 +1524,7 @@ private struct WordFixSheet: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background { NeutralSurface() }
         .tint(Bauspiel.Palette.ink)
-        .presentationDetents([.height(276), .medium])
+        .presentationDetents([.height(item.occurrenceCount > 1 ? 324 : 276), .medium])
         .presentationDragIndicator(.visible)
         .onAppear { isFocused = true }
     }
@@ -1523,7 +1532,7 @@ private struct WordFixSheet: View {
     private func commit() {
         let trimmed = written.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
-        onSave(trimmed, replaceAll)
+        onSave(trimmed, replaceAll, always)
         dismiss()
     }
 }
