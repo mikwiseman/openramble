@@ -197,7 +197,7 @@ function standIn(languages, tables, manifestTotalBytes) {
     waitingUnkept: waiting({ job: "copy", keptNowhereElse: true }),
     asking: { kind: "asking", id: "a1", name: "Anna’s phone" },
     wrote: { kind: "wrote", name: "Anna’s phone" },
-    waitingFrom: waiting({ keptNowhereElse: true, from: "Anna’s phone" }),
+    waitingFrom: waiting({ from: "Anna’s phone" }),
   };
   // A made-up voice: syllables in words, words in sentences, and a breath between them.
   const voice = () => {

@@ -26,6 +26,7 @@ use adapters::block_window;
 use adapters::hotkey::{HotkeyStore, HotkeyTracker};
 use dictation::Dictation;
 use ramble_core::hotkey::Action;
+use ramble_sync::Event;
 use runner::Runner;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -366,7 +367,7 @@ pub fn run() {
                 let _ = for_devices.emit_to("main", "devices-changed", ());
             });
             app.manage(Arc::clone(&devices));
-            std::thread::spawn(move || devices.tell(ramble_sync::Event::Start));
+            std::thread::spawn(move || devices.tell(Event::Start));
             // Recover any incomplete meeting left behind by an earlier crash so
             // zero frames are ever lost on SIGKILL/power loss.
             // Then every recording gets the words it still waits for.
@@ -489,6 +490,7 @@ pub fn run() {
         .expect("the application could not start")
         .run(move |app, event| {
             if let tauri::RunEvent::Exit = event {
+                app.state::<Arc<devices::Devices>>().tell(Event::Stop);
                 meetings_for_exit.shutdown();
                 // Also when the session ends and nobody pressed Quit.
                 app.state::<Arc<Runner>>().keep_running_take();
@@ -615,6 +617,8 @@ fn say_in_window(app: &tauri::AppHandle, problem: l10n::Line) {
 /// Leave, with everything that was being said kept.
 fn keep_and_quit(app: &tauri::AppHandle) {
     let dictation = app.state::<Arc<Dictation>>();
+    // First: what another device sent is not pasted any more.
+    app.state::<Arc<devices::Devices>>().tell(Event::Stop);
     app.state::<Arc<meetings::MeetingService>>().shutdown();
     app.state::<Arc<Runner>>().keep_running_take();
     app.state::<commands::LibraryRecorder>().keep(&dictation);

@@ -1395,14 +1395,21 @@ impl Dictation {
         false
     }
 
-    /// The same for words that another device heard. Its history has them, and
-    /// this one keeps nothing of them.
-    pub(crate) fn land_from(&self, name: &str, words: String, target: Option<Target>) -> bool {
-        let landed = self.land(words, |_, _| false, target);
-        if let Some(waiting) = self.waiting_slot().as_mut().filter(|_| !landed) {
-            waiting.from = Some(name.to_string());
-        }
-        landed
+    /// Words that the device `name` heard, and that did not land here, wait on
+    /// the block and nowhere else: its history has them, this one keeps nothing
+    /// of them, and what is on the clipboard is the person's.
+    pub(crate) fn wait_from(&self, name: &str, words: String) {
+        *self.waiting_slot() = Some(Waiting {
+            words,
+            copied: false,
+            job: if self.delivery.types_for_you {
+                KeyJob::Paste
+            } else {
+                KeyJob::Copy
+            },
+            kept_nowhere_else: false,
+            from: Some(name.to_string()),
+        });
     }
 
     pub(crate) fn landed_at(&self) -> Option<Instant> {

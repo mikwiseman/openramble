@@ -14,7 +14,7 @@
 //! platform offers.
 
 use arboard::Clipboard;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 // X11 loses the selection when the last clipboard handle is dropped. Keep a
@@ -55,6 +55,9 @@ pub struct Target {
     /// (X11 `WM_CLASS` on Linux, executable stem / window class on Windows).
     /// Used for deterministic per-app tone profiles and never persisted.
     app_id: Option<String>,
+    /// For words of another device: whether they may still be written. Asked
+    /// each time the destination is, and so right before the keys.
+    may: Option<Arc<dyn Fn() -> bool + Send + Sync>>,
 }
 
 impl PartialEq for Target {
@@ -83,6 +86,18 @@ impl Target {
         self.app_id.as_deref()
     }
 
+    /// The same place for words of another device, for as long as they `may` be
+    /// written. They never stay on the clipboard.
+    pub fn for_another(mut self, may: impl Fn() -> bool + Send + Sync + 'static) -> Self {
+        self.may = Some(Arc::new(may));
+        self
+    }
+
+    /// Whether the words may go out, now that the person is in `now`.
+    fn is_still(&self, now: Option<&Target>) -> bool {
+        now == Some(self) && self.may.as_ref().is_none_or(|may| may())
+    }
+
     /// Construct a target with an explicit foreground app identifier for tests.
     #[cfg(test)]
     pub(crate) fn for_app_id(app_id: impl Into<String>) -> Self {
@@ -94,6 +109,7 @@ impl Target {
             #[cfg(target_os = "linux")]
             active: 1,
             app_id: Some(app_id.into()),
+            may: None,
         }
     }
 }
@@ -121,12 +137,18 @@ pub fn target() -> Option<Target> {
     }
     #[cfg(windows)]
     {
-        super::windows_paste::PasteTarget::foreground()
-            .map(|(window, app_id)| Target { window, app_id })
+        super::windows_paste::PasteTarget::foreground().map(|(window, app_id)| Target {
+            window,
+            app_id,
+            may: None,
+        })
     }
     #[cfg(not(any(windows, target_os = "linux")))]
     {
-        Some(Target { app_id: None })
+        Some(Target {
+            app_id: None,
+            may: None,
+        })
     }
 }
 
@@ -143,7 +165,7 @@ impl ClipboardState {
     }
 
     fn require_target(&self, expected: &Target) -> Result<(), InjectError> {
-        if self.target().as_ref() == Some(expected) {
+        if expected.is_still(self.target().as_ref()) {
             Ok(())
         } else {
             Err(InjectError::NoTarget)
@@ -236,6 +258,7 @@ impl X11Clipboard {
             focus,
             active,
             app_id,
+            may: None,
         })
     }
 
@@ -605,9 +628,12 @@ pub fn insert(text: &str, target: Option<Target>) -> Result<(), InjectError> {
         })
     };
     let sent = prepared.and_then(|shift| send_paste(shift, ready));
-    if matches!(sent, Err(InjectError::NoTarget | InjectError::Clipboard(_))) {
+    match &sent {
+        Ok(()) => {}
+        // The person's own words stay there, one paste away.
+        Err(InjectError::Keystroke(_)) if target.may.is_none() => {}
         // No paste went out. Give back only a clipboard we still own.
-        restore(paste_number);
+        Err(_) => restore(paste_number),
     }
     sent?;
 
@@ -797,6 +823,20 @@ mod tests {
             expected.push((modifier, Direction::Release));
             assert_eq!(keys, expected);
         }
+    }
+
+    /// The last look before the keys is also the last one at the permission.
+    #[test]
+    fn words_of_another_device_go_out_only_while_they_may() {
+        let may = Arc::new(std::sync::atomic::AtomicBool::new(true));
+        let here = Target::for_app_id("editor");
+        let asked = Arc::clone(&may);
+        let there = here
+            .clone()
+            .for_another(move || asked.load(std::sync::atomic::Ordering::SeqCst));
+        assert!(there.is_still(Some(&here)) && !there.is_still(None));
+        may.store(false, std::sync::atomic::Ordering::SeqCst);
+        assert!(!there.is_still(Some(&here)) && here.is_still(Some(&here)));
     }
 
     #[test]

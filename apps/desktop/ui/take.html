@@ -284,8 +284,7 @@
       }
 
       function sayWaiting({ copied, job, key, keptNowhereElse, from }) {
-        // Words from another device are in the history there.
-        el("note").textContent = from ? "" : say.say("take.notKept");
+        el("note").textContent = say.say("take.notKept");
         el("reason").textContent = copied
           ? say.say("take.onClipboard", { shortcut: say.say("key.paste") })
           : from
@@ -381,14 +380,14 @@
         if (say) sayEye();
       }
 
-      function drawWaiting({ words: said, copied, keptNowhereElse, keyDown, from }) {
+      function drawWaiting({ words: said, copied, keptNowhereElse, keyDown }) {
         if (said !== waitingText) {
           waitingText = said;
           waitingShown = false;
           waitingExpanded = false;
         }
         syncWaitingText();
-        el("note").hidden = !keptNowhereElse || Boolean(from);
+        el("note").hidden = !keptNowhereElse;
         el("reason-need").toggleAttribute("hidden", copied);
         el("reason-done").toggleAttribute("hidden", !copied);
         el("act").hidden = copied;

@@ -24,11 +24,14 @@ const FILE: &str = "devices.json";
 /// is sent once.
 const SETTLE: Duration = Duration::from_secs(3);
 
+/// Whether a text may still be written: see [`Circle::may_type`].
+pub type Wanted = Arc<dyn Fn() -> bool + Send + Sync>;
+
 /// Where the words of another device are written.
 pub trait Desk: Send + Sync {
-    /// Pastes `text` where the person is now, and says what became of it. The
-    /// person allowed it for the device called `from`.
-    fn write(&self, from: &str, text: String) -> Fate;
+    /// Pastes `text` where the person is now, as long as it is `wanted`, and says
+    /// what became of it. The device is called `from`.
+    fn write(&self, from: &str, text: String, wanted: Wanted) -> Fate;
     /// A device wants to write here for the first time, or does not any more.
     fn ask(&self, wish: Option<Wish>);
 }
@@ -293,8 +296,13 @@ impl Devices {
     /// A paste takes a moment, and what else happens on the network goes on.
     fn type_here(&self, call: i64, name: String, text: String) {
         let (this, desk) = (self.this.clone(), Arc::clone(&self.desk));
+        let here = self.this.clone();
+        let wanted = move || {
+            let here = here.upgrade();
+            here.is_some_and(|this| hold(&this.circle).may_type(call))
+        };
         std::thread::spawn(move || {
-            let fate = desk.write(&name, text);
+            let fate = desk.write(&name, text, Arc::new(wanted));
             if let Some(this) = this.upgrade() {
                 this.tell(Event::Typed { call, fate });
             }
@@ -360,7 +368,15 @@ mod tests {
     /// What was pasted into the program in front, on whichever computer.
     static PASTED: Mutex<Vec<String>> = Mutex::new(Vec::new());
 
+    /// A paste that has begun and does not end.
+    static HELD_UP: AtomicBool = AtomicBool::new(false);
+
     fn pastes(words: &str, _: Option<Target>) -> Result<(), InjectError> {
+        if words.starts_with("Slowly") {
+            HELD_UP.store(true, Ordering::SeqCst);
+            until("the test goes on", || !HELD_UP.load(Ordering::SeqCst));
+            return Err(InjectError::NoTarget);
+        }
         if words.starts_with("No field") {
             return Err(InjectError::NoTarget);
         }
@@ -391,7 +407,8 @@ mod tests {
             dictation.delivery.paste = pastes;
             let dictation = Arc::new(dictation);
             let block = TakeBlock::new(|_| {});
-            let runner = Runner::new(Arc::clone(&dictation), block, Hotkey::RightControl);
+            let mut runner = Runner::new(Arc::clone(&dictation), block, Hotkey::RightControl);
+            Arc::get_mut(&mut runner).unwrap().is_free = || true;
             let desk = Arc::clone(&runner) as Arc<dyn Desk>;
             Self {
                 devices: Devices::open(Arc::clone(&dictation), &root, desk, || {}),
@@ -713,6 +730,26 @@ mod tests {
         assert!(!hold(&PASTED).iter().any(|one| one.starts_with("Nobody")));
     }
 
+    /// The person forgets the phone while its text is on the way to the cursor.
+    #[test]
+    fn forgetting_the_phone_calls_its_text_off() {
+        let (phone, desk) = (Computer::new("phone-out"), Computer::new("desk-out"));
+        added(&phone, &desk);
+        phone.finds(&desk);
+        let id = desk.devices.view().devices[0].device.id.clone();
+        desk.devices.tell(Event::Allow {
+            id: id.clone(),
+            allow: true,
+        });
+        sends(&phone, "Slowly.");
+        until("the paste begins", || HELD_UP.load(Ordering::SeqCst));
+        desk.devices.tell(Event::Forget { id });
+        HELD_UP.store(false, Ordering::SeqCst);
+        std::thread::sleep(Duration::from_millis(200));
+        assert_eq!(desk.dictation.waiting(), None);
+        assert_eq!(desk.runner.block(), Block::Hidden);
+    }
+
     /// The best that somebody in between can do: be the lap for the desk, and
     /// the desk for the lap.
     #[test]
@@ -924,6 +961,9 @@ mod tests {
         patient("written", &|| fate(&phone) == Some(Fate::Written));
         sends(&phone, &std::env::var("RAMBLE_SECOND").unwrap());
         patient("again", &|| fate(&phone) == Some(Fate::Written));
+        patient("sees a lock", &|| root.join("locked").exists());
+        sends(&phone, "Nobody is here.");
+        patient("busy", &|| fate(&phone) == Some(Fate::Busy));
         ON_AIR.store(false, Ordering::Relaxed);
     }
 
