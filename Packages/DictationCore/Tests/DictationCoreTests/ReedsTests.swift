@@ -15,9 +15,13 @@ final class ReedsTests: XCTestCase {
         struct State: Decodable {
             let time, grown, down, lying, room, level: Double, leans: [Double]
         }
+        /// A hand in the days, just before a part of the script.
+        struct Hand: Decodable {
+            let part: Int, x, speed: Double
+        }
         struct Field: Decodable {
             let width, height: Double, size: String?, seed: UInt32, words: [Int]?
-            let count: Int, watched: [Int], reeds: [Reed], states: [State]
+            let count: Int, watched: [Int], reeds: [Reed], states: [State], hand: [Hand]?
         }
         let frame: Double
         let script: [Part]
@@ -69,7 +73,8 @@ final class ReedsTests: XCTestCase {
         let golden = try golden()
         for (name, expected) in golden.fields {
             var field = try grown(expected)
-            for (part, there) in zip(golden.script, expected.states) {
+            for (at, (part, there)) in zip(golden.script, expected.states).enumerated() {
+                for hand in expected.hand ?? [] where hand.part == at { field.brush(at: hand.x, speed: hand.speed) }
                 let phase = try XCTUnwrap(ReedField.Phase(rawValue: part.phase))
                 let frames = Int((part.seconds / golden.frame).rounded())
                 for frame in 0..<frames {
@@ -114,6 +119,18 @@ final class ReedsTests: XCTestCase {
         var none = ReedField.planted(days: [], width: 300, height: 100)
         none.step(0.1, level: 1)
         XCTAssertTrue(none.reeds.isEmpty)
+    }
+
+    /// The page of numbers draws nothing more once the days stand.
+    func testTheDaysStandStillUntilAHandComes() {
+        var field = ReedField.planted(days: [120, 0, 300, 80], width: 200, height: 100)
+        XCTAssertEqual(field.chosen, 3)
+        for _ in 0..<600 { field.step(1 / 60, level: 1) }
+        XCTAssertTrue(field.isStill)
+        field.brush(at: 125, speed: 400)
+        XCTAssertFalse(field.isStill)
+        for _ in 0..<600 { field.step(1 / 60, level: 0) }
+        XCTAssertTrue(field.isStill)
     }
 
     /// Only the red sun is drawn in colour, and only while listening.
