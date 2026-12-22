@@ -29,7 +29,7 @@ Usage: openramble AUDIO_FILE [--format txt|json|srt|vtt]
        openramble --check-model
 
 Uses the installed OpenRamble Voice model offline, even when the GUI is closed.
-With --hebrew it uses the optional Hebrew model from Settings → Setup.
+With --hebrew it uses the optional Hebrew model from Settings → About.
 The `last`, `history`, `listen`, `meetings`, and `dictionary` subcommands operate on local OpenRamble data offline.
 Results go to stdout or separate files in --output-dir; progress goes to stderr.
 Existing output files are never overwritten. One failed input does not stop others.
@@ -38,7 +38,7 @@ Long jobs yield while OpenRamble is dictating. Ctrl-C stops the job safely.
 Options:
   --format FORMAT        txt (default), json, srt or vtt (markdown/json/txt for meetings get)
   --output-dir DIRECTORY write separate transcripts here
-  --diarize              identify speakers offline (included with OpenRamble Voice in Settings → Setup)
+  --diarize              identify speakers offline (the speaker model comes with the speech model)
   --hebrew               the audio is in Hebrew: use the Hebrew model
   --model-dir DIRECTORY  use a prepared folder containing the GGUF model
   --check-model          check model availability without loading it
@@ -1218,7 +1218,7 @@ func resolveEngineDirectory(explicit: String?, hebrew: Bool) async throws -> URL
         let manifest = try ModelManifest.bundledHebrew()
         let layout = try ModelInstallLayout(manifest: manifest, root: root)
         guard await ModelStore(manifest: manifest, layout: layout).inspectInstalledState().isReady else {
-            throw CLIError(code: 69, message: "Hebrew is not installed. Open OpenRamble and download it in Settings → Setup → More languages.")
+            throw CLIError(code: 69, message: "Hebrew is not installed. Open Ramble and download it in Settings → About → More languages.")
         }
         return layout.engineDirectory
     }
@@ -1271,7 +1271,7 @@ func run(_ options: Options) async throws -> Int32 {
         guard await ModelStore(manifest: manifest, layout: layout).inspectInstalledState().isReady else {
             throw CLIError(
                 code: 69,
-                message: "Speaker identification is not installed yet. Open OpenRamble and finish OpenRamble Voice setup in Settings → Setup."
+                message: "Speaker identification is not installed yet. Open Ramble and finish the speech model download in Settings → About."
             )
         }
         diarizationDirectory = layout.engineDirectory

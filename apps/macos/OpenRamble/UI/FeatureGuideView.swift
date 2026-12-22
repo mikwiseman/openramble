@@ -227,7 +227,7 @@ struct FeatureGuideView: View {
                 GuideFeatureRow(
                     symbol: "text.bubble",
                     title: L10n.tr("Live preview and panel placement"),
-                    detail: L10n.tr("Words appear in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings.")
+                    detail: L10n.tr("Turn on \"Show words while I talk\" in Settings to see your words in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings.")
                 )
                 BlockDivider(inset: 44)
                 GuideFeatureRow(
@@ -247,14 +247,14 @@ struct FeatureGuideView: View {
                 GuideFeatureRow(
                     symbol: "arrow.uturn.backward",
                     title: L10n.tr("Your last dictation, one shortcut away"),
-                    detail: state.lastTakeShortcut.map { L10n.tr("Open the menu bar icon to paste your last dictation again, or hold Option and click to copy it. Press %@ from any app to paste the newest dictation.", $0.displayString) } ?? OnboardingTourKeys.setupHint(),
+                    detail: state.lastTakeShortcut.map { L10n.tr("Press %@ from any app to paste the newest dictation.", $0.displayString) } ?? OnboardingTourKeys.setupHint(),
                     badge: state.lastTakeShortcut?.displayString
                 )
                 BlockDivider(inset: 44)
                 GuideFeatureRow(
                     symbol: "mic",
                     title: L10n.tr("Instant microphone switcher"),
-                    detail: L10n.tr("Switch between your Mac microphone, AirPods, or a USB microphone directly from the menu bar without opening Settings. Long dictations over five minutes stream while you keep talking.")
+                    detail: L10n.tr("Switch between your Mac microphone, AirPods, or a USB microphone directly from the menu bar without opening Settings.")
                 )
             }
         }
@@ -327,7 +327,7 @@ struct FeatureGuideView: View {
                 BlockDivider(inset: 16)
                 commandRow(
                     spoken: L10n.tr("“Send it”"),
-                    effect: L10n.tr("Presses Return after pasting in terminal apps only, never in writing apps.")
+                    effect: L10n.tr("Presses Return after pasting in terminals. You can turn on other apps in Settings under Integrations.")
                 )
             }
         }
@@ -448,7 +448,7 @@ struct FeatureGuideView: View {
                 GuideFeatureRow(
                     symbol: "pencil.and.outline",
                     title: L10n.tr("Optional learning from your edits"),
-                    detail: L10n.tr("Turn on \"Learn from your edits\" in Settings if you want Ramble to notice when you fix a word after pasting and suggest adding it to your dictionary. It stays off until you enable it.")
+                    detail: L10n.tr("Turn on \"Learn from your edits\" in Settings if you want Ramble to notice when you fix a word after pasting and add it to your dictionary. It stays off until you enable it.")
                 )
             }
 
@@ -456,7 +456,7 @@ struct FeatureGuideView: View {
                 GuideFeatureRow(
                     symbol: "bolt.horizontal",
                     title: L10n.tr("Expand short spoken triggers"),
-                    detail: L10n.tr("Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline in under a millisecond.")
+                    detail: L10n.tr("Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline.")
                 )
                 BlockDivider(inset: 44)
                 GuideFeatureRow(
@@ -495,7 +495,7 @@ struct FeatureGuideView: View {
                 GuideFeatureRow(
                     symbol: "phone.badge.waveform",
                     title: L10n.tr("Optional call banner and summaries"),
-                    detail: L10n.tr("Turn on \"Notify when a call starts\" in Settings to see a call banner when Zoom, Meet, Teams, or Slack opens your microphone. Ramble never joins calls and never reads your calendar. On macOS 26, click Summarize on any recording to get decisions and action items on this Mac.")
+                    detail: L10n.tr("A call banner appears when Zoom, Meet, Teams, or Slack opens your microphone. You can turn it off in Settings. Ramble never joins calls and never reads your calendar. On macOS 26, click Summarize on any recording to get decisions and action items on this Mac.")
                 )
             }
 
@@ -558,7 +558,7 @@ struct FeatureGuideView: View {
                 GuideFeatureRow(
                     symbol: "lock.shield.fill",
                     title: L10n.tr("Speech and text stay on this Mac"),
-                    detail: L10n.tr("Recognition runs offline on Ramble’s own local engine. There is no account, no analytics, no telemetry, and no cloud sync. The app uses the network only for model downloads you start and update checks you can disable in Settings.")
+                    detail: L10n.tr("Recognition runs offline on Ramble’s own local engine. There is no account, no analytics, no telemetry, and no cloud sync. The app uses the internet only for model downloads you start and update checks you can disable in Settings.")
                 )
             }
         }

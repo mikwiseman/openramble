@@ -39,14 +39,6 @@ struct VoiceUpgradeView: View {
                     symbol: "ear",
                     text: L10n.tr("More accurate in noisy rooms.")
                 )
-                bulletRow(
-                    symbol: "character.bubble",
-                    text: L10n.tr("Stronger recognition in Russian.")
-                )
-                bulletRow(
-                    symbol: "doc.text.magnifyingglass",
-                    text: L10n.tr("Better with files that mix languages.")
-                )
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentBlock(padding: 16)

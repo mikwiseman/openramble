@@ -4,8 +4,7 @@
 </picture>
 
 <p align="center">
-  <a href="https://ramble.is/"><strong>Download Ramble</strong></a> · <a href="https://ramble.is/talk"><strong>Try it in your browser</strong></a><br>
-  <a href="https://github.com/mikwiseman/openramble/releases/latest">Mac</a> · <a href="https://apps.apple.com/app/openramble/id6841435208">iPhone &amp; iPad</a> · <a href="https://play.google.com/store/apps/details?id=is.waiwai.dictation">Android</a> · <a href="https://github.com/mikwiseman/openramble/releases?q=desktop-v">Windows &amp; Linux</a>
+  <a href="https://ramble.is/"><strong>Download Ramble</strong></a> · <a href="https://github.com/mikwiseman/openramble/releases/latest">Mac</a> · <a href="https://apps.apple.com/app/openramble/id6841435208">iPhone &amp; iPad</a> · <a href="https://play.google.com/store/apps/details?id=is.waiwai.dictation">Android</a> · <a href="https://github.com/mikwiseman/openramble/releases?q=desktop-v">Windows &amp; Linux</a>
 </p>
 
 **Ramble is free, open-source dictation for people who think as they speak.** Hold a key, talk through an idea and let go. Your words appear at the cursor. Dictation works offline after one model download. No account or subscription required.

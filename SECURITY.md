@@ -8,23 +8,27 @@ dictated text. A written description is sufficient.
 
 The following are considered vulnerabilities:
 
-- transmitting audio, recognized text, or unrelated keystrokes off the Mac;
+- transmitting audio, recognized text, or unrelated keystrokes off the person's
+  own devices;
 - storing that data outside the locations and retention rules documented in
-  `README.md`;
+  [`docs/privacy.md`](docs/privacy.md);
+- accepting a device the person did not add, or an address outside the local
+  network, for the shared dictionary ([`docs/sync.md`](docs/sync.md));
 - bypassing model checksum verification;
 - allowing an unsigned or incorrectly signed application update;
 - using Accessibility permission to insert text or trigger actions outside the
   requested dictation flow.
 
-Current recordings live under
-`~/Library/Application Support/OpenRamble/Takes` and remain there until the
-person moves them to the Trash. A screen recording stores its local
+On the Mac, recordings live under
+`~/Library/Application Support/OpenRamble/Recordings` and remain there until
+the person moves them to the Trash. Dictations live under `History` beside it,
+for as long as "Keep dictations" says. A screen recording stores its local
 `video.mp4` beside the WAV, transcript and metadata. Recovery audio after a
-technical failure may remain under `RecoveredAudio` within the limits
-documented in the README. Recognized text is never written to logs or sent to
-a service. These directories follow the Mac's normal backup rules.
+technical failure may remain under `RecoveredAudio` for up to seven days. Recognized text is never written to logs or sent to
+a service. History and Recordings are part of Time Machine backups; `Takes`,
+`RecoveredAudio`, the models and the voice profiles are left out.
 
-The app is intentionally not sandboxed because inserting text into other apps
+The Mac app is intentionally not sandboxed because inserting text into other apps
 requires Accessibility access. The presence of the global hotkey monitor and
 the explicit model download from Hugging Face are documented product behavior,
 not vulnerabilities by themselves.
