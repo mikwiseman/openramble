@@ -1,6 +1,7 @@
 #!/bin/bash
 # "Speak here, write there", with the real Linux program: a known device sends
-# a text, the person clicks Allow, and the words are in a real text field.
+# a text, the person clicks Allow, and the words are in a real text field. Then
+# the session is locked, as far as logind says, and nothing is written.
 #
 #   scripts/e2e-write-there.sh <openramble-desktop> [folder for pictures]
 #
@@ -10,7 +11,7 @@
 # what scripts/e2e-desktop.sh needs, without the sound, and xdotool.
 set -euo pipefail
 
-if [ $# -lt 1 ]; then sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 2; fi
+if [ $# -lt 1 ]; then sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit 2; fi
 APP=$(realpath "$1") PICTURES=${2:-}
 REPO=$(realpath "$(dirname "$0")/..")
 for tool in Xvfb openbox dbus-daemon xdotool; do
@@ -37,6 +38,7 @@ unset WAYLAND_DISPLAY
 export HOME="$ROOT/home" XDG_RUNTIME_DIR="$ROOT/run" XDG_SESSION_TYPE=x11 LANG=en_US.UTF-8
 export XDG_DATA_HOME="$HOME/.local/share" XDG_CONFIG_HOME="$HOME/.config" XDG_CACHE_HOME="$HOME/.cache"
 export DBUS_SESSION_BUS_ADDRESS="unix:path=$ROOT/run/bus" LIBGL_ALWAYS_SOFTWARE=1
+export DBUS_SYSTEM_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS
 export RAMBLE_ROOT="$XDG_DATA_HOME/openramble"
 export RAMBLE_FIRST="I’m still in the kitchen. Tell Pavel I’ll join in ten minutes." RAMBLE_SECOND=$' Ещё раз:\n14:30.\n'
 mkdir -p "$XDG_RUNTIME_DIR" "$RAMBLE_ROOT"
@@ -58,12 +60,12 @@ import gi
 
 gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
-from gi.repository import Gdk, GLib, Gtk
+from gi.repository import Gdk, Gio, GLib, Gtk
 
 app, phone, root, pictures = sys.argv[1:]
 log = open(root + "/log", "ab")
 typed = Gtk.TextView()
-failed, heard = [], []
+failed, heard, locks = [], [], []
 
 
 def say(ok, what):
@@ -140,6 +142,11 @@ def walk():
     say(told("again"), "the second text needs no question")
     whole = first + "Ещё раз: 14:30."
     say(until(lambda: text() == whole, 5), f"one paragraph, and no Enter after it: {text()!r}")
+    locks.append("now")
+    open(os.environ["RAMBLE_ROOT"] + "/locked", "w").close()
+    say(told("busy"), "while the screen is locked the phone hears that this is not the time")
+    time.sleep(1)
+    say(text() == whole, "and nothing is written")
     caller.wait(20)
     ramble.terminate()
     ramble.wait(20)
@@ -156,6 +163,16 @@ def run():
         say(False, f"the walk ended early: {error!r}, {heard}")
     GLib.idle_add(Gtk.main_quit)
 
+
+# What logind says of the session.
+session = "org.freedesktop.login1.Session"
+hint = f'<node><interface name="{session}"><property name="LockedHint" type="b" access="read"/></interface></node>'
+bus = Gio.bus_get_sync(Gio.BusType.SYSTEM)
+bus.register_object(
+    "/org/freedesktop/login1/session/auto", Gio.DBusNodeInfo.new_for_xml(hint).interfaces[0],
+    None, lambda *_: GLib.Variant("b", bool(locks)), None,
+)
+Gio.bus_own_name_on_connection(bus, "org.freedesktop.login1", Gio.BusNameOwnerFlags.NONE, None, None)
 
 window = Gtk.Window(title="Text")
 window.set_default_size(700, 400)
