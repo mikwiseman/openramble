@@ -36,6 +36,7 @@ jobs:
       rust: ${{ steps.detect.outputs.rust }}
       desktop: ${{ steps.detect.outputs.desktop }}
       cli: ${{ steps.detect.outputs.cli }}
+      web: ${{ steps.detect.outputs.web }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         if: github.event_name == 'pull_request'
@@ -49,14 +50,14 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           if [[ "$EVENT_NAME" != "pull_request" ]]; then
-            apple=true; ios=true; android=true; ios_app=true; mac_release=true; rust=true; desktop=true; cli=true
+            apple=true; ios=true; android=true; ios_app=true; mac_release=true; rust=true; desktop=true; cli=true; web=true
           else
             changed=$(git diff --name-only "$BASE_SHA...HEAD")
             printf 'Changed files:\n%s\n' "$changed"
             has() { printf '%s\n' "$changed" | grep -Eq "$1"; }
 
             if has '^(\.github/workflows/ci\.yml|scripts/check\.sh|scripts/release\.sh)$'; then
-              apple=true; ios=true; android=true; ios_app=true; mac_release=true; rust=true; desktop=true; cli=true
+              apple=true; ios=true; android=true; ios_app=true; mac_release=true; rust=true; desktop=true; cli=true; web=true
             else
               apple=$(has '^(Packages/|apps/macos/|core/|engine/|scripts/|design/|plugins/)' && echo true || echo false)
               android=$(has '^(apps/android/|engine/|core/|design/|rust-toolchain\.toml|scripts/(test-android\.sh|build-android-native\.sh|generate-tokens\.py|check-network-surface\.sh))' && echo true || echo false)
@@ -65,6 +66,7 @@ jobs:
               mac_release=$(has '^(apps/macos/|Packages/|core/|engine/|scripts/|design/|docs/(release|appcast)|LICENSE|NOTICE|THIRD_PARTY)' && echo true || echo false)
               rust=$(has '^(core/|engine/|Cargo\.|rust-toolchain\.toml|apps/desktop/|apps/cli/)' && echo true || echo false)
               desktop=$(has '^(apps/desktop/|core/|engine/|Cargo\.|rust-toolchain\.toml|design/|glass/)' && echo true || echo false)
+              web=$(has '^(web/|core/|engine/|Cargo\.|rust-toolchain\.toml|apps/desktop/(ui|src-tauri/l10n)/|scripts/(build|test)-web\.sh)' && echo true || echo false)
               cli=$(has '^(apps/cli/|core/|engine/|Cargo\.|rust-toolchain\.toml|scripts/tests/test-server-install\.sh)' && echo true || echo false)
             fi
           fi
@@ -78,6 +80,7 @@ jobs:
             echo "rust=$rust"
             echo "desktop=$desktop"
             echo "cli=$cli"
+            echo "web=$web"
           } >> "$GITHUB_OUTPUT"
 
   test:
@@ -340,13 +343,13 @@ jobs:
         shell: bash
         run: |
           cargo fmt --all --check
-          cargo clippy -p ramble-core -p ramble-text -p ramble-model -p ramble-audio -p ramble-history -p ramble-engine -p ramble-recall -p ramble-sync -p ramble-ffi \
+          cargo clippy -p ramble-core -p ramble-text -p ramble-model -p ramble-audio -p ramble-history -p ramble-engine -p ramble-recall -p ramble-sync -p ramble-page -p ramble-web -p ramble-ffi \
             --all-targets --all-features -- -D warnings
 
       - name: Test
         shell: bash
         run: |
-          cargo test -p ramble-core -p ramble-text -p ramble-model -p ramble-audio -p ramble-history -p ramble-engine -p ramble-recall -p ramble-sync -p ramble-ffi \
+          cargo test -p ramble-core -p ramble-text -p ramble-model -p ramble-audio -p ramble-history -p ramble-engine -p ramble-recall -p ramble-sync -p ramble-page -p ramble-web -p ramble-ffi \
             --all-features
 
   linux-server:
@@ -452,6 +455,50 @@ jobs:
         shell: bash
         run: cargo clippy -p openramble-desktop --all-targets -- -D warnings
 
+  web:
+    name: Browser version
+    needs: changes
+    if: github.event_name != 'pull_request' || needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - uses: Swatinem/rust-cache@98c8021b550208e191a6a3145459bfc9fb29c4c0 # v2
+        with:
+          workspaces: ". -> target"
+
+      # The compiler and the 490 MB model change rarely.
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/emsdk
+            ~/voice.gguf
+          key: web-${{ runner.os }}-emsdk-7.0.5-${{ hashFiles('core/ramble-model/src/**') }}
+
+      - name: Emscripten and Playwright
+        run: |
+          rustup target add wasm32-unknown-unknown
+          if [[ ! -d ~/emsdk/upstream ]]; then
+            git init --quiet ~/emsdk
+            git -C ~/emsdk fetch --quiet --depth 1 https://github.com/emscripten-core/emsdk 8a318c8b9a41a21936328f0fdff3498d46b7b518
+            git -C ~/emsdk checkout --quiet FETCH_HEAD
+            ~/emsdk/emsdk install 7.0.5
+            ~/emsdk/emsdk activate 7.0.5
+          fi
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install --prefix "$RUNNER_TEMP/browser" --no-audit --no-fund playwright@1.63.0
+
+      # The runner's own Chrome, as people have it.
+      - name: Build it and walk through it
+        run: |
+          source ~/emsdk/emsdk_env.sh
+          NODE_PATH="$RUNNER_TEMP/browser/node_modules" CHROMIUM=$(command -v google-chrome) ./scripts/test-web.sh ~/voice.gguf
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ramble-web
+          path: web/ramble/dist
+
   mac-core-bridge:
     name: Mac core and bridge
     needs: changes
@@ -484,9 +531,9 @@ jobs:
       - name: Shared core (macOS lint and test)
         run: |
           cargo fmt --all --check
-          cargo clippy -p ramble-core -p ramble-text -p ramble-model -p ramble-audio -p ramble-history -p ramble-engine -p ramble-recall -p ramble-sync -p ramble-ffi \
+          cargo clippy -p ramble-core -p ramble-text -p ramble-model -p ramble-audio -p ramble-history -p ramble-engine -p ramble-recall -p ramble-sync -p ramble-page -p ramble-web -p ramble-ffi \
             --all-targets --all-features -- -D warnings
-          cargo test -p ramble-core -p ramble-text -p ramble-model -p ramble-audio -p ramble-history -p ramble-engine -p ramble-recall -p ramble-sync -p ramble-ffi \
+          cargo test -p ramble-core -p ramble-text -p ramble-model -p ramble-audio -p ramble-history -p ramble-engine -p ramble-recall -p ramble-sync -p ramble-page -p ramble-web -p ramble-ffi \
             --all-features
 
       - name: Desktop app (macOS build, test, lint)

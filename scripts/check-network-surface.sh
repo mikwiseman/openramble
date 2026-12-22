@@ -26,6 +26,10 @@
 # allowlist. ffmpeg, the one program the server runs, is started only from
 # apps/cli/src/decode.rs, and only with a file-only protocol whitelist.
 #
+# The browser version (web/ramble) is held twice: here, where only model.js may
+# ask another server for anything, and in the browser, by the policy in
+# index.html, which allows no address but the page's own and the model's.
+#
 # Two local-file asset wrappers are allowlisted without being network places:
 # LocalRecordingAsset.swift and LocalAudioAsset.swift are the only spellings of
 # `AVURLAsset(` in the repo, and both refuse anything but a local file URL with
@@ -357,7 +361,7 @@ if [[ -d core ]]; then
   # it has no business owning one. The app shell's own network use is confined to
   # the declared areas and is caught by the source scan below.
   if command -v cargo > /dev/null && [[ -f Cargo.lock ]]; then
-    for package in ramble-core ramble-text ramble-model ramble-audio ramble-engine ramble-recall ramble-history ramble-sync; do
+    for package in ramble-core ramble-text ramble-model ramble-audio ramble-engine ramble-recall ramble-history ramble-sync ramble-page ramble-web; do
       while IFS= read -r hit; do
         if [[ $status -eq 0 ]]; then
           echo ""
@@ -600,8 +604,42 @@ if [[ -d apps/android/app/src/main ]]; then
   fi
 fi
 
+# --- The browser version (web/ramble) ---------------------------------------
+# One network area: model.js, the model the person asked for. Every other script
+# may read only the page's own files, and the browser itself enforces the same
+# with the policy in index.html, which is pinned here word for word.
+if [[ -d web/ramble ]]; then
+  echo "Checking the browser version..."
+  web_page_violation() {
+    if [[ $status -eq 0 ]]; then
+      echo ""
+      echo "VIOLATION: the browser version could reach the network outside model.js."
+      status=1
+    fi
+    echo "  $1"
+  }
+  WEB_SOURCES=(web/ramble/*.js web/ramble/index.html web/ramble/engine.c
+    apps/desktop/ui/{appearance,field,reeds}.js apps/desktop/ui/l10n.mjs)
+  WEB_FORBIDDEN='fetch|XMLHttpRequest|WebSocket|WebTransport|EventSource|RTCPeerConnection|sendBeacon|importScripts|serviceWorker|window\.open|emscripten_(fetch|async|run_script)|EM_(ASM|JS)|https?:'
+  while IFS= read -r hit; do
+    # What is left once the page's own files, the links and the policy are taken out.
+    rest=$(sed -E \
+      -e 's/fetch\((new URL\()?["`]\.\/[^)]*\)//g' \
+      -e 's/ href="https:\/\/(ramble\.is|apps\.apple\.com|play\.google\.com)[^"]*"//g' \
+      -e "s/^(web\/ramble\/index\.html:[0-9]+: *content=\"default-src 'none';).*$/\1/" <<< "$hit")
+    [[ "$hit" == web/ramble/model.js:* ]] && rest="${rest/fetch(model.address, /}"
+    grep -qE "$WEB_FORBIDDEN" <<< "${rest#*:*:}" && web_page_violation "$hit"
+  done < <(grep -nE "$WEB_FORBIDDEN" "${WEB_SOURCES[@]}" | grep -vE '^[^:]+:[0-9]+: *(//|\*)' || true)
+  for required in \
+    "web/ramble/index.html|content=\"default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://huggingface.co https://*.hf.co; base-uri 'none'; form-action 'none'\"" \
+    'web/ramble/model.js|credentials: "omit"' \
+    'web/ramble/worker.js|WebAssembly.instantiateStreaming(fetch(new URL("./ramble_web.wasm", import.meta.url)))'; do
+    grep -qF -- "${required#*|}" "${required%%|*}" || web_page_violation "${required%%|*} no longer has '${required#*|}'"
+  done
+fi
+
 if [[ $status -eq 0 ]]; then
   echo ""
-  echo "Network source surface is limited to model downloads, update checks and the person's own devices on the local network; the inference runtime, the recognition engine and the shared Rust core cannot reach the network at all; the Linux server only accepts connections, in apps/cli/src/listen.rs, and makes none; Android network use stays inside ModelDownload.kt and Nearby.kt."
+  echo "Network source surface is limited to model downloads, update checks and the person's own devices on the local network; the inference runtime, the recognition engine and the shared Rust core cannot reach the network at all; the Linux server only accepts connections, in apps/cli/src/listen.rs, and makes none; Android network use stays inside ModelDownload.kt and Nearby.kt; the browser version asks another server only for the model, in model.js."
 fi
 exit $status

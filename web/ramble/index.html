@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- The page asks this server for its own files and Hugging Face for the
+         speech model, and may ask nobody for anything else. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://huggingface.co https://*.hf.co; base-uri 'none'; form-action 'none'"
+    />
+    <title>Ramble</title>
+    <meta name="description" content="Dictation that runs in this tab. Nothing you say leaves your computer." />
+    <link rel="icon" href="mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="blocks.css" />
+    <link rel="stylesheet" href="page.css" />
+    <script src="appearance.js"></script>
+    <script type="module" src="app.js"></script>
+  </head>
+  <body data-stage="opening">
+    <!-- Reeds in a light breeze while the page is empty, and the field that
+         your voice moves while the microphone is open. -->
+    <canvas id="meadow" aria-hidden="true"></canvas>
+    <canvas id="field" aria-hidden="true"></canvas>
+    <header>
+      <span class="name"><img src="mark.svg" alt="" width="20" height="20" />Ramble</span>
+      <a class="btn soft" id="get-app" href="https://ramble.is" data-label="web.app"></a>
+    </header>
+
+    <main>
+      <section id="hello">
+        <h1 id="headline"></h1>
+        <p id="lead"></p>
+        <div id="doors">
+          <button type="button" class="btn" id="download" data-label="voice.download" hidden></button>
+          <button type="button" class="btn soft" id="again" data-label="voice.retry" hidden></button>
+          <a class="btn" id="app-store" href="https://apps.apple.com/app/openramble/id6841435208" hidden>App Store</a>
+          <a class="btn" id="google-play" href="https://play.google.com/store/apps/details?id=is.waiwai.dictation" hidden>Google Play</a>
+        </div>
+        <p id="small"></p>
+        <button type="button" class="btn quiet" id="choose" data-say="web.file" hidden></button>
+        <button type="button" class="btn soft" id="undo" data-label="web.undo" hidden></button>
+      </section>
+
+      <section id="sheet" hidden>
+        <textarea id="paper" dir="auto" spellcheck="false" autocomplete="off" data-say-aria-label="web.paper"></textarea>
+        <div class="acts">
+          <button type="button" class="btn" id="copy" data-label="history.copy"></button>
+          <div class="pick"><select id="shape" data-say-aria-label="shape.title"></select></div>
+          <button type="button" class="btn soft" id="clear" data-label="try.clear"></button>
+        </div>
+      </section>
+
+      <ul id="failed"></ul>
+    </main>
+
+    <footer>
+      <button type="button" id="record" data-phase="idle" hidden></button>
+      <p id="status" role="status"></p>
+    </footer>
+    <input type="file" id="file" accept="audio/*,video/*" multiple hidden />
+  </body>
+</html>

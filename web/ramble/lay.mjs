@@ -1,0 +1,55 @@
+// lay.mjs OUT - lays out everything of the page but the engines: its own files,
+// the look it shares with the desktop app, and one table of words per language.
+//
+// The page's words are words.json, and every other string it names comes from
+// the desktop app's tables, so the same button has the same word in both.
+
+import { cp, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const here = fileURLToPath(new URL(".", import.meta.url));
+const desktop = join(here, "../../apps/desktop");
+const OWN = ["index.html", "mark.svg", "page.css", "app.js", "worker.js", "model.js", "microphone.js", "ear.js"];
+const SHARED = ["tokens.css", "blocks.css", "appearance.js", "field.js", "reeds.js", "l10n.mjs"];
+const FONTS = /^Onest-(Regular|Medium|OFL)\./;
+const RIGHT = ["he"];
+
+const json = async (path) => JSON.parse(await readFile(path, "utf8"));
+
+/** Every string the page asks for, by its id. */
+export async function asked() {
+  const text = (await Promise.all(["index.html", "app.js"].map((name) => readFile(join(here, name), "utf8")))).join("\n");
+  const ids = [...text.matchAll(/["']([a-z]+\.(?!(?:js|css|svg)["'])[A-Za-z]+)["']/g)].map(([, id]) => id);
+  const recipes = JSON.parse(/RECIPES = (\[.*?\])/.exec(text)[1]).map((recipe) => `shape.${recipe}`);
+  // l10n.mjs asks for this one by itself.
+  return new Set([...ids, ...recipes, "voice.progress"]);
+}
+
+/** The table of words for every language. */
+export async function tables() {
+  const own = await json(join(here, "words.json"));
+  const ids = await asked();
+  const all = {};
+  for (const language of Object.keys(own)) {
+    const words = { ...(await json(join(desktop, `src-tauri/l10n/${language}.json`))), ...own[language] };
+    for (const id of ids) if (!words[id]) throw new Error(`${language}.json has no words for ${id}`);
+    all[language] = Object.fromEntries([...ids].map((id) => [id, words[id]]));
+  }
+  return all;
+}
+
+async function lay(out) {
+  await mkdir(join(out, "words"), { recursive: true });
+  await mkdir(join(out, "fonts"), { recursive: true });
+  for (const name of OWN) await cp(join(here, name), join(out, name));
+  for (const name of SHARED) await cp(join(desktop, "ui", name), join(out, name));
+  for (const name of await readdir(join(desktop, "ui/fonts"))) {
+    if (FONTS.test(name)) await cp(join(desktop, "ui/fonts", name), join(out, "fonts", name));
+  }
+  const all = await tables();
+  for (const [language, words] of Object.entries(all)) await writeFile(join(out, `words/${language}.json`), JSON.stringify(words));
+  await writeFile(join(out, "words/languages.json"), JSON.stringify({ languages: Object.keys(all), right: RIGHT }));
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) await lay(process.argv[2]);

@@ -67,6 +67,12 @@ The Android app (`apps/android`) has two:
    keyboard IME, widget, Quick Settings tile, audio decoder, and native library
    (`apps/android/native`) have none.
 
+The browser version (`web/ramble`) has one:
+
+8. The explicit model download through `web/ramble/model.js`. Everything else
+   the page loads is its own file, and the policy in `web/ramble/index.html`
+   makes the browser refuse any other address.
+
 No other shipping code may access the network. The complete denied API list is
 maintained in `scripts/check-network-surface.sh` and enforced by CI — by
 filename on both sides, so the promise is checked rather than intended. Update
@@ -103,6 +109,14 @@ the public privacy description in `README.md` if this boundary ever changes.
   `./scripts/test-android.sh` builds and tests it;
   `./scripts/build-android-release.sh` produces the signed `.aab` for Google
   Play, and `scripts/play-publish.py` uploads via the Play Developer API.
+- `web/ramble` is Ramble in a browser tab: plain files, no framework and no
+  bundler. `engine/` compiled by Emscripten recognizes, `core/ramble-web` cuts
+  the sound and cleans the text, both in `worker.js`, off the thread that
+  draws. The look, the reeds and most words are the desktop app's own files,
+  which `lay.mjs` puts beside the page's. The model is the iPhone's, kept in
+  the browser's private storage. `./scripts/build-web.sh` builds
+  `web/ramble/dist`, and `web/ramble/tests/page.test.mjs` walks through it in
+  Chromium with the real model. A server has to send COOP and COEP headers.
 - Meeting recording lives at the application layer and stays out of `core/`:
   macOS uses Core Audio process taps (`MeetingCapture`, `MeetingStore`, the
   Recordings window), and Windows/Linux use WASAPI loopback (`cpal` 0.18) and

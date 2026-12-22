@@ -66,3 +66,6 @@ apps/android/local.properties
 apps/android/app/signing.properties
 apps/android/native/target/
 apps/android/app/src/main/jniLibs/
+
+# The browser version, built by scripts/build-web.sh
+web/ramble/dist/
