@@ -79,6 +79,13 @@ class SecondVoice(unittest.TestCase):
                  "b": {"person": "", "list": "together", "verdict": SOLO, "heard": ["P1", "P2"]}}
         self.assertEqual(R.to_send(takes, PEOPLE, set(), TODAY), [])
 
+    def test_a_part_goes_only_when_everyone_in_the_whole_recording_has_every_paper(self):
+        part = lambda *heard: {"a": {"person": "P1", "list": "teach", "verdict": SOLO, "of": "t", "heard": list(heard)}}
+        self.assertEqual(R.to_send(part("P1", "P2"), PEOPLE, set(), TODAY), ["a"])
+        for heard in (("P1", "P3"), ("P1", "P2", "P3"), ("P1", "P2", R.STRANGER), ("P1", R.STRANGER), ("P1",), ()):
+            self.assertEqual(R.to_send(part(*heard), PEOPLE, set(), TODAY), [], heard)
+        self.assertEqual(R.to_send({"a": {"person": "P1", "list": "teach", "verdict": SOLO, "of": "t"}}, PEOPLE, set(), TODAY), [])
+
     def test_which_takes_count_as_a_second_voice(self):
         self.assertTrue(R.second_voice({"list": "teach", "verdict": "other voice"}))
         self.assertTrue(R.second_voice({"list": "test", "verdict": "maybe others"}))
@@ -94,6 +101,14 @@ class VoiceVerdict(unittest.TestCase):
                               ("0.54 100 0.0 0.0 0.5 0.0", "other voice"), ("0.9 100 0.0 1.2 0.5 0.0", "maybe others"),
                               ("0.9 100 0.09 0.2 0.5 0.0", "maybe others"), ("0.9 100 0.0 0.2 0.5 0.06", "maybe others"), ("skip", "short")):
             self.assertEqual(R.verdict(line.split()), verdict, line)
+
+    def test_whose_voice_a_part_is(self):
+        solo, far, near, little = ("0.9 100 0 0 0.5 0", "0.1 100 1 9 0 1", "0.5 100 0.5 3 0 0.5", "0.9 9 0 0 0.5 0")
+        for a, b, who in ((solo, far, "P1"), (far, solo, "P2"), (solo, near, "P1"), (solo, solo, ""), (far, far, R.STRANGER), (far, near, ""), (near, near, ""),
+                          (solo, little, ""), (little, little, ""), (solo, "skip", ""), (far, "nan 100 0 0 0 0", "")):
+            self.assertEqual(R.whose({"P1": a.split(), "P2": b.split()}), who, (a, b))
+        self.assertEqual(R.whose({"P1": solo.split(), "P2": None}), "")
+        self.assertEqual(R.whose({}), "")
 
     def test_numbers_that_make_no_sense_are_not_a_yes(self):
         for line in ("", "0.9", "nan 100 0 0 0 0", "0.9 100 nan 0 0 0", "a b c d e f", "0.9 100 0 0 0", "0.9 100 0 0 0 0 0"):
@@ -220,6 +235,11 @@ class Cutting(unittest.TestCase):
 
     def test_cut_in_the_longest_pause_in_reach(self):
         self.assertEqual(R.cuts(30, [(5, .3), (12, .9), (18, .4), (25, 2)]), [(0, 12), (12, 30)])
+
+    def test_a_part_is_cut_in_its_longest_pause(self):
+        self.assertEqual(R.halves(0, 10, [(1, 3), (4, .3), (6, .5), (9, 2)]), [(0, 6), (6, 10)])
+        self.assertEqual(R.halves(0, 10, [(1, 3), (9, 2)]), [])
+        self.assertEqual(R.halves(0, 3, [(1.5, 1)]), [])
 
     def test_a_stretch_with_no_pause_is_left_out(self):
         self.assertEqual(R.cuts(60, [(35, .5), (45, .5)]), [(35, 45), (45, 60)])

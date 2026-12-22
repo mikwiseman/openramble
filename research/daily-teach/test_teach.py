@@ -14,6 +14,7 @@ import sys
 import tempfile
 import threading
 import unittest
+import unittest.mock
 import wave
 from datetime import date
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -32,9 +33,14 @@ SECRET = "zanzibar"         # stands for a dictated word: it must never be print
 
 # The pretend voice check says what the sound's first sample tells it to.
 VOICE = '''#!/usr/bin/python3
-import sys, wave, struct
+import array, sys, wave, struct
 for i, p in enumerate(open(sys.argv[2]).read().split("\\n")[:-1]):
     w = wave.open(p); n = struct.unpack("h", w.readframes(1))[0]; s = w.getnframes() / 16000
+    if n == 0 and sys.argv[3] == "scan":        # a talk: how loud each tenth of a second is says who speaks
+        x = array.array("h", w.readframes(w.getnframes())); loud = [max(x[j:j + 1600]) for j in range(0, len(x), 1600)]
+        who = [{8: "P1", 4: "P2", 2: "nobody we know"}.get(round(v / 1000), "both") for v in loud if v > 500]; me = sys.argv[4].split("/")[-1][:2]
+        whole = .5 if len(set(who)) > 1 or "both" in who else .9 if who and who[0] == me else .1
+        print(i, s, whole, round(len(who) * 1.25), *("0.0 0.0 0.5 0.0" if whole == .9 else "0.9 5.0 0.1 0.9").split()); continue
     if sys.argv[3] == "embed":
         print(i, s, *([1.0, 0.0] if n < 5 else [0.0, 1.0]), *([0.0] * 254)); continue
     print(i, s, {1: "0.9 200 0.0 0.0 0.5 0.0", 2: "0.2 200 0.9 5.0 0.1 0.9", 3: "0.9 200 0.0 2.0 0.5 0.0", 4: "skip"}.get(n, "0.9 200 0.0 0.0 0.5 0.0"))
@@ -99,6 +105,15 @@ def sound(path, seconds, voice=1, gap=12):
     path.parent.mkdir(parents=True, exist_ok=True)
     with wave.open(str(path), "wb") as w:
         w.setnchannels(1), w.setsampwidth(2), w.setframerate(16000), w.writeframes(struct.pack("h", voice) + x[2:])
+
+
+def talk(path, who):
+    """A recording with several people, a letter for a second: a and b are people we know, c is not, x is both at once, a space is silence."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    loud = {"a": 8000, "b": 4000, "c": 2000, "x": 6000, " ": 0}
+    with wave.open(str(path), "wb") as w:
+        w.setnchannels(1), w.setsampwidth(2), w.setframerate(16000)
+        w.writeframes(b"".join(struct.pack("16000h", *(int(loud[c] * math.sin(i / 7)) for i in range(16000))) for c in who))
 
 
 class Whole(unittest.TestCase):
@@ -299,11 +314,130 @@ class Whole(unittest.TestCase):
 
     def test_two_people_together_wait(self):
         sound(self.d / "Teaching/Together/talk.wav", 60)
+        at = next(a for a in range(AFTER, AFTER + 10**6, 5000) if not rules.chosen_for_test(teach.TOGETHER, a))
+        os.utime(self.d / "Teaching/Together/talk.wav", (at, at))
         _, out = self.teach("run")
         self.assertIn("0.0 min in 0 takes", out)
         _, out = self.teach("status")
         self.assertIn("a second voice: 1 takes (1.0 min), it is not known who the second voice is", out)
         self.assertNotIn("talk", out)
+
+    def together(self, who, papers=True, voices=True, at=None):
+        """One recording of two people in the folder Together, on a day that teaches."""
+        at = at or next(a for a in range(AFTER, AFTER + 10**6, 5000) if not rules.chosen_for_test(teach.TOGETHER, a))
+        talk(self.d / "Teaching/Together/talk.wav", who)
+        os.utime(self.d / "Teaching/Together/talk.wav", (at, at))
+        if voices:
+            (teach.HOME / "voices/P2.f32").write_bytes(bytes(1024))
+        people = teach.load("people.json", [])
+        people[1].update(agreement_signed="2026-12-22" * papers, abroad_notice_filed="2026-12-22" * papers)
+        teach.save("people.json", people)
+
+    def test_a_talk_of_two_becomes_parts_of_one_person_each(self):
+        rules.MIN_MINUTES = .5
+        self.together("aaaaa bbbbbb xxxx aaaaaaa bbbbb aaaaaa " * 2)
+        code, out = self.teach("run")
+        self.assertEqual(code, 0, out)
+        parts = {k: t for k, t in self.state().items() if t.get("of")}
+        whole = next(t for t in self.state().values() if not t.get("of"))
+        self.assertEqual(whole["heard"], ["P1", "P2"])
+        self.assertEqual({t["person"] for t in parts.values()}, {"P1", "P2"})
+        self.assertEqual({r["person"] for r in self.lessons()}, {"P1", "P2"})
+        self.assertEqual({r["take"] for r in self.lessons()}, set(parts))
+        for k, t in parts.items():      # no part holds a sound of anybody else
+            x = teach.samples(teach.HOME / "sound" / f"{k}.wav")
+            self.assertEqual({round(max(x[j:j + 1600]) / 1000) for j in range(0, len(x), 1600)} - {0}, {8 if t["person"] == "P1" else 4})
+        self.assertIn("Together: 1 recordings", self.teach("status")[1])
+        self.assertIn("0.0 min in 0 takes", self.teach("run")[1])      # taught once, not cut or sent again
+
+    def test_a_talk_waits_as_a_whole_while_anyone_in_it_lacks_a_paper(self):
+        rules.MIN_MINUTES = .1
+        self.together("aaaaa bbbbbb aaaaaaa bbbbb aaaaaa ", papers=False)
+        self.assertIn("0.0 min in 0 takes", self.teach("run")[1])
+        self.assertIn("P2 needs a signed agreement", self.teach("status")[1])
+        c, people = teach.settings()
+        state = {"takes": self.state()}
+        mine = [k for k, t in state["takes"].items() if t.get("of") and t["person"] == "P1"]
+        self.assertTrue(mine)
+        with self.assertRaises(machine.Stop):       # the last door holds the owner's own parts too
+            teach.pack(c, people, state, mine, self.d / "pack", 120)
+        self.together("aaaaa bbbbbb aaaaaaa bbbbb aaaaaa ")
+        self.assertNotIn("0.0 min in 0 takes", self.teach("run")[1])
+
+    def test_a_talk_with_a_stranger_waits_as_a_whole(self):
+        rules.MIN_MINUTES = .1
+        self.together("aaaaa bbbbbb ccccc aaaaaaa bbbbb ")
+        self.assertIn("0.0 min in 0 takes", self.teach("run")[1])
+        self.assertIn("it is not known who the second voice is", self.teach("status")[1])
+
+    def test_a_talk_in_history_and_a_voice_that_comes_later(self):
+        rules.MIN_MINUTES = .1
+        at = next(a for a in range(AFTER, AFTER + 10**6, 5000) if not rules.chosen_for_test("P1", a))
+        talk(self.d / "History/both.wav", "aaaaa bbbbbb aaaaaaa ")
+        self.take("both", at, seconds=21)
+        self.history()
+        self.assertIn("0.0 min in 0 takes", self.teach("run")[1])
+        self.assertIn("Voice not known yet: Friend", self.teach("status")[1])
+        self.together("aaaaa bbbbbb ")
+        self.teach("run")
+        self.assertEqual({r["person"] for r in self.lessons() if r["take"].startswith("both+")}, {"P1", "P2"})
+        self.records = []
+        self.history()
+        self.teach("status")
+        self.assertEqual([k for k in self.state() if k.startswith("both")], [])
+        self.assertEqual([r for r in self.lessons() if r["take"].startswith("both")], [])
+        self.assertEqual([f for f in (teach.HOME / "sound").iterdir() if f.name.startswith("both")], [])
+
+    def test_a_talk_kept_for_tests_is_not_cut(self):
+        self.together("aaaaa bbbbbb aaaaaaa ", at=next(a for a in range(AFTER, AFTER + 10**6, 5000) if rules.chosen_for_test(teach.TOGETHER, a)))
+        self.assertIn("for tests only", self.teach("status")[1])
+        self.assertEqual(len(self.state()), 1)
+
+    def test_a_voice_check_that_fails_on_a_talk_lets_nothing_out(self):
+        self.together("aaaaa bbbbbb aaaaaaa ")
+        (self.d / "bin/voice").write_text("#!/bin/sh\nexit 1\n")
+        self.teach("status")
+        self.assertEqual(len(self.state()), 1)
+
+    # --- texts written elsewhere
+
+    def elsewhere(self, half="learn", seconds=60, text=f"So {SECRET}, um, this is it."):
+        """What the other work hands over for the takes T0 and T1."""
+        f = self.d / "their"
+        (f / "label").mkdir(parents=True, exist_ok=True)
+        lines = lambda name, rows: (f / name).write_text("".join(json.dumps(r) + "\n" for r in rows))
+        lines("takes.jsonl", [{"id": f"M-{n}", "half": half, "duration": seconds} for n in (0, 1)])
+        lines("learn-cut.jsonl", [{"id": f"M-{n}_c{i}", "offset": 12. * i, "duration": 12.} for n in (0, 1) for i in range(5)])
+        lines("label/nemotron-learn.jsonl", [{"id": f"M-{n}_c{i}", "text": text if i else ""} for n in (0, 1) for i in range(5)])
+        (f / "key.tsv").write_text("M-0\t/some/where/History/T0.wav\nM-1\tT1.wav\n")
+        return str(f)
+
+    def test_texts_written_elsewhere_become_lessons_and_are_not_asked_for_again(self):
+        self.hour()
+        code, out = self.teach("import", self.elsewhere(), "--dry-run")
+        self.assertEqual(code, 0, out)
+        self.assertIn("Would take in: 8 pieces of 2 takes, 1.6 min. Not used: empty 2", out)
+        self.assertEqual(self.lessons(), [])
+        self.assertIn("Taken in: 8 pieces of 2 takes", self.teach("import", self.elsewhere())[1])
+        r = self.lessons()[0]
+        self.assertEqual((r["take"], r["person"], r["text"], r["clean"], r["offset"], r["teacher_model"], r["half"]), ("T0", "P1", f"So {SECRET}, um, this is it.", "", 12.0, "a-teacher", "learn"))
+        self.assertTrue(Path(r["audio_path"]).exists() and r["teacher_version"].startswith("import-") and "was" not in r)
+        self.assertIn("4.0 min in 4 takes", self.teach("run", "--dry-run")[1])
+        self.assertIn("Taken in: 0 pieces of 0 takes, 0.0 min. Not used: taught already 10", self.teach("import", self.elsewhere())[1])
+        self.assertEqual(len(self.lessons()), 8)
+        self.assertEqual((self.cloud()["asked"], teach.load("money.json", [])), ([], []))
+
+    def test_texts_that_do_not_fit_are_not_taken_in_at_all(self):
+        self.hour()
+        self.assertIn("test take", self.teach("import", self.elsewhere(half="test"))[1])
+        self.assertIn("does not fit", self.teach("import", self.elsewhere(seconds=40))[1])
+        f = Path(self.elsewhere())
+        (f / "key.tsv").write_text("M-0\tT0.wav\nM-1\ttest-one.wav\n")
+        self.assertIn("test-only take", self.teach("import", str(f))[1])
+        (f / "key.tsv").write_text("M-0\tT0.wav\n")
+        self.assertIn("could not be read", self.teach("import", str(f))[1])
+        self.assertIn("could not be read", self.teach("import", str(self.d / "nothing"))[1])
+        self.assertEqual((self.lessons(), [t for t in self.state().values() if t.get("lesson")]), ([], []))
 
     # --- lists
 
@@ -514,8 +648,22 @@ class Whole(unittest.TestCase):
         code, out = self.teach("status")
         self.assertEqual(code, 1)
 
+    def test_another_home_never_falls_back_to_the_real_folders(self):
+        for lacks in ("history", "folder", "old_lists"):
+            teach.save("config.json", {k: v for k, v in self.config.items() if k != lacks})
+            code, out = self.teach("status")
+            self.assertEqual(code, 1)
+            self.assertIn(f"must name its own {lacks}", out)
+
+    def test_a_trial_does_not_take_the_word_list_of_the_real_app(self):
+        with unittest.mock.patch.dict(os.environ), unittest.mock.patch.object(teach.subprocess, "run", side_effect=AssertionError("asked")):
+            del os.environ["TEACH_DEFAULTS"]
+            self.assertEqual(teach.names(), [])
+
     def test_wrong_commands_do_nothing(self):
         self.assertEqual(self.teach("run", "--now")[0], 2)
+        self.assertEqual(self.teach("import")[0], 2)
+        self.assertEqual(self.teach("import", "--dry-run")[0], 2)
         self.assertEqual(self.teach()[0], 2)
 
 

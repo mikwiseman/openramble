@@ -13,6 +13,7 @@ ONE_IN = 5                      # after that one session in five is test-only
 MIN_MINUTES = 30                # new teaching sound that is worth a rented hour
 STEP = .08                      # seconds of one step of the voice check
 SECOND = ("other voice", "maybe others")
+STRANGER = "?"                  # a voice that is none of the people we know
 
 # --- who may leave the Mac ----------------------------------------------------------------------------------------------
 
@@ -46,7 +47,12 @@ def may_leave(verdict, person, today):
 def to_send(takes, people, never, today):
     """The takes that go to the teacher: on the teaching list, not taught yet, not on a test list, and allowed to leave."""
     return [k for k, t in takes.items() if t.get("list") == "teach" and k not in never and not t.get("lesson") and not t.get("dropped")
-            and may_leave(t.get("verdict"), people.get(t.get("person")), today)[0]]
+            and may_leave(t.get("verdict"), people.get(t.get("person")), today)[0] and not held(t, people, today)]
+
+
+def held(take, people, today):
+    """Why a part of a recording with several people stays here: everyone heard in the whole recording needs every paper."""
+    return why_waits(take.get("heard"), people, today) if take.get("of") else ""
 
 
 def second_voice(take):
@@ -83,13 +89,28 @@ def verdict(fields):
     return "solo"
 
 
-def verdicts(output, n):
+def answers(output, n):
+    """The fields voice_check gave for each of `n` recordings, None where it gave none."""
     got = {}
     for line in output.splitlines():
         f = line.split()
         if len(f) > 2 and f[0].isdigit():
-            got[int(f[0])] = verdict(f[2:])
-    return [got.get(i, "not checked") for i in range(n)]
+            got[int(f[0])] = f[2:]
+    return [got.get(i) for i in range(n)]
+
+
+def verdicts(output, n):
+    return [verdict(f) if f else "not checked" for f in answers(output, n)]
+
+
+def whose(said):
+    """Whose voice is this part? `said` has the answer of the voice check for every voice we know, by code. A code when it is clearly that
+    person alone and clearly none of the others, STRANGER when it is far from all of them, "" when it is unclear or too little speech."""
+    v = {c: verdict(f) if f else "not checked" for c, f in said.items()}
+    solo = [c for c in v if v[c] == "solo"]
+    if len(solo) == 1 and all(v[c] == "other voice" for c in v if c != solo[0]):
+        return solo[0]
+    return STRANGER if v and all(v[c] == "other voice" and float(said[c][0]) < .30 for c in v) else ""
 
 
 def voiceprint(prints, least=3, seconds=60):
@@ -254,6 +275,12 @@ def cuts(total, ps, least=2, most=20):
 def pieces(total, db):
     """The pieces of one take, cut in pauses of a quarter of a second, or in shorter ones where that saves more speech."""
     return max((cuts(total, pauses(db, least=n)) for n in (.25, .15)), key=lambda plan: round(sum(b - a for a, b in plan), 1))
+
+
+def halves(a, b, ps, least=2):
+    """A part cut in two in its longest pause. Nothing when it has no pause or a half would be too short."""
+    inside = [(round(n, 2), c) for c, n in ps if a + least <= c <= b - least]
+    return [(a, max(inside)[1]), (max(inside)[1], b)] if inside else []
 
 
 # --- money and scores ---------------------------------------------------------------------------------------------------

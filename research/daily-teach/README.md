@@ -5,6 +5,7 @@ Turns new dictations into lessons for our model. Once a day, on the Mac of the p
     teach status           minutes waiting, taught and test-only, who still needs what, money spent
     teach run              collect, check, ask the teacher, write lessons
     teach run --dry-run    everything except the rented machine
+    teach import FOLDER    texts the same teacher already wrote for these takes elsewhere become lessons (--dry-run only counts)
     teach setup            folders, the program's own copy, the daily job (written, not loaded)
 
 **What it does.** Reads Ramble's History (never writes there) and one folder per person, `~/Documents/Ramble teaching/<Name>`. Puts whole
@@ -14,8 +15,17 @@ stops the machine, drops texts it does not believe, and writes `lessons/<date>.j
 
 **What never leaves the Mac.** `rules.may_leave` decides, and only a clear "solo" passes: another voice, perhaps another voice, too short,
 check failed or not run all stay. So does everyone without both dates in `people.json` (signed agreement, filed notice about sending
-voices abroad), and every test-only take. Takes with a second voice wait on a list of their own; the tool cannot tell yet who the second
-voice is, so all of them stay.
+voices abroad), and every test-only take.
+
+**Rambling together.** A recording with several people (the folder `Together`, or a take of History with a second voice) is cut into parts,
+and every part is held against every voice we know. A part counts only if it is clearly one of them and clearly none of the others; it
+becomes a take of that person. Overlapping and unclear parts stay on the Mac. If a voice in the recording is none of the people we know, or
+one of the people heard lacks a paper, the whole recording stays. The check knows a person after three recordings of that person alone in
+the folder with the name, a minute in all. It is asked again when a new voice becomes known.
+
+**Texts from elsewhere.** `teach import` wants `takes.jsonl` (id, half, duration), `learn-cut.jsonl` (id, offset, duration), `key.tsv` (id,
+file) and `label/nemotron-learn.jsonl` (id, text). They pass the same doors and the same checks as a normal run, and their takes count as
+taught. A test-only take or a piece that does not fit its take stops the whole import, and nothing is taken in.
 
 **Rules**, each a small function in `rules.py` with its tests:
 
@@ -37,5 +47,8 @@ the voice check, then `python3 teach.py setup`:
 
     clang -O2 -I ../../engine/include -o ~/.openramble/teach/bin/voice_check voice_check.c libore.a \
       -framework Accelerate -framework Metal -framework Foundation -lc++
+
+**A trial** has a home of its own: `TEACH_HOME=<folder>` with its own `config.json` and `people.json`. There the history, the folder and the old
+lists must be named, so a missing line cannot lead to the real recordings, and the word list of the app is not read.
 
 **Tests:** `/usr/bin/python3 -m unittest` in this folder. They use made-up sound, a pretend provider and a pretend machine.

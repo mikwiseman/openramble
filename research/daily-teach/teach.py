@@ -4,6 +4,7 @@
     teach status           minutes waiting, taught and test-only, who still needs what, money spent
     teach run              collect, check, ask the teacher, write lessons
     teach run --dry-run    the same without a rented machine
+    teach import FOLDER    texts the same teacher already wrote for these takes elsewhere become lessons (--dry-run only counts)
     teach setup            the folders, the program's own copy and the daily job (written, not loaded)
 
 Everything private stays in ~/.openramble/teach. Prints counts, never words and never names of files.
@@ -14,6 +15,7 @@ import json
 import math
 import os
 import plistlib
+import re
 import shutil
 import struct
 import subprocess
@@ -32,7 +34,8 @@ import machine
 import rules
 
 HERE = Path(__file__).resolve().parent
-HOME = Path(os.environ.get("TEACH_HOME", "~/.openramble/teach")).expanduser()
+USUAL = Path("~/.openramble/teach").expanduser()
+HOME = Path(os.environ.get("TEACH_HOME", USUAL)).expanduser()
 APPLE = 978307200       # History counts seconds from 2001
 KINDS = (".wav", ".m4a", ".mp3")
 TOGETHER = "Together"
@@ -63,7 +66,12 @@ def save(name, data):
 
 
 def settings():
-    c = {**DEFAULTS, **load("config.json", {})}
+    own = load("config.json", {})
+    if HOME != USUAL:       # a trial must never reach the real recordings because a line is missing
+        for k in ("history", "folder", "old_lists"):
+            if not own.get(k):
+                raise machine.Stop(f"this is not the usual home, so config.json must name its own {k}")
+    c = {**DEFAULTS, **own}
     for k in ("history", "folder", "old_lists", "voice_model", "voice_check"):
         c[k] = Path(c[k]).expanduser() if c[k] else None
     people = {p["code"]: p for p in load("people.json", [])}
@@ -156,20 +164,25 @@ def collect(c, people, state):
     except OSError:
         blind.add("folder")     # macOS may hide Documents from a daily job; hidden is not deleted
         unread["the folder Ramble teaching (macOS does not show it to this program)"] += 1
-    gone = [k for k, t in takes.items() if k not in found and t["from"] not in blind]
-    forget(state, gone)
+    gone = [k for k, t in takes.items() if k not in found and t["from"] not in ("part", *blind)]
+    forget(state, gone + parts_of(takes, gone))
     for k, t in found.items():
         takes[k] = {**takes.get(k, {}), **t}
     old = old_lists(c["old_lists"]) if not state.get("old_lists_read") else {}
     known = {k: t["list"] if t.get("list") else old[t["file"]] for k, t in takes.items() if t.get("list") or t["file"] in old}
-    solo_path = {k: t for k, t in takes.items() if t["person"]}
+    solo_path = {k: t for k, t in takes.items() if t["person"] and t["from"] != "part"}
     for k, lst in rules.assign(solo_path, {k: v for k, v in known.items() if k in solo_path}).items():
         takes[k]["list"] = lst
-    for k, t in takes.items():
-        if not t["person"]:
-            t["list"] = "together"
+    joint = {k: {**t, "person": TOGETHER} for k, t in takes.items() if not t["person"]}
+    for k, half in rules.assign(joint, {k: t["half"] for k, t in joint.items() if t.get("half")}).items():
+        takes[k].update(list="together", half=half)
     state["old_lists_read"] = True
     return unread, len(gone)
+
+
+def parts_of(takes, keys):
+    keys = set(keys)
+    return [k for k, t in takes.items() if t.get("of") in keys]
 
 
 def forget(state, keys):
@@ -220,6 +233,66 @@ def check_voices(c, people, state):
                 state["takes"][k]["verdict"] = v
 
 
+def known_voices(people):
+    return {code: HOME / "voices" / f"{code}.f32" for code in people if (HOME / "voices" / f"{code}.f32").exists()}
+
+
+def write(path, x):
+    with wave.open(str(path), "wb") as w:
+        w.setnchannels(1), w.setsampwidth(2), w.setframerate(16000), w.writeframes(x.tobytes())
+
+
+def turns(c, x, voices):
+    """Who speaks where in one recording: [(start, end, code)] of the parts that are clearly one person we know, and everyone heard.
+    A part that is unclear is cut in two in its longest pause and asked about again. None if the voice check gave no answer."""
+    db = loudness(x)
+    ps, todo, clear, heard = rules.pauses(db, least=.15), rules.pieces(len(x) / 16000, db), [], set()
+    with tempfile.TemporaryDirectory(dir=HOME / "tmp") as d:
+        while todo:
+            files = [Path(d) / f"{n}.wav" for n in range(len(todo))]
+            for f, (a, b) in zip(files, todo):
+                write(f, x[int(a * 16000):int(b * 16000)])
+            said = {code: rules.answers(voice_check(c, files, "scan", voice), len(todo)) for code, voice in voices.items()}
+            if any(f is None for fs in said.values() for f in fs):
+                return None
+            unclear = []
+            for n, (a, b) in enumerate(todo):
+                who = rules.whose({code: fs[n] for code, fs in said.items()})
+                if who:
+                    heard.add(who)
+                if who in voices:
+                    clear.append((a, b, who))
+                elif not who:
+                    unclear += rules.halves(a, b, ps)
+            todo = unclear
+    return sorted(clear), sorted(heard)
+
+
+def divide(c, people, state):
+    """Recordings with several people become parts, each a take of the one person who speaks in it. The rest stays as it is.
+    Asked again only when a new voice is known, and never after a part was taught."""
+    takes, voices = state["takes"], known_voices(people)
+    if len(voices) < 2 or not (c["voice_model"] and c["voice_model"].exists() and c["voice_check"].exists()):
+        return
+    HOME.joinpath("tmp").mkdir(parents=True, exist_ok=True)
+    HOME.joinpath("sound").mkdir(parents=True, exist_ok=True)
+    for k, t in list(takes.items()):
+        old = parts_of(takes, [k])
+        if (t["from"] == "part" or not rules.second_voice(t) or t.get("half", t["list"]) != "teach" or t.get("asked") == sorted(voices)
+                or any(takes[p].get("lesson") for p in old)):
+            continue
+        x = samples(sound(c, k, t))
+        got = turns(c, x, voices)
+        if got is None:
+            continue
+        forget(state, old)
+        t["asked"], (clear, t["heard"]) = sorted(voices), got
+        for n, (a, b, who) in enumerate(clear):
+            write(HOME / "sound" / f"{k}+{n}.wav", x[int(a * 16000):int(b * 16000)])
+            takes[f"{k}+{n}"] = {"person": who, "from": "part", "of": k, "file": t["file"], "date": t["date"] + a, "seconds": round(b - a, 2), "lang": t["lang"],
+                                 "verdict": "solo", "list": "teach", "heard": t["heard"]}
+
+
 # --- pieces for the teacher ---------------------------------------------------------------------------------------------
 
 
@@ -256,9 +329,7 @@ def pack(c, people, state, keys, to, most_minutes):
         whole += [] if plan else [k]
         for n, (a, b) in enumerate(plan):
             i = f"{t['person']}-{hashlib.sha256(k.encode()).hexdigest()[:10]}" + (f"_c{n}" if len(plan) > 1 else "")
-            with wave.open(str(to / "wav" / f"{i}.wav"), "wb") as w:
-                w.setnchannels(1), w.setsampwidth(2), w.setframerate(16000)
-                w.writeframes(x[int(a * 16000):int(b * 16000)].tobytes())
+            write(to / "wav" / f"{i}.wav", x[int(a * 16000):int(b * 16000)])
             rows.append({"id": i, "person": t["person"], "half": "learn", "audio_path": str(path), "offset": round(a, 3), "duration": round(b - a, 3),
                          "seconds": round(b - a, 3), "take": k})
     (to / "pieces.jsonl").write_text("".join(json.dumps({"id": r["id"], "seconds": r["seconds"]}) + "\n" for r in rows))
@@ -267,8 +338,11 @@ def pack(c, people, state, keys, to, most_minutes):
 
 
 def names():
-    """The owner's word list from Ramble's settings. None if there is none."""
-    r = subprocess.run(["/usr/bin/defaults", "export", os.environ.get("TEACH_DEFAULTS", "is.waiwai.dictation"), "-"], capture_output=True)
+    """The owner's word list from Ramble's settings. None if there is none, and none in a trial: the list is private too."""
+    app = os.environ.get("TEACH_DEFAULTS") or ("is.waiwai.dictation" if HOME == USUAL else "")
+    if not app:
+        return []
+    r = subprocess.run(["/usr/bin/defaults", "export", app, "-"], capture_output=True)
     try:
         return rules.terms(json.loads(plistlib.loads(r.stdout)["replacements"])["items"])
     except Exception:       # no app, no list, another shape: the teacher then works without it
@@ -291,7 +365,7 @@ def lessons(rows, texts, terms, teacher, version, day):
         if why:
             drops[why] += 1
             continue
-        if not rules.only_leaves_out(spoken, clean):
+        if clean and not rules.only_leaves_out(spoken, clean):
             clean = ""
             drops["clean text not used (it changed words)"] += 1
         text, clean = (rules.with_names(a, t.get(b) or "", terms) for a, b in ((spoken, "spoken_named"), (clean, "clean_named")))
@@ -314,6 +388,48 @@ def keep_lessons(state, rows, made, texts, day):
             t["dropped"] = day
 
 
+def bring_in(c, people, state, folder, dry):
+    """Texts the same teacher wrote for the same takes elsewhere become lessons, so nobody pays for them twice. `folder` holds takes.jsonl
+    (id, half, duration), learn-cut.jsonl (id, offset, duration), key.tsv (id, name of the file) and label/nemotron-learn.jsonl (id, text)."""
+    unread, today = refresh(c, people, state), date.today()
+    try:
+        read = lambda name: [json.loads(line) for line in (folder / name).read_text(encoding="utf-8").splitlines() if line]
+        label = (folder / "label/nemotron-learn.jsonl").read_bytes()
+        texts = {r["id"]: {"spoken": r["text"]} for r in map(json.loads, label.decode().splitlines())}
+        theirs = {r["id"]: r for r in read("takes.jsonl")}
+        files = {i: Path(f).name for i, f in (line.split("\t")[:2] for line in (folder / "key.tsv").read_text(encoding="utf-8").splitlines() if line)}
+        cut = [(r["id"], re.sub(r"_c\d+$", "", r["id"]), float(r["offset"]), float(r["duration"])) for r in read("learn-cut.jsonl")]
+        if set(texts) - {i for i, *_ in cut} or any(theirs[base]["half"] != "learn" for _, base, *_ in cut):
+            raise machine.Stop("the texts and the pieces do not belong together, or a test take is among them; nothing was taken in")
+        ours = {t["file"]: k for k, t in state["takes"].items() if t["from"] == "history"}
+        old_test = {f for f, lst in old_lists(c["old_lists"]).items() if lst == "test"}
+        free, rows, left, seen = set(rules.to_send(state["takes"], people, set(), today)), [], Counter(), {}
+        for i, base, a, long in cut:
+            k = ours.get(files[base])
+            t = state["takes"].get(k)
+            if files[base] in old_test or (t and t["list"] == "test"):
+                raise machine.Stop("a test-only take is among the texts; nothing was taken in")
+            if not t or k not in free:
+                left["deleted in Ramble" if not t else "taught already" if t.get("lesson") else "must stay as it is"] += 1
+            elif abs(t["seconds"] - theirs[base]["duration"]) > .1 or a < 0 or not 0 < long <= 20.1 or a + long > t["seconds"] + .1:
+                raise machine.Stop("a piece does not fit its take; nothing was taken in")
+            else:
+                n = seen[k] = seen.get(k, -1) + 1
+                ident = f"{t['person']}-{hashlib.sha256(k.encode()).hexdigest()[:10]}_c{n}"
+                rows.append({"id": ident, "person": t["person"], "half": "learn", "audio_path": str(sound(c, k, t)), "offset": round(a, 3), "duration": round(long, 3),
+                             "seconds": round(long, 3), "take": k, "was": i})
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        raise machine.Stop(f"the texts could not be read ({type(e).__name__}); nothing was taken in") from None
+    rows, texts = [{k: v for k, v in r.items() if k != "was"} for r in rows], {r["id"]: texts[r["was"]] for r in rows if r["was"] in texts}
+    made, drops = lessons(rows, texts, [], c["server"].get("teacher") or "nemotron", "import-" + hashlib.sha256(label).hexdigest()[:12], today.isoformat())
+    if not dry:
+        keep_lessons(state, rows, made, texts, today.isoformat())
+        save("state.json", state)
+    counts = ", ".join(f"{k} {n}" for k, n in (drops + left).items()) or "none"
+    say(f"{'Would take in' if dry else 'Taken in'}: {len(made)} pieces of {len({r['take'] for r in made})} takes, {sum(r['duration'] for r in made) / 60:.1f} min. Not used: {counts}")
+    status(c, people, state, unread)
+
+
 # --- commands -----------------------------------------------------------------------------------------------------------
 
 
@@ -325,6 +441,7 @@ def refresh(c, people, state):
     unread, gone = collect(c, people, state)
     save("state.json", state)
     check_voices(c, people, state)
+    divide(c, people, state)
     save("state.json", state)
     if gone:
         say(f"Deleted in Ramble since last time: {gone} takes, their lessons are gone too")
@@ -336,7 +453,7 @@ def status(c, people, state, unread):
     say(f"Ramble teaching, {today:%d %B %Y}. Minutes:")
     say(f"{'':32}{'waiting':>9}{'taught':>9}{'dropped':>9}{'test only':>11}")
     for code, p in people.items():
-        mine = [t for t in takes if t["person"] == code]
+        mine = [t for t in takes if t["person"] == code and not rules.held(t, people, today)]
         for lang in sorted({t["lang"] for t in mine if rules.place(t) in ("waiting", "taught", "dropped", "test")}):
             m = [minutes(t for t in mine if t["lang"] == lang and rules.place(t) == w) for w in ("waiting", "taught", "dropped", "test")]
             say(f"{p['name'] + ', ' + LANG[lang]:32}{m[0]:9.1f}{m[1]:9.1f}{m[2]:9.1f}{m[3]:11.1f}")
@@ -349,12 +466,20 @@ def status(c, people, state, unread):
         if any(rules.place(t) == "not checked" for t in takes if t["person"] == code):
             n = [t for t in takes if t["person"] == code and rules.place(t) == "not checked"]
             say(f"{p['name']}: {len(n)} takes ({minutes(n):.1f} min) stay here, their voice is not checked"
-                + ("" if (HOME / 'voices' / f'{code}.f32').exists() else "; the check needs at least 3 recordings and a minute of this person alone"))
-    waits = {}
-    for t in filter(rules.second_voice, takes):
-        waits.setdefault(rules.why_waits(t.get("heard"), people, today) or "teaching with two voices is not built yet", []).append(t)
+                + ("" if code in known_voices(people) else "; the check needs at least 3 recordings and a minute of this person alone"))
+    new = [p["name"] for code, p in people.items() if code not in known_voices(people)]
+    if new:
+        say(f"Voice not known yet: {', '.join(new)}. Put 3 recordings of this person alone, a minute in all, in the folder with the name.")
+    waits, used = {}, []
+    for k, t in state["takes"].items():
+        if rules.second_voice(t):
+            why = "for tests only" if t.get("half", t["list"]) == "test" else rules.why_waits(t.get("heard"), people, today)
+            waits.setdefault(why, []).append(t) if why else used.append(k)
     for why, n in waits.items():
         say(f"Waiting on this Mac, a second voice: {len(n)} takes ({minutes(n):.1f} min), {why}")
+    if used:
+        say(f"Together: {len(used)} recordings ({minutes(state['takes'][k] for k in used):.1f} min). Used are the parts where one person speaks, "
+            f"{minutes(state['takes'][k] for k in parts_of(state['takes'], used)):.1f} min. The rest stays on this Mac")
     for w, words in (("too short", "too short to tell whose voice it is"), ("left out", "left out on 22 December")):
         n = [t for t in takes if rules.place(t) == w]
         if n:
@@ -433,7 +558,8 @@ def setup(c, people):
 
 def main(args):
     os.umask(0o077)
-    if args not in (["status"], ["run"], ["run", "--dry-run"], ["setup"]):
+    dry = args[-1:] == ["--dry-run"]
+    if args not in (["status"], ["run"], ["run", "--dry-run"], ["setup"]) and not (args[:1] == ["import"] and len(args) == 2 + dry):
         say(__doc__)
         return 2
     HOME.mkdir(parents=True, exist_ok=True)
@@ -450,9 +576,11 @@ def main(args):
                 setup(c, people)
             elif args[0] == "status":
                 status(c, people, state, refresh(c, people, state))
+            elif args[0] == "import":
+                bring_in(c, people, state, Path(args[1]).expanduser(), dry)
             else:
                 say(f"--- {datetime.now():%Y-%m-%d %H:%M}")
-                run(c, people, state, len(args) > 1)
+                run(c, people, state, dry)
             return 0
         except machine.Stop as e:
             say(f"Stopped: {e}")
