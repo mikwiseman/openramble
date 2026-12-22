@@ -53,7 +53,8 @@
 //                                    nothingToInsert, nothingRecognized,
 //                                    nothingRecognizedHeld, onlySilence,
 //                                    truncated, noMicrophone, microphonePermission,
-//                                    waiting, waitingCopied, waitingUnkept
+//                                    waiting, waitingCopied, waitingUnkept,
+//                                    asking, wrote, waitingFrom (another device)
 //
 // In the page, `__preview.emit(event, payload)` sends what the app would, as
 // in `__preview.emit("take-phase", "listening")`.
@@ -193,6 +194,9 @@ function standIn(languages, tables, manifestTotalBytes) {
     }),
     waitingCopied: waiting({ copied: true, job: "copy" }),
     waitingUnkept: waiting({ job: "copy", keptNowhereElse: true }),
+    asking: { kind: "asking", id: "a1", name: "Anna’s phone" },
+    wrote: { kind: "wrote", name: "Anna’s phone" },
+    waitingFrom: waiting({ keptNowhereElse: true, from: "Anna’s phone" }),
   };
   // A made-up voice: syllables in words, words in sentences, and a breath between them.
   const voice = () => {

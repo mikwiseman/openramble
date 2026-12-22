@@ -17,9 +17,11 @@
 use crate::adapters::capture::MAXIMUM_TAKE_SECONDS;
 use crate::adapters::hotkey::Hotkey;
 use crate::adapters::inject::{self, Target};
+use crate::devices::Desk;
 use crate::dictation::Dictation;
 use crate::session::Outcome;
 use crate::take::{Block, Mark, TakeBlock, TAP_LIMIT};
+use ramble_sync::{Fate, Wish};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
@@ -410,6 +412,39 @@ impl Runner {
     }
 }
 
+impl Desk for Runner {
+    /// The words of another device go the way of a dictation: pasted where the
+    /// person is now, or waiting on the block. They are not in History here,
+    /// because they are in the history of the device that heard them.
+    fn write(&self, from: &str, text: String) -> Fate {
+        let _take = self.take();
+        let is_dictating = {
+            let key = self.key();
+            key.pressed_at.is_some() || key.recording_since.is_some()
+        };
+        if is_dictating {
+            return Fate::Busy;
+        }
+        // Words that wait give way, as to a new take. Where they cannot, they
+        // are nowhere else, and stay.
+        if self.dictation.waiting().is_some() && self.dictation.release_waiting().is_none() {
+            return Fate::Busy;
+        }
+        if self.dictation.land_from(from, text, inject::target()) {
+            self.block.show(Block::Wrote { name: from.into() });
+            Fate::Written
+        } else {
+            self.show_waiting(false);
+            Fate::Waits
+        }
+    }
+
+    fn ask(&self, wish: Option<Wish>) {
+        self.block
+            .ask(wish.map(|Wish { id, name }| Block::Asking { id, name }));
+    }
+}
+
 /// Say what the block does not.
 ///
 /// Never the words: `Outcome` carries none, on purpose.
@@ -471,6 +506,38 @@ mod tests {
         let block = TakeBlock::new(move |block| sink.lock().unwrap().push(block.clone()));
         let runner = Runner::new(Arc::clone(&dictation), block, Hotkey::RightControl);
         (runner, dictation, drawn)
+    }
+
+    /// A phone does not type into a dictation, and what waits is not lost.
+    #[test]
+    fn words_from_a_phone_land_or_wait_and_take_nothing_away() {
+        let (runner, dictation, drawn) =
+            runner_with_waiting_words(|words, _| pastes(words), clipboard_unusable, true);
+        // The waiting words are nowhere else and cannot be copied.
+        assert_eq!(runner.write("Phone", "Late.".into()), Fate::Busy);
+        assert_eq!(dictation.waiting().unwrap().words, "Ship it Friday.");
+        runner.act();
+        assert!(dictation.waiting().is_none());
+
+        runner.key().recording_since = Some(Instant::now());
+        assert_eq!(runner.write("Phone", "Late.".into()), Fate::Busy);
+        runner.key().recording_since = None;
+        assert_eq!(runner.write("Phone", "Late.".into()), Fate::Written);
+        let name = "Phone".to_string();
+        assert_eq!(drawn.lock().unwrap().last(), Some(&Block::Wrote { name }));
+
+        let (runner, dictation, _) =
+            runner_with_waiting_words(|words, _| clipboard_unusable(words), pastes, false);
+        assert_eq!(runner.write("Phone", "Late.".into()), Fate::Waits);
+        let waiting = dictation.waiting().unwrap();
+        assert_eq!(
+            (&*waiting.words, waiting.from),
+            ("Late.", Some("Phone".into()))
+        );
+        assert!(
+            dictation.listed().is_empty(),
+            "History here has nothing of it"
+        );
     }
 
     fn key_is_drawn_down(block: &Block) -> bool {
