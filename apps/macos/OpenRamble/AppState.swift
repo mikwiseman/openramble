@@ -2381,6 +2381,7 @@ public final class AppState: ObservableObject {
                     // is the news now.
                     self?.waitingWords = nil
                     self?.takeNotKept = false
+                    self?.lockCouldNotCompareTake = false
                     self?.takePaging = TakePaging(diskReadBytes: ProcessDiskReads.bytesRead())
                 }
                 if state == .idle {
@@ -3251,6 +3252,12 @@ public final class AppState: ObservableObject {
     /// Delete every copy of what was said: History, and the two in-memory
     /// slots behind Copy Last and Insert Last. A "Delete All" that left the
     /// last dictation one click away would not be one.
+    /// Whether "Delete all" has anything to delete. The list can be empty
+    /// while words wait in a copy of a damaged one, or in a take cut short.
+    public var canClearHistory: Bool {
+        !history.isEmpty || !pendingRecoveryDrafts.isEmpty || historyStore?.holdsMoreThanItsList == true
+    }
+
     public func clearHistory() {
         guard let historyStore else { return }
         do {
@@ -5951,7 +5958,8 @@ public final class AppState: ObservableObject {
             await queue.drain()
             var paused = await queue.isPaused
             guard let self, self.transcribingRecordingID == id else { return }
-            // Its sound stays, so that it can be read when the lock can compare.
+            // Not whole: its sound stays, and the person can have everyone in
+            // it written once Voice Lock is off (`canTranscribeAgain`).
             paused = paused || self.hasPiecesNobodyCompared
             self.closedUtterances += self.utteranceAssembler.flush()
             self.publishLiveTranscript()
@@ -7458,7 +7466,11 @@ public final class AppState: ObservableObject {
     private func wordsAllowed(
         in result: ASRResult, of entry: HistoryEntry, audio: URL
     ) async -> (text: String, words: [ASRResult.Word]) {
-        guard let key = entry.voiceLockDeviceKey else { return (result.text, result.words) }
+        // A sound brought back from a damaged list no longer says whether the
+        // lock left it out. While the lock is on, it is asked again.
+        guard let key = entry.voiceLockDeviceKey
+            ?? (entry.text.isEmpty && isVoiceLockActive ? VoiceLockProfileStore.defaultDeviceKey : nil)
+        else { return (result.text, result.words) }
         let gate = voiceLockGate
         guard let profile = VoiceLockReference.choose(
             from: voiceLockProfiles, key: key, requiredSeconds: gate.requiredEnrolledSeconds

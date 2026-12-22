@@ -300,4 +300,44 @@ final class AppStateEmptyTakeTests: XCTestCase {
         XCTAssertEqual(state.lastNotice?.message, "Nothing new was recognized, so the text was kept.")
         XCTAssertEqual(state.history, [entry])
     }
+
+    /// A sound brought back from a damaged list does not say whether the lock
+    /// had left it out, so with the lock on its words are not shown unasked.
+    func testASoundFromADamagedListIsNotReadPastTheLock() async throws {
+        let recognizer = ReadinessControlledRecognizer()
+        await recognizer.setFileResult(ASRResult(text: "somebody else", audioDuration: 1, processingDuration: 0))
+        harness.recognizer = recognizer
+        let state = try seedWordlessTake()
+        try await waitUntil { state.isEngineReady }
+        state.voiceLockProfiles = ["mic": VoiceLockProfile(
+            embedding: [Float](repeating: 1 / 16, count: VoiceLockGate.embeddingDimension),
+            enrolledSeconds: 12, sampleCount: 3, enrolledDeviceUID: "mic"
+        )]
+        state.voiceLockEnabled = true
+        let entry = try XCTUnwrap(state.history.first)
+        XCTAssertNil(entry.voiceLockDeviceKey)
+
+        state.retranscribeHistoryEntry(entry)
+        try await waitUntil { state.lastNotice != nil && !state.isRetranscribing }
+
+        XCTAssertEqual(state.history, [entry])
+    }
+
+    /// The list is empty, and yet words of the person's are on the disk.
+    func testDeleteAllReachesADamagedListSetAside() throws {
+        let history = try AppPaths(root: harness.root).support()
+            .appending(path: "History", directoryHint: .isDirectory)
+        let state = harness.makeState()
+        XCTAssertFalse(state.canClearHistory)
+
+        try FileManager.default.createDirectory(at: history, withIntermediateDirectories: true)
+        let aside = history.appending(path: "history-unreadable-1.json")
+        try Data("words".utf8).write(to: aside)
+        XCTAssertTrue(state.history.isEmpty)
+        XCTAssertTrue(state.canClearHistory)
+
+        state.clearHistory()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: aside.path))
+        XCTAssertFalse(state.canClearHistory)
+    }
 }
