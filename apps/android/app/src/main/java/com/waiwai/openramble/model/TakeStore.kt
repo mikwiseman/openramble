@@ -104,7 +104,14 @@ class TakeStore(
     /** Takes [setAside] back. */
     fun takeBack(audio: File): File {
         val back = own(File(rootDir, audio.name.removePrefix(TEMPORARY)))
+        // It was only marked, and never left its place.
+        if (back.exists()) return back.also { audio.delete() }
         return if (audio.renameTo(back)) back else audio
+    }
+
+    /** The same for sound that is being written down now, and is still needed under its name. */
+    private fun mark(audio: File) {
+        runCatching { own(File(rootDir, TEMPORARY + audio.name)).createNewFile() }
     }
 
     fun take(id: String): Take? =
@@ -216,8 +223,10 @@ class TakeStore(
         val take = _takes.value.firstOrNull { it.id == id } ?: return false
         commit(_takes.value.filterNot { it.id == id })
         removed = take
-        // Sound that is being written down now is still needed under its name.
-        if (take.state != TakeState.WRITING) take.audioFileName?.let { name -> disk.execute { setAside(File(rootDir, name)) } }
+        take.audioFileName?.let { name ->
+            val sound = File(rootDir, name)
+            disk.execute { if (take.state == TakeState.WRITING) mark(sound) else setAside(sound) }
+        }
         return true
     }
 
@@ -276,7 +285,10 @@ class TakeStore(
         if (loaded) return
         loaded = true
         rootDir.mkdirs()
-        rootDir.listFiles { file -> file.name.startsWith(TEMPORARY) && isLeftover(file) }?.forEach { it.delete() }
+        rootDir.listFiles { file -> file.name.startsWith(TEMPORARY) && isLeftover(file) }?.forEach { file ->
+            File(rootDir, file.name.removePrefix(TEMPORARY)).delete()
+            file.delete()
+        }
         if (!indexFile.exists()) return
         val parsed = runCatching {
             json.decodeFromString<List<Take>>(indexFile.readText())
@@ -286,10 +298,13 @@ class TakeStore(
         }
         // Any take left mid-writing when the app was killed can be retried cleanly.
         val recovered = parsed.map { take ->
-            if (take.state == TakeState.WRITING) {
+            if (take.state == TakeState.WRITING && take.text.isNotBlank()) {
+                // It was being written again, and has the words it had.
+                take.copy(state = TakeState.WRITTEN)
+            } else if (take.state == TakeState.WRITING) {
                 // A recording that went on after a pause is longer than its file says.
                 val seconds = take.audioFileName
-                    ?.takeIf { take.sourceKind == RECORDED }
+                    ?.takeIf { take.isRecorded }
                     ?.let { WavFile.repair(File(rootDir, it)) }
                 take.copy(
                     state = TakeState.FAILED,
@@ -337,7 +352,6 @@ class TakeStore(
 
     private companion object {
         const val TEMPORARY = "temp-"
-        const val RECORDED = "dictation"
         const val ID_LENGTH = 36
         const val SHORTEST_SEC = 0.25
     }
