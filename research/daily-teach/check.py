@@ -25,8 +25,9 @@ import machine
 import rules
 import teach
 
-RULES = {"helps": 8.0,      # at least so many percent fewer wrong words on the person's own takes, clear of zero, in no language more
-         "harm": 0.3,       # at most so many more wrong words of 100 on public clips and in the cafe, with Voice Lock on too
+RULES = {"helps": 8.0,      # at least so many percent fewer wrong words on the person's own takes, clear of zero
+         "harm": 0.3,       # at most so many more wrong words of 100 on public clips, in the cafe, with Voice Lock on, and in each language
+                            # of the person's own takes (one language alone is a small test: "none at all" would fail harmless models by chance)
          "strangers": 0.5,  # at most so many more words a minute from other people while Voice Lock is on
          "engine": 0.5}     # at most so many words of 100 more between the engine and the training code than there are for 5.1 itself
 THREE = ("s1", "s2", "s3")
@@ -118,15 +119,16 @@ class Table:
 
 def public(k, folder, strength, table):
     here = {n: teach.HOME / "sets" / n for n in ("known", "cafe", "lock")}
-    sets, code = {n: rows(p / "clips.jsonl") for n, p in here.items()}, digest(os.path.expanduser(k["model"]))
-    base = {n: kept(p / f"plain-{code}.jsonl", lambda: read(k, k["model"], sets[n])) for n, p in here.items()}
-    out = folder / f"read-{strength}"
+    sets, model = {n: rows(p / "clips.jsonl") for n, p in here.items()}, digest(os.path.expanduser(k["model"]))
+    code = {n: f"{model}-{digest(p / 'clips.jsonl')}" for n, p in here.items()}
+    base = {n: kept(p / f"plain-{code[n]}.jsonl", lambda: read(k, k["model"], sets[n])) for n, p in here.items()}
+    out = folder / f"read-{digest(*(folder / f'{s}.f16' for s in THREE))}-{strength}"       # new numbers, model or clips are read anew
     with folded(k, folder, THREE, strength) as m:
-        new = {n: kept(out / f"{n}.jsonl", lambda: read(k, m, sets[n])) for n in sets}
+        new = {n: kept(out / f"{n}-{code[n]}.jsonl", lambda: read(k, m, sets[n])) for n in sets}
     away = sum(runs_away(new[n][r["id"]], base[n][r["id"]], r["text"]) for n in sets for r in sets[n] if r["group"] != "strangers")
     for s in THREE:
         with folded(k, folder, [s], strength) as m:
-            one = kept(out / f"known-{s}.jsonl", lambda: read(k, m, sets["known"]))
+            one = kept(out / f"known-{code['known']}-{s}.jsonl", lambda: read(k, m, sets["known"]))
         away += sum(runs_away(one[r["id"]], base["known"][r["id"]], r["text"]) for r in sets["known"])
     apart = lambda mine, theirs: 100 * sum(rules.wrong(mine[i], theirs[i])[0] for i in theirs) / max(1, sum(rules.wrong("", theirs[i])[1] for i in theirs))
     f, usual = folder / f"known-{strength}.jsonl", {r["id"]: r["text"] for r in rows(here["known"] / "training.jsonl")}
@@ -190,8 +192,8 @@ def own(c, state, k, folder, strength, who, table):
     a, b, n = (sum(x) for x in zip(*cs["average"]))
     table.add("own takes", d >= RULES["helps"] and lo > 0, f"{d:.1f}% fewer wrong words [{lo:.1f}, {hi:.1f}], {100 * a / n:.1f} to {100 * b / n:.1f} of 100 "
               f"({len(takes)} takes, {len(cs['average'])} sittings; judges {judges['en']} and {judges['ru']})")
-    each = {lang: fewer(cells([r for r in takes if r["lang"] == lang], said["plain"], said["average"])) for lang in ("en", "ru")}
-    table.add("neither language worse", min(each.values()) >= 0, ", ".join(f"{lang} {v:+.1f}%" for lang, v in each.items()) + " fewer wrong words")
+    each = {lang: more(cells([r for r in takes if r["lang"] == lang], said["plain"], said["average"])) for lang in ("en", "ru")}
+    table.add("neither language worse", max(each.values()) <= RULES["harm"], ", ".join(f"{lang} {v:+.2f}" for lang, v in each.items()) + " wrong words of 100")
     three = [fewer(cs[s]) for s in THREE]
     table.add("each training helps", min(three) > 0, ", ".join(f"{v:+.1f}%" for v in three) + " fewer wrong words")
     away = sum(runs_away(said[s][r["id"]], said["plain"][r["id"]], r["text"]) for s in ("average", *THREE) for r in takes)

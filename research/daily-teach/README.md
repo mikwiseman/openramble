@@ -110,7 +110,8 @@ come first. Only a candidate that passes all of them is read on the person's own
 | strangers with Voice Lock (320) | at most 0.5 more words a minute |
 | no runaway, the three trainings one by one | not one clip with far more words than were said |
 | own takes | at least 8% fewer wrong words, the 95% interval over sittings clear of zero |
-| neither language worse; each training helps | on the own takes |
+| neither language worse on the own takes | at most 0.3 more wrong words of 100, each |
+| each of the three trainings helps on the own takes | any gain |
 
 The own takes are judged by the first text in `judged/` whose model did not teach these lessons (`en.json`, `en-2.json`, ...). `config.json` needs
 `"check": {"engine", "model", "lock", "first"}`: the engine's command line tool, the app's model file, the Voice Lock weights, and words to

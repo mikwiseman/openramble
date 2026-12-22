@@ -8,7 +8,7 @@ of a block ends in a weight and a bias, so the same can be written as weight * (
 off; with the lock on, its layers sit in between, so there the file has to be measured (see check.py).
 
 NUMBERS.f16: half floats, for each block the scales and then the shifts; several files (one a training) are averaged.
-STRENGTH: 0 to 1, a factor on all numbers. 0 gives the model back bit for bit. OUT shares its unchanged parts with MODEL on the disk.
+STRENGTH: 0 to 1, a factor on all numbers. 0 gives the model back bit for bit. On a Mac OUT shares its unchanged parts with MODEL on the disk.
 """
 import math
 import os
@@ -74,7 +74,7 @@ def fold(model, to, strength, paths):
     d = t["enc.pre_encode.out.bias"][0][0]
     n = numbers(paths, 2 * blocks * d, strength)
     os.umask(0o077)         # one person's model is for their eyes only
-    subprocess.run(["/bin/cp", "-c", model, to], check=True)
+    subprocess.run(["/bin/cp", *(["-c"] if sys.platform == "darwin" else []), model, to], check=True)
     if strength == 0:
         return
     with open(to, "r+b") as f:

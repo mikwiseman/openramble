@@ -138,6 +138,21 @@ class Check(unittest.TestCase):
         self.assertFalse(check.runs_away("no no no no " + w(40), w(43), w(44)))     # said four times
         self.assertFalse(check.runs_away(w(18), "", w(18)))                 # 5.1 wrote nothing at all
 
+    def test_new_numbers_or_new_clips_are_read_anew(self):
+        self.said(lambda r: r["group"] == "cafe", lambda t: t.replace("3 ", "three "))
+        read = lambda: (self.d / "texts.asked").read_text().count("\n")
+        self.check()
+        first = read()
+        self.check()
+        self.assertEqual(read(), first, "nothing changed, nothing is read again")
+        (teach.HOME / "candidates/A/s2.f16").write_bytes((teach.HOME / "candidates/A/s1.f16").read_bytes())
+        self.check()
+        clips = len(sum(self.sets.values(), []))
+        self.assertEqual(read() - first, clips + 3 * len(self.sets["known"]), "the candidate, not 5.1")
+        self.write("sets/cafe/clips.jsonl", self.sets["cafe"][1:])
+        self.check()
+        self.assertEqual(read() - first, clips + 3 * len(self.sets["known"]) + 2 * (len(self.sets["cafe"]) - 1))
+
     def test_without_the_trainings_own_texts_it_does_not_pass(self):
         (teach.HOME / "candidates/A/known-1.0.jsonl").unlink()
         code, out = self.check()
@@ -154,7 +169,7 @@ class Check(unittest.TestCase):
             if "слово" in t["new"]:
                 t["new"] = t["new"].replace("слово1 ", "x ").replace("слово2 ", "y ").replace("слово3 ", "z ")
         code, out = self.check()
-        self.assertIn("FAIL neither language worse: en +100.0%, ru -50.0%", out)
+        self.assertIn("FAIL neither language worse: en -9.52, ru +5.00 wrong words of 100", out)
         self.assertTrue(out.splitlines()[-1].startswith("Not good enough: "))
         self.assertTrue(self.touched())
 
