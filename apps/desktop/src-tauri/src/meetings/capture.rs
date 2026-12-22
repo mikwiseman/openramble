@@ -586,6 +586,19 @@ fn open_system_audio(
     Ok((SystemCaptureHandle::Cpal(stream), transport))
 }
 
+/// `parec` hands over two seconds at a time unless it is told not to. By then
+/// the timeline has gone on without them, and most of what the computer played
+/// is dropped as late.
+#[cfg(target_os = "linux")]
+const PAREC_ARGS: [&str; 6] = [
+    "--raw",
+    "--format=s16le",
+    "--rate=16000",
+    "--channels=1",
+    "--device=@DEFAULT_MONITOR@",
+    "--latency-msec=40",
+];
+
 #[cfg(target_os = "linux")]
 fn open_system_audio(
     host: &cpal::Host,
@@ -640,18 +653,7 @@ fn open_system_audio(
     }
 
     // 3. Fallback to PulseAudio / pipewire-pulse `parec` on `@DEFAULT_MONITOR@`.
-    if let Ok(handle) = spawn_linux_pcm_monitor(
-        "parec",
-        &[
-            "--raw",
-            "--format=s16le",
-            "--rate=16000",
-            "--channels=1",
-            "--device=@DEFAULT_MONITOR@",
-        ],
-        anchor,
-        tx,
-    ) {
+    if let Ok(handle) = spawn_linux_pcm_monitor("parec", &PAREC_ARGS, anchor, tx) {
         return Ok((handle, "pulseaudio-monitor".to_string()));
     }
 
@@ -821,6 +823,20 @@ mod tests {
         assert!(is_linux_monitor_device_name("PipeWire Loopback"));
         assert!(!is_linux_monitor_device_name("Built-in Microphone"));
         assert!(!is_linux_monitor_device_name("Logitech USB Headset"));
+    }
+
+    /// What comes later than the aligner waits is lost, so the pieces have to be
+    /// a good deal shorter than that.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn pulseaudio_hands_the_system_sound_over_before_it_is_late() {
+        let latency = PAREC_ARGS
+            .iter()
+            .find_map(|arg| arg.strip_prefix("--latency-msec="))
+            .and_then(|milliseconds| milliseconds.parse::<usize>().ok())
+            .expect("without it parec waits for two seconds of sound");
+        let frames = latency * MEETING_SAMPLE_RATE as usize / 1_000;
+        assert!(frames * 4 <= DEFAULT_JITTER_FRAMES);
     }
 
     #[test]
