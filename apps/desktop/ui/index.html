@@ -2282,6 +2282,7 @@
       function paintWindowTake() {
         const words = windowTake?.unkept || "";
         const note = windowTake?.nothingToInsert ? "take.nothingToInsert"
+          : windowTake?.nothingRecognized ? "history.wordless"
           : windowTake?.voiceLocked ? "take.voiceLocked"
           : windowTake?.keptApart ? "history.keptApart" : "";
         const covered = preferences.coverHistory && !windowTakeShown;
@@ -2327,7 +2328,7 @@
             paintWindowTake();
           }
           if (action === "finish" || action === "discard") {
-            const returns = continuing && action === "finish" && !taken.nothingToInsert && !taken.voiceLocked;
+            const returns = continuing && action === "finish" && !taken.nothingToInsert && !taken.nothingRecognized && !taken.voiceLocked;
             elapsed = 0;
             recordPhase = "idle";
             continuing = null;

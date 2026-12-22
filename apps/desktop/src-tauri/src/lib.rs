@@ -10,6 +10,7 @@ pub mod devices;
 pub mod dictation;
 pub mod l10n;
 pub mod meetings;
+pub mod on_disk;
 pub mod preferences;
 pub mod roadmap;
 pub mod runner;
@@ -368,7 +369,7 @@ pub fn run() {
             // Then every recording gets the words it still waits for.
             meetings_for_setup.recover_incomplete();
             meetings_for_setup.transcribe_waiting(commands::meetings_changed(&handle));
-            commands::retry_failed_dictations(&handle, &for_setup);
+            commands::go_on_with_dictations(&handle, &for_setup);
 
             let dictation = Arc::clone(&for_setup);
             let meetings_for_tray = Arc::clone(&meetings_for_setup);

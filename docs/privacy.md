@@ -72,7 +72,7 @@ Everything is in `~/Library/Application Support/OpenRamble`:
 
 Everything is in `%LOCALAPPDATA%\OpenRamble` on Windows and `~/.local/share/openramble` on Linux:
 
-- **Dictations** with their sound, for as long as **Keep dictations** says. A dictation that could not be written down stays there with its sound, to be tried again. Under **Never** its sound is only in memory, until you delete it or quit Ramble.
+- **Dictations** with their sound, for as long as **Keep dictations** says. A dictation that could not be written down stays there with its sound, to be tried again. Under **Never** you find it in History only until you delete it or quit Ramble, and so with one that Voice Lock left out. While you speak, the sound is also written to a private file in `Unfinished`, so that a crash or a power cut takes nothing from you: Ramble deletes that file as soon as the words are written or you discard the dictation, under **Never** too, and after a crash it brings the dictation back at the next start.
 - **Recordings** in `Recordings/<UUID>/`, in the same format as on the Mac (`audio.wav`, `meta.json`, `transcript.json` and `peaks.bin`), until you delete them.
 - The dictionary, the models, and the optional Voice Lock profile (`voice-lock-profile.json`, about 1 KB, for every microphone). One click in Settings deletes it.
 

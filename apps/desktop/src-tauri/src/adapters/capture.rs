@@ -6,6 +6,7 @@
 //! a forgotten hotkey from eating a machine's memory, and they should not only
 //! be exercisable on a developer's laptop with a microphone plugged in.
 
+use crate::on_disk::{Sink, TakeFiles};
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::{FromSample, SampleFormat, SizedSample, I24, U24};
 use ramble_core::segmenter::{peak_magnitude, SpeechSegmenter};
@@ -37,6 +38,9 @@ pub struct TakeBuffer {
     segmenter: Option<SpeechSegmenter>,
     segmented_offset: usize,
     on_segment: Option<SegmentCallback>,
+    /// The same sound on its way to the disk, in case the app does not live to
+    /// hand this buffer over.
+    on_disk: Option<Sink>,
 }
 
 impl TakeBuffer {
@@ -48,6 +52,7 @@ impl TakeBuffer {
             segmenter: None,
             segmented_offset: 0,
             on_segment: None,
+            on_disk: None,
         }
     }
 
@@ -63,7 +68,12 @@ impl TakeBuffer {
             segmenter: Some(segmenter),
             segmented_offset: 0,
             on_segment: Some(on_segment),
+            on_disk: None,
         }
+    }
+
+    pub fn keep_on_disk(&mut self, sink: Sink) {
+        self.on_disk = Some(sink);
     }
 
     pub fn push(&mut self, incoming: &[f32]) {
@@ -79,6 +89,9 @@ impl TakeBuffer {
             incoming
         };
         self.samples.extend_from_slice(accepted);
+        if let Some(disk) = &self.on_disk {
+            let _ = disk.send(accepted.to_vec());
+        }
 
         if !accepted.is_empty() {
             if let Some(segmenter) = self.segmenter.as_mut() {
@@ -127,6 +140,7 @@ impl TakeBuffer {
         self.segmented_offset = 0;
         self.segmenter = None;
         self.on_segment = None;
+        self.on_disk = None;
         let mut samples = std::mem::take(&mut self.samples);
         // Muted devices can supply frames of digital silence instead of stopping.
         if samples.iter().all(|sample| *sample == 0.0) {
@@ -239,20 +253,32 @@ where
 }
 
 impl Capture {
+    /// Record for the lesson, which keeps no sound.
     pub fn start() -> Result<Self, CaptureError> {
-        Self::start_inner(None::<fn(u32, Option<String>) -> SegmentCallback>)
+        Self::start_inner(None::<fn(u32, Option<String>) -> SegmentCallback>, None)
     }
 
-    /// Start recording and emit pause-bounded segments via
+    /// Record a dictation, and put its sound on the disk meanwhile.
+    pub fn start_kept(files: &mut TakeFiles) -> Result<Self, CaptureError> {
+        Self::start_inner(
+            None::<fn(u32, Option<String>) -> SegmentCallback>,
+            Some(files),
+        )
+    }
+
+    /// The same, and emit pause-bounded segments via
     /// `make_sink(sample_rate, device_uid)` while the person is still speaking.
-    pub fn start_streaming<F>(make_sink: F) -> Result<Self, CaptureError>
+    pub fn start_streaming<F>(files: &mut TakeFiles, make_sink: F) -> Result<Self, CaptureError>
     where
         F: FnOnce(u32, Option<String>) -> SegmentCallback,
     {
-        Self::start_inner(Some(make_sink))
+        Self::start_inner(Some(make_sink), Some(files))
     }
 
-    fn start_inner<F>(make_sink: Option<F>) -> Result<Self, CaptureError>
+    fn start_inner<F>(
+        make_sink: Option<F>,
+        files: Option<&mut TakeFiles>,
+    ) -> Result<Self, CaptureError>
     where
         F: FnOnce(u32, Option<String>) -> SegmentCallback,
     {
@@ -285,7 +311,7 @@ impl Capture {
             .ok()
             .map(|id| id.to_string())
             .or_else(|| device.description().ok().map(|d| d.name().to_string()));
-        let take_buffer = match make_sink {
+        let mut take_buffer = match make_sink {
             Some(factory) => TakeBuffer::with_segmenter(
                 sample_rate,
                 SpeechSegmenter::new(sample_rate),
@@ -293,6 +319,9 @@ impl Capture {
             ),
             None => TakeBuffer::new(sample_rate),
         };
+        if let Some(sink) = files.and_then(|files| files.open(sample_rate)) {
+            take_buffer.keep_on_disk(sink);
+        }
         let buffer = Arc::new(Mutex::new(take_buffer));
 
         let format = config.sample_format();
@@ -399,6 +428,21 @@ mod tests {
         buffer.push(&[3.0]);
         assert_eq!(buffer.samples(), &[1.0, 2.0, 3.0]);
         assert!(!buffer.was_truncated());
+    }
+
+    /// What the buffer has is what the disk gets, up to the ceiling and no
+    /// further, and the file ends with the take.
+    #[test]
+    fn the_disk_hears_what_the_buffer_keeps() {
+        let mut buffer = TakeBuffer::new(1);
+        let (sink, disk) = std::sync::mpsc::channel();
+        buffer.keep_on_disk(sink);
+        buffer.push(&[0.5; 10]);
+        buffer.push(&vec![0.25; MAXIMUM_TAKE_SECONDS]);
+        let (samples, _) = buffer.take();
+        buffer.push(&[0.1; 3]);
+        let written: Vec<f32> = disk.iter().flatten().collect();
+        assert_eq!(written, samples);
     }
 
     /// The forgotten-hotkey case. Without the ceiling this grows until the

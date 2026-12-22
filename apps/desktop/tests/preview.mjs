@@ -47,7 +47,9 @@
 //                                    rightAlt, rightShift, leftControl
 //   /take.html?block=recording       starting, recording, handsFree, closed, working,
 //                                    pasted, copied, kept, voiceLocked,
-//                                    failed, failedHeld, nothingToInsert,
+//                                    voiceLockedHeld, failed, failedHeld,
+//                                    nothingToInsert, nothingRecognized,
+//                                    nothingRecognizedHeld, onlySilence,
 //                                    truncated, noMicrophone, microphonePermission,
 //                                    waiting, waitingCopied, waitingUnkept
 //
@@ -497,6 +499,7 @@ function standIn(languages, tables, manifestTotalBytes) {
         voiceLocked: action === "finish" && !nothingToInsert && asked.has("othervoice"),
         keptApart: action === "finish" && Boolean(id) && !longer,
         nothingToInsert,
+        nothingRecognized: false,
       };
     },
     library_level: voice,

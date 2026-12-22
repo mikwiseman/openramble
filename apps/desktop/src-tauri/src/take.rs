@@ -135,6 +135,15 @@ pub enum Ending {
     Kept,
     /// Voice Lock judged the dictation to be another voice. Nothing was typed.
     VoiceLocked,
+    /// The same, where History keeps nothing: the list has it until Ramble
+    /// closes.
+    VoiceLockedHeld,
+    /// No words were recognized. The sound is in History.
+    NothingRecognized,
+    /// The same, where History keeps nothing.
+    NothingRecognizedHeld,
+    /// No words were recognized, because there was nothing to hear.
+    OnlySilence,
     /// The dictation failed. Its sound is in History, and is recognized again
     /// when the person asks or when Ramble next opens.
     Failed,
@@ -159,8 +168,14 @@ impl Ending {
             Ending::Pasted => Duration::from_millis(700),
             Ending::Copied => Duration::from_secs(4),
             Ending::Kept | Ending::NothingToInsert => Duration::from_millis(1_500),
-            Ending::VoiceLocked | Ending::Truncated => Duration::from_secs(4),
-            Ending::Failed | Ending::FailedHeld => Duration::from_secs(6),
+            Ending::VoiceLocked
+            | Ending::NothingRecognized
+            | Ending::OnlySilence
+            | Ending::Truncated => Duration::from_secs(4),
+            Ending::Failed
+            | Ending::FailedHeld
+            | Ending::VoiceLockedHeld
+            | Ending::NothingRecognizedHeld => Duration::from_secs(6),
             Ending::NoMicrophone | Ending::MicrophonePermission => Duration::from_secs(3),
         }
     }
@@ -255,6 +270,18 @@ impl Block {
             Outcome::VoiceLocked => Block::Ending {
                 ending: Ending::VoiceLocked,
             },
+            Outcome::VoiceLockedHeld => Block::Ending {
+                ending: Ending::VoiceLockedHeld,
+            },
+            Outcome::NothingRecognized => Block::Ending {
+                ending: Ending::NothingRecognized,
+            },
+            Outcome::NothingRecognizedHeld => Block::Ending {
+                ending: Ending::NothingRecognizedHeld,
+            },
+            Outcome::OnlySilence => Block::Ending {
+                ending: Ending::OnlySilence,
+            },
             Outcome::Truncated => Block::Ending {
                 ending: Ending::Truncated,
             },
@@ -345,6 +372,10 @@ impl Phase {
                 | Ending::Copied
                 | Ending::Kept
                 | Ending::VoiceLocked
+                | Ending::VoiceLockedHeld
+                | Ending::NothingRecognized
+                | Ending::NothingRecognizedHeld
+                | Ending::OnlySilence
                 | Ending::Failed
                 | Ending::FailedHeld
                 | Ending::NothingToInsert
@@ -518,6 +549,10 @@ mod tests {
             Ending::Copied,
             Ending::Kept,
             Ending::VoiceLocked,
+            Ending::VoiceLockedHeld,
+            Ending::NothingRecognized,
+            Ending::NothingRecognizedHeld,
+            Ending::OnlySilence,
             Ending::Failed,
             Ending::FailedHeld,
             Ending::NothingToInsert,
@@ -531,6 +566,10 @@ mod tests {
                 | Ending::Copied
                 | Ending::Kept
                 | Ending::VoiceLocked
+                | Ending::VoiceLockedHeld
+                | Ending::NothingRecognized
+                | Ending::NothingRecognizedHeld
+                | Ending::OnlySilence
                 | Ending::Failed
                 | Ending::FailedHeld
                 | Ending::NothingToInsert
@@ -609,6 +648,10 @@ mod tests {
             Ending::Copied,
             Ending::Kept,
             Ending::VoiceLocked,
+            Ending::VoiceLockedHeld,
+            Ending::NothingRecognized,
+            Ending::NothingRecognizedHeld,
+            Ending::OnlySilence,
             Ending::Failed,
             Ending::FailedHeld,
             Ending::NothingToInsert,
