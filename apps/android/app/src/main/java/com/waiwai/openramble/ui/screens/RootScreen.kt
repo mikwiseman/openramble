@@ -4,10 +4,17 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -32,6 +39,7 @@ import com.waiwai.openramble.model.ModelPhase
 import com.waiwai.openramble.model.Notice
 import com.waiwai.openramble.system.NetworkAccess
 import com.waiwai.openramble.ui.components.NoticeCapsule
+import com.waiwai.openramble.ui.components.PAGE_EDGE
 import com.waiwai.openramble.ui.components.PAGE_WIDTH
 import com.waiwai.openramble.ui.theme.BauspielPaletteCurrent
 import kotlinx.coroutines.CancellationException
@@ -366,7 +374,12 @@ fun RootScreen(
 @Composable
 private fun Page(fillsScreen: Boolean, content: @Composable () -> Unit) = Box(
     contentAlignment = Alignment.TopCenter,
-    modifier = Modifier.fillMaxSize().background(BauspielPaletteCurrent.page),
+    modifier = Modifier.fillMaxSize().background(BauspielPaletteCurrent.page).then(
+        // A phone on its side has its buttons or its camera there.
+        if (fillsScreen) Modifier else Modifier.windowInsetsPadding(
+            WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal),
+        ),
+    ),
 ) {
-    Box(if (fillsScreen) Modifier else Modifier.widthIn(max = PAGE_WIDTH + 40.dp)) { content() }
+    Box(if (fillsScreen) Modifier else Modifier.widthIn(max = PAGE_WIDTH + PAGE_EDGE * 2)) { content() }
 }

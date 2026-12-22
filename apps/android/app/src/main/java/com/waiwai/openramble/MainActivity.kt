@@ -1,9 +1,12 @@
 package com.waiwai.openramble
 
 import android.Manifest
+import android.app.UiModeManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
+import android.graphics.drawable.ColorDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -18,19 +21,17 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.ContextCompat
-import androidx.core.content.FileProvider
 import androidx.core.view.WindowCompat
 import com.waiwai.openramble.model.DeviceEvent
 import com.waiwai.openramble.system.AppLanguage
 import com.waiwai.openramble.system.LocalNetwork
 import com.waiwai.openramble.system.NetworkAccess
 import com.waiwai.openramble.ui.screens.RootScreen
+import com.waiwai.openramble.ui.theme.Bauspiel
 import com.waiwai.openramble.ui.theme.BauspielTheme
 import kotlinx.coroutines.flow.MutableStateFlow
-import java.io.File
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 
 object IncomingIntentPolicy {
     /** Opened again from the recent apps, the activity gets its old intent, which was answered long ago. */
@@ -128,6 +129,10 @@ class MainActivity : ComponentActivity() {
             setRecentsScreenshotEnabled(false)
         }
         applyScreenshotPolicy(container.settings.state.value.blockScreenshots)
+        // The first frame already has the colour the person chose, not the one of the phone.
+        val phoneIsDark = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        val startsDark = isDark(container.settings.state.value.appearance, phoneIsDark)
+        window.setBackgroundDrawable(ColorDrawable((if (startsDark) Bauspiel.DarkPalette else Bauspiel.LightPalette).page.toArgb()))
 
         setContent {
             val settingsState by container.settings.state.collectAsState()
@@ -135,11 +140,7 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(settingsState.blockScreenshots) {
                 applyScreenshotPolicy(settingsState.blockScreenshots)
             }
-            val dark = when (settingsState.appearance) {
-                Appearance.SYSTEM -> isSystemInDarkTheme()
-                Appearance.LIGHT -> false
-                Appearance.DARK -> true
-            }
+            val dark = isDark(settingsState.appearance, isSystemInDarkTheme())
             LaunchedEffect(dark) {
                 WindowCompat.getInsetsController(window, window.decorView).apply {
                     isAppearanceLightStatusBars = !dark
@@ -180,7 +181,24 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         container.devices.tell(DeviceEvent.Stop)
+        // The system draws the first picture of the next start by itself, so it has to know the choice.
+        // Said while nobody looks: the page is laid out anew after a change.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            getSystemService(UiModeManager::class.java)?.setApplicationNightMode(
+                when (container.settings.state.value.appearance) {
+                    Appearance.SYSTEM -> UiModeManager.MODE_NIGHT_AUTO
+                    Appearance.LIGHT -> UiModeManager.MODE_NIGHT_NO
+                    Appearance.DARK -> UiModeManager.MODE_NIGHT_YES
+                },
+            )
+        }
         super.onStop()
+    }
+
+    private fun isDark(appearance: Appearance, system: Boolean): Boolean = when (appearance) {
+        Appearance.SYSTEM -> system
+        Appearance.LIGHT -> false
+        Appearance.DARK -> true
     }
 
     private fun applyScreenshotPolicy(block: Boolean) {

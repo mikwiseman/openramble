@@ -15,12 +15,14 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.em
@@ -64,6 +66,16 @@ fun Bauspiel.Typography.Role.textStyle(): TextStyle = style(
     if (LocalLayoutDirection.current == LayoutDirection.Rtl) TextDirection.Rtl else TextDirection.Ltr,
     // Only a word that is wider than its whole line gets one, such as the German one for privacy in large text.
 ).copy(hyphens = Hyphens.Auto)
+
+/**
+ * The same for a sentence or two that stand alone. The lines come out about equally long,
+ * so no single word is left on the last one. Very large letters need every place to break.
+ */
+@Composable
+@ReadOnlyComposable
+fun Bauspiel.Typography.Role.balancedStyle(): TextStyle = textStyle().let {
+    if (LocalDensity.current.fontScale > 1.3f) it else it.copy(lineBreak = LineBreak.Heading, hyphens = Hyphens.None)
+}
 
 /**
  * The style for the person's own words (a take, a dictionary entry, text

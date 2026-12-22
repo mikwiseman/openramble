@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
@@ -52,6 +51,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
@@ -61,7 +61,11 @@ import com.waiwai.openramble.model.RambleStats
 import com.waiwai.openramble.model.Wording
 import com.waiwai.openramble.ui.components.DayField
 import com.waiwai.openramble.ui.components.IconBlock
+import com.waiwai.openramble.ui.components.PAGE_EDGE
+import com.waiwai.openramble.ui.components.PageBar
+import com.waiwai.openramble.ui.components.PageTitle
 import com.waiwai.openramble.ui.components.WholeWords
+import com.waiwai.openramble.ui.components.endsAtEdge
 import com.waiwai.openramble.ui.theme.Bauspiel
 import com.waiwai.openramble.ui.theme.BauspielPaletteCurrent
 import com.waiwai.openramble.ui.theme.textStyle
@@ -96,28 +100,29 @@ internal fun NumbersScreen(stats: RambleStats, onBack: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier.fillMaxSize().background(palette.page).statusBarsPadding().navigationBarsPadding(),
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+        PageBar(
+            onBack = onBack,
+            trailing = {
+                IconBlock(
+                    iconRes = R.drawable.bs_il_share,
+                    contentDesc = stringResource(R.string.action_share),
+                    onClick = { scope.launch { share(context, picture, all) } },
+                    modifier = Modifier.endsAtEdge(),
+                )
+            },
         ) {
-            IconBlock(R.drawable.bs_il_back, stringResource(R.string.action_back), onBack)
-            Text(
-                text = day?.let { Wording.longDay(context, numbers.dateOf(it)) } ?: stringResource(R.string.stats_title),
-                style = Bauspiel.Typography.heading.textStyle(),
-                color = palette.ink,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            IconBlock(
-                iconRes = R.drawable.bs_il_share,
-                contentDesc = stringResource(R.string.action_share),
-                onClick = { scope.launch { share(context, picture, all) } },
-            )
+            day?.let {
+                Text(
+                    text = Wording.longDay(context, numbers.dateOf(it)),
+                    style = Bauspiel.Typography.heading.textStyle(),
+                    color = palette.ink,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            } ?: PageTitle(stringResource(R.string.stats_title))
         }
         Box(contentAlignment = Alignment.TopCenter, modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-            NumbersPage(numbers, day, onDay = { day = it }, modifier = Modifier.widthIn(max = 640.dp).signedPicture(picture))
+            NumbersPage(numbers, day, onDay = { day = it }, modifier = Modifier.signedPicture(picture))
         }
     }
 }
@@ -129,7 +134,7 @@ private fun NumbersPage(numbers: Numbers, day: Int?, onDay: (Int?) -> Unit, modi
     val title = stringResource(R.string.stats_title)
     val shown = day ?: numbers.days.lastIndex
     val spoken = "${Wording.longDay(context, numbers.dateOf(shown))}, ${wordCount(numbers.days[shown])}"
-    Column(modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
+    Column(modifier.padding(horizontal = PAGE_EDGE, vertical = 8.dp)) {
         BigCount(day?.let { numbers.days[it] } ?: numbers.words)
         DayField(
             words = numbers.days,
@@ -180,7 +185,7 @@ private fun BigCount(words: Long) {
             withStyle(large) { append(number) }
             append(text.substringAfter(number))
         },
-        style = Bauspiel.Typography.heading.textStyle().copy(lineHeight = 64.sp),
+        style = Bauspiel.Typography.heading.textStyle().copy(lineHeight = TextUnit.Unspecified),
         color = palette.grey,
     )
 }
@@ -206,7 +211,7 @@ private fun Modifier.signedPicture(layer: GraphicsLayer): Modifier {
     val name = rememberTextMeasurer().measure("ramble.is", Bauspiel.Typography.label.textStyle().copy(color = palette.ink))
     return drawWithContent {
         // Everything is measured before the recording, which has a size of its own.
-        val margin = 20.dp.toPx()
+        val margin = PAGE_EDGE.toPx()
         val dot = 5.dp.toPx()
         val gap = 8.dp.toPx()
         val start = if (layoutDirection == LayoutDirection.Rtl) size.width - margin - name.size.width - gap - dot * 2 else margin
