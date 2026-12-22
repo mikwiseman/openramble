@@ -171,7 +171,6 @@
 "No recordings kept yet." = "Brak zachowanych nagrań.";
 "No sound arrived last time" = "Ostatnim razem nie docierał dźwięk";
 "No speech was heard in this recording." = "W tym nagraniu nie usłyszano mowy.";
-"None" = "Brak";
 "Not available on this macOS" = "Niedostępne w tej wersji macOS";
 "Not checked yet" = "Jeszcze nie sprawdzono";
 "Not dictating" = "Dyktowanie nie trwa";
@@ -659,7 +658,6 @@
 "Could not update AI workflow settings." = "Nie udało się zaktualizować ustawień integracji z AI.";
 "Connect Antigravity, Claude, and Codex" = "Połącz Antigravity, Claude i Codex";
 "Reconnect" = "Połącz ponownie";
-"Set Up Automatically" = "Skonfiguruj automatycznie";
 "Prompt copied" = "Skopiowano prompt";
 "Auto-publish finished recordings" = "Automatycznie publikuj zakończone nagrania";
 "Personalize automatically with AI" = "Personalizuj automatycznie z AI";

@@ -171,7 +171,6 @@
 "No recordings kept yet." = "Még nincs megtartott felvétel.";
 "No sound arrived last time" = "Legutóbb nem érkezett hang";
 "No speech was heard in this recording." = "A felvételen nem hallható beszéd.";
-"None" = "Nincs";
 "Not available on this macOS" = "Ezen a macOS-verzión nem érhető el";
 "Not checked yet" = "Még nincs ellenőrizve";
 "Not dictating" = "Nincs diktálás";
@@ -659,7 +658,6 @@
 "Could not update AI workflow settings." = "Nem sikerült frissíteni az MI-munkafolyamat beállításait.";
 "Connect Antigravity, Claude, and Codex" = "Antigravity, Claude és Codex csatlakoztatása";
 "Reconnect" = "Újracsatlakoztatás";
-"Set Up Automatically" = "Automatikus beállítás";
 "Prompt copied" = "Utasítás kimásolva";
 "Auto-publish finished recordings" = "Befejezett felvételek automatikus közzététele";
 "Personalize automatically with AI" = "Automatikus személyre szabás MI-vel";

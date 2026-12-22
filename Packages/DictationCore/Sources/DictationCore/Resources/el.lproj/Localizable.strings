@@ -171,7 +171,6 @@
 "No recordings kept yet." = "Δεν έχουν διατηρηθεί ακόμη εγγραφές.";
 "No sound arrived last time" = "Την προηγούμενη φορά δεν έφτασε ήχος";
 "No speech was heard in this recording." = "Δεν ακούστηκε ομιλία σε αυτή την εγγραφή.";
-"None" = "Κανένα";
 "Not available on this macOS" = "Μη διαθέσιμο σε αυτή την έκδοση macOS";
 "Not checked yet" = "Δεν έχει ελεγχθεί ακόμη";
 "Not dictating" = "Δεν γίνεται υπαγόρευση";
@@ -659,7 +658,6 @@
 "Could not update AI workflow settings." = "Δεν ήταν δυνατή η ενημέρωση των ρυθμίσεων για τις εφαρμογές ΤΝ.";
 "Connect Antigravity, Claude, and Codex" = "Σύνδεση Antigravity, Claude και Codex";
 "Reconnect" = "Επανασύνδεση";
-"Set Up Automatically" = "Αυτόματη ρύθμιση";
 "Prompt copied" = "Η οδηγία αντιγράφηκε";
 "Auto-publish finished recordings" = "Αυτόματη δημοσίευση ολοκληρωμένων εγγραφών";
 "Personalize automatically with AI" = "Αυτόματη προσαρμογή με ΤΝ";

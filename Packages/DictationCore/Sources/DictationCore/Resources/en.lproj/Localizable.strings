@@ -171,7 +171,6 @@
 "No recordings kept yet." = "No recordings kept yet.";
 "No sound arrived last time" = "No sound arrived last time";
 "No speech was heard in this recording." = "No speech was heard in this recording.";
-"None" = "None";
 "Not available on this macOS" = "Not available on this macOS";
 "Not checked yet" = "Not checked yet";
 "Not dictating" = "Not dictating";
@@ -659,7 +658,6 @@
 "Could not update AI workflow settings." = "Could not update AI workflow settings.";
 "Connect Antigravity, Claude, and Codex" = "Connect Antigravity, Claude, and Codex";
 "Reconnect" = "Reconnect";
-"Set Up Automatically" = "Set Up Automatically";
 "Prompt copied" = "Prompt copied";
 "Auto-publish finished recordings" = "Auto-publish finished recordings";
 "Personalize automatically with AI" = "Personalize automatically with AI";

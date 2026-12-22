@@ -171,7 +171,6 @@
 "No recordings kept yet." = "Säilitatud salvestisi veel pole.";
 "No sound arrived last time" = "Eelmisel korral heli ei saabunud";
 "No speech was heard in this recording." = "Selles salvestises ei kuuldud kõnet.";
-"None" = "Puudub";
 "Not available on this macOS" = "Selles macOS-i versioonis pole saadaval";
 "Not checked yet" = "Pole veel kontrollitud";
 "Not dictating" = "Dikteerimine ei käi";
@@ -659,7 +658,6 @@
 "Could not update AI workflow settings." = "TI-töövoo seadeid ei õnnestunud värskendada.";
 "Connect Antigravity, Claude, and Codex" = "Ühenda Antigravity, Claude ja Codex";
 "Reconnect" = "Ühenda uuesti";
-"Set Up Automatically" = "Häälesta automaatselt";
 "Prompt copied" = "Päring kopeeritud";
 "Auto-publish finished recordings" = "Avalda valmis salvestised automaatselt";
 "Personalize automatically with AI" = "Isikupärastage automaatselt TI abil";

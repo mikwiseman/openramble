@@ -171,7 +171,6 @@
 "No recordings kept yet." = "עדיין אין הקלטות שמורות.";
 "No sound arrived last time" = "בפעם הקודמת לא התקבל שמע";
 "No speech was heard in this recording." = "לא נשמע דיבור בהקלטה הזו.";
-"None" = "ללא";
 "Not available on this macOS" = "לא זמין בגרסת macOS הזו";
 "Not checked yet" = "עדיין לא נבדק";
 "Not dictating" = "אין הכתבה פעילה";
@@ -659,7 +658,6 @@
 "Could not update AI workflow settings." = "לא ניתן היה לעדכן את הגדרות ה-AI.";
 "Connect Antigravity, Claude, and Codex" = "חיבור Antigravity, Claude ו-Codex";
 "Reconnect" = "חיבור מחדש";
-"Set Up Automatically" = "הגדרה אוטומטית";
 "Prompt copied" = "ההנחיה הועתקה";
 "Auto-publish finished recordings" = "פרסום אוטומטי של הקלטות שהסתיימו";
 "Personalize automatically with AI" = "התאמה אוטומטית עם AI";

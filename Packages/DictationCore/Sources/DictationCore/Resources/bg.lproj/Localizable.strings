@@ -171,7 +171,6 @@
 "No recordings kept yet." = "Още няма запазени записи.";
 "No sound arrived last time" = "Миналия път не пристигна звук";
 "No speech was heard in this recording." = "В този запис не се чува реч.";
-"None" = "Няма";
 "Not available on this macOS" = "Не е достъпно в тази версия на macOS";
 "Not checked yet" = "Още не е проверено";
 "Not dictating" = "Няма диктовка";
@@ -659,7 +658,6 @@
 "Could not update AI workflow settings." = "Настройките за ИИ не можаха да се обновят.";
 "Connect Antigravity, Claude, and Codex" = "Свържи Antigravity, Claude и Codex";
 "Reconnect" = "Свържи отново";
-"Set Up Automatically" = "Настрой автоматично";
 "Prompt copied" = "Подканата е копирана";
 "Auto-publish finished recordings" = "Автоматично публикуване на завършените записи";
 "Personalize automatically with AI" = "Автоматично персонализиране с ИИ";

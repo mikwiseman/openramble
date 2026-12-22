@@ -171,7 +171,6 @@
 "No recordings kept yet." = "Vēl nav saglabātu ierakstu.";
 "No sound arrived last time" = "Pagājušajā reizē skaņa nepienāca";
 "No speech was heard in this recording." = "Šajā ierakstā runa netika dzirdēta.";
-"None" = "Nav";
 "Not available on this macOS" = "Nav pieejams šajā macOS versijā";
 "Not checked yet" = "Vēl nav pārbaudīts";
 "Not dictating" = "Diktēšana nenotiek";
@@ -659,7 +658,6 @@
 "Could not update AI workflow settings." = "Neizdevās atjaunināt MI darbplūsmas iestatījumus.";
 "Connect Antigravity, Claude, and Codex" = "Savienot Antigravity, Claude un Codex";
 "Reconnect" = "Savienot vēlreiz";
-"Set Up Automatically" = "Iestatīt automātiski";
 "Prompt copied" = "Uzvedne nokopēta";
 "Auto-publish finished recordings" = "Automātiski publicēt pabeigtos ierakstus";
 "Personalize automatically with AI" = "Automātiska personalizēšana ar MI";

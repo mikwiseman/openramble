@@ -171,7 +171,6 @@
 "No recordings kept yet." = "Zatím žádné uložené nahrávky.";
 "No sound arrived last time" = "Minule nepřicházel žádný zvuk";
 "No speech was heard in this recording." = "V této nahrávce nezazněla žádná řeč.";
-"None" = "Žádná";
 "Not available on this macOS" = "V této verzi macOS není k dispozici";
 "Not checked yet" = "Zatím nezkontrolováno";
 "Not dictating" = "Diktování neprobíhá";
@@ -659,7 +658,6 @@
 "Could not update AI workflow settings." = "Nastavení propojení s AI se nepodařilo aktualizovat.";
 "Connect Antigravity, Claude, and Codex" = "Propojit Antigravity, Claude a Codex";
 "Reconnect" = "Znovu propojit";
-"Set Up Automatically" = "Nastavit automaticky";
 "Prompt copied" = "Zadání zkopírováno";
 "Auto-publish finished recordings" = "Automaticky publikovat hotové nahrávky";
 "Personalize automatically with AI" = "Automatické přizpůsobení pomocí AI";
