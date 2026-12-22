@@ -366,9 +366,8 @@ private struct VoiceLockSettings: View {
                     Toggle("", isOn: Binding(
                         get: { state.voiceLockEnabled },
                         set: { enabled in
-                            // Another microphone is learned while the person
-                            // dictates. Only a voice nobody has taught yet
-                            // needs the page.
+                            // A voice taught once counts on every microphone.
+                            // Only one nobody has taught yet needs the page.
                             if !enabled || state.knowsVoice {
                                 state.voiceLockEnabled = enabled
                             } else {
