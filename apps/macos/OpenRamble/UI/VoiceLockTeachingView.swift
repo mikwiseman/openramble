@@ -118,7 +118,8 @@ struct VoiceLockTeachingView: View {
 
     private var onboardingBody: some View {
         VStack(alignment: .leading, spacing: 18) {
-            HStack(alignment: .center, spacing: 32) {
+            // The ring keeps its place while the lines beside it change.
+            HStack(alignment: .top, spacing: 32) {
                 VStack(alignment: .leading, spacing: 14) {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(L10n.tr("Teach Ramble your voice."))
@@ -155,6 +156,7 @@ struct VoiceLockTeachingView: View {
                     levelBars
                 }
                 .frame(width: 170)
+                .padding(.top, 28)
             }
 
             Spacer(minLength: 8)
@@ -222,7 +224,10 @@ struct VoiceLockTeachingView: View {
             }
         }
         .padding(28)
-        .frame(minWidth: 500, minHeight: 500)
+        // The sheet is as high as its lines at this width, not at their own.
+        .frame(width: 500)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(minHeight: 500)
         .background { NeutralSurface() }
     }
 
