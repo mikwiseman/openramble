@@ -212,6 +212,7 @@ pub fn run() {
             commands::dictation_hotkey,
             commands::set_dictation_hotkey,
             commands::session_notices,
+            commands::put_notice_away,
             commands::microphone,
             commands::microphone_name,
             commands::open_microphone_settings,

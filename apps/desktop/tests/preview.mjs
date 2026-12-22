@@ -17,7 +17,8 @@
 //             &microphone=off        ready (default), off (Windows' switch),
 //                                    missing; Open Settings turns it on
 //             &notices=notice.clipboardOnly,notice.slowProcessor,
-//                      notice.keyStopped
+//                      notice.keyStopped, notice.historyDamaged (and
+//                      settings-, dictionary-, devices-, numbersDamaged)
 //             &nokey=1               a session that cannot watch a key
 //                                    (Wayland: notice.noKey comes with it)
 //             &stall=1               a download that stops arriving halfway
@@ -403,6 +404,7 @@ function standIn(languages, tables, manifestTotalBytes) {
     quit: () => (window.__preview.quit = true),
     open_new_versions: () => refused("error.website", "no browser"),
     session_notices: () => [...window.__preview.notices],
+    put_notice_away: ({ notice }) => void (window.__preview.notices = window.__preview.notices.filter((one) => one !== notice)),
     microphone: () => microphone,
     microphone_name: () => "USB-C Microphone",
     preferences: () => ({ ...prefs }),

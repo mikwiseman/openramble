@@ -167,24 +167,36 @@ fn next_id(prefix: &str) -> String {
     format!("{prefix}-{:x}-{seq}", now_unix_ms().max(0))
 }
 
-/// Files that were damaged when they were read, as the sentences that say so.
-static DAMAGED: Mutex<BTreeSet<&'static str>> = Mutex::new(BTreeSet::new());
+/// Files that were damaged when they were read, as the sentences that say so,
+/// and whether the person has put that sentence away.
+static DAMAGED: Mutex<BTreeMap<&'static str, bool>> = Mutex::new(BTreeMap::new());
 
-fn damaged() -> MutexGuard<'static, BTreeSet<&'static str>> {
+fn damaged() -> MutexGuard<'static, BTreeMap<&'static str, bool>> {
     DAMAGED
         .lock()
         .unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
-/// The window says `notice` until Ramble is started again.
+/// The window says `notice` until the person puts it away, or Ramble is
+/// started again. It is said once: a file can stay damaged for a while, and is
+/// read again and again.
 pub(crate) fn say_damaged(notice: &'static str) {
-    damaged().insert(notice);
+    damaged().entry(notice).or_default();
+}
+
+/// The person has read `notice`.
+pub(crate) fn put_away(notice: &str) {
+    if let Some(is_away) = damaged().get_mut(notice) {
+        *is_away = true;
+    }
 }
 
 /// The files that were damaged since Ramble started, each as the id of its
-/// sentence.
+/// sentence, without what was put away.
 pub(crate) fn damaged_files() -> Vec<&'static str> {
-    damaged().iter().copied().collect()
+    let damaged = damaged();
+    let said = damaged.iter().filter(|(_, is_away)| !**is_away);
+    said.map(|(notice, _)| *notice).collect()
 }
 
 /// Open one of the files beside History. A damaged one is set aside, and
@@ -619,6 +631,19 @@ mod tests {
             .expect("the damaged file is there");
         assert_eq!(std::fs::read(aside).unwrap(), &whole[..whole.len() / 2]);
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// A file that stays damaged is read again and again, and said once.
+    #[test]
+    fn a_notice_that_was_put_away_does_not_come_back() {
+        let is_said = || damaged_files().contains(&"notice.test");
+        put_away("notice.test");
+        assert!(!is_said());
+        say_damaged("notice.test");
+        assert!(is_said());
+        put_away("notice.test");
+        say_damaged("notice.test");
+        assert!(!is_said());
     }
 
     #[test]

@@ -305,7 +305,8 @@
         margin-inline: 6px;
         vertical-align: 0.06em;
       }
-      .stage-status {
+      /* what the person should know, on a block of its own: a sign, a sentence, and what to press */
+      .notice {
         display: flex;
         align-items: center;
         gap: calc(3 * var(--grid));
@@ -317,7 +318,14 @@
         text-align: start;
         font-variant-numeric: tabular-nums;
       }
-      .stage-status > .t-note { flex: 1 1 auto; color: var(--ink); }
+      #stage-status { max-width: 520px; }
+      .notice > .t-note { flex: 1 1 auto; color: var(--ink); }
+      .notice:has(button:not([hidden])) { padding-inline-end: 10px; }
+      /* on a soft block a soft button turns page */
+      :is(.notice, .wizard-dl.is-problem) :is(.btn.soft, .ibtn):not(:hover, :active) { background: var(--page); }
+      :is(.notice, .wizard-dl.is-problem, .acts, .recent-row) :is(.btn, .ibtn, select):not(:disabled, .is-asking):hover { background: var(--soft-3); }
+      :is(.notice, .wizard-dl.is-problem, .acts, .recent-row) :is(.btn, .ibtn, select):not(:disabled, .is-asking):active { background: var(--divider); }
+      .numbers .notice { margin-block: calc(4 * var(--grid)); }
       .stage-foot {
         display: flex;
         justify-content: center;
@@ -773,8 +781,8 @@
       @media (max-width: 620px) {
         body.is-onboarding { padding-inline: calc(5 * var(--grid)); }
         .content-scroll { padding-inline: calc(5 * var(--grid)); }
-        .stage-status { flex-wrap: wrap; }
-        .stage-status > .t-note { flex-basis: 14em; }
+        #stage-status { flex-wrap: wrap; }
+        #stage-status > .t-note { flex-basis: 14em; }
         .history-bar { flex-wrap: wrap; }
         /* too narrow for both: the tools take the date's place while they are shown */
         .history-title { flex: 1 0 calc(100% - 44px); }
@@ -953,7 +961,7 @@
               </section>
               <h1 class="t-display" id="stage-headline"></h1>
               <p class="lead" id="stage-subline" data-say="stage.subline"></p>
-              <div class="stage-status" id="stage-status" hidden>
+              <div class="notice" id="stage-status" hidden>
                 <i class="sg need" id="stage-status-sign" aria-hidden="true"></i>
                 <span class="t-note" id="stage-status-text"></span>
                 <button type="button" class="btn soft" id="stage-status-action"></button>
@@ -1000,6 +1008,7 @@
               </div>
               <p class="state" id="history-problem" role="status" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
             </div>
+            <div class="notice" data-notice="notice.historyDamaged" data-after="meeting-toggle" role="status" hidden></div>
             <p class="t-note" id="history-note" data-say="history.coverNote" hidden></p>
             <div class="history-empty-box" id="history-empty" hidden>
               <b class="t-head" id="history-empty-title"></b>
@@ -1157,6 +1166,7 @@
       <!-- Settings: five named pages -->
       <div id="view-settings" class="settings-view" hidden>
         <h1 class="t-title" data-label="settings"></h1>
+        <div class="notice" data-notice="notice.settingsDamaged" data-after="nav-settings" role="status" hidden></div>
         <div class="settings-shell">
           <div class="settings-nav" id="settings-nav" role="tablist" aria-orientation="vertical" data-say-aria-label="settings">
             <button type="button" class="settings-tab" role="tab" aria-selected="true" data-settings-tab="dictation" data-label="dictating.title"></button>
@@ -1301,6 +1311,7 @@
 
             <!-- 3. Dictionary -->
             <section class="settings-panel" id="settings-dictionary" hidden>
+              <div class="notice" data-notice="notice.dictionaryDamaged" data-after="open-add-term" role="status" hidden></div>
               <div class="terms-head-row">
                 <p class="t-note" data-say="terms.note"></p>
                 <button type="button" class="btn content" id="open-add-term" data-label="terms.addWord"></button>
@@ -1320,6 +1331,7 @@
                   <tbody id="terms"></tbody>
                 </table>
               </div>
+              <div class="notice" data-notice="notice.devicesDamaged" data-after="add-device" role="status" hidden></div>
               <div class="settings-card" id="devices">
                 <div class="settings-row">
                   <span class="settings-row-text">
@@ -1571,8 +1583,9 @@
       <div class="numbers-page">
         <header>
           <h2 class="t-head" id="numbers-title" data-part="title" aria-live="off"></h2>
-          <form method="dialog"><button class="ibtn" data-say-aria-label="stats.close"><span class="ic il-close" aria-hidden="true"></span></button></form>
+          <form method="dialog"><button class="ibtn" id="numbers-close" data-say-aria-label="stats.close"><span class="ic il-close" aria-hidden="true"></span></button></form>
         </header>
+        <div class="notice" data-notice="notice.numbersDamaged" data-after="numbers-close" role="status" hidden></div>
         <p class="numbers-count" data-part="count"></p>
         <div class="numbers-field" data-part="field" role="slider" tabindex="0" autofocus><canvas aria-hidden="true"></canvas></div>
         <p class="numbers-span"><span data-part="from"></span><span data-part="today"></span></p>
@@ -1945,8 +1958,10 @@
           renderHistoryList();
           refreshHistory();
           refreshMeetings();
+          refreshNotices(); // a file can be found damaged long after the window opened
         } else if (mode === "settings") {
           refreshVoiceLock();
+          refreshNotices();
           paintPreferences();
         } else if (mode === "guide") {
           mountGuide("standalone-guide-host");
@@ -3144,7 +3159,7 @@
         button.setAttribute("aria-label", label);
         button.dataset.does = icon;
         const glyph = document.createElement("span");
-        glyph.className = `ic ic-${icon}`;
+        glyph.className = `ic il-${icon}`;
         glyph.setAttribute("aria-hidden", "true");
         button.appendChild(glyph);
         if (icon === "delete") {
@@ -3981,16 +3996,41 @@
         );
       }
       // The dictation key fell silent after the page had asked.
-      listen("notices-changed", async () => {
+      listen("notices-changed", refreshNotices);
+      async function refreshNotices() {
         notices = await invoke("session_notices");
         if (!say) return;
         paintNotices();
         paintStage();
         if (onboarding()) renderTry();
-      });
+      }
+      // What happened to a file is said where its things are, until the person puts it away.
+      const aboutFiles = [...document.querySelectorAll("[data-notice]")];
+      for (const block of aboutFiles) {
+        const sign = document.createElement("i");
+        sign.className = "sg need";
+        sign.setAttribute("aria-hidden", "true");
+        const text = document.createElement("span");
+        text.className = "t-note";
+        const away = toolButton("close", "");
+        away.addEventListener("click", () => {
+          invoke("put_notice_away", { notice: block.dataset.notice });
+          notices = notices.filter((notice) => notice !== block.dataset.notice);
+          el(block.dataset.after).focus();
+          paintNotices();
+        });
+        block.append(sign, text, away);
+      }
       function paintNotices() {
-        fillLimits(el("limits"), notices);
-        el("limits-section").hidden = notices.length === 0;
+        for (const block of aboutFiles) {
+          block.querySelector(".t-note").textContent = say.say(block.dataset.notice);
+          block.lastElementChild.title = say.label("stats.close");
+          block.lastElementChild.setAttribute("aria-label", say.label("stats.close"));
+          show(block, notices.includes(block.dataset.notice));
+        }
+        const limits = notices.filter((notice) => !aboutFiles.some((block) => block.dataset.notice === notice));
+        fillLimits(el("limits"), limits);
+        show(el("limits-section"), limits.length > 0);
       }
 
       // ---------- every word, in the language in use ----------

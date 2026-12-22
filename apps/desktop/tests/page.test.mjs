@@ -228,6 +228,34 @@ test("the first page needs no scrolling in the smallest window, in any language"
   }
 });
 
+test("a damaged file is said where its things are, until it is put away", { skip }, async () => {
+  const places = [
+    ["history", "meeting-toggle", ["#nav-history"]],
+    ["numbers", "numbers-close", ["#nav-history", "#open-numbers"]],
+    ["settings", "nav-settings", ["#nav-settings"]],
+    ["dictionary", "open-add-term", ["#nav-settings", "#tab-settings-dictionary"]],
+    ["devices", "add-device", ["#nav-settings", "#tab-settings-dictionary"]],
+  ];
+  const page = await open("model=ready");
+  for (const [file, next, way] of places) {
+    const id = `notice.${file}Damaged`;
+    const block = page.locator(`[data-notice="${id}"]`);
+    // Found while the window is open, and said when the person comes by.
+    await page.evaluate((id) => window.__preview.notices.push(id), id);
+    for (const press of way) await page.click(press);
+    await block.waitFor();
+    await block.getByRole("button", { name: "Close" }).press("Enter");
+    await block.waitFor({ state: "hidden" });
+    assert.equal(await page.evaluate(() => document.activeElement.id), next, `${file}: the keyboard goes on from here`);
+    await page.keyboard.press("Escape");
+    await page.click("#nav-stage");
+    for (const press of way) await page.click(press);
+    assert.ok(await block.isHidden(), `${file}: said once`);
+    await page.keyboard.press("Escape");
+  }
+  await page.context().close();
+});
+
 test("whatever Tab reaches has a name and shows that it is reached", { skip }, async () => {
   for (const view of [[], ["#nav-history"], ["#nav-settings"], ["#nav-settings", "#tab-settings-voiceLock"], ["#nav-settings", "#tab-settings-dictionary"], ["#nav-settings", "#tab-settings-history"], ["#nav-settings", "#tab-settings-about"]]) {
     const page = await open("model=ready&devices=known");
