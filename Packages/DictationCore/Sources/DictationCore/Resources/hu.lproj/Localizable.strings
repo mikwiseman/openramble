@@ -199,7 +199,7 @@
 "Opens screen recording choices" = "Megnyitja a képernyőfelvétel beállításait";
 "Opens the folder holding the kept audio" = "Megnyitja a megőrzött hangot tartalmazó mappát";
 "Others" = "Mások";
-"OpenRamble Voice v5, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY 4.0." = "OpenRamble Voice v5, a Parakeet Ultra © Moondream és a Parakeet TDT 0.6B v3 © NVIDIA alapján finomhangolva, CC BY 4.0 licenc alatt.";
+"OpenRamble Voice v5, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY-SA 4.0." = "OpenRamble Voice v5, a Parakeet Ultra © Moondream és a Parakeet TDT 0.6B v3 © NVIDIA alapján finomhangolva, CC BY-SA 4.0 licenc alatt.";
 "Pause" = "Szünet";
 "Pause recording" = "Felvétel szüneteltetése";
 "Paused" = "Szüneteltetve";

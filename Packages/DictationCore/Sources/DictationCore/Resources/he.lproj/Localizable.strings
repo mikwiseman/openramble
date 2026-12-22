@@ -199,7 +199,7 @@
 "Opens screen recording choices" = "פותח את אפשרויות הקלטת המסך";
 "Opens the folder holding the kept audio" = "פותח את התיקייה עם השמע השמור";
 "Others" = "אחרים";
-"OpenRamble Voice v5, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY 4.0." = "OpenRamble Voice v5, מכוונן על בסיס Parakeet Ultra © Moondream ו-Parakeet TDT 0.6B v3 © NVIDIA, ברישיון CC BY 4.0.";
+"OpenRamble Voice v5, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY-SA 4.0." = "OpenRamble Voice v5, מכוונן על בסיס Parakeet Ultra © Moondream ו-Parakeet TDT 0.6B v3 © NVIDIA, ברישיון CC BY-SA 4.0.";
 "Pause" = "השהיה";
 "Pause recording" = "השהיית ההקלטה";
 "Paused" = "מושהה";

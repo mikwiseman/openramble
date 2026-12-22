@@ -199,7 +199,7 @@
 "Opens screen recording choices" = "Avaa näytön tallennuksen valinnat";
 "Opens the folder holding the kept audio" = "Avaa kansion, jossa säilytetty ääni on";
 "Others" = "Muut";
-"OpenRamble Voice v5, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY 4.0." = "OpenRamble Voice v5, hienosäädetty malleista Parakeet Ultra © Moondream ja Parakeet TDT 0.6B v3 © NVIDIA, lisenssi CC BY 4.0.";
+"OpenRamble Voice v5, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY-SA 4.0." = "OpenRamble Voice v5, hienosäädetty malleista Parakeet Ultra © Moondream ja Parakeet TDT 0.6B v3 © NVIDIA, lisenssi CC BY-SA 4.0.";
 "Pause" = "Keskeytä";
 "Pause recording" = "Keskeytä tallennus";
 "Paused" = "Keskeytetty";
