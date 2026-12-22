@@ -7,5 +7,5 @@
   "websiteUrl": "https://ramble.is/",
   "contactEmail": "hi@mikwiseman.com",
   "category": "Productivity",
-  "releaseNotesEnUs": "Fixes: Continue now keeps the sound of both parts, so you can play the whole take and recognize it again. Shortened words such as etc. and Dr. no longer start a new sentence."
+  "releaseNotesEnUs": "Fixes: a recording that you paused is no longer lost when the phone closes the app. Fixing a word changes only the word you tapped. Files you share into Ramble show their words also in Ghost mode. Walk mode says when it is not recording. The newest features now speak all 26 languages."
 }

@@ -118,19 +118,7 @@ class MainActivity : ComponentActivity() {
     private val continuityPackPicker = registerForActivityResult(
         ActivityResultContracts.OpenDocument(),
     ) { uri ->
-        if (uri != null) {
-            runCatching {
-                val raw = contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-                    ?: error("Empty continuity pack")
-                val bundle = ContinuityPackStore.verifyAndParse(raw)
-                val merged = ContinuityPackStore.mergeInto(bundle, container.takeStore, container.wordBook)
-                container.dictation.showMessage(
-                    getString(R.string.notice_pack_imported, merged.addedTakes, merged.addedWords),
-                )
-            }.onFailure {
-                container.dictation.showMessage(getString(R.string.notice_pack_not_imported))
-            }
-        }
+        if (uri != null) container.dictation.importPack(uri)
     }
 
     /** The activity draws in the language the person chose, on every Android version. */

@@ -439,12 +439,12 @@ class RoadmapAndroidFeaturesTest {
         // Idempotent merge into destination TakeStore + WordBook.
         val dstStore = TakeStore(File(tmp.root, "dst-takes"))
         val dstBook = WordBook(File(tmp.root, "dst-words.json"))
-        val firstMerge = ContinuityPackStore.mergeInto(verified, dstStore, dstBook)
+        val firstMerge = ContinuityPackStore.mergeInto(verified.payload, dstStore, dstBook)
         assertEquals(1, firstMerge.addedTakes)
         assertEquals(1, firstMerge.addedWords)
         assertEquals(1, dstStore.take("take-pack-1")?.flags?.size)
 
-        val secondMerge = ContinuityPackStore.mergeInto(verified, dstStore, dstBook)
+        val secondMerge = ContinuityPackStore.mergeInto(verified.payload, dstStore, dstBook)
         assertEquals(0, secondMerge.addedTakes)
         assertEquals(0, secondMerge.addedWords)
         assertEquals(1, dstStore.takes.value.size)

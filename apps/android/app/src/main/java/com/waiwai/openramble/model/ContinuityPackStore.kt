@@ -3,10 +3,14 @@ package com.waiwai.openramble.model
 import com.waiwai.openramble.engine.NativeBridge
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import java.security.MessageDigest
 import java.util.zip.CRC32
+import kotlin.math.min
 
 @Serializable
 data class BundleHistoryEntry(
@@ -16,6 +20,9 @@ data class BundleHistoryEntry(
     val text: String,
     val audioFileName: String? = null,
     val voiceLockSuppressed: Boolean = false,
+    /** Only the binary pack of the Mac and iPhone apps says it. */
+    @Transient
+    val durationSec: Double = 0.0,
 )
 
 @Serializable
@@ -94,6 +101,8 @@ object ContinuityPackStore {
     const val FORMAT = "openramble.ramblepack.v1"
     const val SCHEMA_VERSION = 1
     const val EXTENSION = "ramblepack"
+    /** The JSON form holds no sound, so this is many years of dictations. */
+    private const val MAX_JSON_BYTES = 32 * 1024 * 1024
     private const val REFERENCE_DATE_OFFSET_SECS = 978_307_200.0
 
     private val canonicalJson = Json {
@@ -189,6 +198,38 @@ object ContinuityPackStore {
         return prettyJson.encodeToString(bundle)
     }
 
+    /**
+     * Verifies and reads a pack in either form: this app's JSON, or the binary of the Mac and iPhone apps.
+     * [open] is called twice for a binary one, whose checksum is checked before anything in it is read.
+     */
+    fun read(open: () -> InputStream): ContinuityPayload {
+        val header = open().use { input ->
+            val start = input.readUpTo(BinaryPack.HEADER_BYTES)
+            if (!BinaryPack.starts(start)) {
+                val json = start + input.readUpTo(MAX_JSON_BYTES)
+                if (json.size > MAX_JSON_BYTES) throw ContinuityPackException("The pack is too large")
+                return verifyAndParse(json.toString(Charsets.UTF_8)).payload
+            }
+            BinaryPack.verify(start, input)
+            start
+        }
+        return open().use { input ->
+            input.readUpTo(BinaryPack.HEADER_BYTES)
+            BinaryPack.read(header, input)
+        }
+    }
+
+    private fun InputStream.readUpTo(limit: Int): ByteArray {
+        val out = ByteArrayOutputStream()
+        val buffer = ByteArray(8 * 1024)
+        while (out.size() < limit) {
+            val count = read(buffer, 0, min(buffer.size, limit - out.size()))
+            if (count < 0) break
+            out.write(buffer, 0, count)
+        }
+        return out.toByteArray()
+    }
+
     fun verifyAndParse(bundleJson: String, useNative: Boolean = true): ContinuityBundle {
         if (useNative) {
             // Try native verifier first when JNI library is available on Android.
@@ -228,37 +269,44 @@ object ContinuityPackStore {
         return bundle
     }
 
+    /**
+     * Adds what the person does not have yet. Nothing of theirs gives way to a pack, and what
+     * [settings] would delete at the next dictation does not come in at all.
+     */
     fun mergeInto(
-        bundle: ContinuityBundle,
+        payload: ContinuityPayload,
         takeStore: TakeStore,
         wordBook: WordBook,
+        settings: SettingsState = SettingsState(),
     ): ContinuityMergeResult {
-        val flagMap = bundle.payload.momentFlags.associate { it.takeId to it.flags }
-        val existingIds = takeStore.takes.value.mapTo(HashSet()) { it.id }
-        var addedTakes = 0
-        for (entry in bundle.payload.takes) {
-            if (entry.id in existingIds) continue
-            existingIds.add(entry.id)
-            takeStore.add(
-                Take(
-                    id = entry.id,
-                    createdAtMs = referenceDateToUnixMs(entry.date),
-                    durationSec = 0.0,
-                    audioFileName = null,
-                    text = entry.text,
-                    rawVerbatimText = entry.text,
-                    flags = flagMap[entry.id].orEmpty(),
-                    state = TakeState.WRITTEN,
-                    voiceLockSuppressed = entry.voiceLockSuppressed,
-                ),
+        val flagMap = payload.momentFlags.associate { it.takeId to it.flags }
+        val keep = settings.keepDictations
+        val addedTakes = if (keep == KeepDictations.NEVER || settings.ghostMode) {
+            0
+        } else {
+            takeStore.merge(
+                payload.takes.filter { it.text.isNotBlank() }.map { entry ->
+                    Take(
+                        id = entry.id,
+                        createdAtMs = referenceDateToUnixMs(entry.date),
+                        durationSec = entry.durationSec,
+                        audioFileName = null,
+                        text = entry.text,
+                        rawVerbatimText = entry.text,
+                        flags = flagMap[entry.id].orEmpty(),
+                        state = TakeState.WRITTEN,
+                        voiceLockSuppressed = entry.voiceLockSuppressed,
+                    )
+                },
+                maxCount = settings.maxTakesLimit,
+                maxAgeMs = keep.maxAgeMs,
             )
-            addedTakes++
         }
 
         var addedWords = 0
-        if (bundle.payload.wordbook.isNotEmpty()) {
+        if (payload.wordbook.isNotEmpty()) {
             val imported = DictionaryBundle(
-                replacements = bundle.payload.wordbook.map { w ->
+                replacements = payload.wordbook.map { w ->
                     DictionaryReplacement(
                         id = w.id,
                         spoken = w.spoken,

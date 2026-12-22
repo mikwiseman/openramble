@@ -984,6 +984,23 @@ class DictationController(
         pendingDiscard = null
     }
 
+    /** Adds what a `.ramblepack` holds. It is read off the main thread, for it can carry hours of sound. */
+    fun importPack(uri: Uri) {
+        scope.launch {
+            val message = runCatching {
+                val pack = withContext(Dispatchers.IO) {
+                    ContinuityPackStore.read {
+                        context.contentResolver.openInputStream(uri) ?: error("The pack did not open")
+                    }
+                }
+                val merged = ContinuityPackStore.mergeInto(pack, store, wordBook, settings.state.value)
+                AppLanguage.localized(context)
+                    .getString(R.string.notice_pack_imported, merged.addedTakes, merged.addedWords)
+            }.getOrElse { text(R.string.notice_pack_not_imported) }
+            showMessage(message)
+        }
+    }
+
     fun importAudioUri(uri: Uri) {
         importExternalAudioUri(uri, asVoiceNoteSheet = false)
     }
