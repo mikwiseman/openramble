@@ -103,6 +103,7 @@
 .ic-microphone { --icon: url(icons/ic-microphone-16.svg); }
 .ic-meeting { --icon: url(icons/ic-meeting-16.svg); }
 .ic-snippets { --icon: url(icons/ic-snippets-16.svg); }
+.ic-share { --icon: url(icons/ic-share-16.svg); }
 .ic-search { --icon: url(icons/ic-search-16.svg); }
 .ic-voice-lock { --icon: url(icons/ic-voice-lock-16.svg); }
 .ic-voice-lock-open { --icon: url(icons/ic-voice-lock-open-16.svg); }

@@ -328,6 +328,7 @@ function standIn(languages, tables, manifestTotalBytes) {
       if (!m) throw { id: "error.meeting", with: { detail: "Recording not found." } };
       return { ...m, systemAudio: { wasRequested: true, everDeliveredBuffers: true, everDeliveredAudio: true }, gaps: [], plainText: "" };
     },
+    make_recording_page: () => new Promise((done) => setTimeout(done, 600)),
     delete_meeting: ({ id }) => {
       meetings = meetings.filter((row) => row.id !== id);
       emit("meetings-changed", null);

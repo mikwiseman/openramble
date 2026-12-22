@@ -1,7 +1,7 @@
 {
   "name": "openramble",
-  "version": "0.3.0",
-  "description": "Personalize OpenRamble across Mac and iPhone from your work context, query local dictation history and meetings over stdio MCP, auto-publish finished meetings to Codex Sites, Pages, Artifacts, or offline HTML, and transcribe local audio.",
+  "version": "0.4.0",
+  "description": "Teach Ramble your names from your own work, search your dictations and recordings, turn a recording into a page or a private link when you ask, and transcribe audio files. Ramble itself stays offline.",
   "author": {
     "name": "Mik Wiseman"
   },
@@ -16,8 +16,8 @@
   },
   "interface": {
     "displayName": "OpenRamble",
-    "shortDescription": "Zero-cloud dictation vocabulary sync & automatic meeting publishing.",
-    "longDescription": "Connects your offline OpenRamble Mac and iPhone apps to AI workflows. Scans your projects, contacts, and workspaces to teach OpenRamble your exact names, companies, and terms in seconds (with live Mac reload and QR/AirDrop/Handoff sync to iPhone), and automatically publishes finished recordings to Codex Sites, ChatGPT Pages, Artifacts, or local offline HTML pages.",
+    "shortDescription": "Teaches Ramble your names and turns a recording into a page.",
+    "longDescription": "Connects the offline dictation app Ramble with Codex. It reads your projects and the tools you allow to learn your names, companies and terms, searches your dictations and recordings on this Mac, and turns a recording into a page with what was decided and what to do. It puts a page online only when you ask, and tells you where.",
     "developerName": "Mik Wiseman",
     "category": "Productivity",
     "capabilities": [
@@ -28,9 +28,9 @@
     "composerIcon": "./assets/logo.svg",
     "logo": "./assets/logo.svg",
     "defaultPrompt": [
-      "Scan all my repos, notes, chats, email, calendar, CRM, and OpenRamble history to learn every person, company, and project name and sync them to Mac and iPhone",
-      "Publish my latest OpenRamble recording to Codex Sites and give me the link",
-      "Turn on automatic publishing after every OpenRamble meeting recording"
+      "Learn the names of my people, companies and projects from my repositories, notes, messages and calendar, and add them to Ramble's dictionary",
+      "Make a page from my latest recording, with what was decided and what to do, and give me a private link",
+      "What did I promise in my recordings this week?"
     ]
   }
 }

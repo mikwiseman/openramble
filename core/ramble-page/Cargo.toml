@@ -1,0 +1,19 @@
+[package]
+name = "ramble-page"
+description = "One recording as one page: a single file that opens in any browser, without the internet."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+base64 = "0.22"
+serde = { version = "1", features = ["derive"] }
+sha2 = "0.10"
+
+[dev-dependencies]
+serde_json = "1"
+
+[lints]
+workspace = true

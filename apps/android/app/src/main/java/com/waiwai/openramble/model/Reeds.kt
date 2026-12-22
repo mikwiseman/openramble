@@ -112,6 +112,33 @@ class ReedField private constructor(
         room = other.room
         level = other.level
         other.heard.copyInto(heard)
+        // Every reed goes on as the one that stood where it stands now.
+        val before = other.reeds.sortedBy { it.across }
+        if (before.isEmpty()) return
+        var near = 0
+        for (reed in reeds.sortedBy { it.across }) {
+            while (near < before.lastIndex && abs(before[near + 1].across - reed.across) <= abs(before[near].across - reed.across)) near++
+            reed.lean = before[near].lean
+            reed.speed = before[near].speed
+        }
+    }
+
+    /** The field stands as [phase] has it, and nothing but its own breath moves it. */
+    fun isBreathing(phase: Phase): Boolean {
+        val settled = phase == Phase.LISTENING && down == 0.0 || phase == Phase.PAUSED && down == 1.0
+        return settled && grown == 1.0 && lying == 0.0 && level < 0.01 && reeds.all { abs(it.speed) < 0.15 }
+    }
+
+    /**
+     * Whether another picture would differ from this one. Lines of writing lie
+     * still, and so do bare ground and a paused field once the wind is gone: a
+     * page that does not record comes to rest.
+     */
+    fun isMoving(phase: Phase): Boolean = when (phase) {
+        Phase.RESTING -> grown > 0
+        Phase.WRITING -> grown < 1 || lying < 1
+        Phase.PAUSED -> !isBreathing(phase)
+        Phase.LISTENING -> true
     }
 
     /** Moves the field on by [seconds]. [level] is loudness from 0 to 1. */

@@ -139,6 +139,35 @@ pub fn should_continue(
     session::should_continue(state.into(), cancellation_requested, task_cancelled)
 }
 
+/// A recording as one HTML file: `before`, then the sound in base64 when the
+/// page carries it, then `after`.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct FfiPage {
+    pub before: String,
+    pub after: String,
+}
+
+/// The page of a recording. `recording` is the JSON of `ramble_page::Recording`;
+/// nothing comes back when it is not that.
+#[uniffi::export]
+pub fn recording_page(recording: String) -> Option<FfiPage> {
+    let recording = serde_json::from_str(&recording).ok()?;
+    let ramble_page::Page { before, after } = ramble_page::render(&recording);
+    Some(FfiPage { before, after })
+}
+
+/// How loud a recording was, tenth of a second by tenth, from its `peaks.bin`.
+#[uniffi::export]
+pub fn recording_loudness(peaks: Vec<u8>) -> Vec<u8> {
+    ramble_page::loudness(&peaks)
+}
+
+/// The name of the page's file, which every system takes.
+#[uniffi::export]
+pub fn page_file_name(title: String) -> String {
+    ramble_page::file_name(&title)
+}
+
 #[uniffi::export]
 pub fn is_worth_transcribing(duration: Duration) -> bool {
     session::DurationPolicy::is_worth_transcribing(duration.as_secs_f64())
@@ -719,6 +748,18 @@ pub fn process_text_with_acoustic_and_tone(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_recording_becomes_a_page_on_the_mac() {
+        let page = recording_page(
+            r#"{"title":"Call","seconds":2,"lines":[{"text":"Hello"}],"sound":"audio/mp4"}"#.into(),
+        )
+        .expect("a page");
+        assert!(page.before.contains(">Hello</p>") && page.before.ends_with("\"audio/mp4\">"));
+        assert!(page.after.starts_with("</script>") && page.after.ends_with("</html>\n"));
+        assert_eq!(recording_page("not a recording".into()), None);
+        assert_eq!(page_file_name("Call 14:00".into()), "Call 14.00.html");
+    }
 
     #[test]
     fn the_boundary_carries_the_same_answers_as_the_core() {

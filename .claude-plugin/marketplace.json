@@ -5,14 +5,14 @@
     "url": "https://github.com/mikwiseman"
   },
   "metadata": {
-    "description": "Connect local, zero-cloud OpenRamble with Claude Code, Codex, and Antigravity: personalize Mac + iPhone vocabulary automatically and publish finished meetings to Codex Sites, Claude/Antigravity Artifacts, or offline pages.",
-    "version": "0.2.1"
+    "description": "Teach Ramble your names from your own work, search your dictations and recordings, turn a recording into a page or a private link when you ask, and transcribe audio files. Ramble itself stays offline.",
+    "version": "0.4.0"
   },
   "plugins": [
     {
       "name": "openramble",
-      "description": "Personalize OpenRamble across Mac and iPhone from your real work context, auto-publish finished meetings to Codex Sites, Claude/Antigravity Artifacts, or offline pages, and transcribe audio locally.",
-      "version": "0.2.1",
+      "description": "Teach Ramble your names from your own work, search your dictations and recordings, turn a recording into a page or a private link when you ask, and transcribe audio files. Ramble itself stays offline.",
+      "version": "0.4.0",
       "author": {
         "name": "Mik Wiseman",
         "url": "https://github.com/mikwiseman"

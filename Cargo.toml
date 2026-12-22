@@ -16,6 +16,7 @@ members = [
   "core/ramble-ffi",
   "core/ramble-history",
   "core/ramble-model",
+  "core/ramble-page",
   "core/ramble-recall",
   "core/ramble-sync",
   "core/ramble-text",
