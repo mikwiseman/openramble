@@ -391,6 +391,22 @@ final class DictationTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: partial.path))
     }
 
+    func testAFileSharedWhileAnotherIsWrittenIsWrittenToo() async throws {
+        let engine = SharingEngine()
+        let rig = await Rig(engine: engine)
+        defer { rig.clean() }
+        let container = rig.root.appending(path: "AppGroup", directoryHint: .isDirectory)
+        let wav = rig.root.appending(path: "source.wav")
+        try writeTone(to: wav, seconds: 2)
+        try SharedImports.stage(from: wav, container: container)
+        await engine.meanwhile { _ = try? SharedImports.stage(from: wav, container: container) }
+
+        await rig.dictation.importPendingSharedFiles(container: container)
+
+        XCTAssertEqual(rig.store.takes.map(\.state), [.written, .written])
+        XCTAssertEqual(SharedImports.listPending(container: container), [])
+    }
+
     func testOpeningAMultiTrackMovieSucceedsAndPlaysOnIOS() async throws {
         let rig = await Rig()
         defer { rig.clean() }
@@ -449,5 +465,20 @@ final class DictationTests: XCTestCase {
         XCTAssertFalse(player.isPlaying)
         player.stop()
         XCTAssertNil(player.position)
+    }
+}
+
+/// While it writes the first file, something else happens.
+private actor SharingEngine: ASREngineAdapting {
+    private var event: (@Sendable () -> Void)?
+
+    func meanwhile(_ event: @escaping @Sendable () -> Void) { self.event = event }
+    func loadModels(from directory: URL) async throws {}
+    func unload() async {}
+
+    func transcribe(samples: [Float]) async throws -> ASRResult {
+        event?()
+        event = nil
+        return ASRResult(text: "a note", audioDuration: Double(samples.count) / 16_000, processingDuration: 0.01)
     }
 }

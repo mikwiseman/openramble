@@ -1896,13 +1896,14 @@ final class Dictation {
     }
 
     /// Imports every audio or video file left by the Share Extension in the
-    /// shared App Group container.
+    /// shared App Group container, and those that arrive while it does.
     func importPendingSharedFiles(container: URL? = nil) async {
         guard !drainingShared else { return }
         drainingShared = true
         defer { drainingShared = false }
-        let pending = SharedImports.listPending(container: container)
-        for url in pending {
+        var tried: Set<URL> = []
+        while let url = SharedImports.listPending(container: container).first(where: { !tried.contains($0) }) {
+            tried.insert(url)
             _ = await open(file: url)
         }
     }
