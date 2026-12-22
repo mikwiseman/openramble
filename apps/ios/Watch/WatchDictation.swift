@@ -119,6 +119,8 @@ final class WatchDictation {
         stage = .waiting
         WKInterfaceDevice.current().play(.stop)
         sendWaiting()
+        // The file held no sound at all, so it left the shelf unsent.
+        if !shelf.clips().contains(where: { $0.id == clip.id }) { fail(.didNotStart) }
     }
 
     /// How loud the voice is, 0 to 1.
