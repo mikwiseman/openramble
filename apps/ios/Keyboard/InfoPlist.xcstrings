@@ -24,7 +24,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Ramble-Tastatur hört zu, während du diktierst, und schreibt deine Worte auf diesem Gerät. Das Audio wird nie irgendwohin gesendet."
+            "value": "Die Ramble-Tastatur hört zu, während du diktierst, und wandelt deine Worte auf diesem Gerät in Text um. Das Audio wird nirgendwohin gesendet."
           }
         },
         "el": {
@@ -48,7 +48,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble klaviatuur kuulab dikteerimise ajal ja kirjutab teie sõnad selles seadmes. Heli ei saadeta kunagi kuhugi."
+            "value": "Ramble'i klaviatuur kuulab dikteerimise ajal ja kirjutab teie sõnad selles seadmes. Heli ei saadeta kunagi kuhugi."
           }
         },
         "fi": {
@@ -66,7 +66,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מקלדת Ramble מאזינה בזמן שאתם מכתיבים וכותבת את המילים שלכם במכשיר הזה. השמע לעולם לא נשלח לשום מקום."
+            "value": "מקלדת Ramble מקשיבה בזמן הכתבה וכותבת את המילים שלך במכשיר הזה. השמע לעולם לא נשלח לשום מקום."
           }
         },
         "hr": {
@@ -78,7 +78,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A Ramble billentyűzet diktálás közben figyel, és ezen az eszközön írja le a szavait. A hang sosem kerül elküldésre."
+            "value": "A Ramble-billentyűzet diktálás közben figyel, és ezen az eszközön írja le a szavait. A hangot sosem küldi el sehová."
           }
         },
         "it": {
@@ -108,7 +108,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Het Ramble-toetsenbord luistert terwijl je dicteert en schrijft je woorden op dit apparaat. De audio wordt nooit ergens heen gestuurd."
+            "value": "Het Ramble-toetsenbord luistert terwijl je dicteert en zet je woorden op dit apparaat om in tekst. De audio wordt nergens heen gestuurd."
           }
         },
         "pl": {
@@ -120,19 +120,19 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "O teclado Ramble ouve enquanto dita e escreve as suas palavras neste dispositivo. O áudio nunca é enviado para lado nenhum."
+            "value": "O teclado Ramble ouve enquanto você dita e escreve suas palavras neste dispositivo. O áudio nunca é enviado para lugar nenhum."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tastatura Ramble ascultă în timp ce dictezi și scrie cuvintele tale pe acest dispozitiv. Sunetul nu este trimis niciodată nicăieri."
+            "value": "Tastatura Ramble ascultă în timp ce dictați și vă scrie cuvintele pe acest dispozitiv. Sunetul nu este trimis niciodată nicăieri."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Клавиатура Ramble слушает, пока вы диктуете, и записывает ваши слова на этом устройстве. Аудио никогда никуда не отправляется."
+            "value": "Клавиатура Ramble слушает, пока вы диктуете, и превращает вашу речь в текст на этом устройстве. Аудио никогда никуда не отправляется."
           }
         },
         "sk": {
@@ -156,7 +156,7 @@
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Клавіатура Ramble слухає, поки ви диктуєте, і записує ваші слова на цьому пристрої. Аудіо ніколи нікуди не надсилається."
+            "value": "Клавіатура Ramble слухає, поки ви диктуєте, і перетворює ваші слова на текст на цьому пристрої. Аудіо ніколи нікуди не надсилається."
           }
         }
       }

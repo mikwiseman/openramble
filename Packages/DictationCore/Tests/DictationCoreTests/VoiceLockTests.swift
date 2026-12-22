@@ -312,6 +312,9 @@ final class VoiceLockTests: XCTestCase {
 
         let resourceValues = try fileURL.resourceValues(forKeys: [.isExcludedFromBackupKey])
         XCTAssertEqual(resourceValues.isExcludedFromBackup, true)
+        let folder = URL(filePath: fileURL.deletingLastPathComponent().path)
+        XCTAssertNotEqual(try folder.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup, true,
+                          "History lies in the same folder on the Mac")
 
         // 1-click clear removes the stored voiceprint and is idempotent.
         try store.clear()

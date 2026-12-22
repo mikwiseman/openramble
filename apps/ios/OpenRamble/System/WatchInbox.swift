@@ -10,6 +10,7 @@ import WatchConnectivity
 final class WatchInbox: NSObject {
     static let shared = WatchInbox()
     static let keptKey = "watch.kept"
+    nonisolated static let soundPrefix = "watch-"
 
     /// Says something to the watch. The system delivers it later when the
     /// watch is away.
@@ -27,7 +28,8 @@ final class WatchInbox: NSObject {
     func open(for dictation: Dictation) {
         self.dictation = dictation
         dictation.onWatchWords = { [weak self] take in
-            self?.say(take.hasWords ? .words(take.id, take.shapedText ?? take.text) : .noWords(take.id))
+            self?.say(take.hasWords ? .words(take.id, take.shapedText ?? take.text)
+                : take.leftOutByLock ? .notYourVoice(take.id) : .noWords(take.id))
         }
     }
 
@@ -52,8 +54,10 @@ final class WatchInbox: NSObject {
         // Without the model the words follow when the app has opened it.
         guard dictation.isModelOpen else { return }
         await dictation.write(clip.id, copies: false)
-        // It stopped before the end: the watch must not say "Writing" forever.
-        if let take = dictation.store.take(clip.id), take.state != .written, take.state != .silent {
+        // It stopped before the end, or the words could not be saved: the
+        // watch must not say "Writing" forever.
+        if let take = dictation.store.take(clip.id),
+           (take.state != .written && take.state != .silent) || dictation.store.saveFailure != nil {
             say(.kept(clip.id, writing: false))
         }
     }
@@ -74,6 +78,10 @@ final class WatchInbox: NSObject {
 }
 
 extension WatchInbox: WCSessionDelegate {
+    private nonisolated static func place(for clip: WatchClip) -> URL {
+        FileManager.default.temporaryDirectory.appending(path: "\(soundPrefix)\(UUID().uuidString)-\(clip.fileName)")
+    }
+
     nonisolated func session(_: WCSession, activationDidCompleteWith _: WCSessionActivationState, error _: (any Error)?) {}
     nonisolated func sessionDidBecomeInactive(_: WCSession) {}
     /// Another watch is on the wrist now.
@@ -83,7 +91,7 @@ extension WatchInbox: WCSessionDelegate {
     /// The Simulator carries messages, but no files.
     nonisolated func session(_: WCSession, didReceiveMessage message: [String: Any]) {
         guard let clip = WatchClip(metadata: message), let sound = message["sound"] as? Data else { return }
-        let file = FileManager.default.temporaryDirectory.appending(path: "watch-\(UUID().uuidString)-\(clip.fileName)")
+        let file = Self.place(for: clip)
         do { try sound.write(to: file) } catch { return }
         Task { @MainActor in await self.receive(clip, at: file) }
     }
@@ -92,7 +100,7 @@ extension WatchInbox: WCSessionDelegate {
     nonisolated func session(_: WCSession, didReceive received: WCSessionFile) {
         guard let clip = WatchClip(metadata: received.metadata) else { return }
         // The system deletes its file when this returns.
-        let file = FileManager.default.temporaryDirectory.appending(path: "watch-\(UUID().uuidString)-\(clip.fileName)")
+        let file = Self.place(for: clip)
         do { try FileManager.default.moveItem(at: received.fileURL, to: file) } catch { return }
         Task { @MainActor in await self.receive(clip, at: file) }
     }

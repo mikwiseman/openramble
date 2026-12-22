@@ -31,4 +31,14 @@ public enum LocalFile {
             throw Failure.unreadable(error.localizedDescription)
         }
     }
+
+    /// Writes a file that no backup takes along. Only the file is marked: its
+    /// folder can hold what the person does want in a backup, such as History.
+    static func writeOutOfBackup(_ data: Data, to url: URL) throws {
+        try data.write(to: url, options: .atomic)
+        var file = url
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? file.setResourceValues(values)
+    }
 }

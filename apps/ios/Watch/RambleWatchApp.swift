@@ -130,6 +130,7 @@ private struct WatchStatus: View {
         case .kept(writing: true): "Writing"
         case .kept(writing: false): "Saved on iPhone"
         case .noWords: "No words were heard in this recording."
+        case .notYourVoice: "Your voice wasn’t heard"
         case .notAllowed: "The microphone is off for Ramble."
         case .didNotStart: "The microphone did not start."
         case .words: ""

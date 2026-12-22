@@ -19,7 +19,7 @@ struct RecordingsPlaceholder: Equatable {
 
     static var nothingSelected: RecordingsPlaceholder { RecordingsPlaceholder(
         symbol: "eye.slash",
-        title: L10n.tr("Nothing is on show."),
+        title: L10n.tr("Nothing is shown."),
         detail: L10n.mac("Pick a dictation to read it. Ramble opens here every time, with the text covered.")
     ) }
 

@@ -3,50 +3,31 @@
 
 "No microphone" = "Nėra mikrofono";
 "Writing" = "Užrašau";
-"Hold, speak, let go" = "Laikykite, kalbėkite, atleiskite";
 "Ready. Hold %@ and speak." = "Paruošta. Laikykite klavišą %@ ir kalbėkite.";
 "Listening. Press %@ to finish." = "Klausausi. Paspauskite klavišą %@, kad baigtumėte.";
 "only your microphone" = "tik jūsų mikrofonas";
 "not your microphone" = "be jūsų mikrofono";
 "nothing arriving" = "garso negaunama";
 "Pasted" = "Įklijuota";
-"Dictation works" = "Diktavimas veikia";
 "Press Escape to cancel" = "Paspauskite Escape, kad atšauktumėte";
 
 /* A push names its size after a middle dot, never a dash. */
-"Download Model · %@ MB" = "Atsisiųsti modelį · %@ MB";
-"Redownload Model · %@ MB" = "Atsisiųsti modelį iš naujo · %@ MB";
 "Download · %@ MB" = "Atsisiųsti · %@ MB";
-"Download Again · %@ MB" = "Atsisiųsti iš naujo · %@ MB";
 "Retry · %@ MB" = "Kartoti · %@ MB";
 
 /* The list of dictations and recordings is "History & Recordings", never "Library". */
-"History & Recordings" = "Istorija ir įrašai";
-"Search history & recordings" = "Ieškoti istorijoje ir įrašuose";
 "Filter words or heard-as…" = "Filtruoti žodžius ar „girdima kaip“…";
 "No matching words" = "Nėra atitinkančių žodžių";
 "Clear filter" = "Išvalyti filtrą";
 "The file is copied into your history. Nothing leaves this Mac." = "Failas nukopijuojamas į istoriją. Viskas lieka šiame Mac kompiuteryje.";
 "Couldn't add “%@” to history." = "Nepavyko įtraukti „%@“ į istoriją.";
-"Your dictations live in history, next to your recordings. Kept ones stay past the limit." = "Jūsų diktavimai laikomi istorijoje, šalia įrašų. Išsaugotieji lieka net viršijus ribą.";
-"If your cursor isn't in a text field, OpenRamble copies your dictation straight to this Mac's clipboard and shows a calm preview. Just click any field and press ⌘V, or find it later in history." = "Jei žymeklis ne teksto lauke, OpenRamble nukopijuoja diktavimą tiesiai į šio Mac kompiuterio iškarpinę ir parodo neįkyrią peržiūrą. Tiesiog spustelėkite bet kurį lauką ir paspauskite ⌘V arba vėliau raskite jį istorijoje.";
-"The bundled 14 MB speaker model separates multiple voices offline. Click any speaker label in history to rename that person and optionally remember their voice locally for future recordings." = "Pridedamas 14 MB kalbėtojų modelis be interneto atskiria kelis balsus. Istorijoje spustelėkite bet kurią kalbėtojo žymą, kad pervardytumėte žmogų ir, jei norite, įsimintumėte jo balsą šiame Mac kompiuteryje būsimiems įrašams.";
-"Screen recording, history, and file imports" = "Ekrano įrašymas, istorija ir failų importas";
+"Your dictations live in history, next to your recordings. Kept ones stay past the limit." = "Jūsų diktavimai laikomi istorijoje, šalia įrašų. Prisegtieji lieka ir viršijus ribą.";
 "History, audio files, and Spotlight" = "Istorija, garso failai ir Spotlight";
-"Open history to search all dictations and recordings with %@, tap any word to jump playback, keep the takes you want, or drop M4A, MP3, WAV, MP4, and MOV files to transcribe them offline. Optional local Spotlight search can be enabled in Settings." = "Atidarykite istoriją: ieškokite visuose diktavimuose ir įrašuose paspaudę %@, spustelėkite bet kurį žodį, kad perklausa peršoktų į tą vietą, išsaugokite reikalingus diktavimus arba nutempkite M4A, MP3, WAV, MP4 ir MOV failus, kad transkribuotumėte juos be interneto. Jei norite, Nustatymuose įjunkite vietinę Spotlight paiešką.";
 "The active app changed." = "Aktyvi programa pasikeitė.";
 
 /* Paper onboarding, History and Voice Lock. */
-"Dictate into any text field on your Mac." = "Diktuokite bet kuriame „Mac“ teksto lauke.";
-"OpenRamble uses the microphone while you dictate or record." = "„OpenRamble“ naudoja mikrofoną, kai diktuojate ar įrašote.";
-"Click in a text field. Hold %@, speak, then let go." = "Spustelėkite teksto lauką. Laikykite nuspaudę %@, kalbėkite ir atleiskite klavišą.";
-"Choose a topic to see how it works." = "Pasirinkite temą ir sužinokite, kaip tai veikia.";
 "Set a shortcut in %@." = "Nustatykite spartųjį klavišą skiltyje „%@“.";
-"Learning your voice · %@ / %@ s" = "Mokomasi atpažinti jūsų balsą · %@ iš %@ sek.";
-"Your voice profile" = "Jūsų balso profilis";
-"Saved only on this Mac." = "Išsaugotas tik šiame „Mac“.";
 "Audio unavailable" = "Garsas nepasiekiamas";
-"Your text and audio are saved on this Mac." = "Tekstas ir garsas išsaugomi šiame „Mac“.";
 "Try another search or filter." = "Pabandykite kitą paieškos užklausą arba filtrą.";
 "Allow “%@” to access your microphone?" = "Leisti „%@“ pasiekti mikrofoną?";
 "Allow" = "Leisti";
@@ -55,17 +36,16 @@
 "Download again · %@ MB" = "Atsisiųsti iš naujo · %@ MB";
 "Follows your voice and leaves out everyone else, even when they talk during your pauses." = "Sutelkia dėmesį į jūsų balsą. Išjunkite, kai kalbate kartu su kitais.";
 "Runs on this Mac. No connection needed." = "Veikia šiame Mac. Ryšys nereikalingas.";
-"In History, hold the red button to record. Let go to pause, click to stop." = "Lange Istorija laikykite raudoną mygtuką, kad įrašytumėte. Atleiskite, kad pristabdytumėte, spustelėkite, kad sustabdytumėte.";
+"In History, hold the red button to record. Let go to pause, click to stop." = "Istorijoje laikykite raudoną mygtuką, kad įrašytumėte. Atleiskite, kad pristabdytumėte, spustelėkite, kad sustabdytumėte.";
 "If your cursor isn’t in a text field, Ramble copies your dictation straight to this Mac’s clipboard and shows a calm preview. Just click any field and press ⌘V, or find it later in History." = "Jei žymeklis ne teksto lauke, Ramble nukopijuoja diktavimą tiesiai į šio Mac kompiuterio iškarpinę ir parodo neįkyrią peržiūrą. Tiesiog spustelėkite bet kurį lauką ir paspauskite ⌘V arba vėliau raskite jį istorijoje.";
-"Learning your voice: %@ of %@ seconds." = "Mokosi tavo balso: %@ iš %@ sekundžių.";
-"Open History to search all dictations and recordings with %@, tap any word to jump playback, pin the dictations you want, or drop M4A, MP3, WAV, MP4, and MOV files to transcribe them offline. Optional local Spotlight search can be enabled in Settings." = "Atidarykite istoriją: ieškokite visuose diktavimuose ir įrašuose paspaudę %@, spustelėkite bet kurį žodį, kad perklausa peršoktų į tą vietą, išsaugokite reikalingus diktavimus arba nutempkite M4A, MP3, WAV, MP4 ir MOV failus, kad transkribuotumėte juos be interneto. Jei norite, Nustatymuose įjunkite vietinę Spotlight paiešką.";
-"Ramble uses the microphone while you dictate or record." = "„Ramble“ naudoja mikrofoną, kai diktuojate ar įrašote.";
+"Learning your voice: %@ of %@ seconds." = "Mokosi atpažinti jūsų balsą: %@ iš %@ sekundžių.";
+"Open History to search all dictations and recordings with %@, tap any word to jump playback, pin the dictations you want, or drop M4A, MP3, WAV, MP4, and MOV files to transcribe them offline. Optional local Spotlight search can be enabled in Settings." = "Atidarykite istoriją: ieškokite visuose diktavimuose ir įrašuose paspaudę %@, spustelėkite bet kurį žodį, kad perklausa peršoktų į tą vietą, prisekite reikalingus diktavimus arba nutempkite M4A, MP3, WAV, MP4 ir MOV failus, kad transkribuotumėte juos be interneto. Jei norite, Nustatymuose įjunkite vietinę Spotlight paiešką.";
 "Screen recording, History, and file imports" = "Ekrano įrašymas, istorija ir failų importas";
-"Search History" = "Ieškoti Istorijoje";
+"Search History" = "Ieškoti istorijoje";
 "Text and audio stay on this Mac." = "Tekstas ir garsas lieka šiame Mac.";
-"Think out loud in a loud room." = "Mąstyk garsiai triukšmingame kambaryje.";
+"Think out loud in a loud room." = "Mąstykite garsiai triukšmingoje patalpoje.";
 "Only me" = "Tik aš";
-"Everyone here" = "Visi čia";
+"Everyone here" = "Visi esantieji";
 "Appearance" = "Išvaizda";
 "System" = "Sistema";
 "Light" = "Šviesi";

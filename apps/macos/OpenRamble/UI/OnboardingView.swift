@@ -248,7 +248,7 @@ struct OnboardingView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     LabelText(L10n.tr("Ramble can type for you"), role: Bauspiel.Typography.smallLabel)
                         .foregroundStyle(Bauspiel.Palette.ink)
-                    Text(L10n.tr("Accessibility is on. Ramble puts text at your cursor and reads nothing else."))
+                    Text(L10n.tr("Accessibility is on. Ramble puts text at your cursor."))
                         .bauspiel(Bauspiel.Typography.note)
                         .foregroundStyle(Bauspiel.Palette.grey)
                         .fixedSize(horizontal: false, vertical: true)
@@ -258,7 +258,7 @@ struct OnboardingView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     LabelText(L10n.tr("Let Ramble type for you"), role: Bauspiel.Typography.smallLabel)
                         .foregroundStyle(Bauspiel.Palette.ink)
-                    Text(L10n.tr("macOS calls this Accessibility. Ramble puts text at your cursor and reads nothing else."))
+                    Text(L10n.tr("macOS calls this Accessibility. Ramble puts text at your cursor."))
                         .bauspiel(Bauspiel.Typography.note)
                         .foregroundStyle(Bauspiel.Palette.grey)
                         .fixedSize(horizontal: false, vertical: true)

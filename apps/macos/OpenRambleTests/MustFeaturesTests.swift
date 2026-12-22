@@ -27,7 +27,7 @@ final class MustFeaturesTests: XCTestCase {
             return try XCTUnwrap(last)
         }
         let chat = try await written("ru.keepcoder.Telegram", "Sounds good.")
-        XCTAssertEqual(chat, "sounds good")
+        XCTAssertEqual(chat, "Sounds good")
         let mail = try await written("com.apple.mail", "Sounds good.")
         XCTAssertEqual(mail, "Sounds good.")
         let terminal = try await written("com.apple.Terminal", "Run git push force with lease dash dash dry run.")

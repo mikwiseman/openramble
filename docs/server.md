@@ -1,6 +1,6 @@
 # The OpenRamble transcription server
 
-`openramble serve` turns audio files into text for other applications on a Linux server with no graphics card. It speaks the same request and response shape as ElevenLabs Scribe, so a caller written for Scribe needs a new address and key and little else. It runs Parakeet Ultra through transcribe.cpp on every core, keeps nothing, and makes no outbound connections.
+`openramble serve` turns audio files into text for other applications on a Linux server with no graphics card. It speaks the same request and response shape as ElevenLabs Scribe, so a caller written for Scribe needs a new address and key and little else. It runs an OpenRamble Voice model on Ramble's own engine, one engine per core, keeps nothing, and makes no outbound connections.
 
 This page describes the API, how to install and run the server, what the callers must change, and what to check on the day it goes live.
 
@@ -20,6 +20,7 @@ This page describes the API, how to install and run the server, what the callers
 
 - `POST /v1/speech-to-text`, with the key in the `xi-api-key` header. The body is either `multipart/form-data` with the audio in the field `file` (its file name and content type are ignored), or the raw audio with the parameters in the query string.
 - `GET /health` needs no key and returns `{"draining":false,"engines":4,"jobs":0,"queued_seconds":0.0}`. `jobs` counts requests in progress, uploads included. `queued_seconds` is the speech still waiting or being recognized. While the engines load it answers 503 `starting`.
+- `GET /v1/realtime` exists only when the server is started with `--realtime`: a WebSocket that takes audio as it is spoken and answers in the events of OpenAI's Realtime transcription.
 - Any other path gets 404 `not_found`, and a wrong method gets 405 `method_not_allowed`.
 
 Every response closes its connection.
@@ -174,7 +175,7 @@ The school reaches the same machine through its own forced command, `stt-ssh` (w
 
 ## Capacity
 
-Defaults for a 4-core, 8 GB machine (Hetzner CAX21): 4 engines with Q4_K_M, pieces of up to 20 seconds, callers who wait up to 600 s treated as interactive, 8 jobs, 32 connections, uploads up to 2 GiB and audio up to 12 hours. transcribe.cpp 0.4.1 maps the model file into memory, so the engines share its 464 MB and each adds about 390 MB of its own: four take about 1.6 GB after loading and 2 GB at a job's peak, plus the shared file (measured in an arm64 container of this size, `research/model-upgrade-2026-10/h16-server`; on 0.2.0 it was 3.4 and 3.9 GB). Resident set size counts the shared file once per engine, so read the anonymous memory instead. Disk use per job is the upload until it is decoded, plus 230 MB per hour of audio.
+Defaults for a 4-core, 8 GB machine (Hetzner CAX21): 4 engines with Q4_K_M, pieces of up to 20 seconds, callers who wait up to 600 s treated as interactive, 8 jobs, 32 connections, uploads up to 2 GiB and audio up to 12 hours. The engine maps the model file into memory, so the engines share its 464 MB. The memory and time below were measured on transcribe.cpp, the engine before Ramble's own, and have not been measured again: each engine added about 390 MB of its own, so four took about 1.6 GB after loading and 2 GB at a job's peak, plus the shared file (an arm64 container of this size, `research/model-upgrade-2026-10/h16-server`). Resident set size counts the shared file once per engine, so read the anonymous memory instead. Disk use per job is the upload until it is decoded, plus 230 MB per hour of audio.
 
 Estimates at 4 engines and 0.44 engine seconds per audio second, from the 20.8-minute track that took 184 s on 3 engines:
 
