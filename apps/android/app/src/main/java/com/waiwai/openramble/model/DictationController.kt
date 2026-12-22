@@ -1293,8 +1293,9 @@ class DictationController(
                 return ""
             }
             val never = settings.state.value.keepDictations == KeepDictations.NEVER
-            // Nobody looks at the page, or it covers the words.
-            val isHidden = never && (!isOnScreen || settings.state.value.coverHistoryText)
+            // Nobody looks at the page, it covers the words, or the next dictation has their place.
+            val isHidden = never &&
+                (!isOnScreen || settings.state.value.coverHistoryText || _ui.value.isRecording || beingWritten > 1)
             // Another voice is nobody's loss.
             val staysUnseen = (waits || isHidden && !autoCopy) && !suppressedAll
             val partialFiltered = voice.partial

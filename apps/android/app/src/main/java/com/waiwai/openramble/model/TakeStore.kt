@@ -104,6 +104,8 @@ class TakeStore(
     /** Takes [setAside] back. */
     fun takeBack(audio: File): File {
         val back = own(File(rootDir, audio.name.removePrefix(TEMPORARY)))
+        // It could not even be marked.
+        if (back == audio) return audio
         // It was only marked, and never left its place.
         if (back.exists()) return back.also { audio.delete() }
         return if (audio.renameTo(back)) back else audio

@@ -134,11 +134,14 @@ impl Nearby {
         std::thread::spawn(move || {
             let busy = Arc::new(());
             let mut call = 0;
+            let mut last = Instant::now();
             for visitor in door.incoming() {
                 if closed.load(Ordering::Relaxed) {
                     break;
                 }
-                std::thread::sleep(BETWEEN_VISITORS);
+                // What the last one took is part of the pause.
+                std::thread::sleep(BETWEEN_VISITORS.saturating_sub(last.elapsed()));
+                last = Instant::now();
                 let Ok(stream) = visitor else { continue };
                 let is_near = stream.peer_addr().is_ok_and(|from| is_local(from.ip()));
                 if !is_near || !has_place(&busy) {
@@ -286,7 +289,7 @@ fn has_place(busy: &Arc<()>) -> bool {
 }
 
 /// Carries the frames of one call both ways on threads of its own. `guard`
-/// lives as long as the call.
+/// lives until the call is over, and is the place of a visitor.
 fn talk(
     line: Talk,
     connect: impl FnOnce() -> Option<TcpStream> + Send + 'static,
@@ -331,7 +334,7 @@ fn talk(
             }
             hold(&lines).remove(&call);
             listener(Event::Closed { call });
-            drop((guard, ear));
+            drop(ear);
         });
 
         let mut wait = ANSWER_WITHIN;
@@ -352,11 +355,15 @@ fn talk(
         is_over.store(true, Ordering::Relaxed);
         is_cut.store(end == Shutdown::Both, Ordering::Relaxed);
         let _ = stream.shutdown(end);
+        // One that was sent away leaves its place at once. Its reader may take
+        // half a second more to see that the line is cut.
+        let place = (end == Shutdown::Write).then_some(guard);
         // The other device closes its side when it has read everything. One
         // that does not is not waited for.
         let _ = silence.recv_timeout(ANSWER_WITHIN);
         is_cut.store(true, Ordering::Relaxed);
         let _ = stream.shutdown(Shutdown::Both);
+        drop(place);
     });
 }
 
@@ -490,6 +497,18 @@ pub mod wire {
             one
         };
         (0..count).map(join).collect()
+    }
+
+    /// How many of them were sent away.
+    pub fn sent_away(crowd: &[TcpStream]) -> usize {
+        let is_gone = |one: &&TcpStream| {
+            let _ = one.set_nonblocking(true);
+            match one.peek(&mut [0]) {
+                Ok(count) => count == 0,
+                Err(error) => error.kind() != ErrorKind::WouldBlock,
+            }
+        };
+        crowd.iter().filter(is_gone).count()
     }
 }
 

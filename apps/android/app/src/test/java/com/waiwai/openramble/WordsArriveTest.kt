@@ -314,6 +314,24 @@ class WordsArriveTest {
     }
 
     @Test
+    fun wordsThatComeDuringTheNextDictationWaitInTheApp() {
+        val app = app()
+        engine.waitsFor = CompletableDeferred()
+        engine.says = "One."
+        app.dictate()
+        until("it is being written") { engine.runs == 1 }
+        onMain { app.startRecording() }
+        engine.waitsFor!!.complete(Unit)
+        until("written") { app.texts() == listOf("One.") && !app.ui.value.isTranscribing }
+        assertNull("the microphone has its place", app.ui.value.stageResult)
+
+        engine.says = "Two."
+        onMain { app.stopAndTranscribe() }
+        until("on the page") { app.ui.value.stageResult?.text == "Two." && app.isDone() }
+        assertEquals(listOf("One."), app.texts())
+    }
+
+    @Test
     fun wordsNobodyLookedAtWaitInTheApp() {
         val hidden = app(onScreen = false)
         hidden.dictate()
