@@ -50,7 +50,7 @@ final class LocalRambleRecallTests: XCTestCase {
     func testCapitalsAccentsAndPartsOfWordsDoNotMatter() throws {
         let zurich = said("Die Überweisung nach Zürich wurde bestätigt.")
         let name = said("OpenRamble is ready.")
-        let index = try LocalRambleRecallIndex(documents: [zurich, name])
+        let index = LocalRambleRecallIndex(documents: [zurich, name])
         XCTAssertEqual(index.find("uberweisung ZURICH").exact.map(\.id), [zurich.id])
         XCTAssertEqual(index.find("ramble").exact.map(\.id), [name.id])
         try XCTAssertEqual(marked(index.find("zurich").exact.first.required().passage), ["Zürich"])
@@ -59,7 +59,7 @@ final class LocalRambleRecallTests: XCTestCase {
     func testARecordingIsFoundByItsNameAndByItsWholeTranscript() throws {
         let long = Array(repeating: "and then we talked about other things.", count: 400).joined(separator: " ")
         let recording = said(long + " The budget is forty thousand.", title: "Architecture review")
-        let index = try LocalRambleRecallIndex(documents: [recording])
+        let index = LocalRambleRecallIndex(documents: [recording])
         XCTAssertEqual(index.find("forty thousand").exact.map(\.id), [recording.id])
         XCTAssertEqual(index.find("architecture budget").exact.map(\.id), [recording.id])
 
@@ -119,7 +119,7 @@ final class LocalRambleRecallTests: XCTestCase {
     func testAnotherEndingAndASlipOfTheFingerAreRelated() throws {
         let contract = said("Нужно согласовать договор по деплою новой версии.")
         let cluster = said("We decided to move the Kubernetes cluster on Monday.")
-        let index = try LocalRambleRecallIndex(documents: [contract, cluster, said("Buy lemons and bread.")])
+        let index = LocalRambleRecallIndex(documents: [contract, cluster, said("Buy lemons and bread.")])
         XCTAssertEqual(index.find("договорами").related.map(\.id), [contract.id])
         XCTAssertEqual(index.find("Kuberntes").related.map(\.id), [cluster.id])
         try XCTAssertEqual(marked(index.find("Kuberntes").related.first.required().passage), ["Kubernetes"])
@@ -185,7 +185,7 @@ final class LocalRambleRecallTests: XCTestCase {
     func testTheTimeIsTheOneTheWordWasSaidAt() throws {
         let text = "We met on Monday and again on Tuesday then Monday was over"
         let take = said(text, spans: words(text, every: 2, from: 10))
-        let index = try LocalRambleRecallIndex(documents: [take])
+        let index = LocalRambleRecallIndex(documents: [take])
         try XCTAssertEqual(index.find("monday").exact.first.required().passage.startSeconds, 16)
         try XCTAssertEqual(index.find("tuesday").exact.first.required().passage.startSeconds, 24)
         XCTAssertEqual(LocalRambleRecallIndex.passage(of: take, for: "tuesdays")?.startSeconds, 24, "related too")
@@ -204,7 +204,7 @@ final class LocalRambleRecallTests: XCTestCase {
         try XCTAssertNil(LocalRambleRecallIndex(documents: [said("The release is on Tuesday.")])
             .find("release").exact.first.required().passage.startSeconds, "none was kept")
         let changed = said("The release, yes the release, is on Friday.", spans: words("The release is on Tuesday"))
-        let index = try LocalRambleRecallIndex(documents: [changed])
+        let index = LocalRambleRecallIndex(documents: [changed])
         try XCTAssertNil(index.find("release").exact.first.required().passage.startSeconds, "the text was changed since")
         try XCTAssertNil(index.find("friday").exact.first.required().passage.startSeconds, "and this was never said")
     }
