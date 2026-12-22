@@ -1,3 +1,4 @@
+import DictationCore
 import Foundation
 import Observation
 

@@ -2972,7 +2972,7 @@ public final class AppState: ObservableObject {
                 voiceLockDeviceKey: voiceLockDeviceKey,
                 words: (words?.isEmpty == false) ? words : nil
             )
-            if let maxAge = historyRetention.maxAgeSeconds {
+            if !untilQuit, let maxAge = historyRetention.maxAgeSeconds {
                 history = (try? historyStore.prune(olderThan: maxAge)) ?? history
             }
             // This take's insertion set Copy Last a moment ago, so the entry

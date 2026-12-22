@@ -126,10 +126,13 @@ final class MustFeaturesTests: XCTestCase {
         XCTAssertTrue(state.replacements.isEmpty)
     }
 
-    func testAnOrdinaryWordIsToldFromAMishearing() {
+    func testAnOrdinaryWordIsToldFromAMishearing() async throws {
         let languages = OrdinaryWord.languages(of: "Leave it over there by the door, please.", or: ["en"])
         XCTAssertTrue(languages.contains("en"))
         XCTAssertTrue(OrdinaryWord.isOne("their", in: languages))
+        // The Mac's spelling service starts when it is first asked, and on a
+        // busy Mac it lets a word pass until it is there.
+        for _ in 0..<100 where OrdinaryWord.isOne("githab", in: languages) { try await Task.sleep(for: .milliseconds(100)) }
         XCTAssertFalse(OrdinaryWord.isOne("githab", in: languages))
         XCTAssertTrue(OrdinaryWord.isOne("githab", in: []), "with no dictionary to ask, nothing becomes a rule")
     }
