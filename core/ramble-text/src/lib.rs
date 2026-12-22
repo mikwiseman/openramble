@@ -18,6 +18,7 @@ pub mod name_spelling;
 pub mod phonetic;
 pub mod pipeline;
 pub mod polish;
+pub mod pronoun;
 pub mod punctuation;
 pub mod ru_address;
 pub mod ru_numbers;

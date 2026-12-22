@@ -21,8 +21,7 @@ use ramble_audio::quiet;
 use ramble_core::segmenter::{tail_start_after_segments, SpeechSegmenter};
 use ramble_text::dictionary::DictionaryReplacement;
 use ramble_text::pipeline::{TextPipeline, TrailingCommand, PARAGRAPH_MARK};
-use ramble_text::span;
-use ramble_text::tone::{self, ToneProfile};
+use ramble_text::tone::ToneProfile;
 use ramble_text::{starter, AcousticSpanScorer, PromptMode, TimedWordSpan, VoiceSnippet};
 use serde::{Deserialize, Serialize};
 
@@ -491,15 +490,6 @@ fn parse_tone_profile(raw: Option<&str>) -> Option<ToneProfile> {
         "literal" => Some(ToneProfile::Literal),
         _ => None,
     }
-}
-
-pub fn apply_tone_profile(text: &str, profile: &str, protected_terms: &[String]) -> String {
-    let Some(tone) = parse_tone_profile(Some(profile)) else {
-        return text.to_string();
-    };
-    let spans = span::detect(text);
-    let term_refs: Vec<&str> = protected_terms.iter().map(String::as_str).collect();
-    tone::apply(text, tone, &term_refs, &spans)
 }
 
 // ---- JNI Helpers ------------------------------------------------------------
@@ -1619,46 +1609,6 @@ pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeFind
     }
 }
 
-#[no_mangle]
-pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeApplyToneProfile(
-    mut env: JNIEnv,
-    _class: JClass,
-    text: JString,
-    profile: JString,
-    protected_terms: JObjectArray,
-) -> jstring {
-    let raw: String = match env.get_string(&text) {
-        Ok(s) => s.into(),
-        Err(e) => {
-            throw_runtime(&mut env, &format!("invalid tone text: {e}"));
-            return std::ptr::null_mut();
-        }
-    };
-    let prof: String = match env.get_string(&profile) {
-        Ok(s) => s.into(),
-        Err(e) => {
-            throw_runtime(&mut env, &format!("invalid tone profile: {e}"));
-            return std::ptr::null_mut();
-        }
-    };
-    let len = if protected_terms.is_null() {
-        0
-    } else {
-        env.get_array_length(&protected_terms).unwrap_or(0).max(0)
-    };
-    let mut terms = Vec::with_capacity(len as usize);
-    for i in 0..len {
-        if let Ok(obj) = env.get_object_array_element(&protected_terms, i) {
-            let jstr = JString::from(obj);
-            if let Ok(s) = env.get_string(&jstr) {
-                terms.push(String::from(s));
-            };
-        }
-    }
-    let out = apply_tone_profile(&raw, &prof, &terms);
-    to_jstring(&mut env, &out)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1773,24 +1723,30 @@ mod tests {
     }
 
     #[test]
-    fn tone_profile_bridge_applies_casual_prose_code_and_literal() {
-        let protected = vec!["OpenRamble".to_string()];
-        assert_eq!(
-            apply_tone_profile("Hello there. OpenRamble works.", "casual", &protected),
-            "hello there. OpenRamble works"
-        );
-        assert_eq!(
-            apply_tone_profile("hello there. second sentence.", "prose", &protected),
-            "Hello there. Second sentence."
-        );
-        assert_eq!(
-            apply_tone_profile("First line.\nSecond line.", "code_terminal", &protected),
-            "First line. Second line"
-        );
-        assert_eq!(
-            apply_tone_profile("raw AS spoken.", "literal", &protected),
-            "raw AS spoken."
-        );
+    fn every_style_but_literal_starts_with_a_capital() {
+        for (style, said, written) in [
+            (
+                "casual",
+                "Hello there. OpenRamble works.",
+                "Hello there. OpenRamble works",
+            ),
+            ("casual", "well done, i think so", "Well done, I think so"),
+            (
+                "prose",
+                "hello there. second one.",
+                "Hello there. Second one.",
+            ),
+            ("code_terminal", "look at the tests.", "Look at the tests"),
+            ("literal", "raw AS spoken.", "raw AS spoken."),
+        ] {
+            let out = run_pipeline(
+                said,
+                &serde_json::json!({ "proseMode": true, "toneProfile": style }).to_string(),
+            )
+            .unwrap();
+            let v: serde_json::Value = serde_json::from_str(&out).unwrap();
+            assert_eq!(v["text"], written, "{style}");
+        }
     }
 
     #[test]

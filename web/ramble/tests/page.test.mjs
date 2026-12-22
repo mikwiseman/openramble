@@ -67,6 +67,16 @@ test("a first visit asks before it downloads anything", async () => {
   assert.deepEqual(outside, []);
 });
 
+test("a browser that keeps memory from threads says so and downloads nothing", async () => {
+  const other = await context.newPage();
+  await other.addInitScript(() => { delete globalThis.SharedArrayBuffer; });
+  await other.goto(`${home}?lang=en`);
+  await other.waitForFunction(() => document.body.dataset.stage !== "opening");
+  assert.equal(await other.textContent("#headline"), "This browser can’t run Ramble. The app can.");
+  assert.equal(await other.isVisible("#download"), false);
+  await other.close();
+});
+
 test("words said during the download come when the model is here", async () => {
   await page.click("#download");
   await stage("coming");

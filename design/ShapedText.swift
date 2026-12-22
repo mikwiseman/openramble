@@ -12,6 +12,9 @@ struct ShapedText: View {
     private var size: CGFloat { role.size * scale }
 
     var body: some View {
+        // The alignment closure below is not on the main actor, so it takes the
+        // number and not the view.
+        let size = self.size
         VStack(alignment: .leading, spacing: size * 0.55) {
             ForEach(Array(ShapedLine.lines(of: text).enumerated()), id: \.offset) { _, line in
                 HStack(alignment: .firstTextBaseline, spacing: size * 0.55) {

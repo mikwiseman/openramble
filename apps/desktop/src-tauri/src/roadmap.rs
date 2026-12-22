@@ -148,12 +148,6 @@ pub fn resolve_tone_profile(
     app_id.and_then(auto_tone_for_app)
 }
 
-/// Format `text` deterministically using `ramble_text::tone::apply`.
-pub fn apply_tone_profile(text: &str, profile: ToneProfile, protected_terms: &[&str]) -> String {
-    let spans = ramble_text::span::detect(text);
-    ramble_text::tone::apply(text, profile, protected_terms, &spans)
-}
-
 /// Today where the person is, as `YYYYMMDD`.
 pub(crate) fn today() -> u32 {
     let day = chrono::Local::now().date_naive();
@@ -570,7 +564,7 @@ mod tests {
     }
 
     #[test]
-    fn tone_profile_resolves_per_app_and_formats_deterministically() {
+    fn tone_profile_resolves_per_app() {
         let mut overrides = BTreeMap::new();
         overrides.insert("slack".into(), ToneProfileChoice::Prose);
 
@@ -593,19 +587,6 @@ mod tests {
         assert_eq!(
             resolve_tone_profile(ToneProfileChoice::Literal, None, &overrides),
             Some(ToneProfile::Literal)
-        );
-
-        assert_eq!(
-            apply_tone_profile("Sounds good to me.", ToneProfile::Casual, &[]),
-            "sounds good to me"
-        );
-        assert_eq!(
-            apply_tone_profile("cargo test\n--all-targets.", ToneProfile::CodeTerminal, &[]),
-            "cargo test --all-targets"
-        );
-        assert_eq!(
-            apply_tone_profile("hello world. second sentence.", ToneProfile::Prose, &[]),
-            "Hello world. Second sentence."
         );
     }
 
