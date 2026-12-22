@@ -466,7 +466,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install --prefix "$RUNNER_TEMP/browser" --no-audit --no-fund playwright@1.63.0
-          NODE_PATH="$RUNNER_TEMP/browser/node_modules" CHROMIUM=$(command -v google-chrome) node --test apps/desktop/tests/page.test.mjs
+          NODE_PATH="$RUNNER_TEMP/browser/node_modules" CHROMIUM=$(command -v google-chrome) node --test apps/desktop/tests/page.test.mjs apps/desktop/tests/layout.test.mjs
 
       - name: Lint
         shell: bash
