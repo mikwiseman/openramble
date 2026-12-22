@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import com.waiwai.openramble.AppContainer
 import com.waiwai.openramble.MainActivity
 import com.waiwai.openramble.R
+import com.waiwai.openramble.model.DeviceEvent
 import com.waiwai.openramble.model.DownloadPace
 import com.waiwai.openramble.model.FirstRun
 import com.waiwai.openramble.model.FirstRunStep
@@ -268,6 +269,10 @@ fun RootScreen(
                             onOpenStats = { screen = Screen.Stats },
                         )
                         is Screen.TakeDetail -> TakeScreen(
+                            devices = container.devices.view.collectAsState().value,
+                            onWriteThere = { computer, words ->
+                                container.devices.tell(DeviceEvent.Write(computer.id, words))
+                            },
                             takeId = current.takeId,
                             dictation = container.dictation,
                             onContinueTake = { id ->

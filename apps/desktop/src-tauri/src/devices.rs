@@ -893,6 +893,40 @@ mod tests {
         println!("devices.json: {} KB", file.len() / 1024);
     }
 
+    /// A phone for the real program, over the real network of this machine:
+    /// `scripts/e2e-write-there.sh` starts it, answers the question with a
+    /// click, and reads the text field.
+    #[test]
+    #[ignore]
+    fn a_phone_for_the_real_program() {
+        let root = PathBuf::from(std::env::var("RAMBLE_ROOT").unwrap());
+        let say = |what: &str| println!("phone: {what}");
+        let (phone, desk) = (Computer::new("phone-real"), Computer::new("desk-real"));
+        added(&phone, &desk);
+        // The real program is the computer that was added.
+        desk.devices.tell(Event::Stop);
+        phone.devices.tell(Event::Stop);
+        std::fs::copy(desk.root.join(FILE), root.join(FILE)).unwrap();
+        say("added");
+        ON_AIR.store(true, Ordering::Relaxed);
+        phone.devices.tell(Event::Start);
+        let patient = |what: &str, is_so: &dyn Fn() -> bool| {
+            let start = Instant::now();
+            while !is_so() {
+                assert!(start.elapsed() < Duration::from_secs(60), "never: {what}");
+                std::thread::sleep(Duration::from_millis(20));
+            }
+            say(what);
+        };
+        patient("near", &|| phone.devices.view().devices[0].takes);
+        sends(&phone, &std::env::var("RAMBLE_FIRST").unwrap());
+        patient("asks", &|| fate(&phone) == Some(Fate::Asks));
+        patient("written", &|| fate(&phone) == Some(Fate::Written));
+        sends(&phone, &std::env::var("RAMBLE_SECOND").unwrap());
+        patient("again", &|| fate(&phone) == Some(Fate::Written));
+        ON_AIR.store(false, Ordering::Relaxed);
+    }
+
     /// Needs a network that carries Bonjour, so it runs by hand:
     /// `cargo test -- --ignored find_each_other`.
     #[test]

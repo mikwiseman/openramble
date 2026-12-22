@@ -3,10 +3,15 @@ package com.waiwai.openramble
 import com.waiwai.openramble.model.DeviceEvent
 import com.waiwai.openramble.model.Devices
 import com.waiwai.openramble.model.DevicesTrouble
+import com.waiwai.openramble.model.Fate
+import com.waiwai.openramble.model.OtherDevice
 import com.waiwai.openramble.model.RambleStats
 import com.waiwai.openramble.model.RambleStatsStore
 import com.waiwai.openramble.model.WordBook
+import com.waiwai.openramble.model.Wording
 import com.waiwai.openramble.system.Nearby
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -205,6 +210,40 @@ class DevicesTest {
         other.devices.tell(DeviceEvent.Compared(false))
         until("both say why") { listOf(one, other).all { it.view.problem == DevicesTrouble.DIFFERED && it.view.asking == null } }
         assertTrue(other.written().isEmpty() && other.view.devices.isEmpty())
+    }
+
+    /**
+     * A phone does not write, so its other phone gets no action and no call. The
+     * way to a computer is proved in the desktop's own tests, with the same core.
+     */
+    @Test
+    fun wordsGoOnlyWhereTheyCanBeWritten() {
+        val room = Room()
+        val (one, other) = Phone("one", room) to Phone("other", room)
+        compare(one, other)
+        listOf(one, other).forEach { it.devices.tell(DeviceEvent.Compared(true)) }
+        until("both are added") { listOf(one, other).all { it.view.devices.size == 1 && it.view.asking == null } }
+        assertEquals(emptyList<OtherDevice>(), one.view.computersNear)
+        val id = one.view.devices.single().id
+        one.devices.tell(DeviceEvent.Write(id, "Hello."))
+        until("the phone says why") { one.view.sent?.fate == Fate.OLD }
+        other.devices.tell(DeviceEvent.Stop)
+        Thread.sleep(300)
+        one.devices.tell(DeviceEvent.Write(id, "Hello."))
+        until("nobody is there") { one.view.sent?.fate == Fate.NOT_REACHED }
+        assertEquals("other", one.view.sent?.name)
+    }
+
+    /** Every fate the core can say is one that this phone can read, in words of its own. */
+    @Test
+    fun everyFateHasItsWords() {
+        val core = File("../../../core/ramble-sync/src/text.rs").readText()
+        val said = Regex("""pub enum Fate \{(.*?)\n}""", RegexOption.DOT_MATCHES_ALL).find(core)!!.groupValues[1]
+            .lines().map { it.trim() }.filter { it.matches(Regex("[A-Z][A-Za-z]*,")) }
+            .map { it.dropLast(1).replaceFirstChar(Char::lowercase) }
+        assertEquals(said, Fate.entries.map { Json.encodeToString(it).trim('"') })
+        assertEquals(said.size, Fate.entries.map(Wording::sent).toSet().size)
+        assertEquals(listOf(Fate.SENDING, Fate.ASKS), Fate.entries.filter { it.isOpen })
     }
 
     /** They hold the line and say nothing, or something else. */

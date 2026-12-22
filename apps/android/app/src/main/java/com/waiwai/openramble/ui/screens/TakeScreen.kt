@@ -63,9 +63,11 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
@@ -76,9 +78,11 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import com.waiwai.openramble.R
+import com.waiwai.openramble.model.DevicesView
 import com.waiwai.openramble.model.DictationController
 import com.waiwai.openramble.model.MomentFlag
 import com.waiwai.openramble.model.OrdinaryWords
+import com.waiwai.openramble.model.OtherDevice
 import com.waiwai.openramble.model.ShapeRecipe
 import com.waiwai.openramble.model.ShownWord
 import com.waiwai.openramble.model.TakeState
@@ -123,6 +127,8 @@ fun TakeScreen(
     dictation: DictationController,
     onBack: () -> Unit,
     onContinueTake: (String) -> Unit = {},
+    devices: DevicesView = DevicesView(),
+    onWriteThere: (OtherDevice, String) -> Unit = { _, _ -> },
 ) {
     val palette = BauspielPaletteCurrent
     val context = LocalContext.current
@@ -171,6 +177,8 @@ fun TakeScreen(
     var draftText by rememberSaveable(take.id) { mutableStateOf(take.text) }
     var moreOpen by remember { mutableStateOf(false) }
     var copied by remember { mutableStateOf(false) }
+    // What became of the words is said on the page they were sent from.
+    var sentFromHere by rememberSaveable(take.id) { mutableStateOf(false) }
     var selectedRecipeKey by rememberSaveable(take.id) { mutableStateOf(ShapeRecipe.ORIGINAL.key) }
     // The word being heard and fixed, counted in the text as it is read.
     var selectedWordIndex by remember(take.id, take.text) { mutableStateOf<Int?>(null) }
@@ -321,6 +329,27 @@ fun TakeScreen(
                             selectedRecipeKey = recipe.key
                             if (recipe != ShapeRecipe.ORIGINAL) selectedWordIndex = null
                         },
+                    )
+                    if (devices.sent?.fate?.isOpen != true) {
+                        devices.computersNear.forEach { computer ->
+                            SoftButton(
+                                text = stringResource(R.string.take_write_on, computer.name),
+                                onClick = {
+                                    sentFromHere = true
+                                    onWriteThere(computer, activeCopyOrShareText())
+                                },
+                            )
+                        }
+                    }
+                }
+                devices.sent?.takeIf { sentFromHere }?.let { sent ->
+                    Text(
+                        text = stringResource(Wording.sent(sent.fate), sent.name),
+                        style = Bauspiel.Typography.meta.textStyle(),
+                        color = palette.ink,
+                        modifier = Modifier
+                            .padding(horizontal = PAGE_EDGE, vertical = 4.dp)
+                            .semantics { liveRegion = LiveRegionMode.Polite },
                     )
                 }
             }
