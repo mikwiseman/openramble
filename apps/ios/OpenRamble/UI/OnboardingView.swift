@@ -354,17 +354,6 @@ struct IOSOnboardingFlowView: View {
                 .frame(maxWidth: 520)
             }
 
-            if step != .welcome {
-                HStack(spacing: 6) {
-                    ForEach(IOSOnboardingStep.allCases, id: \.self) { candidate in
-                        Capsule()
-                            .fill(candidate == step ? Bauspiel.Palette.ink : Bauspiel.Palette.soft3)
-                            .frame(width: candidate == step ? 20 : 6, height: 6)
-                    }
-                }
-                .accessibilityHidden(true)
-                .padding(.top, 2)
-            }
         }
         .padding(.horizontal, Page.margin)
         .padding(.top, 8)
