@@ -294,15 +294,6 @@ struct TakeView: View {
             }
             ToolbarSpacer(.fixed, placement: .bottomBar)
         }
-        if dictation.canContinue(take), !workingIntelligence {
-            ToolbarItem(placement: .bottomBar) {
-                Button { startContinuing(take) } label: {
-                    Label("Continue", systemImage: "waveform.badge.plus")
-                }
-                .accessibilityHint("Records more audio onto the end of this dictation.")
-            }
-            ToolbarSpacer(.fixed, placement: .bottomBar)
-        }
         ToolbarItemGroup(placement: .bottomBar) {
             if let audio = store.audioURL(for: take) {
                 Button {
@@ -439,7 +430,7 @@ struct TakeView: View {
                                         Spacer(minLength: 0)
                                     }
                                     ShapedText(text: shaped, role: WordsSize.for(shaped).role)
-                                    notesSection(for: take)
+                                    foot(of: take)
                                 }
                                 .frame(maxWidth: 680, alignment: .leading)
                                 .padding(.horizontal, Self.margin)
@@ -455,7 +446,7 @@ struct TakeView: View {
                                 spoken: player.position.flatMap { position in timeline.map { $0.spoken(by: position) } },
                                 tappable: timeline != nil && store.audioURL(for: take) != nil,
                                 opensAt: foundWord,
-                                footer: { notesSection(for: take) }
+                                footer: { foot(of: take) }
                             ) { word in
                                 openWordFix(word, for: take)
                             }
@@ -496,6 +487,7 @@ struct TakeView: View {
                     Text("No words were heard in this recording.")
                         .typeset(Bauspiel.Typography.note)
                         .foregroundStyle(Bauspiel.Palette.grey)
+                    continueButton(for: take)
                 }
             case let .failed(reason):
                 status {
@@ -514,6 +506,24 @@ struct TakeView: View {
                         .padding(.top, 8)
                 }
             }
+        }
+    }
+
+    /// What stands after the last word: the notes, and the way to say more.
+    private func foot(of take: Take) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            notesSection(for: take)
+            continueButton(for: take)
+        }
+    }
+
+    /// Where the new part will stand, and in words.
+    @ViewBuilder private func continueButton(for take: Take) -> some View {
+        if dictation.canContinue(take), !workingIntelligence {
+            Button("Continue recording") { startContinuing(take) }
+                .buttonStyle(.soft)
+                .accessibilityHint("Records more audio onto the end of this dictation.")
+                .padding(.top, 12)
         }
     }
 
@@ -550,7 +560,8 @@ struct TakeView: View {
             }
             #endif
         } label: {
-            Label { Text("Shape") } icon: { Image("il-text") }
+            // A word: no sign says this one.
+            Text("Shape").typeset(Bauspiel.Typography.labelCompact)
         }
         .disabled(workingIntelligence)
     }
