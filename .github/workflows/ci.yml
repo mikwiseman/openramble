@@ -438,7 +438,7 @@ jobs:
       # Node's own test runner and nothing is installed.
       - name: Page tests
         shell: bash
-        run: node --test apps/desktop/tests/l10n.test.mjs apps/desktop/tests/onboarding.test.mjs
+        run: node --test apps/desktop/tests/l10n.test.mjs apps/desktop/tests/onboarding.test.mjs apps/desktop/tests/motion.test.mjs
 
       - name: Lint
         shell: bash
@@ -485,7 +485,7 @@ jobs:
         run: |
           cargo build -p openramble-desktop --locked
           cargo test -p openramble-desktop --locked
-          node --test apps/desktop/tests/l10n.test.mjs apps/desktop/tests/onboarding.test.mjs
+          node --test apps/desktop/tests/l10n.test.mjs apps/desktop/tests/onboarding.test.mjs apps/desktop/tests/motion.test.mjs
           cargo clippy -p openramble-desktop --all-targets -- -D warnings
 
       - name: Swift calls the core

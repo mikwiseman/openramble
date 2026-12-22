@@ -160,8 +160,11 @@ function tick(field, level, phase) {
   const dt = MOTION.tick;
   field.time += dt;
   field.grown = toward(field.grown, phase === "resting" ? 0 : 1, dt / MOTION.rise);
-  field.down = toward(field.down, phase === "paused" || phase === "writing" ? 1 : 0, dt / MOTION.sink);
-  field.lying = toward(field.lying, phase === "writing" ? 1 : 0, dt / MOTION.settle);
+  // At rest everything fades where it is: the sun does not come up to leave.
+  if (phase !== "resting") {
+    field.down = toward(field.down, phase === "listening" ? 0 : 1, dt / MOTION.sink);
+    field.lying = toward(field.lying, phase === "writing" ? 1 : 0, dt / MOTION.settle);
+  }
   // Noise that never stops is not wind: only what rises above the room moves the reeds.
   field.room += (level - field.room) * (level > field.room ? 0.0014 : 0.02);
   const wind = clamp((level - field.room) / (1 - field.room), 0, 1);
