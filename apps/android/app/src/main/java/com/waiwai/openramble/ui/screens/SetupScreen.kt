@@ -36,6 +36,7 @@ import com.waiwai.openramble.ui.components.InkButton
 import com.waiwai.openramble.ui.components.ProgressBlocks
 import com.waiwai.openramble.ui.components.QuietButton
 import com.waiwai.openramble.ui.components.SignView
+import com.waiwai.openramble.ui.components.WholeWords
 import com.waiwai.openramble.ui.components.WritingDots
 import com.waiwai.openramble.ui.components.labelResource
 import com.waiwai.openramble.ui.theme.Bauspiel
@@ -70,7 +71,7 @@ fun SetupScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier.widthIn(max = 320.dp),
         ) {
-            Text(
+            WholeWords(
                 text = labelResource(R.string.home_empty_title),
                 style = Bauspiel.Typography.display.textStyle(),
                 color = palette.ink,

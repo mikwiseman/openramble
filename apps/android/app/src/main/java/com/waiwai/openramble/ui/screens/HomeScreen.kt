@@ -83,6 +83,7 @@ import com.waiwai.openramble.ui.components.InkButton
 import com.waiwai.openramble.ui.components.RecordBlock
 import com.waiwai.openramble.ui.components.Reeds
 import com.waiwai.openramble.ui.components.SoftButton
+import com.waiwai.openramble.ui.components.WholeWords
 import com.waiwai.openramble.ui.components.floatingGlass
 import com.waiwai.openramble.ui.components.pageEdge
 import com.waiwai.openramble.ui.components.rememberGlassAccessibility
@@ -469,7 +470,7 @@ private fun Stage(
 }
 
 @Composable
-private fun StageLine(@StringRes text: Int) = Text(
+private fun StageLine(@StringRes text: Int) = WholeWords(
     text = stringResource(text),
     style = Bauspiel.Typography.display.textStyle(),
     color = BauspielPaletteCurrent.secondary,

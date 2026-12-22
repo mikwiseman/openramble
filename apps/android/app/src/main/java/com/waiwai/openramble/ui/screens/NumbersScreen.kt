@@ -61,6 +61,7 @@ import com.waiwai.openramble.model.RambleStats
 import com.waiwai.openramble.model.Wording
 import com.waiwai.openramble.ui.components.DayField
 import com.waiwai.openramble.ui.components.IconBlock
+import com.waiwai.openramble.ui.components.WholeWords
 import com.waiwai.openramble.ui.theme.Bauspiel
 import com.waiwai.openramble.ui.theme.BauspielPaletteCurrent
 import com.waiwai.openramble.ui.theme.textStyle
@@ -193,7 +194,7 @@ private fun Fact(name: String, value: String) {
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp).semantics(mergeDescendants = true) {},
     ) {
-        Text(name, style = Bauspiel.Typography.note.textStyle(), color = palette.grey, modifier = Modifier.weight(1f))
+        WholeWords(name, style = Bauspiel.Typography.note.textStyle(), color = palette.grey, modifier = Modifier.weight(1f))
         Text(value, style = Bauspiel.Typography.heading.textStyle(), color = palette.ink)
     }
 }

@@ -33,6 +33,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.text.modifiers.TextAutoSizeLayoutScope
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -61,13 +62,17 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.times
@@ -146,6 +151,38 @@ fun FittingText(
     autoSize = TextAutoSize.StepBased(minFontSize = style.fontSize * 0.4f, maxFontSize = style.fontSize, stepSize = 0.5.sp),
     modifier = modifier,
 )
+
+/** Text with every word whole: where one is wider than the room for it, all the letters get smaller. */
+@Composable
+fun WholeWords(
+    text: String,
+    style: TextStyle,
+    color: Color,
+    modifier: Modifier = Modifier,
+    textAlign: TextAlign = TextAlign.Start,
+) = BasicText(
+    text = text,
+    style = style.copy(color = color, textAlign = textAlign, hyphens = Hyphens.None),
+    autoSize = NoBrokenWord(style.fontSize),
+    modifier = modifier,
+)
+
+private data class NoBrokenWord(private val largest: TextUnit) : TextAutoSize {
+    override fun TextAutoSizeLayoutScope.getFontSize(constraints: Constraints, text: AnnotatedString): TextUnit =
+        generateSequence(1f) { it - 0.05f }
+            .takeWhile { it > 0.5f }
+            .map { largest * it }
+            .firstOrNull { !breaksAWord(performLayout(constraints, text, it)) }
+            ?: (largest * 0.5f)
+
+    private fun breaksAWord(drawn: TextLayoutResult): Boolean {
+        val text = drawn.layoutInput.text
+        return (0 until drawn.lineCount - 1).any { line ->
+            val end = drawn.getLineEnd(line)
+            text[end - 1].isLetter() && text[end].isLetter()
+        }
+    }
+}
 
 @Composable
 fun InkButton(
