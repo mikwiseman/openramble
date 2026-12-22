@@ -300,7 +300,8 @@
   .tog:checked::after { background: HighlightText; }
   .field { border: 1px solid CanvasText; }
   .pick select { border: 1px solid ButtonText; }
-  .pick::after { border-top-color: ButtonText; }
+  /* The colours of the system are not for the three sides nobody may see. */
+  .pick::after { forced-color-adjust: none; border-top-color: ButtonText; }
   .prog i { background: Canvas; border: 1px solid CanvasText; }
   .prog i.on { background: CanvasText; }
   .prog i.part { background: linear-gradient(var(--toward-angle), CanvasText calc(var(--p, 0) * 100%), Canvas 0); }
