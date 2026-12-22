@@ -467,7 +467,7 @@
 "Always this one, while it is connected." = "Mereu acesta, cât timp este conectat.";
 "Almost ready" = "Aproape gata";
 "Set up" = "Configurați";
-"Allow Accessibility so your words can land." = "Permiteți accesul la Accesibilitate, ca OpenRamble să vă poată insera cuvintele.";
+"Allow Accessibility so your words can land." = "Permiteți accesul la Accesibilitate, ca Ramble să vă poată insera cuvintele.";
 "Download the speech model to start dictating." = "Descărcați modelul de vorbire pentru a începe să dictați.";
 "The speech model needs a repair." = "Modelul de vorbire trebuie reparat.";
 "That is your dictation key." = "Aceasta este tasta dvs. de dictare.";
@@ -655,7 +655,7 @@
 "Rewrite selected text by voice" = "Rescrieți prin voce textul selectat";
 "Regular dictation never uses an AI writer" = "Dictarea obișnuită nu rescrie niciodată cu IA";
 "Personal dictionary" = "Dicționar personal";
-"Teach names, products, and acronyms" = "Învățați OpenRamble nume, produse și acronime";
+"Teach names, products, and acronyms" = "Învățați Ramble nume, produse și acronime";
 "Optional learning from your edits" = "Învățare opțională din corecturile dvs.";
 "Voice snippets and sharing" = "Fragmente vocale și partajare";
 "Expand short spoken triggers" = "Extindeți frazele scurte rostite";

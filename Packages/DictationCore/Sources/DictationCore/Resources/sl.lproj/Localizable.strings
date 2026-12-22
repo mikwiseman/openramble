@@ -655,7 +655,7 @@
 "Rewrite selected text by voice" = "Preoblikujte izbrano besedilo z glasom";
 "Regular dictation never uses an AI writer" = "Običajno narekovanje nikoli ne uporablja UI za pisanje";
 "Personal dictionary" = "Osebni slovar";
-"Teach names, products, and acronyms" = "Naučite OpenRamble imen, izdelkov in kratic";
+"Teach names, products, and acronyms" = "Naučite Ramble imen, izdelkov in kratic";
 "Optional learning from your edits" = "Neobvezno učenje iz vaših popravkov";
 "Voice snippets and sharing" = "Glasovni izrezki in deljenje";
 "Expand short spoken triggers" = "Razširite kratke izgovorjene sprožilce";
@@ -750,7 +750,7 @@
 "Can we meet on Wednesday at three?" = "Se lahko dobimo v sredo ob treh?";
 "“Can we meet on Wednesday at three?”" = "„Se lahko dobimo v sredo ob treh?“";
 "“Um” and “scratch that” disappear by themselves. Your wording stays." = "“Um” and “scratch that” disappear by themselves. Your wording stays.";
-"Punctuation and capital letters arrive by themselves." = "Ločila in velike začetnice doda OpenRamble sam.";
+"Punctuation and capital letters arrive by themselves." = "Ločila in velike začetnice doda Ramble sam.";
 "Typing" = "Vnos besedila";
 "Press the button below. System Settings opens." = "Kliknite spodnji gumb. Odprejo se Nastavitve sistema.";
 "This window comes back by itself." = "To okno se vrne samo od sebe.";
@@ -767,7 +767,7 @@
 "Find what you said" = "Poiščite, kar ste povedali";
 "Terminals and AI apps" = "Terminali in aplikacije UI";
 "“Um”, repeated words and “scratch that” disappear by themselves. Nothing else is reworded." = "“Um”, repeated words and “scratch that” disappear by themselves. Nothing else is reworded.";
-"Just talk. Punctuation and capital letters arrive by themselves, and your wording stays yours." = "Samo govorite. Ločila in velike začetnice doda OpenRamble sam, besede pa ostanejo vaše.";
+"Just talk. Punctuation and capital letters arrive by themselves, and your wording stays yours." = "Samo govorite. Ločila in velike začetnice doda Ramble sam, besede pa ostanejo vaše.";
 "Add names and terms so they are spelled right, and short phrases that turn into full text. They live in Settings, under Dictionary." = "Dodajte imena in izraze, da bodo pravilno zapisani, ter kratke fraze, ki se razširijo v celo besedilo. Najdete jih v Nastavitvah v razdelku Slovar.";
 "Select text in any app, press %@ and say what to change. It uses Apple Intelligence on this Mac." = "V kateri koli aplikaciji izberite besedilo, pritisnite %@ in povejte, kaj naj spremeni. Za to uporablja Apple Intelligence na tem Macu.";
 "Press %@ during any call. You get both sides in writing, with who said what. Nobody joins the call." = "Med katerim koli klicem pritisnite %@. Dobite zapis obeh strani z oznakami, kdo je kaj rekel. Klicu se nihče ne pridruži.";

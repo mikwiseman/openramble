@@ -533,7 +533,7 @@
 "Version copied" = "Verziószám kimásolva";
 "Copy version" = "Verziószám másolása";
 "Voice snippets" = "Szövegrészletek";
-"Say a short phrase such as “my calendar” to expand it verbatim into a link, address, or template. Expands completely offline." = "Mondjon egy rövid kifejezést, például „naptáram”, és az OpenRamble szó szerint beírja helyette a hivatkozást, címet vagy sablont. Teljesen offline működik.";
+"Say a short phrase such as “my calendar” to expand it verbatim into a link, address, or template. Expands completely offline." = "Mondjon egy rövid kifejezést, például „naptáram”, és a Ramble szó szerint beírja helyette a hivatkozást, címet vagy sablont. Teljesen offline működik.";
 "No voice snippets yet" = "Még nincsenek szövegrészletek";
 "Add a trigger phrase on the left and the exact text or link to insert on the right." = "Balra írja a kulcskifejezést, jobbra a beillesztendő pontos szöveget vagy hivatkozást.";
 "When I say" = "Ha ezt mondom";
@@ -648,7 +648,7 @@
 "Terminal, iTerm2, Warp, Ghostty, Cursor, VS Code, and Xcode stay in Verbatim mode on one line so an unexpected line break never runs a command. Text in backticks, file paths, and code identifiers is left alone." = "A Terminal, az iTerm2, a Warp, a Ghostty, a Cursor, a VS Code és az Xcode „Szó szerinti” módban, egy sorban marad, így egy váratlan sortörés sosem futtat le parancsot. A fordított aposztrófok közötti szöveg, a fájlútvonalak és a kódazonosítók változatlanok maradnak.";
 "Writing and chat apps" = "Szövegszerkesztők és csevegőalkalmazások";
 "Send prompts to Claude Code or Codex by voice" = "Utasítások küldése hanggal a Claude Code-nak vagy a Codexnek";
-"In a terminal app, end your sentence with \"Send it\" or \"Press enter\" to paste and press Return automatically. Saying \"send it\" in the middle of a sentence keeps it as ordinary text." = "Terminálban zárja a mondatot azzal, hogy „Send it” vagy „Press enter”, és az OpenRamble a beillesztés után automatikusan lenyomja a Return billentyűt. Ha a mondat közepén mondja, hogy „send it”, az sima szöveg marad.";
+"In a terminal app, end your sentence with \"Send it\" or \"Press enter\" to paste and press Return automatically. Saying \"send it\" in the middle of a sentence keeps it as ordinary text." = "Terminálban zárja a mondatot azzal, hogy „Send it” vagy „Press enter”, és a Ramble a beillesztés után automatikusan lenyomja a Return billentyűt. Ha a mondat közepén mondja, hogy „send it”, az sima szöveg marad.";
 "On-device Edit Mode" = "Helyi szerkesztési mód";
 "Available on this Mac" = "Elérhető ezen a Macen";
 "Needs macOS 26 and Apple Intelligence" = "macOS 26 és Apple Intelligence szükséges";
@@ -768,10 +768,10 @@
 "Terminals and AI apps" = "Terminálok és MI-alkalmazások";
 "“Um”, repeated words and “scratch that” disappear by themselves. Nothing else is reworded." = "“Um”, repeated words and “scratch that” disappear by themselves. Nothing else is reworded.";
 "Just talk. Punctuation and capital letters arrive by themselves, and your wording stays yours." = "Csak beszéljen. Az írásjelek és a nagybetűk maguktól kerülnek a helyükre, a megfogalmazás pedig az Öné marad.";
-"Add names and terms so they are spelled right, and short phrases that turn into full text. They live in Settings, under Dictionary." = "Adjon hozzá neveket és szakszavakat, hogy az OpenRamble helyesen írja őket, valamint rövid kifejezéseket, amelyekből teljes szöveg lesz. Mindezt a Beállítások Szótár részében találja.";
+"Add names and terms so they are spelled right, and short phrases that turn into full text. They live in Settings, under Dictionary." = "Adjon hozzá neveket és szakszavakat, hogy a Ramble helyesen írja őket, valamint rövid kifejezéseket, amelyekből teljes szöveg lesz. Mindezt a Beállítások Szótár részében találja.";
 "Select text in any app, press %@ and say what to change. It uses Apple Intelligence on this Mac." = "Jelöljön ki szöveget bármely alkalmazásban, nyomja meg ezt: %@, és mondja el, mit változtasson rajta. Ezt az Apple Intelligence végzi ezen a Macen.";
 "Press %@ during any call. You get both sides in writing, with who said what. Nobody joins the call." = "Bármely hívás közben nyomja meg ezt: %@. Írásban megkapja mindkét fél szavait, és azt is, ki mit mondott. A híváshoz senki sem csatlakozik.";
-"Press %@ to film your screen, with your camera in a corner if you like. Every word is written down too." = "Nyomja meg ezt: %@, és rögzítheti a képernyőt – ha szeretné, a kamerája képével a sarokban. Közben az OpenRamble minden szót le is ír.";
+"Press %@ to film your screen, with your camera in a corner if you like. Every word is written down too." = "Nyomja meg ezt: %@, és rögzítheti a képernyőt – ha szeretné, a kamerája képével a sarokban. Közben a Ramble minden szót le is ír.";
 "Drop any audio or video file into History. Click a word to hear that moment." = "Húzzon bármilyen hang- vagy videofájlt az Előzményekbe. Kattintson egy szóra, és meghallgathatja azt a pillanatot.";
 "Dictations and recordings are kept on this Mac. Search them all with %@, or paste your last words again with %@." = "A diktálások és a felvételek ezen a Macen maradnak. Mindegyikben kereshet ezzel: %@, az utolsó szavait pedig újra beillesztheti ezzel: %@.";
 "One click lets Claude, Codex or Antigravity learn your names and publish finished recordings." = "Egyetlen kattintással a Claude, a Codex vagy az Antigravity megtanulhatja a neveket, és közzéteheti a befejezett felvételeket.";

@@ -461,8 +461,8 @@
 "Writing it down" = "Skriver ned";
 "Paste" = "Indsæt";
 "The previous clipboard couldn't be restored." = "Udklipsholderens tidligere indhold kunne ikke gendannes.";
-"%@ pastes it until you quit." = "%@ indsætter den, indtil du slutter OpenRamble.";
-"The menu pastes it until you quit." = "Menuen indsætter den, indtil du slutter OpenRamble.";
+"%@ pastes it until you quit." = "%@ indsætter den, indtil du slutter Ramble.";
+"The menu pastes it until you quit." = "Menuen indsætter den, indtil du slutter Ramble.";
 "Follows your Mac." = "Følger din Mac.";
 "Always this one, while it is connected." = "Altid denne, så længe den er tilsluttet.";
 "Almost ready" = "Næsten klar";

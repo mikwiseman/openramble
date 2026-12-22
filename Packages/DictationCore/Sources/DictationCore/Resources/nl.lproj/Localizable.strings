@@ -461,8 +461,8 @@
 "Writing it down" = "Schrijft het op";
 "Paste" = "Plak";
 "The previous clipboard couldn't be restored." = "Kan de vorige inhoud van het klembord niet terugzetten.";
-"%@ pastes it until you quit." = "%@ plakt het zolang OpenRamble open is.";
-"The menu pastes it until you quit." = "Het menu plakt het zolang OpenRamble open is.";
+"%@ pastes it until you quit." = "%@ plakt het zolang Ramble open is.";
+"The menu pastes it until you quit." = "Het menu plakt het zolang Ramble open is.";
 "Follows your Mac." = "Volgt je Mac.";
 "Always this one, while it is connected." = "Altijd deze, zolang hij is aangesloten.";
 "Almost ready" = "Bijna klaar";
@@ -740,7 +740,7 @@
 "my email" = "mijn e-mail";
 "“Make it shorter.”" = "“Maak het korter.”";
 "“Git status. Send it.”" = "“Git status. Send it.”";
-"It hears you." = "OpenRamble hoort je.";
+"It hears you." = "Ramble hoort je.";
 "Your speech is becoming text." = "Wat je zei, wordt tekst.";
 "The words are in place." = "De woorden staan op hun plek.";
 "Something is waiting for you." = "Er wacht iets op je.";

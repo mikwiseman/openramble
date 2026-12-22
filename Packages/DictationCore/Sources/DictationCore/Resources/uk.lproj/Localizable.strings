@@ -655,7 +655,7 @@
 "Rewrite selected text by voice" = "Переписуйте виділений текст голосом";
 "Regular dictation never uses an AI writer" = "Звичайне диктування ніколи не залучає ШІ до переписування";
 "Personal dictionary" = "Особистий словник";
-"Teach names, products, and acronyms" = "Навчіть OpenRamble імен, назв і абревіатур";
+"Teach names, products, and acronyms" = "Навчіть Ramble імен, назв і абревіатур";
 "Optional learning from your edits" = "Навчання на ваших виправленнях — за бажанням";
 "Voice snippets and sharing" = "Голосові заготовки й перенесення";
 "Expand short spoken triggers" = "Розгортайте короткі фрази в текст";

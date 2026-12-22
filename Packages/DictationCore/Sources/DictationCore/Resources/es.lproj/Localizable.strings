@@ -461,8 +461,8 @@
 "Writing it down" = "Escribiendo";
 "Paste" = "Pegar";
 "The previous clipboard couldn't be restored." = "No se pudo restaurar el portapapeles anterior.";
-"%@ pastes it until you quit." = "%@ lo pega hasta que salgas de OpenRamble.";
-"The menu pastes it until you quit." = "El menú lo pega hasta que salgas de OpenRamble.";
+"%@ pastes it until you quit." = "%@ lo pega hasta que salgas de Ramble.";
+"The menu pastes it until you quit." = "El menú lo pega hasta que salgas de Ramble.";
 "Follows your Mac." = "Usa el mismo que tu Mac.";
 "Always this one, while it is connected." = "Siempre este, mientras esté conectado.";
 "Almost ready" = "Casi listo";

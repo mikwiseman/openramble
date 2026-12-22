@@ -648,7 +648,7 @@
 "Terminal, iTerm2, Warp, Ghostty, Cursor, VS Code, and Xcode stay in Verbatim mode on one line so an unexpected line break never runs a command. Text in backticks, file paths, and code identifiers is left alone." = "Terminal, iTerm2, Warp, Ghostty, Cursor, VS Code и Xcode работают в режиме Verbatim в одну строку, чтобы случайный перенос не запустил команду. Код в обратных кавычках, пути к файлам и идентификаторы не изменяются.";
 "Writing and chat apps" = "Почта, мессенджеры и заметки";
 "Send prompts to Claude Code or Codex by voice" = "Отправка запросов в Claude Code и Codex голосом";
-"In a terminal app, end your sentence with \"Send it\" or \"Press enter\" to paste and press Return automatically. Saying \"send it\" in the middle of a sentence keeps it as ordinary text." = "В терминале закончите фразу словом «Отправь» или «Энтер», чтобы OpenRamble вставил текст и нажал Return. В середине предложения эти слова останутся обычным текстом.";
+"In a terminal app, end your sentence with \"Send it\" or \"Press enter\" to paste and press Return automatically. Saying \"send it\" in the middle of a sentence keeps it as ordinary text." = "В терминале закончите фразу словом «Отправь» или «Энтер», чтобы Ramble вставил текст и нажал Return. В середине предложения эти слова останутся обычным текстом.";
 "On-device Edit Mode" = "Локальный режим правки";
 "Available on this Mac" = "Доступно на этом Mac";
 "Needs macOS 26 and Apple Intelligence" = "Нужна macOS 26 и Apple Intelligence";
