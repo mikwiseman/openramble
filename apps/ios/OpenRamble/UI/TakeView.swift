@@ -694,10 +694,13 @@ struct TakeView: View {
     static let margin: CGFloat = 20
 
     private func status(@ViewBuilder _ content: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: 8) { content() }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .padding(.horizontal, Self.margin)
-            .padding(.top, 18)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 8) { content() }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, Self.margin)
+                .padding(.top, 18)
+        }
+        .scrollBounceBehavior(.basedOnSize)
     }
 
     private func beginEditing() {

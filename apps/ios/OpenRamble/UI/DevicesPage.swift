@@ -140,15 +140,20 @@ struct DevicesContent: View {
                 // One digit after another, not "four hundred and eighty-two thousand".
                 .accessibilityLabel(asking.digits.map(String.init).joined(separator: " "))
             if !asking.waits {
-                HStack(spacing: 12) {
-                    Button("No") { tell(.compared(same: false)) }.buttonStyle(SoftButtonStyle(wide: true))
-                    Button("Yes, the same") { tell(.compared(same: true)) }.buttonStyle(.inkWide)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 12) { answers }
+                    VStack(spacing: 12) { answers }
                 }
             }
         }
         .foregroundStyle(Bauspiel.Palette.ink)
         .frame(maxWidth: .infinity)
         .padding(.top, 24)
+    }
+
+    @ViewBuilder private var answers: some View {
+        Button("No") { tell(.compared(same: false)) }.buttonStyle(SoftButtonStyle(wide: true))
+        Button("Yes, the same") { tell(.compared(same: true)) }.buttonStyle(.inkWide)
     }
 
     private var problem: LocalizedStringResource? {

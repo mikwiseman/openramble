@@ -311,6 +311,8 @@ struct Switcher<Value: Hashable>: View {
                         .typeset(Bauspiel.Typography.labelCompact)
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
+                        // As large as the segment holds, and never without its end.
+                        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                         .foregroundStyle(Palette.ink)
                         .padding(.horizontal, Size.segmentPadding)
                         .frame(maxWidth: .infinity, minHeight: Size.segment)

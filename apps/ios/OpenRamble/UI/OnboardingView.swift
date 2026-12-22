@@ -36,7 +36,8 @@ struct IOSOnboardingFlowView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            topBar
+            // One line, like the system's own bar, so it stops growing with it.
+            topBar.dynamicTypeSize(...DynamicTypeSize.xxLarge)
 
             Group {
                 switch step {
