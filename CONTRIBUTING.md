@@ -36,10 +36,11 @@ If you want to, the words are here:
 
 | App | Files |
 |---|---|
-| Mac | `apps/macos/OpenRamble/Resources/<language>.lproj/` |
-| iPhone | `apps/ios/OpenRamble/Localizable.xcstrings` |
+| Mac | `Packages/DictationCore/Sources/DictationCore/Resources/<language>.lproj/` |
+| iPhone, Apple Watch | the files called `Localizable.xcstrings` in `apps/ios` |
 | Windows, Linux | `apps/desktop/src-tauri/l10n/<language>.json`, with an explanation of every string in `notes.json` |
 | Android | `apps/android/app/src/main/res/values-<language>/strings.xml` |
+| Browser | `web/ramble/words.json`, and the Windows and Linux files for the rest |
 
 Keep the placeholders such as `{name}` and `%@`, and the name Ramble.
 
@@ -51,14 +52,14 @@ For anything larger than a fix, open an issue first, so that no work is wasted.
 
 | Folder | What is in it |
 |---|---|
-| `apps/` | The apps: `macos`, `ios`, `android`, `desktop` (Windows and Linux), `cli` (Linux tool and server) |
+| `apps/` | The apps: `macos` with its command-line tool, `ios` with its keyboard and the Apple Watch app, `android`, `desktop` (Windows and Linux), `cli` (Linux tool and server) |
 | `web/ramble` | Ramble in a browser |
 | `engine` | `ore`, our speech engine, in C and Metal |
 | `core` | The logic the platforms share, in Rust |
 | `Packages` | The logic and the recognition for the Mac and the iPhone, in Swift |
 | `research` | Measurements and notes |
 
-`apps/macos/OpenRamble.xcodeproj` is generated from `project.yml`. Change `project.yml`.
+The Xcode projects are generated from `apps/macos/project.yml` and `apps/ios/project.yml`. Change those, not the `.xcodeproj`.
 
 ### Check your change
 
@@ -74,6 +75,8 @@ Run the part that covers what you changed:
 | `web/ramble` | `./scripts/test-web.sh` | Emscripten, Node |
 
 For a pull request GitHub runs the ones that cover your change.
+
+On a Mac with the speech model installed, `./scripts/test-zero-network.sh` proves that dictation works without a network.
 
 Three things that save a round of review:
 

@@ -66,7 +66,6 @@ public struct AppEnvironment {
     public var mediaTransportDriver: any MediaTransportDriving
     /// Active-only Spacebar interceptor while hands-free dictation is running.
     public var spacebarPauseInterceptor: any SpacebarPauseIntercepting
-    /// Minimal caret-anchored cursor landing indicator.
     /// Resolves an A2DP-safe non-Bluetooth input device when Bluetooth audio protection is on.
     public var protectedInputDevice: @Sendable (AudioRoutingPolicy) -> AudioDeviceID?
     /// Strictly on-device Apple Foundation Models service for Edit Mode & summaries.
@@ -738,27 +737,26 @@ public final class AppState: ObservableObject {
         activeInputDeviceUID(preferredInputDeviceID)
     }
 
-    /// The Voice Lock profile for the active microphone, if one has been learned.
+    /// What has been taught on the active microphone, if anything.
     public var voiceLockProfileForActiveDevice: VoiceLockProfile? {
         voiceLockProfiles[VoiceLockProfileStore.deviceKey(for: activeVoiceLockDeviceUID)]
     }
 
-    /// True only when Voice Lock has a finished profile for the active microphone.
+    /// True when Voice Lock is on, the speaker model is here, and the voice is
+    /// known: taught once, it counts on every microphone.
     public var isVoiceLockActiveForCurrentMicrophone: Bool {
-        guard voiceLockEnabled,
-              diarizationModelState.isReady,
-              let profile = voiceLockProfileForActiveDevice else {
-            return false
-        }
-        return profile.isReady(requiredSeconds: voiceLockGate.requiredEnrolledSeconds)
+        voiceLockEnabled && diarizationModelState.isReady && knowsVoice
     }
+
+    /// Whether the person has taught Ramble their voice.
+    var knowsVoice: Bool { voiceLockProfiles.values.contains { $0.isReady } }
 
     @Published var showsHistoryVoiceTeaching = false
 
-    /// Only promise speaker filtering when this microphone is ready.
+    /// Only promise speaker filtering when the voice is known.
     /// Otherwise the caller presents teaching in its own window.
     func writeOnlyMe(_ onlyMe: Bool) -> Bool {
-        if onlyMe && (!diarizationModelState.isReady || voiceLockProfileForActiveDevice?.isReady != true) {
+        if onlyMe && (!diarizationModelState.isReady || !knowsVoice) {
             return true
         }
         voiceLockEnabled = onlyMe
@@ -6936,6 +6934,8 @@ public final class AppState: ObservableObject {
     /// Actively teaches Voice Lock on the active microphone without requiring
     /// the speech model. Captures 16 kHz mono audio, evaluates ~3.5 s chunks,
     /// reports acoustic rejection reasons, and turns Voice Lock on at 12 s.
+    /// `fresh` replaces a voice that is known, and only once the new one is
+    /// complete: closing the page in the middle loses nothing.
     public func startVoiceLockTeaching(fresh: Bool = false) {
         stopVoiceLockTeaching()
         voiceLockTeachingTask = Task { @MainActor [weak self] in
@@ -6957,16 +6957,16 @@ public final class AppState: ObservableObject {
                 return
             }
 
-            let deviceUID = self.activeInputDeviceUID(self.preferredInputDeviceID)
-            let key = VoiceLockProfileStore.deviceKey(for: deviceUID)
-            if fresh {
-                try? self.voiceLockStore?.clear(deviceUID: deviceUID)
-                self.voiceLockProfiles.removeValue(forKey: key)
-                self.voiceLockProfile = self.voiceLockStore?.load()
+            if !fresh, self.knowsVoice, self.diarizationModelState.isReady {
+                self.voiceLockEnabled = true
+                self.voiceLockTeachingState = .completed
+                return
             }
+            let deviceUID = self.activeInputDeviceUID(self.preferredInputDeviceID)
+            var taught = fresh ? nil : self.voiceLockProfiles[VoiceLockProfileStore.deviceKey(for: deviceUID)]
 
             let required = self.voiceLockGate.requiredEnrolledSeconds
-            var enrolled = self.voiceLockProfiles[key]?.enrolledSeconds ?? 0
+            var enrolled = taught?.enrolledSeconds ?? 0
             var promptIndex = 0
             var feedback: VoiceLockTeachingFeedback?
 
@@ -7047,22 +7047,20 @@ public final class AppState: ObservableObject {
                 }
                 guard !Task.isCancelled else { break }
 
-                let existing = self.voiceLockProfiles[key]
                 switch gate.enrollChecked(
-                    profile: existing,
+                    profile: taught,
                     embedding: embedding,
                     stats: stats,
                     activeDeviceUID: deviceUID
                 ) {
                 case let .success(updated):
-                    if (try? self.voiceLockStore?.save(updated)) != nil {
-                        self.voiceLockProfiles[key] = updated
-                        self.voiceLockProfile = updated
-                    }
+                    let ready = updated.isReady(requiredSeconds: required)
+                    if ready || !fresh { self.saveVoice(updated) }
+                    taught = updated
                     enrolled = updated.enrolledSeconds
                     feedback = nil
                     promptIndex = (promptIndex + 1) % 4
-                    if updated.isReady(requiredSeconds: required) {
+                    if ready {
                         self.voiceLockEnabled = true
                         self.voiceLockTeachingState = .completed
                         return
@@ -7079,8 +7077,22 @@ public final class AppState: ObservableObject {
         }
     }
 
+    /// A voice that is taught to the end is the only one. Until then its
+    /// beginning is kept beside whatever else there is.
+    private func saveVoice(_ profile: VoiceLockProfile) {
+        let key = VoiceLockProfileStore.deviceKey(for: profile.enrolledDeviceUID)
+        if profile.isReady(requiredSeconds: voiceLockGate.requiredEnrolledSeconds) {
+            try? voiceLockStore?.replaceAll(with: profile)
+            voiceLockProfiles = [key: profile]
+        } else {
+            try? voiceLockStore?.save(profile)
+            voiceLockProfiles[key] = profile
+        }
+        voiceLockProfile = profile
+    }
+
     private var requiresSpeakerMatch: Bool {
-        voiceLockEnabled && voiceLockProfiles.values.contains { $0.isReady }
+        voiceLockEnabled && knowsVoice
     }
 
     private func beginVoiceLockCapture() {
@@ -7149,55 +7161,38 @@ public final class AppState: ObservableObject {
         }
 
         let deviceUID = activeInputDeviceUID(preferredInputDeviceID)
-        let key = VoiceLockProfileStore.deviceKey(for: deviceUID)
-        let currentProfile = voiceLockProfiles[key]
-        let hadOtherDeviceProfile = currentProfile == nil && !voiceLockProfiles.isEmpty
         let gate = voiceLockGate
 
         let stats = await Task.detached(priority: .userInitiated) {
             VoiceLockGate.analyzeAudio(samples: audio)
         }.value
 
-        let failOpenReason: VoiceLockKeepReason? = if hadOtherDeviceProfile {
-            .microphoneChanged
-        } else {
-            gate.precheckFailOpen(
-                stats: stats,
-                activeDeviceUID: deviceUID,
-                profile: currentProfile
-            )
-        }
-        if let failOpenReason {
-            // The first clean recordings can train an opted-in profile.
-            // A different microphone needs explicit teaching after enrollment.
-            if requiresSpeakerMatch { return .suppressAll(score: 0) }
+        guard let profile = VoiceLockReference.choose(
+            from: voiceLockProfiles, key: VoiceLockProfileStore.deviceKey(for: deviceUID),
+            requiredSeconds: gate.requiredEnrolledSeconds
+        ) else {
+            // No voice is known yet: the first clean takes teach it.
             if voiceLockEnabled, let generation, generation == voiceLockResetGeneration,
-               (failOpenReason == .profileNotReady || failOpenReason == .microphoneChanged),
                gate.isCleanEnrollmentCandidate(stats: stats) {
                 scheduleBackgroundVoiceLockEnrollment(
-                    audio: audio,
-                    stats: stats,
-                    deviceUID: deviceUID,
-                    modelDirectory: modelDir,
-                    generation: generation
+                    audio: audio, stats: stats, deviceUID: deviceUID, modelDirectory: modelDir, generation: generation
                 )
             }
-            return .passThrough(failOpenReason)
-        }
-
-        guard let currentProfile else {
             return .passThrough(.profileNotReady)
         }
+        // The voice is compared on the terms of the microphone that taught it.
+        if gate.precheckFailOpen(
+            stats: stats, activeDeviceUID: profile.enrolledDeviceUID, profile: profile
+        ) != nil { return .suppressAll(score: 0) }
         return await speakerDecision(
-            words: words, audio: audio, stats: stats,
-            deviceUID: deviceUID, profile: currentProfile, modelDirectory: modelDir
+            words: words, audio: audio, stats: stats, profile: profile, modelDirectory: modelDir
         )
     }
 
     /// The words of a take taken up again from History that may be shown.
     ///
     /// Voice Lock left words out of this take, and its recording still holds
-    /// them. It is checked against the voice taught on the microphone it was
+    /// them. It is checked against the voice known for the microphone it was
     /// recorded on, whatever the switch says now. A check that cannot run
     /// allows nothing, as in a live take.
     private func wordsAllowed(
@@ -7205,19 +7200,20 @@ public final class AppState: ObservableObject {
     ) async -> (text: String, words: [ASRResult.Word]) {
         guard let key = entry.voiceLockDeviceKey else { return (result.text, result.words) }
         let gate = voiceLockGate
-        guard let profile = voiceLockProfiles[key], diarizationModelState.isReady,
+        guard let profile = VoiceLockReference.choose(
+            from: voiceLockProfiles, key: key, requiredSeconds: gate.requiredEnrolledSeconds
+        ), diarizationModelState.isReady,
               let modelDirectory = diarizationModelDirectory,
               let samples = try? await AudioFileReader().samplesOnDiskQueue(from: audio), !samples.isEmpty
         else { return ("", []) }
         let stats = await Task.detached(priority: .userInitiated) {
             VoiceLockGate.analyzeAudio(samples: samples)
         }.value
-        let deviceUID = profile.enrolledDeviceUID
-        guard gate.precheckFailOpen(stats: stats, activeDeviceUID: deviceUID, profile: profile) == nil
-        else { return ("", []) }
+        guard gate.precheckFailOpen(
+            stats: stats, activeDeviceUID: profile.enrolledDeviceUID, profile: profile
+        ) == nil else { return ("", []) }
         switch await speakerDecision(
-            words: result.words, audio: samples, stats: stats,
-            deviceUID: deviceUID, profile: profile, modelDirectory: modelDirectory
+            words: result.words, audio: samples, stats: stats, profile: profile, modelDirectory: modelDirectory
         ) {
         case .passThrough(.speakerMatched):
             return (result.text, result.words)
@@ -7231,22 +7227,20 @@ public final class AppState: ObservableObject {
         }
     }
 
-    /// Whose voice the words are in, by the enrolled profile.
+    /// Whose voice the words are in.
     private func speakerDecision(
         words: [ASRResult.Word],
         audio: [Float],
         stats: VoiceLockAudioStats,
-        deviceUID: String?,
-        profile currentProfile: VoiceLockProfile,
+        profile known: VoiceLockProfile,
         modelDirectory modelDir: URL
     ) async -> VoiceLockWordFilterResult {
         let gate = voiceLockGate
         let diarizer = speakerDiarizer
-        let enrolledEmbedding = currentProfile.embedding
         if !words.isEmpty,
            let scanned = await diarizer.voiceScan(
                samples: audio,
-               against: enrolledEmbedding,
+               against: known.embedding,
                modelDirectory: modelDir
            ) {
             let timedWords = words.map {
@@ -7258,8 +7252,8 @@ public final class AppState: ObservableObject {
             return gate.viterbiFilterWords(
                 enabled: true,
                 stats: stats,
-                activeDeviceUID: deviceUID,
-                profile: currentProfile,
+                activeDeviceUID: known.enrolledDeviceUID,
+                profile: known,
                 words: timedWords,
                 wholeSimilarity: scanned.wholeSimilarity,
                 stepSimilarities: scanned.stepSimilarities
@@ -7268,15 +7262,15 @@ public final class AppState: ObservableObject {
 
         let similarity = await diarizer.voiceSimilarity(
             samples: audio,
-            against: enrolledEmbedding,
+            against: known.embedding,
             modelDirectory: modelDir
         )
         switch gate.evaluate(
             stats: stats,
             wholeSimilarity: similarity?.whole,
             maxSubWindowSimilarity: similarity?.maxSubWindow,
-            activeDeviceUID: deviceUID,
-            profile: currentProfile
+            activeDeviceUID: known.enrolledDeviceUID,
+            profile: known
         ) {
         case let .keep(reason):
             return .passThrough(reason)
@@ -7306,21 +7300,15 @@ public final class AppState: ObservableObject {
             guard !Task.isCancelled, let embedding else { return }
             await MainActor.run { [weak self] in
                 guard let self,
-                      self.voiceLockEnabled,
-                      self.voiceLockResetGeneration == generation,
-                      let store = self.voiceLockStore else { return }
-                let key = VoiceLockProfileStore.deviceKey(for: deviceUID)
-                let existing = self.voiceLockProfiles[key]
+                      self.voiceLockEnabled, !self.knowsVoice,
+                      self.voiceLockResetGeneration == generation else { return }
                 guard let updated = gate.enroll(
-                    profile: existing,
+                    profile: self.voiceLockProfiles[VoiceLockProfileStore.deviceKey(for: deviceUID)],
                     embedding: embedding,
                     stats: stats,
                     activeDeviceUID: deviceUID
                 ) else { return }
-                if (try? store.save(updated)) != nil {
-                    self.voiceLockProfiles[key] = updated
-                    self.voiceLockProfile = updated
-                }
+                self.saveVoice(updated)
             }
         }
     }

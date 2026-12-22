@@ -7,12 +7,16 @@ import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Canvas
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
 import android.inputmethodservice.InputMethodService
 import android.os.Handler
 import android.os.Looper
+import android.text.StaticLayout
+import android.text.TextPaint
 import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
@@ -59,7 +63,9 @@ import java.lang.ref.WeakReference
 class OpenRambleImeService : InputMethodService() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var stateJob: Job? = null
-    private var lastInsertedCount = 0
+
+    /** What the last dictation or snippet put into the field, while it can still be taken back. */
+    private var lastInserted = ""
 
     private val editor = ImeEditorSession<InputConnection>()
     private var recordingEditor: WeakReference<InputConnection>? = null
@@ -71,7 +77,7 @@ class OpenRambleImeService : InputMethodService() {
     private var reedsView: ReedsView? = null
     private var recordButton: FrameLayout? = null
     private var recordFace: ImageView? = null
-    private var discardButton: TextView? = null
+    private var discardButton: View? = null
     private var undoButton: View? = null
     private var chipsRow: LinearLayout? = null
     private var chipsScroll: View? = null
@@ -103,6 +109,9 @@ class OpenRambleImeService : InputMethodService() {
 
     private fun dp(v: Float): Int =
         TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics).toInt()
+
+    private fun sp(v: Float): Float =
+        TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, v, resources.displayMetrics)
 
     override fun onCreateInputView(): View {
         val labelFont = ResourcesCompat.getFont(this, R.font.onest_medium)
@@ -150,7 +159,7 @@ class OpenRambleImeService : InputMethodService() {
 
         // The top line: what the keyboard is doing or hears, or the snippets while it waits.
         val top = FrameLayout(this).apply {
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44f))
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, topHeight())
         }
         val said = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -239,14 +248,10 @@ class OpenRambleImeService : InputMethodService() {
                         beganHere = mic() == ImeMic.READY
                         view.performClick()
                     }
+                    // A hold the system takes away ends like one that is let go: the words are written.
                     MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                        if (beganHere && mic() == ImeMic.LISTENING) {
-                            if (event.actionMasked == MotionEvent.ACTION_CANCEL) {
-                                recordingEditor = null
-                                container()?.dictation?.discardRecording()
-                            } else if (event.eventTime - event.downTime >= 400L) {
-                                view.performClick()
-                            }
+                        if (beganHere && mic() == ImeMic.LISTENING && event.eventTime - event.downTime >= 400L) {
+                            view.performClick()
                         }
                         beganHere = false
                     }
@@ -278,9 +283,9 @@ class OpenRambleImeService : InputMethodService() {
             gravity = Gravity.END or Gravity.CENTER_VERTICAL
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         }
-        val discard = makeSoftKey(this, label(R.string.action_discard), labelFont, 13f).apply {
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(44f))
-            setPadding(dp(12f), 0, dp(12f), 0)
+        val discard = iconKey(R.drawable.bs_il_delete).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(KEY), dp(KEY))
+            contentDescription = text(R.string.action_discard)
             visibility = View.INVISIBLE
             setOnClickListener {
                 if (mic() == ImeMic.LISTENING) container()?.dictation?.discardRecording()
@@ -301,7 +306,7 @@ class OpenRambleImeService : InputMethodService() {
         }
 
         val globe = iconKey(R.drawable.bs_ic_globe).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(54f), dp(44f)).apply { marginEnd = dp(6f) }
+            layoutParams = LinearLayout.LayoutParams(dp(54f), dp(KEY)).apply { marginEnd = dp(6f) }
             contentDescription = text(R.string.ime_next_keyboard)
             setOnClickListener {
                 if (!switchToNextInputMethod(false)) {
@@ -312,55 +317,62 @@ class OpenRambleImeService : InputMethodService() {
         util.addView(globe)
 
         val undo = iconKey(R.drawable.bs_ic_undo).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(44f), dp(44f)).apply { marginEnd = dp(6f) }
+            layoutParams = LinearLayout.LayoutParams(dp(KEY), dp(KEY)).apply { marginEnd = dp(6f) }
             contentDescription = text(R.string.ime_undo)
             visibility = View.GONE
             setOnClickListener {
-                if (lastInsertedCount > 0) {
-                    currentInputConnection?.deleteSurroundingText(lastInsertedCount, 0)
-                    lastInsertedCount = 0
-                    visibility = View.GONE
+                // The cursor may have moved since, and then other words would go.
+                val before = currentInputConnection?.getTextBeforeCursor(lastInserted.length, 0)
+                if (before?.toString() == lastInserted) {
+                    currentInputConnection?.deleteSurroundingText(lastInserted.length, 0)
                 }
+                lastInserted = ""
+                visibility = View.GONE
             }
         }
         undoButton = undo
         util.addView(undo)
 
         val space = makeSoftKey(this, label(R.string.ime_space), labelFont, 14f).apply {
-            layoutParams = LinearLayout.LayoutParams(0, dp(44f), 1f).apply { marginEnd = dp(6f) }
+            layoutParams = LinearLayout.LayoutParams(0, dp(KEY), 1f).apply { marginEnd = dp(6f) }
+            val largest = sp(14f).toInt()
+            val smallest = dp(10f)
+            if (largest > smallest) {
+                setAutoSizeTextTypeUniformWithConfiguration(smallest, largest, 1, TypedValue.COMPLEX_UNIT_PX)
+            }
             setOnClickListener {
                 currentInputConnection?.commitText(" ", 1)
-                lastInsertedCount = 0
+                lastInserted = ""
                 undoButton?.visibility = View.GONE
             }
         }
         util.addView(space)
 
         val ret = iconKey(R.drawable.bs_ic_return).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(54f), dp(44f)).apply { marginEnd = dp(6f) }
+            layoutParams = LinearLayout.LayoutParams(dp(54f), dp(KEY)).apply { marginEnd = dp(6f) }
             contentDescription = text(R.string.ime_return)
             setOnClickListener {
-                sendDefaultEditorAction(false)
-                currentInputConnection?.commitText("\n", 1)
-                lastInsertedCount = 0
+                // The field's own action, such as Search or Go. A field of many lines has none and gets a new line.
+                if (!sendDefaultEditorAction(true)) currentInputConnection?.commitText("\n", 1)
+                lastInserted = ""
                 undoButton?.visibility = View.GONE
             }
         }
         util.addView(ret)
 
         val del = iconKey(R.drawable.bs_ic_backspace).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(52f), dp(44f))
+            layoutParams = LinearLayout.LayoutParams(dp(52f), dp(KEY))
             contentDescription = text(R.string.ime_backspace)
+            // The touch listener below answers a finger; this answers TalkBack.
+            setOnClickListener { deleteBack() }
             setOnTouchListener { v, event ->
                 when (event.action) {
                     MotionEvent.ACTION_DOWN -> {
                         v.isPressed = true
-                        currentInputConnection?.deleteSurroundingText(1, 0)
-                        lastInsertedCount = 0
-                        undoButton?.visibility = View.GONE
+                        deleteBack()
                         val r = object : Runnable {
                             override fun run() {
-                                currentInputConnection?.deleteSurroundingText(1, 0)
+                                deleteBack()
                                 handler.postDelayed(this, 65L)
                             }
                         }
@@ -400,7 +412,7 @@ class OpenRambleImeService : InputMethodService() {
         if (AppLanguage.current(this) != builtInLanguage || builtInDark != isDark()) {
             setInputView(onCreateInputView())
         }
-        lastInsertedCount = 0
+        lastInserted = ""
         undoButton?.visibility = View.GONE
         observeState()
         rebuildChips()
@@ -419,6 +431,13 @@ class OpenRambleImeService : InputMethodService() {
     override fun onUnbindInput() {
         editor.finish()
         super.onUnbindInput()
+    }
+
+    /** Nobody sees the red button any more, so the microphone does not stay open. The words wait in the app. */
+    override fun onWindowHidden() {
+        super.onWindowHidden()
+        backspaceRepeater?.let { handler.removeCallbacks(it) }
+        if (mic() == ImeMic.LISTENING) onRecordTapped()
     }
 
     override fun onDestroy() {
@@ -463,6 +482,13 @@ class OpenRambleImeService : InputMethodService() {
         }
     }
 
+    /** What the key of a phone's keyboard does: it takes a selection, or one whole sign, also a wide one like 👍. */
+    private fun deleteBack() {
+        sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
+        lastInserted = ""
+        undoButton?.visibility = View.GONE
+    }
+
     /** `false` when the words did not reach the field. */
     private fun insertText(text: String, target: WeakReference<InputConnection>? = null): Boolean {
         val ic = currentInputConnection
@@ -473,7 +499,7 @@ class OpenRambleImeService : InputMethodService() {
         if (target != null && target !== editor.current(currentInputConnection)) return false
         if (!ic.commitText(payload, 1)) return false
         if (target != null && target !== editor.current(currentInputConnection)) return true
-        lastInsertedCount = payload.length
+        lastInserted = payload
         undoButton?.visibility = View.VISIBLE
         return true
     }
@@ -527,7 +553,7 @@ class OpenRambleImeService : InputMethodService() {
                     } else null)
                     statusView?.isClickable = opensApp
                     statusView?.isFocusable = opensApp
-                    statusView?.minimumHeight = if (opensApp) dp(44f) else 0
+                    statusView?.minimumHeight = if (opensApp) topHeight() else 0
                     val micWorks = rec || mic == ImeMic.READY
                     recordButton?.isEnabled = micWorks
                     // While the words are being written the lines have the stage to themselves.
@@ -549,7 +575,7 @@ class OpenRambleImeService : InputMethodService() {
                     statusView?.ellipsize = if (showsDraft) TextUtils.TruncateAt.START else TextUtils.TruncateAt.END
                     statusView?.textDirection =
                         if (showsDraft) View.TEXT_DIRECTION_FIRST_STRONG else ownTextDirection
-                    statusView?.text = when (mic) {
+                    val said = when (mic) {
                         ImeMic.NEEDS_MODEL -> label(R.string.ime_tap_download)
                         ImeMic.NEEDS_MICROPHONE -> label(R.string.ime_tap_allow_mic)
                         ImeMic.APP_PAUSED -> text(R.string.ime_paused_in_app)
@@ -564,6 +590,12 @@ class OpenRambleImeService : InputMethodService() {
                             else -> label(R.string.ime_tap_to_speak)
                         }
                     }
+                    statusView?.let { view ->
+                        if (view.text.toString() != said) {
+                            view.setTextSize(TypedValue.COMPLEX_UNIT_PX, if (showsDraft) sp(15f) else fittingSize(view, said, rec))
+                            view.text = said
+                        }
+                    }
                     val showsSnippets = mic == ImeMic.READY && ui.notice == null && hasSnippets()
                     chipsScroll?.visibility = if (showsSnippets) View.VISIBLE else View.GONE
                     statusView?.visibility = if (showsSnippets) View.GONE else View.VISIBLE
@@ -575,6 +607,23 @@ class OpenRambleImeService : InputMethodService() {
         }
     }
 
+    /** The line over the reeds holds two lines of text, also when the person reads large letters. */
+    private fun topHeight(): Int = dp(KEY * resources.configuration.fontScale.coerceIn(1f, 1.5f))
+
+    /** The largest letters, up to 15 sp, in which [text] stands on two lines without losing its end. */
+    private fun fittingSize(view: TextView, text: String, besideTimer: Boolean): Float {
+        val width = resources.displayMetrics.widthPixels - dp(24f) - if (besideTimer) sp(64f).toInt() else 0
+        val paint = TextPaint(view.paint)
+        var size = sp(15f)
+        while (size > dp(11f)) {
+            paint.textSize = size
+            val lines = StaticLayout.Builder.obtain(text, 0, text.length, paint, width.coerceAtLeast(1)).build()
+            if (lines.lineCount <= 2 && lines.height <= topHeight()) break
+            size -= dp(1f)
+        }
+        return size
+    }
+
     private fun hasSnippets(): Boolean = container()?.wordBook?.snippets?.value?.isNotEmpty() == true
 
     /** One key for each voice snippet. A tap writes its text. */
@@ -584,9 +633,12 @@ class OpenRambleImeService : InputMethodService() {
         row.removeAllViews()
         for (snippet in container()?.wordBook?.snippets?.value.orEmpty()) {
             val chip = makeSoftKey(this, snippet.trigger, font, 14f).apply {
-                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36f)).apply {
+                // As tall for the finger as the line it stands in, and a little lower to the eye.
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, topHeight()).apply {
                     marginEnd = dp(6f)
                 }
+                background = InsetDrawable(background, 0, dp(6f), 0, dp(6f))
+                minWidth = dp(KEY)
                 setPadding(dp(12f), 0, dp(12f), 0)
                 setOnClickListener { insertText(snippet.expansion) }
             }
@@ -621,6 +673,11 @@ class OpenRambleImeService : InputMethodService() {
         cornerRadius = dp(22f).toFloat()
         setColor(palette.card.toArgb())
         setStroke(dp(1f), palette.divider.toArgb())
+    }
+
+    private companion object {
+        /** The least a key measures: a finger needs 48 dp. */
+        const val KEY = 48f
     }
 
     /** The reeds, while the keyboard listens and writes. */

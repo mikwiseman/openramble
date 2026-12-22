@@ -5,7 +5,7 @@
     "revision": "d3ba8890f6c36dd8a49a5481a740137e6cac33af",
     "runtimeVersion": "ore 1.0",
     "quantization": "Q4_plus_top8",
-    "license": "CC-BY-4.0",
+    "license": "CC-BY-SA-4.0",
     "files": [
       {
         "path": "openramble-voice-v5.2-Q4_plus_top8.gguf",

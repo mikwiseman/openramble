@@ -9,6 +9,11 @@ Use this skill when the user wants a meeting written up, summarized or turned
 into a page. The result is one HTML file next to the recording. It makes no
 network requests, prints on A4, and opens with scripts turned off.
 
+For one recording that Ramble made on this Mac, when notes, the words and the
+sound in one file are enough, the `openramble-publish` skill of Ramble's plugin
+is shorter: Ramble draws that page itself. Use this one when each person has a
+file of their own, or when every claim has to link to its sentence.
+
 `SKILL` below means the folder of this file. Work files hold private meeting
 text, so keep them in the meeting's own folder, `WORK="<meeting
 folder>/meeting-page"`, and never in a repository. The meeting folder is the

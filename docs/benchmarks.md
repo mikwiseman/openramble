@@ -28,6 +28,7 @@ On a Mac:
 swift build --package-path Packages/LocalASR -c release --product asr-bench
 ./Packages/LocalASR/.build/release/asr-bench install
 ./Packages/LocalASR/.build/release/asr-bench transcribe path/to/audio.wav
+./Packages/LocalASR/.build/release/asr-bench latency-benchmark path/to/audio.wav
 ```
 
 On Linux, with a model file in `models/`:
@@ -37,19 +38,19 @@ cargo build --release -p openramble-cli
 ./target/release/openramble bench speed --model models/openramble-voice-v5-Q8_0.gguf
 ```
 
-The scorer reports word and character error rate, punctuation errors, and each
-insertion, deletion and substitution. Case is folded, the Russian ё and е count
-as the same letter, and spoken numbers are normalized. Punctuation is scored on
-its own.
+The scorer, `scripts/scorecard/scorecard.py`, reports the word error rate,
+punctuation errors, and each insertion, deletion and substitution. Case is
+folded, and the Russian ё and е count as the same letter. Punctuation is scored
+on its own.
 
 ## Terms inside Russian speech
 
 Measured in August 2026, when transcribe.cpp replaced Core ML. The starter
 dictionary reached 22 of its 24 terms in Latin on real model output. `Docker`
-and `Kubernetes` no longer do: they used to arrive because a second
-Core ML model biased the recognizer acoustically, and the text-level dictionary cannot reach them — it matches what the recognizer wrote, and the
-recognizer now writes "Дакары" and "Кюберниц". Both are recorded as measured
-gaps in `TermDictionaryEndToEndTests` rather than removed from the promise.
+and `Kubernetes` no longer do. They used to arrive because a second Core ML
+model pulled the recognizer towards them. The dictionary works on the text, so
+it can only match what the recognizer wrote, and that is now "Дакары" and
+"Кюберниц". `TermDictionaryEndToEndTests` keeps both as known gaps.
 
 One synthetic English fixture also regressed: the engine writes "and it" where
 the old one wrote "send it", recorded the same way.

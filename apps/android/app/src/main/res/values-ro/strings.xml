@@ -17,18 +17,18 @@
     <string name="action_play">Redați</string>
     <string name="action_pause">Întrerupeți</string>
     <string name="action_stop">Opriți</string>
-    <string name="action_allow">Deschide setările</string>
+    <string name="action_allow">Deschideți setările</string>
     <string name="action_discard">Renunțați</string>
     <string name="record_start">Dictează</string>
     <string name="record_stop">Gata</string>
 
     <!-- ===== First screen and the list of takes ===== -->
-    <string name="home_empty_title">Atinge și vorbește.</string>
+    <string name="home_empty_title">Atingeți și vorbiți.</string>
     <string name="home_search_placeholder">Căutați în dictări</string>
     <string name="home_close_search">Închideți căutarea</string>
     <string name="home_no_matches">Nicio dictare găsită.</string>
     <string name="history_similar">Asemănătoare</string>
-    <string name="home_menu_open_file">Adaugă audio sau video</string>
+    <string name="home_menu_open_file">Adăugați audio sau video</string>
     <string name="guide_title">Cum funcționează Ramble</string>
     <string name="settings_title">Setări</string>
     <string name="day_today">Astăzi</string>
@@ -49,6 +49,7 @@
     <string name="failure_file_no_sound">Acest fișier nu conține sunet.</string>
     <string name="failure_file_not_on_phone">Se pot deschide doar fișierele stocate pe acest telefon.</string>
     <string name="failure_file_unreadable">Acest fișier nu a putut fi deschis în Ramble.</string>
+    <string name="failure_no_space">Nu există suficient spațiu liber pe acest telefon.</string>
 
     <!-- ===== Short messages at the bottom of the first screen ===== -->
     <string name="notice_microphone_off">Microfonul este dezactivat</string>
@@ -57,6 +58,8 @@
     <string name="notice_model_needed_for_files">Mai întâi descărcați modelul de vorbire, apoi deschideți fișierul.</string>
     <string name="notice_model_not_opened">Modelul de vorbire nu a putut fi deschis.</string>
     <string name="notice_microphone_failed">Microfonul nu a putut fi pornit.</string>
+    <string name="notice_microphone_stopped">Microfonul s-a oprit. Ramble scrie ce a auzit.</string>
+    <string name="notice_words_in_ramble">Cuvintele sunt în Ramble.</string>
 
     <!-- ===== Downloading the speech model ===== -->
     <string name="setup_note">Modelul de vorbire se descarcă o singură dată și rămâne pe acest telefon.</string>
@@ -125,7 +128,7 @@
     <string name="guide_words_body">Fiecare dictare își păstrează înregistrarea pe acest telefon până când o ștergeți. Deschideți o dictare și atingeți orice cuvânt ca să auziți înregistrarea din acel moment.</string>
     <string name="guide_share_title">Distribuiți mesaje vocale</string>
     <string name="guide_share_body">Distribuiți un mesaj vocal sau un videoclip din Telegram, WhatsApp sau Files către Ramble, iar cuvintele lui sunt transcrise pe acest telefon, fără internet.</string>
-    <string name="guide_dictionary_body">Adaugă nume, termeni și fragmente în Setări, la Dicționar.</string>
+    <string name="guide_dictionary_body">Adăugați nume, termeni și fragmente în Setări, la Dicționar.</string>
 
     <!-- ===== The first run, and its replay from Settings ===== -->
     <string name="action_continue">Continuați</string>
@@ -136,7 +139,7 @@
     <string name="first_run_get_started">Începeți</string>
     <string name="first_run_download_note">O singură descărcare de %1$d MB. Fără cont.</string>
     <string name="first_run_reason_busy">Mai întâi încheiați sau anulați dictarea curentă.</string>
-    <string name="first_run_try_title">Încearcă.</string>
+    <string name="first_run_try_title">Încercați.</string>
     <string name="first_run_try_gesture">Țineți apăsat butonul roșu și vorbiți. Eliberați pentru pauză, atingeți pentru oprire.</string>
     <string name="first_run_sign_listening">Ascult</string>
 
@@ -155,24 +158,24 @@
     <string name="words_snippet_phrase">„%1$s”</string>
     <string name="words_remove">Eliminați %1$s</string>
 
-    <string name="devices_title">Dispozitivele tale</string>
-    <string name="devices_note">Dicționarul și cifrele tale sunt aceleași pe toate, prin rețeaua ta și fără internet.</string>
-    <string name="devices_add">Adaugă un dispozitiv</string>
-    <string name="devices_looking">Pe celălalt dispozitiv, deschide Ramble și alege și acolo „%1$s” în setări. Ambele trebuie să fie în aceeași rețea.</string>
-    <string name="devices_connect">Conectează</string>
+    <string name="devices_title">Dispozitivele dvs.</string>
+    <string name="devices_note">Dicționarul și cifrele dvs. sunt aceleași pe toate, prin rețeaua dvs. și fără internet.</string>
+    <string name="devices_add">Adăugați un dispozitiv</string>
+    <string name="devices_looking">Pe celălalt dispozitiv, deschideți Ramble și alegeți și acolo „%1$s” în setări. Ambele trebuie să fie în aceeași rețea.</string>
+    <string name="devices_connect">Conectați</string>
     <string name="devices_compare">%1$s arată același număr?</string>
     <string name="devices_same">Da, același</string>
     <string name="devices_different">Nu</string>
-    <string name="devices_waiting">Acum răspunde pe %1$s.</string>
+    <string name="devices_waiting">Acum răspundeți pe %1$s.</string>
     <string name="devices_synced">Ultima sincronizare: %1$s</string>
-    <string name="devices_forget">Uită</string>
-    <string name="devices_no_network">Ramble nu vede rețeaua ta. Conectează ambele dispozitive la același Wi-Fi și încearcă din nou.</string>
-    <string name="devices_differed">Numerele nu au fost aceleași, așa că nu s-a partajat nimic. Încearcă din nou.</string>
-    <string name="devices_needs_update">Actualizează Ramble pe ambele dispozitive, apoi încearcă din nou.</string>
-    <string name="devices_lost">Conexiunea s-a pierdut. Încearcă din nou.</string>
+    <string name="devices_forget">Uitați</string>
+    <string name="devices_no_network">Ramble nu vede rețeaua dvs. Conectați ambele dispozitive la același Wi-Fi și încercați din nou.</string>
+    <string name="devices_differed">Numerele nu au fost aceleași, așa că nu s-a partajat nimic. Încercați din nou.</string>
+    <string name="devices_needs_update">Actualizați Ramble pe ambele dispozitive, apoi încercați din nou.</string>
+    <string name="devices_lost">Conexiunea s-a pierdut. Încercați din nou.</string>
 
     <!-- ===== The voice keyboard ===== -->
-    <string name="ime_tap_to_speak">Atinge și vorbește</string>
+    <string name="ime_tap_to_speak">Atingeți și vorbiți</string>
     <string name="ime_tap_download">Atingeți ca să descărcați modelul</string>
     <string name="ime_tap_allow_mic">Atingeți pentru acces la microfon</string>
     <string name="ime_next_keyboard">Tastatura următoare</string>
@@ -195,13 +198,13 @@
     <string name="settings_voice_lock_note">Se concentrează pe vocea dvs. Dezactivați-l ca să vorbiți împreună cu alții.</string>
     <string name="settings_voice_lock_learning">Îți învață vocea: %1$d din 12 secunde.</string>
     <string name="settings_voice_lock_reset">Șterge profilul vocal</string>
-    <string name="settings_voice_lock_reset_title">Ștergi profilul tău vocal?</string>
-    <string name="settings_voice_lock_reset_body">Voice Lock se oprește până când înveți din nou Ramble vocea ta.</string>
+    <string name="settings_voice_lock_reset_title">Ștergeți profilul vocal?</string>
+    <string name="settings_voice_lock_reset_body">Voice Lock se oprește până când învățați din nou Ramble vocea dvs.</string>
     <string name="settings_block_screenshots">Blochează capturile de ecran</string>
     <string name="settings_block_screenshots_note">De asemenea, ascunde Ramble din previzualizarea aplicațiilor recente.</string>
-    <string name="notice_discarded">Eliminat · Anulează</string>
-    <string name="stage_headline">Atinge și vorbește.</string>
-    <string name="stage_tap_to_finish">Atinge pentru a termina</string>
+    <string name="notice_discarded">Eliminat</string>
+    <string name="stage_headline">Atingeți și vorbiți.</string>
+    <string name="stage_tap_to_finish">Atingeți pentru a termina</string>
     <string name="stage_everyone">Toți cei de aici</string>
     <string name="stage_only_me">Doar eu</string>
     <string name="stage_voice_lock_on">Voice Lock</string>
@@ -209,7 +212,7 @@
     <string name="stage_done_seconds">Gata · %1$d s</string>
     <string name="stage_voice_lock_partial">Voice Lock a omis o altă voce.</string>
     <string name="history_title">Istoric</string>
-    <string name="history_cover_note">Textul este acoperit. Atinge o dictare pentru a o citi sau ochiul pentru toate.</string>
+    <string name="history_cover_note">Textul este acoperit. Atingeți o dictare pentru a o citi sau ochiul pentru toate.</string>
     <string name="history_show_text">Arată textul</string>
     <string name="history_cover_text">Acoperă textul</string>
     <string name="history_covered_label">Dictare acoperită</string>
@@ -217,7 +220,7 @@
     <string name="settings_show_words">Arată cuvintele în timp ce vorbesc</string>
     <string name="settings_show_words_note">Cuvintele acestei dictări pe măsură ce le spui.</string>
     <string name="settings_cover_history">Acoperă textul în Istoric</string>
-    <string name="settings_cover_history_note">Textul rămâne acoperit până când îl ceri.</string>
+    <string name="settings_cover_history_note">Textul rămâne acoperit până când îl cereți.</string>
     <string name="settings_keep_dictations">Păstrează dictările</string>
     <string name="keep_forever">Întotdeauna</string>
     <string name="keep_30d">30 de zile</string>
@@ -226,10 +229,10 @@
     <string name="keep_never">Niciodată</string>
 
     <!-- Step 4: Voice Lock teaching -->
-    <string name="teach_title">Învață-l pe Ramble vocea ta.</string>
+    <string name="teach_title">Învățați-l pe Ramble vocea dvs.</string>
     <string name="teach_body">Într-un loc liniștit, citiți cu voce tare până înregistrați 12 secunde de vorbire.</string>
-    <string name="teach_start">Începe</string>
-    <string name="teach_read_aloud">Citește cu voce tare</string>
+    <string name="teach_start">Începeți</string>
+    <string name="teach_read_aloud">Citiți cu voce tare</string>
     <string name="teach_skip">Mai târziu</string>
     <string name="teach_done">Voice Lock este pornit.</string>
     <string name="teach_line_1">Aparatele de cafea, birourile deschise și trenurile nu mă deranjează deloc.</string>
@@ -237,27 +240,27 @@
     <string name="teach_line_3">Aceasta este vocea mea într-o zi obișnuită, într-un ritm obișnuit.</string>
     <string name="teach_line_4">Când vorbește altcineva, lasă cuvintele lui acolo unde sunt.</string>
     <string name="teach_too_quiet">Puțin mai tare sau mai aproape de microfon.</string>
-    <string name="teach_too_noisy">Este zgomot aici. Încearcă din nou sau mergi într-un loc mai liniștit.</string>
-    <string name="teach_another_voice">Ramble a auzit și pe altcineva. Citește rândul singur.</string>
-    <string name="teach_silence">Ramble nu te aude. Verifică microfonul.</string>
+    <string name="teach_too_noisy">Este zgomot aici. Încercați din nou sau mergeți într-un loc mai liniștit.</string>
+    <string name="teach_another_voice">Ramble a auzit și altă voce. Citiți rândul când nu vorbește altcineva.</string>
+    <string name="teach_silence">Ramble nu vă aude. Verificați microfonul.</string>
     <string name="teach_mic_denied">Microfonul este oprit pentru Ramble.</string>
     <string name="teach_mic_missing">Ramble nu găsește niciun microfon.</string>
-    <string name="settings_voice_lock_teach">Învață</string>
-    <string name="settings_voice_lock_teach_again">Învață din nou</string>
+    <string name="settings_voice_lock_teach">Învățați</string>
+    <string name="settings_voice_lock_teach_again">Învățați din nou</string>
     <string name="settings_voice_lock_getting_ready">Se pregătește Voice Lock…</string>
     <string name="teach_counter">%1$d din 12 s</string>
-    <string name="settings_voice_lock_active_mic">Pornit. Urmărește vocea ta pe %1$s.</string>
+    <string name="settings_voice_lock_active_mic">Pornit. Urmărește vocea dvs. pe %1$s.</string>
     <string name="teach_phone_mic">Microfonul telefonului</string>
-    <string name="teach_privacy">Profilul tău vocal are aproximativ 1 KB. Rămâne pe acest telefon și îl poți șterge din Setări.</string>
+    <string name="teach_privacy">Profilul dvs. vocal are aproximativ 1 KB. Rămâne pe acest telefon și îl puteți șterge din Setări.</string>
     <string name="action_download">Descarcă</string>
     <string name="first_run_almost_ready">Aproape gata</string>
-    <string name="first_run_see_all">Vezi tot ce poate face Ramble</string>
+    <string name="first_run_see_all">Vedeți tot ce poate face Ramble</string>
     <string name="first_run_downloading_pct">Se descarcă modelul vocal · %1$d%%</string>
     <string name="first_run_checking_download">Se verifică descărcarea</string>
     <string name="first_run_model_ready">Modelul vocal este gata</string>
-    <string name="keyboard_card_title">Folosește Ramble în orice aplicație</string>
-    <string name="keyboard_card_body">Adaugă tastatura Ramble ca să dictezi oriunde scrii.</string>
-    <string name="keyboard_card_action">Configurează</string>
+    <string name="keyboard_card_title">Folosiți Ramble în orice aplicație</string>
+    <string name="keyboard_card_body">Adăugați tastatura Ramble ca să dictați oriunde scrieți.</string>
+    <string name="keyboard_card_action">Configurați</string>
     <string name="appearance_title">Aspect</string>
     <string name="appearance_system">Sistem</string>
     <string name="appearance_light">Luminos</string>
@@ -293,7 +296,7 @@
     <string name="stats_days">Zile la rând</string>
     <string name="stats_note">Numărat pe acest telefon, fără cuvintele dvs.</string>
     <string name="stats_typing">Timp economisit față de tastarea a %1$s de cuvinte pe minut.</string>
-    <string name="action_save">Salvează</string>
+    <string name="action_save">Salvați</string>
     <string name="state_paused">În pauză</string>
     <string name="voice_note_title">Notiță vocală</string>
     <string name="shape_action_items">Acțiuni de urmat</string>

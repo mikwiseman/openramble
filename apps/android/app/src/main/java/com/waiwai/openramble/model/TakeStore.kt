@@ -7,17 +7,20 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.io.File
+import java.util.concurrent.Executor
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Local-only store for takes and their WAV recordings under `filesDir/takes/`.
- * Atomic writes keep metadata safe against process kills.
+ * Atomic writes keep metadata safe against process kills. [disk] is one thread
+ * that writes: what is asked first is done first.
  */
 class TakeStore(
     private val rootDir: File,
+    private val disk: Executor = Executor { it.run() },
 ) {
     private val json = Json {
         ignoreUnknownKeys = true
-        prettyPrint = true
         encodeDefaults = true
     }
 
@@ -37,6 +40,14 @@ class TakeStore(
 
     /** The list could not be read, so a file that is not in it proves nothing. */
     private var listUnreadable = false
+
+    private val _unsaved = MutableStateFlow(false)
+
+    /** The newest list is not on the disk, most likely because the disk is full. The next change tries again. */
+    val unsaved: StateFlow<Boolean> = _unsaved.asStateFlow()
+
+    /** The list as it should be on the disk. Several changes in a row are written once. */
+    private val waiting = AtomicReference<List<Take>?>(null)
 
     init {
         rootDir.mkdirs()
@@ -151,16 +162,14 @@ class TakeStore(
         val existing = _takes.value.firstOrNull { it.id == id }
         val updated = _takes.value.filterNot { it.id == id }
         commit(updated)
-        existing?.audioFileName?.let { File(rootDir, it).delete() }
+        existing?.let { deleteAudio(listOf(it)) }
     }
 
     @Synchronized
     fun clearAll() {
         val old = _takes.value
         commit(emptyList())
-        for (take in old) {
-            take.audioFileName?.let { File(rootDir, it).delete() }
-        }
+        deleteAudio(old)
     }
 
     @Synchronized
@@ -170,9 +179,7 @@ class TakeStore(
         val keep = sorted.take(maxCount)
         val drop = sorted.drop(maxCount)
         commit(keep)
-        for (take in drop) {
-            take.audioFileName?.let { File(rootDir, it).delete() }
-        }
+        deleteAudio(drop)
     }
 
     @Synchronized
@@ -183,9 +190,7 @@ class TakeStore(
         if (drop.isEmpty()) return
         val dropIds = drop.mapTo(HashSet()) { it.id }
         commit(current.filterNot { it.id in dropIds })
-        for (take in drop) {
-            take.audioFileName?.let { File(rootDir, it).delete() }
-        }
+        deleteAudio(drop)
     }
 
     private fun load() {
@@ -218,16 +223,36 @@ class TakeStore(
         _takes.value = recovered.sortedByDescending { it.createdAtMs }
     }
 
+    /** Deletes [file] after the list that no longer names it is on the disk. */
+    fun deleteLater(file: File) {
+        disk.execute {
+            file.delete()
+            // There may be room for the list now.
+            if (_unsaved.value) waiting.get()?.let(::write)
+        }
+    }
+
+    private fun deleteAudio(takes: List<Take>) {
+        for (take in takes) take.audioFileName?.let { deleteLater(File(rootDir, it)) }
+    }
+
     private fun commit(items: List<Take>) {
         val sorted = items.sortedByDescending { it.createdAtMs }
         _takes.value = sorted
-        rootDir.mkdirs()
-        val tmp = File(rootDir, "takes.json.tmp")
-        tmp.writeText(json.encodeToString(listOfNotNull(held) + sorted))
-        if (!tmp.renameTo(indexFile)) {
-            indexFile.writeText(tmp.readText())
-            tmp.delete()
-        }
+        waiting.set(listOfNotNull(held) + sorted)
+        disk.execute { waiting.get()?.let(::write) }
+    }
+
+    /** A disk that is full must not end the app: the list stays in memory, and the old file stays whole. */
+    private fun write(items: List<Take>) {
+        val written = runCatching {
+            rootDir.mkdirs()
+            val tmp = File(rootDir, "takes.json.tmp")
+            tmp.writeText(json.encodeToString(items))
+            check(tmp.renameTo(indexFile)) { "the list could not be put in place" }
+        }.isSuccess
+        if (written) waiting.compareAndSet(items, null)
+        _unsaved.value = !written
     }
 
     private companion object {

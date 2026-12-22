@@ -59,6 +59,8 @@ SHIPPING_PATHS=(
   apps/ios/Widgets
   apps/ios/Share
   apps/ios/Keyboard
+  apps/ios/Watch
+  apps/ios/WatchWidgets
 )
 
 # The one file that may name a web view: the iPhone keyboard's microphone.
@@ -172,6 +174,18 @@ fi
 # setters hand a take to Universal Clipboard. Words are copied only through
 # Clipboard.swift, with setItems(_:options:) and .localOnly.
 FORBIDDEN_IOS_PASTEBOARD='UIPasteboard\.general\.(string|strings|items|url|urls|image|images|color|colors)[[:space:]]*=|\.(setValue|setData|addItems|setItems)\('
+echo "Checking the way between the watch and the iPhone..."
+while IFS= read -r file; do
+  if [[ $status -eq 0 ]]; then
+    echo ""
+    echo "VIOLATION: only WatchLink.swift and WatchInbox.swift may talk to the other device:"
+    status=1
+  fi
+  echo "  $file"
+done < <(grep -rlE 'WCSession|import WatchConnectivity' "${SHIPPING_PATHS[@]}" --include='*.swift' 2>/dev/null \
+  | grep -vE '^apps/ios/(Watch/WatchLink|OpenRamble/System/WatchInbox)\.swift$' \
+  || true)
+
 echo "Checking the iPhone clipboard entry..."
 while IFS= read -r hit; do
   if [[ $status -eq 0 ]]; then
@@ -181,7 +195,7 @@ while IFS= read -r hit; do
     status=1
   fi
   echo "  $hit"
-done < <(grep -rnE "$FORBIDDEN_IOS_PASTEBOARD" apps/ios/OpenRamble apps/ios/Kit/Sources apps/ios/Widgets apps/ios/Share apps/ios/Keyboard 2>/dev/null \
+done < <(grep -rnE "$FORBIDDEN_IOS_PASTEBOARD" apps/ios/OpenRamble apps/ios/Kit/Sources apps/ios/Widgets apps/ios/Share apps/ios/Keyboard apps/ios/Watch apps/ios/WatchWidgets 2>/dev/null \
   | grep -vE ':[0-9]+: *//' \
   | grep -E 'UIPasteboard|pasteboard\.' \
   | grep -v 'localOnly: true' \
@@ -361,7 +375,7 @@ if [[ -d core ]]; then
   # it has no business owning one. The app shell's own network use is confined to
   # the declared areas and is caught by the source scan below.
   if command -v cargo > /dev/null && [[ -f Cargo.lock ]]; then
-    for package in ramble-core ramble-text ramble-model ramble-audio ramble-engine ramble-recall ramble-history ramble-sync ramble-page ramble-web; do
+    for package in ramble-core ramble-text ramble-model ramble-audio ramble-engine ramble-recall ramble-history ramble-sync ramble-page ramble-web ramble-ffi; do
       while IFS= read -r hit; do
         if [[ $status -eq 0 ]]; then
           echo ""
@@ -384,7 +398,8 @@ if [[ -d core ]]; then
   # • nearby.rs — the person's own devices on the local network, once they have
   #   added one; held to that network below
   RUST_ALLOWED='^apps/desktop/src-tauri/src/adapters/(download|nearby)\.rs$'
-  RUST_CLIENTS='reqwest|ureq|hyper::|TcpStream|TcpListener|UdpSocket|std::net|mdns_sd'
+  # The library inside the Android app has no network area at all.
+  RUST_CLIENTS='reqwest|ureq|hyper::|TcpStream|TcpListener|UdpSocket|UnixStream|std::net|socket2|tokio::net|libc::(socket|connect)|mdns_sd'
   while IFS= read -r hit; do
     file="${hit%%:*}"
     [[ "$file" =~ $RUST_ALLOWED ]] && continue
@@ -396,7 +411,7 @@ if [[ -d core ]]; then
     echo "  $hit"
   # Comment lines are excluded: the crates below are named in prose that
   # explains why the boundary exists, and a word in a comment is not a call.
-  done < <(grep -rnE "$RUST_CLIENTS" apps/desktop/src-tauri/src core --include=*.rs \
+  done < <(grep -rnE "$RUST_CLIENTS" apps/desktop/src-tauri/src apps/android/native core --include=*.rs --include=Cargo.toml --exclude-dir=target \
              | grep -vE "^[^:]+:[0-9]+:[[:space:]]*//" || true)
 
   # The way to the person's other devices stays on the local network: no HTTP
@@ -563,7 +578,7 @@ fi
 if [[ -d apps/android/app/src/main ]]; then
   echo "Checking the Android app..."
   ANDROID_ALLOWED='^apps/android/app/src/main/java/com/waiwai/openramble/system/(ModelDownload|Nearby)\.kt$'
-  ANDROID_FORBIDDEN='HttpURLConnection|HttpsURLConnection|\.openConnection\(|URL\(|OkHttp|Retrofit|Ktor|WebView|SpeechRecognizer|DownloadManager|Cronet|ServerSocket|DatagramSocket|MulticastSocket|java\.net\.Socket|java\.nio\.channels\.Socket|NsdManager|firebase|analytics|crashlytics'
+  ANDROID_FORBIDDEN='HttpURLConnection|HttpsURLConnection|\.openConnection\(|URL\(|OkHttp|Retrofit|Ktor|WebView|SpeechRecognizer|DownloadManager|Cronet|ServerSocket|DatagramSocket|MulticastSocket|java\.net\.Socket|java\.nio\.channels\.Socket|java\.net\.\*|java\.nio\.channels\.\*|\bSocket\(|openStream\(|toURL\(|NsdManager|firebase|analytics|crashlytics'
   while IFS= read -r hit; do
     file="${hit%%:*}"
     [[ "$file" =~ $ANDROID_ALLOWED ]] && continue
@@ -607,7 +622,8 @@ fi
 # --- The browser version (web/ramble) ---------------------------------------
 # One network area: model.js, the model the person asked for. Every other script
 # may read only the page's own files, and the browser itself enforces the same
-# with the policy in index.html, which is pinned here word for word.
+# with the policy in index.html, which is pinned here word for word. A worker has
+# that policy only when it starts from a blob of the page's own.
 if [[ -d web/ramble ]]; then
   echo "Checking the browser version..."
   web_page_violation() {
@@ -625,14 +641,18 @@ if [[ -d web/ramble ]]; then
     # What is left once the page's own files, the links and the policy are taken out.
     rest=$(sed -E \
       -e 's/fetch\((new URL\()?["`]\.\/[^)]*\)//g' \
+      -e 's/ href="page\.json" as="fetch"//' \
+      -e 's/ content="https:\/\/ramble\.is\/[^"]*"//' \
       -e 's/ href="https:\/\/(ramble\.is|apps\.apple\.com|play\.google\.com)[^"]*"//g' \
       -e "s/^(web\/ramble\/index\.html:[0-9]+: *content=\"default-src 'none';).*$/\1/" <<< "$hit")
     [[ "$hit" == web/ramble/model.js:* ]] && rest="${rest/fetch(model.address, /}"
     grep -qE "$WEB_FORBIDDEN" <<< "${rest#*:*:}" && web_page_violation "$hit"
   done < <(grep -nE "$WEB_FORBIDDEN" "${WEB_SOURCES[@]}" | grep -vE '^[^:]+:[0-9]+: *(//|\*)' || true)
   for required in \
-    "web/ramble/index.html|content=\"default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://huggingface.co https://*.hf.co; base-uri 'none'; form-action 'none'\"" \
+    "web/ramble/index.html|content=\"default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://huggingface.co https://*.hf.co; base-uri 'none'; form-action 'none'\"" \
     'web/ramble/model.js|credentials: "omit"' \
+    'web/ramble/app.js|new Worker(URL.createObjectURL(' \
+    'web/ramble/worker.js|mainScriptUrlOrBlob: URL.createObjectURL(' \
     'web/ramble/worker.js|WebAssembly.instantiateStreaming(fetch(new URL("./ramble_web.wasm", import.meta.url)))'; do
     grep -qF -- "${required#*|}" "${required%%|*}" || web_page_violation "${required%%|*} no longer has '${required#*|}'"
   done

@@ -204,7 +204,6 @@ pub fn run() {
             commands::set_show_words_while_talking,
             commands::platform_surface,
             commands::set_solid_surfaces,
-            commands::copy_last_dictation,
             commands::dictation_history,
             commands::copy_history_text,
             commands::delete_history_entry,
@@ -223,6 +222,7 @@ pub fn run() {
             commands::stop_meeting,
             commands::list_meetings,
             commands::get_meeting_transcript,
+            commands::transcribe_meeting,
             commands::make_recording_page,
             commands::delete_meeting,
             commands::meetings_folder,
@@ -340,18 +340,9 @@ pub fn run() {
             std::thread::spawn(move || devices.tell(ramble_sync::Event::Start));
             // Recover any incomplete meeting left behind by an earlier crash so
             // zero frames are ever lost on SIGKILL/power loss.
-            let recovered = meetings_for_setup.recover_incomplete();
-            for item in recovered {
-                if for_setup.model_is_ready() {
-                    let emit_handle = handle.clone();
-                    meetings_for_setup.spawn_transcription(
-                        item.id,
-                        Some(Box::new(move |_| {
-                            let _ = emit_handle.emit("meetings-changed", ());
-                        })),
-                    );
-                }
-            }
+            // Then every recording gets the words it still waits for.
+            meetings_for_setup.recover_incomplete();
+            meetings_for_setup.transcribe_waiting(commands::meetings_changed(&handle));
 
             let dictation = Arc::clone(&for_setup);
             let meetings_for_tray = Arc::clone(&meetings_for_setup);
@@ -377,23 +368,29 @@ pub fn run() {
                         }
                     }
                     "record_meeting" => {
-                        if meetings_for_tray.status().state == "recording" {
-                            let emit_app = app.clone();
-                            let _ = meetings_for_tray.stop(
-                                meetings::format::MeetingEndReason::StoppedByUser,
-                                Some(Box::new(move |_id| {
-                                    let _ = emit_app.emit("meetings-changed", ());
-                                })),
-                            );
+                        let result = if meetings_for_tray.status().state == "recording" {
+                            meetings_for_tray
+                                .stop(
+                                    meetings::format::MeetingEndReason::StoppedByUser,
+                                    commands::meetings_changed(app),
+                                )
+                                .map(|_| ())
                         } else {
-                            let _ = meetings_for_tray.start(true);
-                        }
+                            meetings_for_tray.start(true).map(|_| ())
+                        };
                         let _ = app.emit("meetings-changed", ());
                         tray::speak(app);
+                        // A menu cannot say why, so the window does.
+                        if let Err(error) = result {
+                            present_settings(app);
+                            let problem = commands::action_error("error.meeting", &error);
+                            let _ = app.emit_to("main", "meeting-problem", problem);
+                        }
                     }
                     "open" => present_settings(app),
                     "quit" => {
                         meetings_for_quit.shutdown();
+                        app.state::<commands::LibraryRecorder>().keep(&dictation);
                         // Explicitly, before Tauri tears the process down: ggml
                         // aborts at exit() with a model still loaded.
                         dictation.shutdown();
@@ -533,7 +530,7 @@ pub fn apply_surface(
 /// Paint the window in the page's own colour.
 fn paint_ground(window: &tauri::WebviewWindow, theme: Option<tauri::Theme>) {
     let ground = match theme {
-        Some(tauri::Theme::Dark) => tauri::window::Color(0x13, 0x11, 0x10, 0xFF),
+        Some(tauri::Theme::Dark) => tauri::window::Color(0x12, 0x13, 0x16, 0xFF),
         _ => tauri::window::Color(0xFF, 0xFF, 0xFF, 0xFF),
     };
     let _ = window.set_background_color(Some(ground));

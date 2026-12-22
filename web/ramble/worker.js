@@ -2,7 +2,7 @@
 // that draws. The page sends sound and gets words. Nothing here is stored
 // except the model.
 
-import { begun, bring, kept } from "./model.js";
+import { bring } from "./model.js";
 
 const text = new TextDecoder();
 const bytes = new TextEncoder();
@@ -21,8 +21,8 @@ const cores = navigator.hardwareConcurrency || 4;
 const THREADS = cores <= 4 ? cores : Math.min(8, Math.ceil(cores / 2));
 
 let desk = null;
+let opened = null;
 let engine = null;
-let model = null;
 
 /** Lays bytes on the desk for the next call. */
 function give(data) {
@@ -34,17 +34,25 @@ const said = (length) => text.decode(taken(length));
 
 const sums = { more: (part) => (give(part), desk.ramble_sum_more()), sum: () => said(desk.ramble_sum()) };
 
-async function openDesk() {
-  const { instance } = await WebAssembly.instantiateStreaming(fetch(new URL("./ramble_web.wasm", import.meta.url)));
-  desk = instance.exports;
-  const [address, size, sum] = said(desk.ramble_model()).split("\n");
-  model = { address, size: Number(size), sum };
+/** The text and the sums: 2 MB that come when they are first needed. */
+function openDesk() {
+  opened ??= WebAssembly.instantiateStreaming(fetch(new URL("./ramble_web.wasm", import.meta.url))).then(
+    ({ instance }) => { desk = instance.exports; },
+    (error) => {
+      opened = null;
+      throw error;
+    },
+  );
+  return opened;
 }
 
 /** Puts the model into the engine's memory and starts its threads. */
 async function openEngine(file) {
-  const { default: start } = await import(RELAXED ? "./engine-relaxed.js" : "./engine.js");
-  const made = await start({ threads: THREADS });
+  const program = new URL(RELAXED ? "./engine-relaxed.js" : "./engine.js", import.meta.url).href;
+  const { default: start } = await import(program);
+  // Its threads are held by the page's policy too: see `work` in app.js.
+  const thread = new Blob([`import ${JSON.stringify(program)};`], { type: "text/javascript" });
+  const made = await start({ threads: THREADS, mainScriptUrlOrBlob: URL.createObjectURL(thread) });
   const place = made._ramble_room(file.size);
   if (!place) throw new Error("out of memory");
   for (let at = 0; at < file.size; at += PIECE) {
@@ -76,18 +84,15 @@ function hear({ id, sound, rate, dictated }) {
 }
 
 const jobs = {
-  /** What is here: the model, a part of it, or nothing yet. */
-  async begin() {
+  /** Has the model here, from this browser or from its server, and the engine ready. */
+  async bring({ model }) {
     await openDesk();
-    const file = await kept(model);
-    if (file) await openEngine(file);
-    return { ready: Boolean(file), size: model.size, begun: file ? model.size : await begun(model) };
-  },
-  async bring() {
-    await openEngine(await bring(model, sums, (received, waiting) => postMessage({ what: "received", received, waiting })));
+    const file = await bring(model, sums, (received, waiting) => postMessage({ what: "received", received, waiting }));
+    await openEngine(file).catch((error) => { throw Object.assign(error, { kind: "engine" }); });
   },
   hear,
-  shape({ words, recipe }) {
+  async shape({ words, recipe }) {
+    await openDesk();
     give(bytes.encode(words));
     return said(desk.ramble_shape(recipe));
   },

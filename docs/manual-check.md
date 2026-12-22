@@ -7,7 +7,7 @@ Record each row as pass, fail, blocked, or not applicable; never infer a pass
 from an automated test. Restore every system setting and clipboard value changed
 for the check.
 
-1. Launch OpenRamble from Finder and confirm the three-step onboarding window
+1. Launch Ramble from Finder and confirm the three-step onboarding window
    appears, fits without clipping, and can be completed using only the keyboard.
 2. Grant Microphone and Accessibility access. Confirm the state refreshes after
    returning from System Settings and the app never requests Input Monitoring.
@@ -38,9 +38,10 @@ for the check.
    misspells, say it in an English sentence, and confirm it is written as
    taught; delete the entry and confirm the same sentence reads as before.
 7. Double-press the hotkey to start hands-free recording, then press once to
-   stop. While it records, the panel shows the cap of the key that ends the
-   take beside the clock. Set the dictation key to Right Option or Fn first and
-   confirm no panel names Right Command anywhere. Confirm Escape and a conflicting
+   stop. While it records, the panel shows the clock and, beside it, the cap of
+   the key that ends the take. It shows no words unless "Show words while I
+   talk" is on. Set the dictation key to Right Option or Fn first and confirm no
+   panel names Right Command anywhere. Confirm Escape and a conflicting
    shortcut cancel without inserting text.
    Hold the hotkey and press C right away (a shortcut such as ⌘C): nothing is
    inserted. In an empty TextEdit document, hold it, speak for a second or
@@ -65,25 +66,23 @@ for the check.
    terminal behind it. With the Dvorak and Turkish F layouts selected, confirm
    a dictation pastes rather than typing ⌘K or copying.
    Dictate with no text field focused (Finder's desktop) and confirm the
-   words appear on the panel within three seconds, in full, with "No text
-   field. Click one, then tap Right ⌘." and the previous clipboard is back.
-   Click into a text field and tap the dictation key: the words land and the
-   panel says "Pasted into …" once. Repeat, and hold the key instead: a new
-   take starts and the waiting words are in History. Repeat, and choose Later:
-   the panel says "Saved", and ⌃⌘V pastes it.
+   words appear on the panel within three seconds, in full, with "Copied. No
+   text field here. Press ⌘V to paste.", and that ⌘V pastes them into the next
+   field you click. The panel leaves by itself, and stays while the pointer
+   rests on it. Repeat, and hold the key while the panel shows: a new take
+   starts and the earlier words are in History.
    With Terminal's Secure Keyboard Entry on, dictate into Terminal and into
    another app: the words paste as usual, and ⌃⌘V pastes the last take. Still
-   protected, dictate with no text field focused: the panel names Terminal, a
-   tap copies, your own ⌘V pastes, and the panel does not appear in a
-   screenshot while it shows the words. Turn Secure Keyboard Entry off while
-   the words wait: the key's label changes from copies to pastes.
+   protected, dictate with no text field focused: the words are copied, the
+   panel names Terminal, your own ⌘V pastes, and the panel does not appear in
+   a screenshot while it shows the words.
 9. Confirm clipboard text, rich content, files, and multiple items are restored
    after insertion and do not appear on another device through Universal
    Clipboard. Verify password-manager values, lazy file promises, and content
    above 16 MiB use the safe Copy/Retry recovery instead.
 10. Force capture, transcription, insertion, and kill/relaunch failures. Verify
-    uninserted recognized text waits on the panel and leads the menu as the
-    last take; retained voice is
+    uninserted recognized text is copied, shows on the panel and is in the
+    menu as "Paste last dictation"; retained voice is
     disclosed once and appears as `Recovered Recordings (N)…`, which opens the
     exact Finder folder for Preview/Delete. Verify the count, explicit Finder
     deletion, seven-day/count/size expiry, and bounded-background removal of
@@ -100,7 +99,7 @@ for the check.
     release from `https://mikwiseman.github.io/openramble/appcast.xml`. Turn
     automatic checks off and confirm scheduled network access stops.
 13. Press Record for the first time on a build that has never asked. Confirm the
-    intro sheet appears once, that macOS then shows OpenRamble's own System Audio
+    intro sheet appears once, that macOS then shows Ramble's own System Audio
     Recording prompt with the string from `project.yml`, and that recording
     starts whichever button is pressed. Confirm the sheet never appears again.
 14. Record a meeting on built-in speakers with something playing. Confirm the
@@ -128,9 +127,9 @@ for the check.
     names come from the recording's title, that the m4a plays in QuickTime with
     you on the left and the other side on the right, that a degraded recording
     says so inside the Markdown, and that cancelling a long export leaves no
-    file behind. Choose Make a page: one HTML file appears in Downloads and
-    opens in the browser. With Wi-Fi off it still shows the words and plays the
-    sound.
+    file behind. Share… opens the system's share menu with the transcript.
+    Choose Make a page: one HTML file appears in Downloads and opens in the
+    browser. With Wi-Fi off it still shows the words and plays the sound.
 19. Force-quit during a recording. Confirm the next launch repairs the file,
     publishes it as recovered, plays it, and transcribes the untranscribed tail.
     Repeat with Command-Q and confirm the dialog and a sealed, playable file.
@@ -157,13 +156,13 @@ for the check.
     Hebrew model installed, an import asks which language the file is in,
     with the keyboard's language first, and a Hebrew file comes out in Hebrew
     while the keyboard is English. Without it, nothing is asked.
-22. The menu and the shortcuts. Dictate four different sentences and open the
-    menu: the three newest are its first rows, as their own words, the newest
-    first with ⌃⌘V in the shortcut column. Click the second: it is pasted into
-    the app in front. Hold Option with the menu open: each of the three reads
-    Copy, and clicking one copies it. Delete one of them in History and
-    confirm it leaves the menu. History, Settings… and Quit Ramble show
-    no shortcut, and ⌘, and ⌘Q still work with the History window in front.
+22. The menu and the shortcuts. At rest the menu has seven rows: Start
+    recording, Record screen…, the microphone, Only my voice, History,
+    Settings… and Quit Ramble. After a dictation that could not be pasted it
+    also has "Paste last dictation" with ⌃⌘V in the shortcut column: a click
+    pastes it into the app in front, and with Option held it reads "Copy last
+    dictation". History, Settings… and Quit Ramble show no shortcut, and ⌘,
+    and ⌘Q still work with the History window in front.
     In Xcode or a browser, press ⌃⌘R: a recording starts and the app in front
     does nothing. Press ⌃⇧⌘R: the recording stops. Press ⌃⇧⌘R again: the
     History window opens on the screen recording choices, and Return starts. With

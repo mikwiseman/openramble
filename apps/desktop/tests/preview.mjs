@@ -28,8 +28,15 @@
 //             &emptied=1             clean-up takes back all of a take
 //                                    recorded here
 //             &devices=known         two devices that were added (adding,
-//                                    comparing, waiting: steps of adding one)
+//                                    comparing, waiting: steps of adding one;
+//                                    lost, noNetwork, needsUpdate: what goes
+//                                    wrong)
 //             &othermic=1            another microphone since the pause
+//             &recording=failed      where the words of the recording stand:
+//                                    live, partial, failed, waitingForModel
+//             &many=2000             that many dictations more
+//             &broken=1              no clipboard, and a disk nothing can be
+//                                    written to
 //             &noplayerctl=1         a Linux that cannot pause its players
 //             &key=rightAlt          the dictation key: rightControl (default),
 //                                    rightAlt, rightShift, leftControl
@@ -131,6 +138,13 @@ function standIn(languages, tables, manifestTotalBytes) {
     { id: "take-1", at: nowUnix - 90_000, text: "נפגש ביום רביעי בעשר, ליד Sentry.", voiceLockSuppressed: false, flags: [] },
   ];
   if (asked.has("empty")) history = [];
+  for (let at = 0; at < Number(asked.get("many")); at++) {
+    history.push({ id: `old-${at}`, at: nowUnix - 200_000 - at * 5000, text: `${at}. Bring the printed contract, then call the office in Madrid.`, voiceLockSuppressed: false, flags: [] });
+  }
+  /** What a computer says that cannot do it. */
+  const refused = (id, detail) => {
+    if (asked.has("broken")) throw { id, with: { detail } };
+  };
   // `&window=20` closes the Continue window that many seconds from now.
   const continueUntil = (row) => (asked.has("window") ? nowUnix + Number(asked.get("window")) : row.at + 45 * 60);
   let prefs = {
@@ -211,6 +225,7 @@ function standIn(languages, tables, manifestTotalBytes) {
         { id: "pixel", name: "Pixel 9", kind: "android", met: met - 86_400_000 },
       ];
     } else if (asked.get("devices") === "adding") mine = { ...mine, adding: true, nearby: near };
+    else if (["lost", "noNetwork", "needsUpdate"].includes(asked.get("devices"))) mine.problem = asked.get("devices");
     else if (asked.has("devices")) mine = { ...mine, adding: true, nearby: near, asking };
   }
   let meetings = asked.has("empty")
@@ -222,11 +237,10 @@ function standIn(languages, tables, manifestTotalBytes) {
           startedAt: "2026-12-10T17:30:00Z",
           startedAtUnix: 1796923800,
           duration: 184,
-          transcriptionState: "complete",
+          transcriptionState: asked.get("recording") || "complete",
           endReason: "stoppedByUser",
           isMeeting: true,
-          utteranceCount: 2,
-          preview: "Let’s ship offline meetings for Windows and Linux today.",
+          ...(["live", "failed", "waitingForModel"].includes(asked.get("recording")) && { wordless: true }),
           utterances: [
             { id: "11111111-2222-4333-8444-555555555555", channel: "microphone", start: 4, end: 11, text: "Let’s ship offline meetings for Windows and Linux today.", isFailed: false },
             { id: "66666666-7777-4888-8999-AAAAAAAAAAAA", channel: "system", start: 12, end: 21, text: "Sounds great, both tracks stay local on disk.", isFailed: false },
@@ -314,22 +328,35 @@ function standIn(languages, tables, manifestTotalBytes) {
         transcriptionState: "complete",
         endReason: "stoppedByUser",
         isMeeting: true,
-        utteranceCount: 1,
-        preview: "Quick local test recording.",
         utterances: [{ id: "99999999-8888-4777-8666-555555555555", channel: "microphone", start: 0, end: 4, text: "Quick local test recording.", isFailed: false }],
       };
       meetings = [created, ...meetings];
       emit("meetings-changed", null);
       return created;
     },
-    list_meetings: () => meetings,
+    list_meetings: () =>
+      meetings.map(({ utterances, wordless, ...row }) => ({
+        ...row,
+        utteranceCount: wordless ? 0 : utterances.length,
+        preview: wordless ? "" : utterances[0].text,
+      })),
+    transcribe_meeting: ({ id }) => {
+      const row = meetings.find((one) => one.id === id);
+      row.transcriptionState = "live";
+      setTimeout(() => {
+        Object.assign(row, { transcriptionState: "complete", wordless: false });
+        emit("meetings-changed", null);
+      }, 2500);
+    },
     get_meeting_transcript: ({ id }) => {
-      const m = meetings.find((row) => row.id === id);
+      const row = meetings.find((one) => one.id === id);
+      const m = row?.wordless ? { ...row, utterances: [] } : row;
       if (!m) throw { id: "error.meeting", with: { detail: "Recording not found." } };
       return { ...m, systemAudio: { wasRequested: true, everDeliveredBuffers: true, everDeliveredAudio: true }, gaps: [], plainText: "" };
     },
     make_recording_page: () => new Promise((done) => setTimeout(done, 600)),
     delete_meeting: ({ id }) => {
+      refused("error.meeting", "Access is denied. (os error 5)");
       meetings = meetings.filter((row) => row.id !== id);
       emit("meetings-changed", null);
     },
@@ -370,7 +397,6 @@ function standIn(languages, tables, manifestTotalBytes) {
       prefs = { ...prefs, solidSurfaces: Boolean(enabled) };
       return { ...prefs };
     },
-    copy_last_dictation: () => history.length > 0,
     // Turning the switch on in Settings, which the page notices on coming back.
     open_microphone_settings: () => void (microphone = "ready"),
     model_report: report,
@@ -382,6 +408,10 @@ function standIn(languages, tables, manifestTotalBytes) {
         if (asked.has("stall") && received > total / 2) return;
         received = Math.min(total, received + Math.ceil(total / 30));
         emit("model-progress", { received, total });
+        if (asked.has("broken") && received > total / 3) {
+          clearInterval(download);
+          return emit("model-finished", { id: "download.unsaved", with: { detail: "There is not enough space on the disk. (os error 112)" } });
+        }
         if (received < total) return;
         clearInterval(download);
         model = "ready";
@@ -389,15 +419,21 @@ function standIn(languages, tables, manifestTotalBytes) {
       }, 120);
     },
     install_speaker_model: () => {
-      voiceLock = { ...voiceLock, modelReady: true };
-      emit("voice-lock-changed", voiceLock);
+      setTimeout(() => {
+        if (asked.has("broken")) emit("voice-lock-problem", { id: "download.unsaved", with: { detail: "There is not enough space on the disk. (os error 112)" } });
+        else voiceLock = { ...voiceLock, modelReady: true };
+        emit("voice-lock-changed", voiceLock);
+      }, 600);
     },
     cancel_install: () => {
       clearInterval(download);
       emit("model-finished", null);
     },
     dictionary: () => terms.map((row) => ({ ...row })),
-    set_dictionary: ({ rows }) => void (terms = rows),
+    set_dictionary: ({ rows }) => {
+      refused("error.dictionary", "There is not enough space on the disk. (os error 112)");
+      terms = rows;
+    },
     devices: () => mine,
     set_adding_device: ({ adding }) => step({ adding, nearby: adding ? [{ id: "near", name: "Pixel 9", kind: "android" }] : [], problem: null }),
     add_device: () => step({ asking: { name: "Pixel 9", digits: "482913", waits: false } }),
@@ -428,9 +464,15 @@ function standIn(languages, tables, manifestTotalBytes) {
     },
     library_level: voice,
     dictation_history: () => history.map((row) => ({ ...row, continueUntil: continueUntil(row) })),
-    copy_history_text: () => {},
-    delete_history_entry: ({ id }) => void (history = history.filter((row) => row.id !== id)),
-    clear_history: () => void (history = []),
+    copy_history_text: () => refused("error.copy", "the clipboard is in use by another application"),
+    delete_history_entry: ({ id }) => {
+      refused("error.delete", "Access is denied. (os error 5)");
+      history = history.filter((row) => row.id !== id);
+    },
+    clear_history: () => {
+      refused("error.delete", "Access is denied. (os error 5)");
+      history = [];
+    },
     take_block: block,
     take_block_fits: (size) => void (window.__preview.fits = size),
     take_block_act: () => emit("take-block", { kind: "ending", ending: "pasted" }),

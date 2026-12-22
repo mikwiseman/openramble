@@ -2,7 +2,6 @@ package com.waiwai.openramble.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
-import kotlinx.coroutines.CancellationException
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import com.waiwai.openramble.AppContainer
 import com.waiwai.openramble.MainActivity
@@ -33,6 +33,7 @@ import com.waiwai.openramble.model.Notice
 import com.waiwai.openramble.ui.components.NoticeCapsule
 import com.waiwai.openramble.ui.components.PAGE_WIDTH
 import com.waiwai.openramble.ui.theme.BauspielPaletteCurrent
+import kotlinx.coroutines.CancellationException
 
 sealed interface Screen {
     data object Home : Screen
@@ -159,7 +160,8 @@ fun RootScreen(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        when {
+        // Under a sheet the page can be seen, but TalkBack does not wander into it.
+        Box(if (ui.pendingVoiceNoteTakeId == null) Modifier else Modifier.clearAndSetSemantics {}) { when {
             firstRun -> {
                 OnboardingScreen(
                     container = container,
@@ -277,6 +279,7 @@ fun RootScreen(
                             dictation = container.dictation,
                             fresh = current.fresh,
                             speakerDownloading = speakerDownloading,
+                            speakerFailure = container.modelSetup.speakerFailure.collectAsState().value,
                             onDownloadSpeakerModel = { container.modelSetup.downloadSpeakerModel() },
                             onOpenMicSettings = onOpenMicSettings,
                             onBack = { screen = if (current.returnToSettings) Screen.Settings else Screen.Home },
@@ -307,6 +310,8 @@ fun RootScreen(
             }
         }
 
+        }
+
         // #19 Inline Voice-Note Reader sheet for ACTION_SEND shared audio messages.
         ui.pendingVoiceNoteTakeId?.let { voiceNoteId ->
             VoiceNoteSheet(
@@ -335,7 +340,8 @@ fun RootScreen(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
-                    .padding(bottom = 96.dp, start = 16.dp, end = 16.dp),
+                    // Above the record button of the first page, or the row of buttons of a dictation.
+                    .padding(bottom = if (modelReady && !firstRun && screen == Screen.Home) 140.dp else 96.dp, start = 16.dp, end = 16.dp),
             ) {
                 NoticeCapsule(
                     notice = notice,

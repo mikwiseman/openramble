@@ -389,7 +389,7 @@ private struct VoiceLockSettings: View {
 
     var body: some View {
         BlockPage {
-            BlockSection(footer: knowsVoice ? Self.privacy : nil) {
+            BlockSection(footer: hasVoiceProfile ? Self.privacy : nil) {
                 BlockRow(
                     title: L10n.tr("Voice Lock"),
                     detail: status ?? L10n.mac("Follows your voice and leaves out everyone else, even when they talk during your pauses."),
@@ -403,7 +403,7 @@ private struct VoiceLockSettings: View {
                             // Another microphone is learned while the person
                             // dictates. Only a voice nobody has taught yet
                             // needs the page.
-                            if !enabled || knowsVoice {
+                            if !enabled || state.knowsVoice {
                                 state.voiceLockEnabled = enabled
                             } else {
                                 teachingFresh = false
@@ -445,12 +445,15 @@ private struct VoiceLockSettings: View {
                     }
                 }
 
-                if knowsVoice {
+                if hasVoiceProfile {
                     BlockDivider(inset: 54)
-                    BlockRow(title: L10n.tr("Knows your voice"), symbol: "checkmark.circle") {
+                    BlockRow(
+                        title: state.knowsVoice ? L10n.tr("Knows your voice") : learning,
+                        symbol: state.knowsVoice ? "checkmark.circle" : "waveform"
+                    ) {
                         HStack(spacing: 8) {
-                            Button(L10n.tr("Teach again")) {
-                                teachingFresh = true
+                            Button(state.knowsVoice ? L10n.tr("Teach again") : L10n.tr("Teach")) {
+                                teachingFresh = state.knowsVoice
                                 showsTeaching = true
                             }
                             .buttonStyle(SoftButtonStyle())
@@ -489,8 +492,8 @@ private struct VoiceLockSettings: View {
         L10n.tr("Your voice profile is about 1 KB and is saved only on this Mac. It is never uploaded.")
     }
 
-    /// Taught on any microphone.
-    private var knowsVoice: Bool {
+    /// Something of the voice is saved, on any microphone, so it can be deleted.
+    private var hasVoiceProfile: Bool {
         state.voiceLockProfile != nil || !state.voiceLockProfiles.isEmpty
     }
 
@@ -498,8 +501,12 @@ private struct VoiceLockSettings: View {
     private var status: String? {
         guard state.isDiarizationModelAvailable else { return L10n.tr("This Mac cannot run Voice Lock.") }
         if case .downloading = state.diarizationModelState { return L10n.tr("Getting Voice Lock ready…") }
-        guard state.voiceLockEnabled, state.diarizationModelState.isReady,
-              !state.isVoiceLockActiveForCurrentMicrophone else { return nil }
+        guard state.voiceLockEnabled, state.diarizationModelState.isReady, !hasVoiceProfile else { return nil }
+        return learning
+    }
+
+    /// How much of the voice is known, until all of it is.
+    private var learning: String {
         let required = VoiceLockGate.defaultRequiredEnrolledSeconds
         let learned = min(required, state.voiceLockProfileForActiveDevice?.enrolledSeconds ?? 0)
         return L10n.mac("Learning your voice: %@ of %@ seconds.", String(Int(learned)), String(Int(required)))
@@ -532,6 +539,7 @@ private struct ShortcutsSettings: View {
                 BlockDivider(inset: 54)
                 BlockRow(
                     title: L10n.tr("Edit selected text"),
+                    detail: L10n.tr("Select text, press this shortcut, and say how to rewrite it on-device"),
                     symbol: "wand.and.stars",
                     isChanged: state.editSelectionShortcut != SettingsDefaults.editSelectionShortcut,
                     revert: { state.editSelectionShortcut = SettingsDefaults.editSelectionShortcut }
@@ -541,7 +549,6 @@ private struct ShortcutsSettings: View {
                         reserved: reservedShortcuts(except: \.editSelectionShortcut)
                     )
                 }
-                .accessibilityHint(L10n.tr("Select text, press this shortcut, and say how to rewrite it on-device"))
                 BlockDivider(inset: 54)
                 BlockRow(
                     title: L10n.tr("Record"),
@@ -571,6 +578,7 @@ private struct ShortcutsSettings: View {
                 BlockDivider(inset: 54)
                 BlockRow(
                     title: L10n.tr("Flag this moment"),
+                    detail: L10n.tr("Marks this moment in a dictation or a recording"),
                     symbol: "flag",
                     isChanged: state.momentFlagShortcut != SettingsDefaults.momentFlagShortcut,
                     revert: { state.momentFlagShortcut = SettingsDefaults.momentFlagShortcut }
@@ -580,7 +588,6 @@ private struct ShortcutsSettings: View {
                         reserved: reservedShortcuts(except: \.momentFlagShortcut)
                     )
                 }
-                .accessibilityHint(L10n.tr("Marks this moment in a dictation or a recording"))
                 BlockDivider(inset: 54)
                 HardwareTriggersRow(controller: state.hardwareTriggers)
             }
@@ -1403,23 +1410,23 @@ private struct DictionarySettings: View {
             ) {
                 BlockRow(
                     title: L10n.tr("Learn from your edits"),
+                    detail: L10n.tr("Reads back the field it pasted into, to learn words you fix by hand"),
                     symbol: "pencil.and.outline"
                 ) {
                     Toggle("", isOn: $state.learnFromEdits)
                         .labelsHidden()
                         .toggleStyle(BlockSwitchStyle())
                         .accessibilityLabel(L10n.tr("Learn from your edits"))
-                        .accessibilityHint(L10n.tr("Reads back the field it pasted into, to learn words you fix by hand"))
                 }
                 BlockRow(
-                    title: L10n.tr("Use focused field context"),
+                    title: L10n.tr("Use the text already in the field"),
+                    detail: L10n.tr("Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation"),
                     symbol: "text.viewfinder"
                 ) {
                     Toggle("", isOn: $state.useFieldContext)
                         .labelsHidden()
                         .toggleStyle(BlockSwitchStyle())
-                        .accessibilityLabel(L10n.tr("Use focused field context"))
-                        .accessibilityHint(L10n.tr("Reads the active text field at dictation start to bias names and code terms for that take only"))
+                        .accessibilityLabel(L10n.tr("Use the text already in the field"))
                 }
             }
         }
@@ -2001,7 +2008,7 @@ private struct AboutView: View {
                     DisclosureGroup(L10n.tr("Model and library credits"), isExpanded: $showsCredits) {
                         VStack(alignment: .leading, spacing: 7) {
                             Text(L10n.tr("Speech recognition runs on Ramble’s own local engine (Metal on Apple silicon, CPU on Intel). Sparkle is licensed under MIT."))
-                            Text(L10n.tr("OpenRamble Voice v5, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY 4.0."))
+                            Text(L10n.tr("OpenRamble Voice v5, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY-SA 4.0."))
                             Text(L10n.tr("The optional Hebrew model is Parakeet TDT 0.6B v3 Hebrew © Yakov Kolani, licensed under CC BY 4.0, trained on ivrit.ai audio. GGUF conversion by vladkens."))
                             Text(L10n.tr("Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (CC BY 4.0), CoreML conversions by FluidInference."))
                         }

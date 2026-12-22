@@ -1,13 +1,20 @@
 # Mac release process
 
-The Windows and Linux packages are built by the Desktop Release workflow and
-published with `scripts/publish-desktop.sh`. Android uses
-`scripts/build-android-release.sh` and `scripts/play-publish.py`, the iPhone app
-`scripts/upload-ios.sh`. This page is about the Mac.
+This page is about the Mac app. The other apps are released on their own:
 
-Mac releases are Developer ID signed, notarized by Apple, stapled,
-checked by Gatekeeper, signed for Sparkle with the permanent EdDSA key, uploaded
-to GitHub Releases, and listed in the GitHub Pages appcast.
+- Windows and Linux: the tag `desktop-v<version>` starts
+  [`desktop-release.yml`](../.github/workflows/desktop-release.yml), which
+  builds the packages and publishes them with the notes in
+  `docs/release-notes/desktop-<version>.md`.
+- iPhone and Apple Watch: `./scripts/upload-ios.sh` sends a build to TestFlight.
+  "What's New" for the App Store is in `docs/release-notes/ios-<version>.md`.
+- Android: `./scripts/build-android-release.sh` builds the signed bundle and
+  `scripts/play-publish.py` uploads it to Google Play with the texts and the
+  release notes in `apps/android/store/listing.json`.
+
+Mac releases are Developer ID signed, notarized by Apple, stapled, checked by
+Gatekeeper, signed for Sparkle with the permanent EdDSA key, uploaded to GitHub
+Releases, and listed in the GitHub Pages appcast.
 
 ## Permanent identifiers
 
@@ -62,13 +69,14 @@ machine has been prepared.
 The release script requires:
 
 - a clean `main` branch exactly matching `origin/main`;
-- a successful CI run for the same commit;
+- a successful CI run for the same commit, or the complete local check, which
+  the script then runs itself (`VERIFY=local`);
 - matching marketing and bundle versions in `apps/macos/project.yml`;
 - English release notes at `docs/release-notes/<version>.md`;
 - an installed recognition model for both offline runtime checks;
   `WAI_MODELS_ROOT` is honoured by them, so keep a release-only copy
-  (`~/.openramble/release-models`, installed with `asr-bench install` under
-  that root) and export it for the release. A machine
+  (`~/.openramble/release-models`, installed with `asr-bench install`
+  under that root) and export it for the release. A machine
   wiped for a from-scratch install test can then still cut a release, and the
   release never depends on the tester's own installation;
 - a valid Developer ID identity and App Store Connect notarization key;
@@ -114,11 +122,12 @@ Never pipe it into `tail` or `head` to shorten the output. A pipeline reports
 the exit code of its last command, so a refusal to build reads as a release
 that worked — which is exactly how a release goes missing.
 
-The script runs package and application tests, checks the shipping network
-surface, performs two offline runtime checks, and always creates a fresh
-universal arm64/x86_64 archive and DMG from the checked-out SHA. It rechecks that HEAD and tracked inputs stayed unchanged before the
-archive and again after exact-DMG verification. Reusing an earlier artifact is
-deliberately unsupported.
+The script checks the shipping network surface, runs the package and
+application tests, traces a recognition for network calls, and always creates a
+fresh universal arm64/x86_64 archive and DMG from the checked-out SHA. It
+rechecks that HEAD and tracked inputs stayed unchanged before the archive and
+again after exact-DMG verification. Reusing an earlier artifact is deliberately
+unsupported.
 
 CI also runs `UNSIGNED_RELEASE_TOPOLOGY=1 ./scripts/build-dmg.sh`. That mode is
 CI-only and ad-hoc signed, but it exercises the production product name,
@@ -130,15 +139,16 @@ The build signs nested Sparkle components and the command-line tool from the
 inside out, submits the DMG for notarization, staples the ticket, and verifies
 Gatekeeper acceptance. It then mounts that exact read-only DMG and verifies the
 app name, production bundle identifier, version, build, feed URL, permanent
-public key, minimum macOS version, signatures, entitlements, architectures,
-and resources. Finally, the packaged command-line tool loads the installed model
-and recognizes a synthetic fixture while an OS sandbox denies all network
-access. Only after those checks does the script sign the same DMG with Sparkle EdDSA and update `docs/appcast.xml`.
+public key, minimum macOS version, signatures, entitlements, architectures, and
+resources. Finally, the packaged command-line tool (`openramble-cli`) loads the
+installed model and recognizes a synthetic fixture while an OS sandbox denies
+all network access. Only after those checks does the script sign the same DMG
+with Sparkle EdDSA and update `docs/appcast.xml`.
 
 The command-line tool links the complete `LocalASR` product, so its binary
 contains the model downloader although it offers no command that downloads.
-Do not describe this binary as transport-free: what a release proves is that
-the packaged tool recognizes speech while the OS denies it the network.
+Do not describe this binary as transport-free: what a release proves is that it
+recognizes speech while the system denies it the network.
 
 ## Symbols
 
@@ -160,7 +170,7 @@ gh release create "v$VERSION" \
   "artifacts/dmg/OpenRamble-$VERSION.dmg" \
   "$HOME/.openramble/release-symbols/OpenRamble-$VERSION-symbols.zip" \
   --repo mikwiseman/openramble \
-  --title "OpenRamble $VERSION" \
+  --title "$VERSION" \
   --notes-file "docs/release-notes/$VERSION.md"
 ```
 
@@ -179,9 +189,9 @@ feed must exactly match the uploaded DMG.
 2. `spctl --assess --type install --verbose=2` accepts the DMG.
 3. The app inside the mounted image has the expected bundle identifier,
    version, build, update URL, and public key.
-4. The packaged command-line tool recognizes the synthetic fixture with
-   `network*` denied by the OS. No test fixture and no part of the retired
-   recognition worker is in the application.
+4. The packaged `openramble-cli` recognizes the synthetic fixture with
+   `network*` denied by the OS, and the application contains no
+   `openramble-asr-worker` from earlier versions.
 5. The main landing at `https://ramble.is/` shows this version and build
    and downloads the same DMG.
 6. An older installed build can discover and install the update through

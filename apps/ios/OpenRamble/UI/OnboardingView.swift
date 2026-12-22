@@ -518,8 +518,8 @@ struct IOSFeatureGuideContent: View {
                 detail: "Ramble learns your voice in about 15 seconds. After that it writes what you say and leaves out people talking near you."
             )
             IOSGuideRow(
-                title: "One profile per microphone",
-                detail: "Teach each microphone you use. Ramble tells you when it has not heard you on one yet."
+                title: "Every microphone",
+                detail: "Teach your voice once. Voice Lock knows it on every microphone."
             )
         }
     }

@@ -755,8 +755,10 @@ mod tests {
             r#"{"title":"Call","seconds":2,"lines":[{"text":"Hello"}],"sound":"audio/mp4"}"#.into(),
         )
         .expect("a page");
-        assert!(page.before.contains(">Hello</p>") && page.before.ends_with("\"audio/mp4\">"));
-        assert!(page.after.starts_with("</script>") && page.after.ends_with("</html>\n"));
+        assert!(
+            page.before.contains(">Hello</p>") && page.before.ends_with("data:audio/mp4;base64,")
+        );
+        assert!(page.after.starts_with("\"></audio>") && page.after.ends_with("</html>\n"));
         assert_eq!(recording_page("not a recording".into()), None);
         assert_eq!(page_file_name("Call 14:00".into()), "Call 14.00.html");
     }

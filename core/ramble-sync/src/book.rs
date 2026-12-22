@@ -49,6 +49,7 @@ mod tests {
                 kind: "iphone".into(),
             },
             key: [key; 32],
+            called: true,
         };
         let mut book = Book::default();
         book.keep(pair(1));

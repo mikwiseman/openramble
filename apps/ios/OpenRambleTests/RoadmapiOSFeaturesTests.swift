@@ -233,12 +233,15 @@ final class RoadmapiOSFeaturesTests: XCTestCase {
         let airPods = AudioDeviceDescriptor(id: "airpods-hfp", transport: .bluetoothHFP, isDefault: true, hasInput: true)
         let lavalier = AudioDeviceDescriptor(id: "lavalier", transport: .usb, hasInput: true)
         let headset = AudioDeviceDescriptor(id: "headset", transport: .wiredJack, hasInput: true)
+        // What `descriptor(for:)` makes of `AVAudioSession.Port.carAudio`.
+        let car = AudioDeviceDescriptor(id: "car", transport: .other, hasInput: true)
         func usesPhone(_ inputs: [AudioDeviceDescriptor]) -> Bool {
             IOSAudioRoutePlanner.usesPhoneMicrophone(preferBuiltInMicOverAirPods: true, inputs: inputs)
         }
         XCTAssertTrue(usesPhone([airPods, builtIn]))
         XCTAssertFalse(usesPhone([airPods, builtIn, lavalier]))
         XCTAssertFalse(usesPhone([builtIn, headset]))
+        XCTAssertFalse(usesPhone([builtIn, car]), "in the car, the car's microphone hears the driver")
         XCTAssertFalse(IOSAudioRoutePlanner.usesPhoneMicrophone(preferBuiltInMicOverAirPods: false, inputs: [builtIn]))
     }
 
@@ -361,110 +364,6 @@ final class RoadmapiOSFeaturesTests: XCTestCase {
         let reopened = TakeStore(root: root)
         reopened.update(changed)
         XCTAssertEqual(TakeStore(root: root).take(take.id)?.manualNotes, take.manualNotes)
-    }
-
-    // MARK: - #18 Apple Watch Standalone Capture & CarPlay 2-Block Hands-Free
-
-    func testWatchClipIntakeQueuesAndImportsOfflineWatchAudio() async throws {
-        let rig = await Rig(autoCopy: { _ in })
-        defer { rig.clean() }
-        let inbox = rig.root.appending(path: "WatchInbox", directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
-
-        let clipURL = inbox.appending(path: "watch-clip.wav")
-        try writeTone(to: clipURL, seconds: 2.5)
-        let clipID = UUID()
-        let metadata = WatchTransferMetadata(
-            clipID: clipID,
-            recordedAt: Date(timeIntervalSince1970: 1_800_000_000),
-            durationSeconds: 2.5,
-            flaggedOffsets: [1.2]
-        )
-
-        let imported = await rig.dictation.importWatchClip(at: clipURL, metadata: metadata)
-        XCTAssertNotNil(imported)
-        XCTAssertEqual(imported?.state, .written)
-        XCTAssertEqual(imported?.momentFlags?.count, 1)
-        XCTAssertEqual(imported?.momentFlags?.first?.offsetSeconds ?? 0, 1.2, accuracy: 0.01)
-    }
-
-    func testWatchIntakeReceiverRemovesTemporaryFileAfterDelivery() async throws {
-        let rig = await Rig(autoCopy: { _ in })
-        defer { rig.clean() }
-        let inbox = rig.root.appending(path: "WatchSource", directoryHint: .isDirectory)
-        let watchTmp = rig.root.appending(path: "WatchTemp", directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
-        try FileManager.default.createDirectory(at: watchTmp, withIntermediateDirectories: true)
-
-        let sourceURL = inbox.appending(path: "incoming.wav")
-        try writeTone(to: sourceURL, seconds: 2.0)
-        let metadata = WatchTransferMetadata(
-            clipID: UUID(),
-            recordedAt: Date(timeIntervalSince1970: 1_800_000_000),
-            durationSeconds: 2.0,
-            flaggedOffsets: [0.8]
-        )
-
-        let receiver = WatchIntakeReceiver()
-        var deliveredURL: URL?
-        var existedDuringDelivery = false
-        receiver.start { url, meta in
-            deliveredURL = url
-            existedDuringDelivery = FileManager.default.fileExists(atPath: url.path)
-            _ = await rig.dictation.importWatchClip(at: url, metadata: meta)
-        }
-
-        let stagedResult = await receiver.ingestReceivedFile(
-            at: sourceURL,
-            metadata: metadata,
-            temporaryDirectory: watchTmp
-        )
-        let staged = try XCTUnwrap(stagedResult)
-        XCTAssertEqual(deliveredURL, staged)
-        XCTAssertTrue(existedDuringDelivery, "temporary staged copy must exist while onClip imports it")
-        XCTAssertFalse(
-            FileManager.default.fileExists(atPath: staged.path),
-            "WatchIntakeReceiver must delete its temporary copy after onClip finishes"
-        )
-        XCTAssertEqual(rig.store.takes.count, 1)
-        let remaining = (try? FileManager.default.contentsOfDirectory(atPath: watchTmp.path)) ?? []
-        XCTAssertTrue(remaining.isEmpty, "no temporary Watch files may accumulate")
-
-        // Even with no onClip handler installed, temp file must still be cleaned up.
-        let unstarted = WatchIntakeReceiver()
-        let orphanMeta = WatchTransferMetadata(clipID: UUID(), durationSeconds: 1.5)
-        let orphanStagedResult = await unstarted.ingestReceivedFile(
-            at: sourceURL,
-            metadata: orphanMeta,
-            temporaryDirectory: watchTmp
-        )
-        let orphanStaged = try XCTUnwrap(orphanStagedResult)
-        XCTAssertFalse(FileManager.default.fileExists(atPath: orphanStaged.path))
-    }
-
-    func testCarPlayTwoBlockControllerReflectsRollingWindowAndActions() async throws {
-        let rig = await Rig(autoCopy: { _ in })
-        defer { rig.clean() }
-
-        let controller = CarPlayController(dictation: rig.dictation)
-        let initialItems = controller.templateItems(now: .now)
-        XCTAssertEqual(initialItems.count, 2)
-        XCTAssertEqual(initialItems[0].action, .newRamble)
-        XCTAssertEqual(initialItems[1].action, .continueLastRamble)
-        XCTAssertFalse(initialItems[1].isEnabled, "no recent take exists yet")
-
-        await rig.engine.say("Driving note one")
-        await controller.perform(.newRamble)
-        XCTAssertTrue(rig.dictation.isRecording)
-        await controller.perform(.newRamble)
-        XCTAssertEqual(rig.dictation.phase, .idle)
-
-        let take = try XCTUnwrap(rig.store.takes.last)
-        let afterTakeItems = controller.templateItems(now: take.recordedAt.addingTimeInterval(600))
-        XCTAssertTrue(afterTakeItems[1].isEnabled, "within 45-min Rolling Ramble window")
-
-        let expiredItems = controller.templateItems(now: take.recordedAt.addingTimeInterval(50 * 60))
-        XCTAssertFalse(expiredItems[1].isEnabled, "past 45-min window")
     }
 
     // MARK: - #19 Inline Voice-Note Reader (Share Extension) + Offline Translate

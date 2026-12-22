@@ -159,7 +159,7 @@ class RoadmapAndroidFeaturesTest {
             state = TakeState.WRITTEN,
         )
 
-        val updated = TapWordFixer.applyFix(take, wordIndex = 1, correctedWritten = "Kubernetes", wordBook = book, always = true)
+        val updated = TapWordFixer.applyFix(take, index = 1, correctedWritten = "Kubernetes", wordBook = book, always = true)
         assertEquals("Deploy Kubernetes, please.", updated.text)
         assertEquals("Kubernetes,", updated.words[1].text)
         assertEquals(1, book.entries.value.size)

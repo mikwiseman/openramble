@@ -51,6 +51,14 @@ struct Take: Codable, Identifiable, Equatable, Sendable {
     /// the list.
     var fromKeyboard: Bool?
 
+    /// True for a dictation from the watch, which waits for the words.
+    var fromWatch: Bool?
+
+    /// From when "Keep dictations" counts, if not from `recordedAt`. A clip
+    /// from the watch can arrive days later: in the distant future until this
+    /// iPhone has shown it, then that moment.
+    var countsFrom: Date?
+
     /// Local profile key at capture. A later toggle or relaunch must not
     /// turn a protected recording into an unfiltered one.
     var voiceLockDeviceKey: String?

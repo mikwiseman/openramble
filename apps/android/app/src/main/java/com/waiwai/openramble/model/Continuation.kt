@@ -69,7 +69,7 @@ object Continuation {
                 failure = null,
             )
         }
-        if (joined != null) before?.delete()
+        if (joined != null) before?.let(store::deleteLater)
         return store.take(takeId)
     }
 }

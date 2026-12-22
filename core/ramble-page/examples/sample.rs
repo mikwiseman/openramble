@@ -72,8 +72,8 @@ fn main() -> std::io::Result<()> {
         loudness,
         notes: (!given.iter().any(|it| it == "bare")).then(|| notes.to_owned()),
         sound: given.get(2).filter(|_| sound.is_some()).map(|it| {
-            if it.ends_with(".ogg") {
-                "audio/ogg"
+            if it.ends_with(".webm") {
+                "audio/webm"
             } else {
                 "audio/mp4"
             }

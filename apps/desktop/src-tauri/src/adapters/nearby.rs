@@ -13,13 +13,13 @@
 use std::collections::{BTreeMap, HashMap};
 use std::io::{Read, Write};
 use std::net::{IpAddr, Ipv4Addr, Shutdown, SocketAddr, TcpListener, TcpStream};
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{channel, Sender};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
 use mdns_sd::{IfKind, ServiceDaemon, ServiceEvent, ServiceInfo};
-use ramble_sync::{Event, LONGEST_FRAME, SERVICE};
+use ramble_sync::{Event, SERVICE};
 
 const CONNECT_WITHIN: Duration = Duration::from_secs(4);
 const ANSWER_WITHIN: Duration = Duration::from_secs(10);
@@ -27,6 +27,10 @@ const ANSWER_WITHIN: Duration = Duration::from_secs(10);
 const SILENT_FOR: Duration = Duration::from_secs(240);
 /// Enough for a household. A stranger who opens many gets no more.
 const MOST_AT_ONCE: usize = 8;
+/// And no more than ten in a second, however often they come.
+const BETWEEN_VISITORS: Duration = Duration::from_millis(100);
+/// Nobody has more than a few addresses in one house.
+const MOST_ADDRESSES: usize = 4;
 
 /// Hears what happens on the network, from any thread.
 pub type Listener = Arc<dyn Fn(Event) + Send + Sync>;
@@ -40,8 +44,39 @@ pub enum Order {
     Hang,
 }
 
-type Calls = Arc<Mutex<HashMap<i64, Sender<Order>>>>;
+/// Where the orders for one call go, as long as it goes on.
+struct Line {
+    orders: Sender<Order>,
+    /// The most bytes the next frame may have. [`Nearby::allow`] says so.
+    longest: Arc<AtomicUsize>,
+}
+
+/// The other end of a [`Line`].
+struct Talk {
+    call: i64,
+    orders: Receiver<Order>,
+    longest: Arc<AtomicUsize>,
+}
+
+type Calls = Arc<Mutex<HashMap<i64, Line>>>;
 type Addresses = Arc<Mutex<HashMap<String, Vec<SocketAddr>>>>;
+
+impl Line {
+    fn open(call: i64, calls: &Calls) -> Talk {
+        let (line, orders) = channel();
+        let longest = Arc::new(AtomicUsize::new(0));
+        let line = Line {
+            orders: line,
+            longest: Arc::clone(&longest),
+        };
+        hold(calls).insert(call, line);
+        Talk {
+            call,
+            orders,
+            longest,
+        }
+    }
+}
 
 fn hold<T>(what: &Mutex<T>) -> MutexGuard<'_, T> {
     what.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
@@ -94,6 +129,7 @@ impl Nearby {
                 if closed.load(Ordering::Relaxed) {
                     break;
                 }
+                std::thread::sleep(BETWEEN_VISITORS);
                 let Ok(stream) = visitor else { continue };
                 let is_near = stream.peer_addr().is_ok_and(|from| is_local(from.ip()));
                 if !is_near || Arc::strong_count(&busy) > MOST_AT_ONCE {
@@ -101,8 +137,10 @@ impl Nearby {
                 }
                 call += 1;
                 let guard = Arc::clone(&busy);
-                talk(call, move || Some(stream), &calls, &listener, guard);
+                // It is said that somebody called before anything they say.
+                let line = Line::open(call, &calls);
                 listener(Event::Called { call });
+                talk(line, move || Some(stream), &calls, &listener, guard);
             }
         });
     }
@@ -165,14 +203,23 @@ impl Nearby {
             addresses
                 .iter()
                 .filter(|address| is_local(address.ip()))
+                .take(MOST_ADDRESSES)
                 .find_map(|address| TcpStream::connect_timeout(address, CONNECT_WITHIN).ok())
         };
-        talk(call, connect, &self.calls, &self.listener, Arc::default());
+        let line = Line::open(call, &self.calls);
+        talk(line, connect, &self.calls, &self.listener, Arc::default());
     }
 
     pub fn order(&self, call: i64, order: Order) {
         if let Some(line) = hold(&self.calls).get(&call) {
-            let _ = line.send(order);
+            let _ = line.orders.send(order);
+        }
+    }
+
+    /// The next frame of `call` may have so many bytes.
+    pub fn allow(&self, call: i64, longest: usize) {
+        if let Some(line) = hold(&self.calls).get(&call) {
+            line.longest.store(longest, Ordering::Relaxed);
         }
     }
 
@@ -203,14 +250,17 @@ impl Drop for Nearby {
 /// Carries the frames of one call both ways on threads of its own. `guard`
 /// lives as long as the call.
 fn talk(
-    call: i64,
+    line: Talk,
     connect: impl FnOnce() -> Option<TcpStream> + Send + 'static,
     calls: &Calls,
     listener: &Listener,
     guard: Arc<()>,
 ) {
-    let (line, orders) = channel();
-    hold(calls).insert(call, line);
+    let Talk {
+        call,
+        orders,
+        longest,
+    } = line;
     let (calls, listener) = (Arc::clone(calls), Arc::clone(listener));
     std::thread::spawn(move || {
         let reader = connect().and_then(|stream| Some((stream.try_clone().ok()?, stream)));
@@ -222,12 +272,21 @@ fn talk(
         let _ = stream.set_nodelay(true);
         let _ = stream.set_write_timeout(Some(ANSWER_WITHIN));
         let _ = stream.set_read_timeout(Some(SILENT_FOR));
+        let is_over = Arc::new(AtomicBool::new(false));
+        let (ear, silence) = channel::<()>();
+        let (hears, lines) = (Arc::clone(&is_over), Arc::clone(&calls));
         std::thread::spawn(move || {
-            while let Ok(frame) = read_frame(&mut reader) {
+            // What one frame comes to is done before the next one is read. After
+            // the last word nothing is heard any more.
+            while let Ok(frame) = read_frame(&mut reader, &longest) {
+                if hears.load(Ordering::Relaxed) {
+                    break;
+                }
                 listener(Event::Heard { call, frame });
             }
+            hold(&lines).remove(&call);
             listener(Event::Closed { call });
-            drop(guard);
+            drop((guard, ear));
         });
 
         let mut wait = ANSWER_WITHIN;
@@ -239,13 +298,17 @@ fn talk(
                     }
                 }
                 Ok(Order::Wait(longer)) => wait = longer,
-                // The other device closes its side when it has read everything.
                 Ok(Order::Hang) => break Shutdown::Write,
                 Err(_) => break Shutdown::Both,
             }
         };
-        let _ = stream.shutdown(end);
         hold(&calls).remove(&call);
+        is_over.store(true, Ordering::Relaxed);
+        let _ = stream.shutdown(end);
+        // The other device closes its side when it has read everything. One
+        // that does not is not waited for.
+        let _ = silence.recv_timeout(ANSWER_WITHIN);
+        let _ = stream.shutdown(Shutdown::Both);
     });
 }
 
@@ -255,11 +318,11 @@ fn write_frame(to: &mut impl Write, frame: &[u8]) -> std::io::Result<()> {
     to.write_all(&bytes)
 }
 
-fn read_frame(from: &mut impl Read) -> std::io::Result<Vec<u8>> {
+fn read_frame(from: &mut impl Read, longest: &AtomicUsize) -> std::io::Result<Vec<u8>> {
     let mut length = [0; 4];
     from.read_exact(&mut length)?;
     let length = u32::from_be_bytes(length) as usize;
-    if length > LONGEST_FRAME {
+    if length > longest.load(Ordering::Relaxed) {
         return Err(std::io::ErrorKind::InvalidData.into());
     }
     // Grows as the bytes come, so a length alone takes no memory.
@@ -319,9 +382,47 @@ mod tests {
     fn a_frame_comes_back_as_it_was_and_a_long_one_is_refused() {
         let mut wire = Vec::new();
         write_frame(&mut wire, b"hello").unwrap();
-        assert_eq!(read_frame(&mut &wire[..]).unwrap(), b"hello");
-        assert!(read_frame(&mut &wire[..7]).is_err());
-        let long = (LONGEST_FRAME as u32 + 1).to_be_bytes();
-        assert!(read_frame(&mut &long[..]).is_err());
+        let read = |mut wire: &[u8], longest| read_frame(&mut wire, &AtomicUsize::new(longest));
+        assert_eq!(read(&wire, 5).unwrap(), b"hello");
+        assert!(read(&wire[..7], 5).is_err());
+        assert!(read(&wire, 4).is_err());
+    }
+
+    /// Somebody who goes on talking after the last word is not heard, and does
+    /// not keep the place of another one.
+    #[test]
+    fn nothing_is_heard_after_the_last_word() {
+        let heard = Arc::new(Mutex::new(Vec::new()));
+        let events = Arc::clone(&heard);
+        let door = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+        let mut visitor =
+            TcpStream::connect_timeout(&door.local_addr().unwrap(), CONNECT_WITHIN).unwrap();
+        let (stream, _) = door.accept().unwrap();
+        let calls = Calls::default();
+        let listener: Listener = Arc::new(move |event| hold(&events).push(event));
+        let line = Line::open(1, &calls);
+        line.longest.store(5, Ordering::Relaxed);
+        talk(line, || Some(stream), &calls, &listener, Arc::default());
+
+        let count = || hold(&heard).len();
+        let until = |so_many| {
+            let start = std::time::Instant::now();
+            while count() < so_many {
+                assert!(start.elapsed() < Duration::from_secs(5));
+                std::thread::sleep(Duration::from_millis(5));
+            }
+        };
+        write_frame(&mut visitor, b"hello").unwrap();
+        until(1);
+        let _ = hold(&calls)[&1].orders.send(Order::Hang);
+        // The end of what this side says.
+        assert_eq!(visitor.read(&mut [0; 1]).unwrap(), 0);
+        while write_frame(&mut visitor, b"again").is_ok() {}
+        until(2);
+        let heard = hold(&heard);
+        assert!(matches!(
+            heard[..],
+            [Event::Heard { .. }, Event::Closed { call: 1 }]
+        ));
     }
 }

@@ -733,6 +733,73 @@ static void test_greek_final_sigma(void) {
     }
 }
 
+// A piece the alphabet lacks is written as the letter its word shows, or left out.
+static void test_letters_the_alphabet_lacks(void) {
+    // "?" is the unknown piece, "|" parts two pieces, "_" is the word marker.
+    struct {
+        const char * in;
+        const char * want;
+    } cases[] = {
+        { "_τη|?|_φ|ίλη|?|.", " της φίλης." },
+        { "_Ζή|τω|_ό|σ|?", " Ζήτω όσ" },             // a final σ is turned into ς later
+        { "_τον|?|_πω|?|τα", " τον πωτα" },            // no ς after a consonant or inside a word
+        { "_вс|?|_е|щ|?|,|_сво|?|_бель|?", " всё ещё, своё бельё" },
+        { "_ч|?|рный|_самол|?|т", " чёрный самолёт" },
+        { "_В|с|?|-|таки", " Всё-таки" },
+        { "_|?|лк|а|_|?|Москва|?", " ёлка Москва" },   // quote marks stay out
+        { "_п|?|ять|_об|?|єкт", " п'ять об'єкт" },
+        { "_l|?|h|ôtel|_qu|?|une|_C|?|est", " l'hôtel qu'une C'est" },
+        { "_dell|?|acqua|_don|?|t|_it|?|s", " dell'acqua don't it's" },
+        { "_word|?|hand|_|?|Beth|?|_and", " wordhand Beth and" },
+        { "_L|?|Or|éal|_R|?|D|_S|?|P|_AT|?|T", " L'Oréal RD SP ATT" },
+        { "_день|?|_|?|_night|?", " день  night" },
+        { "?", "" },
+        { "?|?|_вс|?|?", " всё" },
+    };
+    for (size_t c = 0; c < sizeof(cases) / sizeof(cases[0]); ++c) {
+        char          buf[256], bytes[512], out[1024];
+        const char *  piece[64];
+        uint32_t      len[64];
+        uint8_t       type[64];
+        ore_raw_token raw[64];
+        int           n = 0;
+        size_t        b = 0, w = 0;
+        memset(raw, 0, sizeof(raw));
+        snprintf(buf, sizeof(buf), "%s", cases[c].in);
+        for (char * p = strtok(buf, "|"); p && n < 64; p = strtok(NULL, "|"), ++n) {
+            const size_t from = b;
+            type[n]           = strcmp(p, "?") == 0 ? 2 : 1;
+            if (type[n] == 2) {
+                memcpy(bytes + b, "<unk>", 5);
+                b += 5;
+            } else {
+                for (; *p; ++p) {
+                    if (*p == '_') {
+                        memcpy(bytes + b, "\xE2\x96\x81", 3);
+                        b += 3;
+                    } else {
+                        bytes[b++] = *p;
+                    }
+                }
+            }
+            piece[n]  = bytes + from;
+            len[n]    = (uint32_t) (b - from);
+            raw[n].id = n;
+        }
+        struct ore_model * m = (struct ore_model *) calloc(1, sizeof(*m));
+        if (!m) return;
+        m->vocab.n_tokens  = n;
+        m->vocab.piece     = piece;
+        m->vocab.piece_len = len;
+        m->vocab.type      = type;
+        m->vocab.unk_id    = -1;
+        for (int i = 0; i < n; ++i) w += ore_raw_text(m, raw, n, i, out + w);
+        out[w] = 0;
+        CHECK(strcmp(out, cases[c].want) == 0, "missing letter case %zu: got '%s', want '%s'", c, out, cases[c].want);
+        free(m);
+    }
+}
+
 static void test_decoder_lstm_and_prewarm(void) {
     // NULL wake/prewarm must be safe no-ops.
     ore_session_wake_gpu(NULL);
@@ -1507,6 +1574,177 @@ static int always_abort_cb(void * user) {
     int * count = (int *) user;
     if (count) ++(*count);
     return 1;
+}
+
+// Words without marks: thirteen or so at four frames each, on a joint network
+// that passes its input through, so a frame's values are the tokens' scores.
+enum { MK_BLANK = 20, MK_NT = 21, MK_ND = 5, MK_J = MK_NT + MK_ND, MK_STEP = 4, MK_MAX = 20 };
+
+typedef struct {
+    struct ore_model   m;
+    struct ore_session s;
+    float              frames[MK_MAX * MK_STEP][MK_J];
+    int                n;
+} marks_case;
+
+static void marks_say(marks_case * c, const int * ids, int n) {
+    ore_dec * d = &c->s.dec;
+    free(d->raw);
+    d->raw   = (ore_raw_token *) calloc((size_t) n, sizeof(ore_raw_token));
+    d->n_raw = d->cap_raw = n;
+    c->n     = n;
+    memset(c->frames, 0, sizeof c->frames);
+    for (int t = 0; t < n * MK_STEP; ++t) {
+        const int spoken = t % MK_STEP == 0;
+        c->frames[t][spoken ? ids[t / MK_STEP] : MK_BLANK] = 10.0f;
+        c->frames[t][MK_NT + 1]                             = 1.0f;  // one frame on
+    }
+    for (int i = 0; i < n; ++i) d->raw[i] = (ore_raw_token) { .id = ids[i], .p = 0.9f, .step = i * MK_STEP, .duration = 2 };
+    d->last_proj = &c->frames[0][0];
+    d->last_T    = n * MK_STEP;
+}
+
+// The score of a token in the pause after word `i`, where blank has 10.
+static void marks_near(marks_case * c, int i, int id, float score) { c->frames[i * MK_STEP + 2][id] = score; }
+
+static const char * marks_text(marks_case * c) {
+    static char text[512];
+    size_t      n = 0;
+    for (int i = 0; i < c->s.dec.n_raw; ++i) n += ore_piece_text(&c->m, c->s.dec.raw[i].id, text + n);
+    text[n] = 0;
+    return text;
+}
+
+#define MARKS_ARE(want, what) \
+    CHECK(strcmp(marks_text(&c), want) == 0, "marks: %s: \"%s\"", what, marks_text(&c))
+
+static void test_marks(void) {
+    enum { COMMA, STOP, ASK, I_, BIG_I, THINK, THE, AND, OF, BIG_O, F, KIT, BIG_KIT, IS, X, DAS, IST, M };
+    static const char * pieces[MK_NT] = {
+        ",",  ".",  "?",      "\xE2\x96\x81i",   "\xE2\x96\x81I",   "\xE2\x96\x81think", "\xE2\x96\x81the",
+        "\xE2\x96\x81" "and", "\xE2\x96\x81of",  "\xE2\x96\x81O",   "f",                 "\xE2\x96\x81kit",
+        "\xE2\x96\x81Kit",    "\xE2\x96\x81is",  "\xE2\x96\x81x",   "\xE2\x96\x81" "das", "\xE2\x96\x81ist",
+        "'m",                 "\xE2\x96\x81k",   "\xE2\x96\x81ki",  "<blank>",
+    };
+    enum { H = 4 };
+    uint32_t     lens[MK_NT];
+    uint8_t      types[MK_NT];
+    static float zeros[MK_J * MK_J], eye[MK_J * MK_J];
+    for (int i = 0; i < MK_NT; ++i) {
+        lens[i]  = (uint32_t) strlen(pieces[i]);
+        types[i] = i == MK_BLANK ? 3 : 1;
+    }
+    for (int i = 0; i < MK_J; ++i) eye[i * MK_J + i] = 1.0f;
+    static marks_case c;
+    memset(&c, 0, sizeof c);
+    c.m.pred_hidden = H;
+    c.m.pred_layers = 1;
+    c.m.joint_hidden = c.m.joint_n = MK_J;
+    c.m.n_token_cls = c.m.vocab.n_tokens = MK_NT;
+    c.m.blank_id        = MK_BLANK;
+    c.m.n_dur           = MK_ND;
+    c.m.max_symbols     = 10;
+    c.m.vocab.piece     = pieces;
+    c.m.vocab.piece_len = lens;
+    c.m.vocab.type      = types;
+    c.m.vocab.unk_id    = -1;
+    for (int i = 0; i < MK_ND; ++i) c.m.durations[i] = i;
+    c.m.embed.f32 = c.m.lstm_wx[0].f32 = c.m.lstm_wh[0].f32 = c.m.pred_w.f32 = zeros;
+    c.m.lstm_b = c.m.pred_b = c.m.out_b = zeros;
+    c.m.out_w.f32 = eye;
+    c.s.m         = &c.m;
+    c.s.k         = &ore_kernels_generic;
+    c.s.n_threads = c.s.beam_width = 1;
+
+    // A comma three nats behind silence, a full stop one and a half behind.
+    const int bare[13] = { AND, I_, THINK, THE, KIT, IS, OF, THE, KIT, AND, THE, KIT, IS };
+    marks_say(&c, bare, 13);
+    marks_near(&c, 2, COMMA, 7.0f);
+    marks_near(&c, 5, STOP, 8.5f);
+    marks_near(&c, 5, COMMA, 6.0f);
+    marks_near(&c, 9, COMMA, 5.0f);  // too far behind
+    marks_near(&c, 12, ASK, 9.0f);
+    marks_near(&c, 12, COMMA, 9.0f);
+    ore_restore_marks(&c.s, 0);
+    MARKS_ARE(" and I think, the kit is. Of the kit and the kit is?", "a comma, a full stop, a question mark");
+    for (int i = 0, w = 0; i < c.s.dec.n_raw; ++i) {
+        const ore_raw_token t = c.s.dec.raw[i];
+        if (ore_piece_starts_word(&c.m, t.id)) ++w;
+        const int last = i + 1 == c.s.dec.n_raw || ore_piece_starts_word(&c.m, c.s.dec.raw[i + 1].id);
+        if (ore_piece_starts_word(&c.m, t.id)) CHECK(t.step == (w - 1) * MK_STEP, "marks: word %d moved", w);
+        if (last) CHECK(t.step + t.duration == (w - 1) * MK_STEP + 2, "marks: word %d changed its length", w);
+    }
+    // What has its marks stays as it is, and so does what the second look made.
+    const int before = c.s.dec.n_raw;
+    ore_restore_marks(&c.s, 0);
+    CHECK(c.s.dec.n_raw == before, "marks: a second pass changed the text");
+
+    // The model may ask for a large letter; the first word gets one only where
+    // a sentence can begin, a taught word never.
+    marks_say(&c, bare, 13);
+    c.frames[4 * MK_STEP][BIG_KIT] = 11.0f;
+    c.frames[8 * MK_STEP][BIG_KIT] = 9.0f;
+    ore_restore_marks(&c.s, 1);
+    MARKS_ARE(" and I think the Kit is of the kit and the kit is", "a name");
+    const char * taught[] = { "kit" };
+    CHECK(ore_session_set_vocabulary(&c.s, taught, 1) == ORE_OK, "marks: set vocabulary failed");
+    marks_say(&c, bare, 13);
+    c.frames[4 * MK_STEP][BIG_KIT] = 11.0f;
+    ore_restore_marks(&c.s, 1);
+    MARKS_ARE(" and I think the kit is of the kit and the kit is", "a taught word");
+    CHECK(ore_session_set_vocabulary(&c.s, NULL, 0) == ORE_OK, "marks: clear vocabulary failed");
+
+    // Letters of a name spelled out are no sentences.
+    const int spelled[13] = { AND, I_, M, THE, X, X, OF, THE, KIT, AND, THE, KIT, IS };
+    marks_say(&c, spelled, 13);
+    marks_near(&c, 4, STOP, 9.5f);
+    marks_near(&c, 5, STOP, 9.5f);
+    ore_restore_marks(&c.s, 0);
+    MARKS_ARE(" and I'm the x x of the kit and the kit is", "letters");
+
+    // Only the end of the text that has no marks is read again.
+    const int half[18] = { AND, I_, THINK, THE, KIT, STOP, OF, THE, KIT, AND, I_, THINK, THE, KIT, IS, OF, THE, KIT };
+    marks_say(&c, half, 18);
+    marks_near(&c, 2, COMMA, 9.0f);
+    marks_near(&c, 8, COMMA, 9.0f);
+    ore_restore_marks(&c.s, 1);
+    MARKS_ARE(" and i think the kit. of the kit, and I think the kit is of the kit", "a bare end");
+
+    // Untouched: short text, text that ends in a mark, other languages, a
+    // vocabulary without marks, and everything once it is switched off.
+    marks_say(&c, bare, 11);
+    marks_near(&c, 2, COMMA, 9.0f);
+    ore_restore_marks(&c.s, 1);
+    MARKS_ARE(" and i think the kit is of the kit and the", "short text");
+    const int read[14] = { AND, I_, THINK, THE, KIT, IS, OF, THE, KIT, AND, THE, KIT, IS, STOP };
+    marks_say(&c, read, 14);
+    marks_near(&c, 2, COMMA, 9.0f);
+    ore_restore_marks(&c.s, 1);
+    MARKS_ARE(" and i think the kit is of the kit and the kit is.", "read text");
+    const int german[13] = { DAS, IST, DAS, KIT, DAS, IST, DAS, KIT, DAS, IST, DAS, KIT, IST };
+    marks_say(&c, german, 13);
+    marks_near(&c, 2, COMMA, 9.0f);
+    ore_restore_marks(&c.s, 1);
+    MARKS_ARE(" das ist das kit das ist das kit das ist das kit ist", "another language");
+    marks_say(&c, bare, 13);
+    marks_near(&c, 2, COMMA, 9.0f);
+    ore_session_set_marks(&c.s, 0);
+    ore_restore_marks(&c.s, 1);
+    MARKS_ARE(" and i think the kit is of the kit and the kit is", "switched off");
+    ore_session_set_marks(&c.s, 1);
+    free(c.s.dec.pm_slot);
+    c.s.dec.pm_slot = NULL;
+    pieces[COMMA]   = "\xE2\x96\x81,";
+    lens[COMMA]     = 4;
+    ore_restore_marks(&c.s, 1);
+    MARKS_ARE(" and i think the kit is of the kit and the kit is", "no comma to write");
+
+    ore_dec * d      = &c.s.dec;
+    ore_buf * bufs[] = { &d->pred_proj, &d->state, &d->logits, &d->probs, &d->boosted, &d->gates, &d->recur, &d->act, &d->x };
+    for (size_t i = 0; i < sizeof(bufs) / sizeof(bufs[0]); ++i) ore_free(bufs[i]->p);
+    ore_boost_free(d->boost);
+    free(d->raw);
+    free(d->pm_slot);
 }
 
 static void test_vad_api(void) {
@@ -3732,6 +3970,7 @@ int main(int argc, char ** argv) {
     test_half();
     test_exp();
     test_greek_final_sigma();
+    test_letters_the_alphabet_lacks();
     test_clip_acoustics();
     test_pure_tone_and_vad_islands();
     test_blank_recovery_policy();
@@ -3751,6 +3990,7 @@ int main(int argc, char ** argv) {
     test_decoder_lstm_and_prewarm();
     test_boost_beam_and_span_score();
     test_beam_and_trie_fixes();
+    test_marks();
     test_vad_api();
     test_speaker();
     test_ts_fastconformer(scratch);

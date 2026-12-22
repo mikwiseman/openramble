@@ -24,7 +24,7 @@
 		</dict>
 		<dict>
 			<key>CFBundleTypeName</key>
-			<string>OpenRamble Dictionary</string>
+			<string>Ramble Dictionary</string>
 			<key>CFBundleTypeRole</key>
 			<string>Viewer</string>
 			<key>LSHandlerRank</key>

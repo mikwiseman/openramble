@@ -9,7 +9,10 @@ on stdin/stdout:
   - list_meetings
   - get_meeting
   - search_meetings
+  - search
   - personalize_verify
+
+`listen` asks the running Mac app for one spoken answer through its command-line tool.
 """
 
 from __future__ import annotations
@@ -28,7 +31,7 @@ from pathlib import Path
 from typing import Any, Mapping
 
 SERVER_NAME = "openramble"
-SERVER_VERSION = "0.3.0"
+SERVER_VERSION = "0.4.0"
 DEFAULT_PROTOCOL_VERSION = "2025-03-26"
 SUPPORTED_PROTOCOL_VERSIONS = {
     "2024-11-05",
@@ -1264,7 +1267,7 @@ def tool_personalize_verify(args: dict[str, Any]) -> dict[str, Any]:
     unsafe_candidates, collisions = audit_candidate_safety(candidates, collision_corpus)
 
     total_terms = len(expected_terms)
-    summary = f"{after_matched} of {total_terms} project terms fixed"
+    summary = f"{after_matched} of {total_terms} terms come out right, {before_matched} did before"
 
     return {
         "summary": summary,
@@ -1431,7 +1434,7 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "personalize_verify",
-        "description": "Replay local saved dictation takes before and after candidate dictionary entries to verify fixed project terms (e.g. '18 of 18 project terms fixed') and audit false-positive collisions.",
+        "description": "Replay local saved dictation takes before and after candidate dictionary entries and count the terms that come out right (e.g. '18 of 18 terms come out right, 4 did before') and audit false-positive collisions.",
         "inputSchema": {
             "type": "object",
             "properties": {

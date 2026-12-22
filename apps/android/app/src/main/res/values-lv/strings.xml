@@ -49,6 +49,7 @@
     <string name="failure_file_no_sound">Šajā failā nav skaņas.</string>
     <string name="failure_file_not_on_phone">Var atvērt tikai failus, kas glabājas šajā tālrunī.</string>
     <string name="failure_file_unreadable">Šo failu neizdevās atvērt lietotnē Ramble.</string>
+    <string name="failure_no_space">Šajā tālrunī nepietiek brīvas vietas.</string>
 
     <!-- ===== Short messages at the bottom of the first screen ===== -->
     <string name="notice_microphone_off">Mikrofons izslēgts</string>
@@ -57,6 +58,8 @@
     <string name="notice_model_needed_for_files">Vispirms lejupielādējiet runas modeli, pēc tam atveriet failu.</string>
     <string name="notice_model_not_opened">Runas modeli neizdevās atvērt.</string>
     <string name="notice_microphone_failed">Mikrofonu neizdevās ieslēgt.</string>
+    <string name="notice_microphone_stopped">Mikrofons apstājās. Ramble pieraksta dzirdēto.</string>
+    <string name="notice_words_in_ramble">Vārdi gaida lietotnē Ramble.</string>
 
     <!-- ===== Downloading the speech model ===== -->
     <string name="setup_note">Runas modelis tiek lejupielādēts vienreiz un paliek šajā tālrunī.</string>
@@ -199,7 +202,7 @@
     <string name="settings_voice_lock_reset_body">Voice Lock izslēgsies, līdz atkal iemācīsiet Ramble savu balsi.</string>
     <string name="settings_block_screenshots">Bloķēt ekrānuzņēmumus</string>
     <string name="settings_block_screenshots_note">Arī paslēpj Ramble neseno lietotņu priekšskatījumā.</string>
-    <string name="notice_discarded">Atmests · Atsaukt</string>
+    <string name="notice_discarded">Atmests</string>
     <string name="stage_headline">Pieskarieties un runājiet.</string>
     <string name="stage_tap_to_finish">Pieskarieties, lai pabeigtu</string>
     <string name="stage_everyone">Visi šeit</string>
@@ -226,10 +229,10 @@
     <string name="keep_never">Nekad</string>
 
     <!-- Step 4: Voice Lock teaching -->
-    <string name="teach_title">Iemāci Ramble savu balsi.</string>
+    <string name="teach_title">Iemāciet Ramble savu balsi.</string>
     <string name="teach_body">Klusā vietā lasiet skaļi, līdz ierakstītas 12 sekundes runas.</string>
     <string name="teach_start">Sākt</string>
-    <string name="teach_read_aloud">Nolasi skaļi</string>
+    <string name="teach_read_aloud">Nolasiet skaļi</string>
     <string name="teach_skip">Vēlāk</string>
     <string name="teach_done">Voice Lock ir ieslēgts.</string>
     <string name="teach_line_1">Kafijas automāti, atvērti biroji un vilcieni man nemaz netraucē.</string>
@@ -237,9 +240,9 @@
     <string name="teach_line_3">Tā ir mana balss parastā dienā, parastā tempā.</string>
     <string name="teach_line_4">Kad runā kāds cits, atstāj viņa vārdus tur, kur tie ir.</string>
     <string name="teach_too_quiet">Nedaudz skaļāk vai tuvāk mikrofonam.</string>
-    <string name="teach_too_noisy">Šeit ir skaļi. Mēģini vēlreiz vai dari to klusākā vietā.</string>
-    <string name="teach_another_voice">Ramble dzirdēja arī kādu citu. Nolasi rindu viens pats.</string>
-    <string name="teach_silence">Ramble tevi nedzird. Pārbaudi mikrofonu.</string>
+    <string name="teach_too_noisy">Šeit ir skaļi. Mēģiniet vēlreiz vai dariet to klusākā vietā.</string>
+    <string name="teach_another_voice">Ramble dzirdēja arī citu balsi. Nolasiet rindu, kad citi nerunā.</string>
+    <string name="teach_silence">Ramble jūs nedzird. Pārbaudiet mikrofonu.</string>
     <string name="teach_mic_denied">Mikrofons Ramble lietotnei ir izslēgts.</string>
     <string name="teach_mic_missing">Ramble nevar atrast mikrofonu.</string>
     <string name="settings_voice_lock_teach">Mācīt</string>
@@ -248,7 +251,7 @@
     <string name="teach_counter">%1$d no 12 s</string>
     <string name="settings_voice_lock_active_mic">Ieslēgts. Seko tavai balsij uz %1$s.</string>
     <string name="teach_phone_mic">Tālruņa mikrofons</string>
-    <string name="teach_privacy">Tavs balss profils ir apmēram 1 KB. Tas paliek šajā tālrunī, un to vari dzēst Iestatījumos.</string>
+    <string name="teach_privacy">Jūsu balss profils ir apmēram 1 KB. Tas paliek šajā tālrunī, un to varat dzēst Iestatījumos.</string>
     <string name="action_download">Lejupielādēt</string>
     <string name="first_run_almost_ready">Gandrīz gatavs</string>
     <string name="first_run_see_all">Skatīt visu, ko prot Ramble</string>

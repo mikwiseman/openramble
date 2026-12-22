@@ -33,7 +33,7 @@ struct SettingsView: View {
                     Toggle(isOn: Binding(
                         get: { dictation.voiceLockEnabled },
                         set: { enabled in
-                            if enabled && (!diarization.isReady || dictation.voiceLockProfileForActiveDevice?.isReady != true) {
+                            if enabled && (!diarization.isReady || !dictation.knowsVoice) {
                                 voiceLockTeachingFresh = false
                                 showsVoiceLockTeaching = true
                             } else {
@@ -59,25 +59,11 @@ struct SettingsView: View {
                     if !diarization.isReady {
                         if dictation.voiceLockEnabled { speakers }
                     } else {
-                        LabeledContent {
-                            Text(verbatim: dictation.activeMicrophoneDisplayName)
-                                .typeset(Bauspiel.Typography.note)
-                                .foregroundStyle(Bauspiel.Palette.grey)
-                        } label: {
-                            row(
-                                verbatim: voiceLockStateHeadline,
-                                tool: dictation.voiceLockProfileForActiveDevice?.isReady == true ? "il-check" : "il-microphone"
-                            )
-                        }
-
                         Button {
-                            voiceLockTeachingFresh = dictation.voiceLockProfileForActiveDevice?.isReady == true
+                            voiceLockTeachingFresh = dictation.knowsVoice
                             showsVoiceLockTeaching = true
                         } label: {
-                            row(
-                                dictation.voiceLockProfileForActiveDevice?.isReady == true ? "Teach again" : "Teach",
-                                tool: "il-voice"
-                            )
+                            row(dictation.knowsVoice ? "Teach again" : "Teach", tool: "il-voice")
                         }
                     }
 
@@ -403,32 +389,11 @@ struct SettingsView: View {
         }
     }
 
-    private var voiceLockStateHeadline: String {
-        if dictation.isVoiceLockActiveForCurrentMicrophone {
-            return String(localized: "Following your voice")
-        }
-        if dictation.voiceLockProfileForActiveDevice?.isReady == true {
-            return String(localized: "Microphone")
-        }
-        if dictation.voiceLockProfileForActiveDevice == nil, !dictation.voiceLockProfiles.isEmpty {
-            return String(localized: "Teach Ramble your voice.")
-        }
-        if dictation.voiceLockEnabled {
-            let learned = Int(min(
-                VoiceLockGate.defaultRequiredEnrolledSeconds,
-                dictation.voiceLockProfileForActiveDevice?.enrolledSeconds ?? 0
-            ).rounded(.down))
-            return String(localized: "Learning your voice: \(learned) of 12 seconds.")
-        }
-        return String(localized: "Teach Ramble your voice.")
-    }
-
     private var voiceLockFooter: String? {
         if case .downloading = diarization.phase { return String(localized: "Getting Voice Lock ready…") }
-        if diarization.isReady, dictation.voiceLockProfileForActiveDevice == nil, !dictation.voiceLockProfiles.isEmpty {
-            return String(localized: "Teach each microphone you use. Ramble tells you when it has not heard you on one yet.")
-        }
-        return nil
+        guard diarization.isReady, dictation.voiceLockEnabled, !dictation.knowsVoice else { return nil }
+        let learned = Int((dictation.voiceLockProfileForActiveDevice?.enrolledSeconds ?? 0).rounded(.down))
+        return String(localized: "Learning your voice: \(learned) of 12 seconds.")
     }
 
     private static func modelVersion(from name: String) -> String {
@@ -460,10 +425,6 @@ struct SettingsView: View {
 
     private func row(_ title: LocalizedStringKey, tool: String) -> some View {
         row(Text(title), tool: tool)
-    }
-
-    private func row(verbatim title: String, tool: String) -> some View {
-        row(Text(verbatim: title), tool: tool)
     }
 
     private func row(_ title: Text, tool: String) -> some View {

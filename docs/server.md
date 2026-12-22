@@ -1,8 +1,8 @@
 # The OpenRamble transcription server
 
-`openramble serve` turns audio files into text for other applications on a Linux server with no graphics card. It speaks the same request and response shape as ElevenLabs Scribe, so a caller written for Scribe needs a new address and key and little else. It runs OpenRamble's own engine on every core, keeps nothing, and makes no outbound connections.
+`openramble serve` turns audio files into text for other applications on a Linux server with no graphics card. It speaks the same request and response shape as ElevenLabs Scribe, so a caller written for Scribe needs a new address and key and little else. It runs an OpenRamble Voice model on Ramble's own engine, one engine per core, keeps nothing, and makes no outbound connections.
 
-This page describes the API and how to install and run the server. [How our own server is run](server-operations.md) has the ssh path and the checks before a new version goes live.
+This page describes the API and how to install and run the server.
 
 ## How it works
 
@@ -87,7 +87,9 @@ Every error body is `{"detail":{"status":"…","code":"…","message":"…"}}`. 
 | 429 | `system_busy`, `starting`, `shutting_down` | Retry after the `Retry-After` seconds. |
 | 500 | `internal_error` | The recognizer, ffmpeg or the disk failed. |
 
-The server never bills and keeps nothing, so no response is ever an outcome to reconcile: after a 5xx, a 502 from the proxy or a dropped connection, nothing happened and the same request can be sent again.
+The server keeps nothing, so after a 5xx, a 502 from the proxy or a dropped connection the same request can be sent again.
+
+The answer comes when the whole transcript is ready, which can take minutes. Give the caller a timeout as long as `deadline_s`. Some HTTP clients stop earlier by themselves: `fetch` in Node waits 300 seconds for the first byte unless its `Agent` has a longer `headersTimeout` and `bodyTimeout`.
 
 The port answers from the moment the process starts until it exits: 429 `starting` while the engines load, and 429 `shutting_down` while it stops. Between the old process and the new one during a restart the port is closed for well under a second, and Caddy retries the connection meanwhile instead of answering 502 ([`Caddyfile`](../apps/cli/deploy/Caddyfile)).
 
@@ -101,7 +103,7 @@ The server counts the speech ahead of a job in its class and its measured speed,
 cost  = running average of engine seconds per audio second (starts at 0.45)
 class = interactive if deadline ≤ 600, otherwise batch
 ahead = speech of the jobs of the same class already queued or running
-        (meeting work is never ahead of an interactive job)
+        (batch work is never ahead of an interactive job)
 elapsed + 1.15 × mine × cost / engines > deadline → 422 audio_too_long_for_deadline
 elapsed + 1.15 × (ahead + mine) × cost / engines > deadline → 429, Retry-After = 1.15 × ahead × cost / engines
 otherwise                                         → accepted
@@ -115,36 +117,44 @@ At most 8 requests are in progress at once; the 9th gets 429. A client that disc
 
 ```bash
 key=$(openssl rand -hex 32)
-printf 'meetings %s\n' "$(printf %s "$key" | sha256sum | cut -d' ' -f1)" >> /etc/openramble/keys
+printf 'voice-notes %s\n' "$(printf %s "$key" | sha256sum | cut -d' ' -f1)" >> /etc/openramble/keys
 echo "$key"   # give this to the caller, once
 ```
 
-Use one label per caller: `meetings`, `openstrudel` and `ssh`. The label appears in the log, so you can tell the callers apart. A third column sets how long that caller waits in all, in seconds, for requests that send no `deadline_s`. Give OpenStrudel `170`, a little under its 180-second limit, so its voice notes are interactive without any change on its side:
+Use one label per caller. The label appears in the log, so you can tell the callers apart. A third column sets how long that caller waits in all, in seconds, for requests that send no `deadline_s`. For a chat bot that gives up after 180 seconds, write a little less, and its voice notes are interactive without any change on its side:
 
 ```
-openstrudel 5f0c…e1 170
+voice-notes 5f0c…e1 170
 ```
 
-After editing the file, restart the service.
+After editing the file, restart the service. The key for [ssh](#without-https-through-ssh) goes into a file of its own as well.
 
 `--vocabulary FILE` gives the server a list of names to favour, one per line, for every caller.
 
-The `ssh` key goes in `/etc/openramble/ssh.header` as the line `xi-api-key: <key>`. The ssh forced commands run as their login user (`stt` on wai-stt) and curl reads the key file itself, so the file belongs to root and to that user's group, with mode 0640. `install.sh` sets this, for the user named by `SSH_USER` (default `stt`), and refuses to start if that user does not exist.
-
 ## Install
 
-On the server, as root, with Rust, ffmpeg and curl installed. The model is one `.gguf` file in `/opt/openramble/models/parakeet-ultra-gguf/`. The folder kept its old name; [any of our models](guide.md#speech-models) can be in it.
+On the server, as root, with Rust, ffmpeg, curl and Python 3 installed. The model is one `.gguf` file in `/opt/openramble/models/parakeet-ultra-gguf/`. The folder kept its old name; [any of our models](guide.md#speech-models) can be in it.
 
 ```bash
 git clone https://github.com/mikwiseman/openramble.git && cd openramble
 apps/cli/deploy/install.sh
 ```
 
-`install.sh` builds on the machine itself, checks the model's size and SHA-256 with the new binary before replacing the old one, keeps the previous binary as `.prev`, installs and enables `openramble.service`, restarts it only once no job is running, waits for `/health`, and only then switches the [ssh path](server-operations.md#the-ssh-path).
+`install.sh` builds on the machine itself, checks the model's size and SHA-256 with the new binary before replacing the old one, keeps the previous binary as `.prev`, installs and enables `openramble.service`, restarts it only once no job is running, and waits for `/health`.
 
-The server is the only process on the machine that keeps engines loaded. A second set, such as a command-line run with `--workers 3`, would compete with its four for the same cores and slow every job, voice notes past their callers' deadlines. `install.sh` creates `/var/lib/openramble/engines.lock` for that: the server holds it while its engines are loaded, a file-mode run of the command-line tool refuses to start while the server holds it, and a server that starts while a file-mode run is going waits for it to finish, answering 429 `starting` meanwhile. Send files to the server instead, as `transcribe-stdin` does.
+The server is the only process on the machine that keeps engines loaded. A second set would compete with it for the same cores and slow every job. So while the server runs, the command-line tool refuses to load engines beside it, and a server that starts during a command-line run waits for it to finish, answering 429 `starting` meanwhile. On that machine, send files to the server.
 
 The service ([`apps/cli/deploy/openramble.service`](../apps/cli/deploy/openramble.service)) runs as a dynamic user with a read-only system, no home, no devices and `IPAddressDeny=any` except localhost, so neither the server nor ffmpeg can reach another machine. It reads the keys through `LoadCredential`, keeps its temporary files in a private `/var/tmp`, and is limited to 7 GB of memory. On a stop, new jobs get 429 `shutting_down` and jobs in flight get up to 25 minutes.
+
+### Without HTTPS, through ssh
+
+[`transcribe-stdin`](../apps/cli/deploy/transcribe-stdin) sends one file from standard input to the server on the same machine and prints the JSON of `output_format=openramble`. As the forced command of an ssh key it lets another machine use the server without an open port:
+
+```bash
+ssh -i transcribe_key user@server < recording.m4a
+```
+
+Make a key as above, put the line `xi-api-key: <key>` into `/etc/openramble/ssh.header`, name the ssh user in `SSH_USER`, and run `install.sh`. It gives that user the file to read, tries the script, and installs it. If the session ends, the job is cancelled. The exit status is 0 done, 64 bad arguments, 65 no audio, 75 busy, starting or stopping, 129 the session ended, and 1 for anything else.
 
 ### HTTPS and the firewall
 
@@ -155,8 +165,7 @@ Allow ssh, and HTTPS only from the callers:
 ```bash
 ufw default deny incoming
 ufw allow 22/tcp
-ufw allow from <meetings-server-ip> to any port 443 proto tcp
-ufw allow from <openstrudel-server-ip> to any port 443 proto tcp
+ufw allow from <address of a caller> to any port 443 proto tcp
 ufw enable
 ```
 
@@ -164,7 +173,7 @@ Caddy needs port 80 or 443 reachable once from Let's Encrypt to get its certific
 
 ## Capacity
 
-Defaults for a 4-core, 8 GB machine (Hetzner CAX21): 4 engines with Q4_K_M, pieces of up to 20 seconds, callers who wait up to 600 s treated as interactive, 8 jobs, 32 connections, uploads up to 2 GiB and audio up to 12 hours. The engines share one copy of the model file. Resident set size counts that file once per engine, so read the anonymous memory instead. Disk use per job is the upload until it is decoded, plus 230 MB per hour of audio.
+Defaults for a 4-core, 8 GB machine: 4 engines with Q4_K_M, pieces of up to 20 seconds, callers who wait up to 600 s treated as interactive, 8 jobs, 32 connections, uploads up to 2 GiB and audio up to 12 hours. The engine maps the model file into memory, so the engines share its 464 MB. The memory and time below were measured on transcribe.cpp, the engine before Ramble's own, and have not been measured again: each engine added about 390 MB of its own, so four took about 1.6 GB after loading and 2 GB at a job's peak, plus the shared file (an arm64 container of this size, `research/model-upgrade-2026-10/h16-server`). Resident set size counts the shared file once per engine, so read the anonymous memory instead. Disk use per job is the upload until it is decoded, plus 230 MB per hour of audio.
 
 These estimates are from October 2026, with the engine before this one (0.44 engine seconds per second of audio on 4 engines). The server measures its own speed while it works and uses that for its promises:
 

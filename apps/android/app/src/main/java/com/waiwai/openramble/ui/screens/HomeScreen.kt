@@ -67,7 +67,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.waiwai.openramble.R
-import com.waiwai.openramble.ui.components.pageEdge
 import com.waiwai.openramble.model.DictationController
 import com.waiwai.openramble.model.DictationUiState
 import com.waiwai.openramble.model.KeepDictations
@@ -78,12 +77,14 @@ import com.waiwai.openramble.model.Take
 import com.waiwai.openramble.model.TimeFormatting
 import com.waiwai.openramble.ui.components.CircleActionButton
 import com.waiwai.openramble.ui.components.FieldBlock
+import com.waiwai.openramble.ui.components.FittingText
 import com.waiwai.openramble.ui.components.IconBlock
 import com.waiwai.openramble.ui.components.InkButton
 import com.waiwai.openramble.ui.components.RecordBlock
 import com.waiwai.openramble.ui.components.Reeds
 import com.waiwai.openramble.ui.components.SoftButton
 import com.waiwai.openramble.ui.components.floatingGlass
+import com.waiwai.openramble.ui.components.pageEdge
 import com.waiwai.openramble.ui.components.rememberGlassAccessibility
 import com.waiwai.openramble.ui.theme.Bauspiel
 import com.waiwai.openramble.ui.theme.BauspielPaletteCurrent
@@ -264,21 +265,22 @@ private fun HomeBar(
 ) {
     val voiceLockName = stringResource(R.string.settings_voice_lock)
     BarRow {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .height(48.dp)
-                .floatingGlass(CircleShape)
-                .clip(CircleShape)
-                .clickable(role = Role.Button) {
-                    if (knowsVoice) dictation.settings.setVoiceLockEnabled(!onlyMe) else onOpenVoiceLockTeaching()
-                }
-                .semantics { contentDescription = voiceLockName }
-                .padding(horizontal = 16.dp),
-        ) {
-            WhoIsHeard(onlyMe)
+        Box(Modifier.weight(1f).padding(end = 8.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .height(48.dp)
+                    .floatingGlass(CircleShape)
+                    .clip(CircleShape)
+                    .clickable(role = Role.Button) {
+                        if (knowsVoice) dictation.settings.setVoiceLockEnabled(!onlyMe) else onOpenVoiceLockTeaching()
+                    }
+                    .semantics { contentDescription = voiceLockName }
+                    .padding(horizontal = 16.dp),
+            ) {
+                WhoIsHeard(onlyMe)
+            }
         }
-        Spacer(Modifier.weight(1f))
         if (canPeek) {
             CircleActionButton(
                 iconRes = if (peeking) R.drawable.bs_il_eye_off else R.drawable.bs_il_eye,
@@ -394,11 +396,10 @@ private fun WhoIsHeard(onlyMe: Boolean) {
             tint = palette.ink,
             modifier = Modifier.size(18.dp),
         )
-        Text(
+        FittingText(
             text = stringResource(if (onlyMe) R.string.stage_only_me else R.string.stage_everyone),
             style = Bauspiel.Typography.smallLabel.textStyle(),
             color = palette.ink,
-            maxLines = 1,
         )
     }
 }
@@ -415,7 +416,7 @@ private fun StagePill(text: String, onClick: () -> Unit) {
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 14.dp),
     ) {
-        Text(text = text, style = Bauspiel.Typography.smallLabel.textStyle(), color = palette.ink, maxLines = 1)
+        FittingText(text = text, style = Bauspiel.Typography.smallLabel.textStyle(), color = palette.ink)
     }
 }
 
@@ -628,6 +629,7 @@ private fun Dock(
             }
             RecordBlock(
                 recording = ui.isRecording && !ui.paused,
+                paused = ui.paused,
                 onClick = { if (ui.paused) dictation.resumeRecording() else onToggleRecord() },
                 onHoldRelease = dictation::pauseRecording,
             )
@@ -662,6 +664,7 @@ private fun Dock(
             modifier = Modifier.padding(top = 10.dp),
             style = Bauspiel.Typography.note.textStyle(),
             color = palette.secondary,
+            textAlign = TextAlign.Center,
         )
     }
 }

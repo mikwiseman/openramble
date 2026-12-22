@@ -455,6 +455,65 @@ final class VoiceLockiOSTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: profileFile.path))
     }
 
+    /// Taught on the iPhone, then headphones go in: the same voice is known
+    /// there too, and nothing is learned behind the person's back.
+    func testAVoiceTaughtHereIsKnownOnHeadphonesAndNothingElseIsLearned() async throws {
+        let rig = await Rig(voiceLockBackend: Self.pitchBackend(), autoCopy: { _ in })
+        defer { rig.clean() }
+        let app = rig.dictation
+        let owner = Self.voicedSignal(durationSeconds: 4.2)
+        for _ in 0..<3 { _ = try await app.learnSample(owner, deviceUID: "iPhoneBuiltInMic").get() }
+
+        rig.recorder.activeInputDeviceUID = "AirPods"
+        rig.recorder.seconds = 4.2
+        rig.recorder.recordedSamples = Self.voicedSignal(durationSeconds: 4.2, fundamentalHz: 290)
+        await rig.engine.say("Not mine")
+        await app.start()
+        await app.finish()
+        await app.waitForVoiceLockEnrollment()
+        XCTAssertEqual(app.wordsArrived, 0)
+        assertOnlySound(try XCTUnwrap(rig.store.takes.last), in: rig)
+
+        rig.recorder.recordedSamples = owner
+        await rig.engine.say("Mine")
+        for spoken in 1...3 {
+            await app.start()
+            await app.finish()
+            await app.waitForVoiceLockEnrollment()
+            XCTAssertEqual(app.wordsArrived, spoken)
+            XCTAssertEqual(rig.store.takes.last?.text, "Mine")
+        }
+        XCTAssertEqual(Array(app.voiceLockProfiles.keys), ["iPhoneBuiltInMic"])
+        XCTAssertEqual(app.voiceLockProfile?.sampleCount, 3)
+    }
+
+    /// "Teach again" on another microphone replaces the voice everywhere: an
+    /// old voice must not stay behind on a microphone that is unplugged.
+    func testAVoiceTaughtAgainIsTheOnlyOneHoweverItWasTaught() async throws {
+        let rig = await Rig(voiceLockBackend: Self.pitchBackend())
+        defer { rig.clean() }
+        let app = rig.dictation
+        defer { app.resetVoiceLockTeachingUI() }
+        for _ in 0..<3 {
+            _ = try await app.learnSample(Self.voicedSignal(durationSeconds: 4.2), deviceUID: "iPhoneBuiltInMic").get()
+        }
+        rig.recorder.activeInputDeviceUID = "AirPods"
+        // Without `fresh` a known voice is a known voice, on any microphone.
+        app.startVoiceLockTeaching()
+        for _ in 0..<200 where app.voiceLockTeachingState != .completed { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertEqual(app.voiceLockTeachingState, .completed)
+        XCTAssertEqual(Array(app.voiceLockProfiles.keys), ["iPhoneBuiltInMic"])
+        app.resetVoiceLockTeachingUI()
+        for _ in 0..<50 where !rig.recorder.discarded { try await Task.sleep(for: .milliseconds(10)) }
+
+        let another = Self.voicedSignal(durationSeconds: 4.2, fundamentalHz: 290)
+        rig.recorder.heard = [another, another, another]
+        app.startVoiceLockTeaching(fresh: true)
+        for _ in 0..<300 where app.voiceLockTeachingState != .completed { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertEqual(app.voiceLockTeachingState, .completed)
+        XCTAssertEqual(Array(app.voiceLockProfiles.keys), ["AirPods"])
+    }
+
     func testResetDuringATakeKeepsThatAudioOutOfTheNewProfile() async throws {
         let rig = await Rig(voiceLockBackend: Self.pitchBackend())
         defer { rig.clean() }
@@ -567,7 +626,7 @@ final class VoiceLockiOSTests: XCTestCase {
         XCTAssertTrue(app.isVoiceLockActiveForCurrentMicrophone)
         XCTAssertNil(app.voiceLockProfile(forDeviceUID: nil), "Never condition an unknown recording")
         rig.recorder.activeInputDeviceUID = "AirPods"
-        XCTAssertFalse(app.isVoiceLockActiveForCurrentMicrophone)
+        XCTAssertTrue(app.isVoiceLockActiveForCurrentMicrophone, "the voice is known, only not from here")
         XCTAssertNil(app.voiceLockProfileForActiveDevice)
     }
 

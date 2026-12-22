@@ -33,7 +33,7 @@ backend, the engines use different model quantization, custom-vocabulary
 configuration is asymmetric, and the fixture set is too small for a public
 speed or general-WER claim. Synthetic boundary results are diagnostic only.
 
-Therefore OpenRamble currently publishes **no speed multiplier versus Handy**.
+Therefore OpenRamble published **no speed multiplier versus Handy** from this run.
 A future claim requires publishing the consented fixture manifest and complete
 artifacts, independent reproduction, an app-level lane, several Apple Silicon
 generations and a representative frozen quality corpus.

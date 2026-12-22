@@ -99,6 +99,7 @@
     <string name="failure_file_not_on_phone">Only files stored on this phone can be opened.</string>
     <!-- Why an opened file gave no words. -->
     <string name="failure_file_unreadable">Ramble could not open that file.</string>
+    <string name="failure_no_space">There is not enough free space on this phone.</string>
 
     <!-- ===== Short messages at the bottom of the first screen ===== -->
     <!-- The app has no permission to use the microphone. -->
@@ -109,6 +110,10 @@
     <string name="notice_model_needed_for_files">Download the speech model first, then open the file.</string>
     <string name="notice_model_not_opened">The speech model could not be opened.</string>
     <string name="notice_microphone_failed">The microphone could not be started.</string>
+    <!-- A phone call or another app took the microphone, or it was unplugged. The recording is finished. -->
+    <string name="notice_microphone_stopped">The microphone stopped. Ramble writes what it heard.</string>
+    <!-- On the voice keyboard: the text field was gone when the words were ready. -->
+    <string name="notice_words_in_ramble">The words are waiting in Ramble.</string>
 
     <!-- ===== Downloading the speech model ===== -->
     <string name="setup_note">The speech model is downloaded once and stays on this phone.</string>
@@ -330,7 +335,7 @@
     <string name="settings_voice_lock_reset_body">Voice Lock turns off until you teach Ramble again.</string>
     <string name="settings_block_screenshots">Block screenshots</string>
     <string name="settings_block_screenshots_note">Also keeps Ramble out of the recent-apps preview.</string>
-    <string name="notice_discarded">Discarded · Undo</string>
+    <string name="notice_discarded">Discarded</string>
     <string name="stage_headline">Tap and talk.</string>
     <string name="stage_tap_to_finish">Tap to finish</string>
     <!-- Voice Lock is off: whoever speaks is written down. -->

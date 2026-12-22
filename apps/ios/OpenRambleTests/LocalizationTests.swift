@@ -4,7 +4,7 @@ import XCTest
 
 /// Every language of the interface has every string of every target, with the
 /// same placeholders as the English: the app, its keyboard, share and widget
-/// extensions, their Info.plist words and the Shortcuts phrases.
+/// extensions, the watch, their Info.plist words and the Shortcuts phrases.
 ///
 /// It reads the string catalogs, which hold every key, and then the built
 /// bundles, the tables iOS itself reads, so a translation the build left out
@@ -14,12 +14,14 @@ final class LocalizationTests: XCTestCase {
     /// has every string, and nothing else may excuse a language.
     static let awaitingTranslation: Set<String> = []
 
-    /// Each target's folder in `apps/ios`, and the bundle it builds.
+    /// Each target's folder in `apps/ios`, and where its bundle lies in the app.
     private static let targets = [
-        ("OpenRamble", "OpenRamble.app"),
-        ("Keyboard", "OpenRambleKeyboard.appex"),
-        ("Share", "OpenRambleShare.appex"),
-        ("Widgets", "OpenRambleWidgets.appex"),
+        ("OpenRamble", "."),
+        ("Keyboard", "PlugIns/OpenRambleKeyboard.appex"),
+        ("Share", "PlugIns/OpenRambleShare.appex"),
+        ("Widgets", "PlugIns/OpenRambleWidgets.appex"),
+        ("Watch", "Watch/OpenRambleWatch.app"),
+        ("WatchWidgets", "Watch/OpenRambleWatch.app/PlugIns/OpenRambleWatchWidgets.appex"),
     ]
 
     private static var translatedLanguages: [String] {
@@ -94,8 +96,7 @@ final class LocalizationTests: XCTestCase {
         XCTAssertEqual(app.bundleURL.pathExtension, "app", "the tests run inside the app")
         var problems: [String] = []
         for (folder, bundleName) in Self.targets {
-            let url = try bundleName.hasSuffix(".app")
-                ? app.bundleURL : XCTUnwrap(app.builtInPlugInsURL).appending(path: bundleName)
+            let url = app.bundleURL.appending(path: bundleName).standardizedFileURL
             for catalog in try Self.catalogs() where catalog.folder == folder && catalog.table != "AppShortcuts" {
                 for language in Self.translatedLanguages {
                     guard let lproj = Bundle(url: url.appending(path: "\(language).lproj")) else {
@@ -195,7 +196,7 @@ final class LocalizationTests: XCTestCase {
                     folder: folder, table: file.deletingPathExtension().lastPathComponent, strings: strings))
             }
         }
-        XCTAssertEqual(catalogs.count, 7, "Localizable, InfoPlist and AppShortcuts of the app, two of the keyboard, one each of share and widgets")
+        XCTAssertEqual(catalogs.count, 10, "Localizable, InfoPlist and AppShortcuts of the app, two each of the keyboard and the watch, one each of share and the widgets of both")
         return catalogs
     }
 

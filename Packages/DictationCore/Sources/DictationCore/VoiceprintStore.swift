@@ -54,18 +54,11 @@ public struct VoiceprintStore: Sendable {
     public func save(_ voiceprints: [Voiceprint]) throws {
         let folder = fileURL.deletingLastPathComponent()
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        var folderURL = folder
-        var values = URLResourceValues()
-        values.isExcludedFromBackup = true
-        try? folderURL.setResourceValues(values)
 
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        let data = try encoder.encode(voiceprints)
-        try data.write(to: fileURL, options: .atomic)
-        var file = fileURL
-        try? file.setResourceValues(values)
+        try LocalFile.writeOutOfBackup(encoder.encode(voiceprints), to: fileURL)
     }
 
     /// Saves a new named Voiceprint or updates an existing one with the same

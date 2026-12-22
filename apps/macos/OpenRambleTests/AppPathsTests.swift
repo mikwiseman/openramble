@@ -1,3 +1,4 @@
+import DictationCore
 import XCTest
 
 final class AppPathsTests: XCTestCase {
@@ -87,6 +88,22 @@ final class AppPathsTests: XCTestCase {
     /// Same for recovery-WAV: this is literally the voice of a person.
     func testScenario005() throws {
         XCTAssertTrue(try isExcludedFromBackup(try paths.audioRecovery()))
+    }
+
+    /// History and the recordings are documents, and Time Machine keeps them.
+    /// Versions 0.64 and 0.65 had marked the whole folder; that is undone.
+    func testTheFolderWithHistoryAndRecordingsIsBackedUp() throws {
+        var marked = try paths.support()
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try marked.setResourceValues(values)
+
+        let support = try AppPaths(root: root).support()
+        let statistics = RambleStatsStore(fileURL: support.appending(path: "ramble-stats.json"))
+        try statistics.record(RambleTakeMetrics(wordCount: 3, audioSeconds: 2))
+        XCTAssertTrue(try isExcludedFromBackup(statistics.fileURL))
+        XCTAssertFalse(try isExcludedFromBackup(URL(filePath: support.path)))
+        XCTAssertFalse(try isExcludedFromBackup(try paths.recordings()))
     }
 
     // MARK: - Failures

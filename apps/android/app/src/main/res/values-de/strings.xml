@@ -49,6 +49,7 @@
     <string name="failure_file_no_sound">Diese Datei enthält keinen Ton.</string>
     <string name="failure_file_not_on_phone">Es lassen sich nur Dateien öffnen, die auf diesem Smartphone gespeichert sind.</string>
     <string name="failure_file_unreadable">Diese Datei konnte in Ramble nicht geöffnet werden.</string>
+    <string name="failure_no_space">Auf diesem Smartphone ist nicht genug Speicherplatz frei.</string>
 
     <!-- ===== Short messages at the bottom of the first screen ===== -->
     <string name="notice_microphone_off">Mikrofon ist aus</string>
@@ -57,6 +58,8 @@
     <string name="notice_model_needed_for_files">Lade zuerst das Sprachmodell herunter und öffne dann die Datei.</string>
     <string name="notice_model_not_opened">Das Sprachmodell konnte nicht geöffnet werden.</string>
     <string name="notice_microphone_failed">Das Mikrofon konnte nicht gestartet werden.</string>
+    <string name="notice_microphone_stopped">Das Mikrofon wurde unterbrochen. Ramble schreibt auf, was es gehört hat.</string>
+    <string name="notice_words_in_ramble">Der Text wartet in Ramble.</string>
 
     <!-- ===== Downloading the speech model ===== -->
     <string name="setup_note">Das Sprachmodell wird einmal heruntergeladen und bleibt auf diesem Smartphone.</string>
@@ -197,7 +200,7 @@
     <string name="settings_voice_lock_reset_body">Voice Lock bleibt aus, bis du Ramble deine Stimme erneut beibringst.</string>
     <string name="settings_block_screenshots">Screenshots blockieren</string>
     <string name="settings_block_screenshots_note">Blendet Ramble auch in der Übersicht zuletzt geöffneter Apps aus.</string>
-    <string name="notice_discarded">Verworfen · Rückgängig</string>
+    <string name="notice_discarded">Verworfen</string>
     <string name="stage_headline">Tippen und sprechen.</string>
     <string name="stage_tap_to_finish">Zum Beenden tippen</string>
     <string name="stage_everyone">Alle hier</string>

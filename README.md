@@ -13,7 +13,7 @@
 | **Windows** | [Download](https://github.com/mikwiseman/openramble/releases?q=desktop-v&expanded=true) | Windows 10, x64 |
 | **Linux** | [AppImage, deb, rpm](https://github.com/mikwiseman/openramble/releases?q=desktop-v&expanded=true) | x86-64, an [X11 session](docs/guide.md#linux) |
 
-The first start downloads the speech model once: 894 MB on a computer, 489 MB on a phone. After that Ramble works without the internet. The app is called Ramble. The project and its files are called OpenRamble.
+The first start downloads the speech model once: 894 MB on a computer, 489 MB on a phone. After that Ramble works without the internet. The app is called Ramble, and its website is [ramble.is](https://ramble.is/). The project and its files are called OpenRamble.
 
 [Noisy rooms](#noisy-rooms) · [What it does](#what-it-does) · [Privacy](#privacy) · [The engine](#the-engine) · [Build from source](#build-from-source) · [Help and bugs](#help-and-bugs)
 
@@ -44,6 +44,7 @@ The other models are Whisper large-v3-turbo in English and Parakeet TDT 0.6B v3 
 - **Records meetings** on Mac, Windows and Linux, with both sides of a call in writing. Nobody joins the call.
 - **Turns files into text** on the Mac, iPhone and Android, and from the [command line](docs/guide.md#command-line-tool-openramble).
 - **Has a keyboard** on iPhone and Android, for dictation in every app.
+- **Listens on Apple Watch,** new in iPhone version 1.11. The watch records, and your iPhone writes.
 
 The [guide](docs/guide.md) has the voice commands, shortcuts and limits.
 
@@ -85,4 +86,4 @@ The [guide](docs/guide.md#build-from-source) says what each one needs and where 
 - **Want to help?** Translations, testing on your computer and small fixes are welcome. [How to start](CONTRIBUTING.md)
 - **Found a security problem?** Please write to us [in private](SECURITY.md).
 
-[MIT code](LICENSE) · [CC BY 4.0 weights and credits](THIRD_PARTY_LICENSES.md) · [Engine credits](engine/NOTICE.md) · [Trademarks](NOTICE)
+[MIT code](LICENSE) · [CC BY-SA 4.0 weights and credits](THIRD_PARTY_LICENSES.md) · [Engine credits](engine/NOTICE.md) · [Trademarks](NOTICE)

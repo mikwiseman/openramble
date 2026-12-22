@@ -2,7 +2,7 @@
 
 How to talk to Ramble, record, turn files into text, use it from the command line, and build it yourself.
 
-[The key](#the-key) · [Voice commands](#voice-commands-and-terminal-behavior) · [Voice Lock](#voice-lock) · [Recordings and files](#recordings-and-files) · [Command line](#command-line-tool-openramble) · [Languages](#languages) · [Speech models](#speech-models) · [Windows](#windows) · [Linux](#linux) · [Build from source](#build-from-source)
+[The key](#the-key) · [Voice commands](#voice-commands-and-terminal-behavior) · [Voice Lock](#voice-lock) · [Recordings and files](#recordings-and-files) · [Command line](#command-line-tool-openramble) · [Apple Watch](#apple-watch) · [Browser](#in-the-browser) · [Languages](#languages) · [Speech models](#speech-models) · [Windows](#windows) · [Linux](#linux) · [Build from source](#build-from-source)
 
 ## The key
 
@@ -32,6 +32,7 @@ Ramble looks at the app you are in and decides how to lay out the text:
 
 - **Terminals and code editors** (Terminal, iTerm2, Warp, Ghostty, Cursor, VS Code, Xcode) get one line, so that a line break never runs a command. File paths, code names and text in backticks stay as they are.
 - **Writing apps** (Mail, Notes, Slack, browsers) get a new paragraph when you pause for about 1.5 seconds after a sentence.
+- **Apps Ramble does not know** get one line too.
 
 Every dictation starts with a capital letter, in every app. Fillers and repeats are removed. Nothing is reworded. Clean-up and the commands work in English and Russian.
 
@@ -41,7 +42,7 @@ Every dictation starts with a capital letter, in every app. Fillers and repeats 
 | "new line", "новая строка" or "с новой строки" at the end | Ends the text with a line break | Any app |
 | "New paragraph." or "Новый абзац." | Starts a new paragraph | Writing apps |
 | "bullet point", "new bullet", "новый пункт" or "буллет" | Makes a list | Writing apps |
-| "Send it.", "Press enter.", "Отправь." or "Энтер." as the last sentence | Presses Return after the text | Terminals on the Mac, and the apps you turn on in Settings, Integrations |
+| "Send it.", "Press enter.", "Отправь." or "Энтер." as the last sentence | Presses Return after the text | On the Mac: terminals, and the apps you turn on in Settings, Integrations |
 
 You can also just correct yourself. "Let's meet Tuesday, no, Wednesday" becomes "Let's meet Wednesday". It works for one day, month or number at a time. If you correct a whole range such as "from 3 to 5", or it is not clear what you changed, Ramble keeps every word.
 
@@ -51,7 +52,7 @@ Spoken addresses are written as addresses: "john dot smith at example dot com" b
 
 Voice Lock follows your voice and leaves out other people. Turn it on when you dictate alone in a noisy place. Leave it off when several people should be written down.
 
-Teach it once by reading a few lines aloud in a quiet place. It needs 12 seconds of speech, which takes about 15 seconds. Voice Lock learns each microphone separately, because the same voice sounds different on another one. The profile is about 1 KB, stays on the device, and can be deleted in Settings.
+Teach it once by reading a few lines aloud in a quiet place. It needs 12 seconds of speech, which takes about 15 seconds. On the Mac and the iPhone it then knows you on every microphone. On Windows, Linux and Android you teach it once for each microphone. The profile is about 1 KB, stays on the device, and can be deleted in Settings.
 
 When Ramble hears only another voice, it types nothing. The sound stays in History, in case it was you.
 
@@ -59,12 +60,14 @@ When Ramble hears only another voice, it types nothing. The sound stays in Histo
 
 ## Recordings and files
 
-- **Meetings on the Mac (⌃⌘R).** Records your microphone and what the Mac plays, and labels You and Others. A second small download (14 MB) tells the others apart. On macOS 26 with Apple Intelligence, Summarize writes an overview, decisions, tasks and open questions on the Mac. The other side of a call needs macOS 14.2 or later.
+- **Meetings on the Mac (⌃⌘R).** Records your microphone and what the Mac plays, and labels You and Others. **Identify speakers** tells the others apart, and you can name them. On macOS 26 with Apple Intelligence, **Summarize** writes an overview, decisions, tasks and open questions on the Mac. The other side of a call needs macOS 14.2 or later.
 - **Meetings on Windows and Linux.** "Start recording" records your microphone and the computer's sound, and labels You and Them.
-- **When a call starts,** the Mac app shows a Record button. It does not join calls, does not read your calendar and never records by itself. You can turn this off in Settings, Integrations. When the call ends, or after two quiet minutes, a long recording asks "Still recording?". With no answer for five more minutes it stops and keeps everything up to the last sound.
+- **When a call starts,** the Mac app shows a Record button. It does not join calls, does not read your calendar and never records by itself. You can turn this off in Settings, Integrations. When the call ends, or after two quiet minutes, a long recording asks "Still recording?". With no answer for five more minutes it stops, keeps everything up to the last sound, and offers **Continue**.
 - **Screen (⌃⇧⌘R, Mac).** Records the screen into an MP4 on the Mac, with your microphone, the Mac's sound and a camera bubble if you want them.
 - **Files.** On the Mac, drop audio or video onto the History window: M4A, MP3, WAV, AIFF, FLAC, CAF, AMR, Ogg, Opus, MP4 or MOV. On iPhone and Android, open a file in Ramble or share it from another app.
 - **Make a page** (new in 0.66, on Mac, Windows and Linux). Turns a recording into one HTML file in Downloads, with the words and the sound. It opens in any browser and loads nothing from the internet. Ramble does not send it anywhere. Whoever gets the file has the whole recording.
+
+  An hour takes 14 to 19 MB. Most mail stops at 20 to 25 MB, and an attachment grows by about a third on its way. So send a page of more than 45 minutes with a messenger or a shared folder. `openramble meetings page latest --without-sound` on the Mac makes a page with the words only.
 
 ## Command-line tool (`openramble`)
 
@@ -89,7 +92,40 @@ It uses the installed speech model without the internet, also when the app is cl
 
 The [plugin](../plugins/openramble/README.md) for Claude Code, Codex and Antigravity teaches your AI app to learn your names for the dictionary, to search your recordings, and to make a page from a recording. It puts a page online only when you ask for a link.
 
-On Linux there is a separate tool with the same name for servers. [Its guide](server.md)
+### On Linux
+
+Linux has a tool of its own with the same name, for computers without a screen too. You [build it from source](#command-line-and-server-for-linux). It needs `ffmpeg` and reads the usual sound and video files: M4A, MP3, WAV, FLAC, Ogg, Opus, MP4, MOV, MKV, WebM and a few more.
+
+```bash
+openramble interview.m4a > interview.txt
+openramble *.m4a --output-dir transcripts
+openramble talk.mp4 --format srt > talk.srt
+arecord -f S16_LE -r 16000 -d 60 | openramble - > note.txt
+```
+
+- The words of one file go to standard output, with the time in front of each part. Several files need `--output-dir`, so that each keeps its own words.
+- `-` reads the sound from standard input. After `--`, a name may start with a dash.
+- A file that is there already is never overwritten. A file that cannot be read does not stop the others.
+- `--vocabulary FILE` favours the names in a text file, one per line.
+- It writes every word as it was said. Clean-up and your dictionary belong to the apps.
+
+`openramble --help` lists the rest. The same tool can answer other programs over HTTP: [the server](server.md).
+
+## Apple Watch
+
+New in iPhone version 1.11. Tap, talk, tap again. The watch records, your iPhone writes, and the words appear on both. If the iPhone is away, the recording waits on the watch until the iPhone has saved it. The iPhone needs the speech model, the watch needs none.
+
+## In the browser
+
+Ramble also runs inside a browser tab. It is not online yet, so you [build it yourself](#browser). Hold Space or the red button and talk, or choose an audio file.
+
+- The speech model (489 MB) is downloaded once and kept in this browser.
+- The text stays on the page until you press Clear. The sound is not stored.
+- Safari deletes what a site has kept after seven days in which you used Safari and did not open the page. Then the model has to be downloaded again and the text is gone, so copy what you want to keep.
+- A private window cannot keep the model. Use a normal one.
+- On a phone, use the app.
+
+[What it keeps and where](privacy.md#in-the-browser)
 
 ## Languages
 
@@ -108,7 +144,9 @@ Every app uses OpenRamble Voice 5.1. The files are in [`mikwiseman/openramble-vo
 | `openramble-voice-v5-Q8_0.gguf` | 894 MB | Mac, Windows, Linux |
 | `openramble-voice-v5-Q4_plus_heads.gguf` | 489 MB | iPhone, Android, browser |
 
-Voice 5.2 is there too. It makes fewer errors when two people talk at once and writes down more of the crowd when you pause: 28 words a minute instead of 3 in English with a voice profile. So 5.1 is the one the apps use. [The comparison](../research/crowded-rooms-2026-12/results/voice-v5.2.md)
+Voice 5.2 is there too. It makes fewer errors when two people talk at once and writes down more of the crowd when you pause: 28 words a minute instead of 3 in English with a voice profile. So 5.1 is the one the apps use. [The comparison](../research/crowded-rooms-2026-12/results/voice-v5.2.md) If a Windows or Linux computer still has 5.2, which came with 0.58.0, choose **Download update** under **Speech model** in Settings.
+
+On the Mac the model stays in memory for an hour after the last dictation, so that the next one starts at once.
 
 To use the model in your own program, download it and open it with our engine, [`ore`](../engine/README.md):
 

@@ -72,7 +72,7 @@ final class DevicesTests: XCTestCase {
                 room.later { other.tell(.heard(theirs, frame: frame)) }
             }
 
-            func wait(_ call: Int64, seconds: Double) {}
+            func wait(_ call: Int64, seconds: Double, longest: Int) {}
 
             func hang(_ call: Int64) {
                 guard let (other, theirs) = ends.removeValue(forKey: call) else { return }

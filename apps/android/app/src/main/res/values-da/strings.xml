@@ -49,6 +49,7 @@
     <string name="failure_file_no_sound">Der er ingen lyd i denne fil.</string>
     <string name="failure_file_not_on_phone">Kun filer, der ligger på denne telefon, kan åbnes.</string>
     <string name="failure_file_unreadable">Denne fil kunne ikke åbnes i Ramble.</string>
+    <string name="failure_no_space">Der er ikke nok ledig plads på denne telefon.</string>
 
     <!-- ===== Short messages at the bottom of the first screen ===== -->
     <string name="notice_microphone_off">Mikrofonen er slået fra</string>
@@ -57,6 +58,8 @@
     <string name="notice_model_needed_for_files">Hent talemodellen først, og åbn så filen.</string>
     <string name="notice_model_not_opened">Talemodellen kunne ikke åbnes.</string>
     <string name="notice_microphone_failed">Mikrofonen kunne ikke startes.</string>
+    <string name="notice_microphone_stopped">Mikrofonen stoppede. Ramble skriver det ned, den hørte.</string>
+    <string name="notice_words_in_ramble">Ordene venter i Ramble.</string>
 
     <!-- ===== Downloading the speech model ===== -->
     <string name="setup_note">Talemodellen hentes én gang og bliver på denne telefon.</string>
@@ -197,7 +200,7 @@
     <string name="settings_voice_lock_reset_body">Voice Lock slår fra, indtil du lærer Ramble din stemme igen.</string>
     <string name="settings_block_screenshots">Bloker skærmbilleder</string>
     <string name="settings_block_screenshots_note">Skjuler også Ramble fra oversigten over seneste apps.</string>
-    <string name="notice_discarded">Kasseret · Fortryd</string>
+    <string name="notice_discarded">Kasseret</string>
     <string name="stage_headline">Tryk og tal.</string>
     <string name="stage_tap_to_finish">Tryk for at afslutte</string>
     <string name="stage_everyone">Alle her</string>

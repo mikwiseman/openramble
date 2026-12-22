@@ -1,10 +1,11 @@
 //! Recognize WAV files with this crate exactly as the app does.
 //!
-//!     cargo run --release -p ramble-engine --example recognize -- [--once] MODEL_DIR CLIP.wav...
+//!     cargo run --release -p ramble-engine --example recognize -- [--once] [--no-marks] MODEL_DIR CLIP.wav...
 //!
 //! One line per clip: its name, the best of three wall times in milliseconds,
 //! and the text, separated by tabs. `--once` recognizes each clip one time,
-//! for an emulated processor where every run takes minutes. The hosted benchmark compares the text
+//! for an emulated processor where every run takes minutes. `--no-marks` leaves
+//! out the look for missing commas and full stops. The hosted benchmark compares the text
 //! with the engine's own command-line tool, which CMake builds from the same
 //! files, so a difference in how this crate compiles them cannot hide.
 
@@ -15,12 +16,15 @@ use ramble_engine::Engine;
 
 fn main() -> Result<(), String> {
     let mut arguments = std::env::args().skip(1).peekable();
-    let usage = "usage: recognize [--once] MODEL_DIR CLIP.wav...";
+    let usage = "usage: recognize [--once] [--no-marks] MODEL_DIR CLIP.wav...";
     let runs = if arguments.next_if(|argument| argument == "--once").is_some() {
         1
     } else {
         3
     };
+    let marks = arguments
+        .next_if(|argument| argument == "--no-marks")
+        .is_none();
     let model_directory = arguments.next().ok_or(usage)?;
     let clips: Vec<String> = arguments.collect();
     if clips.is_empty() {
@@ -28,6 +32,7 @@ fn main() -> Result<(), String> {
     }
 
     let engine = Engine::load(Path::new(&model_directory)).map_err(|error| error.to_string())?;
+    engine.set_marks(marks);
     let report = engine.report();
     eprintln!(
         "engine {}, {} kernels, {} threads",
