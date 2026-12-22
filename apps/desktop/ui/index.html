@@ -788,7 +788,7 @@
         .steps button::before { transition-duration: 1ms !important; }
       }
       @media (forced-colors: active) {
-        .mark, .steps, .sky { forced-color-adjust: none; }
+        .mark, .steps, .sky, .rec-dot, .teach-bars i, #take-record::before { forced-color-adjust: none; }
         .mark { color: CanvasText; }
         .steps button::before { background: Canvas; border: 1px solid CanvasText; }
         .steps button.on::before { background: CanvasText; }
@@ -1061,7 +1061,7 @@
         <div class="wizard-footer">
           <div class="wizard-dl" id="wizard-dl" hidden>
             <span id="wizard-dl-text"></span>
-            <button type="button" class="btn soft" id="wizard-dl-retry" data-label="voice.retry" hidden></button>
+            <button type="button" class="btn soft" id="wizard-dl-retry" hidden></button>
           </div>
           <div class="foot-row">
             <div><button type="button" class="btn glass" id="wizard-back" data-label="wizard.back" hidden></button></div>
@@ -2017,16 +2017,17 @@
         }
 
         // Quiet bottom download status line across screens (shows error + retry on any screen)
-        const dl = first.downloadLine(c);
+        const dl = first.downloadLine(c, step);
         const dlRow = el("wizard-dl");
         const dlText = el("wizard-dl-text");
         const dlRetry = el("wizard-dl-retry");
-        const failed = dl?.kind === "problem";
+        const stopped = Boolean(dl) && dl.kind !== "downloading";
         // The last screen shows the download where the words will be.
-        show(dlRow, failed || (Boolean(dl) && step !== "try"));
-        dlRow.classList.toggle("is-problem", failed);
-        dlText.textContent = failed ? line(modelReport.detail) || say.say("voice.missing") : downloadNews();
-        show(dlRetry, failed);
+        show(dlRow, stopped || (Boolean(dl) && step !== "try"));
+        dlRow.classList.toggle("is-problem", stopped);
+        dlText.textContent = !stopped ? downloadNews() : (dl.kind === "problem" && line(modelReport.detail)) || say.say("voice.missing");
+        if (stopped) dlRetry.textContent = say.label(dl.id);
+        show(dlRetry, stopped);
 
         if (step === "voice") paintTeach();
         if (step === "try") renderTry();

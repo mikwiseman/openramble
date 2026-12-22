@@ -96,7 +96,13 @@ test("download status is one quiet line on every screen and shows retry on failu
   assert.deepEqual(downloadLine(downloading()), { kind: "downloading", id: "voice.downloading" });
   assert.deepEqual(downloadLine(fresh({ model: { problem: true } })), { kind: "problem", id: "voice.retry" });
   assert.equal(downloadLine(ready()), null, "all is well, so nothing is said");
-  assert.equal(downloadLine(fresh()), null);
+  assert.equal(downloadLine(fresh(), "welcome"), null, "Get started downloads it");
+  // Ramble was closed in the middle of the download, or the download was cancelled.
+  for (const step of ["voice", "try"]) {
+    assert.deepEqual(downloadLine(fresh(), step), { kind: "missing", id: "voice.download" });
+    assert.equal(downloadLine(fresh({ keyBlocked: true }), step), null);
+    assert.equal(downloadLine(fresh({ model: { previousReady: true } }), step), null);
+  }
   assert.equal(modelUsable(fresh({ model: { previousReady: true } }).model), true);
 });
 

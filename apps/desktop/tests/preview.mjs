@@ -28,7 +28,9 @@
 //             &emptied=1             clean-up takes back all of a take
 //                                    recorded here
 //             &devices=known         two devices that were added (adding,
-//                                    comparing, waiting: steps of adding one)
+//                                    comparing, waiting: steps of adding one;
+//                                    lost, noNetwork, needsUpdate: what goes
+//                                    wrong)
 //             &othermic=1            another microphone since the pause
 //             &recording=failed      where the words of the recording stand:
 //                                    live, partial, failed, waitingForModel
@@ -223,6 +225,7 @@ function standIn(languages, tables, manifestTotalBytes) {
         { id: "pixel", name: "Pixel 9", kind: "android", met: met - 86_400_000 },
       ];
     } else if (asked.get("devices") === "adding") mine = { ...mine, adding: true, nearby: near };
+    else if (["lost", "noNetwork", "needsUpdate"].includes(asked.get("devices"))) mine.problem = asked.get("devices");
     else if (asked.has("devices")) mine = { ...mine, adding: true, nearby: near, asking };
   }
   let meetings = asked.has("empty")
