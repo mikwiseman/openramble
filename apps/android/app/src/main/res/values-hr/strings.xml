@@ -7,7 +7,6 @@
     <string name="action_done">Gotovo</string>
     <string name="action_delete">Izbriši</string>
     <string name="action_remove">Ukloni</string>
-    <string name="action_import">Uvezi</string>
     <string name="action_try_again">Pokušaj ponovno</string>
     <string name="action_copy">Kopiraj</string>
     <string name="action_copied">Kopirano</string>
@@ -85,24 +84,15 @@
     <string name="take_delete_body">Riječi i snimka bit će uklonjene s ovog telefona.</string>
 
     <!-- ===== Settings ===== -->
-    <string name="settings_section_keyboard">Glasovna tipkovnica</string>
     <string name="settings_keyboard_name">Tipkovnica Ramble</string>
     <string name="settings_keyboard_on">Uključena je. Promijenite tipkovnicu u bilo kojoj aplikaciji i diktirajte bez interneta.</string>
     <string name="settings_keyboard_off">Uključite je u postavkama tipkovnice na Androidu da biste diktirali u bilo kojoj aplikaciji.</string>
-    <string name="settings_switch_keyboard">Promijeni tipkovnicu</string>
     <string name="words_title">Rječnik</string>
     <string name="settings_section_dictation">Diktiranje</string>
     <string name="settings_auto_copy">Kopiraj svaki diktat</string>
     <string name="settings_auto_copy_note">Kopira ga čim bude spreman. Međuspremnik ostaje na ovom telefonu.</string>
-    <string name="settings_paragraphs">Odlomci i popisi glasom</string>
-    <string name="settings_paragraphs_note">Duga stanka nakon rečenice započinje novi odlomak. Na engleskom ili ruskom možete reći i „new paragraph” ili „bullet point” (na ruskom „новый абзац” ili „новый пункт”).</string>
-    <string name="settings_corrections">Izgovoreni ispravci</string>
-    <string name="settings_corrections_note">Recite „scratch that” da biste poništili prethodnu rečenicu. Na ruskom recite „отмени последнее”. Radi za govor na engleskom i ruskom.</string>
-    <string name="settings_starter">Početni rječnik za programere</string>
-    <string name="settings_starter_note">Za govor na ruskom: programerske riječi poput pull request i deploy piše onako kako se pišu na engleskom.</string>
     <string name="settings_section_model">Model govora</string>
     <string name="model_name_and_size">%1$s · %2$d MB</string>
-    <string name="settings_model_offline">Radi bez interneta.</string>
     <string name="settings_remove_model">Izbriši govorni model…</string>
     <plurals name="settings_takes_saved">
         <item quantity="one">Na ovom telefonu spremljen je %1$d diktat</item>
@@ -117,7 +107,6 @@
     <string name="settings_remove_model_body">Oslobađa %1$d MB. Model možete ponovno preuzeti kad god želite.</string>
     <string name="settings_section_language">Jezik aplikacije</string>
     <string name="language_note">Ovo je jezik same aplikacije. Ne mijenja jezik na kojem diktirate.</string>
-    <string name="settings_section_about">Privatnost i informacije</string>
     <string name="settings_walkthrough">Ponovno prikaži dobrodošlicu…</string>
     <string name="settings_privacy_policy">Pravila o privatnosti</string>
     <string name="settings_licences">Licence otvorenog koda</string>
@@ -136,8 +125,7 @@
     <string name="guide_words_body">Svaki diktat čuva svoju snimku na ovom telefonu dok ga ne izbrišete. Otvorite diktat i dodirnite bilo koju riječ da biste preslušali snimku od tog trenutka.</string>
     <string name="guide_share_title">Dijelite glasovne poruke</string>
     <string name="guide_share_body">Podijelite glasovnu poruku ili videozapis iz Telegrama, WhatsAppa ili aplikacije Datoteke s aplikacijom Ramble i riječi će se zapisati na ovom telefonu, bez interneta.</string>
-    <string name="guide_sync_title">Rječnik i sinkronizacija</string>
-    <string name="guide_sync_body">Dodajte imena, pojmove i isječke u Postavkama pod Rječnik. Ista datoteka radi na Macu i iPhoneu.</string>
+    <string name="guide_dictionary_body">Dodajte imena, pojmove i isječke u Postavkama pod Rječnik.</string>
 
     <!-- ===== The first run, and its replay from Settings ===== -->
     <string name="action_continue">Nastavi</string>
@@ -153,26 +141,19 @@
     <string name="first_run_sign_listening">Slušam</string>
 
     <!-- ===== Your words: the dictionary and voice snippets ===== -->
-    <string name="words_tab_words">Riječi (%1$d)</string>
-    <string name="words_tab_snippets">Isječci (%1$d)</string>
+    <string name="words_tab_words">Riječi</string>
+    <string name="words_tab_snippets">Isječci</string>
     <string name="words_written_placeholder">Piši ovako (npr. Kubernetes)</string>
     <string name="words_spoken_placeholder">Čuje se kao (neobavezno)</string>
     <string name="words_add_word">Dodaj riječ</string>
     <string name="words_trigger_placeholder">Recite frazu (npr. moj kalendar)</string>
     <string name="words_expansion_placeholder">Umetni točan tekst ili link</string>
     <string name="words_add_snippet">Dodaj isječak</string>
-    <string name="words_import_json">Uvezi JSON</string>
-    <string name="words_paste_link">Zalijepi link</string>
-    <string name="words_export">Izvezi</string>
-    <string name="words_copy_link">Kopiraj link</string>
-    <string name="words_link_copied">Link za sinkronizaciju je kopiran.</string>
     <string name="words_empty_words">Imena, kratice i projektni pojmovi koje ovdje dodate ostaju na ovom telefonu i pomažu aplikaciji Ramble da ih ispravno napiše.</string>
     <string name="words_empty_snippets">Glasovni isječak pretvara kratku izgovorenu frazu u točan link, adresu ili predložak.</string>
     <string name="words_heard_as">Čuje se kao „%1$s”</string>
     <string name="words_snippet_phrase">„%1$s”</string>
     <string name="words_remove">Ukloni %1$s</string>
-    <string name="words_import_link_title">Uvezi link za sinkronizaciju</string>
-    <string name="words_export_title">Izvezi rječnik</string>
     <string name="dictionary_nothing_new">Ništa novo. Sve su fraze već u vašem rječniku.</string>
     <plurals name="dictionary_added">
         <item quantity="one">Dodana je %1$d fraza.</item>
@@ -191,23 +172,16 @@
     <string name="dictionary_link_unreadable">Link za sinkronizaciju rječnika nije moguće pročitati.</string>
     <string name="dictionary_link_needs_newer">Za ovaj link rječnika potrebna je novija verzija aplikacije Ramble (format %1$d).</string>
     <string name="dictionary_link_too_large">Link za sinkronizaciju rječnika je predugačak.</string>
-    <string name="dictionary_import_failed">Rječnik nije moguće uvesti.</string>
-    <string name="dictionary_export_failed">Rječnik nije moguće izvesti.</string>
 
     <!-- ===== The voice keyboard ===== -->
-    <string name="ime_snippets">Isječci</string>
-    <string name="ime_recent">Nedavno</string>
     <string name="ime_tap_to_speak">Dodirnite i govorite</string>
     <string name="ime_tap_download">Dodirnite i preuzmite model govora</string>
     <string name="ime_tap_allow_mic">Dodirnite i dopustite mikrofon</string>
-    <string name="ime_listening">Slušam · %1$s</string>
     <string name="ime_next_keyboard">Sljedeća tipkovnica</string>
     <string name="ime_undo">Poništi</string>
     <string name="ime_space">Razmak</string>
     <string name="ime_return">Enter</string>
     <string name="ime_backspace">Brisanje unatrag</string>
-    <string name="ime_snippets_hint">Dodajte glasovne isječke u aplikaciji Ramble.</string>
-    <string name="ime_recent_hint">Ovdje se pojavljuju nedavni diktati. Dodirnite jedan da biste ga umetnuli.</string>
 
     <!-- ===== Quick Settings tile, home screen widget, notification ===== -->
     <string name="tile_label">Diktiraj</string>
@@ -244,9 +218,6 @@
     <string name="history_another_voice">Drugi glas</string>
     <string name="settings_show_words">Prikaži riječi dok govorim</string>
     <string name="settings_show_words_note">Riječi ovog diktata dok ih izgovarate.</string>
-    <string name="settings_keyboard_recent">Prikaži nedavne diktate na tipkovnici</string>
-    <string name="settings_keyboard_recent_note">Svatko tko vidi vašu tipkovnicu vidi i njih.</string>
-    <string name="settings_section_privacy">Privatnost</string>
     <string name="settings_cover_history">Sakrij tekst u Povijesti</string>
     <string name="settings_cover_history_note">Tekst ostaje skriven dok ga ne zatražite.</string>
     <string name="settings_keep_dictations">Čuvaj diktate</string>
@@ -281,8 +252,6 @@
     <string name="teach_phone_mic">Mikrofon telefona</string>
     <string name="teach_privacy">Tvoj glasovni profil ima oko 1 KB. Ostaje na ovom telefonu i možeš ga izbrisati u Postavkama.</string>
     <string name="action_download">Preuzmi</string>
-    <string name="first_run_wave_you">vi</string>
-    <string name="first_run_wave_around">oko vas</string>
     <string name="first_run_almost_ready">Skoro gotovo</string>
     <string name="first_run_see_all">Pogledajte sve što Ramble može</string>
     <string name="first_run_downloading_pct">Preuzimanje govornog modela · %1$d%%</string>
@@ -321,7 +290,6 @@
     <string name="tone_casual">Opušten</string>
     <string name="tone_literal">Doslovan</string>
     <string name="tone_code">Kod</string>
-    <string name="ime_style">Stil: %1$s</string>
     <string name="stats_speed">Riječi u minuti</string>
     <string name="stats_time_saved">Ušteđeno vrijeme</string>
     <string name="stats_days">Dana zaredom</string>

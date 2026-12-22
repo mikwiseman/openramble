@@ -240,7 +240,7 @@
   "terms.written": "Column title and field name: how it should be written.",
   "terms.writtenExample": "KEEP",
   "tone.auto": "Tone profile option: automatically choose tone per app.",
-  "tone.casual": "Tone profile option: lowercase casual chat formatting.",
+  "tone.casual": "Writing style for chats: capitals as everywhere, no full stop at the very end.",
   "tone.code": "Tone profile option: single-line code and terminal formatting.",
   "tone.literal": "Tone profile option: raw transcript with no formatting changes.",
   "tone.note": "Under Writing style.",

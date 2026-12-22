@@ -7,7 +7,6 @@
     <string name="action_done">Atlikta</string>
     <string name="action_delete">Ištrinti</string>
     <string name="action_remove">Pašalinti</string>
-    <string name="action_import">Importuoti</string>
     <string name="action_try_again">Kartoti</string>
     <string name="action_copy">Kopijuoti</string>
     <string name="action_copied">Nukopijuota</string>
@@ -86,24 +85,15 @@
     <string name="take_delete_body">Žodžiai ir garso įrašas bus pašalinti iš šio telefono.</string>
 
     <!-- ===== Settings ===== -->
-    <string name="settings_section_keyboard">Balso klaviatūra</string>
     <string name="settings_keyboard_name">Ramble klaviatūra</string>
     <string name="settings_keyboard_on">Įjungta. Bet kurioje programoje perjunkite klaviatūrą ir diktuokite be interneto.</string>
     <string name="settings_keyboard_off">Įjunkite ją Android klaviatūros nustatymuose, kad galėtumėte diktuoti bet kurioje programoje.</string>
-    <string name="settings_switch_keyboard">Perjungti klaviatūrą</string>
     <string name="words_title">Žodynas</string>
     <string name="settings_section_dictation">Diktavimas</string>
     <string name="settings_auto_copy">Kopijuoti kiekvieną diktavimą</string>
     <string name="settings_auto_copy_note">Nukopijuoja, kai tik paruošta. Iškarpinė lieka šiame telefone.</string>
-    <string name="settings_paragraphs">Pastraipos ir sąrašai balsu</string>
-    <string name="settings_paragraphs_note">Ilga pauzė po sakinio pradeda naują pastraipą. Kalbėdami angliškai ar rusiškai taip pat galite pasakyti „new paragraph“ arba „bullet point“ (rusiškai: „новый абзац“ arba „новый пункт“).</string>
-    <string name="settings_corrections">Pataisymai balsu</string>
-    <string name="settings_corrections_note">Pasakykite „scratch that“, ir ankstesnis sakinys bus atšauktas. Rusiškai sakykite „отмени последнее“. Veikia, kai kalbate angliškai arba rusiškai.</string>
-    <string name="settings_starter">Pradinis programuotojų žodynas</string>
-    <string name="settings_starter_note">Kai kalbate rusiškai: programuotojų žodžius, pavyzdžiui, pull request ir deploy, rašo taip, kaip jie rašomi angliškai.</string>
     <string name="settings_section_model">Kalbos modelis</string>
     <string name="model_name_and_size">%1$s · %2$d MB</string>
-    <string name="settings_model_offline">Veikia be interneto.</string>
     <string name="settings_remove_model">Ištrinti kalbos modelį…</string>
     <plurals name="settings_takes_saved">
         <item quantity="one">Šiame telefone išsaugotas %1$d diktavimas</item>
@@ -119,7 +109,6 @@
     <string name="settings_remove_model_body">Atlaisvins %1$d MB. Bet kada galėsite jį atsisiųsti vėl.</string>
     <string name="settings_section_language">Programos kalba</string>
     <string name="language_note">Tai pačios programos kalba. Ji nekeičia kalbos, kuria diktuojate.</string>
-    <string name="settings_section_about">Privatumas ir apie programą</string>
     <string name="settings_walkthrough">Vėl rodyti pasisveikinimą…</string>
     <string name="settings_privacy_policy">Privatumo politika</string>
     <string name="settings_licences">Atvirojo kodo licencijos</string>
@@ -138,8 +127,7 @@
     <string name="guide_words_body">Kiekvieno diktavimo garso įrašas lieka šiame telefone, kol jo neištrinsite. Atidarykite diktavimą ir palieskite bet kurį žodį, kad išgirstumėte įrašą nuo tos vietos.</string>
     <string name="guide_share_title">Balso žinutes paverskite tekstu</string>
     <string name="guide_share_body">Balso žinutę ar vaizdo įrašą iš Telegram, WhatsApp ar „Failų“ bendrinkite su Ramble, ir žodžiai bus užrašyti šiame telefone be interneto.</string>
-    <string name="guide_sync_title">Žodynas ir sinchronizavimas</string>
-    <string name="guide_sync_body">Pridėkite vardus, terminus ir fragmentus Nustatymuose, skiltyje Žodynas. Tas pats failas veikia „Mac“ ir „iPhone“.</string>
+    <string name="guide_dictionary_body">Pridėkite vardus, terminus ir fragmentus Nustatymuose, skiltyje Žodynas.</string>
 
     <!-- ===== The first run, and its replay from Settings ===== -->
     <string name="action_continue">Tęsti</string>
@@ -155,26 +143,19 @@
     <string name="first_run_sign_listening">Klausausi</string>
 
     <!-- ===== Your words: the dictionary and voice snippets ===== -->
-    <string name="words_tab_words">Žodžiai (%1$d)</string>
-    <string name="words_tab_snippets">Trumpiniai (%1$d)</string>
+    <string name="words_tab_words">Žodžiai</string>
+    <string name="words_tab_snippets">Trumpiniai</string>
     <string name="words_written_placeholder">Rašyti taip (pvz., Kubernetes)</string>
     <string name="words_spoken_placeholder">Girdima kaip (neprivaloma)</string>
     <string name="words_add_word">Pridėti žodį</string>
     <string name="words_trigger_placeholder">Frazė (pvz., mano kalendorius)</string>
     <string name="words_expansion_placeholder">Įterpti šį tekstą ar nuorodą</string>
     <string name="words_add_snippet">Pridėti trumpinį</string>
-    <string name="words_import_json">Importuoti JSON</string>
-    <string name="words_paste_link">Įklijuoti nuorodą</string>
-    <string name="words_export">Eksportuoti</string>
-    <string name="words_copy_link">Kopijuoti nuorodą</string>
-    <string name="words_link_copied">Sinchronizavimo nuoroda nukopijuota.</string>
     <string name="words_empty_words">Čia pridėti vardai, santrumpos ir projektų terminai lieka šiame telefone ir padeda Ramble juos rašyti teisingai.</string>
     <string name="words_empty_snippets">Balso trumpinys trumpą pasakytą frazę paverčia tikslia nuoroda, adresu ar šablonu.</string>
     <string name="words_heard_as">Girdima kaip „%1$s“</string>
     <string name="words_snippet_phrase">„%1$s“</string>
     <string name="words_remove">Pašalinti: %1$s</string>
-    <string name="words_import_link_title">Importuoti sinchronizavimo nuorodą</string>
-    <string name="words_export_title">Eksportuoti žodyną</string>
     <string name="dictionary_nothing_new">Nieko naujo. Visos frazės jau yra jūsų žodyne.</string>
     <plurals name="dictionary_added">
         <item quantity="one">Pridėta %1$d frazė.</item>
@@ -195,23 +176,16 @@
     <string name="dictionary_link_unreadable">Nepavyko perskaityti žodyno sinchronizavimo nuorodos.</string>
     <string name="dictionary_link_needs_newer">Šiai žodyno nuorodai reikia naujesnės Ramble versijos (formatas %1$d).</string>
     <string name="dictionary_link_too_large">Žodyno sinchronizavimo nuoroda per ilga.</string>
-    <string name="dictionary_import_failed">Nepavyko importuoti žodyno.</string>
-    <string name="dictionary_export_failed">Nepavyko eksportuoti žodyno.</string>
 
     <!-- ===== The voice keyboard ===== -->
-    <string name="ime_snippets">Trumpiniai</string>
-    <string name="ime_recent">Naujausi</string>
     <string name="ime_tap_to_speak">Bakstelėkite ir kalbėkite</string>
     <string name="ime_tap_download">Palieskite ir atsisiųskite kalbos modelį</string>
     <string name="ime_tap_allow_mic">Palieskite ir leiskite naudoti mikrofoną</string>
-    <string name="ime_listening">Klausausi · %1$s</string>
     <string name="ime_next_keyboard">Kita klaviatūra</string>
     <string name="ime_undo">Anuliuoti</string>
     <string name="ime_space">Tarpas</string>
     <string name="ime_return">Įvesti</string>
     <string name="ime_backspace">Naikinti atgal</string>
-    <string name="ime_snippets_hint">Pridėkite balso trumpinių programoje Ramble.</string>
-    <string name="ime_recent_hint">Čia atsiras naujausi diktavimai. Palieskite, kad įterptumėte.</string>
 
     <!-- ===== Quick Settings tile, home screen widget, notification ===== -->
     <string name="tile_label">Diktuoti</string>
@@ -248,9 +222,6 @@
     <string name="history_another_voice">Kitas balsas</string>
     <string name="settings_show_words">Rodyti žodžius kalbant</string>
     <string name="settings_show_words_note">Šio diktavimo žodžiai, kol juos sakote.</string>
-    <string name="settings_keyboard_recent">Rodyti naujausius diktavimus klaviatūroje</string>
-    <string name="settings_keyboard_recent_note">Kiekvienas, matantis jūsų klaviatūrą, juos matys.</string>
-    <string name="settings_section_privacy">Privatumas</string>
     <string name="settings_cover_history">Uždengti tekstą istorijoje</string>
     <string name="settings_cover_history_note">Tekstas lieka uždengtas, kol jo nepaprašote.</string>
     <string name="settings_keep_dictations">Saugoti diktavimus</string>
@@ -285,8 +256,6 @@
     <string name="teach_phone_mic">Telefono mikrofonas</string>
     <string name="teach_privacy">Tavo balso profilis užima apie 1 KB. Jis lieka šiame telefone ir jį gali ištrinti Nustatymuose.</string>
     <string name="action_download">Atsisiųsti</string>
-    <string name="first_run_wave_you">jūs</string>
-    <string name="first_run_wave_around">aplink jus</string>
     <string name="first_run_almost_ready">Beveik paruošta</string>
     <string name="first_run_see_all">Peržiūrėkite viską, ką gali Ramble</string>
     <string name="first_run_downloading_pct">Atsisiunčiamas kalbos modelis · %1$d%%</string>
@@ -325,7 +294,6 @@
     <string name="tone_casual">Laisvas</string>
     <string name="tone_literal">Pažodinis</string>
     <string name="tone_code">Kodas</string>
-    <string name="ime_style">Stilius: %1$s</string>
     <string name="stats_speed">Žodžiai per minutę</string>
     <string name="stats_time_saved">Sutaupytas laikas</string>
     <string name="stats_days">Dienos iš eilės</string>

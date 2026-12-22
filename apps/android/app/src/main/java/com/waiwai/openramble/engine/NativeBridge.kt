@@ -121,7 +121,6 @@ object NativeBridge {
     external fun nativeSpeakerEmbed(handle: Long, samples: FloatArray): FloatArray?
     external fun nativeSpeakerScan(handle: Long, samples: FloatArray, ownerEmbedding: FloatArray): FloatArray?
     external fun nativeSpeakerBuildFddt(handle: Long, samples: FloatArray, ownerEmbedding: FloatArray): FloatArray?
-    external fun nativeApplyToneProfile(text: String, profile: String, protectedTerms: Array<String>): String
     external fun nativeShape(text: String, recipe: String): String
     external fun nativeFindJson(documentsJson: String, query: String): String
 
@@ -169,11 +168,6 @@ object NativeBridge {
         ensureLoaded()
         val pair = nativeTailStart(totalSamples, segmentCounts, minTailSamples)
         return if (pair.size >= 2) pair[0] to pair[1] else segmentCounts.size to totalSamples
-    }
-
-    fun applyToneProfile(text: String, profile: String, protectedTerms: List<String> = emptyList()): String {
-        ensureLoaded()
-        return nativeApplyToneProfile(text, profile, protectedTerms.toTypedArray())
     }
 
     /** The words of [text] in the shape [recipe], by the rules every app shares. */

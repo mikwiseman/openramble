@@ -293,9 +293,9 @@ public struct TextPipeline: Sendable, TextProcessing {
             listed,
             protecting: ProtectedSpanDetector.detect(in: listed)
         )
-        // Stage 8: polisher (recalculates spans itself).
-        let capitalizeFirst = toneProfile != .codeTerminal
-        let polished = TranscriptPolisher.polish(folded, capitalizeFirst: capitalizeFirst)
+        // Stage 8: polisher (recalculates spans itself). The English "I" gets
+        // its capital here, with the first letter of the take.
+        let polished = TranscriptPolisher.polish(EnglishPronoun.capitalize(folded))
         // Stage 8.2: ё where a Russian word is never written without it. It
         // reads the finished words: invisible characters are gone and a name
         // has its capital. Words the person taught stay as they taught them.
@@ -307,7 +307,6 @@ public struct TextPipeline: Sendable, TextProcessing {
             toned = ToneFormatter.apply(
                 yo,
                 profile: toneProfile,
-                protectedTerms: Set(replacements.map(\.written)),
                 protecting: ProtectedSpanDetector.detect(in: yo)
             )
         } else {

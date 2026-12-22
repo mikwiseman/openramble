@@ -7,7 +7,6 @@
     <string name="action_done">Готово</string>
     <string name="action_delete">Изтриване</string>
     <string name="action_remove">Премахване</string>
-    <string name="action_import">Импортиране</string>
     <string name="action_try_again">Нов опит</string>
     <string name="action_copy">Копиране</string>
     <string name="action_copied">Копирано</string>
@@ -84,24 +83,15 @@
     <string name="take_delete_body">Думите и записът ще бъдат премахнати от този телефон.</string>
 
     <!-- ===== Settings ===== -->
-    <string name="settings_section_keyboard">Гласова клавиатура</string>
     <string name="settings_keyboard_name">Клавиатура Ramble</string>
     <string name="settings_keyboard_on">Включена. Сменете клавиатурата в което и да е приложение, за да диктувате без интернет.</string>
     <string name="settings_keyboard_off">Включете я в настройките на клавиатурата на Android, за да диктувате във всяко приложение.</string>
-    <string name="settings_switch_keyboard">Смяна на клавиатурата</string>
     <string name="words_title">Речник</string>
     <string name="settings_section_dictation">Диктовка</string>
     <string name="settings_auto_copy">Копирай всяка диктовка</string>
     <string name="settings_auto_copy_note">Копира я, щом е готова. Клипбордът остава на този телефон.</string>
-    <string name="settings_paragraphs">Абзаци и списъци на глас</string>
-    <string name="settings_paragraphs_note">Дълга пауза след изречение започва нов абзац. На английски или руски можете също да кажете „new paragraph“ или „bullet point“ (на руски „новый абзац“ или „новый пункт“).</string>
-    <string name="settings_corrections">Изговорени поправки</string>
-    <string name="settings_corrections_note">Кажете „scratch that“, за да махнете изречението преди това. На руски кажете „отмени последнее“. Работи за реч на английски и руски.</string>
-    <string name="settings_starter">Начален речник за разработчици</string>
-    <string name="settings_starter_note">За реч на руски: изписва думи от програмирането като pull request и deploy така, както се пишат на английски.</string>
     <string name="settings_section_model">Модел за реч</string>
     <string name="model_name_and_size">%1$s · %2$d МБ</string>
-    <string name="settings_model_offline">Работи без интернет.</string>
     <string name="settings_remove_model">Изтрий речевия модел…</string>
     <plurals name="settings_takes_saved">
         <item quantity="one">%1$d диктовка е запазена на този телефон</item>
@@ -115,7 +105,6 @@
     <string name="settings_remove_model_body">Ще се освободят %1$d МБ. Можете да го изтеглите отново по всяко време.</string>
     <string name="settings_section_language">Език на приложението</string>
     <string name="language_note">Това е езикът на самото приложение. Той не променя езика, на който диктувате.</string>
-    <string name="settings_section_about">Поверителност и информация</string>
     <string name="settings_walkthrough">Покажи „Добре дошли“ отново…</string>
     <string name="settings_privacy_policy">Политика за поверителност</string>
     <string name="settings_licences">Лицензи за отворен код</string>
@@ -134,8 +123,7 @@
     <string name="guide_words_body">Всяка диктовка пази записа си на този телефон, докато не я изтриете. Отворете диктовка и докоснете дума, за да чуете записа от този момент.</string>
     <string name="guide_share_title">Споделяйте гласови съобщения</string>
     <string name="guide_share_body">Споделете гласово съобщение или видео от Telegram, WhatsApp или файловия мениджър с Ramble и думите в него ще се изпишат на този телефон, без интернет.</string>
-    <string name="guide_sync_title">Речник и синхронизация</string>
-    <string name="guide_sync_body">Добавете имена, термини и фрагменти в Настройки, под Речник. Същият файл работи на Mac и iPhone.</string>
+    <string name="guide_dictionary_body">Добавете имена, термини и фрагменти в Настройки, под Речник.</string>
 
     <!-- ===== The first run, and its replay from Settings ===== -->
     <string name="action_continue">Продължаване</string>
@@ -151,26 +139,19 @@
     <string name="first_run_sign_listening">Слушам</string>
 
     <!-- ===== Your words: the dictionary and voice snippets ===== -->
-    <string name="words_tab_words">Думи (%1$d)</string>
-    <string name="words_tab_snippets">Фрагменти (%1$d)</string>
+    <string name="words_tab_words">Думи</string>
+    <string name="words_tab_snippets">Фрагменти</string>
     <string name="words_written_placeholder">Пиши така (напр. Kubernetes)</string>
     <string name="words_spoken_placeholder">Чува се като (по желание)</string>
     <string name="words_add_word">Добавяне на дума</string>
     <string name="words_trigger_placeholder">Фраза (напр. моят календар)</string>
     <string name="words_expansion_placeholder">Текст или връзка за вмъкване</string>
     <string name="words_add_snippet">Добавяне на фрагмент</string>
-    <string name="words_import_json">Импортиране на JSON</string>
-    <string name="words_paste_link">Поставяне на връзка</string>
-    <string name="words_export">Експортиране</string>
-    <string name="words_copy_link">Копиране на връзката</string>
-    <string name="words_link_copied">Връзката за синхронизиране е копирана.</string>
     <string name="words_empty_words">Имената, съкращенията и термините от проектите, които добавите тук, остават на този телефон и помагат на Ramble да ги изписва правилно.</string>
     <string name="words_empty_snippets">Гласовият фрагмент превръща кратка изговорена фраза в точна връзка, адрес или шаблон.</string>
     <string name="words_heard_as">Чува се като „%1$s“</string>
     <string name="words_snippet_phrase">„%1$s“</string>
     <string name="words_remove">Премахване на %1$s</string>
-    <string name="words_import_link_title">Импортиране от връзка</string>
-    <string name="words_export_title">Експортиране на речника</string>
     <string name="dictionary_nothing_new">Няма нищо ново. Всички фрази вече са в речника ви.</string>
     <plurals name="dictionary_added">
         <item quantity="one">Добавена е %1$d фраза.</item>
@@ -187,23 +168,16 @@
     <string name="dictionary_link_unreadable">Връзката за синхронизиране на речника не можа да се прочете.</string>
     <string name="dictionary_link_needs_newer">За тази връзка към речника е нужна по-нова версия на Ramble (формат %1$d).</string>
     <string name="dictionary_link_too_large">Връзката за синхронизиране на речника е твърде голяма.</string>
-    <string name="dictionary_import_failed">Речникът не можа да се импортира.</string>
-    <string name="dictionary_export_failed">Речникът не можа да се експортира.</string>
 
     <!-- ===== The voice keyboard ===== -->
-    <string name="ime_snippets">Фрагменти</string>
-    <string name="ime_recent">Скорошни</string>
     <string name="ime_tap_to_speak">Докоснете и говорете</string>
     <string name="ime_tap_download">Докоснете, за да изтеглите модела</string>
     <string name="ime_tap_allow_mic">Докоснете и разрешете микрофона</string>
-    <string name="ime_listening">Слушам · %1$s</string>
     <string name="ime_next_keyboard">Следваща клавиатура</string>
     <string name="ime_undo">Отмяна</string>
     <string name="ime_space">Интервал</string>
     <string name="ime_return">Enter</string>
     <string name="ime_backspace">Изтриване назад</string>
-    <string name="ime_snippets_hint">Добавете гласови фрагменти в Ramble.</string>
-    <string name="ime_recent_hint">Тук се появяват скорошните диктовки. Докоснете някоя, за да я вмъкнете.</string>
 
     <!-- ===== Quick Settings tile, home screen widget, notification ===== -->
     <string name="tile_label">Диктуване</string>
@@ -240,9 +214,6 @@
     <string name="history_another_voice">Друг глас</string>
     <string name="settings_show_words">Показване на думите, докато говоря</string>
     <string name="settings_show_words_note">Думите от тази диктовка, докато ги изричате.</string>
-    <string name="settings_keyboard_recent">Показвай последни диктовки на клавиатурата</string>
-    <string name="settings_keyboard_recent_note">Всеки, който вижда клавиатурата ви, ги вижда.</string>
-    <string name="settings_section_privacy">Поверителност</string>
     <string name="settings_cover_history">Скриване на текста в История</string>
     <string name="settings_cover_history_note">Текстът остава скрит, докато не го поискате.</string>
     <string name="settings_keep_dictations">Запазване на диктовките</string>
@@ -277,8 +248,6 @@
     <string name="teach_phone_mic">Микрофон на телефона</string>
     <string name="teach_privacy">Гласовият ви профил е около 1 KB. Остава на този телефон и можете да го изтриете в Настройки.</string>
     <string name="action_download">Изтегляне</string>
-    <string name="first_run_wave_you">вие</string>
-    <string name="first_run_wave_around">около вас</string>
     <string name="first_run_almost_ready">Почти готово</string>
     <string name="first_run_see_all">Вижте всичко, което Ramble може</string>
     <string name="first_run_downloading_pct">Изтегляне на речевия модел · %1$d%%</string>
@@ -317,7 +286,6 @@
     <string name="tone_casual">Разговорен</string>
     <string name="tone_literal">Дословен</string>
     <string name="tone_code">Код</string>
-    <string name="ime_style">Стил: %1$s</string>
     <string name="stats_speed">Думи в минута</string>
     <string name="stats_time_saved">Спестено време</string>
     <string name="stats_days">Поредни дни</string>

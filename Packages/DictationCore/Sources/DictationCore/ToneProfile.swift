@@ -5,9 +5,8 @@ import Foundation
 /// `nil` in `TextPipeline` preserves legacy `PromptMode`-only behavior so
 /// existing conformance fixtures and callers remain untouched.
 public enum ToneProfile: String, Sendable, Equatable, CaseIterable, Codable {
-    /// Lowercase sentence starts (preserving `I`, acronyms, proper nouns, and
-    /// taught dictionary terms) and drop a trailing single period.
-    /// Default for chat and social apps.
+    /// The way people write in a chat: capitals as everywhere, and no full
+    /// stop at the very end. Default for chat and social apps.
     case casual
     /// Standard capitalization, clean paragraphs and bullets.
     /// Default for Mail, Notes, Docs, Notion, Browsers, Design, and Office.
@@ -103,18 +102,9 @@ public enum ToneFormatter {
         "тел", "мин", "сек", "гг", "вв", "проф",
     ]
 
-    private static let knownProperNouns: Set<String> = [
-        "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
-        "january", "february", "march", "april", "may", "june", "july",
-        "august", "september", "october", "november", "december",
-        "english", "russian", "hebrew", "greek",
-        "openramble", "claude", "codex", "antigravity", "swift", "rust",
-    ]
-
     public static func apply(
         _ text: String,
         profile: ToneProfile,
-        protectedTerms: Set<String> = [],
         protecting spans: [ProtectedSpan] = []
     ) -> String {
         guard !text.isEmpty else { return text }
@@ -126,7 +116,7 @@ public enum ToneFormatter {
         case .codeTerminal:
             return formatCodeTerminal(text, protecting: spans)
         case .casual:
-            return formatCasual(text, protectedTerms: protectedTerms, protecting: spans)
+            return formatCasual(text, protecting: spans)
         }
     }
 
@@ -197,155 +187,10 @@ public enum ToneFormatter {
         )
     }
 
-    /// Lowercases sentence starts (preserving `I`, acronyms, proper nouns, and
-    /// dictionary terms) and drops a single trailing period (keeping `?` and `!`).
-    private static func formatCasual(
-        _ text: String,
-        protectedTerms: Set<String>,
-        protecting spans: [ProtectedSpan]
-    ) -> String {
-        let loweredTerms = Set(
-            protectedTerms
-                .flatMap { $0.split(whereSeparator: { !$0.isLetter && !$0.isNumber }) }
-                .map { $0.lowercased() }
-                .filter { !$0.isEmpty }
-        )
-        let midSentenceCapitals = collectMidSentenceCapitalizedWords(in: text, protecting: spans)
-        var chars = Array(text)
-        var index = 0
-        var atSentenceStart = true
-
-        while index < chars.count {
-            let ch = chars[index]
-            if ch == "\n" || ch == "\r" {
-                atSentenceStart = true
-                index += 1
-                continue
-            }
-            if ch.isWhitespace {
-                index += 1
-                continue
-            }
-            if !atSentenceStart {
-                if endsSentence(chars, at: index) { atSentenceStart = true }
-                index += 1
-                continue
-            }
-
-            // We are at the first non-whitespace character of a sentence.
-            atSentenceStart = false
-            if spans.contains(where: { $0.range.contains(index) }) {
-                index += 1
-                continue
-            }
-            guard ch.isLetter else {
-                index += 1
-                continue
-            }
-            var end = index
-            while end < chars.count && (chars[end].isLetter || chars[end].isNumber) {
-                end += 1
-            }
-            let word = String(chars[index..<end])
-            if shouldLowercaseSentenceStart(
-                word: word,
-                followingChar: end < chars.count ? chars[end] : nil,
-                loweredTerms: loweredTerms,
-                midSentenceCapitals: midSentenceCapitals
-            ) {
-                let lowered = Array(String(ch).lowercased())
-                if lowered.count == 1 {
-                    chars[index] = lowered[0]
-                }
-            }
-            index = end
-        }
-
-        let cased = String(chars)
-        let updatedSpans = ProtectedSpanDetector.detect(in: cased)
-        return dropTrailingPunctuation(cased, marks: ["."], protecting: updatedSpans)
-    }
-
-    private static func shouldLowercaseSentenceStart(
-        word: String,
-        followingChar: Character?,
-        loweredTerms: Set<String>,
-        midSentenceCapitals: Set<String>
-    ) -> Bool {
-        let chars = Array(word)
-        guard let first = chars.first, first.isUppercase else { return false }
-
-        // English pronoun "I" and contractions ("I'm", "I've", "I'll", "I'd").
-        if word == "I" {
-            if let next = followingChar, next == "'" || next == "\u{2019}" || next.isWhitespace || next == "," || next == "." || next == "!" || next == "?" {
-                return false
-            }
-            return false
-        }
-
-        // Preserve acronyms ("API", "PR") and mixed-case names ("OpenRamble", "iOS", "GitHub").
-        if chars.dropFirst().contains(where: { $0.isUppercase }) {
-            return false
-        }
-
-        // Preserve numbers mixed with letters (e.g. "V4", "S3").
-        if chars.contains(where: { $0.isNumber }) {
-            return false
-        }
-
-        let lowered = word.lowercased()
-        if loweredTerms.contains(lowered) { return false }
-        if midSentenceCapitals.contains(lowered) { return false }
-        if knownProperNouns.contains(lowered) { return false }
-
-        return true
-    }
-
-    /// Collects words that appear capitalized mid-sentence anywhere in `text`,
-    /// so proper nouns stay capitalized even when they open another sentence.
-    private static func collectMidSentenceCapitalizedWords(
-        in text: String,
-        protecting spans: [ProtectedSpan]
-    ) -> Set<String> {
-        let chars = Array(text)
-        var result = Set<String>()
-        var index = 0
-        var atSentenceStart = true
-
-        while index < chars.count {
-            let ch = chars[index]
-            if ch == "\n" || ch == "\r" {
-                atSentenceStart = true
-                index += 1
-                continue
-            }
-            if ch.isWhitespace {
-                index += 1
-                continue
-            }
-            if ch == "." || ch == "!" || ch == "?" {
-                if endsSentence(chars, at: index) { atSentenceStart = true }
-                index += 1
-                continue
-            }
-            if ch.isLetter {
-                var end = index
-                while end < chars.count && (chars[end].isLetter || chars[end].isNumber) {
-                    end += 1
-                }
-                if !atSentenceStart,
-                   !spans.contains(where: { $0.range.contains(index) }),
-                   chars[index].isUppercase {
-                    result.insert(String(chars[index..<end]).lowercased())
-                }
-                atSentenceStart = false
-                index = end
-                continue
-            }
-            atSentenceStart = false
-            index += 1
-        }
-        return result
+    /// Prose without a single full stop at the very end (`?`, `!` and `...` stay).
+    private static func formatCasual(_ text: String, protecting spans: [ProtectedSpan]) -> String {
+        let prose = formatProse(text, protecting: spans)
+        return dropTrailingPunctuation(prose, marks: ["."], protecting: ProtectedSpanDetector.detect(in: prose))
     }
 
     private static func collapseToSingleLine(_ text: String, protecting spans: [ProtectedSpan]) -> String {

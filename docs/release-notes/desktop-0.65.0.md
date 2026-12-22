@@ -2,6 +2,7 @@
 
 Less to look at, and what stays works better.
 
+- Every dictation starts with a capital letter again, in every app, and so does every sentence. In 0.64, chat apps got small letters. A lone English "i" is written "I".
 - Recording looks different. Reeds bend in the wind of your voice, a red sun is up while the microphone is open, and at the end the reeds lie down as lines of writing. If your computer is set to reduce motion, they stand still.
 - The first page you see has the same reeds. Stroke them.
 - Your numbers are a field too: one reed for every day, as tall as the words you said. Move along it and it reads the days to you. Open it from the word count beside "History".

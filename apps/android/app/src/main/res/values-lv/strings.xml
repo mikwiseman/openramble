@@ -7,7 +7,6 @@
     <string name="action_done">Gatavs</string>
     <string name="action_delete">Dzēst</string>
     <string name="action_remove">Noņemt</string>
-    <string name="action_import">Importēt</string>
     <string name="action_try_again">Atkārtot</string>
     <string name="action_copy">Kopēt</string>
     <string name="action_copied">Nokopēts</string>
@@ -85,24 +84,15 @@
     <string name="take_delete_body">Vārdi un ieraksts tiks izdzēsti no šī tālruņa.</string>
 
     <!-- ===== Settings ===== -->
-    <string name="settings_section_keyboard">Balss tastatūra</string>
     <string name="settings_keyboard_name">Ramble tastatūra</string>
     <string name="settings_keyboard_on">Ieslēgta. Lai diktētu bezsaistē, jebkurā lietotnē pārslēdziet tastatūru.</string>
     <string name="settings_keyboard_off">Ieslēdziet to Android tastatūras iestatījumos, lai diktētu jebkurā lietotnē.</string>
-    <string name="settings_switch_keyboard">Pārslēgt tastatūru</string>
     <string name="words_title">Vārdnīca</string>
     <string name="settings_section_dictation">Diktēšana</string>
     <string name="settings_auto_copy">Kopēt katru diktējumu</string>
     <string name="settings_auto_copy_note">Nokopē to, tiklīdz tas ir gatavs. Starpliktuve paliek šajā tālrunī.</string>
-    <string name="settings_paragraphs">Rindkopas un saraksti ar balsi</string>
-    <string name="settings_paragraphs_note">Gara pauze pēc teikuma sāk jaunu rindkopu. Runājot angliski vai krieviski, varat arī pateikt „new paragraph” vai „bullet point” (krieviski „новый абзац” vai „новый пункт”).</string>
-    <string name="settings_corrections">Mutiski labojumi</string>
-    <string name="settings_corrections_note">Sakiet „scratch that”, lai atsauktu iepriekšējo teikumu. Krieviski sakiet „отмени последнее”. Darbojas angļu un krievu runai.</string>
-    <string name="settings_starter">Izstrādātāju sākuma vārdnīca</string>
-    <string name="settings_starter_note">Krievu runai: izstrādātāju vārdi, piemēram, pull request un deploy, tiek rakstīti tā, kā angliski.</string>
     <string name="settings_section_model">Runas modelis</string>
     <string name="model_name_and_size">%1$s · %2$d MB</string>
-    <string name="settings_model_offline">Darbojas bez interneta.</string>
     <string name="settings_remove_model">Dzēst runas modeli…</string>
     <plurals name="settings_takes_saved">
         <item quantity="zero">Šajā tālrunī saglabāti %1$d diktāti</item>
@@ -117,7 +107,6 @@
     <string name="settings_remove_model_body">Tiks atbrīvoti %1$d MB. Modeli jebkurā laikā var lejupielādēt vēlreiz.</string>
     <string name="settings_section_language">Lietotnes valoda</string>
     <string name="language_note">Tā ir pašas lietotnes valoda. Tā nemaina valodu, kurā diktējat.</string>
-    <string name="settings_section_about">Privātums un par lietotni</string>
     <string name="settings_walkthrough">Rādīt sveicienu vēlreiz…</string>
     <string name="settings_privacy_policy">Privātuma politika</string>
     <string name="settings_licences">Atvērtā koda licences</string>
@@ -136,8 +125,7 @@
     <string name="guide_words_body">Katrs diktāts glabā savu ierakstu šajā tālrunī, līdz to izdzēšat. Atveriet diktātu un pieskarieties jebkuram vārdam, lai dzirdētu ierakstu no šīs vietas.</string>
     <string name="guide_share_title">Kopīgojiet balss ziņas</string>
     <string name="guide_share_body">Kopīgojiet balss ziņu vai video no Telegram, WhatsApp vai lietotnes Faili ar Ramble, un tā vārdi tiks pierakstīti šajā tālrunī bez interneta.</string>
-    <string name="guide_sync_title">Vārdnīca un sinhronizācija</string>
-    <string name="guide_sync_body">Pievienojiet vārdus, terminus un fragmentus sadaļā Iestatījumi, Vārdnīca. Tas pats fails darbojas Mac un iPhone.</string>
+    <string name="guide_dictionary_body">Pievienojiet vārdus, terminus un fragmentus sadaļā Iestatījumi, Vārdnīca.</string>
 
     <!-- ===== The first run, and its replay from Settings ===== -->
     <string name="action_continue">Turpināt</string>
@@ -153,26 +141,19 @@
     <string name="first_run_sign_listening">Klausos</string>
 
     <!-- ===== Your words: the dictionary and voice snippets ===== -->
-    <string name="words_tab_words">Vārdi (%1$d)</string>
-    <string name="words_tab_snippets">Saīsnes (%1$d)</string>
+    <string name="words_tab_words">Vārdi</string>
+    <string name="words_tab_snippets">Saīsnes</string>
     <string name="words_written_placeholder">Rakstīt šādi (piem., Kubernetes)</string>
     <string name="words_spoken_placeholder">Dzirdēts kā (nav obligāti)</string>
     <string name="words_add_word">Pievienot vārdu</string>
     <string name="words_trigger_placeholder">Frāze (piem., mans kalendārs)</string>
     <string name="words_expansion_placeholder">Ievietot šo tekstu vai saiti</string>
     <string name="words_add_snippet">Pievienot saīsni</string>
-    <string name="words_import_json">Importēt JSON</string>
-    <string name="words_paste_link">Ielīmēt saiti</string>
-    <string name="words_export">Eksportēt</string>
-    <string name="words_copy_link">Kopēt saiti</string>
-    <string name="words_link_copied">Sinhronizācijas saite nokopēta.</string>
     <string name="words_empty_words">Vārdi, nosaukumi, saīsinājumi un projektu termini, ko šeit pievienojat, paliek šajā tālrunī un palīdz Ramble tos uzrakstīt pareizi.</string>
     <string name="words_empty_snippets">Balss saīsne pārvērš īsu izrunātu frāzi precīzā saitē, adresē vai veidnē.</string>
     <string name="words_heard_as">Dzirdēts kā „%1$s”</string>
     <string name="words_snippet_phrase">„%1$s”</string>
     <string name="words_remove">Noņemt %1$s</string>
-    <string name="words_import_link_title">Importēt sinhronizācijas saiti</string>
-    <string name="words_export_title">Eksportēt vārdnīcu</string>
     <string name="dictionary_nothing_new">Nekā jauna. Visas frāzes jau ir jūsu vārdnīcā.</string>
     <plurals name="dictionary_added">
         <item quantity="zero">Pievienotas %1$d frāzes.</item>
@@ -191,23 +172,16 @@
     <string name="dictionary_link_unreadable">Vārdnīcas sinhronizācijas saiti neizdevās nolasīt.</string>
     <string name="dictionary_link_needs_newer">Šai vārdnīcas saitei vajadzīga jaunāka Ramble versija (formāts %1$d).</string>
     <string name="dictionary_link_too_large">Vārdnīcas sinhronizācijas saite ir pārāk liela.</string>
-    <string name="dictionary_import_failed">Vārdnīcu neizdevās importēt.</string>
-    <string name="dictionary_export_failed">Vārdnīcu neizdevās eksportēt.</string>
 
     <!-- ===== The voice keyboard ===== -->
-    <string name="ime_snippets">Saīsnes</string>
-    <string name="ime_recent">Nesenie</string>
     <string name="ime_tap_to_speak">Pieskarieties un runājiet</string>
     <string name="ime_tap_download">Pieskarieties, lai lejupielādētu modeli</string>
     <string name="ime_tap_allow_mic">Pieskarieties, lai atļautu mikrofonu</string>
-    <string name="ime_listening">Klausos · %1$s</string>
     <string name="ime_next_keyboard">Nākamā tastatūra</string>
     <string name="ime_undo">Atsaukt</string>
     <string name="ime_space">Atstarpe</string>
     <string name="ime_return">Ievadīt</string>
     <string name="ime_backspace">Atpakaļatkāpe</string>
-    <string name="ime_snippets_hint">Pievienojiet balss saīsnes lietotnē Ramble.</string>
-    <string name="ime_recent_hint">Šeit parādās nesenie diktāti. Pieskarieties, lai ievietotu.</string>
 
     <!-- ===== Quick Settings tile, home screen widget, notification ===== -->
     <string name="tile_label">Diktēt</string>
@@ -244,9 +218,6 @@
     <string name="history_another_voice">Cita balss</string>
     <string name="settings_show_words">Rādīt vārdus runāšanas laikā</string>
     <string name="settings_show_words_note">Šī diktāta vārdi, kamēr tos sakāt.</string>
-    <string name="settings_keyboard_recent">Rādīt nesenos diktātus uz tastatūras</string>
-    <string name="settings_keyboard_recent_note">Ikviens, kurš redz jūsu tastatūru, tos redzēs.</string>
-    <string name="settings_section_privacy">Privātums</string>
     <string name="settings_cover_history">Aizsegt tekstu vēsturē</string>
     <string name="settings_cover_history_note">Teksts paliek aizsegts, līdz to pieprasāt.</string>
     <string name="settings_keep_dictations">Saglabāt diktātus</string>
@@ -281,8 +252,6 @@
     <string name="teach_phone_mic">Tālruņa mikrofons</string>
     <string name="teach_privacy">Tavs balss profils ir apmēram 1 KB. Tas paliek šajā tālrunī, un to vari dzēst Iestatījumos.</string>
     <string name="action_download">Lejupielādēt</string>
-    <string name="first_run_wave_you">jūs</string>
-    <string name="first_run_wave_around">ap jums</string>
     <string name="first_run_almost_ready">Gandrīz gatavs</string>
     <string name="first_run_see_all">Skatīt visu, ko prot Ramble</string>
     <string name="first_run_downloading_pct">Lejupielādē runas modeli · %1$d%%</string>
@@ -321,7 +290,6 @@
     <string name="tone_casual">Brīvs</string>
     <string name="tone_literal">Burtisks</string>
     <string name="tone_code">Kods</string>
-    <string name="ime_style">Stils: %1$s</string>
     <string name="stats_speed">Vārdi minūtē</string>
     <string name="stats_time_saved">Ietaupītais laiks</string>
     <string name="stats_days">Dienas pēc kārtas</string>
