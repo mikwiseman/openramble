@@ -289,6 +289,18 @@ class Whole(unittest.TestCase):
         self.assertLessEqual(sum(r["seconds"] for r in rows), 181)
         self.assertFalse(any("T1" in p.name for p in (self.d / "pack/wav").iterdir()))
 
+    def test_a_full_disk_stops_the_night_with_one_line(self):
+        self.hour()
+        (teach.HOME / "tmp/cut-off").mkdir(parents=True)
+        with unittest.mock.patch.object(teach.shutil, "disk_usage", return_value=unittest.mock.Mock(free=3.2e9)):
+            code, out = self.teach("run")
+        self.assertEqual((code, len(out.splitlines())), (1, 2), out)
+        self.assertIn("Stopped: only 3.2 GB are free on this Mac, 5 are needed. Nothing was done", out)
+        self.assertEqual(self.cloud()["asked"], [])
+        self.assertFalse((teach.HOME / "state.json").exists() or (teach.HOME / "sound").exists() or (teach.HOME / "tmp").exists())
+        with unittest.mock.patch.object(teach.shutil, "disk_usage", return_value=unittest.mock.Mock(free=3.2e9)):
+            self.assertEqual(self.teach("status")[0], 0)        # looking is always allowed
+
     def test_dry_run_asks_nobody(self):
         self.hour()
         code, out = self.teach("run", "--dry-run")

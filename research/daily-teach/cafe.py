@@ -6,7 +6,9 @@
 - The speaker and the people behind: 1,029 clips of the FLEURS test (CC BY 4.0), each with four other people of the FLEURS validation part,
   farther away and 5 dB quieter (research/voice-2026-11/boards/crowd_conditions.py --gate, condition babble4_5).
 - The café: two recordings of DEMAND (zenodo.org/records/1227121, CC BY 4.0 in its data field, CC BY-SA 3.0 in its text), a cafeteria and a
-  restaurant at lunchtime. Our training scripts refuse DEMAND by name, so no model of ours has heard it.
+  restaurant at lunchtime. Our training scripts refuse DEMAND by name, so no model of ours has heard it. Channel 1 of each:
+  https://zenodo.org/records/1227121/files/PCAFETER_16k.zip (107 MB, md5 99927d148128254141a9417d051510bb) and
+  https://zenodo.org/records/1227121/files/PRESTO_16k.zip (111 MB, md5 b98d2e6854eeebb397f29a8ad7457092). Delete them when the clips are made.
 Every clip is made twice: with the cafeteria 11 dB under the speaker, like our small café test, and with the restaurant 5 dB under.
 """
 import json

@@ -758,6 +758,13 @@ def setup(c, people):
     say("Folders, program and the daily job are in place. The job is written, not loaded.")
 
 
+def room():
+    """This tool must never be what fills the Mac's disk."""
+    free = shutil.disk_usage(HOME).free / 1e9
+    if free < rules.LEAST_FREE:
+        raise machine.Stop(f"only {free:.1f} GB are free on this Mac, {rules.LEAST_FREE} are needed. Nothing was done")
+
+
 def main(args):
     os.umask(0o077)
     dry = args[-1:] == ["--dry-run"]
@@ -772,6 +779,11 @@ def main(args):
             say("teach is already running")
             return 1
         try:
+            if args[0] == "run":
+                say(f"--- {datetime.now():%Y-%m-%d %H:%M}")
+            shutil.rmtree(HOME / "tmp", ignore_errors=True)         # what a run left behind that was cut off
+            if args[0] not in ("status", "setup"):
+                room()
             c, people = settings()
             state = load("state.json", {"takes": {}})
             if args[0] == "setup":
@@ -785,7 +797,6 @@ def main(args):
             elif args[0] == "import":
                 bring_in(c, people, state, Path(args[1]).expanduser(), dry)
             else:
-                say(f"--- {datetime.now():%Y-%m-%d %H:%M}")
                 run(c, people, state, dry)
             return 0
         except machine.Stop as e:

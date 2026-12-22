@@ -6,6 +6,7 @@ import os
 import struct
 import tempfile
 import unittest
+import unittest.mock
 import wave
 from pathlib import Path
 
@@ -93,7 +94,7 @@ class Check(unittest.TestCase):
         with contextlib.redirect_stdout(out):
             code = check.main("A", strength, *more)
         self.assertNotIn(SECRET, out.getvalue())
-        self.assertEqual(list((teach.HOME / "tmp").iterdir()), [])
+        self.assertEqual(list((teach.HOME / "tmp-check").iterdir()), [])
         return code, out.getvalue()
 
     def touched(self):
@@ -165,6 +166,12 @@ class Check(unittest.TestCase):
         (teach.HOME / "candidates/A/known.jsonl").unlink()
         code, out = self.check()
         self.assertIn("FAIL the engine writes what the training wrote", out)
+
+    def test_a_full_disk_stops_it_before_anything_is_read(self):
+        with unittest.mock.patch.object(teach.shutil, "disk_usage", return_value=unittest.mock.Mock(free=4.9e9)):
+            with self.assertRaisesRegex(teach.machine.Stop, "only 4.9 GB are free on this Mac, 5 are needed"):
+                self.check()
+        self.assertFalse((self.d / "texts.asked").exists())
 
     def test_an_engine_that_fails_stops_it(self):
         (self.d / "engine").write_text("#!/bin/sh\nexit 3\n")

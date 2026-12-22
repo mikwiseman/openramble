@@ -12,10 +12,13 @@ The public rules come first. Only a candidate that passes them all is read on th
 own-scored.jsonl keeps every time. The limits stand here, in RULES, and were set before any candidate was read.
 """
 import contextlib
+import fcntl
 import hashlib
 import json
 import os
 import random
+import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -41,7 +44,7 @@ def rows(path):
 
 def read(k, model, clips):
     """What the engine writes for these clips with this model file, in their order."""
-    with tempfile.TemporaryDirectory(dir=teach.HOME / "tmp") as d:
+    with tempfile.TemporaryDirectory(dir=teach.HOME / "tmp-check") as d:
         lst = Path(d) / "clips"
         lst.write_text("".join(r["path"] + (f"\t{r['owner']}" if r.get("owner") else "") + "\n" for r in clips), encoding="utf-8")
         run = [os.path.expanduser(a) for a in (*k.get("first", []), k["engine"], "dump", model, lst, "4")]
@@ -74,7 +77,7 @@ def kept(k, model, sets, files):
 
 @contextlib.contextmanager
 def folded(k, folder, which, strength):
-    with tempfile.TemporaryDirectory(dir=teach.HOME / "tmp") as d:
+    with tempfile.TemporaryDirectory(dir=teach.HOME / "tmp-check") as d:
         fold.fold(os.path.expanduser(k["model"]), f"{d}/model.gguf", strength, [folder / f"{s}.f16" for s in which])
         yield f"{d}/model.gguf"
 
@@ -184,7 +187,7 @@ def own(c, state, k, folder, strength, who, table):
     book = teach.HOME / "own-scored.jsonl"
     if book.exists() and any(r["candidate"] == code for r in rows(book)):
         raise machine.Stop("this candidate was read on the person's own takes before; that is allowed once")
-    with tempfile.TemporaryDirectory(dir=teach.HOME / "tmp") as d:
+    with tempfile.TemporaryDirectory(dir=teach.HOME / "tmp-check") as d:
         clips, takes, judges = own_takes(c, state, who["person"], who["teachers"], Path(d))
 
         def whole(model):
@@ -214,9 +217,17 @@ def own(c, state, k, folder, strength, who, table):
 
 def main(name, strength, *stop):
     os.umask(0o077)
+    lock = open(teach.HOME / "check.lock", "w")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        raise machine.Stop("a check is already running") from None
+    teach.room()
     folder, strength, table = teach.HOME / "candidates" / name, float(strength), Table()
     c, _ = teach.settings()
-    (teach.HOME / "tmp").mkdir(parents=True, exist_ok=True)
+    signal.signal(signal.SIGTERM, lambda *a: sys.exit(143))         # so that a model file is deleted then too
+    shutil.rmtree(teach.HOME / "tmp-check", ignore_errors=True)
+    (teach.HOME / "tmp-check").mkdir()
     who, helps = json.loads((folder / "candidate.json").read_text(encoding="utf-8")), 0
     public(c["check"], folder, strength, table)
     if stop and not table.failed():

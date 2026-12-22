@@ -69,6 +69,7 @@ minutes of each language they had 5.9 (GigaAM, Russian), 5.6 (Apple, English) an
   sitting. Under 15 minutes it gets nothing. Whether each take may leave is asked again at that door.
 - The word list may only respell names. The clean text may only leave words out; otherwise the lesson has the spoken text alone.
 - A take deleted in Ramble takes its lesson with it. A History that cannot be read stops the run and deletes nothing.
+- With less than 5 GB free on the Mac's disk nothing starts, neither a run nor a check, and one line says so.
 - At most $2 a run, $30 a month, one run a day. The provider's price is asked before each run; no price, no run.
 - A model is never scored against its own teacher alone: without an independent text there is no number. `status` shows how Ramble's own text
   of the day compares with the judge's.
