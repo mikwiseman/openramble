@@ -60,7 +60,6 @@ import com.waiwai.openramble.model.ModelManifest
 import com.waiwai.openramble.model.ModelPhase
 import com.waiwai.openramble.model.ModelSetup
 import com.waiwai.openramble.model.ToneStyle
-import com.waiwai.openramble.model.VaultMode
 import com.waiwai.openramble.model.Wording
 import com.waiwai.openramble.system.AppLanguage
 import com.waiwai.openramble.ui.components.BauspielSign
@@ -88,9 +87,6 @@ fun SettingsScreen(
     onReplayWalkthrough: () -> Unit,
     onOpenLicenses: () -> Unit,
     onOpenStats: () -> Unit = {},
-    onPickVaultFolder: () -> Unit = {},
-    onExportContinuityPack: () -> Unit = {},
-    onImportContinuityPack: () -> Unit = {},
     onBack: () -> Unit,
 ) {
     val palette = BauspielPaletteCurrent
@@ -106,7 +102,6 @@ fun SettingsScreen(
     val activeManifest by modelSetup.activeManifest.collectAsState()
     val upgradeAvailable by modelSetup.upgradeAvailable.collectAsState()
     val upgradePhase by modelSetup.upgradePhase.collectAsState()
-    val ghostActive by dictation.ghostMode.isActive.collectAsState()
 
     var confirmClearTakes by rememberSaveable { mutableStateOf(false) }
     var confirmRemoveModel by rememberSaveable { mutableStateOf(false) }
@@ -161,7 +156,7 @@ fun SettingsScreen(
                 .padding(horizontal = 20.dp),
         ) {
             // Top card: Voice Lock (first, opaque tonal card matching mockup)
-            val activeMicProfile = dictation.voiceLock.profileForDevice(dictation.activeInputDeviceUid)
+            val activeMicProfile = dictation.voiceLock.expectedProfile(dictation.activeInputDeviceUid)
             val activeMicReady = activeMicProfile?.isReady == true
             val hasOtherMicOnly = activeMicProfile == null && voiceLockProfiles.isNotEmpty()
             val micDisplayName = dictation.activeInputDeviceName ?: stringResource(R.string.teach_phone_mic)
@@ -436,13 +431,6 @@ fun SettingsScreen(
             // Privacy
             HorizontalDivider(thickness = 1.dp, color = palette.divider)
             SectionHeader(R.string.settings_section_privacy)
-            // #23 Ghost Mode: dictations made while it is on are not saved.
-            ToggleRow(
-                title = stringResource(R.string.ghost_name),
-                note = stringResource(R.string.settings_ghost_note),
-                checked = ghostActive,
-                onCheckedChange = { dictation.ghostMode.setActive(it) },
-            )
             ToggleRow(
                 title = stringResource(R.string.settings_cover_history),
                 note = stringResource(R.string.settings_cover_history_note),
@@ -491,44 +479,6 @@ fun SettingsScreen(
                 }
             }
 
-            // #10, #11, #20 Local vault, Continuity Pack & Bauspiel Stats
-            HorizontalDivider(thickness = 1.dp, color = palette.divider)
-            SectionHeader(R.string.settings_section_files)
-            NavRow(
-                title = stringResource(R.string.stats_title),
-                onClick = onOpenStats,
-            )
-            NavRow(
-                title = stringResource(R.string.settings_notes_folder),
-                trailing = stringResource(
-                    if (state.vaultTreeUri != null) R.string.settings_notes_chosen else R.string.settings_notes_choose,
-                ),
-                onClick = onPickVaultFolder,
-            )
-            if (state.vaultTreeUri != null) {
-                ToggleRow(
-                    title = stringResource(R.string.settings_notes_auto),
-                    note = stringResource(R.string.settings_notes_auto_note),
-                    checked = state.vaultAutoDropEnabled,
-                    onCheckedChange = { settings.setVaultAutoDropEnabled(it) },
-                )
-                ChoiceRow(
-                    title = R.string.settings_notes_layout,
-                    options = VaultMode.entries,
-                    label = Wording::notesLayout,
-                    selected = state.vaultMode,
-                    onSelect = { settings.setVaultMode(it) },
-                )
-            }
-            NavRow(
-                title = stringResource(R.string.pack_export),
-                onClick = onExportContinuityPack,
-            )
-            NavRow(
-                title = stringResource(R.string.pack_import),
-                onClick = onImportContinuityPack,
-            )
-
             // About
             HorizontalDivider(thickness = 1.dp, color = palette.divider)
             SectionHeader(R.string.settings_section_about)
@@ -550,6 +500,7 @@ fun SettingsScreen(
                 trailing = AppLanguage.name(AppLanguage.current(context)),
                 onClick = onOpenLanguage,
             )
+            NavRow(title = stringResource(R.string.stats_title), onClick = onOpenStats)
             NavRow(title = stringResource(R.string.guide_title), onClick = onOpenGuide)
             NavRow(title = stringResource(R.string.settings_walkthrough), onClick = onReplayWalkthrough)
             NavRow(

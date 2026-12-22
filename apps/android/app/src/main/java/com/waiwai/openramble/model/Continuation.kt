@@ -1,0 +1,75 @@
+package com.waiwai.openramble.model
+
+import com.waiwai.openramble.system.WavFile
+import java.io.File
+import java.util.UUID
+import kotlin.math.roundToLong
+
+/** Joins what was said later onto the dictation it continues. */
+object Continuation {
+    /**
+     * Appends a newly transcribed continuation segment onto an existing [Take],
+     * rebasing word timestamps and moment flags onto the merged timeline while
+     * preserving the Clean Verbatim layer.
+     *
+     * With [segmentAudio] the sound of the new part joins the take's own, so the whole take can be
+     * played and recognized again. When it cannot be joined nothing changes and the result is
+     * `null`: the new part then stays a take of its own.
+     */
+    fun append(
+        store: TakeStore,
+        takeId: String,
+        segmentText: String,
+        segmentWords: List<TimedWord>,
+        segmentDurationSec: Double,
+        segmentFlags: List<MomentFlag> = emptyList(),
+        segmentAudio: File? = null,
+    ): Take? {
+        val existing = store.take(takeId) ?: return null
+        val cleanSegment = segmentText.trim()
+        if (cleanSegment.isEmpty()) return existing
+
+        val before = store.audioFileFor(existing)
+        var joined: File? = null
+        val baseSec = if (segmentAudio == null) {
+            existing.durationSec.coerceAtLeast(0.0)
+        } else {
+            if (before == null) return null
+            val file = store.newAudioFile("$takeId-${UUID.randomUUID()}")
+            joined = file
+            runCatching { WavFile.join(before, segmentAudio, file) }.getOrElse {
+                file.delete()
+                return null
+            }
+        }
+        val baseMs = (baseSec * 1_000.0).roundToLong()
+        val rebasedWords = segmentWords.map { w ->
+            w.copy(startSec = w.startSec + baseSec, endSec = w.endSec + baseSec)
+        }
+        val rebasedFlags = segmentFlags.map { f ->
+            f.copy(offsetMs = baseMs + f.offsetMs.coerceAtLeast(0L))
+        }
+
+        val baseText = existing.cleanVerbatimText().trim()
+        val mergedText = if (baseText.isEmpty()) cleanSegment else "$baseText\n\n$cleanSegment"
+        val mergedFlags = MomentFlags.sorted(existing.flags + rebasedFlags)
+        val groupId = existing.rambleGroupId ?: existing.id
+
+        store.update(takeId) { current ->
+            current.copy(
+                rambleGroupId = groupId,
+                segmentCount = current.segmentCount + 1,
+                audioFileName = joined?.name ?: current.audioFileName,
+                durationSec = baseSec + segmentDurationSec.coerceAtLeast(0.0),
+                text = mergedText,
+                rawVerbatimText = mergedText,
+                words = current.words + rebasedWords,
+                flags = mergedFlags,
+                state = TakeState.WRITTEN,
+                failure = null,
+            )
+        }
+        if (joined != null) before?.delete()
+        return store.take(takeId)
+    }
+}

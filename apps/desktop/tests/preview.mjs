@@ -28,16 +28,14 @@
 //             &emptied=1             clean-up takes back all of a take
 //                                    recorded here
 //             &othermic=1            another microphone since the pause
-//             &vaultmissed=1         the last note did not reach the vault
 //             &noplayerctl=1         a Linux that cannot pause its players
 //             &key=rightAlt          the dictation key: rightControl (default),
 //                                    rightAlt, rightShift, leftControl
 //   /take.html?block=recording       starting, recording, closed, working,
 //                                    pasted, copied, kept, voiceLocked,
 //                                    failed, nothingToInsert, truncated,
-//                                    vaultMissed, noMicrophone,
-//                                    microphonePermission, waiting,
-//                                    waitingCopied, waitingUnkept
+//                                    noMicrophone, microphonePermission,
+//                                    waiting, waitingCopied, waitingUnkept
 //
 // In the page, `__preview.emit(event, payload)` sends what the app would, as
 // in `__preview.emit("take-phase", "listening")`.
@@ -133,18 +131,12 @@ function standIn(languages, tables, manifestTotalBytes) {
   if (asked.has("empty")) history = [];
   // `&window=20` closes the Continue window that many seconds from now.
   const continueUntil = (row) => (asked.has("window") ? nowUnix + Number(asked.get("window")) : row.at + 45 * 60);
-  let vaultProblem = asked.has("vaultmissed") ? { id: "error.vault", with: { detail: "No space left on device" } } : null;
   let prefs = {
     coverHistory: false,
     keepDictations: asked.has("never") ? "never" : "forever",
     showWordsWhileTalking: false,
-    notifyWhenVoiceLeftOut: true,
     toneProfile: "auto",
     whisperMode: false,
-    ghostMode: false,
-    vaultDir: null,
-    vaultMode: "oneFilePerTake",
-    rollingWindowMinutes: 45,
     mediaAutoPause: false,
   };
 
@@ -175,6 +167,14 @@ function standIn(languages, tables, manifestTotalBytes) {
     waitingCopied: waiting({ copied: true, job: "copy" }),
     waitingUnkept: waiting({ job: "copy", keptNowhereElse: true }),
   };
+  // A made-up voice: syllables in words, words in sentences, and a breath between them.
+  const voice = () => {
+    const time = performance.now() / 1000;
+    if (time % 4.2 > 3.4) return 0.1;
+    const word = 0.5 + 0.5 * Math.sin(time * 5.3 + Math.sin(time * 1.7) * 2);
+    return 0.14 + 0.62 * word * (0.55 + 0.45 * Math.sin(time * 23));
+  };
+  setInterval(() => emit("take-level", voice()), 66);
   const block = () => {
     const name = asked.get("block") || "recording";
     return blocks[name] ?? { kind: "ending", ending: name };
@@ -336,10 +336,6 @@ function standIn(languages, tables, manifestTotalBytes) {
       prefs = { ...prefs, showWordsWhileTalking: Boolean(enabled) };
       return { ...prefs };
     },
-    set_notify_when_voice_left_out: ({ enabled }) => {
-      prefs = { ...prefs, notifyWhenVoiceLeftOut: Boolean(enabled) };
-      return { ...prefs };
-    },
     platform_surface: () => {
       const forced = asked.get("platform");
       const os = forced === "win11" || forced === "win10" ? "windows" : (forced === "macos" ? "macos" : "linux");
@@ -383,19 +379,25 @@ function standIn(languages, tables, manifestTotalBytes) {
     },
     dictionary: () => terms.map((row) => ({ ...row })),
     set_dictionary: ({ rows }) => void (terms = rows),
-    library_record: ({ action }) => {
+    library_record: ({ action, continuing: id }) => {
       if (action === "start" && asked.has("othermic")) throw { id: "record.otherMicrophone" };
-      const kept = !prefs.ghostMode && prefs.keepDictations !== "never";
+      const kept = prefs.keepDictations !== "never";
       const nothingToInsert = action === "finish" && asked.has("emptied");
       const words = action === "finish" && !kept && !nothingToInsert;
+      const longer = history.find((row) => row.id === id);
+      if (action === "finish" && kept && !nothingToInsert) {
+        const said = "Let’s meet on Wednesday at ten.";
+        if (longer) history = [{ ...longer, text: `${longer.text}\n\n${said}` }, ...history.filter((row) => row !== longer)];
+        else history = [{ id: `take-${Date.now()}`, at: Date.now() / 1000, text: said, voiceLockSuppressed: asked.has("othervoice"), flags: [] }, ...history];
+      }
       return {
         unkept: words ? "Let’s meet on Wednesday at ten." : null,
-        voiceLocked: words && asked.has("othervoice"),
-        vaultMissed: false,
+        voiceLocked: action === "finish" && !nothingToInsert && asked.has("othervoice"),
+        keptApart: action === "finish" && Boolean(id) && !longer,
         nothingToInsert,
       };
     },
-    library_level: () => 0.45,
+    library_level: voice,
     dictation_history: () => history.map((row) => ({ ...row, continueUntil: continueUntil(row) })),
     copy_history_text: () => {},
     delete_history_entry: ({ id }) => void (history = history.filter((row) => row.id !== id)),
@@ -404,11 +406,6 @@ function standIn(languages, tables, manifestTotalBytes) {
     take_block_fits: (size) => void (window.__preview.fits = size),
     take_block_act: () => emit("take-block", { kind: "ending", ending: "pasted" }),
     take_block_later: () => emit("take-block", { kind: "hidden" }),
-    take_block_type_anyway: () => emit("take-block", { kind: "ending", ending: "pasted" }),
-    set_ghost_mode: ({ enabled }) => {
-      prefs = { ...prefs, ghostMode: Boolean(enabled) };
-      return { ...prefs };
-    },
     set_whisper_mode: ({ enabled }) => {
       prefs = { ...prefs, whisperMode: Boolean(enabled) };
       return { ...prefs };
@@ -417,41 +414,30 @@ function standIn(languages, tables, manifestTotalBytes) {
       prefs = { ...prefs, toneProfile: profile };
       return { ...prefs };
     },
-    vault_problem: () => vaultProblem,
-    set_vault_settings: ({ vaultDir, vaultMode }) => {
-      if (vaultDir && !/^(~|\/|[A-Z]:)/.test(vaultDir)) throw { id: "vault.fullPath", with: { example: "/home/anna/Notes" } };
-      vaultProblem = null;
-      prefs = { ...prefs, vaultDir: vaultDir || null, vaultMode: vaultMode || "oneFilePerTake" };
-      return { ...prefs };
-    },
     set_media_auto_pause: ({ enabled }) => {
       prefs = { ...prefs, mediaAutoPause: Boolean(enabled) };
       return { ...prefs };
     },
-    set_rolling_window_minutes: ({ minutes }) => {
-      prefs = { ...prefs, rollingWindowMinutes: Number(minutes) || 45 };
-      return { ...prefs };
-    },
-    ask_my_rambles: ({ query }) => {
-      const q = (query || "").toLowerCase();
-      const hits = history
-        .filter((h) => h.text.toLowerCase().includes(q) || q.split(/\s+/).some((w) => w.length > 2 && h.text.toLowerCase().includes(w)))
-        .map((h) => ({
-          document_id: h.id,
-          document_title: h.text.slice(0, 32),
-          t0_ms: 8000,
-          t1_ms: 14000,
-          timestamp_label: "[00:08]",
-          snippet: h.text,
-          score: 0.9,
-          lexical_score: 0.8,
-          semantic_score: 0.7,
-        }));
+    search_everything: ({ query }) => {
+      const asked = query.toLowerCase().split(/\s+/).filter(Boolean);
+      const all = [
+        ...history.map((row) => ({ id: row.id, snippet: row.text, startMs: null, text: row.text })),
+        ...meetings.map((row) => {
+          const said = row.utterances.find((one) => asked.some((word) => one.text.toLowerCase().includes(word))) ?? row.utterances[0];
+          return { id: row.id, snippet: said.text, startMs: said.start * 1000, text: row.utterances.map((one) => one.text).join(" ") };
+        }),
+      ];
+      const matches = (text) =>
+        asked
+          .map((word) => [text.toLowerCase().indexOf(word), word.length])
+          .filter(([from]) => from >= 0)
+          .map(([from, length]) => [from, from + length])
+          .sort(([one], [two]) => one - two);
+      const holds = (one, how) => asked[how]((word) => one.text.toLowerCase().includes(word));
+      const hit = ({ text, ...rest }) => ({ ...rest, matches: matches(rest.snippet) });
       return {
-        query,
-        answer: hits.length ? `${hits[0].snippet} ${hits[0].timestamp_label}` : "",
-        citations: hits,
-        matched_documents: hits.length,
+        exact: all.filter((one) => holds(one, "every")).map(hit),
+        related: all.filter((one) => !holds(one, "every") && holds(one, "some")).map(hit),
       };
     },
     get_ramble_stats: () => ({
@@ -478,23 +464,12 @@ function standIn(languages, tables, manifestTotalBytes) {
       return flag;
     },
     get_moment_flags: ({ entryId }) => (history.find((h) => h.id === entryId)?.flags || []),
-    continue_rolling_ramble: ({ entryId, segmentText }) => {
-      const row = history.find((h) => h.id === entryId);
-      if (row && continueUntil(row) < Date.now() / 1000) throw { id: "history.continueLate", with: {} };
-      if (row && segmentText) row.text = `${row.text}\n\n${segmentText}`;
-      return { ramble_id: entryId, segments: [] };
-    },
-    shape_ramble: ({ text, recipe }) => ({
-      original: text,
-      shaped: recipe === "bullets" ? `- ${text}` : recipe === "action_items" ? `- [ ] ${text}` : text,
-      recipe,
-    }),
-    export_continuity_pack: ({ path }) => ({ path, takesCount: history.length, flagsCount: 1, wordbookCount: terms.length, payloadSha256: "0".repeat(64) }),
-    import_continuity_pack: () => ({ addedTakes: 0, addedWordbook: 0, addedFlags: 0, totalTakes: history.length }),
-    export_markdown_vault_entry: ({ entryId }) => {
-      if (vaultProblem) throw vaultProblem;
-      return `/vault/${entryId}.md`;
-    },
+    shape_ramble: ({ text, recipe }) =>
+      recipe === "action_items"
+        ? text.split(/(?<=\.)\s+/).map((one) => `- [ ] ${one}`).join("\n")
+        : recipe === "bullets"
+          ? text.split(/(?<=\.)\s+/).map((one) => `- ${one}`).join("\n")
+          : text,
   };
 
   try {

@@ -120,11 +120,9 @@ object NativeBridge {
     external fun nativeSpeakerScan(handle: Long, samples: FloatArray, ownerEmbedding: FloatArray): FloatArray?
     external fun nativeSpeakerBuildFddt(handle: Long, samples: FloatArray, ownerEmbedding: FloatArray): FloatArray?
     external fun nativeApplyToneProfile(text: String, profile: String, protectedTerms: Array<String>): String
-    external fun nativeRecallQueryJson(documentsJson: String, query: String, limit: Int): String
+    external fun nativeShape(text: String, recipe: String): String
+    external fun nativeFindJson(documentsJson: String, query: String): String
     external fun nativeRenderBauspielStatsSvg(statsJson: String, width: Int, height: Int): String
-    external fun nativeRenderMarkdownVaultTake(metaJson: String, transcript: String, dailyLog: Boolean): String
-    external fun nativeSealContinuityPackJson(payloadJson: String): String
-    external fun nativeVerifyContinuityPackJson(bundleJson: String): String
 
     fun engineVersion(): String {
         ensureLoaded()
@@ -162,9 +160,16 @@ object NativeBridge {
         return nativeApplyToneProfile(text, profile, protectedTerms.toTypedArray())
     }
 
-    fun recallQueryJson(documentsJson: String, query: String, limit: Int): String {
+    /** The words of [text] in the shape [recipe], by the rules every app shares. */
+    fun shape(text: String, recipe: String): String {
         ensureLoaded()
-        return nativeRecallQueryJson(documentsJson, query, limit)
+        return nativeShape(text, recipe)
+    }
+
+    /** Everything that was said, searched by the rules every app shares. */
+    fun findJson(documentsJson: String, query: String): String {
+        ensureLoaded()
+        return nativeFindJson(documentsJson, query)
     }
 
     fun renderBauspielStatsSvg(statsJson: String, width: Int, height: Int): String {
@@ -172,20 +177,6 @@ object NativeBridge {
         return nativeRenderBauspielStatsSvg(statsJson, width, height)
     }
 
-    fun renderMarkdownVaultTake(metaJson: String, transcript: String, dailyLog: Boolean): String {
-        ensureLoaded()
-        return nativeRenderMarkdownVaultTake(metaJson, transcript, dailyLog)
-    }
-
-    fun sealContinuityPackJson(payloadJson: String): String {
-        ensureLoaded()
-        return nativeSealContinuityPackJson(payloadJson)
-    }
-
-    fun verifyContinuityPackJson(bundleJson: String): String {
-        ensureLoaded()
-        return nativeVerifyContinuityPackJson(bundleJson)
-    }
 }
 
 /**

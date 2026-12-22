@@ -21,6 +21,7 @@ pub mod polish;
 pub mod punctuation;
 pub mod ru_address;
 pub mod ru_numbers;
+pub mod shape;
 pub mod snippets;
 pub mod span;
 pub mod starter;

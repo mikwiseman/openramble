@@ -155,7 +155,7 @@ public struct LocalRambleRecallIndex: Sendable {
 
     /// The words of a query that are looked for.
     public static func terms(_ query: String) -> [String] {
-        let typed = query.split(whereSeparator: \.isWhitespace).map(String.init)
+        let typed = query.split(whereSeparator: \.isWhitespace).map(bare)
         let ignored = RecallStopWords.ignored(in: typed.map(word))
         let left = typed.filter { !ignored.contains(word($0)) && !word($0).isEmpty }
         return left.isEmpty ? typed : left
@@ -185,7 +185,7 @@ public struct LocalRambleRecallIndex: Sendable {
             var best: [UUID: (closeness: Double, count: Int)] = [:]
             for (word, closeness) in close {
                 for (id, times) in holders[word] ?? [:] {
-                    if let known = best[id], known.closeness >= closeness { continue }
+                    if let known = best[id], (known.closeness, known.count) >= (closeness, times) { continue }
                     best[id] = (closeness, times)
                 }
             }
@@ -404,6 +404,15 @@ public struct LocalRambleRecallIndex: Sendable {
         return folded
     }
 
+    /// A typed word without the marks a sentence puts around it: "lease?" is
+    /// a search for "lease", and "C++" is still "C++".
+    private static func bare(_ typed: Substring) -> String {
+        let bare = String(typed).trimmingCharacters(in: marks)
+        return bare.isEmpty ? String(typed) : bare
+    }
+
+    private static let marks = CharacterSet(charactersIn: ".,;:!?…¿¡\"'«»“”„‘’()[]{}")
+
     /// A typed word as the library keeps it: folded, without punctuation.
     private static func word(_ typed: String) -> String {
         String(fold(typed).filter { $0.isLetter || $0.isNumber })
@@ -421,7 +430,10 @@ public struct LocalRambleRecallIndex: Sendable {
     private static func pieces(of word: String) -> Set<UInt64> {
         let letters = word.unicodeScalars.map { UInt64($0.value) }
         guard letters.count >= 3 else { return [] }
-        return Set((0...(letters.count - 3)).map { letters[$0] << 42 | letters[$0 + 1] << 21 | letters[$0 + 2] })
+        return Set((2..<letters.count).map { last -> UInt64 in
+            let first = letters[last - 2] << 42
+            return first | letters[last - 1] << 21 | letters[last]
+        })
     }
 
     private static func isNewer(_ one: RecallDocument, _ other: RecallDocument) -> Bool {

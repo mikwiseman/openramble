@@ -21,6 +21,7 @@
 
 use ramble_text::dictionary::DictionaryReplacement;
 use ramble_text::pipeline::{TextPipeline, TrailingCommand};
+use ramble_text::shape::{shape, Recipe};
 use ramble_text::{ContextAppCategory, DictationContext, ToneProfile};
 use serde::Deserialize;
 
@@ -216,4 +217,28 @@ fn the_rust_pipeline_matches_what_macos_produced() {
         fixtures.len(),
         failures.join("\n\n")
     );
+}
+
+#[derive(Deserialize)]
+struct ShapeFixture {
+    input: String,
+    shaped: std::collections::BTreeMap<String, String>,
+}
+
+#[test]
+fn shape_recipes_match_the_mac() {
+    let fixtures: Vec<ShapeFixture> =
+        serde_json::from_str(include_str!("../../conformance/fixtures/text/shape.json")).unwrap();
+    for fixture in &fixtures {
+        assert_eq!(fixture.shaped.len(), Recipe::ALL.len());
+        for (name, expected) in &fixture.shaped {
+            let recipe = Recipe::named(name).expect("a recipe both sides know");
+            assert_eq!(
+                &shape(&fixture.input, recipe),
+                expected,
+                "{name}: {}",
+                fixture.input
+            );
+        }
+    }
 }

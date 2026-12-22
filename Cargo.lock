@@ -3154,7 +3154,7 @@ dependencies = [
 
 [[package]]
 name = "openramble-cli"
-version = "0.64.2"
+version = "0.65.0"
 dependencies = [
  "httparse",
  "ramble-audio",
@@ -3169,7 +3169,7 @@ dependencies = [
 
 [[package]]
 name = "openramble-desktop"
-version = "0.64.2"
+version = "0.65.0"
 dependencies = [
  "arboard",
  "clipboard-win",
@@ -3632,7 +3632,7 @@ checksum = "f8dcc9c7d52a811697d2151c701e0d08956f92b0e24136cf4cf27b57a6a0d9bf"
 
 [[package]]
 name = "ramble-audio"
-version = "0.64.2"
+version = "0.65.0"
 dependencies = [
  "hound",
  "rubato",
@@ -3641,7 +3641,7 @@ dependencies = [
 
 [[package]]
 name = "ramble-core"
-version = "0.64.2"
+version = "0.65.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -3649,7 +3649,7 @@ dependencies = [
 
 [[package]]
 name = "ramble-engine"
-version = "0.64.2"
+version = "0.65.0"
 dependencies = [
  "cc",
  "ramble-audio",
@@ -3659,33 +3659,29 @@ dependencies = [
 
 [[package]]
 name = "ramble-ffi"
-version = "0.64.2"
+version = "0.65.0"
 dependencies = [
  "ramble-core",
  "ramble-history",
  "ramble-model",
- "ramble-recall",
  "ramble-text",
- "serde_json",
  "thiserror 2.0.20",
  "uniffi",
 ]
 
 [[package]]
 name = "ramble-history"
-version = "0.64.2"
+version = "0.65.0"
 dependencies = [
- "miniz_oxide",
  "ramble-model",
  "serde",
  "serde_json",
- "sha2 0.11.0",
  "tempfile",
 ]
 
 [[package]]
 name = "ramble-model"
-version = "0.64.2"
+version = "0.65.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -3695,15 +3691,16 @@ dependencies = [
 
 [[package]]
 name = "ramble-recall"
-version = "0.64.2"
+version = "0.65.0"
 dependencies = [
  "serde",
  "serde_json",
+ "unicode-normalization",
 ]
 
 [[package]]
 name = "ramble-text"
-version = "0.64.2"
+version = "0.65.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -5456,6 +5453,15 @@ name = "unicode-ident"
 version = "1.0.24"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e6e4313cd5fcd3dad5cafa179702e2b244f760991f45397d14d4ebf38247da75"
+
+[[package]]
+name = "unicode-normalization"
+version = "0.1.26"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "75cd3fb03d5288b3ba9a1ee103ac7e9cbb59f0b03d64f8ddfcc04dd42758a85d"
+dependencies = [
+ "tinyvec",
+]
 
 [[package]]
 name = "unicode-segmentation"

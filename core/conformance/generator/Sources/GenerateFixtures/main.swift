@@ -334,3 +334,28 @@ if FileManager.default.fileExists(atPath: policyCorpusURL.path) {
     try Data((policyLines.joined(separator: "\n") + "\n").utf8).write(to: policyFixtureURL)
     FileHandle.standardError.write(Data("wrote \(policyLines.count) voice-lock policy fixtures\n".utf8))
 }
+
+// The Shape recipes that need no language model, over their own texts, beside
+// the pipeline's fixtures.
+struct ShapeCase: Codable { let input: String }
+
+struct ShapeFixture: Codable {
+    let input: String
+    let shaped: [String: String]
+}
+
+let shapeCorpus = URL(fileURLWithPath: arguments[1]).deletingLastPathComponent().appendingPathComponent("corpus-shape.json")
+let shapeFixtures = try JSONDecoder().decode([ShapeCase].self, from: Data(contentsOf: shapeCorpus)).map { testCase in
+    ShapeFixture(
+        input: testCase.input,
+        shaped: Dictionary(uniqueKeysWithValues: ShapeRecipe.offered(withLanguageModel: false).map {
+            ($0.recipeID, DeterministicRecipeShaper.shape(testCase.input, recipe: $0))
+        })
+    )
+}
+let shapeOutput = URL(fileURLWithPath: arguments[2]).deletingLastPathComponent().appendingPathComponent("shape.json")
+let shapeEncoder = JSONEncoder()
+shapeEncoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+var shapeData = try shapeEncoder.encode(shapeFixtures)
+shapeData.append(0x0A)
+try shapeData.write(to: shapeOutput)

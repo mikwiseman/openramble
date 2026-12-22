@@ -47,7 +47,7 @@ import com.waiwai.openramble.ui.theme.textStyle
 
 sealed interface Screen {
     data object Home : Screen
-    data class TakeDetail(val takeId: String, val initialSeekSec: Double? = null) : Screen
+    data class TakeDetail(val takeId: String) : Screen
     data object Settings : Screen
     data object Words : Screen
     data class Guide(val returnToSettings: Boolean = false) : Screen
@@ -113,9 +113,6 @@ fun RootScreen(
     onRequestContinueTake: (String) -> Unit = {},
     onRequestMicPermission: () -> Unit,
     onPickAudioFile: () -> Unit,
-    onPickVaultFolder: () -> Unit = {},
-    onExportContinuityPack: () -> Unit = {},
-    onImportContinuityPack: () -> Unit = {},
     onOpenMicSettings: () -> Unit,
     onChooseLanguage: (String) -> Unit,
 ) {
@@ -128,7 +125,6 @@ fun RootScreen(
     val palette = BauspielPaletteCurrent
 
     var screen by rememberSaveable(stateSaver = ScreenSaver) { mutableStateOf<Screen>(Screen.Home) }
-    var activeTab by rememberSaveable { mutableStateOf(HomeTab.DICTATE) }
     var setupGuideOpen by rememberSaveable { mutableStateOf(false) }
     var requestedFirstRunStep by remember { mutableStateOf<FirstRunStep?>(null) }
     val modelMegabytes = DownloadPace.megabytes(activeManifest.totalBytes + container.modelSetup.speakerByteCount)
@@ -145,10 +141,7 @@ fun RootScreen(
     LaunchedEffect(pendingRoute, firstRun, modelReady) {
         when (pendingRoute) {
             MainActivity.ROUTE_HISTORY -> {
-                if (!firstRun) {
-                    screen = Screen.Home
-                    activeTab = HomeTab.HISTORY
-                }
+                if (!firstRun) screen = Screen.Home
                 onConsumeRoute()
             }
             MainActivity.ROUTE_MIC -> {
@@ -240,18 +233,13 @@ fun RootScreen(
                     )
                     Screen.Home -> HomeScreen(
                         dictation = container.dictation,
-                        activeTab = activeTab,
-                        onSelectTab = { activeTab = it },
                         onToggleRecord = onRequestRecordToggle,
                         onOpenTake = { id -> screen = Screen.TakeDetail(id) },
-                        onOpenTakeAt = { id, seekSec -> screen = Screen.TakeDetail(id, initialSeekSec = seekSec) },
                         onOpenAudioFile = onPickAudioFile,
-                        onOpenGuide = { screen = Screen.Guide(returnToSettings = false) },
                         onOpenSettings = { screen = Screen.Settings },
                         onOpenVoiceLockTeaching = {
                             screen = Screen.VoiceLockTeaching(fresh = false, returnToSettings = false)
                         },
-                        onOpenMicPermission = onOpenMicSettings,
                         onOpenWalkMode = {
                             // Only this tap starts the recording: the page itself can come back on its own.
                             if (!container.dictation.ui.value.isRecording) onRequestRecordToggle()
@@ -262,10 +250,8 @@ fun RootScreen(
                     is Screen.TakeDetail -> TakeScreen(
                         takeId = current.takeId,
                         dictation = container.dictation,
-                        initialSeekSec = current.initialSeekSec,
                         onContinueTake = { id ->
                             onRequestContinueTake(id)
-                            activeTab = HomeTab.DICTATE
                             screen = Screen.Home
                         },
                         onBack = { screen = Screen.Home },
@@ -326,9 +312,6 @@ fun RootScreen(
                         onReplayWalkthrough = { screen = Screen.Walkthrough },
                         onOpenLicenses = { screen = Screen.Licenses },
                         onOpenStats = { screen = Screen.Stats(returnToSettings = true) },
-                        onPickVaultFolder = onPickVaultFolder,
-                        onExportContinuityPack = onExportContinuityPack,
-                        onImportContinuityPack = onImportContinuityPack,
                         onBack = { screen = Screen.Home },
                     )
                     is Screen.VoiceLockTeaching -> VoiceLockTeachingScreen(

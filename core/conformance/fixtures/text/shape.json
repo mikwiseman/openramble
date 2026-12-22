@@ -1,0 +1,202 @@
+[
+  {
+    "input" : "We finished the desktop build. Next, we need to verify the installer. Also update the notes before Friday.",
+    "shaped" : {
+      "action_items" : "- [ ] We need to verify the installer\n- [ ] Update the notes before Friday",
+      "bullets" : "- We finished the desktop build\n- We need to verify the installer\n- Update the notes before Friday",
+      "email" : "Hi,\n\nWe finished the desktop build. Next, we need to verify the installer. Also update the notes before Friday.\n\nBest,",
+      "post" : "We finished the desktop build.\n\nNext, we need to verify the installer. Also update the notes before Friday.",
+      "spec" : "# We finished the desktop build\n\n- [ ] We need to verify the installer\n- [ ] Update the notes before Friday"
+    }
+  },
+  {
+    "input" : "Send the invoice, call Anna, and then book a table for four.",
+    "shaped" : {
+      "action_items" : "- [ ] Send the invoice\n- [ ] Call Anna\n- [ ] Book a table for four",
+      "bullets" : "- Send the invoice\n- Call Anna\n- Book a table for four",
+      "email" : "Hi,\n\nSend the invoice, call Anna, and then book a table for four.\n\nBest,",
+      "post" : "Send the invoice, call Anna, and then book a table for four.",
+      "spec" : "# Send the invoice, call Anna, and then book a table for four"
+    }
+  },
+  {
+    "input" : "Buy milk",
+    "shaped" : {
+      "action_items" : "- [ ] Buy milk",
+      "bullets" : "- Buy milk",
+      "email" : "Hi,\n\nBuy milk\n\nBest,",
+      "post" : "Buy milk",
+      "spec" : "# Buy milk"
+    }
+  },
+  {
+    "input" : "The check came back clean. The latest test took two minutes.",
+    "shaped" : {
+      "action_items" : "- [ ] The check came back clean\n- [ ] The latest test took two minutes",
+      "bullets" : "- The check came back clean\n- The latest test took two minutes",
+      "email" : "Hi,\n\nThe check came back clean. The latest test took two minutes.\n\nBest,",
+      "post" : "The check came back clean.\n\nThe latest test took two minutes.",
+      "spec" : "# The check came back clean\n\n- The latest test took two minutes"
+    }
+  },
+  {
+    "input" : "However, I agree.",
+    "shaped" : {
+      "action_items" : "- [ ] However, I agree",
+      "bullets" : "- However, I agree",
+      "email" : "Hi,\n\nHowever, I agree.\n\nBest,",
+      "post" : "However, I agree.",
+      "spec" : "# However, I agree"
+    }
+  },
+  {
+    "input" : "Apples, pears; plums, and cherries.",
+    "shaped" : {
+      "action_items" : "- [ ] Apples\n- [ ] Pears\n- [ ] Plums\n- [ ] Cherries",
+      "bullets" : "- Apples\n- Pears\n- Plums\n- Cherries",
+      "email" : "Hi,\n\nApples, pears; plums, and cherries.\n\nBest,",
+      "post" : "Apples, pears; plums, and cherries.",
+      "spec" : "# Apples, pears; plums, and cherries"
+    }
+  },
+  {
+    "input" : "Мы закончили сборку. Нужно проверить тесты завтра. Потом обновить заметки.",
+    "shaped" : {
+      "action_items" : "- [ ] Нужно проверить тесты завтра\n- [ ] Обновить заметки",
+      "bullets" : "- Мы закончили сборку\n- Нужно проверить тесты завтра\n- Обновить заметки",
+      "email" : "Привет,\n\nМы закончили сборку. Нужно проверить тесты завтра. Потом обновить заметки.\n\nСпасибо,",
+      "post" : "Мы закончили сборку.\n\nНужно проверить тесты завтра. Потом обновить заметки.",
+      "spec" : "# Мы закончили сборку\n\n- [ ] Нужно проверить тесты завтра\n- [ ] Обновить заметки"
+    }
+  },
+  {
+    "input" : "Купи молоко, забери посылку и позвони маме.",
+    "shaped" : {
+      "action_items" : "- [ ] Купи молоко\n- [ ] Забери посылку\n- [ ] Позвони маме",
+      "bullets" : "- Купи молоко, забери посылку и позвони маме",
+      "email" : "Привет,\n\nКупи молоко, забери посылку и позвони маме.\n\nСпасибо,",
+      "post" : "Купи молоко, забери посылку и позвони маме.",
+      "spec" : "# Купи молоко, забери посылку и позвони маме"
+    }
+  },
+  {
+    "input" : "Это надолго. Погода хорошая.",
+    "shaped" : {
+      "action_items" : "- [ ] Это надолго\n- [ ] Погода хорошая",
+      "bullets" : "- Это надолго\n- Погода хорошая",
+      "email" : "Привет,\n\nЭто надолго. Погода хорошая.\n\nСпасибо,",
+      "post" : "Это надолго.\n\nПогода хорошая.",
+      "spec" : "# Это надолго\n\n- Погода хорошая"
+    }
+  },
+  {
+    "input" : "Ми закінчили збірку. Треба перевірити тести завтра.",
+    "shaped" : {
+      "action_items" : "- [ ] Ми закінчили збірку\n- [ ] Треба перевірити тести завтра",
+      "bullets" : "- Ми закінчили збірку\n- Треба перевірити тести завтра",
+      "email" : "Ми закінчили збірку. Треба перевірити тести завтра.",
+      "post" : "Ми закінчили збірку.\n\nТреба перевірити тести завтра.",
+      "spec" : "# Ми закінчили збірку\n\n- Треба перевірити тести завтра"
+    }
+  },
+  {
+    "input" : "Hi Anna, the drawings are ready. Thanks, Mik",
+    "shaped" : {
+      "action_items" : "- [ ] Hi Anna, the drawings are ready\n- [ ] Thanks, Mik",
+      "bullets" : "- Hi Anna, the drawings are ready\n- Thanks, Mik",
+      "email" : "Hi Anna, the drawings are ready. Thanks, Mik",
+      "post" : "Hi Anna, the drawings are ready.\n\nThanks, Mik",
+      "spec" : "# Hi Anna, the drawings are ready\n\n- Thanks, Mik"
+    }
+  },
+  {
+    "input" : "Das Gerät läuft wieder. Bitte prüfen.",
+    "shaped" : {
+      "action_items" : "- [ ] Das Gerät läuft wieder\n- [ ] Bitte prüfen",
+      "bullets" : "- Das Gerät läuft wieder\n- Bitte prüfen",
+      "email" : "Das Gerät läuft wieder. Bitte prüfen.",
+      "post" : "Das Gerät läuft wieder.\n\nBitte prüfen.",
+      "spec" : "# Das Gerät läuft wieder\n\n- Bitte prüfen"
+    }
+  },
+  {
+    "input" : "First, we open the doors. Second, we test the lights. Third, we call the owner. Finally, we go home. It should take an hour.",
+    "shaped" : {
+      "action_items" : "- [ ] It should take an hour",
+      "bullets" : "- We open the doors\n- We test the lights\n- We call the owner\n- We go home\n- It should take an hour",
+      "email" : "Hi,\n\nFirst, we open the doors. Second, we test the lights.\n\nThird, we call the owner. Finally, we go home. It should take an hour.\n\nBest,",
+      "post" : "First, we open the doors.\n\nSecond, we test the lights. Third, we call the owner.\n\nFinally, we go home. It should take an hour.",
+      "spec" : "# First, we open the doors\n\n- We test the lights\n- We call the owner\n- We go home\n\n- [ ] It should take an hour"
+    }
+  },
+  {
+    "input" : "Version 2.5 is out! Is it good? I think so... Let’s ship it.",
+    "shaped" : {
+      "action_items" : "- [ ] Let’s ship it",
+      "bullets" : "- Version 2.5 is out!\n- Is it good?\n- I think so...\n- Let’s ship it",
+      "email" : "Hi,\n\nVersion 2.5 is out! Is it good?\n\nI think so... Let’s ship it.\n\nBest,",
+      "post" : "Version 2.5 is out!\n\nIs it good? I think so...\n\nLet’s ship it.",
+      "spec" : "# Version 2.5 is out!\n\n- Is it good?\n- I think so...\n\n- [ ] Let’s ship it"
+    }
+  },
+  {
+    "input" : "One line\nAnother line\n\nA third one.",
+    "shaped" : {
+      "action_items" : "- [ ] One line\n- [ ] Another line\n- [ ] A third one",
+      "bullets" : "- One line\n- Another line\n- A third one",
+      "email" : "Hi,\n\nOne line\nAnother line\n\nA third one.\n\nBest,",
+      "post" : "One line\n\nAnother line A third one.",
+      "spec" : "# One line\n\n- Another line\n- A third one"
+    }
+  },
+  {
+    "input" : "  ",
+    "shaped" : {
+      "action_items" : "",
+      "bullets" : "",
+      "email" : "",
+      "post" : "",
+      "spec" : ""
+    }
+  },
+  {
+    "input" : "A very long first sentence that goes on and on about the plan for the new office and the people who will move there in spring. Ask Thursday about the keys.",
+    "shaped" : {
+      "action_items" : "- [ ] Ask Thursday about the keys",
+      "bullets" : "- A very long first sentence that goes on and on about the plan for the new office and the people who will move there in spring\n- Ask Thursday about the keys",
+      "email" : "Hi,\n\nA very long first sentence that goes on and on about the plan for the new office and the people who will move there in spring. Ask Thursday about the keys.\n\nBest,",
+      "post" : "A very long first sentence that goes on and on about the plan for the new office and the people who will move there in spring.\n\nAsk Thursday about the keys.",
+      "spec" : "A very long first sentence that goes on and on about the plan for the new office and the people who will move there in spring.\n\n- [ ] Ask Thursday about the keys"
+    }
+  },
+  {
+    "input" : "Нужно согласовать договор, и отправить его клиенту; потом заказать курьера, пожалуйста.",
+    "shaped" : {
+      "action_items" : "- [ ] Нужно согласовать договор\n- [ ] Отправить его клиенту; потом заказать курьера, пожалуйста",
+      "bullets" : "- Нужно согласовать договор\n- Отправить его клиенту\n- Заказать курьера\n- Пожалуйста",
+      "email" : "Привет,\n\nНужно согласовать договор, и отправить его клиенту; потом заказать курьера, пожалуйста.\n\nСпасибо,",
+      "post" : "Нужно согласовать договор, и отправить его клиенту; потом заказать курьера, пожалуйста.",
+      "spec" : "Нужно согласовать договор, и отправить его клиенту; потом заказать курьера, пожалуйста."
+    }
+  },
+  {
+    "input" : "Please review the PR and merge it, then deploy.",
+    "shaped" : {
+      "action_items" : "- [ ] Please review the PR\n- [ ] Merge it\n- [ ] Deploy",
+      "bullets" : "- Please review the PR and merge it, then deploy",
+      "email" : "Hi,\n\nPlease review the PR and merge it, then deploy.\n\nBest,",
+      "post" : "Please review the PR and merge it, then deploy.",
+      "spec" : "# Please review the PR and merge it, then deploy"
+    }
+  },
+  {
+    "input" : "Followed by the rest and the best of it, the team should rest.",
+    "shaped" : {
+      "action_items" : "- [ ] Followed by the rest and the best of it, the team should rest",
+      "bullets" : "- Followed by the rest and the best of it, the team should rest",
+      "email" : "Hi,\n\nFollowed by the rest and the best of it, the team should rest.\n\nBest,",
+      "post" : "Followed by the rest and the best of it, the team should rest.",
+      "spec" : "# Followed by the rest and the best of it, the team should rest"
+    }
+  }
+]
