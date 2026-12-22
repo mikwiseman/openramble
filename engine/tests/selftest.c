@@ -2778,6 +2778,16 @@ static void test_speaker_parity_and_longform_fixes(const char * scratch) {
                     CHECK(s->dec.last_T == frames && s->dec.last_proj &&
                               !memcmp(s->dec.last_proj, original, bytes),
                           "a rejected split left the last fragment on the full recording clock");
+                    // So must a tail that was heard twice and kept: the marks need its frames.
+                    int accepted = 1;
+                    free(s->dec.raw);
+                    s->dec.raw    = (ore_raw_token *) calloc(1, sizeof(ore_raw_token));
+                    s->dec.raw[0] = (ore_raw_token) { .id = 1, .p = 0.5f };
+                    s->dec.n_raw = s->dec.cap_raw = 1;
+                    CHECK(ore_retry_tail(s, take, 2 * NS, frames, &accepted) == ORE_OK && !accepted, "tail retry failed");
+                    CHECK(s->dec.n_raw == 1 && s->dec.raw[0].id == 1 && s->dec.last_T == frames && s->dec.last_proj &&
+                              !memcmp(s->dec.last_proj, original, bytes),
+                          "a rejected tail retry left other words or another recording's frames");
                     free(original);
                 }
                 free(take);
