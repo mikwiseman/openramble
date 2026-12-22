@@ -2253,6 +2253,7 @@ public final class AppState: ObservableObject {
                     let result = try await transcriber.transcribeTimed(
                         samples: quietTake.raised(samples),
                         speakerConditioning: speakerCond,
+                        marks: true,
                         shouldYield: { false }
                     )
                     let waited = handedOver.duration(to: .now)
@@ -2352,6 +2353,12 @@ public final class AppState: ObservableObject {
                 if let text, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     self.recordRecoveryCheckpoint(partialTranscript: text)
                 }
+            }
+            controller.liveWordsSource = { [weak self] in
+                self?.liveWordsSource(heardBy: quietTake)
+            }
+            controller.onLiveWordsChange = { [weak self] text in
+                guard let self else { return }
                 let preview = self.showsLivePreview && self.livePreviewCover == nil ? text : nil
                 (self.overlay as? any LivePreviewPresenting)?.setLivePreview(preview)
             }
@@ -7297,6 +7304,21 @@ public final class AppState: ObservableObject {
     var livePreviewCover: LivePreviewCover? {
         if coverHistoryText { return .coveredText }
         return requiresSpeakerMatch ? .voiceLock : nil
+    }
+
+    /// How the words of the take that starts now reach the capsule, or nil when
+    /// they are not to be seen. The engine is then asked for nothing more than
+    /// the take needs.
+    private func liveWordsSource(heardBy quietTake: QuietTake) -> LiveWords.Source? {
+        guard let transcriber, showsLivePreview, livePreviewCover == nil else { return nil }
+        return LiveWords.Source(looks: LiveWordsPace.current) { samples in
+            try await transcriber.transcribeTimed(
+                samples: quietTake.raisedForALook(samples),
+                speakerConditioning: nil,
+                marks: false,
+                shouldYield: { false }
+            )
+        }
     }
 
     private func beginVoiceLockCapture() {

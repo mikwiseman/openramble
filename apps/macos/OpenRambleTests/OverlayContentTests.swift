@@ -149,6 +149,31 @@ final class OverlayContentTests: XCTestCase {
         XCTAssertEqual(state.livePreviewCover?.line, "Words stay hidden while “Cover text in History” is on.")
     }
 
+    /// Words nobody may see are not looked for either, and the switch is off
+    /// until somebody asks for them.
+    @MainActor
+    func testWordsAreLookedForOnlyWhenTheyMayBeSeen() throws {
+        let harness = try AppHarness()
+        defer { harness.tearDown() }
+        harness.recognizer = ScriptedImportRecognizer()
+        let state = harness.makeState()
+        let controller = try XCTUnwrap(state.controller)
+        XCTAssertNil(controller.liveWordsSource?())
+
+        state.showsLivePreview = true
+        XCTAssertNotNil(controller.liveWordsSource?())
+        state.coverHistoryText = true
+        XCTAssertNil(controller.liveWordsSource?())
+    }
+
+    /// Between the pauses the engine is asked only on a Mac that can spare it.
+    func testOnlyAMacThatCanSpareItLooksBetweenThePauses() {
+        XCTAssertNotNil(LiveWordsPace.looks(appleSilicon: true, onMains: true, savesEnergy: false))
+        XCTAssertNil(LiveWordsPace.looks(appleSilicon: false, onMains: true, savesEnergy: false))
+        XCTAssertNil(LiveWordsPace.looks(appleSilicon: true, onMains: false, savesEnergy: false))
+        XCTAssertNil(LiveWordsPace.looks(appleSilicon: true, onMains: true, savesEnergy: true))
+    }
+
     /// A paused take shows the key that goes on, not only tells VoiceOver.
     func testAPausedTakeShowsTheKeyThatResumesIt() {
         let paused = OverlayContent.make(
