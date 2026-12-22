@@ -64,6 +64,9 @@ minutes of each language they had 5.9 (GigaAM, Russian), 5.6 (Apple, English) an
 
 - A pause of 20 minutes ends a session. One session in five is test-only for good, chosen by its start time, never by what was said.
 - A text is dropped when it is empty, over 6 words a second, repeats itself or uses letters other than Russian and English.
+- Every lesson carries the code of its sitting (takes with less than 20 minutes between them), so a training can hold whole sittings back.
+- A training gets one person's newest hour of lessons (`hand_over`: `learn.jsonl` and `wav/`), with codes for the person, the take and the
+  sitting. Under 15 minutes it gets nothing. Whether each take may leave is asked again at that door.
 - The word list may only respell names. The clean text may only leave words out; otherwise the lesson has the spoken text alone.
 - A take deleted in Ramble takes its lesson with it. A History that cannot be read stops the run and deletes nothing.
 - At most $2 a run, $30 a month, one run a day. The provider's price is asked before each run; no price, no run.

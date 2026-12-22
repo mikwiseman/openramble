@@ -11,6 +11,7 @@ TEST_FROM = 1797948000          # 22 Dec 2026, 14:00 UTC: from here
 TEST_UNTIL = 1797973200         # 23 Dec 2026, 00:00 Moscow: to here every session is test-only
 ONE_IN = 5                      # after that one session in five is test-only
 MIN_MINUTES = 30                # new teaching sound that is worth a rented hour
+LEAST_LESSONS, MOST_LESSONS = 15, 60        # minutes a training of one person gets
 STEP = .08                      # seconds of one step of the voice check
 SECOND = ("other voice", "maybe others")
 STRANGER = "?"                  # a voice that is none of the people we know

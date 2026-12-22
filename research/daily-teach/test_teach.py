@@ -223,7 +223,7 @@ class Whole(unittest.TestCase):
         self.assertEqual({k: r[k] for k in ("person", "half", "lang", "text", "clean", "teacher_model", "label_teachers", "date")},
                          {"person": "P1", "half": "learn", "lang": "en", "text": f"So {SECRET}, this is, um, it.", "clean": f"So {SECRET}, this is it.", "teacher_model": "a-teacher",
                           "label_teachers": ["a-teacher"], "date": date.today().isoformat()})
-        self.assertTrue({"id", "audio_path", "offset", "duration", "seconds", "teacher_version", "take"} <= set(r))
+        self.assertTrue({"id", "audio_path", "offset", "duration", "seconds", "teacher_version", "take", "ses"} <= set(r))
         self.assertTrue(all(r["duration"] <= 20 for r in ls))
         self.assertEqual(before, {p: p.read_bytes() for p in (self.d / "History").iterdir()}, "History was changed")
         self.assertFalse((self.d / "far").exists())
@@ -237,6 +237,45 @@ class Whole(unittest.TestCase):
         self.assertLess(book[0]["cost"], .1)
         # the same day again: everything is taught, nothing is asked for
         self.assertIn("0.0 min in 0 takes", self.teach("run")[1])
+
+    def test_the_hand_over_is_one_persons_newest_hour_under_codes(self):
+        self.hour()
+        self.teach("run")
+        c, people = teach.settings()
+        state, (f,) = teach.load("state.json", {}), (teach.HOME / "lessons").glob("*.jsonl")
+        r = json.loads(f.read_text().splitlines()[0])
+        old, new = min(t["date"] for t in state["takes"].values()), max(t["date"] for t in state["takes"].values())
+        with self.assertRaisesRegex(teach.machine.Stop, "6.0 minutes of lessons, 15 are needed"):
+            teach.hand_over(c, people, state, "P1", self.d / "less")
+        self.assertFalse((self.d / "less").exists())
+        rows = []
+        for n in range(80):         # one minute a take, one take an hour: only the newest 60 fit; P2 has lessons too, and one take is gone by now
+            who = "P2" if n == 79 else "P1"
+            if n != 78:
+                state["takes"][f"T1N{n}"] = {**state["takes"][r["take"]], "person": who, "date": new + 3600 * (n + 1), "seconds": 60}
+            rows += [{**r, "id": f"{who}-{n}_c{i}", "person": who, "take": f"T1N{n}", "duration": 20.0, "offset": 0.0, "ses": f"{who}-s{n}"} for i in range(3)]
+        f.write_text("".join(json.dumps(x) + "\n" for x in rows))
+        said = teach.hand_over(c, people, state, "P1", self.d / "over")
+        got = [json.loads(x) for x in (self.d / "over/learn.jsonl").read_text().splitlines()]
+        self.assertEqual([x["ses"] for x in got[::3]], [f"P1-s{n}" for n in range(18, 78)])
+        self.assertEqual(set(got[0]), {"id", "take", "ses", "audio", "duration", "lang", "text"})
+        self.assertEqual({p.name for p in (self.d / "over/wav").iterdir()}, {x["audio"].split("/")[1] for x in got})
+        self.assertNotIn("T1N", (self.d / "over/learn.jsonl").read_text())
+        self.assertIn("60.0 min, 180 pieces, 60 sittings", said)
+        self.assertNotIn(SECRET, said)
+        people["P1"]["own_yes"] = ""        # the yes was taken back: nothing goes any more
+        with self.assertRaises(teach.machine.Stop):
+            teach.hand_over(c, people, state, "P1", self.d / "no")
+
+    def test_takes_of_one_sitting_share_its_code(self):
+        self.hour()
+        c, people = teach.settings()
+        state = {"takes": {}}
+        teach.refresh(c, people, state)
+        rows, _ = teach.pack(c, people, state, rules.to_send(state["takes"], people, set(), date.today()), self.d / "pack", 60)
+        start = rules.sessions(state["takes"])
+        self.assertEqual(len({r["ses"] for r in rows}), len({start[r["take"]] for r in rows}))
+        self.assertTrue(all(r["ses"].startswith("P1-s") and str(int(start[r["take"]])) not in r["ses"] for r in rows))
 
     def test_only_codes_and_seconds_go_out_with_the_sound(self):
         self.hour()

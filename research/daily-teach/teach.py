@@ -351,6 +351,10 @@ def loudness(x, hop=160):
     return db
 
 
+def coded(*what):
+    return hashlib.sha256(":".join(map(str, what)).encode()).hexdigest()[:10]
+
+
 def pack(c, people, state, keys, to, most_minutes):
     """Writes the takes in pieces of at most 20 seconds, under codes instead of names. Returns the rows of the pieces, and the
     takes that have no pause to cut in. The last door before the machine: it asks again whether each take may leave."""
@@ -358,6 +362,7 @@ def pack(c, people, state, keys, to, most_minutes):
     if set(keys) - set(rules.to_send({k: state["takes"][k] for k in keys}, people, set(), date.today())):
         raise machine.Stop("a take that must stay on this Mac was about to be packed; nothing was sent")
     (to / "wav").mkdir(parents=True)
+    start = rules.sessions(state["takes"])
     for k in sorted(keys, key=lambda k: state["takes"][k]["date"]):
         t = state["takes"][k]
         if total + t["seconds"] > most_minutes * 60:
@@ -368,10 +373,10 @@ def pack(c, people, state, keys, to, most_minutes):
         plan = rules.pieces(len(x) / 16000, loudness(x) if len(x) > 320000 else [])
         whole += [] if plan else [k]
         for n, (a, b) in enumerate(plan):
-            i = f"{t['person']}-{hashlib.sha256(k.encode()).hexdigest()[:10]}" + (f"_c{n}" if len(plan) > 1 else "")
+            i = f"{t['person']}-{coded(k)}" + (f"_c{n}" if len(plan) > 1 else "")
             write(to / "wav" / f"{i}.wav", x[int(a * 16000):int(b * 16000)])
             rows.append({"id": i, "person": t["person"], "half": "learn", "audio_path": str(path), "offset": round(a, 3), "duration": round(b - a, 3),
-                         "seconds": round(b - a, 3), "take": k})
+                         "seconds": round(b - a, 3), "take": k, "ses": f"{t['person']}-s{coded(t['person'], int(start[k]))}"})
     (to / "pieces.jsonl").write_text("".join(json.dumps({"id": r["id"], "seconds": r["seconds"]}) + "\n" for r in rows))
     (to / "names.json").write_text(json.dumps(names(), ensure_ascii=False), encoding="utf-8")
     return rows, whole
@@ -698,6 +703,35 @@ def teach(c, people, state, keys, teacher, dry, today):
 
 def told(made, drops):
     return f"Lessons: {len(made)} pieces, {sum(r['duration'] for r in made) / 60:.1f} min. Dropped or changed: " + (", ".join(f"{k} {n}" for k, n in drops.items()) or "none")
+
+
+def hand_over(c, people, state, person, to):
+    """What a training gets: one person's newest hour of lessons as learn.jsonl and wav/, with codes for person, take and sitting.
+    Under 15 minutes nothing is written: from 5 minutes a model can start to repeat itself."""
+    rows = [r for f in sorted((HOME / "lessons").glob("*.jsonl")) for r in map(json.loads, f.read_text(encoding="utf-8").splitlines()) if r["person"] == person]
+    takes, total = {}, 0
+    for r in rows:
+        t = state["takes"].get(r["take"], {})
+        if rules.place(t) == "taught" and rules.may_leave(t["verdict"], people.get(person), date.today())[0] and not rules.held(t, people, date.today()):
+            takes.setdefault(r["take"], []).append(r)
+    kept = []
+    for k in sorted(takes, key=lambda k: -state["takes"][k]["date"]):
+        seconds = sum(r["duration"] for r in takes[k])
+        if total + seconds > rules.MOST_LESSONS * 60:
+            break
+        total += seconds
+        kept.insert(0, k)
+    if total < rules.LEAST_LESSONS * 60:
+        raise machine.Stop(f"{total / 60:.1f} minutes of lessons, {rules.LEAST_LESSONS} are needed")
+    (to / "wav").mkdir(parents=True)
+    out = []
+    for k in kept:
+        x = samples(takes[k][0]["audio_path"])
+        for r in takes[k]:
+            write(to / "wav" / f"{r['id']}.wav", x[int(r["offset"] * 16000):int((r["offset"] + r["duration"]) * 16000)])
+            out.append({"id": r["id"], "take": f"{person}-{coded(k)}", "ses": r["ses"], "audio": f"wav/{r['id']}.wav", "duration": r["duration"], "lang": r["lang"], "text": r["text"]})
+    (to / "learn.jsonl").write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in out), encoding="utf-8")
+    return f"Lessons of {person}: {total / 60:.1f} min, {len(out)} pieces, {len({r['ses'] for r in out})} sittings"
 
 
 def train():
