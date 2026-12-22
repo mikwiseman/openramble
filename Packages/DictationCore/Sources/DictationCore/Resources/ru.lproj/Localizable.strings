@@ -1095,7 +1095,6 @@
 "OpenRamble: writing" = "OpenRamble: пишет";
 "Paste last dictation" = "Вставить последнюю диктовку";
 "Copy last dictation" = "Скопировать последнюю диктовку";
-"Voice Lock off on this microphone" = "Voice Lock выключен для этого микрофона";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Вставляет последнюю диктовку в активное приложение. Удерживайте Option, чтобы скопировать.";
 " (Settings → About → Show support folder)." = " (Настройки → О приложении → Открыть папку поддержки).";
 " The recording couldn’t be kept." = " Не удалось сохранить запись.";
@@ -1180,7 +1179,6 @@
 "Not now" = "Позже";
 "Nothing is arriving from what this Mac plays. Either System Audio Recording isn’t allowed for Ramble, or this output is one macOS can’t record — Bluetooth and AirPlay are. If you’ve just allowed it, relaunch Ramble." = "Системный звук не поступает. Возможно, Ramble не разрешена запись системного звука или macOS не может записать этот выход, например Bluetooth или AirPlay. Если вы только что дали разрешение, перезапустите Ramble.";
 "Off unless you turn it on. Ramble reads only the text field you are dictating into, and only on this Mac." = "Выключено, пока вы сами не включите. Ramble читает только текстовое поле, в которое вы диктуете, и только на этом Mac.";
-"One profile per microphone" = "Один профиль на микрофон";
 "One speech model download. No account." = "Одна загрузка языковой модели. Без аккаунта.";
 "Open Accessibility settings" = "Настройки Универсального доступа";
 "Open guide" = "Открыть руководство";
@@ -1276,7 +1274,6 @@
 "Stop and quit" = "Остановить и выйти";
 "Stopped when Ramble quit." = "Запись остановлена при выходе из Ramble.";
 "Summarize on-device" = "Сделать сводку локально";
-"Teach each microphone you use. Ramble tells you when it has not heard you on one yet." = "Обучите каждый микрофон, которым пользуетесь. Ramble сообщит, если ещё не слышал вас на нём.";
 "That dictation failed. Your audio is saved, and Ramble will try again when it next opens." = "Диктовка не удалась. Аудио сохранено, Ramble попробует снова при следующем запуске.";
 "That was not your voice. Nothing was typed." = "Это был не ваш голос. Ничего не введено.";
 "That’s it. Ramble lives in the menu bar." = "Готово. Ramble живёт в строке меню.";
@@ -1354,7 +1351,6 @@
 "Ramble cannot find a microphone." = "Ramble не находит микрофон.";
 "Teach" = "Обучить";
 "Teach again" = "Обучить заново";
-"Not learned yet. Voice Lock is off on this microphone until you teach it." = "Ещё не обучен. Voice Lock выключен для этого микрофона, пока вы его не обучите.";
 "Tell me when a voice is left out" = "Сообщать, когда чужой голос пропущен";
 "A short note after the dictation." = "Короткая пометка после диктовки.";
 "Teach Ramble your voice" = "Научите Ramble вашему голосу";
@@ -1499,3 +1495,5 @@
 "Finish downloading the speech model in Settings → About first (14 MB speaker model)." = "Сначала дождитесь загрузки Ramble Voice: Настройки → О приложении (14 МБ, чтобы различать голоса).";
 "Download Hebrew in Settings under About. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards." = "Скачайте иврит в Настройках, в разделе «О приложении». Когда раскладка клавиатуры на Mac переключена на иврит, Ramble автоматически слушает иврит, а при смене раскладки возвращается к основной модели.";
 "In Settings under Integrations, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "Установите инструмент командной строки в Настройках, в разделе «Интеграции», чтобы расшифровывать аудиофайлы в текст, JSON с таймкодами слов, субтитры SRT и VTT или разделять голоса флагом --diarize.";
+"New microphones" = "Новые микрофоны";
+"Voice Lock learns a new microphone by itself, during dictation." = "Voice Lock сам запоминает новый микрофон во время диктовки.";

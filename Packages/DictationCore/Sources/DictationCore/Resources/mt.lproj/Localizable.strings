@@ -1095,7 +1095,6 @@
 "OpenRamble: writing" = "OpenRamble: qed jikteb";
 "Paste last dictation" = "Waħħal l-aħħar dittatura";
 "Copy last dictation" = "Ikkopja l-aħħar dittatura";
-"Voice Lock off on this microphone" = "Voice Lock mitfi fuq dan il-mikrofonu";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Twaħħal l-aħħar dittatura fl-app attiva. Żomm Option biex tikkopjaha minflok.";
 " (Settings → About → Show support folder)." = " (Issettjar → Dwar → Uri l-folder tal-appoġġ).";
 " The recording couldn’t be kept." = " Ir-reġistrazzjoni ma setgħetx tinżamm.";
@@ -1180,7 +1179,6 @@
 "Not now" = "Aktar tard";
 "Nothing is arriving from what this Mac plays. Either System Audio Recording isn’t allowed for Ramble, or this output is one macOS can’t record — Bluetooth and AirPlay are. If you’ve just allowed it, relaunch Ramble." = "Ma qed jasal xejn minn dak li jdoqq dan il-Mac. Jew Ramble m'għandux permess għal System Audio Recording, jew dan l-output macOS ma jistax jirreġistrah — bħal Bluetooth u AirPlay. Jekk għadek kif tajt il-permess, erġa' iftaħ Ramble.";
 "Off unless you turn it on. Ramble reads only the text field you are dictating into, and only on this Mac." = "Mitfi sakemm ma tixgħelux. Ramble jaqra biss il-qasam tat-test li qed tiddetta fih, u biss fuq dan il-Mac.";
-"One profile per microphone" = "Profil wieħed għal kull mikrofonu";
 "One speech model download. No account." = "Tniżżil wieħed tal-mudell tad-diskors. Mingħajr kont.";
 "Open Accessibility settings" = "Iftaħ l-issettjar ta' Accessibility";
 "Open guide" = "Iftaħ il-gwida";
@@ -1276,7 +1274,6 @@
 "Stop and quit" = "Waqqaf u oħroġ";
 "Stopped when Ramble quit." = "Waqfet meta Ramble ingħalaq.";
 "Summarize on-device" = "Agħmel sommarju lokalment";
-"Teach each microphone you use. Ramble tells you when it has not heard you on one yet." = "Għallem kull mikrofonu li tuża. Ramble jgħidlek meta jkun għadu ma semgħekx fuqu.";
 "That dictation failed. Your audio is saved, and Ramble will try again when it next opens." = "Dak id-dettat falla. L-awdjo tiegħek huwa salvat, u Ramble jerġa’ jipprova meta jiftaħ li jmiss.";
 "That was not your voice. Nothing was typed." = "Dik ma kinitx il-vuċi tiegħek. Xejn ma nkiteb.";
 "That’s it. Ramble lives in the menu bar." = "Daqshekk. Ramble jgħix fil-bar tal-menu.";
@@ -1354,7 +1351,6 @@
 "Ramble cannot find a microphone." = "Ramble ma jistax isib mikrofonu.";
 "Teach" = "Għallem";
 "Teach again" = "Erġa’ għallem";
-"Not learned yet. Voice Lock is off on this microphone until you teach it." = "Għadu mhux mgħallem. Voice Lock huwa mitfi fuq dan il-mikrofonu sakemm tgħallmu.";
 "Tell me when a voice is left out" = "Għidli meta leħen jitħalla barra";
 "A short note after the dictation." = "Nota qasira wara d-dettatura.";
 "Teach Ramble your voice" = "Għallem lil Ramble leħnek";
@@ -1499,3 +1495,5 @@
 "Finish downloading the speech model in Settings → About first (14 MB speaker model)." = "L-ewwel lesti t-tniżżil ta' Ramble Voice fl-Issettjar → Dwar (pakkett ta' 14 MB għall-kelliema).";
 "Download Hebrew in Settings under About. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards." = "Niżżel l-Ebrajk fl-Issettjar, taħt “Dwar”. Meta t-tastiera tal-Mac tkun fuq l-Ebrajk, Ramble awtomatikament jisma' bl-Ebrajk, u jerġa' lura meta tibdel it-tastiera.";
 "In Settings under Integrations, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "Fl-Issettjar, taħt “Integrazzjonijiet”, installa l-għodda tal-linja tal-kmand biex tittraskrivi fajls tal-awdjo f'test sempliċi, JSON bil-ħin ta' kull kelma, sottotitli SRT jew VTT, jew ħaddem --diarize għall-ismijiet tal-kelliema.";
+"New microphones" = "Mikrofoni ġodda";
+"Voice Lock learns a new microphone by itself, during dictation." = "Voice Lock jitgħallem mikrofonu ġdid waħdu waqt id-dettatura.";

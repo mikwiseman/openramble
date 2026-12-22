@@ -311,7 +311,7 @@ struct HomeView: View {
         return Button {
             if onlyMe {
                 dictation.voiceLockEnabled = false
-            } else if diarization.isReady, dictation.voiceLockProfileForActiveDevice?.isReady == true {
+            } else if diarization.isReady, dictation.knowsVoice {
                 dictation.voiceLockEnabled = true
             } else {
                 teachesVoice = true

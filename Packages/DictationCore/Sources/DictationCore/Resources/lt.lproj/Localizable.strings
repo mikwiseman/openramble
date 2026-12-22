@@ -1095,7 +1095,6 @@
 "OpenRamble: writing" = "OpenRamble: rašo";
 "Paste last dictation" = "Įklijuoti paskutinį diktavimą";
 "Copy last dictation" = "Kopijuoti paskutinį diktavimą";
-"Voice Lock off on this microphone" = "Voice Lock išjungtas šiame mikrofone";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Įklijuoja paskutinį diktavimą į aktyvią programą. Laikykite Option, kad nukopijuotumėte.";
 " (Settings → About → Show support folder)." = " (Nustatymai → Apie → Rodyti duomenų aplanką).";
 " The recording couldn’t be kept." = " Įrašo išsaugoti nepavyko.";
@@ -1180,7 +1179,6 @@
 "Not now" = "Vėliau";
 "Nothing is arriving from what this Mac plays. Either System Audio Recording isn’t allowed for Ramble, or this output is one macOS can’t record — Bluetooth and AirPlay are. If you’ve just allowed it, relaunch Ramble." = "Negaunama garso iš to, ką groja šis Mac. Galbūt Ramble neleista įrašyti sistemos garso arba macOS negali įrašyti šios išvesties – pvz., Bluetooth ir AirPlay. Jei ką tik leidote, paleiskite Ramble iš naujo.";
 "Off unless you turn it on. Ramble reads only the text field you are dictating into, and only on this Mac." = "Išjungta, kol neįjungiate. Ramble skaito tik tą teksto lauką, į kurį diktuojate, ir tik šiame Mac.";
-"One profile per microphone" = "Vienas profilis vienam mikrofonui";
 "One speech model download. No account." = "Vienas kalbos modelio atsisiuntimas. Be paskyros.";
 "Open Accessibility settings" = "Atidaryti „Accessibility“ nustatymus";
 "Open guide" = "Atidaryti vadovą";
@@ -1276,7 +1274,6 @@
 "Stop and quit" = "Stabdyti ir išeiti";
 "Stopped when Ramble quit." = "Sustabdyta išėjus iš Ramble.";
 "Summarize on-device" = "Apibendrinti įrenginyje";
-"Teach each microphone you use. Ramble tells you when it has not heard you on one yet." = "Išmokyk kiekvieną naudojamą mikrofoną. Ramble praneša, kai dar negirdėjo tavęs per jį.";
 "That dictation failed. Your audio is saved, and Ramble will try again when it next opens." = "Diktavimas nepavyko. Garsas išsaugotas, ir Ramble bandys dar kartą kitą kartą atidarius.";
 "That was not your voice. Nothing was typed." = "Tai buvo ne tavo balsas. Nieko neįvesta.";
 "That’s it. Ramble lives in the menu bar." = "Štai ir viskas. Ramble gyvena meniu juostoje.";
@@ -1354,7 +1351,6 @@
 "Ramble cannot find a microphone." = "Ramble neranda mikrofono.";
 "Teach" = "Mokyti";
 "Teach again" = "Mokyti dar kartą";
-"Not learned yet. Voice Lock is off on this microphone until you teach it." = "Dar neišmokta. Voice Lock šiam mikrofonui išjungtas, kol jo neišmokysi.";
 "Tell me when a voice is left out" = "Pranešti, kai kitas balsas praleidžiamas";
 "A short note after the dictation." = "Trumpa pastaba po diktavimo.";
 "Teach Ramble your voice" = "Išmokyk Ramble savo balso";
@@ -1499,3 +1495,5 @@
 "Finish downloading the speech model in Settings → About first (14 MB speaker model)." = "Pirmiausia užbaikite Ramble Voice atsisiuntimą: Nustatymai → Apie (14 MB kalbėtojų paketas).";
 "Download Hebrew in Settings under About. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards." = "Atsisiųskite hebrajų kalbą Nustatymų skiltyje „Apie“. Kai Mac klaviatūra perjungta į hebrajų, Ramble automatiškai pereina prie hebrajų kalbos, o pakeitus klaviatūrą – grįžta atgal.";
 "In Settings under Integrations, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "Nustatymų skiltyje „Integracijos“ įdiekite komandų eilutės įrankį, kad galėtumėte transkribuoti garso failus į paprastą tekstą, JSON su žodžių laiko žymomis, SRT ar VTT subtitrus, arba paleiskite su --diarize, kad būtų pažymėti kalbėtojai.";
+"New microphones" = "Nauji mikrofonai";
+"Voice Lock learns a new microphone by itself, during dictation." = "Diktuojant Voice Lock pats išmoksta naują mikrofoną.";

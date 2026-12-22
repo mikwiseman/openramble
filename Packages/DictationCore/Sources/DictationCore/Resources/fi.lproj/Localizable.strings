@@ -1095,7 +1095,6 @@
 "OpenRamble: writing" = "OpenRamble: kirjoittaa";
 "Paste last dictation" = "Liitä viimeisin sanelu";
 "Copy last dictation" = "Kopioi viimeisin sanelu";
-"Voice Lock off on this microphone" = "Voice Lock ei ole päällä tällä mikrofonilla";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Liittää viimeisimmän sanelun etualan sovellukseen. Kopioi pitämällä Option-näppäintä pohjassa.";
 " (Settings → About → Show support folder)." = " (Asetukset → Tietoja → Näytä tukikansio).";
 " The recording couldn’t be kept." = " Ääntä ei voitu säilyttää.";
@@ -1180,7 +1179,6 @@
 "Not now" = "Myöhemmin";
 "Nothing is arriving from what this Mac plays. Either System Audio Recording isn’t allowed for Ramble, or this output is one macOS can’t record — Bluetooth and AirPlay are. If you’ve just allowed it, relaunch Ramble." = "Macin toistamaa ääntä ei tule. Joko Ramblella ei ole lupaa järjestelmän äänen tallennukseen, tai tämä on äänilähtö, jota macOS ei voi tallentaa, kuten Bluetooth tai AirPlay. Jos annoit luvan juuri, avaa Ramble uudelleen.";
 "Off unless you turn it on. Ramble reads only the text field you are dictating into, and only on this Mac." = "Pois päältä, ellet kytke sitä päälle. Ramble lukee vain tekstikenttää johon sanelet, ja vain tällä Macilla.";
-"One profile per microphone" = "Yksi profiili mikrofonia kohti";
 "One speech model download. No account." = "Yksi puhemallin lataus. Ei tiliä.";
 "Open Accessibility settings" = "Avaa Käyttöapu-asetukset";
 "Open guide" = "Avaa opas";
@@ -1276,7 +1274,6 @@
 "Stop and quit" = "Pysäytä ja lopeta";
 "Stopped when Ramble quit." = "Pysähtyi, kun Ramble lopetettiin.";
 "Summarize on-device" = "Tee yhteenveto laitteella";
-"Teach each microphone you use. Ramble tells you when it has not heard you on one yet." = "Opeta jokainen käyttämäsi mikrofoni. Ramble kertoo, jos se ei ole vielä kuullut sinua sillä.";
 "That dictation failed. Your audio is saved, and Ramble will try again when it next opens." = "Sanelu epäonnistui. Äänesi on tallennettu, ja Ramble yrittää uudelleen seuraavalla avauskerralla.";
 "That was not your voice. Nothing was typed." = "Se ei ollut sinun äänesi. Mitään ei kirjoitettu.";
 "That’s it. Ramble lives in the menu bar." = "Siinä kaikki. Ramble asuu valikkorivillä.";
@@ -1354,7 +1351,6 @@
 "Ramble cannot find a microphone." = "Ramble ei löydä mikrofonia.";
 "Teach" = "Opeta";
 "Teach again" = "Opeta uudelleen";
-"Not learned yet. Voice Lock is off on this microphone until you teach it." = "Ei vielä opittu. Voice Lock on pois päältä tällä mikrofonilla, kunnes opetat sen.";
 "Tell me when a voice is left out" = "Kerro kun toinen ääni jätetään pois";
 "A short note after the dictation." = "Lyhyt ilmoitus sanelun jälkeen.";
 "Teach Ramble your voice" = "Opeta Ramble tunnistamaan äänesi";
@@ -1499,3 +1495,5 @@
 "Finish downloading the speech model in Settings → About first (14 MB speaker model)." = "Lataa ensin Ramble Voice loppuun kohdassa Asetukset → Tietoja (puhujapaketti 14 Mt).";
 "Download Hebrew in Settings under About. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards." = "Lataa heprea asetusten Tietoja-kohdassa. Kun Macin näppäimistönä on heprea, Ramble kuuntelee automaattisesti hepreaa ja vaihtaa takaisin, kun vaihdat näppäimistöä.";
 "In Settings under Integrations, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "Asenna komentorivityökalu asetusten Integraatiot-kohdassa, niin voit muuntaa äänitiedostoja pelkäksi tekstiksi, JSONiksi sanakohtaisin aikaleimoin tai SRT- ja VTT-tekstityksiksi. Puhujamerkinnät saat valinnalla --diarize.";
+"New microphones" = "Uudet mikrofonit";
+"Voice Lock learns a new microphone by itself, during dictation." = "Voice Lock oppii uuden mikrofonin itse sanelun aikana.";

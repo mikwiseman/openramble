@@ -1095,7 +1095,6 @@
 "OpenRamble: writing" = "OpenRamble: escrevendo";
 "Paste last dictation" = "Colar último ditado";
 "Copy last dictation" = "Copiar último ditado";
-"Voice Lock off on this microphone" = "Voice Lock desativado neste microfone";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Cola o último ditado no app em foco. Segure Option para copiar.";
 " (Settings → About → Show support folder)." = " (Ajustes → Sobre → Mostrar Pasta de Suporte).";
 " The recording couldn’t be kept." = " Não foi possível manter a gravação.";
@@ -1180,7 +1179,6 @@
 "Not now" = "Mais Tarde";
 "Nothing is arriving from what this Mac plays. Either System Audio Recording isn’t allowed for Ramble, or this output is one macOS can’t record — Bluetooth and AirPlay are. If you’ve just allowed it, relaunch Ramble." = "Nenhum som chega do que este Mac reproduz. Ou o Ramble não tem permissão de Gravação do Áudio do Sistema, ou o macOS não consegue gravar esta saída, como acontece com Bluetooth e AirPlay. Se você acabou de permitir, reabra o Ramble.";
 "Off unless you turn it on. Ramble reads only the text field you are dictating into, and only on this Mac." = "Desativado salvo se o ativar. O Ramble lê apenas o campo de texto onde está a ditar, e apenas neste Mac.";
-"One profile per microphone" = "Um perfil por microfone";
 "One speech model download. No account." = "Uma transferência do modelo de voz. Sem conta.";
 "Open Accessibility settings" = "Abrir Ajustes de Acessibilidade";
 "Open guide" = "Abrir Guia";
@@ -1276,7 +1274,6 @@
 "Stop and quit" = "Parar e Encerrar";
 "Stopped when Ramble quit." = "Parou quando o Ramble foi encerrado.";
 "Summarize on-device" = "Resumir no Dispositivo";
-"Teach each microphone you use. Ramble tells you when it has not heard you on one yet." = "Ensina cada microfone que usas. O Ramble avisa quando ainda não te ouviu num deles.";
 "That dictation failed. Your audio is saved, and Ramble will try again when it next opens." = "Esse ditado falhou. O áudio foi guardado e o Ramble tentará novamente na próxima abertura.";
 "That was not your voice. Nothing was typed." = "Essa não era a tua voz. Nada foi escrito.";
 "That’s it. Ramble lives in the menu bar." = "Está feito. O Ramble vive na barra de menus.";
@@ -1354,7 +1351,6 @@
 "Ramble cannot find a microphone." = "O Ramble não encontra nenhum microfone.";
 "Teach" = "Ensinar";
 "Teach again" = "Ensinar de novo";
-"Not learned yet. Voice Lock is off on this microphone until you teach it." = "Ainda não aprendido. O Voice Lock está desligado neste microfone até o ensinares.";
 "Tell me when a voice is left out" = "Avisar-me quando uma voz ficar de fora";
 "A short note after the dictation." = "Uma nota curta depois do ditado.";
 "Teach Ramble your voice" = "Ensina a tua voz ao Ramble";
@@ -1499,3 +1495,5 @@
 "Finish downloading the speech model in Settings → About first (14 MB speaker model)." = "Primeiro conclua o download do Ramble Voice em Ajustes → Sobre (pacote de falantes de 14 MB).";
 "Download Hebrew in Settings under About. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards." = "Baixe o hebraico em Ajustes, na seção Sobre. Quando o teclado do Mac estiver em hebraico, o Ramble ouve em hebraico automaticamente e volta ao normal quando você troca de teclado.";
 "In Settings under Integrations, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "Em Ajustes, na seção Integrações, instale a ferramenta de linha de comando para transcrever arquivos de áudio em texto simples, JSON com o tempo de cada palavra, legendas SRT ou VTT, ou use --diarize para identificar os falantes.";
+"New microphones" = "Novos microfones";
+"Voice Lock learns a new microphone by itself, during dictation." = "O Voice Lock aprende sozinho um novo microfone durante o ditado.";

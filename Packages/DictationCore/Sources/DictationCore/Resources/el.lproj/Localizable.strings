@@ -1095,7 +1095,6 @@
 "OpenRamble: writing" = "OpenRamble: γράφει";
 "Paste last dictation" = "Επικόλληση τελευταίας υπαγόρευσης";
 "Copy last dictation" = "Αντιγραφή τελευταίας υπαγόρευσης";
-"Voice Lock off on this microphone" = "Το Voice Lock είναι ανενεργό σε αυτό το μικρόφωνο";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Επικολλά την τελευταία υπαγόρευση στην ενεργή εφαρμογή. Κρατήστε πατημένο το Option για αντιγραφή.";
 " (Settings → About → Show support folder)." = " (Ρυθμίσεις → Πληροφορίες → Εμφάνιση φακέλου υποστήριξης).";
 " The recording couldn’t be kept." = " Δεν ήταν δυνατή η διατήρηση της εγγραφής.";
@@ -1180,7 +1179,6 @@
 "Not now" = "Αργότερα";
 "Nothing is arriving from what this Mac plays. Either System Audio Recording isn’t allowed for Ramble, or this output is one macOS can’t record — Bluetooth and AirPlay are. If you’ve just allowed it, relaunch Ramble." = "Δεν φτάνει ήχος από όσα παίζει αυτό το Mac. Είτε δεν επιτρέπεται η Εγγραφή ήχου συστήματος για το Ramble είτε το macOS δεν μπορεί να καταγράψει αυτή την έξοδο, όπως συμβαίνει με το Bluetooth και το AirPlay. Αν μόλις δώσατε την άδεια, επανεκκινήστε το Ramble.";
 "Off unless you turn it on. Ramble reads only the text field you are dictating into, and only on this Mac." = "Ανενεργό εκτός αν το ενεργοποιήσετε. Το Ramble διαβάζει μόνο το πεδίο κειμένου όπου υπαγορεύετε, και μόνο σε αυτό το Mac.";
-"One profile per microphone" = "Ένα προφίλ ανά μικρόφωνο";
 "One speech model download. No account." = "Μία λήψη μοντέλου ομιλίας. Χωρίς λογαριασμό.";
 "Open Accessibility settings" = "Άνοιγμα ρυθμίσεων Προσβασιμότητας";
 "Open guide" = "Άνοιγμα οδηγού";
@@ -1276,7 +1274,6 @@
 "Stop and quit" = "Διακοπή και έξοδος";
 "Stopped when Ramble quit." = "Σταμάτησε κατά την έξοδο από το Ramble.";
 "Summarize on-device" = "Σύνοψη τοπικά";
-"Teach each microphone you use. Ramble tells you when it has not heard you on one yet." = "Εκπαιδεύστε κάθε μικρόφωνο που χρησιμοποιείτε. Το Ramble σας ενημερώνει όταν δεν σας έχει ακούσει ακόμη σε κάποιο.";
 "That dictation failed. Your audio is saved, and Ramble will try again when it next opens." = "Η υπαγόρευση απέτυχε. Ο ήχος σας αποθηκεύτηκε και το Ramble θα ξαναπροσπαθήσει την επόμενη φορά.";
 "That was not your voice. Nothing was typed." = "Αυτή δεν ήταν η φωνή σας. Δεν γράφτηκε τίποτα.";
 "That’s it. Ramble lives in the menu bar." = "Αυτό ήταν. Το Ramble βρίσκεται στη γραμμή μενού.";
@@ -1354,7 +1351,6 @@
 "Ramble cannot find a microphone." = "Το Ramble δεν βρίσκει μικρόφωνο.";
 "Teach" = "Εκμάθηση";
 "Teach again" = "Εκμάθηση ξανά";
-"Not learned yet. Voice Lock is off on this microphone until you teach it." = "Δεν έχει μάθει ακόμη. Το Voice Lock είναι ανενεργό σε αυτό το μικρόφωνο μέχρι να το διδάξεις.";
 "Tell me when a voice is left out" = "Ειδοποίηση όταν παραλείπεται άλλη φωνή";
 "A short note after the dictation." = "Μια σύντομη σημείωση μετά την υπαγόρευση.";
 "Teach Ramble your voice" = "Μάθε στο Ramble τη φωνή σου";
@@ -1499,3 +1495,5 @@
 "Finish downloading the speech model in Settings → About first (14 MB speaker model)." = "Ολοκληρώστε πρώτα τη λήψη του Ramble Voice στις Ρυθμίσεις → Πληροφορίες (πακέτο ομιλητών 14 MB).";
 "Download Hebrew in Settings under About. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards." = "Κάντε λήψη των εβραϊκών στις Ρυθμίσεις, στην ενότητα Πληροφορίες. Όταν το πληκτρολόγιο του Mac είναι ρυθμισμένο στα εβραϊκά, το Ramble ακούει αυτόματα στα εβραϊκά και επιστρέφει όταν αλλάζετε πληκτρολόγιο.";
 "In Settings under Integrations, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "Στις Ρυθμίσεις, στην ενότητα Ενσωματώσεις, εγκαταστήστε το εργαλείο γραμμής εντολών για να απομαγνητοφωνείτε αρχεία ήχου σε απλό κείμενο, JSON με χρονικές σημάνσεις λέξεων ή υπότιτλους SRT και VTT, ή εκτελέστε --diarize για ετικέτες ομιλητών.";
+"New microphones" = "Νέα μικρόφωνα";
+"Voice Lock learns a new microphone by itself, during dictation." = "Το Voice Lock μαθαίνει μόνο του ένα νέο μικρόφωνο κατά την υπαγόρευση.";

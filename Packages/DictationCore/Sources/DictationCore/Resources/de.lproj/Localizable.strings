@@ -1095,7 +1095,6 @@
 "OpenRamble: writing" = "OpenRamble: schreibt";
 "Paste last dictation" = "Letztes Diktat einsetzen";
 "Copy last dictation" = "Letztes Diktat kopieren";
-"Voice Lock off on this microphone" = "Voice Lock ist für dieses Mikrofon aus";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Setzt das letzte Diktat in die vordere App ein. Option gedrückt halten zum Kopieren.";
 " (Settings → About → Show support folder)." = " (Einstellungen → Info → Support-Ordner anzeigen).";
 " The recording couldn’t be kept." = " Die Aufnahme konnte nicht aufbewahrt werden.";
@@ -1180,7 +1179,6 @@
 "Not now" = "Später";
 "Nothing is arriving from what this Mac plays. Either System Audio Recording isn’t allowed for Ramble, or this output is one macOS can’t record — Bluetooth and AirPlay are. If you’ve just allowed it, relaunch Ramble." = "Vom Ton dieses Mac kommt nichts an. Entweder ist die Systemaudioaufnahme für Ramble nicht erlaubt, oder macOS kann diese Ausgabe nicht aufnehmen – etwa bei Bluetooth und AirPlay. Wenn du es gerade erst erlaubt hast, starte Ramble neu.";
 "Off unless you turn it on. Ramble reads only the text field you are dictating into, and only on this Mac." = "Aus, bis du es einschaltest. Ramble liest nur das Textfeld, in das du diktierst, und nur auf diesem Mac.";
-"One profile per microphone" = "Ein Profil pro Mikrofon";
 "One speech model download. No account." = "Ein Download des Sprachmodells. Kein Konto.";
 "Open Accessibility settings" = "Einstellungen für Bedienungshilfen öffnen";
 "Open guide" = "Anleitung öffnen";
@@ -1276,7 +1274,6 @@
 "Stop and quit" = "Stoppen und beenden";
 "Stopped when Ramble quit." = "Gestoppt, als Ramble beendet wurde.";
 "Summarize on-device" = "Lokal zusammenfassen";
-"Teach each microphone you use. Ramble tells you when it has not heard you on one yet." = "Lerne jedes Mikrofon an, das du nutzt. Ramble sagt Bescheid, wenn es dich darauf noch nicht gehört hat.";
 "That dictation failed. Your audio is saved, and Ramble will try again when it next opens." = "Dieses Diktat ist fehlgeschlagen. Dein Audio ist gespeichert und Ramble versucht es beim nächsten Öffnen erneut.";
 "That was not your voice. Nothing was typed." = "Das war nicht deine Stimme. Nichts wurde getippt.";
 "That’s it. Ramble lives in the menu bar." = "Das war’s. Ramble wohnt in der Menüleiste.";
@@ -1354,7 +1351,6 @@
 "Ramble cannot find a microphone." = "Ramble findet kein Mikrofon.";
 "Teach" = "Beibringen";
 "Teach again" = "Neu beibringen";
-"Not learned yet. Voice Lock is off on this microphone until you teach it." = "Noch nicht gelernt. Voice Lock ist für dieses Mikrofon aus, bis du es ihm beibringst.";
 "Tell me when a voice is left out" = "Bescheid geben, wenn eine Stimme weggelassen wurde";
 "A short note after the dictation." = "Ein kurzer Hinweis nach dem Diktat.";
 "Teach Ramble your voice" = "Bring Ramble deine Stimme bei";
@@ -1499,3 +1495,5 @@
 "Finish downloading the speech model in Settings → About first (14 MB speaker model)." = "Lade zuerst Ramble Voice unter Einstellungen → Info fertig herunter (14 MB für die Sprechererkennung).";
 "Download Hebrew in Settings under About. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards." = "Lade Hebräisch in den Einstellungen unter „Info“ herunter. Wenn deine Mac-Tastatur auf Hebräisch steht, hört Ramble automatisch auf Hebräisch und wechselt zurück, sobald du die Tastatur änderst.";
 "In Settings under Integrations, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "Installiere in den Einstellungen unter „Integrationen“ das Befehlszeilentool, um Audiodateien in reinen Text, JSON mit Wort-Zeitstempeln oder SRT- bzw. VTT-Untertitel zu transkribieren, oder nutze --diarize für die Sprecherzuordnung.";
+"New microphones" = "Neue Mikrofone";
+"Voice Lock learns a new microphone by itself, during dictation." = "Voice Lock lernt ein neues Mikrofon beim Diktieren von selbst kennen.";

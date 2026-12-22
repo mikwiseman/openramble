@@ -1095,7 +1095,6 @@
 "OpenRamble: writing" = "OpenRamble: scrie";
 "Paste last dictation" = "Lipește ultima dictare";
 "Copy last dictation" = "Copiază ultima dictare";
-"Voice Lock off on this microphone" = "Voice Lock oprit pe acest microfon";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Lipește ultima dictare în aplicația activă. Ține apăsat Option pentru a o copia.";
 " (Settings → About → Show support folder)." = " (Configurări → Despre → Afișați dosarul de suport).";
 " The recording couldn’t be kept." = " Înregistrarea nu a putut fi păstrată.";
@@ -1180,7 +1179,6 @@
 "Not now" = "Mai târziu";
 "Nothing is arriving from what this Mac plays. Either System Audio Recording isn’t allowed for Ramble, or this output is one macOS can’t record — Bluetooth and AirPlay are. If you’ve just allowed it, relaunch Ramble." = "Nu sosește nimic din ce redă acest Mac. Fie Ramble nu are permisiunea de înregistrare audio a sistemului, fie macOS nu poate înregistra această ieșire — cum este cazul Bluetooth și AirPlay. Dacă tocmai ați permis-o, reporniți Ramble.";
 "Off unless you turn it on. Ramble reads only the text field you are dictating into, and only on this Mac." = "Oprit dacă nu îl pornești. Ramble citește doar câmpul de text în care dictezi și doar pe acest Mac.";
-"One profile per microphone" = "Un profil per microfon";
 "One speech model download. No account." = "O singură descărcare a modelului vocal. Fără cont.";
 "Open Accessibility settings" = "Deschideți configurările Accesibilitate";
 "Open guide" = "Deschideți ghidul";
@@ -1276,7 +1274,6 @@
 "Stop and quit" = "Opriți și ieșiți";
 "Stopped when Ramble quit." = "Oprită la ieșirea din Ramble.";
 "Summarize on-device" = "Rezumați local";
-"Teach each microphone you use. Ramble tells you when it has not heard you on one yet." = "Învață fiecare microfon pe care îl folosești. Ramble îți spune când nu te-a auzit încă pe unul.";
 "That dictation failed. Your audio is saved, and Ramble will try again when it next opens." = "Dictarea a eșuat. Audio-ul este salvat, iar Ramble va încerca din nou la următoarea deschidere.";
 "That was not your voice. Nothing was typed." = "Nu a fost vocea ta. Nu s-a scris nimic.";
 "That’s it. Ramble lives in the menu bar." = "Atât. Ramble stă în bara de meniu.";
@@ -1354,7 +1351,6 @@
 "Ramble cannot find a microphone." = "Ramble nu găsește niciun microfon.";
 "Teach" = "Învață";
 "Teach again" = "Învață din nou";
-"Not learned yet. Voice Lock is off on this microphone until you teach it." = "Neînvățat încă. Voice Lock este oprit pe acest microfon până când îl înveți.";
 "Tell me when a voice is left out" = "Anunță-mă când o voce este lăsată afară";
 "A short note after the dictation." = "O notă scurtă după dictare.";
 "Teach Ramble your voice" = "Învață-l pe Ramble vocea ta";
@@ -1499,3 +1495,5 @@
 "Finish downloading the speech model in Settings → About first (14 MB speaker model)." = "Mai întâi finalizați descărcarea Ramble Voice în Configurări → Despre (pachetul de 14 MB pentru vorbitori).";
 "Download Hebrew in Settings under About. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards." = "Descărcați ebraica în Configurări, la Despre. Când tastatura Mac-ului este setată pe ebraică, Ramble ascultă automat în ebraică și revine când schimbați tastatura.";
 "In Settings under Integrations, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "În Configurări, la Integrări, instalați instrumentul din linia de comandă pentru a transcrie fișiere audio în text simplu, JSON cu marcaje temporale pentru cuvinte, subtitrări SRT sau VTT, ori rulați cu --diarize pentru etichete de vorbitori.";
+"New microphones" = "Microfoane noi";
+"Voice Lock learns a new microphone by itself, during dictation." = "Voice Lock învață singur un microfon nou în timpul dictării.";

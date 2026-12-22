@@ -1095,7 +1095,6 @@
 "OpenRamble: writing" = "OpenRamble: ír";
 "Paste last dictation" = "Utolsó diktálás beillesztése";
 "Copy last dictation" = "Utolsó diktálás másolása";
-"Voice Lock off on this microphone" = "A Voice Lock ki van kapcsolva ezen a mikrofonon";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Beilleszti az utolsó diktálást az aktív alkalmazásba. Az Option nyomva tartásával másolhatod.";
 " (Settings → About → Show support folder)." = " (Beállítások → Névjegy → Támogatási mappa megjelenítése).";
 " The recording couldn’t be kept." = " Nem sikerült megőrizni a felvételt.";
@@ -1180,7 +1179,6 @@
 "Not now" = "Később";
 "Nothing is arriving from what this Mac plays. Either System Audio Recording isn’t allowed for Ramble, or this output is one macOS can’t record — Bluetooth and AirPlay are. If you’ve just allowed it, relaunch Ramble." = "Nem érkezik hang abból, amit ez a Mac lejátszik. Vagy nincs engedélyezve a rendszerhangfelvétel a Ramble számára, vagy ezt a kimenetet a macOS nem tudja rögzíteni – ilyen a Bluetooth és az AirPlay. Ha most engedélyezte, indítsa újra a Ramble-t.";
 "Off unless you turn it on. Ramble reads only the text field you are dictating into, and only on this Mac." = "Kikapcsolva, amíg be nem kapcsolod. A Ramble csak azt a szövegmezőt olvassa, amelybe diktálsz, és csak ezen a Macen.";
-"One profile per microphone" = "Egy profil mikrofononként";
 "One speech model download. No account." = "Egy beszédmodell-letöltés. Fiók nélkül.";
 "Open Accessibility settings" = "Kisegítő lehetőségek megnyitása";
 "Open guide" = "Útmutató megnyitása";
@@ -1276,7 +1274,6 @@
 "Stop and quit" = "Leállítás és kilépés";
 "Stopped when Ramble quit." = "Leállt, amikor a Ramble kilépett.";
 "Summarize on-device" = "Helyi összefoglalás";
-"Teach each microphone you use. Ramble tells you when it has not heard you on one yet." = "Tanítsd meg minden használt mikrofonodat. A Ramble szól, ha valamelyiken még nem hallott.";
 "That dictation failed. Your audio is saved, and Ramble will try again when it next opens." = "A diktálás sikertelen volt. A hang mentve van, a Ramble a következő megnyitáskor újra megpróbálja.";
 "That was not your voice. Nothing was typed." = "Ez nem a te hangod volt. Semmi sem lett beírva.";
 "That’s it. Ramble lives in the menu bar." = "Ennyi. A Ramble a menüsorban lakik.";
@@ -1354,7 +1351,6 @@
 "Ramble cannot find a microphone." = "A Ramble nem talál mikrofont.";
 "Teach" = "Tanítás";
 "Teach again" = "Újratanítás";
-"Not learned yet. Voice Lock is off on this microphone until you teach it." = "Még nincs megtanítva. A Voice Lock ki van kapcsolva ezen a mikrofonon, amíg meg nem tanítod.";
 "Tell me when a voice is left out" = "Szólj, ha egy hang ki lett hagyva";
 "A short note after the dictation." = "Egy rövid megjegyzés a diktálás után.";
 "Teach Ramble your voice" = "Tanítsd meg a hangodat a Ramble-nek";
@@ -1499,3 +1495,5 @@
 "Finish downloading the speech model in Settings → About first (14 MB speaker model)." = "Előbb fejezze be a Ramble Voice letöltését itt: Beállítások → Névjegy (14 MB-os beszélőcsomag).";
 "Download Hebrew in Settings under About. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards." = "Töltse le a héber modellt a Beállítások Névjegy részében. Ha a Mac billentyűzete héberre van állítva, a Ramble automatikusan héberül figyel, és billentyűzetváltáskor visszavált.";
 "In Settings under Integrations, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "A Beállítások Integrációk részében telepítse a parancssori eszközt, és hangfájlokat írhat át egyszerű szöveggé, szóidőbélyegekkel ellátott JSON-ná, SRT- vagy VTT-feliratokká, a --diarize kapcsolóval pedig beszélőcímkéket is kaphat.";
+"New microphones" = "Új mikrofonok";
+"Voice Lock learns a new microphone by itself, during dictation." = "A Voice Lock diktálás közben magától megtanulja az új mikrofont.";

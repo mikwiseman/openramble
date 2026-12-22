@@ -1095,7 +1095,6 @@
 "OpenRamble: writing" = "OpenRamble: raksta";
 "Paste last dictation" = "Ielīmēt pēdējo diktēšanu";
 "Copy last dictation" = "Kopēt pēdējo diktēšanu";
-"Voice Lock off on this microphone" = "Voice Lock ir izslēgts šim mikrofonam";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Ielīmē pēdējo diktēšanu aktīvajā lietotnē. Turiet Option, lai kopētu.";
 " (Settings → About → Show support folder)." = " (Iestatījumi → Par lietotni → Rādīt atbalsta mapi).";
 " The recording couldn’t be kept." = " Ierakstu neizdevās saglabāt.";
@@ -1180,7 +1179,6 @@
 "Not now" = "Vēlāk";
 "Nothing is arriving from what this Mac plays. Either System Audio Recording isn’t allowed for Ramble, or this output is one macOS can’t record — Bluetooth and AirPlay are. If you’ve just allowed it, relaunch Ramble." = "No šī Mac atskaņotās skaņas nekas nepienāk. Vai nu Ramble nav atļauta sistēmas skaņas ierakstīšana, vai arī šo izvadi macOS nespēj ierakstīt — tā ir ar Bluetooth un AirPlay. Ja tikko to atļāvāt, restartējiet Ramble.";
 "Off unless you turn it on. Ramble reads only the text field you are dictating into, and only on this Mac." = "Izslēgts, ja vien neieslēdzat. Ramble lasa tikai teksta lauku, kurā diktējat, un tikai šajā Mac.";
-"One profile per microphone" = "Viens profils katram mikrofonam";
 "One speech model download. No account." = "Viena runas modeļa lejupielāde. Bez konta.";
 "Open Accessibility settings" = "Atvērt pieejamības iestatījumus";
 "Open guide" = "Atvērt ceļvedi";
@@ -1276,7 +1274,6 @@
 "Stop and quit" = "Apturēt un iziet";
 "Stopped when Ramble quit." = "Apturēts, kad Ramble beidza darbu.";
 "Summarize on-device" = "Apkopot lokāli";
-"Teach each microphone you use. Ramble tells you when it has not heard you on one yet." = "Apmāci katru izmantoto mikrofonu. Ramble paziņo, ja tajā tevi vēl nav dzirdējis.";
 "That dictation failed. Your audio is saved, and Ramble will try again when it next opens." = "Diktēšana neizdevās. Audio ir saglabāts, un Ramble mēģinās vēlreiz nākamajā atvēršanas reizē.";
 "That was not your voice. Nothing was typed." = "Tā nebija tava balss. Nekas netika ierakstīts.";
 "That’s it. Ramble lives in the menu bar." = "Tas arī viss. Ramble dzīvo izvēlnes joslā.";
@@ -1354,7 +1351,6 @@
 "Ramble cannot find a microphone." = "Ramble nevar atrast mikrofonu.";
 "Teach" = "Mācīt";
 "Teach again" = "Mācīt vēlreiz";
-"Not learned yet. Voice Lock is off on this microphone until you teach it." = "Vēl nav iemācīts. Voice Lock šim mikrofonam ir izslēgts, līdz to iemācīsi.";
 "Tell me when a voice is left out" = "Paziņot, kad cita balss tiek izlaista";
 "A short note after the dictation." = "Īsa piezīme pēc diktēšanas.";
 "Teach Ramble your voice" = "Iemāci Ramble savu balsi";
@@ -1499,3 +1495,5 @@
 "Finish downloading the speech model in Settings → About first (14 MB speaker model)." = "Vispirms pabeidziet Ramble Voice lejupielādi sadaļā Iestatījumi → Par lietotni (runātāju pakotne, 14 MB).";
 "Download Hebrew in Settings under About. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards." = "Lejupielādējiet ivritu iestatījumu sadaļā „Par lietotni”. Kad Mac tastatūra ir pārslēgta uz ivritu, Ramble automātiski klausās ivritā un pārslēdzas atpakaļ, kad maināt tastatūru.";
 "In Settings under Integrations, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "Iestatījumu sadaļā „Integrācijas” instalējiet komandrindas rīku, lai atšifrētu audio failus vienkāršā tekstā, JSON ar vārdu laikspiedoliem, SRT vai VTT subtitros, vai palaidiet to ar --diarize, lai atzīmētu runātājus.";
+"New microphones" = "Jauni mikrofoni";
+"Voice Lock learns a new microphone by itself, during dictation." = "Voice Lock diktēšanas laikā pats iemācās jaunu mikrofonu.";

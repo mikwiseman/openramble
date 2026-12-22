@@ -1095,7 +1095,6 @@
 "OpenRamble: writing" = "OpenRamble: piše";
 "Paste last dictation" = "Prilepi zadnje narekovanje";
 "Copy last dictation" = "Kopiraj zadnje narekovanje";
-"Voice Lock off on this microphone" = "Voice Lock je izklopljen na tem mikrofonu";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Prilepi zadnje narekovanje v dejavno aplikacijo. Držite Option za kopiranje.";
 " (Settings → About → Show support folder)." = " (Nastavitve → O aplikaciji → Prikaži podporno mapo).";
 " The recording couldn’t be kept." = " Posnetka ni bilo mogoče ohraniti.";
@@ -1180,7 +1179,6 @@
 "Not now" = "Pozneje";
 "Nothing is arriving from what this Mac plays. Either System Audio Recording isn’t allowed for Ramble, or this output is one macOS can’t record — Bluetooth and AirPlay are. If you’ve just allowed it, relaunch Ramble." = "Zvok, ki ga predvaja ta Mac, se ne zajema. Bodisi Ramble nima dovoljenja za snemanje sistemskega zvoka bodisi macOS tega izhoda ne more posneti – tako je pri Bluetoothu in AirPlayu. Če ste dovoljenje pravkar dodelili, znova zaženite Ramble.";
 "Off unless you turn it on. Ramble reads only the text field you are dictating into, and only on this Mac." = "Izklopljeno, dokler ne vklopite. Ramble bere samo besedilno polje, v katero narekujete, in samo na tem Macu.";
-"One profile per microphone" = "En profil na mikrofon";
 "One speech model download. No account." = "En prenos govornega modela. Brez računa.";
 "Open Accessibility settings" = "Odpri nastavitve Dostopnosti";
 "Open guide" = "Odpri vodnik";
@@ -1276,7 +1274,6 @@
 "Stop and quit" = "Ustavi in končaj";
 "Stopped when Ramble quit." = "Ustavljeno ob izhodu iz Ramble.";
 "Summarize on-device" = "Povzemi lokalno";
-"Teach each microphone you use. Ramble tells you when it has not heard you on one yet." = "Naučite vsak mikrofon, ki ga uporabljate. Ramble vas opozori, ko vas na njem še ni slišal.";
 "That dictation failed. Your audio is saved, and Ramble will try again when it next opens." = "Narek ni uspel. Zvok je shranjen in Ramble bo poskusil znova ob naslednjem odprtju.";
 "That was not your voice. Nothing was typed." = "To ni bil vaš glas. Nič ni bilo vpisano.";
 "That’s it. Ramble lives in the menu bar." = "To je to. Ramble živi v menijski vrstici.";
@@ -1354,7 +1351,6 @@
 "Ramble cannot find a microphone." = "Ramble ne najde mikrofona.";
 "Teach" = "Nauči";
 "Teach again" = "Nauči znova";
-"Not learned yet. Voice Lock is off on this microphone until you teach it." = "Še ni naučeno. Voice Lock je na tem mikrofonu izklopljen, dokler ga ne naučiš.";
 "Tell me when a voice is left out" = "Povej mi, ko je izpuščen drug glas";
 "A short note after the dictation." = "Kratka opomba po nareku.";
 "Teach Ramble your voice" = "Nauči Ramble svojega glasu";
@@ -1499,3 +1495,5 @@
 "Finish downloading the speech model in Settings → About first (14 MB speaker model)." = "Najprej dokončajte prenos Ramble Voice v Nastavitve → O aplikaciji (14 MB za prepoznavanje govorcev).";
 "Download Hebrew in Settings under About. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards." = "Hebrejščino prenesite v Nastavitvah v razdelku O aplikaciji. Ko je tipkovnica Maca nastavljena na hebrejščino, Ramble samodejno posluša v hebrejščini in preklopi nazaj, ko zamenjate tipkovnico.";
 "In Settings under Integrations, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "V Nastavitvah v razdelku Integracije namestite orodje za ukazno vrstico, s katerim zvočne datoteke prepišete v navadno besedilo, JSON s časovnimi oznakami besed ali podnapise SRT ali VTT, z --diarize pa dobite oznake govorcev.";
+"New microphones" = "Novi mikrofoni";
+"Voice Lock learns a new microphone by itself, during dictation." = "Voice Lock se novega mikrofona med narekovanjem nauči sam.";

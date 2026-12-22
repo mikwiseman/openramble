@@ -743,22 +743,21 @@ public final class AppState: ObservableObject {
         voiceLockProfiles[VoiceLockProfileStore.deviceKey(for: activeVoiceLockDeviceUID)]
     }
 
-    /// True only when Voice Lock has a finished profile for the active microphone.
+    /// True when Voice Lock is on, the speaker model is here, and the voice is
+    /// known: from this microphone, or from another until this one is learned.
     public var isVoiceLockActiveForCurrentMicrophone: Bool {
-        guard voiceLockEnabled,
-              diarizationModelState.isReady,
-              let profile = voiceLockProfileForActiveDevice else {
-            return false
-        }
-        return profile.isReady(requiredSeconds: voiceLockGate.requiredEnrolledSeconds)
+        voiceLockEnabled && diarizationModelState.isReady && knowsVoice
     }
+
+    /// Whether any microphone has taught Ramble the person's voice.
+    var knowsVoice: Bool { voiceLockProfiles.values.contains { $0.isReady } }
 
     @Published var showsHistoryVoiceTeaching = false
 
-    /// Only promise speaker filtering when this microphone is ready.
+    /// Only promise speaker filtering when the voice is known.
     /// Otherwise the caller presents teaching in its own window.
     func writeOnlyMe(_ onlyMe: Bool) -> Bool {
-        if onlyMe && (!diarizationModelState.isReady || voiceLockProfileForActiveDevice?.isReady != true) {
+        if onlyMe && (!diarizationModelState.isReady || !knowsVoice) {
             return true
         }
         voiceLockEnabled = onlyMe
@@ -7080,7 +7079,7 @@ public final class AppState: ObservableObject {
     }
 
     private var requiresSpeakerMatch: Bool {
-        voiceLockEnabled && voiceLockProfiles.values.contains { $0.isReady }
+        voiceLockEnabled && knowsVoice
     }
 
     private func beginVoiceLockCapture() {
@@ -7149,55 +7148,48 @@ public final class AppState: ObservableObject {
         }
 
         let deviceUID = activeInputDeviceUID(preferredInputDeviceID)
-        let key = VoiceLockProfileStore.deviceKey(for: deviceUID)
-        let currentProfile = voiceLockProfiles[key]
-        let hadOtherDeviceProfile = currentProfile == nil && !voiceLockProfiles.isEmpty
         let gate = voiceLockGate
 
         let stats = await Task.detached(priority: .userInitiated) {
             VoiceLockGate.analyzeAudio(samples: audio)
         }.value
 
-        let failOpenReason: VoiceLockKeepReason? = if hadOtherDeviceProfile {
-            .microphoneChanged
-        } else {
-            gate.precheckFailOpen(
-                stats: stats,
-                activeDeviceUID: deviceUID,
-                profile: currentProfile
+        let learn = { (generation: UInt64) in
+            self.scheduleBackgroundVoiceLockEnrollment(
+                audio: audio, stats: stats, deviceUID: deviceUID, modelDirectory: modelDir, generation: generation
             )
         }
-        if let failOpenReason {
-            // The first clean recordings can train an opted-in profile.
-            // A different microphone needs explicit teaching after enrollment.
-            if requiresSpeakerMatch { return .suppressAll(score: 0) }
-            if voiceLockEnabled, let generation, generation == voiceLockResetGeneration,
-               (failOpenReason == .profileNotReady || failOpenReason == .microphoneChanged),
-               gate.isCleanEnrollmentCandidate(stats: stats) {
-                scheduleBackgroundVoiceLockEnrollment(
-                    audio: audio,
-                    stats: stats,
-                    deviceUID: deviceUID,
-                    modelDirectory: modelDir,
-                    generation: generation
-                )
-            }
-            return .passThrough(failOpenReason)
-        }
 
-        guard let currentProfile else {
+        guard let reference = VoiceLockReference.choose(
+            from: voiceLockProfiles, key: VoiceLockProfileStore.deviceKey(for: deviceUID),
+            requiredSeconds: gate.requiredEnrolledSeconds
+        ) else {
+            // No voice is known yet: the first clean takes teach it.
+            if voiceLockEnabled, let generation, generation == voiceLockResetGeneration,
+               gate.isCleanEnrollmentCandidate(stats: stats) { learn(generation) }
             return .passThrough(.profileNotReady)
         }
-        return await speakerDecision(
-            words: words, audio: audio, stats: stats,
-            deviceUID: deviceUID, profile: currentProfile, modelDirectory: modelDir
+        // The voice is compared on the terms of the microphone that taught it.
+        if gate.precheckFailOpen(
+            stats: stats, activeDeviceUID: reference.profile.enrolledDeviceUID, profile: reference.profile
+        ) != nil { return .suppressAll(score: 0) }
+
+        let (result, likeness) = await speakerDecision(
+            words: words, audio: audio, stats: stats, profile: reference.profile, modelDirectory: modelDir
         )
+        // A nearby voice must never become the owner because the microphone
+        // changed: only a take that is clearly the known voice teaches it, and
+        // only when it was spoken into this microphone from start to end.
+        if voiceLockEnabled, let generation, generation == voiceLockResetGeneration,
+           voiceLockTakeDeviceKey == nil || voiceLockTakeDeviceKey == VoiceLockProfileStore.deviceKey(for: deviceUID),
+           reference.teaches(deviceUID, result, likeness: likeness, stats: stats, gate: gate) { learn(generation) }
+        return result
     }
 
     /// The words of a take taken up again from History that may be shown.
     ///
     /// Voice Lock left words out of this take, and its recording still holds
-    /// them. It is checked against the voice taught on the microphone it was
+    /// them. It is checked against the voice known for the microphone it was
     /// recorded on, whatever the switch says now. A check that cannot run
     /// allows nothing, as in a live take.
     private func wordsAllowed(
@@ -7205,20 +7197,21 @@ public final class AppState: ObservableObject {
     ) async -> (text: String, words: [ASRResult.Word]) {
         guard let key = entry.voiceLockDeviceKey else { return (result.text, result.words) }
         let gate = voiceLockGate
-        guard let profile = voiceLockProfiles[key], diarizationModelState.isReady,
+        guard let profile = VoiceLockReference.choose(
+            from: voiceLockProfiles, key: key, requiredSeconds: gate.requiredEnrolledSeconds
+        )?.profile, diarizationModelState.isReady,
               let modelDirectory = diarizationModelDirectory,
               let samples = try? await AudioFileReader().samplesOnDiskQueue(from: audio), !samples.isEmpty
         else { return ("", []) }
         let stats = await Task.detached(priority: .userInitiated) {
             VoiceLockGate.analyzeAudio(samples: samples)
         }.value
-        let deviceUID = profile.enrolledDeviceUID
-        guard gate.precheckFailOpen(stats: stats, activeDeviceUID: deviceUID, profile: profile) == nil
-        else { return ("", []) }
+        guard gate.precheckFailOpen(
+            stats: stats, activeDeviceUID: profile.enrolledDeviceUID, profile: profile
+        ) == nil else { return ("", []) }
         switch await speakerDecision(
-            words: result.words, audio: samples, stats: stats,
-            deviceUID: deviceUID, profile: profile, modelDirectory: modelDirectory
-        ) {
+            words: result.words, audio: samples, stats: stats, profile: profile, modelDirectory: modelDirectory
+        ).result {
         case .passThrough(.speakerMatched):
             return (result.text, result.words)
         case .passThrough, .suppressAll:
@@ -7231,22 +7224,20 @@ public final class AppState: ObservableObject {
         }
     }
 
-    /// Whose voice the words are in, by the enrolled profile.
+    /// Whose voice the words are in, and how alike the whole take is.
     private func speakerDecision(
         words: [ASRResult.Word],
         audio: [Float],
         stats: VoiceLockAudioStats,
-        deviceUID: String?,
-        profile currentProfile: VoiceLockProfile,
+        profile known: VoiceLockProfile,
         modelDirectory modelDir: URL
-    ) async -> VoiceLockWordFilterResult {
+    ) async -> (result: VoiceLockWordFilterResult, likeness: Float?) {
         let gate = voiceLockGate
         let diarizer = speakerDiarizer
-        let enrolledEmbedding = currentProfile.embedding
         if !words.isEmpty,
            let scanned = await diarizer.voiceScan(
                samples: audio,
-               against: enrolledEmbedding,
+               against: known.embedding,
                modelDirectory: modelDir
            ) {
             let timedWords = words.map {
@@ -7255,33 +7246,33 @@ public final class AppState: ObservableObject {
                     endSeconds: max(max(0.0, $0.start), $0.end)
                 )
             }
-            return gate.viterbiFilterWords(
+            return (gate.viterbiFilterWords(
                 enabled: true,
                 stats: stats,
-                activeDeviceUID: deviceUID,
-                profile: currentProfile,
+                activeDeviceUID: known.enrolledDeviceUID,
+                profile: known,
                 words: timedWords,
                 wholeSimilarity: scanned.wholeSimilarity,
                 stepSimilarities: scanned.stepSimilarities
-            )
+            ), scanned.wholeSimilarity)
         }
 
         let similarity = await diarizer.voiceSimilarity(
             samples: audio,
-            against: enrolledEmbedding,
+            against: known.embedding,
             modelDirectory: modelDir
         )
         switch gate.evaluate(
             stats: stats,
             wholeSimilarity: similarity?.whole,
             maxSubWindowSimilarity: similarity?.maxSubWindow,
-            activeDeviceUID: deviceUID,
-            profile: currentProfile
+            activeDeviceUID: known.enrolledDeviceUID,
+            profile: known
         ) {
         case let .keep(reason):
-            return .passThrough(reason)
+            return (.passThrough(reason), similarity?.whole)
         case let .suppressStranger(score):
-            return .suppressAll(score: score)
+            return (.suppressAll(score: score), similarity?.whole)
         }
     }
 

@@ -1095,7 +1095,6 @@
 "OpenRamble: writing" = "OpenRamble: scrittura";
 "Paste last dictation" = "Incolla ultima dettatura";
 "Copy last dictation" = "Copia ultima dettatura";
-"Voice Lock off on this microphone" = "Voice Lock non attivo su questo microfono";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Incolla l’ultima dettatura nell’app attiva. Tieni premuto Opzione per copiarla.";
 " (Settings → About → Show support folder)." = " (Impostazioni → Info → Mostra cartella di supporto).";
 " The recording couldn’t be kept." = " Impossibile conservare l'audio.";
@@ -1180,7 +1179,6 @@
 "Not now" = "Più tardi";
 "Nothing is arriving from what this Mac plays. Either System Audio Recording isn’t allowed for Ramble, or this output is one macOS can’t record — Bluetooth and AirPlay are. If you’ve just allowed it, relaunch Ramble." = "Non arriva nulla dall'audio riprodotto da questo Mac. Forse Ramble non è consentito in Registrazione audio di sistema, oppure macOS non può registrare questa uscita, come succede con Bluetooth e AirPlay. Se l'hai appena consentito, riapri Ramble.";
 "Off unless you turn it on. Ramble reads only the text field you are dictating into, and only on this Mac." = "Disattivato a meno che non lo attivi. Ramble legge solo il campo di testo in cui detti, e solo su questo Mac.";
-"One profile per microphone" = "Un profilo per microfono";
 "One speech model download. No account." = "Un solo download del modello vocale. Nessun account.";
 "Open Accessibility settings" = "Apri impostazioni Accessibilità";
 "Open guide" = "Apri guida";
@@ -1276,7 +1274,6 @@
 "Stop and quit" = "Ferma ed esci";
 "Stopped when Ramble quit." = "Interrotta alla chiusura di Ramble.";
 "Summarize on-device" = "Riassumi sul dispositivo";
-"Teach each microphone you use. Ramble tells you when it has not heard you on one yet." = "Insegna ogni microfono che usi. Ramble ti avvisa quando non ti ha ancora sentito su uno.";
 "That dictation failed. Your audio is saved, and Ramble will try again when it next opens." = "La dettatura non è riuscita. L’audio è salvato e Ramble riproverà alla prossima apertura.";
 "That was not your voice. Nothing was typed." = "Non era la tua voce. Non è stato digitato nulla.";
 "That’s it. Ramble lives in the menu bar." = "Tutto qui. Ramble vive nella barra dei menu.";
@@ -1354,7 +1351,6 @@
 "Ramble cannot find a microphone." = "Ramble non trova alcun microfono.";
 "Teach" = "Insegna";
 "Teach again" = "Insegna di nuovo";
-"Not learned yet. Voice Lock is off on this microphone until you teach it." = "Non ancora imparato. Voice Lock è spento su questo microfono finché non glielo insegni.";
 "Tell me when a voice is left out" = "Avvisami quando una voce viene esclusa";
 "A short note after the dictation." = "Una breve nota dopo la dettatura.";
 "Teach Ramble your voice" = "Insegna la tua voce a Ramble";
@@ -1499,3 +1495,5 @@
 "Finish downloading the speech model in Settings → About first (14 MB speaker model)." = "Prima completa il download di Ramble Voice in Impostazioni → Info (pacchetto voci da 14 MB).";
 "Download Hebrew in Settings under About. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards." = "Scarica l'ebraico in Impostazioni, nella sezione Info. Quando la tastiera del Mac è impostata sull'ebraico, Ramble ascolta automaticamente in ebraico e torna al modello principale quando cambi tastiera.";
 "In Settings under Integrations, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "In Impostazioni, nella sezione Integrazioni, installa lo strumento da riga di comando per trascrivere file audio in testo semplice, JSON con i tempi delle parole o sottotitoli SRT e VTT, oppure usa --diarize per distinguere le voci.";
+"New microphones" = "Nuovi microfoni";
+"Voice Lock learns a new microphone by itself, during dictation." = "Voice Lock impara da solo un nuovo microfono durante la dettatura.";

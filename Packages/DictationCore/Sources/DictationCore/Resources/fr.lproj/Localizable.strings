@@ -1095,7 +1095,6 @@
 "OpenRamble: writing" = "OpenRamble : écriture";
 "Paste last dictation" = "Coller la dernière dictée";
 "Copy last dictation" = "Copier la dernière dictée";
-"Voice Lock off on this microphone" = "Voice Lock désactivé sur ce micro";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Colle la dernière dictée dans l’app active. Maintenez Option pour la copier.";
 " (Settings → About → Show support folder)." = " (Réglages → À propos → Afficher le dossier de l’app).";
 " The recording couldn’t be kept." = " Impossible de conserver l’enregistrement.";
@@ -1180,7 +1179,6 @@
 "Not now" = "Plus tard";
 "Nothing is arriving from what this Mac plays. Either System Audio Recording isn’t allowed for Ramble, or this output is one macOS can’t record — Bluetooth and AirPlay are. If you’ve just allowed it, relaunch Ramble." = "Le son lu par ce Mac n’arrive pas. Soit l’enregistrement des sons du système n’est pas autorisé pour Ramble, soit macOS ne peut pas enregistrer cette sortie, comme en Bluetooth ou AirPlay. Si vous venez de l’autoriser, relancez Ramble.";
 "Off unless you turn it on. Ramble reads only the text field you are dictating into, and only on this Mac." = "Désactivé sauf si vous l’activez. Ramble lit uniquement le champ de texte dans lequel vous dictez, et uniquement sur ce Mac.";
-"One profile per microphone" = "Un profil par micro";
 "One speech model download. No account." = "Un seul téléchargement du modèle vocal. Sans compte.";
 "Open Accessibility settings" = "Ouvrir les réglages Accessibilité";
 "Open guide" = "Ouvrir le guide";
@@ -1276,7 +1274,6 @@
 "Stop and quit" = "Arrêter et quitter";
 "Stopped when Ramble quit." = "Arrêté à la fermeture de Ramble.";
 "Summarize on-device" = "Résumer sur l’appareil";
-"Teach each microphone you use. Ramble tells you when it has not heard you on one yet." = "Apprenez chaque micro que vous utilisez. Ramble vous prévient s’il ne vous a pas encore entendu dessus.";
 "That dictation failed. Your audio is saved, and Ramble will try again when it next opens." = "Cette dictée a échoué. Votre audio est enregistré et Ramble réessaiera à la prochaine ouverture.";
 "That was not your voice. Nothing was typed." = "Ce n’était pas votre voix. Rien n’a été saisi.";
 "That’s it. Ramble lives in the menu bar." = "C’est tout. Ramble vit dans la barre des menus.";
@@ -1354,7 +1351,6 @@
 "Ramble cannot find a microphone." = "Ramble ne trouve aucun micro.";
 "Teach" = "Apprendre";
 "Teach again" = "Réapprendre";
-"Not learned yet. Voice Lock is off on this microphone until you teach it." = "Pas encore appris. Voice Lock est désactivé sur ce micro tant que vous ne lui avez pas appris votre voix.";
 "Tell me when a voice is left out" = "Me prévenir lorsqu’une voix est ignorée";
 "A short note after the dictation." = "Une courte note après la dictée.";
 "Teach Ramble your voice" = "Apprenez votre voix à Ramble";
@@ -1499,3 +1495,5 @@
 "Finish downloading the speech model in Settings → About first (14 MB speaker model)." = "Terminez d’abord le téléchargement de Ramble Voice dans Réglages → À propos (module intervenants de 14 Mo).";
 "Download Hebrew in Settings under About. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards." = "Téléchargez l’hébreu dans Réglages, section À propos. Quand le clavier de votre Mac est en hébreu, Ramble écoute automatiquement en hébreu, puis revient au modèle habituel quand vous changez de clavier.";
 "In Settings under Integrations, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "Dans Réglages, section Intégrations, installez l’outil en ligne de commande pour transcrire des fichiers audio en texte brut, en JSON avec l’horodatage des mots ou en sous-titres SRT ou VTT, ou lancez --diarize pour nommer les intervenants.";
+"New microphones" = "Nouveaux micros";
+"Voice Lock learns a new microphone by itself, during dictation." = "Voice Lock apprend tout seul un nouveau micro pendant la dictée.";

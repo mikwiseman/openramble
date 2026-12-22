@@ -389,7 +389,7 @@ private struct VoiceLockSettings: View {
 
     var body: some View {
         BlockPage {
-            BlockSection(footer: knowsVoice ? Self.privacy : nil) {
+            BlockSection(footer: hasVoiceProfile ? Self.privacy : nil) {
                 BlockRow(
                     title: L10n.tr("Voice Lock"),
                     detail: status ?? L10n.mac("Follows your voice and leaves out everyone else, even when they talk during your pauses."),
@@ -403,7 +403,7 @@ private struct VoiceLockSettings: View {
                             // Another microphone is learned while the person
                             // dictates. Only a voice nobody has taught yet
                             // needs the page.
-                            if !enabled || knowsVoice {
+                            if !enabled || state.knowsVoice {
                                 state.voiceLockEnabled = enabled
                             } else {
                                 teachingFresh = false
@@ -445,12 +445,15 @@ private struct VoiceLockSettings: View {
                     }
                 }
 
-                if knowsVoice {
+                if hasVoiceProfile {
                     BlockDivider(inset: 54)
-                    BlockRow(title: L10n.tr("Knows your voice"), symbol: "checkmark.circle") {
+                    BlockRow(
+                        title: state.knowsVoice ? L10n.tr("Knows your voice") : learning,
+                        symbol: state.knowsVoice ? "checkmark.circle" : "waveform"
+                    ) {
                         HStack(spacing: 8) {
-                            Button(L10n.tr("Teach again")) {
-                                teachingFresh = true
+                            Button(state.knowsVoice ? L10n.tr("Teach again") : L10n.tr("Teach")) {
+                                teachingFresh = state.knowsVoice
                                 showsTeaching = true
                             }
                             .buttonStyle(SoftButtonStyle())
@@ -489,8 +492,8 @@ private struct VoiceLockSettings: View {
         L10n.tr("Your voice profile is about 1 KB and is saved only on this Mac. It is never uploaded.")
     }
 
-    /// Taught on any microphone.
-    private var knowsVoice: Bool {
+    /// Something of the voice is saved, on any microphone, so it can be deleted.
+    private var hasVoiceProfile: Bool {
         state.voiceLockProfile != nil || !state.voiceLockProfiles.isEmpty
     }
 
@@ -498,8 +501,12 @@ private struct VoiceLockSettings: View {
     private var status: String? {
         guard state.isDiarizationModelAvailable else { return L10n.tr("This Mac cannot run Voice Lock.") }
         if case .downloading = state.diarizationModelState { return L10n.tr("Getting Voice Lock ready…") }
-        guard state.voiceLockEnabled, state.diarizationModelState.isReady,
-              !state.isVoiceLockActiveForCurrentMicrophone else { return nil }
+        guard state.voiceLockEnabled, state.diarizationModelState.isReady, !hasVoiceProfile else { return nil }
+        return learning
+    }
+
+    /// How much of the voice is known, until all of it is.
+    private var learning: String {
         let required = VoiceLockGate.defaultRequiredEnrolledSeconds
         let learned = min(required, state.voiceLockProfileForActiveDevice?.enrolledSeconds ?? 0)
         return L10n.mac("Learning your voice: %@ of %@ seconds.", String(Int(learned)), String(Int(required)))

@@ -31527,160 +31527,6 @@
         }
       }
     },
-    "Microphone": {
-      "localizations": {
-        "bg": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Микрофон"
-          }
-        },
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mikrofon"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mikrofon"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mikrofon"
-          }
-        },
-        "el": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Μικρόφωνο"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Micrófono"
-          }
-        },
-        "et": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mikrofon"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mikrofoni"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Micro"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "מיקרופון"
-          }
-        },
-        "hr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mikrofon"
-          }
-        },
-        "hu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mikrofon"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Microfono"
-          }
-        },
-        "lt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mikrofonas"
-          }
-        },
-        "lv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mikrofons"
-          }
-        },
-        "mt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mikrofonu"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Microfoon"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mikrofon"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Microfone"
-          }
-        },
-        "ro": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Microfon"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Микрофон"
-          }
-        },
-        "sk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mikrofón"
-          }
-        },
-        "sl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mikrofon"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mikrofon"
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Мікрофон"
-          }
-        }
-      }
-    },
     "Microphone changed. Check Voice Lock.": {
       "localizations": {
         "bg": {
@@ -32453,6 +32299,160 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ніколи"
+          }
+        }
+      }
+    },
+    "New microphones": {
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нови микрофони"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nové mikrofony"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nye mikrofoner"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Mikrofone"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Νέα μικρόφωνα"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Micrófonos nuevos"
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uued mikrofonid"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uudet mikrofonit"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nouveaux micros"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מיקרופונים חדשים"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Novi mikrofoni"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Új mikrofonok"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nuovi microfoni"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nauji mikrofonai"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jauni mikrofoni"
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mikrofoni ġodda"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nieuwe microfoons"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nowe mikrofony"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Novos microfones"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Microfoane noi"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Новые микрофоны"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nové mikrofóny"
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Novi mikrofoni"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nya mikrofoner"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нові мікрофони"
           }
         }
       }
@@ -34163,166 +34163,6 @@
         }
       }
     },
-    "Not learned yet. Voice Lock is off on this microphone until you teach it.": {
-      "localizations": {
-        "bg": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Още не е научен. Voice Lock е изключен за този микрофон, докато не го научите."
-          }
-        },
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ještě nenaučeno. Voice Lock je na tomto mikrofonu vypnutý, dokud ho nenaučíte."
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ikke lært endnu. Voice Lock er slået fra på denne mikrofon, indtil du lærer den din stemme."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Noch nicht gelernt. Voice Lock ist für dieses Mikrofon aus, bis du es ihm beibringst."
-          }
-        },
-        "el": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Δεν έχει μάθει ακόμη. Το Voice Lock είναι ανενεργό σε αυτό το μικρόφωνο μέχρι να το διδάξεις."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not learned yet. Voice Lock is off on this microphone until you teach it."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aún sin aprender. Voice Lock está desactivado en este micrófono hasta que lo enseñes."
-          }
-        },
-        "et": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pole veel õpitud. Voice Lock on sellel mikrofonil väljas, kuni sellele oma hääle õpetad."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ei vielä opittu. Voice Lock on pois päältä tällä mikrofonilla, kunnes opetat sen."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pas encore appris. Voice Lock est désactivé sur ce micro tant que vous ne lui avez pas appris votre voix."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "עדיין לא נלמד. Voice Lock כבוי במיקרופון הזה עד שתלמד אותו."
-          }
-        },
-        "hr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Još nije naučeno. Voice Lock je isključen na ovom mikrofonu dok ga ne naučiš."
-          }
-        },
-        "hu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Még nincs megtanítva. A Voice Lock ki van kapcsolva ezen a mikrofonon, amíg meg nem tanítod."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Non ancora imparato. Voice Lock è spento su questo microfono finché non glielo insegni."
-          }
-        },
-        "lt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dar neišmokta. Voice Lock šiam mikrofonui išjungtas, kol jo neišmokysi."
-          }
-        },
-        "lv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vēl nav iemācīts. Voice Lock šim mikrofonam ir izslēgts, līdz to iemācīsi."
-          }
-        },
-        "mt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Għadu mhux mgħallem. Voice Lock huwa mitfi fuq dan il-mikrofonu sakemm tgħallmu."
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nog niet geleerd. Voice Lock staat uit op deze microfoon totdat je het leert."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Jeszcze nie nauczono. Voice Lock jest wyłączony na tym mikrofonie, dopóki go nie nauczysz."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ainda não aprendido. O Voice Lock está desligado neste microfone até o ensinares."
-          }
-        },
-        "ro": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Neînvățat încă. Voice Lock este oprit pe acest microfon până când îl înveți."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ещё не обучен. Voice Lock выключен для этого микрофона, пока вы его не обучите."
-          }
-        },
-        "sk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ešte nenaučené. Voice Lock je na tomto mikrofóne vypnutý, kým ho nenaučíte."
-          }
-        },
-        "sl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Še ni naučeno. Voice Lock je na tem mikrofonu izklopljen, dokler ga ne naučiš."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inte inlärd än. Voice Lock är av på den här mikrofonen tills du lär in den."
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ще не навчено. Voice Lock вимкнено для цього мікрофона, доки ви його не навчите."
-          }
-        }
-      }
-    },
     "Not now": {
       "localizations": {
         "bg": {
@@ -35563,166 +35403,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Залишилося одне завантаження"
-          }
-        }
-      }
-    },
-    "One profile per microphone": {
-      "localizations": {
-        "bg": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "По един профил за микрофон"
-          }
-        },
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Jeden profil na mikrofon"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Én profil pr. mikrofon"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ein Profil pro Mikrofon"
-          }
-        },
-        "el": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ένα προφίλ ανά μικρόφωνο"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "One profile per microphone"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Un perfil por micrófono"
-          }
-        },
-        "et": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Üks profiil mikrofoni kohta"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Yksi profiili mikrofonia kohden"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Un profil par micro"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "פרופיל אחד לכל מיקרופון"
-          }
-        },
-        "hr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Jedan profil po mikrofonu"
-          }
-        },
-        "hu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Egy profil mikrofononként"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Un profilo per microfono"
-          }
-        },
-        "lt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Po profilį kiekvienam mikrofonui"
-          }
-        },
-        "lv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Viens profils katram mikrofonam"
-          }
-        },
-        "mt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Profil wieħed għal kull mikrofonu"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eén profiel per microfoon"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Jeden profil na mikrofon"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Um perfil por microfone"
-          }
-        },
-        "ro": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Un profil per microfon"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Свой профиль для каждого микрофона"
-          }
-        },
-        "sk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Jeden profil na mikrofón"
-          }
-        },
-        "sl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En profil na mikrofon"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En profil per mikrofon"
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Окремий профіль для кожного мікрофона"
           }
         }
       }
@@ -57262,160 +56942,6 @@
         }
       }
     },
-    "Teach Voice Lock this microphone before dictating.": {
-      "localizations": {
-        "bg": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Обучете Voice Lock с този микрофон, преди да диктувате."
-          }
-        },
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Než začnete diktovat, naučte Voice Lock tento mikrofon."
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lær Voice Lock denne mikrofon, før du dikterer."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lerne Voice Lock mit diesem Mikrofon an, bevor du diktierst."
-          }
-        },
-        "el": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Εκπαιδεύστε το Voice Lock σε αυτό το μικρόφωνο πριν υπαγορεύσετε."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enseña a Voice Lock este micrófono antes de dictar."
-          }
-        },
-        "et": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Õpeta Voice Lockile see mikrofon enne dikteerimist."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Opeta Voice Lockille tämä mikrofoni ennen sanelua."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apprenez ce micro à Voice Lock avant de dicter."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "למדו את Voice Lock את המיקרופון הזה לפני שמכתיבים."
-          }
-        },
-        "hr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Podučite Voice Lock na ovom mikrofonu prije diktiranja."
-          }
-        },
-        "hu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diktálás előtt tanítsd be a Voice Lockot ezen a mikrofonon."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Addestra Voice Lock con questo microfono prima di dettare."
-          }
-        },
-        "lt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Prieš diktuodami išmokykite „Voice Lock“ šio mikrofono."
-          }
-        },
-        "lv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pirms diktēšanas apmāciet Voice Lock ar šo mikrofonu."
-          }
-        },
-        "mt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Għallem lil Voice Lock dan il-mikrofonu qabel tiddetta."
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Leer Voice Lock deze microfoon aan voordat je dicteert."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zanim zaczniesz dyktować, naucz Voice Lock tego mikrofonu."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ensine este microfone ao Voice Lock antes de ditar."
-          }
-        },
-        "ro": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Învață Voice Lock acest microfon înainte de a dicta."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Обучите Voice Lock на этом микрофоне, прежде чем диктовать."
-          }
-        },
-        "sk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Skôr než začnete diktovať, naučte Voice Lock tento mikrofón."
-          }
-        },
-        "sl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pred narekovanjem naučite Voice Lock ta mikrofon."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lär Voice Lock den här mikrofonen innan du dikterar."
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Навчіть Voice Lock на цьому мікрофоні, перш ніж диктувати."
-          }
-        }
-      }
-    },
     "Teach again": {
       "localizations": {
         "bg": {
@@ -57572,166 +57098,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Навчити знову"
-          }
-        }
-      }
-    },
-    "Teach each microphone you use. Ramble tells you when it has not heard you on one yet.": {
-      "localizations": {
-        "bg": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Обучете всеки микрофон, който използвате. Ramble ви уведомява, когато още не ви е чувал на някой от тях."
-          }
-        },
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Naučte každý mikrofon, který používáte. Ramble vám řekne, když vás na některém ještě neslyšel."
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lær hver mikrofon, du bruger. Ramble giver besked, når den endnu ikke har hørt dig på en af dem."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lernen Sie jedes Mikrofon an, das Sie nutzen. Ramble sagt Ihnen, wenn es Sie an einem noch nicht gehört hat."
-          }
-        },
-        "el": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Εκπαιδεύστε κάθε μικρόφωνο που χρησιμοποιείτε. Το Ramble σας ενημερώνει όταν δεν σας έχει ακούσει ακόμα σε κάποιο."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Teach each microphone you use. Ramble tells you when it has not heard you on one yet."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enseña cada micrófono que uses. Ramble te avisa cuando todavía no te ha oído en uno."
-          }
-        },
-        "et": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Õpeta igat mikrofoni, mida kasutad. Ramble annab teada, kui ta pole sind veel mõnel kuulnud."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Opeta jokainen käyttämäsi mikrofoni. Ramble kertoo, kun se ei ole vielä kuullut sinua jollakin niistä."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apprenez chaque micro que vous utilisez. Ramble vous prévient quand il ne vous a pas encore entendu sur l’un d’eux."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "למדו כל מיקרופון שבו אתם משתמשים. Ramble יעדכן אתכם כשעדיין לא שמע אתכם באחד מהם."
-          }
-        },
-        "hr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Podučite svaki mikrofon koji koristite. Ramble vam javlja kad vas na nekom još nije čuo."
-          }
-        },
-        "hu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Taníts be minden használt mikrofont. A Ramble szól, ha egyiken még nem hallott téged."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Addestra ogni microfono che usi. Ramble ti avvisa quando non ti ha ancora sentito su uno di essi."
-          }
-        },
-        "lt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Išmokykite kiekvieną naudojamą mikrofoną. Ramble praneša, kai per kurį nors jūsų dar negirdėjo."
-          }
-        },
-        "lv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apmāciet katru mikrofonu, ko izmantojat. Ramble paziņo, ja ar kādu no tiem jūs vēl nav dzirdējis."
-          }
-        },
-        "mt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Għallem kull mikrofonu li tuża. Ramble jgħidlek meta għadu ma semgħekx fuq wieħed minnhom."
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Leer elke microfoon die je gebruikt aan. Ramble laat het weten als het je op een microfoon nog niet heeft gehoord."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Naucz każdy mikrofon, którego używasz. Ramble poinformuje cię, jeśli jeszcze cię na którymś nie słyszał."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ensine cada microfone que você usa. O Ramble avisa quando ainda não ouviu você em um deles."
-          }
-        },
-        "ro": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Învață fiecare microfon pe care îl folosești. Ramble te anunță când nu te-a auzit încă pe unul dintre ele."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Обучите каждый микрофон, которым пользуетесь. Ramble подскажет, если ещё не слышал вас через него."
-          }
-        },
-        "sk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Naučte každý mikrofón, ktorý používate. Ramble vám povie, keď vás na niektorom ešte nepočul."
-          }
-        },
-        "sl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Naučite vsak mikrofon, ki ga uporabljate. Ramble vam pove, kadar vas na katerem še ni slišal."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lär upp varje mikrofon du använder. Ramble säger till när den inte har hört dig på en av dem ännu."
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Навчіть кожен мікрофон, яким користуєтеся. Ramble підкаже, коли ще не чув вас на якомусь із них."
           }
         }
       }
@@ -68428,6 +67794,160 @@
         }
       }
     },
+    "Voice Lock learns a new microphone by itself, during dictation.": {
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock сам научава новия микрофон по време на диктовка."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock se nový mikrofon naučí sám během diktování."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock lærer selv en ny mikrofon at kende under diktering."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock lernt ein neues Mikrofon beim Diktieren von selbst kennen."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Το Voice Lock μαθαίνει μόνο του ένα νέο μικρόφωνο κατά την υπαγόρευση."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock aprende solo un micrófono nuevo durante el dictado."
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock õpib uue mikrofoni dikteerimise ajal ise selgeks."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock oppii uuden mikrofonin itse sanelun aikana."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock apprend tout seul un nouveau micro pendant la dictée."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock לומד מיקרופון חדש מעצמו, תוך כדי הכתבה."
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock sam nauči novi mikrofon tijekom diktiranja."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A Voice Lock diktálás közben magától megtanulja az új mikrofont."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock impara da solo un nuovo microfono durante la dettatura."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diktuojant Voice Lock pats išmoksta naują mikrofoną."
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock diktēšanas laikā pats iemācās jaunu mikrofonu."
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock jitgħallem mikrofonu ġdid waħdu waqt id-dettatura."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock leert een nieuwe microfoon vanzelf kennen tijdens het dicteren."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock sam uczy się nowego mikrofonu podczas dyktowania."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Voice Lock aprende sozinho um novo microfone durante o ditado."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock învață singur un microfon nou în timpul dictării."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock сам запоминает новый микрофон во время диктовки."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock sa nový mikrofón naučí sám počas diktovania."
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock se novega mikrofona med narekovanjem nauči sam."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock lär sig en ny mikrofon av sig själv under diktering."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Lock сам запам’ятовує новий мікрофон під час диктування."
+          }
+        }
+      }
+    },
     "Voice Lock left out another voice.": {
       "localizations": {
         "bg": {
@@ -68584,166 +68104,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Voice Lock прибрав чужий голос."
-          }
-        }
-      }
-    },
-    "Voice Lock off on this microphone": {
-      "localizations": {
-        "bg": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Voice Lock е изключен за този микрофон"
-          }
-        },
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Voice Lock je pro tento mikrofon vypnutý"
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Voice Lock er slået fra på denne mikrofon"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Voice Lock ist für dieses Mikrofon aus"
-          }
-        },
-        "el": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Το Voice Lock είναι ανενεργό σε αυτό το μικρόφωνο"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Voice Lock off on this microphone"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Voice Lock desactivado en este micrófono"
-          }
-        },
-        "et": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Voice Lock on sellel mikrofonil väljas"
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Voice Lock ei ole päällä tällä mikrofonilla"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Voice Lock désactivé sur ce micro"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Voice Lock כבוי במיקרופון הזה"
-          }
-        },
-        "hr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Voice Lock je isključen na ovom mikrofonu"
-          }
-        },
-        "hu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A Voice Lock ki van kapcsolva ezen a mikrofonon"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Voice Lock non attivo su questo microfono"
-          }
-        },
-        "lt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Voice Lock išjungtas šiame mikrofone"
-          }
-        },
-        "lv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Voice Lock ir izslēgts šim mikrofonam"
-          }
-        },
-        "mt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Voice Lock mitfi fuq dan il-mikrofonu"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Voice Lock uit op deze microfoon"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Voice Lock wyłączony dla tego mikrofonu"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Voice Lock desativado neste microfone"
-          }
-        },
-        "ro": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Voice Lock oprit pe acest microfon"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Voice Lock выключен для этого микрофона"
-          }
-        },
-        "sk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Voice Lock je pre tento mikrofón vypnutý"
-          }
-        },
-        "sl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Voice Lock je izklopljen na tem mikrofonu"
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Voice Lock av på den här mikrofonen"
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Voice Lock вимкнено для цього мікрофона"
           }
         }
       }
