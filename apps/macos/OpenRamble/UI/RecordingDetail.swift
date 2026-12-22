@@ -524,14 +524,10 @@ struct RecordingDetail: View {
                                 let slice = WordAudioSlice.range(start: raw.lowerBound, end: raw.upperBound, duration: duration)
                                 player.playSlice(range: slice)
                             },
-                            onFixWord: { utterance, wordIndex, spoken, written, replaceAll in
+                            wordLanguages: { state.dictationLanguages },
+                            onFixWord: { utterance, correction in
                                 state.fixWordInRecording(
-                                    recordingID: recording.id,
-                                    utteranceID: utterance.id,
-                                    wordIndex: wordIndex,
-                                    spoken: spoken,
-                                    written: written,
-                                    replaceAll: replaceAll
+                                    recordingID: recording.id, utteranceID: utterance.id, correction
                                 )
                             }
                         )

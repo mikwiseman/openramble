@@ -36,7 +36,9 @@ public struct HistoryEntry: Identifiable, Equatable, Codable, Sendable {
     /// again keeps to the same voice whatever the switch says by then.
     public let voiceLockDeviceKey: String?
 
-    /// Per-word timestamps from recognition, when kept. Optional for older histories.
+    /// Per-word timestamps, only where the entry itself holds them: written by
+    /// an earlier version, or for a take with no sound to put them beside.
+    /// `DictationHistoryStore.words(for:)` finds them wherever they are.
     public let words: [WordTimestamp]?
 
     /// What stands where the words would be when the take has none.
@@ -143,6 +145,41 @@ public struct DictationHistoryStore: Sendable {
         return fileManager.fileExists(atPath: url.path) ? url : nil
     }
 
+    /// When each word was said.
+    ///
+    /// Kept beside the take's sound, in a file of its own, and not in the list
+    /// of takes. That list is read and written whole at every take, and word
+    /// times are ten times the size of the words: with thousands of takes kept
+    /// for ever, the list has to stay small.
+    public func words(for entry: HistoryEntry) -> [WordTimestamp]? {
+        if let words = entry.words { return words }
+        guard let url = wordsURL(besideAudio: entry.audioFileName),
+              let data = fileManager.contents(atPath: url.path) else { return nil }
+        return try? JSONDecoder().decode([WordTimestamp].self, from: data)
+    }
+
+    private static let wordsSuffix = ".words.json"
+
+    private func wordsURL(besideAudio name: String?) -> URL? {
+        guard let name else { return nil }
+        return directory.appending(
+            path: (name as NSString).deletingPathExtension + Self.wordsSuffix,
+            directoryHint: .notDirectory
+        )
+    }
+
+    /// Puts `words` beside the sound, and returns what is left for the entry
+    /// itself to hold: nothing, or all of them when there is no such place.
+    private func store(_ words: [WordTimestamp]?, besideAudio name: String?) -> [WordTimestamp]? {
+        guard let words, let url = wordsURL(besideAudio: name) else { return words }
+        do {
+            try JSONEncoder().encode(words).write(to: url, options: .atomic)
+            return nil
+        } catch {
+            return words
+        }
+    }
+
     public func load() -> [HistoryEntry] {
         // `contents(atPath:)` rather than `Data(contentsOf:)`: the latter also
         // fetches remote URLs, so it cannot be told apart from a network read
@@ -210,13 +247,51 @@ public struct DictationHistoryStore: Sendable {
                 language: language,
                 appName: appName,
                 voiceLockDeviceKey: voiceLockDeviceKey,
-                words: words
+                words: store(words, besideAudio: storedName)
             ),
             at: 0
         )
         let kept = trimmed(entries, to: limit)
-        try write(kept)
+        do {
+            try write(kept)
+        } catch {
+            if let words = wordsURL(besideAudio: storedName) { try? fileManager.removeItem(at: words) }
+            throw error
+        }
         return kept
+    }
+
+    /// Add takes made elsewhere, each at its place by date. Returns the list
+    /// and which of them it took.
+    ///
+    /// Nothing already here gives way to them. Under a limit they fill only
+    /// what is still free, the newest first, and one older than `maxAge` would
+    /// be gone at the next take, so it does not come in at all.
+    public func merge(
+        _ incoming: [HistoryEntry],
+        limit: Int,
+        maxAge: TimeInterval? = nil,
+        now: Date = Date()
+    ) throws -> (entries: [HistoryEntry], added: Set<UUID>) {
+        var entries = load()
+        let known = Set(entries.map(\.id))
+        var fresh = incoming
+            .filter { !$0.text.isEmpty && !known.contains($0.id) }
+            .sorted { $0.date > $1.date }
+        if let maxAge {
+            let cutoff = now.addingTimeInterval(-maxAge)
+            fresh.removeAll { $0.date < cutoff }
+        }
+        if limit > Self.keepAll {
+            let taken = entries.filter { !$0.isKept && !$0.text.isEmpty }.count
+            fresh = Array(fresh.prefix(max(0, limit - taken)))
+        }
+        guard !fresh.isEmpty else { return (entries, []) }
+        for take in fresh {
+            entries.insert(take, at: entries.firstIndex { $0.date < take.date } ?? entries.endIndex)
+        }
+        try write(entries)
+        return (entries, Set(fresh.map(\.id)))
     }
 
     /// Reads the duration of a local PCM WAV file from its 44-byte header without
@@ -362,18 +437,18 @@ public struct DictationHistoryStore: Sendable {
                 language: existing.language,
                 appName: existing.appName,
                 voiceLockDeviceKey: existing.voiceLockDeviceKey ?? voiceLockDeviceKey,
-                words: existing.words.map { known in
+                words: store(self.words(for: existing).map { known in
                     known + words.map {
                         WordTimestamp(text: $0.text, start: $0.start + base, end: $0.end + base)
                     }
-                }
+                }, besideAudio: name)
             )
             try write(entries)
         } catch {
-            try? fileManager.removeItem(at: joined)
+            removeAudio(named: name)
             throw error
         }
-        try? fileManager.removeItem(at: before)
+        removeAudio(named: old)
         return entries
     }
 
@@ -398,11 +473,22 @@ public struct DictationHistoryStore: Sendable {
     /// Remove every entry and its audio.
     public func deleteAll() throws {
         for entry in load() { removeAudio(of: entry) }
+        // Words whose take never reached the list are words all the same.
+        for name in (try? fileManager.contentsOfDirectory(atPath: directory.path)) ?? []
+        where name.hasSuffix(Self.wordsSuffix) {
+            try? fileManager.removeItem(at: directory.appending(path: name, directoryHint: .notDirectory))
+        }
         try? fileManager.removeItem(at: indexURL)
     }
 
     private func removeAudio(of entry: HistoryEntry) {
         guard let name = entry.audioFileName else { return }
+        removeAudio(named: name)
+    }
+
+    /// A take's sound, and the word times beside it.
+    private func removeAudio(named name: String) {
+        if let words = wordsURL(besideAudio: name) { try? fileManager.removeItem(at: words) }
         try? fileManager.removeItem(
             at: directory.appending(path: name, directoryHint: .notDirectory)
         )

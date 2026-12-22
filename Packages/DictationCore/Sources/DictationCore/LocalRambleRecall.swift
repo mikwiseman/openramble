@@ -267,7 +267,11 @@ public struct LocalRambleRecallIndex: Sendable {
 
     /// Formats a compact citation-annotated local summary for a recall query.
     public func answerSummary(for query: String, limit: Int = 5) -> String {
-        let hits = search(query: query, limit: limit, maxCitationsPerHit: 2)
+        Self.summary(of: search(query: query, limit: limit, maxCitationsPerHit: 2))
+    }
+
+    /// The same summary for takes that are already found.
+    public static func summary(of hits: [RecallHit]) -> String {
         guard !hits.isEmpty else { return "" }
         var lines: [String] = []
         for hit in hits {

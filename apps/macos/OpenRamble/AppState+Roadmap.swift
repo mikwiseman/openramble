@@ -10,6 +10,21 @@ public struct ContinuityImportSummary: Sendable, Equatable {
     public let importedSnippets: Int
     public let importedFlags: Int
     public let importedVoiceLockProfile: Bool
+    /// The pack had takes, and nothing may be written to History now.
+    public var historyIsOff = false
+
+    public var message: String {
+        let imported = L10n.tr(
+            "Imported %@ takes, %@ words, %@ snippets, %@ flags.",
+            String(describing: importedTakes),
+            String(describing: importedDictionaryEntries),
+            String(describing: importedSnippets),
+            String(describing: importedFlags)
+        )
+        return historyIsOff
+            ? imported + " " + L10n.tr("History is off, so no takes were added.")
+            : imported
+    }
 }
 
 extension AppState {
@@ -103,12 +118,9 @@ extension AppState {
         isRamblePaused = false
         (overlay as? any OverlayModePresenting)?.setRamblePaused(false)
 
-        guard ghostModePolicy.allowsCrashRecoveryDraftWrite,
-              historyRetention != .never,
-              let store = crashRecoveryDraftStore else {
-            return
-        }
-        if let snapshot {
+        guard mayWriteHistory, let store = crashRecoveryDraftStore else { return }
+        // Nothing was heard yet: there would be nothing to give back.
+        if let snapshot, hasLiveWords {
             let draft = CrashRecoveryDraft(
                 id: snapshot.id,
                 startedAt: ramblePauseState.startedAt ?? now,
@@ -128,9 +140,19 @@ extension AppState {
         reloadPendingRecoveryDrafts()
     }
 
+    /// Whether dictated words may be written down now. Drafts hold the same
+    /// words as History, so the same two settings speak for both.
+    var mayWriteHistory: Bool {
+        historyRetention != .never && ghostModePolicy.allowsHistoryStoreWrite
+    }
+
+    private var hasLiveWords: Bool {
+        lastLivePreviewText?.contains { !$0.isWhitespace } == true
+    }
+
     func persistActiveRecoveryCheckpoint(at now: Date = Date()) {
-        guard ghostModePolicy.allowsCrashRecoveryDraftWrite,
-              historyRetention != .never,
+        guard mayWriteHistory,
+              hasLiveWords,
               ramblePauseState.isActive,
               let startedAt = ramblePauseState.startedAt,
               let store = crashRecoveryDraftStore else {
@@ -155,6 +177,13 @@ extension AppState {
             pendingRecoveryDrafts = []
             return
         }
+        // A draft lives no longer than the take it would have become.
+        if historyRetention == .never {
+            try? store.removeAll()
+        } else if let maxAge = historyRetention.maxAgeSeconds {
+            try? store.prune(olderThan: Date().addingTimeInterval(-maxAge))
+        }
+        try? store.removeEmpty()
         let activeIDs: Set<UUID> = ramblePauseState.isActive ? [ramblePauseState.sessionID] : []
         pendingRecoveryDrafts = store.pendingRecoveryDrafts(
             excludingActiveIDs: activeIDs,
@@ -162,21 +191,38 @@ extension AppState {
         )
     }
 
+    /// The session's words so far were saved before Ghost Mode came on. They
+    /// go: from here on the take leaves nothing behind.
+    func forgetActiveRecoveryCheckpoint() {
+        guard ramblePauseState.isActive, let store = crashRecoveryDraftStore else { return }
+        try? store.markCleanFinish(id: ramblePauseState.sessionID)
+        reloadPendingRecoveryDrafts()
+    }
+
     /// Restores an interrupted or accidentally canceled ramble draft into History
     /// (and copies it to this Mac's clipboard if text exists).
     public func restoreRecoveryDraft(_ draft: CrashRecoveryDraft) {
         let trimmed = draft.partialTranscript.trimmingCharacters(in: .whitespacesAndNewlines)
+        var isInHistory = false
         if !trimmed.isEmpty {
-            if let historyStore, ghostModePolicy.allowsHistoryStoreWrite {
-                history = (try? historyStore.record(
-                    text: trimmed,
-                    audio: nil,
-                    limit: historyLimit,
-                    date: draft.lastCheckpointAt,
-                    durationSeconds: draft.activeSpeechDuration > 0 ? draft.activeSpeechDuration : nil
-                )) ?? history
+            if let historyStore, mayWriteHistory,
+               let updated = try? historyStore.record(
+                   text: trimmed,
+                   audio: nil,
+                   limit: historyLimit,
+                   date: draft.lastCheckpointAt,
+                   durationSeconds: draft.activeSpeechDuration > 0 ? draft.activeSpeechDuration : nil
+               ) {
+                history = updated
+                isInHistory = true
             }
-            try? copyText(trimmed)
+            do {
+                try copyText(trimmed)
+            } catch where !isInHistory {
+                // In neither place, so the draft is still the only copy.
+                notify(DictationNotice(kind: .failure, message: error.localizedDescription))
+                return
+            } catch {}
         }
         if let store = crashRecoveryDraftStore {
             try? store.remove(id: draft.id)
@@ -186,7 +232,9 @@ extension AppState {
             kind: .info,
             message: trimmed.isEmpty
                 ? L10n.tr("Recovered draft cleared.")
-                : L10n.tr("Recovered draft restored to History and copied to this Mac.")
+                : isInHistory
+                    ? L10n.tr("Recovered draft restored to History and copied to this Mac.")
+                    : L10n.tr("Copied to this Mac only.")
         ))
     }
 
@@ -386,8 +434,10 @@ extension AppState {
     }
 
     private func rollingChain(for entry: HistoryEntry) -> RollingRambleChain {
+        // The words in History are the ones that count: they may have been
+        // corrected, or recognized again, since the last part.
         if let existing = rollingChainsByHistoryID[entry.id] {
-            return existing
+            return existing.holding(entry.text)
         }
         let initial = RambleSegment(
             id: entry.id,
@@ -506,34 +556,49 @@ extension AppState {
         }
 
         // 3. Merge takes + moment flags
-        let existingIDs = Set(history.map(\.id))
-        let existingSignatures = Set(history.map { "\($0.text)|\(Int($0.date.timeIntervalSince1970))" })
         var importedTakes = 0
         var importedFlags = 0
+        let takesHistory = historyStore != nil && mayWriteHistory
 
-        for take in payload.takes.reversed() {
-            if !take.momentFlags.isEmpty {
-                var timeline = momentFlagsByItemID[take.id] ?? MomentFlagTimeline()
-                let existingFlagIDs = Set(timeline.flags.map(\.id))
-                for flag in take.momentFlags where !existingFlagIDs.contains(flag.id) {
+        if let historyStore, takesHistory {
+            func signature(_ text: String, _ date: Date) -> String {
+                "\(text)|\(Int(date.timeIntervalSince1970))"
+            }
+            // The same take may be here under another id, from a pack an
+            // earlier version read.
+            var home = Dictionary(
+                history.map { (signature($0.text, $0.date), $0.id) }, uniquingKeysWith: { first, _ in first }
+            )
+            var fresh: [HistoryEntry] = []
+            for take in payload.takes {
+                let text = take.text.trimmingCharacters(in: .whitespacesAndNewlines)
+                let key = signature(text, take.createdAt)
+                guard home[key] == nil else { continue }
+                home[key] = take.id
+                fresh.append(HistoryEntry(
+                    id: take.id,
+                    date: take.createdAt,
+                    text: text,
+                    audioFileName: nil,
+                    durationSeconds: take.duration > 0 ? take.duration : nil,
+                    language: take.language
+                ))
+            }
+            let merged = try historyStore.merge(fresh, limit: historyLimit, maxAge: historyRetention.maxAgeSeconds)
+            history = merged.entries
+            importedTakes = merged.added.count
+
+            let here = Set(history.map(\.id))
+            for take in payload.takes where !take.momentFlags.isEmpty {
+                let text = take.text.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard let id = home[signature(text, take.createdAt)], here.contains(id) else { continue }
+                var timeline = momentFlagsByItemID[id] ?? MomentFlagTimeline()
+                for flag in take.momentFlags
+                where !timeline.flags.contains(where: { $0.offsetSeconds == flag.offsetSeconds && $0.label == flag.label }) {
                     _ = timeline.addFlag(at: flag.offsetSeconds, label: flag.label, createdAt: flag.createdAt)
                     importedFlags += 1
                 }
-                momentFlagsByItemID[take.id] = timeline
-            }
-
-            let signature = "\(take.text)|\(Int(take.createdAt.timeIntervalSince1970))"
-            guard !existingIDs.contains(take.id), !existingSignatures.contains(signature) else { continue }
-            if let historyStore, ghostModePolicy.allowsHistoryStoreWrite {
-                history = (try? historyStore.record(
-                    text: take.text,
-                    audio: nil,
-                    limit: historyLimit,
-                    date: take.createdAt,
-                    durationSeconds: take.duration > 0 ? take.duration : nil,
-                    language: take.language
-                )) ?? history
-                importedTakes += 1
+                momentFlagsByItemID[id] = timeline
             }
         }
         if importedFlags > 0 {
@@ -554,7 +619,8 @@ extension AppState {
             importedDictionaryEntries: importedDict,
             importedSnippets: importedSnippets,
             importedFlags: importedFlags,
-            importedVoiceLockProfile: adoptedVoiceLock
+            importedVoiceLockProfile: adoptedVoiceLock,
+            historyIsOff: !takesHistory && !payload.takes.isEmpty
         )
     }
 
@@ -726,32 +792,9 @@ extension AppState {
         if targetAppLockEnabled, let lockedOriginTarget {
             return lockedOriginTarget
         }
-        let router = BackgroundTargetRouter(pinnedTarget: pinnedTargetApp)
-        let running: Bool
-        if let isPinnedRunning {
-            running = isPinnedRunning
-        } else if let pinned = pinnedTargetApp {
-            running = NSWorkspace.shared.runningApplications.contains {
-                $0.bundleIdentifier?.lowercased() == pinned.bundleIdentifier
-            }
-        } else {
-            running = false
-        }
-        let resolved = router.resolveTarget(frontmost: frontmost, isPinnedAppRunning: running, now: now)
-        if resolved.usedPinnedTarget, let pinned = resolved.target {
-            // Refresh live PID if the pinned app was relaunched.
-            if let liveApp = NSWorkspace.shared.runningApplications.first(where: {
-                $0.bundleIdentifier?.lowercased() == pinned.bundleIdentifier?.lowercased()
-            }) {
-                return TargetApplication(
-                    bundleIdentifier: liveApp.bundleIdentifier,
-                    processIdentifier: liveApp.processIdentifier,
-                    localizedName: liveApp.localizedName ?? pinned.localizedName
-                )
-            }
-            return pinned
-        }
-        return resolved.target
+        return PinnedTargetResolver.resolve(
+            pinned: pinnedTargetApp, frontmost: frontmost, isPinnedRunning: isPinnedRunning, now: now
+        )
     }
 
     func updateCursorLandingOverlay() {
@@ -1013,19 +1056,7 @@ extension AppState {
         documents.reserveCapacity(history.count + recordings.count)
 
         for entry in history where !entry.text.isEmpty {
-            let spans: [WordTimeSpan] = (entry.words ?? []).map {
-                WordTimeSpan(word: $0.text, startSeconds: $0.start, endSeconds: $0.end)
-            }
-            documents.append(RecallDocument(
-                id: entry.id,
-                kind: .dictation,
-                title: entry.appName,
-                createdAt: entry.date,
-                durationSeconds: entry.durationSeconds ?? 0,
-                text: entry.text,
-                wordSpans: spans,
-                audioReference: entry.audioFileName
-            ))
+            documents.append(recallDocument(for: entry, words: nil))
         }
 
         for recording in recordings {
@@ -1061,13 +1092,49 @@ extension AppState {
         return LocalRambleRecallIndex(documents: documents)
     }
 
+    private func recallDocument(for entry: HistoryEntry, words: [WordTimestamp]?) -> RecallDocument {
+        RecallDocument(
+            id: entry.id,
+            kind: .dictation,
+            title: entry.appName,
+            createdAt: entry.date,
+            durationSeconds: entry.durationSeconds ?? 0,
+            text: entry.text,
+            wordSpans: (words ?? []).map {
+                WordTimeSpan(word: $0.text, startSeconds: $0.start, endSeconds: $0.end)
+            },
+            audioReference: entry.audioFileName
+        )
+    }
+
     public func askMyRambles(_ question: String, limit: Int = 8) -> (summary: String, hits: [RecallHit]) {
         let trimmed = question.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return ("", []) }
-        let index = buildRecallIndex()
-        let hits = index.search(query: trimmed, limit: limit, maxCitationsPerHit: 3)
-        let summary = index.answerSummary(for: trimmed, limit: min(5, limit))
-        return (summary, hits)
+        let found = buildRecallIndex().search(query: trimmed, limit: limit, maxCitationsPerHit: 3)
+        // The words find the takes; the time each was said is read only for
+        // the few that were found.
+        let foundIDs = Set(found.map(\.documentID))
+        let timed = LocalRambleRecallIndex(documents: history.filter { foundIDs.contains($0.id) }.compactMap { entry in
+            guard let words = historyStore?.words(for: entry), !words.isEmpty else { return nil }
+            return recallDocument(for: entry, words: words)
+        })
+        let citations = Dictionary(
+            timed.search(query: trimmed, limit: limit, maxCitationsPerHit: 3).map { ($0.documentID, $0.citations) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        let hits = found.map { hit in
+            RecallHit(
+                documentID: hit.documentID,
+                kind: hit.kind,
+                title: hit.title,
+                createdAt: hit.createdAt,
+                score: hit.score,
+                bm25Score: hit.bm25Score,
+                ngramCosineScore: hit.ngramCosineScore,
+                citations: citations[hit.documentID] ?? hit.citations
+            )
+        }
+        return (LocalRambleRecallIndex.summary(of: Array(hits.prefix(5))), hits)
     }
 
     // MARK: - #23 Ghost Mode & #40 Hardware Triggers
@@ -1127,7 +1194,6 @@ enum RoadmapKeys {
     static let formatSpokenShellIdioms = "formatSpokenShellIdioms"
     static let cursorLandingDotEnabled = "cursorLandingDotEnabled"
     static let targetAppLockEnabled = "targetAppLockEnabled"
-    static let translateModeEnabled = "translateModeEnabled"
     static let translateTargetLanguage = "translateTargetLanguage"
     static let markdownVaultEnabled = "markdownVaultEnabled"
     static let markdownVaultPath = "markdownVaultPath"

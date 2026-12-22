@@ -63,18 +63,11 @@ struct DictationDetail: View {
                         role: readingRole,
                         occurrenceSource: entry.text,
                         hasAudio: state.historyAudioURL(for: entry) != nil,
+                        languages: { state.dictationLanguages + [entry.language].compactMap { $0 } },
                         onPlaySlice: { wordIndex in
                             playWordSlice(wordIndex: wordIndex)
                         },
-                        onCommit: { wordIndex, spoken, written, replaceAll in
-                            state.fixWordInHistory(
-                                entry: entry,
-                                wordIndex: wordIndex,
-                                spoken: spoken,
-                                written: written,
-                                replaceAll: replaceAll
-                            )
-                        }
+                        onCommit: { state.fixWordInHistory(entry: entry, $0) }
                     )
                 }
 
@@ -261,7 +254,7 @@ struct DictationDetail: View {
         guard let audioURL = state.historyAudioURL(for: entry) else { return }
         let duration = entry.durationSeconds ?? DictationHistoryStore.wavDurationSeconds(at: audioURL)
         let range: Range<TimeInterval>
-        if let stored = entry.words, !stored.isEmpty {
+        if let stored = state.historyWords(for: entry), !stored.isEmpty {
             let tokens = WordFix.tokens(in: entry.text)
             let target = tokens.indices.contains(wordIndex)
                 ? WordFix.stripPunctuation(tokens[wordIndex].text).core.lowercased()

@@ -1,4 +1,6 @@
+import AppKit
 import DictationCore
+import NaturalLanguage
 import SwiftUI
 
 /// Wraps clickable word tokens cleanly across lines while preserving paragraph breaks.
@@ -50,21 +52,68 @@ struct WordFlowLayout: Layout {
     }
 }
 
+/// One word put right by hand.
+struct WordCorrection: Equatable {
+    var wordIndex: Int
+    var spoken: String
+    var written: String
+    /// Every place in this text, and not the clicked one alone.
+    var replaceAll: Bool
+    /// Every later dictation too: the pair goes into the dictionary.
+    var always: Bool
+}
+
+/// Whether a word is one people write, by the Mac's own spelling dictionaries.
+/// They are on the Mac, and nothing is sent anywhere.
+@MainActor
+enum OrdinaryWord {
+    /// The language the text reads as, and the ones the person types in.
+    static func languages(of text: String, or known: [String]) -> [String] {
+        let read = NLLanguageRecognizer.dominantLanguage(for: text).map(\.rawValue)
+        return ([read] + known).compactMap { $0 }
+    }
+
+    /// `true` for a word that is right in any of `languages`, and for one
+    /// nobody here can judge: unsure must not become a rule.
+    static func isOne(_ word: String, in languages: [String]) -> Bool {
+        let checker = NSSpellChecker.shared
+        let wanted = Set(languages.map { Locale.Language(identifier: $0).languageCode })
+        let dictionaries = checker.availableLanguages.filter {
+            wanted.contains(Locale.Language(identifier: $0).languageCode)
+        }
+        guard !dictionaries.isEmpty else { return true }
+        return dictionaries.contains { dictionary in
+            checker.checkSpelling(
+                of: word, startingAt: 0, language: dictionary, wrap: false,
+                inSpellDocumentWithTag: 0, wordCount: nil
+            ).length == 0
+        }
+    }
+}
+
 /// Interactive transcript block: clicking any word plays its ~0.6s padded audio
-/// slice and opens an inline Bauspiel popover to fix spelling and teach the dictionary.
+/// slice and opens an inline Bauspiel popover to fix its spelling, here or for good.
 struct ClickableWordText: View {
     let text: String
     let role: Bauspiel.Typography.Role
     var occurrenceSource: String?
     var hasAudio: Bool
+    /// The languages the take may be in, for telling a word from a mishearing.
+    var languages: () -> [String] = { [] }
     let onPlaySlice: (Int) -> Void
-    let onCommit: (_ wordIndex: Int, _ spoken: String, _ written: String, _ replaceAll: Bool) -> Void
+    let onCommit: (WordCorrection) -> Void
+
+    /// What the popover needs to know about the clicked word. Asked at the
+    /// click and not for every word drawn: each answer reads the whole text,
+    /// and a long recording has thousands of words.
+    private struct Clicked {
+        let index: Int
+        let occurrenceCount: Int
+        let isOrdinary: Bool
+    }
 
     @State private var hoveredIndex: Int?
-    @State private var activeIndex: Int?
-    @State private var draftWritten = ""
-    @State private var replaceAll = false
-    @FocusState private var isFieldFocused: Bool
+    @State private var clicked: Clicked?
 
     private var lines: [(id: Int, tokens: [WordFix.Token])] {
         let allTokens = WordFix.tokens(in: text)
@@ -98,17 +147,18 @@ struct ClickableWordText: View {
 
     private func wordButton(_ token: WordFix.Token) -> some View {
         let isHovered = hoveredIndex == token.index
-        let isSelected = activeIndex == token.index
+        let isSelected = clicked?.index == token.index
         let split = WordFix.stripPunctuation(token.text)
         let spoken = split.core.isEmpty ? token.text : split.core
-        let totalOccurrences = WordFix.occurrenceCount(of: spoken, in: occurrenceSource ?? text)
 
         return Button {
             onPlaySlice(token.index)
-            draftWritten = spoken
-            replaceAll = totalOccurrences > 1
-            activeIndex = token.index
-            isFieldFocused = true
+            let whole = occurrenceSource ?? text
+            clicked = Clicked(
+                index: token.index,
+                occurrenceCount: WordFix.occurrenceCount(of: spoken, in: whole),
+                isOrdinary: OrdinaryWord.isOne(spoken, in: OrdinaryWord.languages(of: whole, or: languages()))
+            )
         } label: {
             Text(token.text)
                 .bauspiel(role)
@@ -128,24 +178,72 @@ struct ClickableWordText: View {
         }
         .help(hasAudio ? L10n.tr("Click to hear and fix this word") : L10n.tr("Click to fix this word"))
         .popover(isPresented: Binding(
-            get: { activeIndex == token.index },
-            set: { if !$0 && activeIndex == token.index { activeIndex = nil } }
+            get: { clicked?.index == token.index },
+            set: { if !$0 && clicked?.index == token.index { clicked = nil } }
         ), arrowEdge: .bottom) {
-            popoverContent(
-                wordIndex: token.index,
+            WordFixForm(
                 spoken: spoken,
-                occurrenceCount: totalOccurrences
+                occurrenceCount: clicked?.occurrenceCount ?? 1,
+                heardIsOrdinary: clicked?.isOrdinary ?? true,
+                onReplay: hasAudio ? { onPlaySlice(token.index) } : nil,
+                onCancel: { clicked = nil },
+                onSave: { written, replaceAll, always in
+                    onCommit(WordCorrection(
+                        wordIndex: token.index, spoken: spoken, written: written,
+                        replaceAll: replaceAll, always: always
+                    ))
+                    clicked = nil
+                }
             )
         }
     }
+}
 
-    private func popoverContent(wordIndex: Int, spoken: String, occurrenceCount: Int) -> some View {
+/// The popover over a clicked word. A view of its own, so typing in it draws
+/// it and not the whole transcript.
+struct WordFixForm: View {
+    let spoken: String
+    let occurrenceCount: Int
+    let heardIsOrdinary: Bool
+    var onReplay: (() -> Void)?
+    let onCancel: () -> Void
+    let onSave: (_ written: String, _ replaceAll: Bool, _ always: Bool) -> Void
+
+    @State private var written: String
+    @State private var replaceAll = false
+    /// What the person set, once they touched the switch.
+    @State private var alwaysChoice: Bool?
+    @FocusState private var isFieldFocused: Bool
+
+    init(
+        spoken: String,
+        written: String? = nil,
+        occurrenceCount: Int,
+        heardIsOrdinary: Bool,
+        onReplay: (() -> Void)?,
+        onCancel: @escaping () -> Void,
+        onSave: @escaping (_ written: String, _ replaceAll: Bool, _ always: Bool) -> Void
+    ) {
+        self.spoken = spoken
+        self.occurrenceCount = occurrenceCount
+        self.heardIsOrdinary = heardIsOrdinary
+        self.onReplay = onReplay
+        self.onCancel = onCancel
+        self.onSave = onSave
+        _written = State(initialValue: written ?? spoken)
+    }
+
+    /// Whether the fix also becomes a rule for later dictations. Follows the
+    /// spelling as it is typed, until the person decides.
+    private var always: Bool {
+        alwaysChoice ?? WordFix.teachesByDefault(heard: spoken, written: written, heardIsOrdinary: heardIsOrdinary)
+    }
+
+    var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
-                if hasAudio {
-                    Button {
-                        onPlaySlice(wordIndex)
-                    } label: {
+                if let onReplay {
+                    Button(action: onReplay) {
                         ToolIcon(symbol: "play.fill", size: 12)
                     }
                     .buttonStyle(IconBlockButtonStyle())
@@ -164,43 +262,54 @@ struct ClickableWordText: View {
                 Spacer(minLength: 0)
             }
 
-            TextField(L10n.tr("Preferred spelling"), text: $draftWritten)
+            TextField(L10n.tr("Preferred spelling"), text: $written)
                 .textFieldStyle(.roundedBorder)
                 .focused($isFieldFocused)
-                .onSubmit { commit(wordIndex: wordIndex, spoken: spoken) }
+                .onSubmit(save)
+
+            choice(L10n.tr("Always write it this way"), Binding(get: { always }, set: { alwaysChoice = $0 }))
 
             if occurrenceCount > 1 {
-                Toggle(
-                    L10n.tr("Rewrite all %@ matches", String(occurrenceCount)),
-                    isOn: $replaceAll
-                )
-                .toggleStyle(BlockSwitchStyle(showsLabel: true))
-                .font(.small)
+                choice(L10n.tr("Rewrite all %@ matches", String(occurrenceCount)), $replaceAll)
             }
 
             HStack(spacing: 8) {
                 Spacer(minLength: 0)
-                Button(L10n.tr("Cancel")) {
-                    activeIndex = nil
-                }
-                .buttonStyle(QuietButtonStyle())
+                Button(L10n.tr("Cancel"), action: onCancel)
+                    .buttonStyle(QuietButtonStyle())
 
-                Button(L10n.tr("Save & fix")) {
-                    commit(wordIndex: wordIndex, spoken: spoken)
-                }
-                .buttonStyle(InkButtonStyle())
-                .disabled(draftWritten.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                Button(L10n.tr("Save & fix"), action: save)
+                    .buttonStyle(InkButtonStyle())
+                    .disabled(cleanWritten.isEmpty)
             }
         }
         .padding(14)
         .frame(width: 268)
         .tint(Bauspiel.Palette.ink)
+        .onAppear { isFieldFocused = true }
     }
 
-    private func commit(wordIndex: Int, spoken: String) {
-        let trimmed = draftWritten.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
-        onCommit(wordIndex, spoken, trimmed, replaceAll)
-        activeIndex = nil
+    private func choice(_ title: String, _ isOn: Binding<Bool>) -> some View {
+        HStack(spacing: 8) {
+            Text(title)
+                .font(.small)
+                .foregroundStyle(Bauspiel.Palette.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityHidden(true)
+            Spacer(minLength: 0)
+            Toggle("", isOn: isOn)
+                .labelsHidden()
+                .toggleStyle(BlockSwitchStyle())
+                .accessibilityLabel(title)
+        }
+    }
+
+    private var cleanWritten: String {
+        written.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private func save() {
+        guard !cleanWritten.isEmpty else { return }
+        onSave(cleanWritten, replaceAll, always)
     }
 }

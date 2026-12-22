@@ -147,4 +147,27 @@ final class RamblePauseAndCrashRecoveryTests: XCTestCase {
         )
         XCTAssertFalse(relaunchedStore.loadAll().contains(where: { $0.id == ghostID }))
     }
+
+    /// A draft with neither words nor sound has nothing to give back. Ones
+    /// with either stay.
+    func testDraftsWithNothingInThemAreCleared() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "ramble-draft-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = CrashRecoveryDraftStore(indexURL: folder.appending(path: "drafts.json"))
+        let now = Date(timeIntervalSince1970: 1_000)
+        func draft(_ text: String, audio: String? = nil) -> CrashRecoveryDraft {
+            CrashRecoveryDraft(
+                startedAt: now, lastCheckpointAt: now, activeSpeechDuration: 1,
+                audioRelativePath: audio, partialTranscript: text
+            )
+        }
+        XCTAssertTrue(draft(" \n").isEmpty)
+        XCTAssertFalse(draft("words").isEmpty)
+        XCTAssertFalse(draft("", audio: "take.m4a").isEmpty)
+
+        for item in [draft(""), draft("words"), draft("", audio: "take.m4a")] { try store.saveCheckpoint(item) }
+        try store.removeEmpty()
+        XCTAssertEqual(Set(store.loadAll().map(\.partialTranscript)), ["words", ""])
+        XCTAssertEqual(store.loadAll().count, 2)
+    }
 }

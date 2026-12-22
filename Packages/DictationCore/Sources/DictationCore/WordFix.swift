@@ -129,6 +129,16 @@ public enum WordFix {
         }
     }
 
+    /// Whether fixing `heard` starts out as a rule for every later dictation.
+    ///
+    /// Only for a word that is no ordinary word, so a mishearing: a rule for
+    /// "their" would change every "their" said from then on. The person can
+    /// turn it on or off for any pair. The phones decide the same way.
+    public static func teachesByDefault(heard: String, written: String, heardIsOrdinary: Bool) -> Bool {
+        let written = written.trimmingCharacters(in: .whitespacesAndNewlines)
+        return !heardIsOrdinary && !written.isEmpty && written != heard
+    }
+
     /// Replaces the single word at `wordIndex`, preserving surrounding whitespace and punctuation.
     public static func rewrite(in text: String, wordIndex: Int, to replacement: String) -> String {
         let trimmed = replacement.trimmingCharacters(in: .whitespacesAndNewlines)

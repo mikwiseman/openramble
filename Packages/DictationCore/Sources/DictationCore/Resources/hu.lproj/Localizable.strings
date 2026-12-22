@@ -1433,3 +1433,5 @@
 "Recording stopped after a quiet stretch" = "A felvétel hosszú csend után leállt";
 "Start recording again" = "Új felvétel indítása";
 "Your voice wasn’t heard" = "A hangod nem hallatszott";
+"Always write it this way" = "Mindig így írja";
+"History is off, so no takes were added." = "Az Előzmények ki van kapcsolva, ezért nem került be diktálás.";

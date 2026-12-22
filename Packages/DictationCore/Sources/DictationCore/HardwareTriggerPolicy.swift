@@ -10,9 +10,11 @@ public enum DictationActionMode: String, Codable, Sendable, Equatable, CaseItera
 /// Physical input source capable of triggering dictation without touching the
 /// primary keyboard shortcut.
 public enum HardwareTriggerSource: Codable, Sendable, Equatable, Hashable {
-    /// Mouse side buttons (Buttons 3, 4, 5). Primary buttons 0/1/2 are rejected.
+    /// Mouse side buttons as macOS numbers them, from zero: 3 is Back, 4 is
+    /// Forward. Primary buttons 0/1/2 are rejected.
     case mouseSideButton(buttonNumber: Int)
-    /// USB or Bluetooth HID foot pedal identified by HID usage page and usage.
+    /// A foot pedal. Nothing listens to one. The case stays because settings
+    /// saved by 0.64 can hold it, and one unreadable source would lose the rest.
     case hidFootPedal(usagePage: UInt32, usage: UInt32)
     /// Presentation clicker or Bluetooth shutter key code.
     case bluetoothClicker(keyCode: UInt16)
@@ -77,12 +79,12 @@ public enum HardwareTriggerCommand: Sendable, Equatable {
     case ignore
 }
 
-/// Pure state machine mapping mouse side buttons (Buttons 3–5), HID foot pedals,
-/// Bluetooth clickers, and dual-action keyboard shortcuts into start/stop commands.
+/// Pure state machine mapping mouse side buttons, Bluetooth clickers, and
+/// dual-action keyboard shortcuts into start/stop commands.
 public struct HardwareTriggerPolicy: Sendable, Equatable {
-    /// Only side/extra mouse buttons are eligible; primary left/right/middle
-    /// clicks (0, 1, 2) are never hijacked.
-    public static let supportedMouseSideButtons: ClosedRange<Int> = 3...5
+    /// Back and Forward, the two side buttons of a five-button mouse; primary
+    /// left/right/middle clicks (0, 1, 2) are never hijacked.
+    public static let supportedMouseSideButtons: ClosedRange<Int> = 3...4
 
     public var bindings: [HardwareTriggerBinding]
     public var doubleTapWindowSeconds: TimeInterval
@@ -113,8 +115,8 @@ public struct HardwareTriggerPolicy: Sendable, Equatable {
     }
 
     public static func mouseSideButtonDefaults(
-        verbatimButton: Int = 4,
-        shapeButton: Int = 5
+        verbatimButton: Int = 3,
+        shapeButton: Int = 4
     ) -> [HardwareTriggerBinding] {
         var result: [HardwareTriggerBinding] = []
         if isSupportedMouseSideButton(verbatimButton) {
@@ -132,17 +134,6 @@ public struct HardwareTriggerPolicy: Sendable, Equatable {
             ))
         }
         return result
-    }
-
-    public static func footPedalDefault(
-        usagePage: UInt32 = 0x0C,
-        usage: UInt32 = 0xE9
-    ) -> HardwareTriggerBinding {
-        HardwareTriggerBinding(
-            source: .hidFootPedal(usagePage: usagePage, usage: usage),
-            gesture: .holdToTalk,
-            actionMode: .cleanVerbatim
-        )
     }
 
     public static func bluetoothClickerDefault(keyCode: UInt16 = 0x74) -> HardwareTriggerBinding {

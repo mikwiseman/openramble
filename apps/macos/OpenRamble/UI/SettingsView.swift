@@ -244,14 +244,6 @@ private struct GeneralSettings: View {
                 L10n.tr("Offline translate"),
                 footer: state.offlineTranslator.availability.userMessage
             ) {
-                toggleRow(
-                    L10n.tr("Offline translate helper"),
-                    symbol: "translate",
-                    hint: L10n.tr("Enables local on-device translation actions in History with zero network access."),
-                    isOn: $state.translateModeEnabled,
-                    default: SettingsDefaults.translateModeEnabled
-                )
-                BlockDivider(inset: 54)
                 BlockRow(
                     title: L10n.tr("Target language"),
                     symbol: "globe",
@@ -969,20 +961,6 @@ private struct HardwareTriggersSection: View {
             }
             BlockDivider(inset: 54)
             BlockRow(
-                title: L10n.tr("USB / Bluetooth foot pedal"),
-                detail: L10n.tr("Hold pedal down to dictate hands-free with your keyboard untouched."),
-                symbol: "figure.walk"
-            ) {
-                Toggle("", isOn: Binding(
-                    get: { controller.isFootPedalEnabled },
-                    set: { controller.setFootPedalEnabled($0) }
-                ))
-                .labelsHidden()
-                .toggleStyle(BlockSwitchStyle())
-                .accessibilityLabel(L10n.tr("Foot pedal"))
-            }
-            BlockDivider(inset: 54)
-            BlockRow(
                 title: L10n.tr("Bluetooth clicker (Page Up toggle)"),
                 detail: L10n.tr("Tap once to start hands-free dictation, tap again to finish."),
                 symbol: "dot.radiowaves.left.and.right"
@@ -1148,14 +1126,7 @@ private struct ContinuityPackSettingsSection: View {
         panel.allowedContentTypes = [UTType(filenameExtension: ContinuityBundle.fileExtension) ?? .data]
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
-            let summary = try state.importContinuityBundle(from: url)
-            statusMessage = L10n.tr(
-                "Imported %@ takes, %@ words, %@ snippets, %@ flags.",
-                String(describing: summary.importedTakes),
-                String(describing: summary.importedDictionaryEntries),
-                String(describing: summary.importedSnippets),
-                String(describing: summary.importedFlags)
-            )
+            statusMessage = try state.importContinuityBundle(from: url).message
         } catch {
             statusMessage = error.localizedDescription
         }

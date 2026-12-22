@@ -2,8 +2,8 @@ import AppKit
 import DictationCore
 import Foundation
 
-/// Owns `HardwareTriggerPolicy` for mouse side buttons (Buttons 3/4/5),
-/// HID foot pedals, Bluetooth clickers, and dual-action dictation triggers.
+/// Owns `HardwareTriggerPolicy` for mouse side buttons (Back and Forward) and
+/// Bluetooth clickers.
 ///
 /// Primary mouse clicks (buttons 0, 1, 2) are strictly ignored.
 @MainActor
@@ -16,8 +16,8 @@ public final class HardwareTriggerController: ObservableObject {
     public var isRecordingProvider: () -> Bool = { false }
 
     private let defaults: UserDefaults
-    nonisolated(unsafe) private var globalMouseMonitor: Any?
-    nonisolated(unsafe) private var localMouseMonitor: Any?
+    nonisolated(unsafe) private var mouseTap: CFMachPort?
+    nonisolated(unsafe) private var mouseTapSource: CFRunLoopSource?
     nonisolated(unsafe) private var globalKeyMonitor: Any?
     nonisolated(unsafe) private var localKeyMonitor: Any?
 
@@ -25,15 +25,35 @@ public final class HardwareTriggerController: ObservableObject {
         self.defaults = defaults
         if let data = defaults.data(forKey: Self.bindingsKey),
            let decoded = try? JSONDecoder().decode([HardwareTriggerBinding].self, from: data) {
-            self.policy = HardwareTriggerPolicy(bindings: decoded)
+            self.policy = HardwareTriggerPolicy(bindings: Self.current(decoded))
         } else {
             self.policy = HardwareTriggerPolicy(bindings: [])
         }
     }
 
+    /// What an earlier version saved, as it reads now. 0.64 saved the side
+    /// buttons one number too high, and a foot pedal nothing listened to. The
+    /// only choice there ever was for the buttons is on or off, so on means
+    /// Back and Forward.
+    private static func current(_ saved: [HardwareTriggerBinding]) -> [HardwareTriggerBinding] {
+        var mouseIsOn = false
+        var result = saved.filter { binding in
+            switch binding.source {
+            case .mouseSideButton:
+                mouseIsOn = mouseIsOn || binding.isEnabled
+                return false
+            case .hidFootPedal:
+                return false
+            case .bluetoothClicker, .keyboardShortcut:
+                return true
+            }
+        }
+        if mouseIsOn { result += HardwareTriggerPolicy.mouseSideButtonDefaults() }
+        return result
+    }
+
     deinit {
-        if let globalMouseMonitor { NSEvent.removeMonitor(globalMouseMonitor) }
-        if let localMouseMonitor { NSEvent.removeMonitor(localMouseMonitor) }
+        stopMouseTap()
         if let globalKeyMonitor { NSEvent.removeMonitor(globalKeyMonitor) }
         if let localKeyMonitor { NSEvent.removeMonitor(localKeyMonitor) }
     }
@@ -47,13 +67,6 @@ public final class HardwareTriggerController: ObservableObject {
         }
     }
 
-    public var isFootPedalEnabled: Bool {
-        policy.bindings.contains { binding in
-            if case .hidFootPedal = binding.source { return binding.isEnabled }
-            return false
-        }
-    }
-
     public var isBluetoothClickerEnabled: Bool {
         policy.bindings.contains { binding in
             if case .bluetoothClicker = binding.source { return binding.isEnabled }
@@ -61,32 +74,13 @@ public final class HardwareTriggerController: ObservableObject {
         }
     }
 
-    public func setMouseSideButtonsEnabled(_ enabled: Bool, verbatimButton: Int = 4, shapeButton: Int = 5) {
+    public func setMouseSideButtonsEnabled(_ enabled: Bool) {
         policy.bindings.removeAll {
             if case .mouseSideButton = $0.source { return true }
             return false
         }
         if enabled {
-            policy.bindings.append(
-                contentsOf: HardwareTriggerPolicy.mouseSideButtonDefaults(
-                    verbatimButton: verbatimButton,
-                    shapeButton: shapeButton
-                )
-            )
-        }
-        persist()
-        reconcileMonitors()
-    }
-
-    public func setFootPedalEnabled(_ enabled: Bool, gesture: TriggerGesture = .holdToTalk) {
-        policy.bindings.removeAll {
-            if case .hidFootPedal = $0.source { return true }
-            return false
-        }
-        if enabled {
-            var binding = HardwareTriggerPolicy.footPedalDefault()
-            binding.gesture = gesture
-            policy.bindings.append(binding)
+            policy.bindings.append(contentsOf: HardwareTriggerPolicy.mouseSideButtonDefaults())
         }
         persist()
         reconcileMonitors()
@@ -119,7 +113,7 @@ public final class HardwareTriggerController: ObservableObject {
         policy.reset()
     }
 
-    /// Starts passive NSEvent observers ONLY when at least one mouse or clicker binding is enabled
+    /// Starts listening ONLY when at least one mouse or clicker binding is enabled
     /// and Accessibility is granted. Safe to skip in headless tests.
     public func startMonitoringIfNeeded(accessibilityTrusted: Bool) {
         guard accessibilityTrusted else {
@@ -130,12 +124,9 @@ public final class HardwareTriggerController: ObservableObject {
     }
 
     public func stopMonitoring() {
-        if let globalMouseMonitor { NSEvent.removeMonitor(globalMouseMonitor) }
-        if let localMouseMonitor { NSEvent.removeMonitor(localMouseMonitor) }
+        stopMouseTap()
         if let globalKeyMonitor { NSEvent.removeMonitor(globalKeyMonitor) }
         if let localKeyMonitor { NSEvent.removeMonitor(localKeyMonitor) }
-        globalMouseMonitor = nil
-        localMouseMonitor = nil
         globalKeyMonitor = nil
         localKeyMonitor = nil
     }
@@ -144,22 +135,9 @@ public final class HardwareTriggerController: ObservableObject {
         guard AXIsProcessTrusted() else { return }
 
         if isMouseSideButtonsEnabled {
-            if globalMouseMonitor == nil {
-                globalMouseMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.otherMouseDown, .otherMouseUp]) { [weak self] event in
-                    MainActor.assumeIsolated { self?.handleMouseEvent(event) }
-                }
-            }
-            if localMouseMonitor == nil {
-                localMouseMonitor = NSEvent.addLocalMonitorForEvents(matching: [.otherMouseDown, .otherMouseUp]) { [weak self] event in
-                    self?.handleMouseEvent(event)
-                    return event
-                }
-            }
+            startMouseTapIfNeeded()
         } else {
-            if let globalMouseMonitor { NSEvent.removeMonitor(globalMouseMonitor) }
-            if let localMouseMonitor { NSEvent.removeMonitor(localMouseMonitor) }
-            globalMouseMonitor = nil
-            localMouseMonitor = nil
+            stopMouseTap()
         }
 
         if isBluetoothClickerEnabled {
@@ -182,14 +160,67 @@ public final class HardwareTriggerController: ObservableObject {
         }
     }
 
-    private func handleMouseEvent(_ event: NSEvent) {
-        let buttonNumber = event.buttonNumber
-        guard HardwareTriggerPolicy.isSupportedMouseSideButton(buttonNumber) else { return }
+    /// A tap and not an observer, because the press has to stop here: a browser
+    /// takes the same Back for itself, and would leave the page being
+    /// dictated into. It sees the side buttons only, never a click.
+    private func startMouseTapIfNeeded() {
+        guard mouseTap == nil else { return }
+        let mask = CGEventMask(1 << CGEventType.otherMouseDown.rawValue)
+            | CGEventMask(1 << CGEventType.otherMouseUp.rawValue)
+        let callback: CGEventTapCallBack = { _, type, event, userInfo in
+            guard let userInfo else { return Unmanaged.passUnretained(event) }
+            let controller = Unmanaged<HardwareTriggerController>.fromOpaque(userInfo).takeUnretainedValue()
+            let consumed = MainActor.assumeIsolated {
+                if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
+                    if let tap = controller.mouseTap { CGEvent.tapEnable(tap: tap, enable: true) }
+                    return false
+                }
+                return controller.handleMouseEvent(event)
+            }
+            return consumed ? nil : Unmanaged.passUnretained(event)
+        }
+        guard let tap = CGEvent.tapCreate(
+            tap: .cgSessionEventTap,
+            place: .headInsertEventTap,
+            options: .defaultTap,
+            eventsOfInterest: mask,
+            callback: callback,
+            userInfo: Unmanaged.passUnretained(self).toOpaque()
+        ) else { return }
+        let source = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, tap, 0)
+        CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
+        CGEvent.tapEnable(tap: tap, enable: true)
+        mouseTap = tap
+        mouseTapSource = source
+    }
+
+    nonisolated private func stopMouseTap() {
+        if let mouseTap {
+            CGEvent.tapEnable(tap: mouseTap, enable: false)
+            CFMachPortInvalidate(mouseTap)
+        }
+        if let mouseTapSource {
+            CFRunLoopRemoveSource(CFRunLoopGetMain(), mouseTapSource, .commonModes)
+        }
+        mouseTap = nil
+        mouseTapSource = nil
+    }
+
+    /// Returns whether the press was ours, and so goes no further.
+    func handleMouseEvent(_ event: CGEvent) -> Bool {
+        guard event.type == .otherMouseDown || event.type == .otherMouseUp else { return false }
+        let buttonNumber = Int(event.getIntegerValueField(.mouseEventButtonNumber))
+        guard isMouseSideButtonsEnabled,
+              HardwareTriggerPolicy.isSupportedMouseSideButton(buttonNumber) else { return false }
         let source = HardwareTriggerSource.mouseSideButton(buttonNumber: buttonNumber)
-        let triggerEvent: HardwareTriggerEvent = event.type == .otherMouseDown
-            ? .down(source: source, timestamp: event.timestamp)
-            : .up(source: source, timestamp: event.timestamp)
-        _ = process(triggerEvent, isRecording: isRecordingProvider())
+        let timestamp = ProcessInfo.processInfo.systemUptime
+        _ = process(
+            event.type == .otherMouseDown
+                ? .down(source: source, timestamp: timestamp)
+                : .up(source: source, timestamp: timestamp),
+            isRecording: isRecordingProvider()
+        )
+        return true
     }
 
     func handleClickerKeyEvent(_ event: NSEvent) {
