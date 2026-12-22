@@ -723,21 +723,12 @@
 "Places dictation feedback at the top, under the notch, or at the bottom of the active screen" = "A diktálásjelzőt az aktív képernyő tetejére, a kivágás alá vagy az aljára helyezi";
 "App modes" = "Alkalmazásmódok";
 "Code editors and terminals stay Verbatim so commands and identifiers stay exact. Messages, mail, and notes use Prose with clean paragraphs and bullet lists." = "A kódszerkesztők és terminálok „Szó szerinti” módban maradnak, hogy a parancsok és azonosítók ne változzanak. Az üzenetek, levelek és jegyzetek „Folyószöveg” módot használnak, rendezett bekezdésekkel és felsorolásokkal.";
-"Automatic per app" = "Automatikus, alkalmazásonként";
 "Verbatim" = "Szó szerinti";
 "Prose" = "Folyószöveg";
-"Reset to automatic mode" = "Visszaállítás automatikus módra";
-"Add app override" = "Egyéni mód hozzáadása alkalmazáshoz";
 "No other open apps" = "Nincs más megnyitott alkalmazás";
-"Add app…" = "Alkalmazás hozzáadása…";
 "On-device Apple Intelligence is not available on this device." = "A helyi Apple Intelligence nem érhető el ezen az eszközön.";
 "Nothing to process." = "Nincs mit feldolgozni.";
 "The on-device model returned no text." = "A helyi modell nem adott vissza szöveget.";
-"Clean Up" = "Letisztázás";
-"Make Concise" = "Tömörítés";
-"Bullet Points" = "Felsorolás";
-"Short Email" = "Rövid e-mail";
-"Translate to English" = "Fordítás angolra";
 "Couldn't edit the selection: %@" = "Nem sikerült szerkeszteni a kijelölést: %@";
 "On-device Apple Intelligence is not available on this Mac." = "A helyi Apple Intelligence nem érhető el ezen a Macen.";
 "Couldn't summarize this recording: %@" = "Nem sikerült összefoglalni a felvételt: %@";
@@ -885,7 +876,6 @@
 "Code editors and terminals" = "Kódszerkesztők és terminálok";
 "Terminal, iTerm2, Warp, Ghostty, Cursor, VS Code, and Xcode stay in Verbatim mode on one line so an unexpected line break never runs a command. Text in backticks, file paths, and code identifiers is left alone." = "A Terminal, az iTerm2, a Warp, a Ghostty, a Cursor, a VS Code és az Xcode „Szó szerinti” módban, egy sorban marad, így egy váratlan sortörés sosem futtat le parancsot. A fordított aposztrófok közötti szöveg, a fájlútvonalak és a kódazonosítók változatlanok maradnak.";
 "Writing and chat apps" = "Szövegszerkesztők és csevegőalkalmazások";
-"Mail, Notes, Slack, browsers, and document editors use Prose mode with spoken paragraphs, pauses for new paragraphs, and bullet lists. You can override the mode for any app in Settings." = "A Mail, a Jegyzetek, a Slack, a böngészők és a dokumentumszerkesztők „Folyószöveg” módot használnak: kimondott bekezdések, szünetre új bekezdés és felsorolások. A Beállításokban bármely alkalmazás módját felülbírálhatja.";
 "Send prompts to Claude Code or Codex by voice" = "Utasítások küldése hanggal a Claude Code-nak vagy a Codexnek";
 "In a terminal app, end your sentence with \"Send it\" or \"Press enter\" to paste and press Return automatically. Saying \"send it\" in the middle of a sentence keeps it as ordinary text." = "Terminálban zárja a mondatot azzal, hogy „Send it” vagy „Press enter”, és az OpenRamble a beillesztés után automatikusan lenyomja a Return billentyűt. Ha a mondat közepén mondja, hogy „send it”, az sima szöveg marad.";
 "On-device Edit Mode" = "Helyi szerkesztési mód";
@@ -1206,7 +1196,6 @@
 "Not now" = "Később";
 "Nothing is arriving from what this Mac plays. Either System Audio Recording isn’t allowed for Ramble, or this output is one macOS can’t record — Bluetooth and AirPlay are. If you’ve just allowed it, relaunch Ramble." = "Nem érkezik hang abból, amit ez a Mac lejátszik. Vagy nincs engedélyezve a rendszerhangfelvétel az Ramble számára, vagy ezt a kimenetet a macOS nem tudja rögzíteni – ilyen a Bluetooth és az AirPlay. Ha most engedélyezte, indítsa újra az Ramble-t.";
 "Off unless you turn it on. Ramble reads only the text field you are dictating into, and only on this Mac." = "Kikapcsolva, amíg be nem kapcsolod. A Ramble csak azt a szövegmezőt olvassa, amelybe diktálsz, és csak ezen a Macen.";
-"On. Following your voice on %@." = "Be. Követi a hangod ezen: %@.";
 "One profile per microphone" = "Egy profil mikrofononként";
 "One speech model download. No account." = "Egy beszédmodell-letöltés. Fiók nélkül.";
 "Open Accessibility settings" = "Kisegítő lehetőségek megnyitása";
@@ -1366,7 +1355,6 @@
 "Never" = "Soha";
 "Ready · Voice Lock on" = "Kész · Voice Lock bekapcsolva";
 "Ready · Voice Lock on · Hold %@" = "Kész · Voice Lock bekapcsolva · Tartsa %@";
-"Voice Lock off" = "Voice Lock kikapcsolva";
 "Learning your voice" = "Hangjának tanulása";
 "Covered dictation" = "Eltakart diktálás";
 
@@ -1392,7 +1380,6 @@
 "A short note after the dictation." = "Egy rövid megjegyzés a diktálás után.";
 "Teach Ramble your voice" = "Tanítsd meg a hangodat a Ramble-nek";
 "Knows your voice" = "Ismeri a hangodat";
-"Learned on %@ · 12 of 12 s" = "Megtanulva ezen: %@ · 12 / 12 mp";
 "Read the line aloud. It takes about 15 seconds, once, somewhere quiet." = "Csendes helyen olvasson fel hangosan, amíg 12 másodpercnyi beszédet rögzít.";
 "After that Voice Lock follows you and leaves out other voices." = "Így kevesebb idegen hang kerül a szövegbe.";
 "Your voice profile is about 1 KB. It stays on this Mac, and you can delete it in Settings." = "A hangprofilod körülbelül 1 KB. Ezen a Macen marad, és a Beállításokban törölheted.";
@@ -1444,7 +1431,6 @@
 "Whisper" = "Suttogás";
 "Restore an unfinished dictation" = "Befejezetlen diktálás visszaállítása";
 "Continue the last dictation" = "Az utolsó diktálás folytatása";
-"Whisper mode" = "Suttogó mód";
 "Paused, %@. Press Space to resume." = "Szünetel, %@. A folytatáshoz nyomja meg a szóközt.";
 "Flag" = "Jelölés";
 "Flag this moment (⌃⌘M)" = "A pillanat megjelölése (⌃⌘M)";
@@ -1461,29 +1447,13 @@
 "Words from an unfinished dictation" = "Szavak egy befejezetlen diktálásból";
 "Restore" = "Visszaállítás";
 "Integrations" = "Integrációk";
-"Sound" = "Hang";
-"Keep headphones sounding good" = "Jó hangzás a fejhallgatóban";
-"With Bluetooth headphones, Ramble listens through the Mac’s own microphone or a wired one, so music keeps its full quality." = "Bluetooth-fejhallgatóval a Ramble a Mac saját vagy egy vezetékes mikrofonján át hallgat, így a zene teljes minőségű marad.";
 "Pause music while dictating" = "Zene szüneteltetése diktálás közben";
 "Works with player apps such as Music, Spotify, and VLC, and starts again only what it paused. Sound in a browser keeps playing." = "Lejátszókkal működik, mint a Zene, a Spotify és a VLC, és csak azt indítja újra, amit maga állított le. A böngésző hangja tovább szól.";
-"Makes quiet speech louder. In a noisy room it changes nothing." = "Felerősíti a halk beszédet. Zajos helyen nem változtat semmit.";
-"Focus and code" = "Fókusz és kód";
-"Names from your project" = "Nevek a projektjéből";
-"In terminals and code editors, reads the project’s file names, branch, and notes so its names come out right. Held in memory, never saved." = "Terminálokban és kódszerkesztőkben beolvassa a projekt fájlneveit, ágát és jegyzeteit, hogy a nevek helyesen jelenjenek meg. Csak a memóriában marad, sosem menti.";
-"In terminals and code editors, “dash dash dry run” becomes --dry-run." = "Terminálokban és kódszerkesztőkben a „dash dash dry run” ebből lesz: --dry-run.";
 "Stay with the first app" = "Maradás az első appnál";
 "Your words go to the app you started in, even if you click another window to read." = "A szavak abba az appba kerülnek, amelyben elkezdte, akkor is, ha olvasáshoz másik ablakra kattint.";
-"Translation" = "Fordítás";
-"Translate into" = "Fordítás erre";
 "Casual" = "Laza";
 "Code" = "Kód";
 "Literal" = "Szó szerint";
-"Style in each app" = "Stílus apponként";
-"Chats get lowercase starts and no final period. Mail and notes get paragraphs and lists. Terminals and code editors get one plain line." = "Csevegésekben a mondatok kisbetűvel kezdődnek, és nincs a végükön pont. A levelek és jegyzetek bekezdéseket és listákat kapnak. A terminálok és kódszerkesztők egy sima sort kapnak.";
-"Other apps" = "Más appok";
-"For apps without a style of their own." = "Saját stílus nélküli appokhoz.";
-"Open apps" = "Megnyitott appok";
-"Common apps" = "Gyakori appok";
 "Flag this moment" = "A pillanat megjelölése";
 "Marks this moment in a dictation or a recording" = "Megjelöli ezt a pillanatot egy diktálásban vagy felvételben";
 "Mouse and clicker" = "Egér és távirányító";
@@ -1492,7 +1462,6 @@
 "Its Page Up button starts hands-free dictation. Press it again to finish." = "A Page Up gombja szabadkezes diktálást indít. A befejezéshez nyomja meg újra.";
 "“Send it” in other apps" = "„Send it” más appokban";
 "Terminals always send when you end with “Send it.” Turn on other apps here. In the middle of a sentence it stays ordinary text." = "A terminálok mindig elküldik a szöveget, ha a „Send it” szavakkal zárja. Itt kapcsolhat be más appokat. Mondat közben egyszerű szöveg marad.";
-"“Send it” in %@" = "„Send it” itt: %@";
 "Licenses" = "Licencek";
 "More accurate in noisy rooms." = "Pontosabb zajos helyeken.";
 "Stronger recognition in Russian." = "Jobb orosz nyelvű felismerés.";
@@ -1515,3 +1484,4 @@
 "Couldn’t shape this dictation. Your words are unchanged." = "Ezt a diktálást nem sikerült átalakítani. A szavai változatlanok.";
 "Words per minute" = "Szó percenként";
 "Time saved is compared with typing %@ words a minute." = "A megtakarított idő percenként %@ szó begépeléséhez képest.";
+"Mail, Notes, Slack, browsers, and document editors use Prose mode with spoken paragraphs, pauses for new paragraphs, and bullet lists." = "A Mail, a Jegyzetek, a Slack, a böngészők és a dokumentumszerkesztők „Folyószöveg” módot használnak: kimondott bekezdések, szünetre új bekezdés és felsorolások.";

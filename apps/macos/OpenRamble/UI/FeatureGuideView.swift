@@ -386,7 +386,7 @@ struct FeatureGuideView: View {
                 GuideFeatureRow(
                     symbol: "doc.plaintext",
                     title: L10n.tr("Writing and chat apps"),
-                    detail: L10n.tr("Mail, Notes, Slack, browsers, and document editors use Prose mode with spoken paragraphs, pauses for new paragraphs, and bullet lists. You can override the mode for any app in Settings.")
+                    detail: L10n.tr("Mail, Notes, Slack, browsers, and document editors use Prose mode with spoken paragraphs, pauses for new paragraphs, and bullet lists.")
                 )
                 BlockDivider(inset: 44)
                 GuideFeatureRow(

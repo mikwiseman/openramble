@@ -723,21 +723,12 @@
 "Places dictation feedback at the top, under the notch, or at the bottom of the active screen" = "Postavi prikaz narekovanja na vrh, pod zarezo ali na dno aktivnega zaslona";
 "App modes" = "Načini aplikacij";
 "Code editors and terminals stay Verbatim so commands and identifiers stay exact. Messages, mail, and notes use Prose with clean paragraphs and bullet lists." = "Urejevalniki kode in terminali ostanejo v načinu Dobesedno, da so ukazi in imena natančni. Sporočila, pošta in beležke uporabljajo način Proza s čistimi odstavki in seznami z oznakami.";
-"Automatic per app" = "Samodejno za vsako aplikacijo";
 "Verbatim" = "Dobesedno";
 "Prose" = "Proza";
-"Reset to automatic mode" = "Ponastavi na samodejni način";
-"Add app override" = "Dodaj pravilo za aplikacijo";
 "No other open apps" = "Ni drugih odprtih aplikacij";
-"Add app…" = "Dodaj aplikacijo …";
 "On-device Apple Intelligence is not available on this device." = "Apple Intelligence na tej napravi ni na voljo.";
 "Nothing to process." = "Ni česa obdelati.";
 "The on-device model returned no text." = "Lokalni model ni vrnil besedila.";
-"Clean Up" = "Počisti besedilo";
-"Make Concise" = "Skrajšaj";
-"Bullet Points" = "V seznam";
-"Short Email" = "Kratko e-sporočilo";
-"Translate to English" = "Prevedi v angleščino";
 "Couldn't edit the selection: %@" = "Izbora ni bilo mogoče urediti: %@";
 "On-device Apple Intelligence is not available on this Mac." = "Apple Intelligence na tem Macu ni na voljo.";
 "Couldn't summarize this recording: %@" = "Tega posnetka ni bilo mogoče povzeti: %@";
@@ -885,7 +876,6 @@
 "Code editors and terminals" = "Urejevalniki kode in terminali";
 "Terminal, iTerm2, Warp, Ghostty, Cursor, VS Code, and Xcode stay in Verbatim mode on one line so an unexpected line break never runs a command. Text in backticks, file paths, and code identifiers is left alone." = "Terminal, iTerm2, Warp, Ghostty, Cursor, VS Code in Xcode ostanejo v načinu Dobesedno v eni vrstici, da nepričakovana nova vrstica nikoli ne zažene ukaza. Besedilo med povratnimi narekovaji, poti do datotek in identifikatorji kode ostanejo nespremenjeni.";
 "Writing and chat apps" = "Aplikacije za pisanje in klepet";
-"Mail, Notes, Slack, browsers, and document editors use Prose mode with spoken paragraphs, pauses for new paragraphs, and bullet lists. You can override the mode for any app in Settings." = "Pošta, Beležke, Slack, brskalniki in urejevalniki dokumentov uporabljajo način Proza z izgovorjenimi odstavki, premori za nove odstavke in seznami z oznakami. Način lahko za vsako aplikacijo spremenite v Nastavitvah.";
 "Send prompts to Claude Code or Codex by voice" = "Pošiljajte pozive v Claude Code ali Codex z glasom";
 "In a terminal app, end your sentence with \"Send it\" or \"Press enter\" to paste and press Return automatically. Saying \"send it\" in the middle of a sentence keeps it as ordinary text." = "V terminalu končajte stavek z „Send it“ ali „Press enter“, da se besedilo samodejno prilepi in pritisne Return. Če „send it“ izgovorite sredi stavka, ostane navadno besedilo.";
 "On-device Edit Mode" = "Lokalni način urejanja";
@@ -1206,7 +1196,6 @@
 "Not now" = "Pozneje";
 "Nothing is arriving from what this Mac plays. Either System Audio Recording isn’t allowed for Ramble, or this output is one macOS can’t record — Bluetooth and AirPlay are. If you’ve just allowed it, relaunch Ramble." = "Zvok, ki ga predvaja ta Mac, se ne zajema. Bodisi Ramble nima dovoljenja za snemanje sistemskega zvoka bodisi macOS tega izhoda ne more posneti – tako je pri Bluetoothu in AirPlayu. Če ste dovoljenje pravkar dodelili, znova zaženite Ramble.";
 "Off unless you turn it on. Ramble reads only the text field you are dictating into, and only on this Mac." = "Izklopljeno, dokler ne vklopite. Ramble bere samo besedilno polje, v katero narekujete, in samo na tem Macu.";
-"On. Following your voice on %@." = "Vklopljeno. Sledi vašemu glasu na %@.";
 "One profile per microphone" = "En profil na mikrofon";
 "One speech model download. No account." = "En prenos govornega modela. Brez računa.";
 "Open Accessibility settings" = "Odpri nastavitve Dostopnosti";
@@ -1366,7 +1355,6 @@
 "Never" = "Nikoli";
 "Ready · Voice Lock on" = "Pripravljeno · Voice Lock vklopljen";
 "Ready · Voice Lock on · Hold %@" = "Pripravljeno · Voice Lock vklopljen · Držite %@";
-"Voice Lock off" = "Voice Lock izklopljen";
 "Learning your voice" = "Učenje vašega glasu";
 "Covered dictation" = "Skrit narek";
 
@@ -1392,7 +1380,6 @@
 "A short note after the dictation." = "Kratka opomba po nareku.";
 "Teach Ramble your voice" = "Nauči Ramble svojega glasu";
 "Knows your voice" = "Pozna tvoj glas";
-"Learned on %@ · 12 of 12 s" = "Naučeno na %@ · 12 od 12 s";
 "Read the line aloud. It takes about 15 seconds, once, somewhere quiet." = "Na mirnem mestu berite na glas, dokler ne posnamete 12 sekund govora.";
 "After that Voice Lock follows you and leaves out other voices." = "Tako v besedilo pride manj tujih glasov.";
 "Your voice profile is about 1 KB. It stays on this Mac, and you can delete it in Settings." = "Tvoj glasovni profil je velik približno 1 KB. Ostane na tem Macu in ga lahko izbrišeš v Nastavitvah.";
@@ -1444,7 +1431,6 @@
 "Whisper" = "Šepet";
 "Restore an unfinished dictation" = "Obnovi nedokončan narek";
 "Continue the last dictation" = "Nadaljuj zadnji narek";
-"Whisper mode" = "Način za šepet";
 "Paused, %@. Press Space to resume." = "Ustavljeno, %@. Za nadaljevanje pritisnite preslednico.";
 "Flag" = "Oznaka";
 "Flag this moment (⌃⌘M)" = "Označi ta trenutek (⌃⌘M)";
@@ -1461,29 +1447,13 @@
 "Words from an unfinished dictation" = "Besede iz nedokončanega nareka";
 "Restore" = "Obnovi";
 "Integrations" = "Integracije";
-"Sound" = "Zvok";
-"Keep headphones sounding good" = "Ohrani dober zvok slušalk";
-"With Bluetooth headphones, Ramble listens through the Mac’s own microphone or a wired one, so music keeps its full quality." = "S slušalkami Bluetooth Ramble posluša prek mikrofona samega Maca ali žičnega mikrofona, zato glasba ohrani polno kakovost.";
 "Pause music while dictating" = "Ustavi glasbo med narekovanjem";
 "Works with player apps such as Music, Spotify, and VLC, and starts again only what it paused. Sound in a browser keeps playing." = "Deluje s predvajalniki, kot so Glasba, Spotify in VLC, in znova zažene samo tisto, kar je ustavil. Zvok v brskalniku igra naprej.";
-"Makes quiet speech louder. In a noisy room it changes nothing." = "Ojača tih govor. V hrupnem prostoru ne spremeni ničesar.";
-"Focus and code" = "Osredotočenost in koda";
-"Names from your project" = "Imena iz vašega projekta";
-"In terminals and code editors, reads the project’s file names, branch, and notes so its names come out right. Held in memory, never saved." = "V terminalih in urejevalnikih kode prebere imena datotek, vejo in opombe projekta, da so imena pravilno zapisana. Hrani jih le v pomnilniku in jih nikoli ne shrani.";
-"In terminals and code editors, “dash dash dry run” becomes --dry-run." = "V terminalih in urejevalnikih kode „dash dash dry run“ postane --dry-run.";
 "Stay with the first app" = "Ostani pri prvi aplikaciji";
 "Your words go to the app you started in, even if you click another window to read." = "Besede gredo v aplikacijo, v kateri ste začeli, tudi če za branje kliknete drugo okno.";
-"Translation" = "Prevod";
-"Translate into" = "Prevedi v";
 "Casual" = "Sproščeno";
 "Code" = "Koda";
 "Literal" = "Dobesedno";
-"Style in each app" = "Slog v vsaki aplikaciji";
-"Chats get lowercase starts and no final period. Mail and notes get paragraphs and lists. Terminals and code editors get one plain line." = "V klepetih se stavki začnejo z malo začetnico in so brez zadnje pike. Pošta in zapiski dobijo odstavke in sezname. Terminali in urejevalniki kode dobijo eno preprosto vrstico.";
-"Other apps" = "Druge aplikacije";
-"For apps without a style of their own." = "Za aplikacije brez svojega sloga.";
-"Open apps" = "Odprte aplikacije";
-"Common apps" = "Pogoste aplikacije";
 "Flag this moment" = "Označi ta trenutek";
 "Marks this moment in a dictation or a recording" = "Označi ta trenutek v nareku ali posnetku";
 "Mouse and clicker" = "Miška in daljinec";
@@ -1492,7 +1462,6 @@
 "Its Page Up button starts hands-free dictation. Press it again to finish." = "Njegov gumb Page Up začne prostoročni narek. Za konec ga pritisnite znova.";
 "“Send it” in other apps" = "„Send it“ v drugih aplikacijah";
 "Terminals always send when you end with “Send it.” Turn on other apps here. In the middle of a sentence it stays ordinary text." = "Terminali vedno pošljejo, ko končate s „Send it“. Druge aplikacije vklopite tukaj. Sredi stavka ostane običajno besedilo.";
-"“Send it” in %@" = "„Send it“ v %@";
 "Licenses" = "Licence";
 "More accurate in noisy rooms." = "Natančneje v hrupnih prostorih.";
 "Stronger recognition in Russian." = "Boljše prepoznavanje ruščine.";
@@ -1515,3 +1484,4 @@
 "Couldn’t shape this dictation. Your words are unchanged." = "Tega nareka ni bilo mogoče preoblikovati. Vaše besede so nespremenjene.";
 "Words per minute" = "Besede na minuto";
 "Time saved is compared with typing %@ words a minute." = "Prihranjen čas v primerjavi s tipkanjem %@ besed na minuto.";
+"Mail, Notes, Slack, browsers, and document editors use Prose mode with spoken paragraphs, pauses for new paragraphs, and bullet lists." = "Pošta, Beležke, Slack, brskalniki in urejevalniki dokumentov uporabljajo način Proza z izgovorjenimi odstavki, premori za nove odstavke in seznami z oznakami.";

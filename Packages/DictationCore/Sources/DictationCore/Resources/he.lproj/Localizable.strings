@@ -723,21 +723,12 @@
 "Places dictation feedback at the top, under the notch, or at the bottom of the active screen" = "ממקם את חלונית ההכתבה למעלה, מתחת למגרעת או למטה במסך הפעיל";
 "App modes" = "מצבי יישומים";
 "Code editors and terminals stay Verbatim so commands and identifiers stay exact. Messages, mail, and notes use Prose with clean paragraphs and bullet lists." = "עורכי קוד וטרמינלים נשארים במצב ״מילה במילה״, כדי שפקודות ומזהים יישארו מדויקים. הודעות, דואר ופתקים משתמשים ב״טקסט מעוצב״ עם פסקאות נקיות ורשימות תבליטים.";
-"Automatic per app" = "אוטומטי לכל יישום";
 "Verbatim" = "מילה במילה";
 "Prose" = "טקסט מעוצב";
-"Reset to automatic mode" = "איפוס למצב אוטומטי";
-"Add app override" = "הוספת כלל ליישום";
 "No other open apps" = "אין יישומים פתוחים אחרים";
-"Add app…" = "הוספת יישום…";
 "On-device Apple Intelligence is not available on this device." = "Apple Intelligence המקומי לא זמין במכשיר הזה.";
 "Nothing to process." = "אין מה לעבד.";
 "The on-device model returned no text." = "המודל המקומי לא החזיר טקסט.";
-"Clean Up" = "סידור הטקסט";
-"Make Concise" = "קיצור";
-"Bullet Points" = "תבליטים";
-"Short Email" = "דוא״ל קצר";
-"Translate to English" = "תרגום לאנגלית";
 "Couldn't edit the selection: %@" = "לא ניתן היה לערוך את הטקסט שנבחר: %@";
 "On-device Apple Intelligence is not available on this Mac." = "Apple Intelligence המקומי לא זמין ב-Mac זה.";
 "Couldn't summarize this recording: %@" = "לא ניתן היה לסכם את ההקלטה: %@";
@@ -885,7 +876,6 @@
 "Code editors and terminals" = "עורכי קוד וטרמינלים";
 "Terminal, iTerm2, Warp, Ghostty, Cursor, VS Code, and Xcode stay in Verbatim mode on one line so an unexpected line break never runs a command. Text in backticks, file paths, and code identifiers is left alone." = "Terminal, iTerm2, Warp, Ghostty, Cursor, VS Code ו-Xcode נשארים במצב ״מילה במילה״ בשורה אחת, כדי שמעבר שורה לא צפוי לא יריץ פקודה. טקסט בין גרשים הפוכים, נתיבי קבצים ומזהי קוד נשארים כמו שהם.";
 "Writing and chat apps" = "יישומי כתיבה וצ׳אט";
-"Mail, Notes, Slack, browsers, and document editors use Prose mode with spoken paragraphs, pauses for new paragraphs, and bullet lists. You can override the mode for any app in Settings." = "״דואר״, ״פתקים״, Slack, דפדפנים ועורכי מסמכים משתמשים במצב ״טקסט מעוצב״, עם פסקאות בפקודה קולית, פסקה חדשה אחרי הפסקה בדיבור ורשימות תבליטים. בהגדרות אפשר לשנות את המצב לכל יישום.";
 "Send prompts to Claude Code or Codex by voice" = "שליחת הנחיות ל-Claude Code או ל-Codex בקול";
 "In a terminal app, end your sentence with \"Send it\" or \"Press enter\" to paste and press Return automatically. Saying \"send it\" in the middle of a sentence keeps it as ordinary text." = "בטרמינל, מסיימים את המשפט ב-״Send it״ או ״Press enter״ כדי להדביק וללחוץ על Return אוטומטית. ״send it״ באמצע משפט נשאר טקסט רגיל.";
 "On-device Edit Mode" = "מצב עריכה במכשיר";
@@ -1206,7 +1196,6 @@
 "Not now" = "מאוחר יותר";
 "Nothing is arriving from what this Mac plays. Either System Audio Recording isn’t allowed for Ramble, or this output is one macOS can’t record — Bluetooth and AirPlay are. If you’ve just allowed it, relaunch Ramble." = "לא מתקבל שמע ממה שמתנגן ב-Mac זה. ייתכן ש-Ramble לא קיבל אישור ל״הקלטת שמע המערכת״, או ש-macOS לא יכולה להקליט את הפלט הזה, כמו Bluetooth ו-AirPlay. אם האישור ניתן זה עתה, יש להפעיל מחדש את Ramble.";
 "Off unless you turn it on. Ramble reads only the text field you are dictating into, and only on this Mac." = "כבוי אלא אם תפעיל אותו. Ramble קורא רק את שדה הטקסט שאליו אתה מכתיב, ורק על ה-Mac הזה.";
-"On. Following your voice on %@." = "פעיל. עוקב אחרי הקול שלך ב-%@.";
 "One profile per microphone" = "פרופיל אחד לכל מיקרופון";
 "One speech model download. No account." = "הורדה אחת של מודל הדיבור. ללא חשבון.";
 "Open Accessibility settings" = "פתיחת הגדרות ״נגישות״";
@@ -1366,7 +1355,6 @@
 "Never" = "אף פעם";
 "Ready · Voice Lock on" = "מוכן · Voice Lock פעיל";
 "Ready · Voice Lock on · Hold %@" = "‏מוכן · Voice Lock פעיל · החזיקו %@";
-"Voice Lock off" = "Voice Lock כבוי";
 "Learning your voice" = "לומד את הקול שלך";
 "Covered dictation" = "‏הכתבה מכוסה";
 
@@ -1392,7 +1380,6 @@
 "A short note after the dictation." = "הערה קצרה אחרי ההכתבה.";
 "Teach Ramble your voice" = "למד את Ramble את הקול שלך";
 "Knows your voice" = "מכיר את הקול שלך";
-"Learned on %@ · 12 of 12 s" = "נלמד ב-%@ · 12 מתוך 12 שנ׳";
 "Read the line aloud. It takes about 15 seconds, once, somewhere quiet." = "במקום שקט, יש לקרוא בקול עד שיוקלטו 12 שניות של דיבור.";
 "After that Voice Lock follows you and leaves out other voices." = "כך פחות קולות אחרים נכנסים לטקסט.";
 "Your voice profile is about 1 KB. It stays on this Mac, and you can delete it in Settings." = "פרופיל הקול שלך הוא בערך 1 KB. הוא נשמר רק ב-Mac הזה ואפשר למחוק אותו בהגדרות.";
@@ -1444,7 +1431,6 @@
 "Whisper" = "לחישה";
 "Restore an unfinished dictation" = "שחזור הכתבה שלא הושלמה";
 "Continue the last dictation" = "המשך ההכתבה האחרונה";
-"Whisper mode" = "מצב לחישה";
 "Paused, %@. Press Space to resume." = "בהשהיה, %@. להמשך יש ללחוץ על מקש הרווח.";
 "Flag" = "סימון";
 "Flag this moment (⌃⌘M)" = "סימון הרגע הזה (⌃⌘M)";
@@ -1461,29 +1447,13 @@
 "Words from an unfinished dictation" = "מילים מהכתבה שלא הושלמה";
 "Restore" = "שחזור";
 "Integrations" = "שילובים";
-"Sound" = "צליל";
-"Keep headphones sounding good" = "שמירה על צליל טוב באוזניות";
-"With Bluetooth headphones, Ramble listens through the Mac’s own microphone or a wired one, so music keeps its full quality." = "עם אוזניות Bluetooth, Ramble מאזין דרך המיקרופון של ה-Mac עצמו או דרך מיקרופון חוטי, כך שהמוזיקה שומרת על איכות מלאה.";
 "Pause music while dictating" = "השהיית מוזיקה בזמן הכתבה";
 "Works with player apps such as Music, Spotify, and VLC, and starts again only what it paused. Sound in a browser keeps playing." = "פועל עם נגנים כמו מוזיקה, Spotify ו-VLC, ומפעיל שוב רק מה שהוא עצמו השהה. צליל בדפדפן ממשיך להתנגן.";
-"Makes quiet speech louder. In a noisy room it changes nothing." = "מגביר דיבור שקט. בחדר רועש דבר לא משתנה.";
-"Focus and code" = "ריכוז וקוד";
-"Names from your project" = "שמות מהפרויקט שלך";
-"In terminals and code editors, reads the project’s file names, branch, and notes so its names come out right. Held in memory, never saved." = "בטרמינלים ובעורכי קוד, קורא את שמות הקבצים, הענף וההערות של הפרויקט כדי לכתוב את השמות נכון. נשמר בזיכרון בלבד ולעולם לא בקובץ.";
-"In terminals and code editors, “dash dash dry run” becomes --dry-run." = "בטרמינלים ובעורכי קוד, ״dash dash dry run״ נכתב כך: --dry-run.";
 "Stay with the first app" = "להישאר ביישום הראשון";
 "Your words go to the app you started in, even if you click another window to read." = "המילים מגיעות ליישום שבו התחילה ההכתבה, גם אחרי לחיצה על חלון אחר כדי לקרוא.";
-"Translation" = "תרגום";
-"Translate into" = "תרגום אל";
 "Casual" = "יומיומי";
 "Code" = "קוד";
 "Literal" = "מילה במילה";
-"Style in each app" = "סגנון בכל יישום";
-"Chats get lowercase starts and no final period. Mail and notes get paragraphs and lists. Terminals and code editors get one plain line." = "בצ׳אטים אין נקודה בסוף, ובשפות עם אותיות גדולות המשפט מתחיל באות קטנה. דואר ופתקים מקבלים פסקאות ורשימות. טרמינלים ועורכי קוד מקבלים שורה פשוטה אחת.";
-"Other apps" = "יישומים אחרים";
-"For apps without a style of their own." = "ליישומים שאין להם סגנון משלהם.";
-"Open apps" = "יישומים פתוחים";
-"Common apps" = "יישומים נפוצים";
 "Flag this moment" = "סימון הרגע הזה";
 "Marks this moment in a dictation or a recording" = "מסמן את הרגע הזה בהכתבה או בהקלטה";
 "Mouse and clicker" = "עכבר ושלט";
@@ -1492,7 +1462,6 @@
 "Its Page Up button starts hands-free dictation. Press it again to finish." = "כפתור Page Up בשלט מתחיל הכתבה ללא ידיים. לחיצה נוספת מסיימת.";
 "“Send it” in other apps" = "״Send it״ ביישומים אחרים";
 "Terminals always send when you end with “Send it.” Turn on other apps here. In the middle of a sentence it stays ordinary text." = "בטרמינלים הטקסט נשלח תמיד כשמסיימים ב״Send it״. כאן אפשר להפעיל יישומים נוספים. באמצע משפט זה נשאר טקסט רגיל.";
-"“Send it” in %@" = "״Send it״ ב-%@";
 "Licenses" = "רישיונות";
 "More accurate in noisy rooms." = "מדויק יותר בחדרים רועשים.";
 "Stronger recognition in Russian." = "זיהוי טוב יותר של רוסית.";
@@ -1515,3 +1484,4 @@
 "Couldn’t shape this dictation. Your words are unchanged." = "לא ניתן היה לעצב את ההכתבה הזו. המילים שלך לא השתנו.";
 "Words per minute" = "מילים בדקה";
 "Time saved is compared with typing %@ words a minute." = "הזמן שנחסך הוא בהשוואה להקלדה של %@ מילים בדקה.";
+"Mail, Notes, Slack, browsers, and document editors use Prose mode with spoken paragraphs, pauses for new paragraphs, and bullet lists." = "״דואר״, ״פתקים״, Slack, דפדפנים ועורכי מסמכים משתמשים במצב ״טקסט מעוצב״, עם פסקאות בפקודה קולית, פסקה חדשה אחרי הפסקה בדיבור ורשימות תבליטים.";

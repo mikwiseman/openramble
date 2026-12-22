@@ -723,21 +723,12 @@
 "Places dictation feedback at the top, under the notch, or at the bottom of the active screen" = "Placerer dikteringspanelet øverst, under kameraet eller nederst på den aktive skærm";
 "App modes" = "Tilstande for apps";
 "Code editors and terminals stay Verbatim so commands and identifiers stay exact. Messages, mail, and notes use Prose with clean paragraphs and bullet lists." = "Kodeeditorer og terminaler bruger Ordret, så kommandoer og navne i koden forbliver præcise. Beskeder, mail og noter bruger Prosa med pæne afsnit og punktlister.";
-"Automatic per app" = "Automatisk for hver app";
 "Verbatim" = "Ordret";
 "Prose" = "Prosa";
-"Reset to automatic mode" = "Nulstil til automatisk";
-"Add app override" = "Tilføj regel for app";
 "No other open apps" = "Ingen andre åbne apps";
-"Add app…" = "Tilføj app…";
 "On-device Apple Intelligence is not available on this device." = "Apple Intelligence på enheden er ikke tilgængelig her.";
 "Nothing to process." = "Intet at behandle.";
 "The on-device model returned no text." = "Den lokale model returnerede ingen tekst.";
-"Clean Up" = "Ryd op";
-"Make Concise" = "Gør kortere";
-"Bullet Points" = "Punktliste";
-"Short Email" = "Kort mail";
-"Translate to English" = "Oversæt til engelsk";
 "Couldn't edit the selection: %@" = "Markeringen kunne ikke redigeres: %@";
 "On-device Apple Intelligence is not available on this Mac." = "Apple Intelligence på enheden er ikke tilgængelig på denne Mac.";
 "Couldn't summarize this recording: %@" = "Optagelsen kunne ikke opsummeres: %@";
@@ -885,7 +876,6 @@
 "Code editors and terminals" = "Kodeeditorer og terminaler";
 "Terminal, iTerm2, Warp, Ghostty, Cursor, VS Code, and Xcode stay in Verbatim mode on one line so an unexpected line break never runs a command. Text in backticks, file paths, and code identifiers is left alone." = "Terminal, iTerm2, Warp, Ghostty, Cursor, VS Code og Xcode bliver i tilstanden Ordret på én linje, så et uventet linjeskift aldrig kører en kommando. Tekst i backticks, filstier og navne i koden røres ikke.";
 "Writing and chat apps" = "Skrive- og chatapps";
-"Mail, Notes, Slack, browsers, and document editors use Prose mode with spoken paragraphs, pauses for new paragraphs, and bullet lists. You can override the mode for any app in Settings." = "Mail, Noter, Slack, browsere og dokumentprogrammer bruger tilstanden Prosa med punktlister og nye afsnit, når du siger det eller holder pause. Du kan ændre tilstanden for enhver app i Indstillinger.";
 "Send prompts to Claude Code or Codex by voice" = "Send prompts til Claude Code eller Codex med stemmen";
 "In a terminal app, end your sentence with \"Send it\" or \"Press enter\" to paste and press Return automatically. Saying \"send it\" in the middle of a sentence keeps it as ordinary text." = "Afslut sætningen med »Send it« eller »Press enter« i en terminalapp for automatisk at indsætte og trykke på Return. Siger du »send it« midt i en sætning, forbliver det almindelig tekst.";
 "On-device Edit Mode" = "Redigeringstilstand på enheden";
@@ -1206,7 +1196,6 @@
 "Not now" = "Senere";
 "Nothing is arriving from what this Mac plays. Either System Audio Recording isn’t allowed for Ramble, or this output is one macOS can’t record — Bluetooth and AirPlay are. If you’ve just allowed it, relaunch Ramble." = "Der kommer ingen lyd fra det, denne Mac afspiller. Enten har Ramble ikke tilladelse til at optage systemlyd, eller også kan macOS ikke optage fra denne udgang. Det gælder f.eks. Bluetooth og AirPlay. Hvis du lige har givet tilladelse, så genstart Ramble.";
 "Off unless you turn it on. Ramble reads only the text field you are dictating into, and only on this Mac." = "Fra, medmindre du slår det til. Ramble læser kun tekstfeltet, du dikterer i, og kun på denne Mac.";
-"On. Following your voice on %@." = "Til. Følger din stemme på %@.";
 "One profile per microphone" = "Én profil pr. mikrofon";
 "One speech model download. No account." = "Én hentning af talemodellen. Ingen konto.";
 "Open Accessibility settings" = "Åbn indstillinger for Tilgængelighed";
@@ -1366,7 +1355,6 @@
 "Never" = "Aldrig";
 "Ready · Voice Lock on" = "Klar · Voice Lock til";
 "Ready · Voice Lock on · Hold %@" = "Klar · Voice Lock til · Hold %@";
-"Voice Lock off" = "Voice Lock fra";
 "Learning your voice" = "Lærer din stemme";
 "Covered dictation" = "Skjult diktering";
 
@@ -1392,7 +1380,6 @@
 "A short note after the dictation." = "En kort besked efter dikteringen.";
 "Teach Ramble your voice" = "Lær Ramble din stemme";
 "Knows your voice" = "Kender din stemme";
-"Learned on %@ · 12 of 12 s" = "Lært på %@ · 12 af 12 s";
 "Read the line aloud. It takes about 15 seconds, once, somewhere quiet." = "Læs højt et roligt sted, indtil du har optaget 12 sekunders tale.";
 "After that Voice Lock follows you and leaves out other voices." = "Så kommer der færre andre stemmer med, mens du dikterer.";
 "Your voice profile is about 1 KB. It stays on this Mac, and you can delete it in Settings." = "Din stemmeprofil fylder omkring 1 KB. Den bliver på denne Mac, og du kan slette den i Indstillinger.";
@@ -1444,7 +1431,6 @@
 "Whisper" = "Hvisken";
 "Restore an unfinished dictation" = "Gendan en ufærdig diktering";
 "Continue the last dictation" = "Fortsæt den seneste diktering";
-"Whisper mode" = "Hvisketilstand";
 "Paused, %@. Press Space to resume." = "På pause, %@. Tryk på mellemrum for at fortsætte.";
 "Flag" = "Marker";
 "Flag this moment (⌃⌘M)" = "Marker dette øjeblik (⌃⌘M)";
@@ -1461,29 +1447,13 @@
 "Words from an unfinished dictation" = "Ord fra en ufærdig diktering";
 "Restore" = "Gendan";
 "Integrations" = "Integrationer";
-"Sound" = "Lyd";
-"Keep headphones sounding good" = "Bevar god lyd i hovedtelefonerne";
-"With Bluetooth headphones, Ramble listens through the Mac’s own microphone or a wired one, so music keeps its full quality." = "Med Bluetooth-hovedtelefoner lytter Ramble via Mac-computerens egen mikrofon eller en kablet, så musikken beholder sin fulde kvalitet.";
 "Pause music while dictating" = "Sæt musik på pause under diktering";
 "Works with player apps such as Music, Spotify, and VLC, and starts again only what it paused. Sound in a browser keeps playing." = "Virker med afspillere som Musik, Spotify og VLC og starter kun det igen, den selv satte på pause. Lyd i en browser spiller videre.";
-"Makes quiet speech louder. In a noisy room it changes nothing." = "Gør lav tale højere. I et støjende rum ændrer den intet.";
-"Focus and code" = "Fokus og kode";
-"Names from your project" = "Navne fra dit projekt";
-"In terminals and code editors, reads the project’s file names, branch, and notes so its names come out right. Held in memory, never saved." = "I terminaler og kodeeditorer læses projektets filnavne, gren og noter, så navnene staves rigtigt. Holdes kun i hukommelsen og gemmes aldrig.";
-"In terminals and code editors, “dash dash dry run” becomes --dry-run." = "I terminaler og kodeeditorer bliver »dash dash dry run« til --dry-run.";
 "Stay with the first app" = "Bliv ved den første app";
 "Your words go to the app you started in, even if you click another window to read." = "Dine ord går til den app, du startede i, også selvom du klikker på et andet vindue for at læse.";
-"Translation" = "Oversættelse";
-"Translate into" = "Oversæt til";
 "Casual" = "Afslappet";
 "Code" = "Kode";
 "Literal" = "Ordret";
-"Style in each app" = "Stil i hver app";
-"Chats get lowercase starts and no final period. Mail and notes get paragraphs and lists. Terminals and code editors get one plain line." = "I chats begynder sætninger med lille bogstav og uden sidste punktum. Mail og noter får afsnit og lister. Terminaler og kodeeditorer får én ren linje.";
-"Other apps" = "Andre apps";
-"For apps without a style of their own." = "Til apps uden deres egen stil.";
-"Open apps" = "Åbne apps";
-"Common apps" = "Almindelige apps";
 "Flag this moment" = "Marker dette øjeblik";
 "Marks this moment in a dictation or a recording" = "Markerer dette øjeblik i en diktering eller optagelse";
 "Mouse and clicker" = "Mus og klikker";
@@ -1492,7 +1462,6 @@
 "Its Page Up button starts hands-free dictation. Press it again to finish." = "Dens Page Up-knap starter håndfri diktering. Tryk på den igen for at afslutte.";
 "“Send it” in other apps" = "»Send it« i andre apps";
 "Terminals always send when you end with “Send it.” Turn on other apps here. In the middle of a sentence it stays ordinary text." = "Terminaler sender altid, når du slutter med »Send it«. Slå andre apps til her. Midt i en sætning forbliver det almindelig tekst.";
-"“Send it” in %@" = "»Send it« i %@";
 "Licenses" = "Licenser";
 "More accurate in noisy rooms." = "Mere præcis i støjende rum.";
 "Stronger recognition in Russian." = "Bedre genkendelse af russisk.";
@@ -1515,3 +1484,4 @@
 "Couldn’t shape this dictation. Your words are unchanged." = "Kunne ikke omforme denne diktering. Dine ord er uændrede.";
 "Words per minute" = "Ord pr. minut";
 "Time saved is compared with typing %@ words a minute." = "Sparet tid er sammenlignet med at taste %@ ord i minuttet.";
+"Mail, Notes, Slack, browsers, and document editors use Prose mode with spoken paragraphs, pauses for new paragraphs, and bullet lists." = "Mail, Noter, Slack, browsere og dokumentprogrammer bruger tilstanden Prosa med punktlister og nye afsnit, når du siger det eller holder pause.";

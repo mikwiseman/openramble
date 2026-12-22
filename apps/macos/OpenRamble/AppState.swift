@@ -1316,46 +1316,11 @@ public final class AppState: ObservableObject {
     @Published public var isRamblePaused = false
     @Published public var pendingRecoveryDrafts: [CrashRecoveryDraft] = []
 
-    @Published public var protectBluetoothA2DP: Bool {
-        didSet {
-            guard oldValue != protectBluetoothA2DP else { return }
-            defaults.set(protectBluetoothA2DP, forKey: RoadmapKeys.protectBluetoothA2DP)
-        }
-    }
     @Published public var autoPauseMedia: Bool {
         didSet {
             guard oldValue != autoPauseMedia else { return }
             defaults.set(autoPauseMedia, forKey: RoadmapKeys.autoPauseMedia)
             mediaPlaybackController.setEnabled(autoPauseMedia)
-        }
-    }
-    @Published public var preRollEnabled: Bool {
-        didSet {
-            guard oldValue != preRollEnabled else { return }
-            defaults.set(preRollEnabled, forKey: RoadmapKeys.preRollEnabled)
-            preRollCoordinator.isEnabled = preRollEnabled
-        }
-    }
-    @Published public var whisperModeEnabled: Bool {
-        didSet {
-            guard oldValue != whisperModeEnabled else { return }
-            defaults.set(whisperModeEnabled, forKey: RoadmapKeys.whisperModeEnabled)
-            (overlay as? any OverlayModePresenting)?.setWhisperMode(whisperModeEnabled)
-        }
-    }
-    @Published public var lastWhisperReport: WhisperProcessingReport?
-
-    @Published public var useRepoContext: Bool {
-        didSet {
-            guard oldValue != useRepoContext else { return }
-            defaults.set(useRepoContext, forKey: RoadmapKeys.useRepoContext)
-            if !useRepoContext { clearRepoContext() }
-        }
-    }
-    @Published public var formatSpokenShellIdioms: Bool {
-        didSet {
-            guard oldValue != formatSpokenShellIdioms else { return }
-            defaults.set(formatSpokenShellIdioms, forKey: RoadmapKeys.formatSpokenShellIdioms)
         }
     }
     @Published public var activeRepoContext: RepoContextSnapshot?
@@ -1422,7 +1387,6 @@ public final class AppState: ObservableObject {
     let rambleRecall = RambleRecall()
     public var offlineTranslator: any OfflineTranslating = SystemOfflineTranslator()
 
-    let preRollCoordinator = PreRollAudioCoordinator()
     let mediaPlaybackController: MediaPlaybackController
     let spacebarPauseInterceptor: any SpacebarPauseIntercepting
     let protectedInputDevice: @Sendable (AudioRoutingPolicy) -> AudioDeviceID?
@@ -1502,58 +1466,6 @@ public final class AppState: ObservableObject {
     /// Recording or dictation ID opened from a macOS Spotlight result.
     @Published public var pendingSpotlightItemID: UUID?
 
-    /// Per-app formatting mode overrides keyed by lowercased bundle identifier.
-    @Published public private(set) var appModeOverrides: [String: PromptMode]
-
-    /// Per-app deterministic tone & casing overrides keyed by lowercased bundle identifier.
-    @Published public private(set) var appToneOverrides: [String: ToneProfile]
-
-    /// Global fallback tone profile for unrecognized apps.
-    @Published public var defaultToneProfile: ToneProfile {
-        didSet { defaults.set(defaultToneProfile.rawValue, forKey: Keys.defaultToneProfile) }
-    }
-
-    /// Resolved policy governing Verbatim vs Prose per active application.
-    public var promptModePolicy: PromptModePolicy {
-        PromptModePolicy(overrides: appModeOverrides)
-    }
-
-    /// Resolved tone/casing policy: explicit tone overrides → legacy mode overrides → category defaults → fallback.
-    public var toneProfilePolicy: ToneProfilePolicy {
-        var merged = appModeOverrides.mapValues(ToneProfile.fromLegacy)
-        for (bundleID, profile) in appToneOverrides {
-            merged[bundleID] = profile
-        }
-        return ToneProfilePolicy(overrides: merged, fallback: defaultToneProfile)
-    }
-
-    /// Sets or removes a custom formatting mode override for an app bundle ID.
-    public func setAppMode(_ mode: PromptMode?, for bundleIdentifier: String) {
-        let key = bundleIdentifier.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        guard !key.isEmpty else { return }
-        if let mode {
-            appModeOverrides[key] = mode
-        } else {
-            appModeOverrides.removeValue(forKey: key)
-        }
-        defaults.set(appModeOverrides.mapValues(\.rawValue), forKey: Keys.appModeOverrides)
-    }
-
-    /// Sets or removes a deterministic tone & casing override for an app bundle ID.
-    public func setAppToneProfile(_ profile: ToneProfile?, for bundleIdentifier: String) {
-        let key = bundleIdentifier.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        guard !key.isEmpty else { return }
-        if let profile {
-            appToneOverrides[key] = profile
-            appModeOverrides[key] = profile.promptMode
-        } else {
-            appToneOverrides.removeValue(forKey: key)
-            appModeOverrides.removeValue(forKey: key)
-        }
-        defaults.set(appToneOverrides.mapValues(\.rawValue), forKey: Keys.appToneOverrides)
-        defaults.set(appModeOverrides.mapValues(\.rawValue), forKey: Keys.appModeOverrides)
-    }
-
     /// Replacement dictionary. Changes only through the methods below: direct write bypassed
     /// would check that the dictionary can be saved at all.
     @Published public private(set) var replacements: [DictionaryReplacement] {
@@ -1621,9 +1533,6 @@ public final class AppState: ObservableObject {
         static let detectCalls = "detectCalls"
         static let spotlightIndexingEnabled = "spotlightIndexingEnabled"
         static let voiceLockEnabled = "voiceLockEnabled"
-        static let appModeOverrides = "appModeOverrides"
-        static let appToneOverrides = "appToneOverrides"
-        static let defaultToneProfile = "defaultToneProfile"
         static let replacements = "replacements"
         static let snippets = "voiceSnippets"
         static let seenVoiceUpgradeModelID = "seenVoiceUpgradeModelID"
@@ -1902,18 +1811,6 @@ public final class AppState: ObservableObject {
             driver: environment.mediaTransportDriver,
             isEnabled: storedAutoPause
         )
-        protectBluetoothA2DP = environment.defaults.object(forKey: RoadmapKeys.protectBluetoothA2DP) as? Bool
-            ?? SettingsDefaults.protectBluetoothA2DP
-        let storedPreRoll = environment.defaults.object(forKey: RoadmapKeys.preRollEnabled) as? Bool
-            ?? SettingsDefaults.preRollEnabled
-        preRollEnabled = storedPreRoll
-        preRollCoordinator.isEnabled = storedPreRoll
-        whisperModeEnabled = environment.defaults.object(forKey: RoadmapKeys.whisperModeEnabled) as? Bool
-            ?? SettingsDefaults.whisperModeEnabled
-        useRepoContext = environment.defaults.object(forKey: RoadmapKeys.useRepoContext) as? Bool
-            ?? SettingsDefaults.useRepoContext
-        formatSpokenShellIdioms = environment.defaults.object(forKey: RoadmapKeys.formatSpokenShellIdioms) as? Bool
-            ?? SettingsDefaults.formatSpokenShellIdioms
         targetAppLockEnabled = environment.defaults.object(forKey: RoadmapKeys.targetAppLockEnabled) as? Bool
             ?? SettingsDefaults.targetAppLockEnabled
         translateTargetLanguage = environment.defaults.string(forKey: RoadmapKeys.translateTargetLanguage)
@@ -2041,31 +1938,6 @@ public final class AppState: ObservableObject {
             ?? SettingsDefaults.spotlightIndexingEnabled
         voiceLockEnabled = environment.defaults.object(forKey: Keys.voiceLockEnabled) as? Bool
             ?? SettingsDefaults.voiceLockEnabled
-        if let rawOverrides = environment.defaults.dictionary(forKey: Keys.appModeOverrides) as? [String: String] {
-            var parsed: [String: PromptMode] = [:]
-            for (bundleID, modeRaw) in rawOverrides {
-                if let mode = PromptMode(rawValue: modeRaw) {
-                    parsed[bundleID.lowercased()] = mode
-                }
-            }
-            appModeOverrides = parsed
-        } else {
-            appModeOverrides = [:]
-        }
-        if let rawToneOverrides = environment.defaults.dictionary(forKey: Keys.appToneOverrides) as? [String: String] {
-            var parsed: [String: ToneProfile] = [:]
-            for (bundleID, toneRaw) in rawToneOverrides {
-                if let profile = ToneProfile(rawValue: toneRaw) {
-                    parsed[bundleID.lowercased()] = profile
-                }
-            }
-            appToneOverrides = parsed
-        } else {
-            appToneOverrides = [:]
-        }
-        defaultToneProfile = ToneProfile(
-            rawValue: environment.defaults.string(forKey: Keys.defaultToneProfile) ?? ""
-        ) ?? SettingsDefaults.defaultToneProfile
         let loaded = replacementsStore.load()
         replacements = loaded.replacements
         dictionaryProblem = loaded.problem
@@ -2074,7 +1946,6 @@ public final class AppState: ObservableObject {
         snippetsProblem = loadedSnippets.problem
 
         (overlay as? any OverlayPlacementConfiguring)?.placement = overlayPlacement
-        (overlay as? any OverlayModePresenting)?.setWhisperMode(whisperModeEnabled)
         syncTargetRoutingBox()
 
         EngineNotes.isDetailed = detailedLogging
@@ -2193,10 +2064,8 @@ public final class AppState: ObservableObject {
                     if let explicit = explicitUID.flatMap(inputDevice) {
                         return explicit
                     }
-                    let protectA2DP = defaults.object(forKey: RoadmapKeys.protectBluetoothA2DP) as? Bool
-                        ?? SettingsDefaults.protectBluetoothA2DP
                     return protectedInputDevice(AudioRoutingPolicy(
-                        protectBluetoothA2DP: protectA2DP,
+                        protectBluetoothA2DP: true,
                         preferExternalMicOverBuiltIn: true,
                         pinnedInputDeviceID: explicitUID
                     ))
@@ -2316,17 +2185,13 @@ public final class AppState: ObservableObject {
             let hasSpeechAfter: (@Sendable (Int, [Float]) async throws -> Bool?)?
             let scoreSpan: AcousticSpanScorer?
 
+            let quietTake = QuietTake()
             if let transcriber {
                 transcribeSamples = { [weak self] samples in
-                    let preparedSamples: [Float]
-                    if let self {
-                        preparedSamples = await MainActor.run { self.preprocessAudioForRecognition(samples) }
-                    } else {
-                        preparedSamples = samples
-                    }
+                    // Voice Lock knows the voice as the microphone hears it.
                     let speakerCond: SpeakerConditioning?
                     if transcriber.hasSpeakerConditioning, let self {
-                        speakerCond = await self.prepareSpeakerConditioningForCurrentTake(samples: preparedSamples)
+                        speakerCond = await self.prepareSpeakerConditioningForCurrentTake(samples: samples)
                     } else {
                         speakerCond = nil
                     }
@@ -2338,7 +2203,7 @@ public final class AppState: ObservableObject {
                     // hops separately before we choose a scheduling fix.
                     let handedOver = ContinuousClock.now
                     let result = try await transcriber.transcribeTimed(
-                        samples: preparedSamples,
+                        samples: quietTake.raised(samples),
                         speakerConditioning: speakerCond,
                         shouldYield: { false }
                     )
@@ -2446,6 +2311,7 @@ public final class AppState: ObservableObject {
             }
             controller.onStateChange = { [weak self] state in
                 if state == .preparing {
+                    quietTake.begin()
                     self?.beginVoiceLockCapture()
                     self?.lockOriginTargetIfNeeded(self?.targetApplicationSnapshot())
                     self?.mediaPlaybackController.handleDictationStarted()
@@ -2478,7 +2344,6 @@ public final class AppState: ObservableObject {
                     self?.clearLockedOriginTarget()
                     self?.mediaPlaybackController.handleDictationEnded()
                     self?.spacebarPauseInterceptor.setActive(false)
-                    self?.preRollCoordinator.clear()
                     self?.continuingHistoryEntryID = nil
                     if self?.modelSwitchPending == true {
                         Task { await self?.refreshModelState() }
@@ -3569,7 +3434,7 @@ public final class AppState: ObservableObject {
         // The words were shaped for the app they were dictated into; the app
         // in front now may be a terminal, which never gets a paragraph break.
         // History keeps them as they were, for a paste into a prose app.
-        let text = ParagraphBreaks.fit(words, to: promptModePolicy.mode(for: target))
+        let text = ParagraphBreaks.fit(words, to: PromptModePolicy().mode(for: target))
         let wereWaiting = isLastTake && waitingWords != nil
         let neverLanded = isLastTake && recoveredText != nil
         isRecoveryOperationActive = true
@@ -7875,30 +7740,18 @@ public final class AppState: ObservableObject {
         spokenCorrections: Bool = true
     ) -> any TextProcessing {
         let category = PromptModePolicy.category(for: target)
-        let resolvedProfile = toneProfilePolicy.profile(for: target)
-        let mode = resolvedProfile.promptMode
-        let hasExplicitOverride = target?.bundleIdentifier.map { id in
-            let key = id.lowercased()
-            return appToneOverrides[key] != nil || appModeOverrides[key] != nil
-        } ?? false
-        let hasCustomFallback = defaultToneProfile != SettingsDefaults.defaultToneProfile
-        let builtInCategoryTone = target != nil ? ToneProfile.defaultProfile(for: category) : nil
-        let effectiveToneProfile: ToneProfile?
-        if hasExplicitOverride || hasCustomFallback {
-            effectiveToneProfile = resolvedProfile
-        } else if let builtIn = builtInCategoryTone, builtIn != .codeTerminal {
-            effectiveToneProfile = builtIn
-        } else {
-            effectiveToneProfile = nil
-        }
+        // Chats, mail and notes are written the way people write there. Code
+        // and unknown apps get the words with no style of their own.
+        let style = target == nil ? nil : ToneProfile.defaultProfile(for: category)
+        let toneProfile = style == .codeTerminal ? nil : style
         let contextCategory = PromptModePolicy.contextCategory(for: target)
         return makePipeline(
             for: category,
             target: target,
-            mode: mode,
+            mode: ToneProfilePolicy().profile(for: target).promptMode,
             contextCategory: contextCategory,
             spokenCorrections: spokenCorrections,
-            toneProfile: effectiveToneProfile
+            toneProfile: toneProfile
         )
     }
 
@@ -7951,8 +7804,6 @@ public final class AppState: ObservableObject {
             category: category,
             toneProfile: toneProfile,
             repoSnapshot: activeRepoContext,
-            useRepoContext: useRepoContext,
-            formatShellIdioms: formatSpokenShellIdioms,
             sendItPolicy: sendItPolicy
         )
     }

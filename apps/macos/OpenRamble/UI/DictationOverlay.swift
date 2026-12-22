@@ -56,12 +56,10 @@ public protocol LivePreviewPresenting: AnyObject {
     func setLivePreview(_ text: String?)
 }
 
-/// Optional status flags shown calmly inside the active dictation capsule:
-/// mid-take pause state and the Whisper Mode badge.
+/// Shown calmly inside the active dictation capsule: the pause in a take.
 @MainActor
 public protocol OverlayModePresenting: AnyObject {
     func setRamblePaused(_ paused: Bool)
-    func setWhisperMode(_ enabled: Bool)
 }
 
 /// A block that can hold words that could not land, and say how that ended.
@@ -179,11 +177,6 @@ public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, Ha
     @MainActor
     public func setRamblePaused(_ paused: Bool) {
         model.setRamblePaused(paused)
-    }
-
-    @MainActor
-    public func setWhisperMode(_ enabled: Bool) {
-        model.setWhisperMode(enabled)
     }
 
     nonisolated public func presentNotice(_ notice: DictationNotice) async {
@@ -460,8 +453,6 @@ final class OverlayModel: ObservableObject {
     @Published private(set) var handsFreeFinishKey: String?
     /// True while hands-free dictation is paused via Spacebar.
     @Published private(set) var isRamblePaused = false
-    /// Subtle indicator when Whisper Mode is enabled.
-    @Published private(set) var isWhisperMode = false
 
     /// Words that could not land. The application owns them; the block only
     /// shows them.
@@ -508,8 +499,7 @@ final class OverlayModel: ObservableObject {
             outcome: outcome,
             livePreview: livePreview,
             key: key,
-            isPaused: isRamblePaused,
-            isWhisperMode: isWhisperMode
+            isPaused: isRamblePaused
         )
     }
 
@@ -648,11 +638,6 @@ final class OverlayModel: ObservableObject {
         if state == .listening {
             setElapsed(elapsed, ticking: !paused)
         }
-    }
-
-    func setWhisperMode(_ enabled: Bool) {
-        guard isWhisperMode != enabled else { return }
-        isWhisperMode = enabled
     }
 
     /// Show dictation status.
@@ -946,9 +931,6 @@ struct OverlayView: View {
                         .lineLimit(1)
                         .fixedSize()
                 }
-                if content.isWhisperMode {
-                    capsuleBadge(L10n.tr("Whisper"), symbol: "waveform.path.ecg")
-                }
                 if content.showsKeyCap {
                     KeyCap(title: model.key.shortTitle, isPressed: model.isKeyDown)
                         .accessibilityHidden(true)
@@ -975,20 +957,6 @@ struct OverlayView: View {
                     .padding(.bottom, 12)
             }
         }
-    }
-
-    private func capsuleBadge(_ title: String, symbol: String) -> some View {
-        HStack(spacing: 3) {
-            Image(systemName: symbol)
-                .font(.system(size: 9, weight: .semibold))
-            Text(title)
-                .bauspiel(Bauspiel.Typography.meta)
-        }
-        .foregroundStyle(Bauspiel.Palette.secondary)
-        .padding(.horizontal, 6)
-        .padding(.vertical, 2)
-        .background(Bauspiel.Palette.soft, in: Capsule())
-        .fixedSize()
     }
 
     // MARK: A notice, or how waiting ended

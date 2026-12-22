@@ -121,17 +121,6 @@ final class SettingsDefaultsTests: XCTestCase {
 }
 
 final class RecordingControlsTests: XCTestCase {
-    func testLockCanAlwaysBeTurnedOffEvenAfterChangingMicrophones() {
-        XCTAssertEqual(VoiceLockShortcut(enabled: true, modelReady: true, profileReady: true), .turnOff)
-        XCTAssertEqual(VoiceLockShortcut(enabled: true, modelReady: false, profileReady: false), .turnOff)
-    }
-
-    func testLockCanOnlyBeTurnedOnForATaughtMicrophone() {
-        XCTAssertEqual(VoiceLockShortcut(enabled: false, modelReady: true, profileReady: true), .turnOn)
-        XCTAssertEqual(VoiceLockShortcut(enabled: false, modelReady: false, profileReady: true), .teach)
-        XCTAssertEqual(VoiceLockShortcut(enabled: false, modelReady: true, profileReady: false), .teach)
-    }
-
     func testAppearanceFollowsSystemByDefaultAndRestoresExplicitChoice() {
         XCTAssertNil(RambleAppearance.system.scheme)
         XCTAssertEqual(RambleAppearance(rawValue: "light")?.scheme, .light)

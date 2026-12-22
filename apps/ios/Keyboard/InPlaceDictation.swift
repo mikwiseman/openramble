@@ -46,11 +46,10 @@ final class InPlaceDictation {
     @ObservationIgnored private var windowSeconds: Int?
     /// The words of the take being spoken.
     private(set) var live: LiveWriting?
-    /// How loud the voice is now, 0 to 1, for the reeds. Raised as the pause
-    /// rule raises it: the page hears more quietly than the app does.
+    /// How loud the voice is now, 0 to 1, for the reeds.
     var loudness: Double {
         guard phase == .listening, let take else { return 0 }
-        return ReedField.loudness(decibels: Double(take.sink.decibels + 20 * log10(LiveTake.Parameters.keyboard.lift)))
+        return ReedField.loudness(decibels: Double(take.sink.decibels) + WebMicrophone.quieter)
     }
     /// Counts the takes whose words arrived.
     private(set) var wordsArrived = 0
@@ -181,15 +180,17 @@ final class InPlaceDictation {
             return false
         }
         let writer = writer
+        let quiet = QuietTake()
         let live = LiveWriting(
             listen: { samples, shouldYield in
                 try await ready.value
-                return try await Stretches.hear(samples, maxSeconds: seconds, shouldYield: shouldYield) {
+                return try await Stretches.hear(
+                    quiet.raised(samples), maxSeconds: seconds, shouldYield: shouldYield
+                ) {
                     try await writer.hear($0, shouldYield: $1)
                 }
             },
-            polish: polish,
-            rule: LiveTake(parameters: .keyboard)
+            polish: polish
         )
         self.live = live
         take = Running(

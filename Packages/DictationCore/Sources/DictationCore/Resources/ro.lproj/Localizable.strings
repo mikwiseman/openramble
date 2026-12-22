@@ -723,21 +723,12 @@
 "Places dictation feedback at the top, under the notch, or at the bottom of the active screen" = "Plasează indicatorul de dictare sus, sub decupaj sau jos pe ecranul activ";
 "App modes" = "Moduri pentru aplicații";
 "Code editors and terminals stay Verbatim so commands and identifiers stay exact. Messages, mail, and notes use Prose with clean paragraphs and bullet lists." = "Editoarele de cod și terminalele rămân în modul Literal, ca să păstreze exact comenzile și identificatorii. Mesajele, e-mailul și notițele folosesc modul Proză, cu paragrafe curate și liste cu marcatori.";
-"Automatic per app" = "Automat, după aplicație";
 "Verbatim" = "Literal";
 "Prose" = "Proză";
-"Reset to automatic mode" = "Reveniți la modul automat";
-"Add app override" = "Adăugați o excepție";
 "No other open apps" = "Nicio altă aplicație deschisă";
-"Add app…" = "Adăugați o aplicație…";
 "On-device Apple Intelligence is not available on this device." = "Apple Intelligence local nu este disponibil pe acest dispozitiv.";
 "Nothing to process." = "Nimic de procesat.";
 "The on-device model returned no text." = "Modelul local nu a returnat niciun text.";
-"Clean Up" = "Curățați textul";
-"Make Concise" = "Scurtați";
-"Bullet Points" = "Listă cu marcatori";
-"Short Email" = "E-mail scurt";
-"Translate to English" = "Traduceți în engleză";
 "Couldn't edit the selection: %@" = "Selecția nu a putut fi editată: %@";
 "On-device Apple Intelligence is not available on this Mac." = "Apple Intelligence local nu este disponibil pe acest Mac.";
 "Couldn't summarize this recording: %@" = "Nu s-a putut rezuma această înregistrare: %@";
@@ -885,7 +876,6 @@
 "Code editors and terminals" = "Editoare de cod și terminale";
 "Terminal, iTerm2, Warp, Ghostty, Cursor, VS Code, and Xcode stay in Verbatim mode on one line so an unexpected line break never runs a command. Text in backticks, file paths, and code identifiers is left alone." = "Terminal, iTerm2, Warp, Ghostty, Cursor, VS Code și Xcode rămân în modul Literal, pe un singur rând, ca un rând nou neașteptat să nu ruleze niciodată o comandă. Textul dintre apostrofuri inverse, căile fișierelor și identificatorii din cod rămân neschimbați.";
 "Writing and chat apps" = "Aplicații de scris și de chat";
-"Mail, Notes, Slack, browsers, and document editors use Prose mode with spoken paragraphs, pauses for new paragraphs, and bullet lists. You can override the mode for any app in Settings." = "Mail, Notițe, Slack, browserele și editoarele de documente folosesc modul Proză, cu paragrafe dictate, pauze pentru paragrafe noi și liste cu marcatori. Puteți schimba modul pentru orice aplicație din Configurări.";
 "Send prompts to Claude Code or Codex by voice" = "Trimiteți prompturi către Claude Code sau Codex prin voce";
 "In a terminal app, end your sentence with \"Send it\" or \"Press enter\" to paste and press Return automatically. Saying \"send it\" in the middle of a sentence keeps it as ordinary text." = "Într-o aplicație de terminal, încheiați propoziția cu „Send it” sau „Press enter” pentru a lipi și a apăsa automat Return. Dacă spuneți „send it” în mijlocul unei propoziții, rămâne text obișnuit.";
 "On-device Edit Mode" = "Modul de editare local";
@@ -1206,7 +1196,6 @@
 "Not now" = "Mai târziu";
 "Nothing is arriving from what this Mac plays. Either System Audio Recording isn’t allowed for Ramble, or this output is one macOS can’t record — Bluetooth and AirPlay are. If you’ve just allowed it, relaunch Ramble." = "Nu sosește nimic din ce redă acest Mac. Fie Ramble nu are permisiunea de înregistrare audio a sistemului, fie macOS nu poate înregistra această ieșire — cum este cazul Bluetooth și AirPlay. Dacă tocmai ați permis-o, reporniți Ramble.";
 "Off unless you turn it on. Ramble reads only the text field you are dictating into, and only on this Mac." = "Oprit dacă nu îl pornești. Ramble citește doar câmpul de text în care dictezi și doar pe acest Mac.";
-"On. Following your voice on %@." = "Pornit. Urmărește vocea ta pe %@.";
 "One profile per microphone" = "Un profil per microfon";
 "One speech model download. No account." = "O singură descărcare a modelului vocal. Fără cont.";
 "Open Accessibility settings" = "Deschideți configurările Accesibilitate";
@@ -1366,7 +1355,6 @@
 "Never" = "Niciodată";
 "Ready · Voice Lock on" = "Gata · Voice Lock pornit";
 "Ready · Voice Lock on · Hold %@" = "Gata · Voice Lock pornit · Ține %@";
-"Voice Lock off" = "Voice Lock oprit";
 "Learning your voice" = "Îți învață vocea";
 "Covered dictation" = "Dictare acoperită";
 
@@ -1392,7 +1380,6 @@
 "A short note after the dictation." = "O notă scurtă după dictare.";
 "Teach Ramble your voice" = "Învață-l pe Ramble vocea ta";
 "Knows your voice" = "Îți cunoaște vocea";
-"Learned on %@ · 12 of 12 s" = "Învățat pe %@ · 12 din 12 s";
 "Read the line aloud. It takes about 15 seconds, once, somewhere quiet." = "Într-un loc liniștit, citiți cu voce tare până înregistrați 12 secunde de vorbire.";
 "After that Voice Lock follows you and leaves out other voices." = "Astfel, mai puține voci străine ajung în text.";
 "Your voice profile is about 1 KB. It stays on this Mac, and you can delete it in Settings." = "Profilul tău vocal are aproximativ 1 KB. Rămâne pe acest Mac și îl poți șterge din Setări.";
@@ -1444,7 +1431,6 @@
 "Whisper" = "Șoaptă";
 "Restore an unfinished dictation" = "Restaurați o dictare neterminată";
 "Continue the last dictation" = "Continuați ultima dictare";
-"Whisper mode" = "Modul șoaptă";
 "Paused, %@. Press Space to resume." = "În pauză, %@. Apăsați Spațiu pentru a relua.";
 "Flag" = "Marcaj";
 "Flag this moment (⌃⌘M)" = "Marcați acest moment (⌃⌘M)";
@@ -1461,29 +1447,13 @@
 "Words from an unfinished dictation" = "Cuvinte dintr-o dictare neterminată";
 "Restore" = "Restaurați";
 "Integrations" = "Integrări";
-"Sound" = "Sunet";
-"Keep headphones sounding good" = "Păstrați sunetul bun în căști";
-"With Bluetooth headphones, Ramble listens through the Mac’s own microphone or a wired one, so music keeps its full quality." = "Cu căști Bluetooth, Ramble ascultă prin microfonul Mac-ului sau printr-unul cu fir, iar muzica își păstrează calitatea.";
 "Pause music while dictating" = "Puneți muzica pe pauză în timpul dictării";
 "Works with player apps such as Music, Spotify, and VLC, and starts again only what it paused. Sound in a browser keeps playing." = "Funcționează cu playere precum Muzică, Spotify și VLC și repornește doar ce a pus pe pauză. Sunetul din browser continuă.";
-"Makes quiet speech louder. In a noisy room it changes nothing." = "Amplifică vocea joasă. Într-o încăpere zgomotoasă nu schimbă nimic.";
-"Focus and code" = "Concentrare și cod";
-"Names from your project" = "Nume din proiectul dvs.";
-"In terminals and code editors, reads the project’s file names, branch, and notes so its names come out right. Held in memory, never saved." = "În terminale și editoare de cod, citește numele fișierelor, ramura și notele proiectului, ca numele să fie scrise corect. Rămân doar în memorie, nu se salvează niciodată.";
-"In terminals and code editors, “dash dash dry run” becomes --dry-run." = "În terminale și editoare de cod, „dash dash dry run” devine --dry-run.";
 "Stay with the first app" = "Rămâneți la prima aplicație";
 "Your words go to the app you started in, even if you click another window to read." = "Cuvintele merg în aplicația în care ați început, chiar dacă faceți clic pe altă fereastră ca să citiți.";
-"Translation" = "Traducere";
-"Translate into" = "Traduceți în";
 "Casual" = "Relaxat";
 "Code" = "Cod";
 "Literal" = "Literal";
-"Style in each app" = "Stil în fiecare aplicație";
-"Chats get lowercase starts and no final period. Mail and notes get paragraphs and lists. Terminals and code editors get one plain line." = "În chaturi, frazele încep cu literă mică și nu au punct la final. E-mailurile și notele primesc paragrafe și liste. Terminalele și editoarele de cod primesc o linie simplă.";
-"Other apps" = "Alte aplicații";
-"For apps without a style of their own." = "Pentru aplicațiile fără stil propriu.";
-"Open apps" = "Aplicații deschise";
-"Common apps" = "Aplicații uzuale";
 "Flag this moment" = "Marcați acest moment";
 "Marks this moment in a dictation or a recording" = "Marchează acest moment într-o dictare sau înregistrare";
 "Mouse and clicker" = "Maus și telecomandă";
@@ -1492,7 +1462,6 @@
 "Its Page Up button starts hands-free dictation. Press it again to finish." = "Butonul Page Up pornește o dictare cu mâinile libere. Apăsați-l din nou pentru a încheia.";
 "“Send it” in other apps" = "„Send it” în alte aplicații";
 "Terminals always send when you end with “Send it.” Turn on other apps here. In the middle of a sentence it stays ordinary text." = "Terminalele trimit întotdeauna când încheiați cu „Send it”. Activați aici alte aplicații. În mijlocul unei fraze rămâne text obișnuit.";
-"“Send it” in %@" = "„Send it” în %@";
 "Licenses" = "Licențe";
 "More accurate in noisy rooms." = "Mai precis în încăperi zgomotoase.";
 "Stronger recognition in Russian." = "Recunoaștere mai bună a limbii ruse.";
@@ -1515,3 +1484,4 @@
 "Couldn’t shape this dictation. Your words are unchanged." = "Această dictare nu a putut fi transformată. Cuvintele dvs. au rămas neschimbate.";
 "Words per minute" = "Cuvinte pe minut";
 "Time saved is compared with typing %@ words a minute." = "Timp economisit față de tastarea a %@ de cuvinte pe minut.";
+"Mail, Notes, Slack, browsers, and document editors use Prose mode with spoken paragraphs, pauses for new paragraphs, and bullet lists." = "Mail, Notițe, Slack, browserele și editoarele de documente folosesc modul Proză, cu paragrafe dictate, pauze pentru paragrafe noi și liste cu marcatori.";

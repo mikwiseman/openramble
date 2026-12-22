@@ -723,21 +723,12 @@
 "Places dictation feedback at the top, under the notch, or at the bottom of the active screen" = "Coloca o painel de ditado em cima, sob o entalhe ou embaixo na tela ativa";
 "App modes" = "Modos por app";
 "Code editors and terminals stay Verbatim so commands and identifiers stay exact. Messages, mail, and notes use Prose with clean paragraphs and bullet lists." = "Editores de código e terminais ficam no modo Literal, para que comandos e identificadores fiquem exatos. Mensagens, e-mail e notas usam Prosa, com parágrafos limpos e listas com marcadores.";
-"Automatic per app" = "Automático por app";
 "Verbatim" = "Literal";
 "Prose" = "Prosa";
-"Reset to automatic mode" = "Voltar ao modo automático";
-"Add app override" = "Adicionar regra para um app";
 "No other open apps" = "Nenhum outro app aberto";
-"Add app…" = "Adicionar app…";
 "On-device Apple Intelligence is not available on this device." = "O Apple Intelligence no dispositivo não está disponível neste aparelho.";
 "Nothing to process." = "Nada para processar.";
 "The on-device model returned no text." = "O modelo no dispositivo não retornou nenhum texto.";
-"Clean Up" = "Organizar";
-"Make Concise" = "Tornar Conciso";
-"Bullet Points" = "Em Tópicos";
-"Short Email" = "E-mail Curto";
-"Translate to English" = "Traduzir para Inglês";
 "Couldn't edit the selection: %@" = "Não foi possível editar a seleção: %@";
 "On-device Apple Intelligence is not available on this Mac." = "O Apple Intelligence no dispositivo não está disponível neste Mac.";
 "Couldn't summarize this recording: %@" = "Não foi possível resumir esta gravação: %@";
@@ -885,7 +876,6 @@
 "Code editors and terminals" = "Editores de código e terminais";
 "Terminal, iTerm2, Warp, Ghostty, Cursor, VS Code, and Xcode stay in Verbatim mode on one line so an unexpected line break never runs a command. Text in backticks, file paths, and code identifiers is left alone." = "Terminal, iTerm2, Warp, Ghostty, Cursor, VS Code e Xcode ficam no modo Literal, em uma só linha, para que uma quebra de linha inesperada nunca execute um comando. Texto entre crases, caminhos de arquivo e identificadores de código não são alterados.";
 "Writing and chat apps" = "Apps de escrita e de mensagens";
-"Mail, Notes, Slack, browsers, and document editors use Prose mode with spoken paragraphs, pauses for new paragraphs, and bullet lists. You can override the mode for any app in Settings." = "Mail, Notas, Slack, navegadores e editores de documentos usam o modo Prosa, com parágrafos por comando de voz, pausas para novos parágrafos e listas com marcadores. Nos Ajustes, você pode mudar o modo de qualquer app.";
 "Send prompts to Claude Code or Codex by voice" = "Envie prompts ao Claude Code ou ao Codex por voz";
 "In a terminal app, end your sentence with \"Send it\" or \"Press enter\" to paste and press Return automatically. Saying \"send it\" in the middle of a sentence keeps it as ordinary text." = "Em um app de terminal, termine a frase com “Send it” ou “Press enter” para colar e pressionar Return automaticamente. Dizer “send it” no meio de uma frase o mantém como texto comum.";
 "On-device Edit Mode" = "Modo de Edição no dispositivo";
@@ -1206,7 +1196,6 @@
 "Not now" = "Mais Tarde";
 "Nothing is arriving from what this Mac plays. Either System Audio Recording isn’t allowed for Ramble, or this output is one macOS can’t record — Bluetooth and AirPlay are. If you’ve just allowed it, relaunch Ramble." = "Nenhum som chega do que este Mac reproduz. Ou o Ramble não tem permissão de Gravação do Áudio do Sistema, ou o macOS não consegue gravar esta saída, como acontece com Bluetooth e AirPlay. Se você acabou de permitir, reabra o Ramble.";
 "Off unless you turn it on. Ramble reads only the text field you are dictating into, and only on this Mac." = "Desativado salvo se o ativar. O Ramble lê apenas o campo de texto onde está a ditar, e apenas neste Mac.";
-"On. Following your voice on %@." = "Ativo. A seguir a tua voz em %@.";
 "One profile per microphone" = "Um perfil por microfone";
 "One speech model download. No account." = "Uma transferência do modelo de voz. Sem conta.";
 "Open Accessibility settings" = "Abrir Ajustes de Acessibilidade";
@@ -1366,7 +1355,6 @@
 "Never" = "Nunca";
 "Ready · Voice Lock on" = "Pronto · Voice Lock ativo";
 "Ready · Voice Lock on · Hold %@" = "Pronto · Voice Lock ativo · Mantém %@";
-"Voice Lock off" = "Voice Lock desativado";
 "Learning your voice" = "A aprender a tua voz";
 "Covered dictation" = "Ditado coberto";
 
@@ -1392,7 +1380,6 @@
 "A short note after the dictation." = "Uma nota curta depois do ditado.";
 "Teach Ramble your voice" = "Ensina a tua voz ao Ramble";
 "Knows your voice" = "Conhece a tua voz";
-"Learned on %@ · 12 of 12 s" = "Aprendido em %@ · 12 de 12 s";
 "Read the line aloud. It takes about 15 seconds, once, somewhere quiet." = "Em um lugar silencioso, leia em voz alta até gravar 12 segundos de fala.";
 "After that Voice Lock follows you and leaves out other voices." = "Assim, menos vozes de outras pessoas entram no texto.";
 "Your voice profile is about 1 KB. It stays on this Mac, and you can delete it in Settings." = "O teu perfil de voz tem cerca de 1 KB. Fica neste Mac e podes apagá-lo nas Definições.";
@@ -1444,7 +1431,6 @@
 "Whisper" = "Sussurro";
 "Restore an unfinished dictation" = "Restaurar um ditado não concluído";
 "Continue the last dictation" = "Continuar o último ditado";
-"Whisper mode" = "Modo sussurro";
 "Paused, %@. Press Space to resume." = "Em pausa, %@. Pressione Espaço para retomar.";
 "Flag" = "Marcar";
 "Flag this moment (⌃⌘M)" = "Marcar este momento (⌃⌘M)";
@@ -1461,29 +1447,13 @@
 "Words from an unfinished dictation" = "Palavras de um ditado não concluído";
 "Restore" = "Restaurar";
 "Integrations" = "Integrações";
-"Sound" = "Som";
-"Keep headphones sounding good" = "Manter o bom som dos fones";
-"With Bluetooth headphones, Ramble listens through the Mac’s own microphone or a wired one, so music keeps its full quality." = "Com fones Bluetooth, o Ramble ouve pelo microfone do próprio Mac ou por um com fio, e a música mantém a qualidade total.";
 "Pause music while dictating" = "Pausar a música ao ditar";
 "Works with player apps such as Music, Spotify, and VLC, and starts again only what it paused. Sound in a browser keeps playing." = "Funciona com players como Música, Spotify e VLC, e só retoma o que ele mesmo pausou. O som do navegador continua tocando.";
-"Makes quiet speech louder. In a noisy room it changes nothing." = "Aumenta a fala baixa. Em um lugar barulhento, nada muda.";
-"Focus and code" = "Foco e código";
-"Names from your project" = "Nomes do seu projeto";
-"In terminals and code editors, reads the project’s file names, branch, and notes so its names come out right. Held in memory, never saved." = "Em terminais e editores de código, lê os nomes de arquivos, o branch e as notas do projeto para escrever os nomes certo. Fica só na memória, nunca é salvo.";
-"In terminals and code editors, “dash dash dry run” becomes --dry-run." = "Em terminais e editores de código, “dash dash dry run” vira --dry-run.";
 "Stay with the first app" = "Ficar no primeiro app";
 "Your words go to the app you started in, even if you click another window to read." = "Suas palavras vão para o app em que você começou, mesmo que você clique em outra janela para ler.";
-"Translation" = "Tradução";
-"Translate into" = "Traduzir para";
 "Casual" = "Informal";
 "Code" = "Código";
 "Literal" = "Literal";
-"Style in each app" = "Estilo em cada app";
-"Chats get lowercase starts and no final period. Mail and notes get paragraphs and lists. Terminals and code editors get one plain line." = "Nas conversas, as frases começam com minúscula e sem ponto final. E-mails e notas recebem parágrafos e listas. Terminais e editores de código recebem uma linha simples.";
-"Other apps" = "Outros apps";
-"For apps without a style of their own." = "Para apps sem estilo próprio.";
-"Open apps" = "Apps abertos";
-"Common apps" = "Apps comuns";
 "Flag this moment" = "Marcar este momento";
 "Marks this moment in a dictation or a recording" = "Marca este momento em um ditado ou gravação";
 "Mouse and clicker" = "Mouse e controle";
@@ -1492,7 +1462,6 @@
 "Its Page Up button starts hands-free dictation. Press it again to finish." = "O botão Page Up inicia um ditado com mãos livres. Pressione de novo para terminar.";
 "“Send it” in other apps" = "“Send it” em outros apps";
 "Terminals always send when you end with “Send it.” Turn on other apps here. In the middle of a sentence it stays ordinary text." = "Os terminais sempre enviam quando você termina com “Send it”. Ative outros apps aqui. No meio de uma frase, continua sendo texto comum.";
-"“Send it” in %@" = "“Send it” no %@";
 "Licenses" = "Licenças";
 "More accurate in noisy rooms." = "Mais preciso em lugares barulhentos.";
 "Stronger recognition in Russian." = "Melhor reconhecimento de russo.";
@@ -1515,3 +1484,4 @@
 "Couldn’t shape this dictation. Your words are unchanged." = "Não foi possível dar forma a este ditado. Suas palavras não mudaram.";
 "Words per minute" = "Palavras por minuto";
 "Time saved is compared with typing %@ words a minute." = "Tempo economizado em relação a digitar %@ palavras por minuto.";
+"Mail, Notes, Slack, browsers, and document editors use Prose mode with spoken paragraphs, pauses for new paragraphs, and bullet lists." = "Mail, Notas, Slack, navegadores e editores de documentos usam o modo Prosa, com parágrafos por comando de voz, pausas para novos parágrafos e listas com marcadores.";

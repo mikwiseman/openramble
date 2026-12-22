@@ -723,21 +723,12 @@
 "Places dictation feedback at the top, under the notch, or at the bottom of the active screen" = "Plaatst het dicteerpaneel bovenaan, onder de inkeping of onderaan het actieve scherm";
 "App modes" = "Modi per app";
 "Code editors and terminals stay Verbatim so commands and identifiers stay exact. Messages, mail, and notes use Prose with clean paragraphs and bullet lists." = "Code-editors en terminals blijven op Letterlijk, zodat opdrachten en namen exact blijven. Berichten, mail en notities gebruiken Lopende tekst met nette alinea’s en opsommingen.";
-"Automatic per app" = "Automatisch per app";
 "Verbatim" = "Letterlijk";
 "Prose" = "Lopende tekst";
-"Reset to automatic mode" = "Zet terug op automatisch";
-"Add app override" = "Voeg uitzondering voor app toe";
 "No other open apps" = "Geen andere geopende apps";
-"Add app…" = "Voeg app toe…";
 "On-device Apple Intelligence is not available on this device." = "Lokale Apple Intelligence is niet beschikbaar op dit apparaat.";
 "Nothing to process." = "Niets te verwerken.";
 "The on-device model returned no text." = "Het lokale model gaf geen tekst terug.";
-"Clean Up" = "Opschonen";
-"Make Concise" = "Beknopter maken";
-"Bullet Points" = "Opsomming";
-"Short Email" = "Korte e-mail";
-"Translate to English" = "Vertalen naar Engels";
 "Couldn't edit the selection: %@" = "Kan de selectie niet bewerken: %@";
 "On-device Apple Intelligence is not available on this Mac." = "Lokale Apple Intelligence is niet beschikbaar op deze Mac.";
 "Couldn't summarize this recording: %@" = "Kan deze opname niet samenvatten: %@";
@@ -885,7 +876,6 @@
 "Code editors and terminals" = "Code-editors en terminals";
 "Terminal, iTerm2, Warp, Ghostty, Cursor, VS Code, and Xcode stay in Verbatim mode on one line so an unexpected line break never runs a command. Text in backticks, file paths, and code identifiers is left alone." = "Terminal, iTerm2, Warp, Ghostty, Cursor, VS Code en Xcode blijven in de modus Letterlijk op één regel, zodat een onverwacht regeleinde nooit een opdracht uitvoert. Tekst tussen backticks, bestandspaden en codenamen blijven onaangeroerd.";
 "Writing and chat apps" = "Schrijf- en chatapps";
-"Mail, Notes, Slack, browsers, and document editors use Prose mode with spoken paragraphs, pauses for new paragraphs, and bullet lists. You can override the mode for any app in Settings." = "Mail, Notities, Slack, browsers en documenteditors gebruiken de modus Lopende tekst, met alinea’s op commando, pauzes voor nieuwe alinea’s en opsommingen. In Instellingen kun je de modus per app wijzigen.";
 "Send prompts to Claude Code or Codex by voice" = "Stuur prompts naar Claude Code of Codex met je stem";
 "In a terminal app, end your sentence with \"Send it\" or \"Press enter\" to paste and press Return automatically. Saying \"send it\" in the middle of a sentence keeps it as ordinary text." = "Eindig in een terminalapp je zin met “Send it” of “Press enter” om automatisch te plakken en op Return te drukken. Zeg je “send it” midden in een zin, dan blijft het gewone tekst.";
 "On-device Edit Mode" = "Lokale Bewerkmodus";
@@ -1206,7 +1196,6 @@
 "Not now" = "Later";
 "Nothing is arriving from what this Mac plays. Either System Audio Recording isn’t allowed for Ramble, or this output is one macOS can’t record — Bluetooth and AirPlay are. If you’ve just allowed it, relaunch Ramble." = "Er komt geen geluid binnen van wat deze Mac afspeelt. Óf Ramble mag geen systeemaudio opnemen, óf macOS kan deze uitvoer niet opnemen, zoals bij Bluetooth en AirPlay. Heb je het net toegestaan? Start Ramble dan opnieuw.";
 "Off unless you turn it on. Ramble reads only the text field you are dictating into, and only on this Mac." = "Uit tenzij je het aanzet. Ramble leest alleen het tekstveld waarin je dicteert, en alleen op deze Mac.";
-"On. Following your voice on %@." = "Aan. Volgt jouw stem op %@.";
 "One profile per microphone" = "Eén profiel per microfoon";
 "One speech model download. No account." = "Eén download van het spraakmodel. Geen account.";
 "Open Accessibility settings" = "Open instellingen voor Toegankelijkheid";
@@ -1366,7 +1355,6 @@
 "Never" = "Nooit";
 "Ready · Voice Lock on" = "Gereed · Voice Lock aan";
 "Ready · Voice Lock on · Hold %@" = "Gereed · Voice Lock aan · Houd %@";
-"Voice Lock off" = "Voice Lock uit";
 "Learning your voice" = "Je stem aan het leren";
 "Covered dictation" = "Afgedekt dictee";
 
@@ -1392,7 +1380,6 @@
 "A short note after the dictation." = "Een korte melding na het dicteren.";
 "Teach Ramble your voice" = "Leer Ramble jouw stem";
 "Knows your voice" = "Kent jouw stem";
-"Learned on %@ · 12 of 12 s" = "Geleerd op %@ · 12 van 12 s";
 "Read the line aloud. It takes about 15 seconds, once, somewhere quiet." = "Lees op een rustige plek hardop voor tot je 12 seconden spraak hebt opgenomen.";
 "After that Voice Lock follows you and leaves out other voices." = "Zo komen er minder andere stemmen in je tekst.";
 "Your voice profile is about 1 KB. It stays on this Mac, and you can delete it in Settings." = "Je stemprofiel is ongeveer 1 KB. Het blijft op deze Mac staan en je kunt het verwijderen in Instellingen.";
@@ -1444,7 +1431,6 @@
 "Whisper" = "Fluisteren";
 "Restore an unfinished dictation" = "Herstel een onvoltooid dictaat";
 "Continue the last dictation" = "Ga verder met het laatste dictaat";
-"Whisper mode" = "Fluistermodus";
 "Paused, %@. Press Space to resume." = "Gepauzeerd, %@. Druk op de spatiebalk om door te gaan.";
 "Flag" = "Markeer";
 "Flag this moment (⌃⌘M)" = "Markeer dit moment (⌃⌘M)";
@@ -1461,29 +1447,13 @@
 "Words from an unfinished dictation" = "Woorden uit een onvoltooid dictaat";
 "Restore" = "Herstel";
 "Integrations" = "Integraties";
-"Sound" = "Geluid";
-"Keep headphones sounding good" = "Houd het geluid in je koptelefoon goed";
-"With Bluetooth headphones, Ramble listens through the Mac’s own microphone or a wired one, so music keeps its full quality." = "Met een bluetooth-koptelefoon luistert Ramble via de microfoon van de Mac zelf of een bedrade, zodat muziek de volle kwaliteit houdt.";
 "Pause music while dictating" = "Pauzeer muziek tijdens het dicteren";
 "Works with player apps such as Music, Spotify, and VLC, and starts again only what it paused. Sound in a browser keeps playing." = "Werkt met spelers zoals Muziek, Spotify en VLC, en start alleen wat het zelf pauzeerde. Geluid in een browser speelt door.";
-"Makes quiet speech louder. In a noisy room it changes nothing." = "Maakt zachte spraak luider. In een lawaaiige kamer verandert er niets.";
-"Focus and code" = "Focus en code";
-"Names from your project" = "Namen uit je project";
-"In terminals and code editors, reads the project’s file names, branch, and notes so its names come out right. Held in memory, never saved." = "Leest in terminals en code-editors de bestandsnamen, branch en notities van het project, zodat namen goed worden geschreven. Blijft in het geheugen en wordt nooit bewaard.";
-"In terminals and code editors, “dash dash dry run” becomes --dry-run." = "In terminals en code-editors wordt “dash dash dry run” --dry-run.";
 "Stay with the first app" = "Blijf bij de eerste app";
 "Your words go to the app you started in, even if you click another window to read." = "Je woorden gaan naar de app waarin je begon, ook als je op een ander venster klikt om te lezen.";
-"Translation" = "Vertaling";
-"Translate into" = "Vertaal naar";
 "Casual" = "Informeel";
 "Code" = "Code";
 "Literal" = "Letterlijk";
-"Style in each app" = "Stijl per app";
-"Chats get lowercase starts and no final period. Mail and notes get paragraphs and lists. Terminals and code editors get one plain line." = "In chats beginnen zinnen met een kleine letter en zonder laatste punt. Mail en notities krijgen alinea’s en lijsten. Terminals en code-editors krijgen één platte regel.";
-"Other apps" = "Andere apps";
-"For apps without a style of their own." = "Voor apps zonder eigen stijl.";
-"Open apps" = "Open apps";
-"Common apps" = "Veelgebruikte apps";
 "Flag this moment" = "Markeer dit moment";
 "Marks this moment in a dictation or a recording" = "Markeert dit moment in een dictaat of opname";
 "Mouse and clicker" = "Muis en klikker";
@@ -1492,7 +1462,6 @@
 "Its Page Up button starts hands-free dictation. Press it again to finish." = "De Page Up-knop start handsfree dicteren. Druk nogmaals om te stoppen.";
 "“Send it” in other apps" = "“Send it” in andere apps";
 "Terminals always send when you end with “Send it.” Turn on other apps here. In the middle of a sentence it stays ordinary text." = "Terminals versturen altijd als je eindigt met “Send it”. Zet hier andere apps aan. Midden in een zin blijft het gewone tekst.";
-"“Send it” in %@" = "“Send it” in %@";
 "Licenses" = "Licenties";
 "More accurate in noisy rooms." = "Nauwkeuriger in lawaaiige ruimtes.";
 "Stronger recognition in Russian." = "Betere herkenning van Russisch.";
@@ -1515,3 +1484,4 @@
 "Couldn’t shape this dictation. Your words are unchanged." = "Kon dit dictaat niet omvormen. Je woorden zijn ongewijzigd.";
 "Words per minute" = "Woorden per minuut";
 "Time saved is compared with typing %@ words a minute." = "Tijd bespaard vergeleken met %@ woorden per minuut typen.";
+"Mail, Notes, Slack, browsers, and document editors use Prose mode with spoken paragraphs, pauses for new paragraphs, and bullet lists." = "Mail, Notities, Slack, browsers en documenteditors gebruiken de modus Lopende tekst, met alinea’s op commando, pauzes voor nieuwe alinea’s en opsommingen.";

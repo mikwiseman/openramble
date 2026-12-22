@@ -42,51 +42,6 @@ public struct OnDeviceIntelligence: OnDeviceIntelligenceServicing, Sendable {
         case unavailable
     }
 
-    public enum RewritePreset: String, CaseIterable, Identifiable, Sendable {
-        case cleanUp
-        case concise
-        case bulletPoints
-        case email
-        case translateEnglish
-
-        public var id: Self { self }
-
-        public var title: String {
-            switch self {
-            case .cleanUp: return L10n.tr("Clean Up")
-            case .concise: return L10n.tr("Make Concise")
-            case .bulletPoints: return L10n.tr("Bullet Points")
-            case .email: return L10n.tr("Short Email")
-            case .translateEnglish: return L10n.tr("Translate to English")
-            }
-        }
-
-        public var symbol: String {
-            switch self {
-            case .cleanUp: return "sparkles"
-            case .concise: return "arrow.down.right.and.arrow.up.left"
-            case .bulletPoints: return "list.bullet"
-            case .email: return "envelope"
-            case .translateEnglish: return "globe"
-            }
-        }
-
-        public var instruction: String {
-            switch self {
-            case .cleanUp:
-                return "Fix grammar, punctuation, and clarity while keeping the exact meaning, tone, and language."
-            case .concise:
-                return "Make this noticeably shorter and crisper while keeping every concrete fact and preserving the language."
-            case .bulletPoints:
-                return "Turn this into concise Markdown bullet points in the same language."
-            case .email:
-                return "Format this as a clear, concise, polite email in the same language."
-            case .translateEnglish:
-                return "Translate this faithfully into clear, natural English."
-            }
-        }
-    }
-
     public init() {}
 
     public static var availability: Availability {

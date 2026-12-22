@@ -107,9 +107,9 @@ final class RoadmapMacFeaturesTests: XCTestCase {
         XCTAssertTrue(relaunched.history.contains { $0.text.contains("We must keep every long ramble safe.") })
     }
 
-    // MARK: - 2. #4 AirPods A2DP Shield, Auto-Pause Media & 400 ms Pre-Roll
+    // MARK: - 2. #4 AirPods A2DP Shield and Auto-Pause Media
 
-    func testAirPodsA2DPShieldAutoPauseMediaAndPreRoll() {
+    func testAirPodsA2DPShieldAndAutoPauseMedia() {
         let btOutput = AudioDeviceDescriptor(
             id: "airpods-out",
             transport: .bluetoothA2DP,
@@ -217,51 +217,6 @@ final class RoadmapMacFeaturesTests: XCTestCase {
         XCTAssertEqual(tail.presses, 4)
         XCTAssertTrue(short.didPauseMediaForCurrentSession)
         short.setEnabled(false)
-
-        // 400 ms Pre-Roll ring buffer prepends audio cleanly
-        let preRoll = PreRollAudioCoordinator()
-        preRoll.isEnabled = true
-        let leading = [Float](repeating: 0.25, count: 6_400)
-        preRoll.ingest(leading)
-        let body = [Float](repeating: 0.5, count: 1_600)
-        let combined = preRoll.prependToTake(body)
-        XCTAssertEqual(combined.count, 8_000)
-        XCTAssertEqual(combined.first ?? 0, 0.25, accuracy: 0.0001)
-        XCTAssertEqual(combined.last ?? 0, 0.5, accuracy: 0.0001)
-
-        // Disabled pre-roll leaves audio unchanged
-        preRoll.isEnabled = false
-        preRoll.ingest(leading)
-        XCTAssertEqual(preRoll.prependToTake(body).count, 1_600)
-    }
-
-    // MARK: - 3. #5 True Whisper Mode
-
-    func testWhisperModeAppliesGainProcessorAndOverlayBadge() {
-        let state = harness.makeState()
-        XCTAssertFalse(state.whisperModeEnabled)
-        XCTAssertEqual(state.activeWhisperCalibration.mode, .standard)
-
-        state.whisperModeEnabled = true
-        XCTAssertTrue(harness.defaults.bool(forKey: "whisperModeEnabled"))
-        XCTAssertEqual(state.activeWhisperCalibration.mode, .whisper)
-
-        // Quiet whispered speech (~ -52 dBFS) in quiet room (~ -80 dBFS) gets lifted cleanly
-        let sampleCount = 16_000
-        var whispered = [Float](repeating: 0.0001, count: sampleCount)
-        for i in 3_200..<12_800 {
-            whispered[i] = 0.0025 * sin(Float(i) * 0.15)
-        }
-        let processed = state.preprocessAudioForRecognition(whispered)
-        let peakBefore = whispered.map(abs).max() ?? 0
-        let peakAfter = processed.map(abs).max() ?? 0
-        XCTAssertGreaterThan(peakAfter, peakBefore * 2.0)
-        XCTAssertLessThan(peakAfter, 0.99)
-        XCTAssertEqual(state.lastWhisperReport?.calibrationMode, .whisper)
-
-        // Overlay shows subtle Whisper badge when active
-        let overlay = OverlayContent.make(state: .listening, notice: nil, elapsed: 2, isWhisperMode: true)
-        XCTAssertTrue(overlay.isWhisperMode)
     }
 
     // MARK: - 4. #6 Zero-Config Git Repo Context (@file + Spoken Shell Idioms)
@@ -277,7 +232,6 @@ final class RoadmapMacFeaturesTests: XCTestCase {
 
         let state = harness.makeState()
         let terminal = TargetApplication(bundleIdentifier: "com.apple.Terminal", processIdentifier: 101, localizedName: "Terminal")
-        let notes = TargetApplication(bundleIdentifier: "com.apple.Notes", processIdentifier: 102, localizedName: "Notes")
 
         // The scan runs beside the take, so the call returns before it is done
         // and a take that ends first leaves nothing behind.
@@ -296,23 +250,6 @@ final class RoadmapMacFeaturesTests: XCTestCase {
         let merged = state.effectiveRecognitionVocabulary
         XCTAssertEqual(merged.first, "OpenRamble")
         XCTAssertTrue(merged.contains("KestrelRouter"))
-
-        // Post-processing applies @file + shell idioms ONLY in Terminal/IDE
-        let terminalResult = state.applyRoadmapPostProcessing(
-            to: "open KestrelRouter.swift and run git push force with lease dash dash dry run",
-            target: terminal
-        )
-        XCTAssertTrue(terminalResult.contains("@Sources/Engine/KestrelRouter.swift"), "got: \(terminalResult)")
-        XCTAssertTrue(terminalResult.contains("git push --force-with-lease"), "got: \(terminalResult)")
-        XCTAssertTrue(terminalResult.contains("--dry-run"), "got: \(terminalResult)")
-
-        // Non-coding app skips @file and shell idioms
-        let notesResult = state.applyRoadmapPostProcessing(
-            to: "open KestrelRouter.swift and run git push force with lease",
-            target: notes
-        )
-        XCTAssertFalse(notesResult.contains("@Sources/Engine/KestrelRouter.swift"))
-        XCTAssertFalse(notesResult.contains("--force-with-lease"))
 
         // Clearing repo context removes ephemeral RAM state completely
         state.clearRepoContext()
@@ -1003,63 +940,6 @@ final class RoadmapMacFeaturesTests: XCTestCase {
         let entry = try XCTUnwrap(state.history.first)
         XCTAssertEqual(entry.text, "Ship the beta. Fix the audio bug as bullets.")
         XCTAssertNil(state.shapedRambles[entry.id])
-    }
-
-    func testLiteralToneProfileBypassesAllRoadmapPostProcessing() async throws {
-        try harness.installModelMarker()
-        let repoDir = harness.root.appending(path: "literal-repo", directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: repoDir.appending(path: ".git", directoryHint: .isDirectory), withIntermediateDirectories: true)
-        try FileManager.default.createDirectory(at: repoDir.appending(path: "Sources", directoryHint: .isDirectory), withIntermediateDirectories: true)
-        try Data("struct KestrelRouter {}\n".utf8).write(to: repoDir.appending(path: "Sources/KestrelRouter.swift"))
-
-        let state = harness.makeState()
-        await state.refreshModelState()
-
-        let terminal = TargetApplication(bundleIdentifier: "com.apple.Terminal", processIdentifier: 401, localizedName: "Terminal")
-        let claude = TargetApplication(bundleIdentifier: "com.anthropic.claudefordesktop", processIdentifier: 402, localizedName: "Claude")
-        await state.refreshRepoContext(for: terminal, workingDirectory: repoDir.appending(path: "Sources"))?.value
-        state.setSendItEnabled(true, forBundleIdentifier: "com.anthropic.claudefordesktop")
-        state.setAppToneProfile(.literal, for: "com.apple.Terminal")
-        state.setAppToneProfile(.literal, for: "com.anthropic.claudefordesktop")
-
-        // Direct post-processing helper respects .literal
-        let directLiteral = state.applyRoadmapPostProcessing(
-            to: "open KestrelRouter.swift and run git push force with lease",
-            target: terminal
-        )
-        XCTAssertFalse(directLiteral.contains("@Sources/KestrelRouter.swift"))
-        XCTAssertFalse(directLiteral.contains("--force-with-lease"))
-
-        // Full dictation pipeline into Terminal with .literal skips SpokenShellIdioms + RepoAtFileFormatter + ShapeSuffixDetector
-        harness.inserter.frontmost = terminal
-        harness.transcription.text = "open KestrelRouter.swift and run git push force with lease as bullets"
-        harness.monitor.onPress?()
-        await settle()
-        // Re-populate ephemeral repo snapshot while listening (fake PID 401 has no AX window).
-        await state.refreshRepoContext(for: terminal, workingDirectory: repoDir.appending(path: "Sources"))?.value
-        harness.monitor.onRelease?()
-        for _ in 0..<400 where state.dictationState != .idle {
-            try await Task.sleep(for: .milliseconds(5))
-        }
-        let lastTerminalText = await harness.inserter.insertedTexts.last
-        let terminalInserted = try XCTUnwrap(lastTerminalText)
-        XCTAssertFalse(terminalInserted.contains("@Sources/KestrelRouter.swift"), "got: \(terminalInserted)")
-        XCTAssertFalse(terminalInserted.contains("--force-with-lease"), "got: \(terminalInserted)")
-        XCTAssertFalse(terminalInserted.hasPrefix("- "), "got: \(terminalInserted)")
-        XCTAssertTrue(terminalInserted.lowercased().contains("as bullets"), "got: \(terminalInserted)")
-        if let entry = state.history.first {
-            XCTAssertNil(state.shapedRambles[entry.id])
-        }
-
-        // Full dictation pipeline into opt-in Send It app with .literal skips SendItTargetPolicy + ShapeSuffixDetector
-        harness.inserter.frontmost = claude
-        let returnsBefore = await harness.inserter.returnPresses
-        try await dictate("Summarize the diff. Send it.", state)
-        let returnsAfter = await harness.inserter.returnPresses
-        XCTAssertEqual(returnsAfter, returnsBefore, "Literal profile must never trigger SendItTargetPolicy submit")
-        let lastClaudeText = await harness.inserter.insertedTexts.last
-        let claudeInserted = try XCTUnwrap(lastClaudeText)
-        XCTAssertTrue(claudeInserted.lowercased().contains("send it"), "got: \(claudeInserted)")
     }
 
     func testHistoryRetentionNeverSkipsCrashRecoveryCheckpoints() async throws {

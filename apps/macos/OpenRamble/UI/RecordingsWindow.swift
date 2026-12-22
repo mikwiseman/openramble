@@ -165,7 +165,7 @@ struct RecordingsWindow: View {
         .navigationTitle(L10n.mac("History"))
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
-                voiceLock
+                whoIsHeard
                 Menu {
                     Button {
                         state.startRecording()
@@ -434,26 +434,17 @@ struct RecordingsWindow: View {
         return state.recordings.contains { $0.id == id }
     }
 
-    private var voiceLock: some View {
-        let action = VoiceLockShortcut(
-            enabled: state.voiceLockEnabled, modelReady: state.diarizationModelState.isReady,
-            profileReady: state.voiceLockProfileForActiveDevice?.isReady == true
-        )
-        let active = state.isVoiceLockActiveForCurrentMicrophone
-        let value = active ? L10n.tr("Voice Lock is on.") :
-            (state.voiceLockEnabled ? L10n.tr("Learning your voice") : L10n.tr("Voice Lock off"))
+    /// Who is heard, in words. A click changes it, or teaches the voice first.
+    private var whoIsHeard: some View {
+        let onlyMe = state.isVoiceLockActiveForCurrentMicrophone
         return Button {
-            switch action {
-            case .turnOff: state.voiceLockEnabled = false
-            case .turnOn: state.voiceLockEnabled = true
-            case .teach: state.showsHistoryVoiceTeaching = true
-            }
+            state.showsHistoryVoiceTeaching = state.writeOnlyMe(!onlyMe)
         } label: {
-            Image(systemName: active ? "lock.fill" : (state.voiceLockEnabled ? "lock" : "lock.open"))
+            Text(onlyMe ? L10n.mac("Only me") : L10n.mac("Everyone here"))
         }
-        .help(action == .teach ? L10n.tr("Teach Ramble your voice.") : value)
+        .help(L10n.mac("Follows your voice and leaves out everyone else, even when they talk during your pauses."))
         .accessibilityLabel(L10n.tr("Voice Lock"))
-        .accessibilityValue(value)
+        .accessibilityValue(onlyMe ? L10n.mac("Only me") : L10n.mac("Everyone here"))
         .accessibilityIdentifier("voice-lock")
         .disabled(state.dictationState != .idle || (!state.isDiarizationModelAvailable && !state.voiceLockEnabled))
     }

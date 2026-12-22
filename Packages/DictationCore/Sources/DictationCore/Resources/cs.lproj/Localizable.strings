@@ -723,21 +723,12 @@
 "Places dictation feedback at the top, under the notch, or at the bottom of the active screen" = "Umístí indikátor diktování nahoru, pod výřez nebo dolů na aktivní obrazovce";
 "App modes" = "Režimy aplikací";
 "Code editors and terminals stay Verbatim so commands and identifiers stay exact. Messages, mail, and notes use Prose with clean paragraphs and bullet lists." = "Editory kódu a terminály zůstávají v režimu Doslovný přepis, aby příkazy a identifikátory zůstaly přesné. Zprávy, pošta a poznámky používají režim Próza s čistými odstavci a odrážkami.";
-"Automatic per app" = "Automaticky podle aplikace";
 "Verbatim" = "Doslovný přepis";
 "Prose" = "Próza";
-"Reset to automatic mode" = "Vrátit automatický režim";
-"Add app override" = "Přidat výjimku pro aplikaci";
 "No other open apps" = "Žádné další otevřené aplikace";
-"Add app…" = "Přidat aplikaci…";
 "On-device Apple Intelligence is not available on this device." = "Na tomto zařízení není Apple Intelligence k dispozici.";
 "Nothing to process." = "Není co zpracovat.";
 "The on-device model returned no text." = "Model v zařízení nevrátil žádný text.";
-"Clean Up" = "Uhladit";
-"Make Concise" = "Zestručnit";
-"Bullet Points" = "Odrážky";
-"Short Email" = "Krátký e-mail";
-"Translate to English" = "Přeložit do angličtiny";
 "Couldn't edit the selection: %@" = "Výběr se nepodařilo upravit: %@";
 "On-device Apple Intelligence is not available on this Mac." = "Na tomto Macu není Apple Intelligence k dispozici.";
 "Couldn't summarize this recording: %@" = "Tuto nahrávku se nepodařilo shrnout: %@";
@@ -885,7 +876,6 @@
 "Code editors and terminals" = "Editory kódu a terminály";
 "Terminal, iTerm2, Warp, Ghostty, Cursor, VS Code, and Xcode stay in Verbatim mode on one line so an unexpected line break never runs a command. Text in backticks, file paths, and code identifiers is left alone." = "Terminal, iTerm2, Warp, Ghostty, Cursor, VS Code a Xcode zůstávají v režimu Doslovný přepis na jednom řádku, aby nečekané zalomení nikdy nespustilo příkaz. Text ve zpětných apostrofech, cesty k souborům a identifikátory v kódu zůstanou beze změny.";
 "Writing and chat apps" = "Aplikace na psaní a chat";
-"Mail, Notes, Slack, browsers, and document editors use Prose mode with spoken paragraphs, pauses for new paragraphs, and bullet lists. You can override the mode for any app in Settings." = "Mail, Poznámky, Slack, prohlížeče a editory dokumentů používají režim Próza s vyslovenými odstavci, novým odstavcem po pauze a odrážkami. V Nastavení můžete režim pro kteroukoli aplikaci změnit.";
 "Send prompts to Claude Code or Codex by voice" = "Posílejte hlasem zadání do Claude Code nebo Codex";
 "In a terminal app, end your sentence with \"Send it\" or \"Press enter\" to paste and press Return automatically. Saying \"send it\" in the middle of a sentence keeps it as ordinary text." = "V terminálu zakončete větu slovy „Send it“ nebo „Press enter“ a text se vloží a automaticky se stiskne Return. Když „send it“ řeknete uprostřed věty, zůstane to běžným textem.";
 "On-device Edit Mode" = "Režim úprav v zařízení";
@@ -1206,7 +1196,6 @@
 "Not now" = "Později";
 "Nothing is arriving from what this Mac plays. Either System Audio Recording isn’t allowed for Ramble, or this output is one macOS can’t record — Bluetooth and AirPlay are. If you’ve just allowed it, relaunch Ramble." = "Z toho, co Mac přehrává, nepřichází žádný zvuk. Buď Ramble nemá povolený záznam systémového zvuku, nebo jde o výstup, který macOS nahrát neumí, třeba Bluetooth a AirPlay. Pokud jste ho právě povolili, restartujte Ramble.";
 "Off unless you turn it on. Ramble reads only the text field you are dictating into, and only on this Mac." = "Vypnuto, dokud to nezapnete. Ramble čte jen textové pole, do kterého diktujete, a jen na tomto Macu.";
-"On. Following your voice on %@." = "Zapnuto. Sleduje váš hlas na %@.";
 "One profile per microphone" = "Jeden profil na mikrofon";
 "One speech model download. No account." = "Jedno stažení řečového modelu. Bez účtu.";
 "Open Accessibility settings" = "Otevřít nastavení Zpřístupnění";
@@ -1366,7 +1355,6 @@
 "Never" = "Nikdy";
 "Ready · Voice Lock on" = "Připraveno · Voice Lock zapnut";
 "Ready · Voice Lock on · Hold %@" = "Připraveno · Voice Lock zapnut · Podržte %@";
-"Voice Lock off" = "Voice Lock vypnut";
 "Learning your voice" = "Učím se váš hlas";
 "Covered dictation" = "Zakrytý diktát";
 
@@ -1392,7 +1380,6 @@
 "A short note after the dictation." = "Krátká poznámka po diktování.";
 "Teach Ramble your voice" = "Naučte Ramble svůj hlas";
 "Knows your voice" = "Zná váš hlas";
-"Learned on %@ · 12 of 12 s" = "Naučeno na %@ · 12 z 12 s";
 "Read the line aloud. It takes about 15 seconds, once, somewhere quiet." = "Na tichém místě čtěte nahlas, dokud nenahrajete 12 sekund řeči.";
 "After that Voice Lock follows you and leaves out other voices." = "Do textu se tak dostane méně cizích hlasů.";
 "Your voice profile is about 1 KB. It stays on this Mac, and you can delete it in Settings." = "Váš hlasový profil má asi 1 KB. Zůstává na tomto Macu a můžete ho smazat v Nastavení.";
@@ -1444,7 +1431,6 @@
 "Whisper" = "Šepot";
 "Restore an unfinished dictation" = "Obnovit nedokončené diktování";
 "Continue the last dictation" = "Pokračovat v posledním diktování";
-"Whisper mode" = "Režim šepotu";
 "Paused, %@. Press Space to resume." = "Pozastaveno, %@. Pokračujte stisknutím mezerníku.";
 "Flag" = "Značka";
 "Flag this moment (⌃⌘M)" = "Označit tento okamžik (⌃⌘M)";
@@ -1461,29 +1447,13 @@
 "Words from an unfinished dictation" = "Slova z nedokončeného diktování";
 "Restore" = "Obnovit";
 "Integrations" = "Integrace";
-"Sound" = "Zvuk";
-"Keep headphones sounding good" = "Zachovat dobrý zvuk sluchátek";
-"With Bluetooth headphones, Ramble listens through the Mac’s own microphone or a wired one, so music keeps its full quality." = "Se sluchátky Bluetooth poslouchá Ramble přes mikrofon samotného Macu nebo přes drátový, takže hudba si zachová plnou kvalitu.";
 "Pause music while dictating" = "Pozastavit hudbu při diktování";
 "Works with player apps such as Music, Spotify, and VLC, and starts again only what it paused. Sound in a browser keeps playing." = "Funguje s přehrávači, jako jsou Hudba, Spotify a VLC, a znovu spustí jen to, co pozastavil. Zvuk v prohlížeči hraje dál.";
-"Makes quiet speech louder. In a noisy room it changes nothing." = "Zesílí tichou řeč. V hlučné místnosti nic nemění.";
-"Focus and code" = "Soustředění a kód";
-"Names from your project" = "Jména z vašeho projektu";
-"In terminals and code editors, reads the project’s file names, branch, and notes so its names come out right. Held in memory, never saved." = "V terminálech a editorech kódu čte názvy souborů, větev a poznámky projektu, aby se jména psala správně. Drží je jen v paměti a nikdy neukládá.";
-"In terminals and code editors, “dash dash dry run” becomes --dry-run." = "V terminálech a editorech kódu se z „dash dash dry run“ stane --dry-run.";
 "Stay with the first app" = "Zůstat u první aplikace";
 "Your words go to the app you started in, even if you click another window to read." = "Vaše slova půjdou do aplikace, ve které jste začali, i když si kvůli čtení otevřete jiné okno.";
-"Translation" = "Překlad";
-"Translate into" = "Překládat do jazyka";
 "Casual" = "Neformální";
 "Code" = "Kód";
 "Literal" = "Doslovně";
-"Style in each app" = "Styl v každé aplikaci";
-"Chats get lowercase starts and no final period. Mail and notes get paragraphs and lists. Terminals and code editors get one plain line." = "V chatech začínají věty malým písmenem a bez poslední tečky. Pošta a poznámky dostanou odstavce a seznamy. Terminály a editory kódu dostanou jeden prostý řádek.";
-"Other apps" = "Ostatní aplikace";
-"For apps without a style of their own." = "Pro aplikace bez vlastního stylu.";
-"Open apps" = "Otevřené aplikace";
-"Common apps" = "Běžné aplikace";
 "Flag this moment" = "Označit tento okamžik";
 "Marks this moment in a dictation or a recording" = "Označí tento okamžik v diktování nebo nahrávce";
 "Mouse and clicker" = "Myš a ovladač";
@@ -1492,7 +1462,6 @@
 "Its Page Up button starts hands-free dictation. Press it again to finish." = "Jeho tlačítko Page Up spustí diktování bez držení. Dalším stisknutím ho ukončíte.";
 "“Send it” in other apps" = "„Send it“ v dalších aplikacích";
 "Terminals always send when you end with “Send it.” Turn on other apps here. In the middle of a sentence it stays ordinary text." = "Terminály odešlou text vždy, když skončíte slovy „Send it“. Další aplikace zapnete tady. Uprostřed věty to zůstane běžný text.";
-"“Send it” in %@" = "„Send it“ v aplikaci %@";
 "Licenses" = "Licence";
 "More accurate in noisy rooms." = "Přesnější v hlučných místnostech.";
 "Stronger recognition in Russian." = "Lepší rozpoznávání ruštiny.";
@@ -1515,3 +1484,4 @@
 "Couldn’t shape this dictation. Your words are unchanged." = "Toto diktování se nepodařilo přetvořit. Vaše slova zůstala beze změny.";
 "Words per minute" = "Slova za minutu";
 "Time saved is compared with typing %@ words a minute." = "Ušetřený čas je ve srovnání s psaním rychlostí %@ slov za minutu.";
+"Mail, Notes, Slack, browsers, and document editors use Prose mode with spoken paragraphs, pauses for new paragraphs, and bullet lists." = "Mail, Poznámky, Slack, prohlížeče a editory dokumentů používají režim Próza s vyslovenými odstavci, novým odstavcem po pauze a odrážkami.";

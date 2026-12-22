@@ -257,33 +257,6 @@ final class RoadmapiOSFeaturesTests: XCTestCase {
         XCTAssertFalse(rig.recorder.preferBuiltInMicOverAirPods)
     }
 
-    // MARK: - #5 True Whisper Mode
-
-    func testWhisperModeLowersVADFloorAndBoostsQuietSpeechSafely() async {
-        let rig = await Rig(autoCopy: { _ in })
-        defer { rig.clean() }
-
-        XCTAssertLessThan(LiveTake.Parameters.whisper.pieces.speechPeak, LiveTake.Parameters().pieces.speechPeak)
-        XCTAssertLessThan(Dictation.whisperQuietThreshold, Dictation.quietThreshold)
-
-        // Quiet whisper signal (~ -48 dBFS) surrounded by near-silence (-78 dBFS floor).
-        var quietWhisper = [Float](repeating: 0.00012, count: 16_000)
-        for i in 3_200..<12_800 {
-            quietWhisper[i] = 0.004 * sin(Float(i) * 0.08)
-        }
-        let processed = WhisperAudioPreprocessor.apply(quietWhisper, enabled: true)
-        XCTAssertGreaterThan(processed.report.decision.gainDB, 6.0)
-        XCTAssertGreaterThan(processed.report.peakAfter, processed.report.peakBefore)
-        XCTAssertLessThanOrEqual(processed.report.peakAfter, WhisperCalibration.whisper.softLimiterCeilingLinear + 0.01)
-
-        // Disabled passes through untouched.
-        let untouched = WhisperAudioPreprocessor.apply(quietWhisper, enabled: false)
-        XCTAssertEqual(untouched.samples, quietWhisper)
-
-        rig.dictation.whisperModeEnabled = true
-        XCTAssertTrue(rig.defaults.bool(forKey: Dictation.whisperModeKey))
-    }
-
     // MARK: - #8 Rolling Ramble ('Continue / Append to Last Take')
 
     func testRollingRamble45MinuteWindowAndAppendToLastTakeIntent() async throws {

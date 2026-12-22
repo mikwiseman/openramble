@@ -723,21 +723,12 @@
 "Places dictation feedback at the top, under the notch, or at the bottom of the active screen" = "Näyttää sanelun ilmaisimen aktiivisen näytön yläreunassa, loven alla tai alareunassa";
 "App modes" = "Appikohtaiset tilat";
 "Code editors and terminals stay Verbatim so commands and identifiers stay exact. Messages, mail, and notes use Prose with clean paragraphs and bullet lists." = "Koodieditorit ja päätteet pysyvät sanatarkassa tilassa, jotta komennot ja tunnisteet säilyvät täsmälleen. Viestit, sähköposti ja muistiinpanot käyttävät proosatilaa, jossa on siistit kappaleet ja luettelot.";
-"Automatic per app" = "Automaattinen, appikohtainen";
 "Verbatim" = "Sanatarkka";
 "Prose" = "Proosa";
-"Reset to automatic mode" = "Palauta automaattinen tila";
-"Add app override" = "Lisää appikohtainen tila";
 "No other open apps" = "Ei muita avoimia appeja";
-"Add app…" = "Lisää appi…";
 "On-device Apple Intelligence is not available on this device." = "Laitteella toimiva Apple Intelligence ei ole käytettävissä tässä laitteessa.";
 "Nothing to process." = "Ei käsiteltävää.";
 "The on-device model returned no text." = "Laitteella toimiva malli ei palauttanut tekstiä.";
-"Clean Up" = "Siisti";
-"Make Concise" = "Tiivistä";
-"Bullet Points" = "Luetteloksi";
-"Short Email" = "Lyhyt sähköposti";
-"Translate to English" = "Käännä englanniksi";
 "Couldn't edit the selection: %@" = "Valintaa ei voitu muokata: %@";
 "On-device Apple Intelligence is not available on this Mac." = "Laitteella toimiva Apple Intelligence ei ole käytettävissä tässä Macissa.";
 "Couldn't summarize this recording: %@" = "Tästä tallenteesta ei voitu tehdä yhteenvetoa: %@";
@@ -885,7 +876,6 @@
 "Code editors and terminals" = "Koodieditorit ja päätteet";
 "Terminal, iTerm2, Warp, Ghostty, Cursor, VS Code, and Xcode stay in Verbatim mode on one line so an unexpected line break never runs a command. Text in backticks, file paths, and code identifiers is left alone." = "Terminal, iTerm2, Warp, Ghostty, Cursor, VS Code ja Xcode pysyvät sanatarkassa tilassa yhdellä rivillä, jotta odottamaton rivinvaihto ei koskaan suorita komentoa. Takahipsujen sisällä olevaa tekstiä, tiedostopolkuja ja koodin tunnisteita ei muuteta.";
 "Writing and chat apps" = "Kirjoitus- ja viestiapit";
-"Mail, Notes, Slack, browsers, and document editors use Prose mode with spoken paragraphs, pauses for new paragraphs, and bullet lists. You can override the mode for any app in Settings." = "Mail, Muistiinpanot, Slack, selaimet ja tekstinkäsittelyohjelmat käyttävät proosatilaa, jossa kappaleet syntyvät komennolla tai tauosta ja luettelot muotoillaan. Voit vaihtaa minkä tahansa apin tilan asetuksissa.";
 "Send prompts to Claude Code or Codex by voice" = "Lähetä kehotteita Claude Codelle tai Codexille äänellä";
 "In a terminal app, end your sentence with \"Send it\" or \"Press enter\" to paste and press Return automatically. Saying \"send it\" in the middle of a sentence keeps it as ordinary text." = "Pääteapissa lopeta lause sanoilla ”Send it” tai ”Press enter”, niin teksti sijoitetaan ja Return-näppäintä painetaan automaattisesti. Jos sanot ”send it” kesken lauseen, se jää tavalliseksi tekstiksi.";
 "On-device Edit Mode" = "Laitteella toimiva muokkaustila";
@@ -1206,7 +1196,6 @@
 "Not now" = "Myöhemmin";
 "Nothing is arriving from what this Mac plays. Either System Audio Recording isn’t allowed for Ramble, or this output is one macOS can’t record — Bluetooth and AirPlay are. If you’ve just allowed it, relaunch Ramble." = "Macin toistamaa ääntä ei tule. Joko Ramblella ei ole lupaa järjestelmän äänen tallennukseen, tai tämä on äänilähtö, jota macOS ei voi tallentaa, kuten Bluetooth tai AirPlay. Jos annoit luvan juuri, avaa Ramble uudelleen.";
 "Off unless you turn it on. Ramble reads only the text field you are dictating into, and only on this Mac." = "Pois päältä, ellet kytke sitä päälle. Ramble lukee vain tekstikenttää johon sanelet, ja vain tällä Macilla.";
-"On. Following your voice on %@." = "Päällä. Seuraa ääntäsi mikrofonilla %@.";
 "One profile per microphone" = "Yksi profiili mikrofonia kohti";
 "One speech model download. No account." = "Yksi puhemallin lataus. Ei tiliä.";
 "Open Accessibility settings" = "Avaa Käyttöapu-asetukset";
@@ -1366,7 +1355,6 @@
 "Never" = "Ei koskaan";
 "Ready · Voice Lock on" = "Valmis · Voice Lock päällä";
 "Ready · Voice Lock on · Hold %@" = "Valmis · Voice Lock päällä · Pidä %@";
-"Voice Lock off" = "Voice Lock pois päältä";
 "Learning your voice" = "Opettelee ääntäsi";
 "Covered dictation" = "Peitetty sanelu";
 
@@ -1392,7 +1380,6 @@
 "A short note after the dictation." = "Lyhyt ilmoitus sanelun jälkeen.";
 "Teach Ramble your voice" = "Opeta Ramble tunnistamaan äänesi";
 "Knows your voice" = "Tuntee äänesi";
-"Learned on %@ · 12 of 12 s" = "Opittu mikrofonilla %@ · 12 / 12 s";
 "Read the line aloud. It takes about 15 seconds, once, somewhere quiet." = "Lue ääneen hiljaisessa paikassa, kunnes olet tallentanut 12 sekuntia puhetta.";
 "After that Voice Lock follows you and leaves out other voices." = "Näin tekstiin päätyy vähemmän muita ääniä.";
 "Your voice profile is about 1 KB. It stays on this Mac, and you can delete it in Settings." = "Ääniprofiilisi on noin 1 kt. Se pysyy tässä Macissa, ja voit poistaa sen Asetuksista.";
@@ -1444,7 +1431,6 @@
 "Whisper" = "Kuiskaus";
 "Restore an unfinished dictation" = "Palauta keskeneräinen sanelu";
 "Continue the last dictation" = "Jatka viimeisintä sanelua";
-"Whisper mode" = "Kuiskaustila";
 "Paused, %@. Press Space to resume." = "Tauolla, %@. Jatka painamalla välilyöntiä.";
 "Flag" = "Merkitse";
 "Flag this moment (⌃⌘M)" = "Merkitse tämä hetki (⌃⌘M)";
@@ -1461,29 +1447,13 @@
 "Words from an unfinished dictation" = "Sanoja keskeneräisestä sanelusta";
 "Restore" = "Palauta";
 "Integrations" = "Integraatiot";
-"Sound" = "Ääni";
-"Keep headphones sounding good" = "Pidä kuulokkeiden ääni hyvänä";
-"With Bluetooth headphones, Ramble listens through the Mac’s own microphone or a wired one, so music keeps its full quality." = "Bluetooth-kuulokkeiden kanssa Ramble kuuntelee Macin oman tai langallisen mikrofonin kautta, joten musiikki säilyttää täyden laatunsa.";
 "Pause music while dictating" = "Keskeytä musiikki sanelun ajaksi";
 "Works with player apps such as Music, Spotify, and VLC, and starts again only what it paused. Sound in a browser keeps playing." = "Toimii soittimien, kuten Musiikin, Spotifyn ja VLC:n, kanssa ja jatkaa vain sitä, minkä se itse keskeytti. Selaimen ääni jatkuu.";
-"Makes quiet speech louder. In a noisy room it changes nothing." = "Vahvistaa hiljaista puhetta. Meluisassa huoneessa mikään ei muutu.";
-"Focus and code" = "Keskittyminen ja koodi";
-"Names from your project" = "Nimet projektistasi";
-"In terminals and code editors, reads the project’s file names, branch, and notes so its names come out right. Held in memory, never saved." = "Lukee päätteissä ja koodieditoreissa projektin tiedostonimet, haaran ja muistiinpanot, jotta nimet kirjoitetaan oikein. Pysyy vain muistissa, ei koskaan tallennu.";
-"In terminals and code editors, “dash dash dry run” becomes --dry-run." = "Päätteissä ja koodieditoreissa ”dash dash dry run” muuttuu muotoon --dry-run.";
 "Stay with the first app" = "Pysy ensimmäisessä apissa";
 "Your words go to the app you started in, even if you click another window to read." = "Sanasi menevät appiin, jossa aloitit, vaikka klikkaisit toista ikkunaa lukeaksesi.";
-"Translation" = "Käännös";
-"Translate into" = "Käännä kielelle";
 "Casual" = "Rento";
 "Code" = "Koodi";
 "Literal" = "Sanatarkka";
-"Style in each app" = "Tyyli kussakin apissa";
-"Chats get lowercase starts and no final period. Mail and notes get paragraphs and lists. Terminals and code editors get one plain line." = "Keskusteluissa lauseet alkavat pienellä kirjaimella eikä lopussa ole pistettä. Sähköposti ja muistiinpanot saavat kappaleita ja listoja. Päätteet ja koodieditorit saavat pelkän rivin.";
-"Other apps" = "Muut apit";
-"For apps without a style of their own." = "Apeille, joilla ei ole omaa tyyliä.";
-"Open apps" = "Avoimet apit";
-"Common apps" = "Yleiset apit";
 "Flag this moment" = "Merkitse tämä hetki";
 "Marks this moment in a dictation or a recording" = "Merkitsee tämän hetken sanelussa tai tallenteessa";
 "Mouse and clicker" = "Hiiri ja kaukosäädin";
@@ -1492,7 +1462,6 @@
 "Its Page Up button starts hands-free dictation. Press it again to finish." = "Sen Page Up -painike aloittaa sanelun kädet vapaana. Lopeta painamalla sitä uudelleen.";
 "“Send it” in other apps" = "”Send it” muissa apeissa";
 "Terminals always send when you end with “Send it.” Turn on other apps here. In the middle of a sentence it stays ordinary text." = "Päätteet lähettävät aina, kun lopetat sanoihin ”Send it”. Ota muita appeja käyttöön tässä. Keskellä lausetta se on tavallista tekstiä.";
-"“Send it” in %@" = "”Send it” apissa %@";
 "Licenses" = "Lisenssit";
 "More accurate in noisy rooms." = "Tarkempi meluisissa tiloissa.";
 "Stronger recognition in Russian." = "Tunnistaa venäjää paremmin.";
@@ -1515,3 +1484,4 @@
 "Couldn’t shape this dictation. Your words are unchanged." = "Tätä sanelua ei voitu muotoilla. Sanasi ovat ennallaan.";
 "Words per minute" = "Sanaa minuutissa";
 "Time saved is compared with typing %@ words a minute." = "Säästetty aika verrattuna näppäilyyn, %@ sanaa minuutissa.";
+"Mail, Notes, Slack, browsers, and document editors use Prose mode with spoken paragraphs, pauses for new paragraphs, and bullet lists." = "Mail, Muistiinpanot, Slack, selaimet ja tekstinkäsittelyohjelmat käyttävät proosatilaa, jossa kappaleet syntyvät komennolla tai tauosta ja luettelot muotoillaan.";

@@ -97,25 +97,12 @@ struct SettingsView: View {
 
                 // Dictation
                 Section {
-                    Toggle(isOn: $dictation.copiesEachTake) {
-                        row("Copy each dictation", tool: "il-copy")
-                    }
-                    .tint(Self.switchOn)
+                    switchRow("Copy each dictation", tool: "il-copy", isOn: $dictation.copiesEachTake)
 
-                    Toggle(isOn: $dictation.showWordsWhileTalking) {
-                        Label {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Show words while I talk")
-                                Text("This dictation’s words, as you say them.")
-                                    .typeset(Bauspiel.Typography.note)
-                                    .foregroundStyle(Bauspiel.Palette.grey)
-                            }
-                        } icon: {
-                            icon("il-words")
-                                .foregroundStyle(Bauspiel.Palette.ink)
-                        }
-                    }
-                    .tint(Self.switchOn)
+                    switchRow(
+                        "Show words while I talk", note: "This dictation’s words, as you say them.",
+                        tool: "il-text", isOn: $dictation.showWordsWhileTalking
+                    )
 
                     NavigationLink {
                         WordsView()
@@ -139,45 +126,20 @@ struct SettingsView: View {
                         leaving(row("Ramble keyboard", tool: "il-key"))
                     }
 
-                    Toggle(isOn: $dictation.showRecentDictationsOnKeyboard) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Show recent dictations on the keyboard")
-                            Text("Anyone who sees your keyboard sees them.")
-                                .typeset(Bauspiel.Typography.note)
-                                .foregroundStyle(Bauspiel.Palette.grey)
-                        }
-                    }
-                    .tint(Self.switchOn)
+                    switchRow(
+                        "Show recent dictations on the keyboard", note: "Anyone who sees your keyboard sees them.",
+                        tool: "il-history", isOn: $dictation.showRecentDictationsOnKeyboard
+                    )
 
-                    Toggle(isOn: $dictation.preferBuiltInMicOverAirPods) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Prefer the \(DeviceName.current) microphone over AirPods")
-                            Text("Music in AirPods keeps its full sound.")
-                                .typeset(Bauspiel.Typography.note)
-                                .foregroundStyle(Bauspiel.Palette.grey)
-                        }
-                    }
-                    .tint(Self.switchOn)
+                    switchRow(
+                        "Prefer the \(DeviceName.current) microphone over AirPods", note: "Music in AirPods keeps its full sound.",
+                        tool: "il-microphone", isOn: $dictation.preferBuiltInMicOverAirPods
+                    )
 
-                    Toggle(isOn: $dictation.duckBackgroundAudio) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Lower other audio")
-                            Text("Music and podcasts get quieter, then come back.")
-                                .typeset(Bauspiel.Typography.note)
-                                .foregroundStyle(Bauspiel.Palette.grey)
-                        }
-                    }
-                    .tint(Self.switchOn)
-
-                    Toggle(isOn: $dictation.whisperModeEnabled) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Whisper Mode")
-                            Text("For when you have to speak very quietly.")
-                                .typeset(Bauspiel.Typography.note)
-                                .foregroundStyle(Bauspiel.Palette.grey)
-                        }
-                    }
-                    .tint(Self.switchOn)
+                    switchRow(
+                        "Lower other audio", note: "Music and podcasts get quieter, then come back.",
+                        tool: "il-sound", isOn: $dictation.duckBackgroundAudio
+                    )
                 } header: {
                     header("Dictation")
                 } footer: {
@@ -185,22 +147,11 @@ struct SettingsView: View {
                 }
 
                 // Privacy
-                // Privacy
                 Section {
-                    Toggle(isOn: $dictation.coverHistoryText) {
-                        Label {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Cover text in History")
-                                Text("Text stays covered until you ask for it.")
-                                    .typeset(Bauspiel.Typography.note)
-                                    .foregroundStyle(Bauspiel.Palette.grey)
-                            }
-                        } icon: {
-                            icon("il-eye-off")
-                                .foregroundStyle(Bauspiel.Palette.ink)
-                        }
-                    }
-                    .tint(Self.switchOn)
+                    switchRow(
+                        "Cover text in History", note: "Text stays covered until you ask for it.",
+                        tool: "il-eye-off", isOn: $dictation.coverHistoryText
+                    )
 
                     Picker(selection: $dictation.keepDictations) {
                         ForEach(Dictation.KeepDictations.allCases) { option in
@@ -210,10 +161,7 @@ struct SettingsView: View {
                         row("Keep dictations", tool: "il-history")
                     }
 
-                    Toggle(isOn: $dictation.spotlightIndexingEnabled) {
-                        row("Show dictations in Spotlight", tool: "il-search")
-                    }
-                    .tint(Self.switchOn)
+                    switchRow("Show dictations in Spotlight", tool: "il-search", isOn: $dictation.spotlightIndexingEnabled)
 
                     Button {
                         if let file = dictation.dictationsAsMarkdown() {
@@ -295,10 +243,10 @@ struct SettingsView: View {
                     }
 
                     Link(destination: URL(string: "https://github.com/mikwiseman/openramble#privacy")!) {
-                        leaving(Text("Privacy Policy"))
+                        leaving(row("Privacy Policy", tool: "il-lock"))
                     }
                     Link(destination: URL(string: "https://github.com/mikwiseman/openramble")!) {
-                        leaving(Text("Source on GitHub"))
+                        leaving(row("Source on GitHub", tool: "il-file"))
                     }
                 } header: {
                     header("About")
@@ -474,6 +422,26 @@ struct SettingsView: View {
             return String(name[range])
         }
         return "v4"
+    }
+
+    private func switchRow(
+        _ title: LocalizedStringKey, note: LocalizedStringKey? = nil, tool: String, isOn: Binding<Bool>
+    ) -> some View {
+        Toggle(isOn: isOn) {
+            Label {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                    if let note {
+                        Text(note)
+                            .typeset(Bauspiel.Typography.note)
+                            .foregroundStyle(Bauspiel.Palette.grey)
+                    }
+                }
+            } icon: {
+                icon(tool).foregroundStyle(Bauspiel.Palette.ink)
+            }
+        }
+        .tint(Self.switchOn)
     }
 
     private func row(_ title: LocalizedStringKey, tool: String) -> some View {

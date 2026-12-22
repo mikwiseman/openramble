@@ -723,21 +723,12 @@
 "Places dictation feedback at the top, under the notch, or at the bottom of the active screen" = "Ipoġġi l-indikatur tad-dettatura fuq, taħt in-notch, jew isfel fl-iskrin attiv";
 "App modes" = "Modalitajiet tal-apps";
 "Code editors and terminals stay Verbatim so commands and identifiers stay exact. Messages, mail, and notes use Prose with clean paragraphs and bullet lists." = "L-editers tal-kodiċi u t-terminals jibqgħu fil-modalità “Kelma b'kelma” biex il-kmandi u l-identifikaturi jibqgħu eżatti. Il-messaġġi, l-email u n-noti jużaw “Proża”, b'paragrafi nodfa u listi b'punti.";
-"Automatic per app" = "Awtomatiku għal kull app";
 "Verbatim" = "Kelma b'kelma";
 "Prose" = "Proża";
-"Reset to automatic mode" = "Erġa' għall-modalità awtomatika";
-"Add app override" = "Żid regola għal app";
 "No other open apps" = "L-ebda app oħra miftuħa";
-"Add app…" = "Żid app…";
 "On-device Apple Intelligence is not available on this device." = "Apple Intelligence lokali mhux disponibbli fuq dan l-apparat.";
 "Nothing to process." = "M'hemm xejn x'jiġi pproċessat.";
 "The on-device model returned no text." = "Il-mudell lokali ma ta l-ebda test.";
-"Clean Up" = "Naddaf";
-"Make Concise" = "Qassar";
-"Bullet Points" = "F'punti";
-"Short Email" = "Email qasir";
-"Translate to English" = "Ittraduċi għall-Ingliż";
 "Couldn't edit the selection: %@" = "L-għażla ma setgħetx tiġi editjata: %@";
 "On-device Apple Intelligence is not available on this Mac." = "Apple Intelligence lokali mhux disponibbli fuq dan il-Mac.";
 "Couldn't summarize this recording: %@" = "Ma setax isir sommarju ta' din ir-reġistrazzjoni: %@";
@@ -885,7 +876,6 @@
 "Code editors and terminals" = "Editers tal-kodiċi u terminals";
 "Terminal, iTerm2, Warp, Ghostty, Cursor, VS Code, and Xcode stay in Verbatim mode on one line so an unexpected line break never runs a command. Text in backticks, file paths, and code identifiers is left alone." = "Terminal, iTerm2, Warp, Ghostty, Cursor, VS Code u Xcode jibqgħu fil-modalità “Kelma b'kelma” f'linja waħda, biex linja ġdida mhux mistennija qatt ma tħaddem kmand. It-test bejn backticks, il-mogħdijiet tal-fajls u l-identifikaturi tal-kodiċi jitħallew kif inhuma.";
 "Writing and chat apps" = "Apps tal-kitba u taċ-chat";
-"Mail, Notes, Slack, browsers, and document editors use Prose mode with spoken paragraphs, pauses for new paragraphs, and bullet lists. You can override the mode for any app in Settings." = "Mail, Notes, Slack, il-browsers u l-editers tad-dokumenti jużaw il-modalità “Proża”, b'paragrafi bil-vuċi, pawżi għal paragrafi ġodda u listi b'punti. Fl-Issettjar tista' tibdel il-modalità għal kull app.";
 "Send prompts to Claude Code or Codex by voice" = "Ibgħat prompts lil Claude Code jew Codex bil-vuċi";
 "In a terminal app, end your sentence with \"Send it\" or \"Press enter\" to paste and press Return automatically. Saying \"send it\" in the middle of a sentence keeps it as ordinary text." = "F'terminal, temm is-sentenza b'\"Send it\" jew \"Press enter\" biex it-test jitwaħħal u jingħafas Return awtomatikament. Jekk tgħid \"send it\" f'nofs sentenza, jibqa' test normali.";
 "On-device Edit Mode" = "Modalità tal-Editjar fuq l-apparat";
@@ -1206,7 +1196,6 @@
 "Not now" = "Aktar tard";
 "Nothing is arriving from what this Mac plays. Either System Audio Recording isn’t allowed for Ramble, or this output is one macOS can’t record — Bluetooth and AirPlay are. If you’ve just allowed it, relaunch Ramble." = "Ma qed jasal xejn minn dak li jdoqq dan il-Mac. Jew Ramble m'għandux permess għal System Audio Recording, jew dan l-output macOS ma jistax jirreġistrah — bħal Bluetooth u AirPlay. Jekk għadek kif tajt il-permess, erġa' iftaħ Ramble.";
 "Off unless you turn it on. Ramble reads only the text field you are dictating into, and only on this Mac." = "Mitfi sakemm ma tixgħelux. Ramble jaqra biss il-qasam tat-test li qed tiddetta fih, u biss fuq dan il-Mac.";
-"On. Following your voice on %@." = "Mixgħul. Isegwi l-vuċi tiegħek fuq %@.";
 "One profile per microphone" = "Profil wieħed għal kull mikrofonu";
 "One speech model download. No account." = "Tniżżil wieħed tal-mudell tad-diskors. Mingħajr kont.";
 "Open Accessibility settings" = "Iftaħ l-issettjar ta' Accessibility";
@@ -1366,7 +1355,6 @@
 "Never" = "Qatt";
 "Ready · Voice Lock on" = "Lest · Voice Lock mixgħul";
 "Ready · Voice Lock on · Hold %@" = "Lest · Voice Lock mixgħul · Żomm %@";
-"Voice Lock off" = "Voice Lock mitfi";
 "Learning your voice" = "Qed jitgħallem leħnek";
 "Covered dictation" = "Dittatura mgħottija";
 
@@ -1392,7 +1380,6 @@
 "A short note after the dictation." = "Nota qasira wara d-dettatura.";
 "Teach Ramble your voice" = "Għallem lil Ramble leħnek";
 "Knows your voice" = "Jaf leħnek";
-"Learned on %@ · 12 of 12 s" = "Mgħallem fuq %@ · 12 minn 12 s";
 "Read the line aloud. It takes about 15 seconds, once, somewhere quiet." = "F’post kwiet, aqra b’leħen għoli sakemm tirrekordja 12-il sekonda ta’ diskors.";
 "After that Voice Lock follows you and leaves out other voices." = "Hekk jidħlu inqas ilħna oħra fit-test.";
 "Your voice profile is about 1 KB. It stays on this Mac, and you can delete it in Settings." = "Il-profil tal-vuċi tiegħek huwa madwar 1 KB. Jibqa’ fuq dan il-Mac u tista’ tħassru fis-Settings.";
@@ -1444,7 +1431,6 @@
 "Whisper" = "Tfesfis";
 "Restore an unfinished dictation" = "Irkupra dettatura mhux mitmuma";
 "Continue the last dictation" = "Kompli l-aħħar dettatura";
-"Whisper mode" = "Modalità tat-tfesfis";
 "Paused, %@. Press Space to resume." = "Imwaqqfa, %@. Agħfas l-ispazju biex tkompli.";
 "Flag" = "Immarka";
 "Flag this moment (⌃⌘M)" = "Immarka dan il-mument (⌃⌘M)";
@@ -1461,29 +1447,13 @@
 "Words from an unfinished dictation" = "Kliem minn dettatura mhux mitmuma";
 "Restore" = "Irkupra";
 "Integrations" = "Integrazzjonijiet";
-"Sound" = "Ħoss";
-"Keep headphones sounding good" = "Żomm il-ħoss tal-headphones tajjeb";
-"With Bluetooth headphones, Ramble listens through the Mac’s own microphone or a wired one, so music keeps its full quality." = "B'headphones Bluetooth, Ramble jisma' mill-mikrofonu tal-Mac stess jew minn wieħed bil-wajer, u hekk il-mużika żżomm il-kwalità sħiħa.";
 "Pause music while dictating" = "Waqqaf il-mużika waqt id-dettatura";
 "Works with player apps such as Music, Spotify, and VLC, and starts again only what it paused. Sound in a browser keeps playing." = "Jaħdem ma' players bħal Music, Spotify u VLC, u jerġa' jibda biss dak li waqqaf hu. Il-ħoss fil-browser ikompli.";
-"Makes quiet speech louder. In a noisy room it changes nothing." = "Jgħolli l-leħen baxx. F'kamra storbjuża ma jibdel xejn.";
-"Focus and code" = "Fokus u kodiċi";
-"Names from your project" = "Ismijiet mill-proġett tiegħek";
-"In terminals and code editors, reads the project’s file names, branch, and notes so its names come out right. Held in memory, never saved." = "Fit-terminals u l-edituri tal-kodiċi, jaqra l-ismijiet tal-fajls, il-fergħa u n-noti tal-proġett biex l-ismijiet jinkitbu sew. Jinżamm fil-memorja biss, qatt ma jiġi ssejvjat.";
-"In terminals and code editors, “dash dash dry run” becomes --dry-run." = "Fit-terminals u l-edituri tal-kodiċi, “dash dash dry run” isir --dry-run.";
 "Stay with the first app" = "Ibqa' fl-ewwel app";
 "Your words go to the app you started in, even if you click another window to read." = "Kliemek imur fl-app fejn bdejt, anki jekk tikklikkja tieqa oħra biex taqra.";
-"Translation" = "Traduzzjoni";
-"Translate into" = "Ittraduċi għal";
 "Casual" = "Informali";
 "Code" = "Kodiċi";
 "Literal" = "Kelma b'kelma";
-"Style in each app" = "Stil f'kull app";
-"Chats get lowercase starts and no final period. Mail and notes get paragraphs and lists. Terminals and code editors get one plain line." = "Fiċ-chats is-sentenzi jibdew b'ittra żgħira u mingħajr punt fl-aħħar. Il-posta u n-noti jieħdu paragrafi u listi. It-terminals u l-edituri tal-kodiċi jieħdu linja sempliċi waħda.";
-"Other apps" = "Apps oħra";
-"For apps without a style of their own." = "Għal apps mingħajr stil tagħhom.";
-"Open apps" = "Apps miftuħa";
-"Common apps" = "Apps komuni";
 "Flag this moment" = "Immarka dan il-mument";
 "Marks this moment in a dictation or a recording" = "Jimmarka dan il-mument f'dettatura jew reġistrazzjoni";
 "Mouse and clicker" = "Maws u remote";
@@ -1492,7 +1462,6 @@
 "Its Page Up button starts hands-free dictation. Press it again to finish." = "Il-buttuna Page Up tiegħu tibda dettatura mingħajr idejn. Erġa' agħfasha biex tispiċċa.";
 "“Send it” in other apps" = "“Send it” f'apps oħra";
 "Terminals always send when you end with “Send it.” Turn on other apps here. In the middle of a sentence it stays ordinary text." = "It-terminals dejjem jibagħtu meta tispiċċa b'“Send it”. Ixgħel apps oħra hawn. F'nofs sentenza jibqa' test normali.";
-"“Send it” in %@" = "“Send it” f'%@";
 "Licenses" = "Liċenzji";
 "More accurate in noisy rooms." = "Aktar preċiż fi kmamar storbjużi.";
 "Stronger recognition in Russian." = "Rikonoxximent aħjar tar-Russu.";
@@ -1515,3 +1484,4 @@
 "Couldn’t shape this dictation. Your words are unchanged." = "Ma stajniex nagħtu forma lil din id-dettatura. Kliemek ma nbidilx.";
 "Words per minute" = "Kliem fil-minuta";
 "Time saved is compared with typing %@ words a minute." = "Il-ħin iffrankat huwa mqabbel ma’ tajpjar ta’ %@ kelma fil-minuta.";
+"Mail, Notes, Slack, browsers, and document editors use Prose mode with spoken paragraphs, pauses for new paragraphs, and bullet lists." = "Mail, Notes, Slack, il-browsers u l-editers tad-dokumenti jużaw il-modalità “Proża”, b'paragrafi bil-vuċi, pawżi għal paragrafi ġodda u listi b'punti.";

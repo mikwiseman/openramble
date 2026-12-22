@@ -97,23 +97,6 @@ struct RecordingDock: View {
                     }
                     .buttonStyle(.plain)
 
-                    Button {
-                        _ = dictation.dropMomentFlag()
-                    } label: {
-                        Label {
-                            Text(verbatim: MomentFlag.title(count: dictation.activeMomentFlags.count))
-                        } icon: {
-                            Image(systemName: "flag.fill")
-                        }
-                        .typeset(Bauspiel.Typography.smallLabel)
-                        .foregroundStyle(Bauspiel.Brand.dot)
-                        .padding(.horizontal, 14)
-                        .frame(minHeight: 36)
-                        .floatingGlassCapsule()
-                    }
-                    .buttonStyle(.plain)
-                    .sensoryFeedback(.impact(weight: .medium), trigger: dictation.flagDroppedCount)
-
                     if let openWalkMode {
                         Button(action: openWalkMode) {
                             Image(systemName: "figure.walk")

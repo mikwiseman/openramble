@@ -723,21 +723,12 @@
 "Places dictation feedback at the top, under the notch, or at the bottom of the active screen" = "Places dictation feedback at the top, under the notch, or at the bottom of the active screen";
 "App modes" = "App modes";
 "Code editors and terminals stay Verbatim so commands and identifiers stay exact. Messages, mail, and notes use Prose with clean paragraphs and bullet lists." = "Code editors and terminals stay Verbatim so commands and identifiers stay exact. Messages, mail, and notes use Prose with clean paragraphs and bullet lists.";
-"Automatic per app" = "Automatic per app";
 "Verbatim" = "Verbatim";
 "Prose" = "Prose";
-"Reset to automatic mode" = "Reset to automatic mode";
-"Add app override" = "Add app override";
 "No other open apps" = "No other open apps";
-"Add app…" = "Add app…";
 "On-device Apple Intelligence is not available on this device." = "On-device Apple Intelligence is not available on this device.";
 "Nothing to process." = "Nothing to process.";
 "The on-device model returned no text." = "The on-device model returned no text.";
-"Clean Up" = "Clean Up";
-"Make Concise" = "Make Concise";
-"Bullet Points" = "Bullet Points";
-"Short Email" = "Short Email";
-"Translate to English" = "Translate to English";
 "Couldn't edit the selection: %@" = "Couldn't edit the selection: %@";
 "On-device Apple Intelligence is not available on this Mac." = "On-device Apple Intelligence is not available on this Mac.";
 "Couldn't summarize this recording: %@" = "Couldn't summarize this recording: %@";
@@ -885,7 +876,6 @@
 "Code editors and terminals" = "Code editors and terminals";
 "Terminal, iTerm2, Warp, Ghostty, Cursor, VS Code, and Xcode stay in Verbatim mode on one line so an unexpected line break never runs a command. Text in backticks, file paths, and code identifiers is left alone." = "Terminal, iTerm2, Warp, Ghostty, Cursor, VS Code, and Xcode stay in Verbatim mode on one line so an unexpected line break never runs a command. Text in backticks, file paths, and code identifiers is left alone.";
 "Writing and chat apps" = "Writing and chat apps";
-"Mail, Notes, Slack, browsers, and document editors use Prose mode with spoken paragraphs, pauses for new paragraphs, and bullet lists. You can override the mode for any app in Settings." = "Mail, Notes, Slack, browsers, and document editors use Prose mode with spoken paragraphs, pauses for new paragraphs, and bullet lists. You can override the mode for any app in Settings.";
 "Send prompts to Claude Code or Codex by voice" = "Send prompts to Claude Code or Codex by voice";
 "In a terminal app, end your sentence with \"Send it\" or \"Press enter\" to paste and press Return automatically. Saying \"send it\" in the middle of a sentence keeps it as ordinary text." = "In a terminal app, end your sentence with \"Send it\" or \"Press enter\" to paste and press Return automatically. Saying \"send it\" in the middle of a sentence keeps it as ordinary text.";
 "On-device Edit Mode" = "On-device Edit Mode";
@@ -1206,7 +1196,6 @@
 "Not now" = "Not now";
 "Nothing is arriving from what this Mac plays. Either System Audio Recording isn’t allowed for Ramble, or this output is one macOS can’t record — Bluetooth and AirPlay are. If you’ve just allowed it, relaunch Ramble." = "Nothing is arriving from what this Mac plays. Either System Audio Recording isn’t allowed for Ramble, or this output is one macOS can’t record — Bluetooth and AirPlay are. If you’ve just allowed it, relaunch Ramble.";
 "Off unless you turn it on. Ramble reads only the text field you are dictating into, and only on this Mac." = "Off unless you turn it on. Ramble reads only the text field you are dictating into, and only on this Mac.";
-"On. Following your voice on %@." = "On. Following your voice on %@.";
 "One profile per microphone" = "One profile per microphone";
 "One speech model download. No account." = "One speech model download. No account.";
 "Open Accessibility settings" = "Open Accessibility settings";
@@ -1366,7 +1355,6 @@
 "Never" = "Never";
 "Ready · Voice Lock on" = "Ready · Voice Lock on";
 "Ready · Voice Lock on · Hold %@" = "Ready · Voice Lock on · Hold %@";
-"Voice Lock off" = "Voice Lock off";
 "Learning your voice" = "Learning your voice";
 "Covered dictation" = "Covered dictation";
 
@@ -1392,7 +1380,6 @@
 "A short note after the dictation." = "A short note after the dictation.";
 "Teach Ramble your voice" = "Teach Ramble your voice";
 "Knows your voice" = "Knows your voice";
-"Learned on %@ · 12 of 12 s" = "Learned on %@ · 12 of 12 s";
 "Read the line aloud. It takes about 15 seconds, once, somewhere quiet." = "In a quiet place, read aloud until you’ve recorded 12 seconds of speech.";
 "After that Voice Lock follows you and leaves out other voices." = "It helps reduce other voices while you dictate.";
 "Your voice profile is about 1 KB. It stays on this Mac, and you can delete it in Settings." = "Your voice profile is about 1 KB. It stays on this Mac, and you can delete it in Settings.";
@@ -1444,7 +1431,6 @@
 "Whisper" = "Whisper";
 "Restore an unfinished dictation" = "Restore an unfinished dictation";
 "Continue the last dictation" = "Continue the last dictation";
-"Whisper mode" = "Whisper mode";
 "Paused, %@. Press Space to resume." = "Paused, %@. Press Space to resume.";
 "Flag" = "Flag";
 "Flag this moment (⌃⌘M)" = "Flag this moment (⌃⌘M)";
@@ -1461,29 +1447,13 @@
 "Words from an unfinished dictation" = "Words from an unfinished dictation";
 "Restore" = "Restore";
 "Integrations" = "Integrations";
-"Sound" = "Sound";
-"Keep headphones sounding good" = "Keep headphones sounding good";
-"With Bluetooth headphones, Ramble listens through the Mac’s own microphone or a wired one, so music keeps its full quality." = "With Bluetooth headphones, Ramble listens through the Mac’s own microphone or a wired one, so music keeps its full quality.";
 "Pause music while dictating" = "Pause music while dictating";
 "Works with player apps such as Music, Spotify, and VLC, and starts again only what it paused. Sound in a browser keeps playing." = "Works with player apps such as Music, Spotify, and VLC, and starts again only what it paused. Sound in a browser keeps playing.";
-"Makes quiet speech louder. In a noisy room it changes nothing." = "Makes quiet speech louder. In a noisy room it changes nothing.";
-"Focus and code" = "Focus and code";
-"Names from your project" = "Names from your project";
-"In terminals and code editors, reads the project’s file names, branch, and notes so its names come out right. Held in memory, never saved." = "In terminals and code editors, reads the project’s file names, branch, and notes so its names come out right. Held in memory, never saved.";
-"In terminals and code editors, “dash dash dry run” becomes --dry-run." = "In terminals and code editors, “dash dash dry run” becomes --dry-run.";
 "Stay with the first app" = "Stay with the first app";
 "Your words go to the app you started in, even if you click another window to read." = "Your words go to the app you started in, even if you click another window to read.";
-"Translation" = "Translation";
-"Translate into" = "Translate into";
 "Casual" = "Casual";
 "Code" = "Code";
 "Literal" = "Literal";
-"Style in each app" = "Style in each app";
-"Chats get lowercase starts and no final period. Mail and notes get paragraphs and lists. Terminals and code editors get one plain line." = "Chats get lowercase starts and no final period. Mail and notes get paragraphs and lists. Terminals and code editors get one plain line.";
-"Other apps" = "Other apps";
-"For apps without a style of their own." = "For apps without a style of their own.";
-"Open apps" = "Open apps";
-"Common apps" = "Common apps";
 "Flag this moment" = "Flag this moment";
 "Marks this moment in a dictation or a recording" = "Marks this moment in a dictation or a recording";
 "Mouse and clicker" = "Mouse and clicker";
@@ -1492,7 +1462,6 @@
 "Its Page Up button starts hands-free dictation. Press it again to finish." = "Its Page Up button starts hands-free dictation. Press it again to finish.";
 "“Send it” in other apps" = "“Send it” in other apps";
 "Terminals always send when you end with “Send it.” Turn on other apps here. In the middle of a sentence it stays ordinary text." = "Terminals always send when you end with “Send it.” Turn on other apps here. In the middle of a sentence it stays ordinary text.";
-"“Send it” in %@" = "“Send it” in %@";
 "Licenses" = "Licenses";
 "More accurate in noisy rooms." = "More accurate in noisy rooms.";
 "Stronger recognition in Russian." = "Stronger recognition in Russian.";
@@ -1515,3 +1484,4 @@
 "Couldn’t shape this dictation. Your words are unchanged." = "Couldn’t shape this dictation. Your words are unchanged.";
 "Words per minute" = "Words per minute";
 "Time saved is compared with typing %@ words a minute." = "Time saved is compared with typing %@ words a minute.";
+"Mail, Notes, Slack, browsers, and document editors use Prose mode with spoken paragraphs, pauses for new paragraphs, and bullet lists." = "Mail, Notes, Slack, browsers, and document editors use Prose mode with spoken paragraphs, pauses for new paragraphs, and bullet lists.";

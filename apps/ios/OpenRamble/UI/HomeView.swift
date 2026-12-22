@@ -238,7 +238,7 @@ struct HomeView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
-                voiceLock
+                whoIsHeard
             }
             // Nothing said yet is nothing to cover or to search.
             if !wide && !allVisibleTakes.isEmpty { visibilityButton }
@@ -300,26 +300,24 @@ struct HomeView: View {
         }
     }
 
-    private var voiceLock: some View {
-        let action = VoiceLockShortcut(
-            enabled: dictation.voiceLockEnabled, modelReady: diarization.isReady,
-            profileReady: dictation.voiceLockProfileForActiveDevice?.isReady == true
-        )
-        let value: LocalizedStringKey = dictation.isVoiceLockActiveForCurrentMicrophone
-            ? "Voice Lock is on." : (dictation.voiceLockEnabled ? "Learning your voice" : "Voice Lock off")
+    /// Who is heard, in words. A tap changes it, or teaches the voice first.
+    private var whoIsHeard: some View {
+        let onlyMe = dictation.isVoiceLockActiveForCurrentMicrophone
         return Button {
-            switch action {
-            case .turnOff: dictation.voiceLockEnabled = false
-            case .turnOn: dictation.voiceLockEnabled = true
-            case .teach: teachesVoice = true
+            if onlyMe {
+                dictation.voiceLockEnabled = false
+            } else if diarization.isReady, dictation.voiceLockProfileForActiveDevice?.isReady == true {
+                dictation.voiceLockEnabled = true
+            } else {
+                teachesVoice = true
             }
         } label: {
-            Image(systemName: dictation.isVoiceLockActiveForCurrentMicrophone ? "lock.fill" :
-                    (dictation.voiceLockEnabled ? "lock" : "lock.open"))
+            Text(onlyMe ? "Only me" : "Everyone here")
+                .typeset(Bauspiel.Typography.label)
         }
         .disabled(active)
         .accessibilityLabel("Voice Lock")
-        .accessibilityValue(Text(value))
+        .accessibilityValue(Text(onlyMe ? "Only me" : "Everyone here"))
         .accessibilityIdentifier("voice-lock")
     }
 

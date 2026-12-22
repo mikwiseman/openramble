@@ -723,21 +723,12 @@
 "Places dictation feedback at the top, under the notch, or at the bottom of the active screen" = "Показва индикатора за диктовка горе, под прореза или долу на активния екран";
 "App modes" = "Режими за приложенията";
 "Code editors and terminals stay Verbatim so commands and identifiers stay exact. Messages, mail, and notes use Prose with clean paragraphs and bullet lists." = "Редакторите на код и терминалите остават в режим „Дословно“, за да се запазят точно командите и идентификаторите. Съобщенията, имейлът и бележките използват режим „Проза“ с чисти абзаци и списъци с водещи символи.";
-"Automatic per app" = "Автоматично за всяко приложение";
 "Verbatim" = "Дословно";
 "Prose" = "Проза";
-"Reset to automatic mode" = "Връщане към автоматичен режим";
-"Add app override" = "Добавяне на правило";
 "No other open apps" = "Няма други отворени приложения";
-"Add app…" = "Добавяне на приложение…";
 "On-device Apple Intelligence is not available on this device." = "На това устройство няма локален Apple Intelligence.";
 "Nothing to process." = "Няма какво да се обработи.";
 "The on-device model returned no text." = "Локалният модел не върна текст.";
-"Clean Up" = "Почистване";
-"Make Concise" = "По-кратко";
-"Bullet Points" = "На точки";
-"Short Email" = "Кратък имейл";
-"Translate to English" = "Превод на английски";
 "Couldn't edit the selection: %@" = "Избраният текст не можа да се редактира: %@";
 "On-device Apple Intelligence is not available on this Mac." = "На този Mac няма локален Apple Intelligence.";
 "Couldn't summarize this recording: %@" = "Записът не можа да се обобщи: %@";
@@ -885,7 +876,6 @@
 "Code editors and terminals" = "Редактори на код и терминали";
 "Terminal, iTerm2, Warp, Ghostty, Cursor, VS Code, and Xcode stay in Verbatim mode on one line so an unexpected line break never runs a command. Text in backticks, file paths, and code identifiers is left alone." = "Terminal, iTerm2, Warp, Ghostty, Cursor, VS Code и Xcode остават в режим „Дословно“ на един ред, така че случаен нов ред никога да не изпълни команда. Текстът в обратни кавички, пътищата до файлове и идентификаторите в кода остават непокътнати.";
 "Writing and chat apps" = "Приложения за писане и чат";
-"Mail, Notes, Slack, browsers, and document editors use Prose mode with spoken paragraphs, pauses for new paragraphs, and bullet lists. You can override the mode for any app in Settings." = "Mail, Notes, Slack, браузърите и редакторите на документи използват режим „Проза“ с изговорени абзаци, паузи за нов абзац и списъци с водещи символи. Можете да смените режима на всяко приложение в Настройки.";
 "Send prompts to Claude Code or Codex by voice" = "Изпращайте подкани до Claude Code или Codex с глас";
 "In a terminal app, end your sentence with \"Send it\" or \"Press enter\" to paste and press Return automatically. Saying \"send it\" in the middle of a sentence keeps it as ordinary text." = "В терминал завършете изречението със „Send it“ или „Press enter“, за да се постави текстът и автоматично да се натисне Return. Ако кажете „send it“ в средата на изречение, то остава като обикновен текст.";
 "On-device Edit Mode" = "Локален режим на редактиране";
@@ -1206,7 +1196,6 @@
 "Not now" = "По-късно";
 "Nothing is arriving from what this Mac plays. Either System Audio Recording isn’t allowed for Ramble, or this output is one macOS can’t record — Bluetooth and AirPlay are. If you’ve just allowed it, relaunch Ramble." = "От звука, който възпроизвежда този Mac, не пристига нищо. Или записът на системния звук не е разрешен за Ramble, или този изход е от тези, които macOS не може да записва — като Bluetooth и AirPlay. Ако току-що сте го разрешили, рестартирайте Ramble.";
 "Off unless you turn it on. Ramble reads only the text field you are dictating into, and only on this Mac." = "Изключено, освен ако не го включите. Ramble чете само текстовото поле, в което диктувате, и само на този Mac.";
-"On. Following your voice on %@." = "Вкл. Следва вашия глас на %@.";
 "One profile per microphone" = "По един профил на микрофон";
 "One speech model download. No account." = "Едно изтегляне на речевия модел. Без акаунт.";
 "Open Accessibility settings" = "Отваряне на настройките за Accessibility";
@@ -1366,7 +1355,6 @@
 "Never" = "Никога";
 "Ready · Voice Lock on" = "Готово · Voice Lock е включен";
 "Ready · Voice Lock on · Hold %@" = "Готово · Voice Lock е включен · Задръжте %@";
-"Voice Lock off" = "Voice Lock е изключен";
 "Learning your voice" = "Изучаване на гласа ви";
 "Covered dictation" = "Скрита диктовка";
 
@@ -1392,7 +1380,6 @@
 "A short note after the dictation." = "Кратка бележка след диктовката.";
 "Teach Ramble your voice" = "Научете Ramble на гласа си";
 "Knows your voice" = "Познава гласа ви";
-"Learned on %@ · 12 of 12 s" = "Научено на %@ · 12 от 12 сек";
 "Read the line aloud. It takes about 15 seconds, once, somewhere quiet." = "На тихо място четете на глас, докато запишете 12 секунди реч.";
 "After that Voice Lock follows you and leaves out other voices." = "Така в текста попадат по-малко чужди гласове.";
 "Your voice profile is about 1 KB. It stays on this Mac, and you can delete it in Settings." = "Гласовият ви профил е около 1 KB. Остава на този Mac и можете да го изтриете в Настройки.";
@@ -1444,7 +1431,6 @@
 "Whisper" = "Шепот";
 "Restore an unfinished dictation" = "Възстановяване на незавършена диктовка";
 "Continue the last dictation" = "Продължаване на последната диктовка";
-"Whisper mode" = "Режим за шепот";
 "Paused, %@. Press Space to resume." = "На пауза, %@. Натиснете интервал, за да продължите.";
 "Flag" = "Отметка";
 "Flag this moment (⌃⌘M)" = "Отбелязване на този момент (⌃⌘M)";
@@ -1461,29 +1447,13 @@
 "Words from an unfinished dictation" = "Думи от незавършена диктовка";
 "Restore" = "Възстановяване";
 "Integrations" = "Интеграции";
-"Sound" = "Звук";
-"Keep headphones sounding good" = "Добър звук в слушалките";
-"With Bluetooth headphones, Ramble listens through the Mac’s own microphone or a wired one, so music keeps its full quality." = "С Bluetooth слушалки Ramble слуша през микрофона на самия Mac или през кабелен микрофон, така че музиката запазва пълното си качество.";
 "Pause music while dictating" = "Пауза на музиката при диктовка";
 "Works with player apps such as Music, Spotify, and VLC, and starts again only what it paused. Sound in a browser keeps playing." = "Работи с плейъри като Music, Spotify и VLC и пуска отново само това, което е спрял. Звукът в браузъра продължава.";
-"Makes quiet speech louder. In a noisy room it changes nothing." = "Прави тихата реч по-силна. В шумна стая не променя нищо.";
-"Focus and code" = "Фокус и код";
-"Names from your project" = "Имена от вашия проект";
-"In terminals and code editors, reads the project’s file names, branch, and notes so its names come out right. Held in memory, never saved." = "В терминали и редактори на код чете имената на файловете, клона и бележките на проекта, за да се изписват имената правилно. Държи се в паметта и никога не се запазва.";
-"In terminals and code editors, “dash dash dry run” becomes --dry-run." = "В терминали и редактори на код „dash dash dry run“ става --dry-run.";
 "Stay with the first app" = "Оставане в първото приложение";
 "Your words go to the app you started in, even if you click another window to read." = "Думите отиват в приложението, в което сте започнали, дори ако отворите друг прозорец, за да четете.";
-"Translation" = "Превод";
-"Translate into" = "Превод на";
 "Casual" = "Чат";
 "Code" = "Код";
 "Literal" = "Дословно";
-"Style in each app" = "Стил във всяко приложение";
-"Chats get lowercase starts and no final period. Mail and notes get paragraphs and lists. Terminals and code editors get one plain line." = "В чатовете фразите започват с малка буква и без последна точка. Пощата и бележките получават абзаци и списъци. Терминалите и редакторите на код получават един прост ред.";
-"Other apps" = "Други приложения";
-"For apps without a style of their own." = "За приложения без собствен стил.";
-"Open apps" = "Отворени приложения";
-"Common apps" = "Популярни приложения";
 "Flag this moment" = "Отбелязване на този момент";
 "Marks this moment in a dictation or a recording" = "Отбелязва този момент в диктовка или запис";
 "Mouse and clicker" = "Мишка и дистанционно";
@@ -1492,7 +1462,6 @@
 "Its Page Up button starts hands-free dictation. Press it again to finish." = "Бутонът Page Up започва диктовка без задържане. Натиснете го отново, за да приключите.";
 "“Send it” in other apps" = "„Send it“ в други приложения";
 "Terminals always send when you end with “Send it.” Turn on other apps here. In the middle of a sentence it stays ordinary text." = "Терминалите винаги изпращат, ако завършите с „Send it“. Включете други приложения тук. В средата на изречение остава обикновен текст.";
-"“Send it” in %@" = "„Send it“ в %@";
 "Licenses" = "Лицензи";
 "More accurate in noisy rooms." = "По-точно в шумни помещения.";
 "Stronger recognition in Russian." = "По-добро разпознаване на руски.";
@@ -1515,3 +1484,4 @@
 "Couldn’t shape this dictation. Your words are unchanged." = "Диктовката не можа да бъде оформена. Думите ви са непроменени.";
 "Words per minute" = "Думи в минута";
 "Time saved is compared with typing %@ words a minute." = "Спестеното време е спрямо писане с %@ думи в минута.";
+"Mail, Notes, Slack, browsers, and document editors use Prose mode with spoken paragraphs, pauses for new paragraphs, and bullet lists." = "Mail, Notes, Slack, браузърите и редакторите на документи използват режим „Проза“ с изговорени абзаци, паузи за нов абзац и списъци с водещи символи.";

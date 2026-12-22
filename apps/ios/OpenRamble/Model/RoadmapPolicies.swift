@@ -103,39 +103,6 @@ enum IOSAudioRoutePlanner {
     }
 }
 
-// MARK: - #5 True Whisper Mode
-
-/// Applies `WhisperGainProcessor` (`WhisperCalibration.whisper`) cleanly before recognition.
-enum WhisperAudioPreprocessor {
-    static func apply(
-        _ samples: [Float],
-        enabled: Bool
-    ) -> (samples: [Float], report: WhisperProcessingReport) {
-        guard enabled else {
-            let decision = WhisperCalibration.GainDecision(
-                linearGain: 1,
-                gainDB: 0,
-                clampedByLoudRoomSafety: false,
-                hasSpeech: !samples.isEmpty,
-                estimatedSpeechDBFS: -30,
-                estimatedNoiseFloorDBFS: -60
-            )
-            let peak = samples.reduce(Float(0)) { max($0, abs($1)) }
-            return (
-                samples,
-                WhisperProcessingReport(
-                    calibrationMode: .standard,
-                    decision: decision,
-                    peakBefore: peak,
-                    peakAfter: peak,
-                    softLimitedSampleCount: 0
-                )
-            )
-        }
-        return WhisperGainProcessor.process(samples, calibration: .whisper)
-    }
-}
-
 // MARK: - #18 Apple Watch Transfer Metadata
 
 /// Strictly local transfer metadata accompanying an offline Watch AAC recording.
