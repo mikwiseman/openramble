@@ -222,6 +222,7 @@
     <string name="history_cover_text">Приховати текст</string>
     <string name="history_covered_label">Приховане диктування</string>
     <string name="history_another_voice">Чужий голос</string>
+    <string name="history_until_closed">Зберігається тут, лише доки ви не закриєте Ramble.</string>
     <string name="settings_show_words">Показувати слова під час мовлення</string>
     <string name="settings_show_words_note">Слова цього диктування, поки ви їх промовляєте.</string>
     <string name="settings_cover_history">Приховувати текст в Історії</string>

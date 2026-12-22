@@ -67,9 +67,9 @@ class RecordingService : Service() {
                 } else {
                     0
                 }
-                // Without the notification the recording goes on for as long as Android lets it.
-                runCatching { ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, type) }
-                if (!state.shown()) stopSelf()
+                val isShown = runCatching { ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, type) }.isSuccess
+                if (!state.shown() || !isShown) stopSelf()
+                if (!isShown) (application as? OpenRambleApp)?.container?.dictation?.onNotificationRefused()
             }
         }
         return START_NOT_STICKY
@@ -130,9 +130,12 @@ class RecordingService : Service() {
         const val ACTION_START = "com.waiwai.openramble.action.START_RECORDING_SERVICE"
         const val ACTION_STOP = "com.waiwai.openramble.action.STOP_RECORDING_SERVICE"
 
-        fun start(context: Context) {
+        /** False when Android does not let the service start. */
+        fun start(context: Context): Boolean {
             state.start()
-            runCatching { context.startForegroundService(Intent(context, RecordingService::class.java).setAction(ACTION_START)) }
+            return runCatching {
+                context.startForegroundService(Intent(context, RecordingService::class.java).setAction(ACTION_START))
+            }.isSuccess
         }
 
         fun stop(context: Context) {

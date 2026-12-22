@@ -218,6 +218,7 @@
     <string name="history_cover_text">Tekst afdekken</string>
     <string name="history_covered_label">Afgedekt dictaat</string>
     <string name="history_another_voice">Andere stem</string>
+    <string name="history_until_closed">Staat hier alleen tot je Ramble sluit.</string>
     <string name="settings_show_words">Woorden tonen terwijl ik praat</string>
     <string name="settings_show_words_note">De woorden van dit dictaat terwijl je ze uitspreekt.</string>
     <string name="settings_cover_history">Tekst in Geschiedenis afdekken</string>

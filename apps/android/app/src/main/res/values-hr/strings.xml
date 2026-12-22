@@ -220,6 +220,7 @@
     <string name="history_cover_text">Sakrij tekst</string>
     <string name="history_covered_label">Skriveni diktat</string>
     <string name="history_another_voice">Drugi glas</string>
+    <string name="history_until_closed">Ovdje je samo dok ne zatvorite Ramble.</string>
     <string name="settings_show_words">Prikaži riječi dok govorim</string>
     <string name="settings_show_words_note">Riječi ovog diktata dok ih izgovarate.</string>
     <string name="settings_cover_history">Sakrij tekst u Povijesti</string>

@@ -222,6 +222,7 @@
     <string name="history_cover_text">Uždengti tekstą</string>
     <string name="history_covered_label">Uždengtas diktavimas</string>
     <string name="history_another_voice">Kitas balsas</string>
+    <string name="history_until_closed">Čia tik tol, kol uždarysite Ramble.</string>
     <string name="settings_show_words">Rodyti žodžius kalbant</string>
     <string name="settings_show_words_note">Šio diktavimo žodžiai, kol juos sakote.</string>
     <string name="settings_cover_history">Uždengti tekstą istorijoje</string>

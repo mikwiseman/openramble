@@ -218,6 +218,7 @@
     <string name="history_cover_text">Masquer le texte</string>
     <string name="history_covered_label">Dictée masquée</string>
     <string name="history_another_voice">Autre voix</string>
+    <string name="history_until_closed">Ici seulement jusqu’à ce que vous fermiez Ramble.</string>
     <string name="settings_show_words">Afficher les mots pendant que je parle</string>
     <string name="settings_show_words_note">Les mots de cette dictée au fur et à mesure.</string>
     <string name="settings_cover_history">Masquer le texte dans l’Historique</string>

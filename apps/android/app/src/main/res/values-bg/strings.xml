@@ -218,6 +218,7 @@
     <string name="history_cover_text">Скрий текста</string>
     <string name="history_covered_label">Скрита диктовка</string>
     <string name="history_another_voice">Друг глас</string>
+    <string name="history_until_closed">Остава тук само докато не затворите Ramble.</string>
     <string name="settings_show_words">Показвай думите, докато говоря</string>
     <string name="settings_show_words_note">Думите от тази диктовка, докато ги изричате.</string>
     <string name="settings_cover_history">Скривай текста в История</string>
