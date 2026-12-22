@@ -19,6 +19,9 @@ final class TakeStore {
     /// The list is on the disk and could not be read: the app was started
     /// before the person unlocked the iPhone for the first time.
     private(set) var isUnread = false
+    /// Dictations whose sound was found after the list was damaged. They are
+    /// written again, and take no part in what the person is doing now.
+    private(set) var found: Set<Take.ID> = []
 
     let root: URL
     private let indexURL: URL
@@ -216,15 +219,49 @@ final class TakeStore {
         guard isUnread, let data = FileManager.default.contents(atPath: indexURL.path) else { return }
         isUnread = false
         do {
-            let here = Set(takes.map(\.id))
-            let listed = try JSONDecoder.takes.decode([Take].self, from: data)
-            takes = (takes + listed.filter { !here.contains($0.id) }).sorted { $0.recordedAt < $1.recordedAt }
+            join(try JSONDecoder.takes.decode([Take].self, from: data))
         } catch {
-            // An index that cannot be read is moved aside, never overwritten:
-            // the audio files are still there and the index can be recovered.
+            // A copy of an index that cannot be read is set aside before
+            // anything is written over it.
+            // What can still be read in it stays, and every sound it no longer
+            // names is written again.
             let aside = root.appending(path: "takes-unreadable-\(Int(Date.now.timeIntervalSince1970)).json")
-            try? FileManager.default.moveItem(at: indexURL, to: aside)
+            isUnread = (try? FileManager.default.copyItem(at: indexURL, to: aside)) == nil
+            if !isUnread {
+                join((try? JSONDecoder.takes.decode([Readable].self, from: data))?.compactMap(\.take) ?? [])
+                let sounds = unnamedSounds()
+                found.formUnion(sounds.map(\.id))
+                join(sounds)
+                try? persist(takes)
+            }
             saveFailure = String(localized: "The list of dictations could not be read and was set aside.")
+        }
+    }
+
+    private func join(_ listed: [Take]) {
+        let here = Set(takes.map(\.id))
+        takes = (takes + listed.filter { !here.contains($0.id) }).sorted { $0.recordedAt < $1.recordedAt }
+    }
+
+    /// One take of a damaged list, if that one can be read.
+    private struct Readable: Decodable {
+        let take: Take?
+        init(from decoder: any Decoder) throws { take = try? Take(from: decoder) }
+    }
+
+    /// The sounds no take in the list names. Every file name ends in an
+    /// identifier: the take's, or that of the addition or of the joined sound.
+    private func unnamedSounds() -> [Take] {
+        let named = Set(takes.flatMap { [$0.audioFileName, $0.pendingContinuation?.audioFileName] }.compactMap { $0 })
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: audioFolder.path)) ?? []
+        return names.filter { !named.contains($0) }.compactMap { name in
+            let file = audioFolder.appending(path: name)
+            guard let id = UUID(uuidString: String(file.deletingPathExtension().lastPathComponent.suffix(36))) else { return nil }
+            let made = (try? FileManager.default.attributesOfItem(atPath: file.path))?[.creationDate] as? Date
+            return Take(
+                id: id, recordedAt: made ?? .now, duration: 0, audioFileName: name,
+                source: file.pathExtension == "wav" ? .microphone : .file
+            )
         }
     }
 

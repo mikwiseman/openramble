@@ -469,6 +469,8 @@ final class Dictation {
         takeUpInterrupted()
         store.onChange = { [weak self] in self?.takesChanged() }
         if spotlightIndexingEnabled { spotlight.rebuild(takesForSpotlight) }
+        // The next save that succeeds clears it, often before anybody looked.
+        if let failure = store.saveFailure { show(.message(failure), for: nil) }
     }
 
     private func takesChanged() {
@@ -2163,12 +2165,13 @@ final class Dictation {
 
     private func writeUnfinished() async {
         for take in store.unfinished where take.id != current?.id && take.id != continuingID && !writing.contains(take.id) {
+            let copies = !interrupted.contains(take.id) && !store.found.contains(take.id)
             if take.pendingContinuation != nil {
-                await finishContinuation(take.id, copies: !interrupted.contains(take.id))
+                await finishContinuation(take.id, copies: copies)
             } else {
                 // What was said before the app was closed does not replace
                 // what is on the clipboard now.
-                await write(take.id, copies: !interrupted.contains(take.id))
+                await write(take.id, copies: copies)
             }
         }
     }
