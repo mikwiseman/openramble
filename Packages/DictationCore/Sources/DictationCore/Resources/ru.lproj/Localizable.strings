@@ -113,7 +113,6 @@
 "Dictionary can't be edited. %@" = "Словарь нельзя редактировать. %@";
 "Display" = "Экран";
 "Display %@" = "Экран %@";
-"Display: %@" = "Экран: %@";
 "Dock" = "В Dock";
 "Done" = "Готово";
 "Double-click to rename" = "Двойной щелчок для переименования";
@@ -290,8 +289,8 @@
 "Privacy" = "Приватность";
 "Private dictation and recording for your Mac" = "Личная диктовка и запись для вашего Mac";
 "Quit OpenRamble" = "Выйти из OpenRamble";
-"Reads back the field it pasted into, to learn words you fix by hand" = "Читает поле после вставки, чтобы запомнить слова, которые вы исправили вручную";
-"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation" = "Читает активное поле в начале диктовки, чтобы точнее распознавать имена и код только в этой диктовке";
+"Reads back the field it pasted into, to learn words you fix by hand." = "Читает поле после вставки, чтобы запомнить слова, которые вы исправили вручную.";
+"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation." = "Читает активное поле в начале диктовки, чтобы точнее распознавать имена и код только в этой диктовке.";
 "Ready to dictate" = "Можно диктовать";
 "Ready to record" = "Можно начинать запись";
 "Recognize this recording again" = "Распознать эту запись ещё раз";
@@ -434,7 +433,6 @@
 "The model is getting ready for this Mac. This usually takes 20–40 seconds, and happens only once." = "Модель готовится для этого Mac. Обычно это занимает 20–40 секунд и происходит один раз.";
 "The model rests until your next dictation, then loads in a moment." = "Модель отдыхает до следующей диктовки, затем быстро загружается.";
 "The model's file list is corrupted: %@" = "Список файлов модели повреждён: %@";
-"The only switch that changes the app's network behavior" = "Единственный переключатель, меняющий сетевое поведение приложения";
 "The other side is being captured." = "Звук собеседников записывается.";
 "The other side is not being captured." = "Звук собеседников не записывается.";
 "The other side isn't being recorded (%@). Only your microphone is." = "Звук собеседников не записывается (%@). Записывается только ваш микрофон.";
@@ -709,9 +707,7 @@
 "No voice snippets yet" = "Голосовых сниппетов пока нет";
 "Add a trigger phrase on the left and the exact text or link to insert on the right." = "Укажите фразу-триггер слева и точный текст или ссылку для вставки справа.";
 "When I say" = "Когда я говорю";
-"Trigger phrase" = "Фраза-триггер";
 "Insert text" = "Вставить текст";
-"Exact text, link, or template" = "Точный текст, ссылка или шаблон";
 "Add voice snippet" = "Добавить голосовой сниппет";
 "Delete snippet “%@”" = "Удалить сниппет «%@»";
 "Voice snippets weren't saved: %@" = "Не удалось сохранить сниппеты: %@";
@@ -737,7 +733,7 @@
 "Editing selection on this Mac" = "Редактирую выделение на этом Mac";
 "Say how to edit the selection" = "Скажите, как изменить выделение";
 "Edit selected text" = "Редактировать выделенный текст";
-"Select text, press this shortcut, and say how to rewrite it on-device" = "Выделите текст, нажмите сочетание и скажите, как его переписать локально";
+"Select text, press this shortcut, and say how to rewrite it on-device." = "Выделите текст, нажмите сочетание и скажите, как его переписать локально.";
 "Summarize On-Device" = "Сделать сводку локально";
 "Regenerate Summary" = "Обновить сводку";
 "Summarizing" = "Собираю сводку";
@@ -802,7 +798,7 @@
 "Downloading speaker identification" = "Загрузка определения дикторов";
 "Verifying speaker identification" = "Проверка определения дикторов";
 "Speaker identification download failed" = "Не удалось загрузить определение дикторов";
-"Dictation keeps working without it." = "Диктовка продолжает работать без этого модуля.";
+"Dictation keeps working without it." = "Диктовка работает и без этого.";
 "Finish downloading OpenRamble Voice in Settings → Setup first (14 MB speaker bundle)." = "Сначала завершите загрузку OpenRamble Voice в Настройки → Настройка (14 МБ для определения дикторов).";
 "Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (CC BY 4.0), CoreML conversions by FluidInference." = "Голоса различают pyannote segmentation (MIT) и WeSpeaker ResNet34 (CC BY 4.0), конвертация в CoreML: FluidInference.";
 "This link is not an OpenRamble dictionary sync link." = "Эта ссылка не является ссылкой синхронизации словаря OpenRamble.";
@@ -920,16 +916,11 @@
 "Reconnect" = "Обновить подключение";
 "Set Up Automatically" = "Настроить автоматически";
 "Prompt copied" = "Запрос скопирован";
-"Copy Personalize Prompt" = "Скопировать запрос настройки";
-"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary" = "Скопировать запрос для ИИ-приложения, чтобы оно собрало словарь для Mac и iPhone";
+"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Скопировать запрос для ИИ-приложения, чтобы оно собрало словарь для Mac и iPhone.";
 "Auto-publish finished recordings" = "Автопубликация готовых записей";
 "Test on Latest Recording" = "Проверить на последней записи";
 "Open Last Link" = "Открыть последнюю ссылку";
-"Connected to %@. No terminal required." = "Подключено к %@. Терминал не нужен.";
 "Installs the OpenRamble plugin and command-line tool in one click, with no terminal commands." = "Устанавливает плагин OpenRamble и консольную утилиту в один клик без терминала.";
-"Connected. Paste the personalize prompt into your AI app to sync names to Mac and iPhone." = "Готово. Вставьте скопированный запрос в ИИ-приложение, чтобы загрузить имена на Mac и iPhone.";
-"Auto-publish turned off." = "Автопубликация выключена.";
-"Connected to AI apps" = "ИИ-приложения подключены";
 "Personalize automatically with AI" = "Автоматическая настройка словаря с ИИ";
 "Connect Antigravity, Claude, or Codex in one click from Settings under Setup. Ask it to personalize OpenRamble and it scans your projects and contacts for names and companies, loads them live on Mac, and shows a QR code for your iPhone." = "Подключите Antigravity, Claude или Codex в один клик в Настройках в разделе «Настройка». Попросите настроить OpenRamble — ИИ соберёт имена и компании из ваших проектов и контактов, загрузит их на Mac и покажет QR-код для iPhone.";
 "No text field" = "Нет поля ввода";
@@ -1269,7 +1260,6 @@
 "Speech recognition runs on Ramble’s own local engine (Metal on Apple silicon, CPU on Intel). Sparkle is licensed under MIT." = "Распознавание речи работает на собственном локальном движке Ramble (Metal на Apple silicon, процессор на Intel). Sparkle распространяется по лицензии MIT.";
 "Start Ramble at login" = "Запускать при входе";
 "Start again" = "Начать заново";
-"Starts Ramble automatically when you sign in" = "Автоматически запускает Ramble при входе в систему";
 "Stop and insert" = "Остановить и вставить";
 "Stop and quit" = "Остановить и выйти";
 "Stopped when Ramble quit." = "Запись остановлена при выходе из Ramble.";
@@ -1303,7 +1293,7 @@
 "Turn on Ramble in the list. Your Mac may ask for your password." = "Включите Ramble в списке. Mac может спросить пароль.";
 "Update speech model" = "Обновить Voice";
 "Voice Lock download failed" = "Не удалось загрузить Voice Lock";
-"Voice Lock needs one more small download (%@ MB)." = "Для Voice Lock нужна ещё одна небольшая загрузка (%@ МБ).";
+"Voice Lock needs one more small download." = "Для Voice Lock нужна ещё одна небольшая загрузка.";
 "When a voice is left out, a short note says so. If Ramble gets it wrong, “Type it anyway” brings the words back." = "Когда чужой голос отсекается, появляется короткая заметка. Если Ramble ошибся, кнопка «Всё равно ввести» вернёт слова.";
 "Words appear in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Слова появляются на плавающей панели диктовки прямо во время речи. Пока текст на экране, панель скрыта от скриншотов и демонстрации экрана. В Настройках ее можно разместить сверху, под вырезом MacBook или внизу.";
 "You are told" = "Вы всегда знаете";
@@ -1430,7 +1420,7 @@
 "Code" = "Код";
 "Literal" = "Дословно";
 "Flag this moment" = "Отметить этот момент";
-"Marks this moment in a dictation or a recording" = "Отмечает этот момент в диктовке или записи";
+"Marks this moment in a dictation or a recording." = "Отмечает этот момент в диктовке или записи.";
 "Mouse and clicker" = "Мышь и пульт";
 "Mouse side buttons" = "Боковые кнопки мыши";
 "Bluetooth clicker" = "Пульт Bluetooth";

@@ -113,7 +113,6 @@
 "Dictionary can't be edited. %@" = "Não é possível editar o dicionário. %@";
 "Display" = "Tela";
 "Display %@" = "Tela %@";
-"Display: %@" = "Tela: %@";
 "Dock" = "Dock";
 "Done" = "OK";
 "Double-click to rename" = "Clique duas vezes para renomear";
@@ -290,8 +289,8 @@
 "Privacy" = "Privacidade";
 "Private dictation and recording for your Mac" = "Ditado e gravação privados para o seu Mac";
 "Quit OpenRamble" = "Encerrar OpenRamble";
-"Reads back the field it pasted into, to learn words you fix by hand" = "Relê o campo onde colou o texto para aprender as palavras que você corrige à mão";
-"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation" = "Lê o campo de texto ativo no início do ditado para favorecer nomes e termos de código só naquele ditado";
+"Reads back the field it pasted into, to learn words you fix by hand." = "Relê o campo onde colou o texto para aprender as palavras que você corrige à mão.";
+"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation." = "Lê o campo de texto ativo no início do ditado para favorecer nomes e termos de código só naquele ditado.";
 "Ready to dictate" = "Pronto para ditar";
 "Ready to record" = "Pronto para gravar";
 "Recognize this recording again" = "Reconhecer esta gravação novamente";
@@ -434,7 +433,6 @@
 "The model is getting ready for this Mac. This usually takes 20–40 seconds, and happens only once." = "O modelo está sendo preparado para este Mac. Isso costuma levar 20–40 segundos e acontece só uma vez.";
 "The model rests until your next dictation, then loads in a moment." = "O modelo fica em espera até o próximo ditado e carrega em um instante.";
 "The model's file list is corrupted: %@" = "A lista de arquivos do modelo está corrompida: %@";
-"The only switch that changes the app's network behavior" = "O único ajuste que altera o uso de rede do app";
 "The other side is being captured." = "O outro lado está sendo gravado.";
 "The other side is not being captured." = "O outro lado não está sendo gravado.";
 "The other side isn't being recorded (%@). Only your microphone is." = "O outro lado não está sendo gravado (%@). Só o seu microfone está.";
@@ -709,9 +707,7 @@
 "No voice snippets yet" = "Nenhum trecho por voz ainda";
 "Add a trigger phrase on the left and the exact text or link to insert on the right." = "Adicione uma frase de ativação à esquerda e, à direita, o texto exato ou o link a inserir.";
 "When I say" = "Quando eu disser";
-"Trigger phrase" = "Frase de ativação";
 "Insert text" = "Inserir texto";
-"Exact text, link, or template" = "Texto exato, link ou modelo de texto";
 "Add voice snippet" = "Adicionar trecho por voz";
 "Delete snippet “%@”" = "Apagar trecho “%@”";
 "Voice snippets weren't saved: %@" = "Os trechos por voz não foram salvos: %@";
@@ -737,7 +733,7 @@
 "Editing selection on this Mac" = "Editando a seleção neste Mac";
 "Say how to edit the selection" = "Diga como editar a seleção";
 "Edit selected text" = "Editar texto selecionado";
-"Select text, press this shortcut, and say how to rewrite it on-device" = "Selecione um texto, pressione este atalho e diga como reescrevê-lo no dispositivo";
+"Select text, press this shortcut, and say how to rewrite it on-device." = "Selecione um texto, pressione este atalho e diga como reescrevê-lo no dispositivo.";
 "Summarize On-Device" = "Resumir no Dispositivo";
 "Regenerate Summary" = "Gerar Resumo Novamente";
 "Summarizing" = "Resumindo";
@@ -920,16 +916,11 @@
 "Reconnect" = "Reconectar";
 "Set Up Automatically" = "Configurar Automaticamente";
 "Prompt copied" = "Prompt copiado";
-"Copy Personalize Prompt" = "Copiar Prompt de Personalização";
-"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary" = "Copie um prompt para colar no seu app de IA e personalizar o dicionário do Mac e do iPhone";
+"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Copie um prompt para colar no seu app de IA e personalizar o dicionário do Mac e do iPhone.";
 "Auto-publish finished recordings" = "Publicar gravações concluídas automaticamente";
 "Test on Latest Recording" = "Testar com a Última Gravação";
 "Open Last Link" = "Abrir Último Link";
-"Connected to %@. No terminal required." = "Conectado a %@. Sem precisar do terminal.";
 "Installs the OpenRamble plugin and command-line tool in one click, with no terminal commands." = "Instala o plugin do OpenRamble e a ferramenta de linha de comando com um clique, sem comandos no terminal.";
-"Connected. Paste the personalize prompt into your AI app to sync names to Mac and iPhone." = "Conectado. Cole o prompt de personalização no seu app de IA para sincronizar nomes com o Mac e o iPhone.";
-"Auto-publish turned off." = "Publicação automática desativada.";
-"Connected to AI apps" = "Conectado a apps de IA";
 "Personalize automatically with AI" = "Personalize automaticamente com IA";
 "Connect Antigravity, Claude, or Codex in one click from Settings under Setup. Ask it to personalize OpenRamble and it scans your projects and contacts for names and companies, loads them live on Mac, and shows a QR code for your iPhone." = "Conecte o Antigravity, o Claude ou o Codex com um clique em Ajustes, na seção Configuração. Peça para personalizar o OpenRamble: ele procura nomes e empresas nos seus projetos e contatos, carrega tudo no Mac na hora e mostra um código QR para o iPhone.";
 "No text field" = "Sem campo de texto";
@@ -1269,7 +1260,6 @@
 "Speech recognition runs on Ramble’s own local engine (Metal on Apple silicon, CPU on Intel). Sparkle is licensed under MIT." = "O reconhecimento de fala funciona no próprio mecanismo local do Ramble (Metal em Apple silicon, CPU em Intel). O Sparkle usa a licença MIT.";
 "Start Ramble at login" = "Abrir ao iniciar sessão";
 "Start again" = "Começar de Novo";
-"Starts Ramble automatically when you sign in" = "Abre o Ramble automaticamente quando você inicia sessão";
 "Stop and insert" = "Parar e Inserir";
 "Stop and quit" = "Parar e Encerrar";
 "Stopped when Ramble quit." = "Parou quando o Ramble foi encerrado.";
@@ -1303,7 +1293,7 @@
 "Turn on Ramble in the list. Your Mac may ask for your password." = "Ative o Ramble na lista. O Mac pode pedir a sua senha.";
 "Update speech model" = "Atualizar Voice";
 "Voice Lock download failed" = "Falha no download da identificação de falantes";
-"Voice Lock needs one more small download (%@ MB)." = "O Voice Lock precisa de mais uma pequena transferência (%@ MB).";
+"Voice Lock needs one more small download." = "O Voice Lock precisa de mais um pequeno download.";
 "When a voice is left out, a short note says so. If Ramble gets it wrong, “Type it anyway” brings the words back." = "Quando uma voz é deixada de fora, uma nota curta avisa. Se o Ramble se enganar, «Escrever mesmo assim» recupera as palavras.";
 "Words appear in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "As palavras aparecem no painel flutuante de ditado enquanto você fala. Enquanto mostra palavras, o painel fica oculto em capturas e compartilhamentos de tela. Nos Ajustes, você pode colocá-lo em cima, sob o entalhe do MacBook ou embaixo.";
 "You are told" = "És sempre avisado";
@@ -1430,7 +1420,7 @@
 "Code" = "Código";
 "Literal" = "Literal";
 "Flag this moment" = "Marcar este momento";
-"Marks this moment in a dictation or a recording" = "Marca este momento em um ditado ou gravação";
+"Marks this moment in a dictation or a recording." = "Marca este momento em um ditado ou gravação.";
 "Mouse and clicker" = "Mouse e controle";
 "Mouse side buttons" = "Botões laterais do mouse";
 "Bluetooth clicker" = "Controle Bluetooth";

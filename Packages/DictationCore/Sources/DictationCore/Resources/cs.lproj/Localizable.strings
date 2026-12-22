@@ -113,7 +113,6 @@
 "Dictionary can't be edited. %@" = "Slovník nelze upravit. %@";
 "Display" = "Monitor";
 "Display %@" = "Monitor %@";
-"Display: %@" = "Monitor: %@";
 "Dock" = "V Docku";
 "Done" = "Hotovo";
 "Double-click to rename" = "Dvojitým kliknutím přejmenujete";
@@ -290,8 +289,8 @@
 "Privacy" = "Soukromí";
 "Private dictation and recording for your Mac" = "Soukromé diktování a nahrávání pro váš Mac";
 "Quit OpenRamble" = "Ukončit OpenRamble";
-"Reads back the field it pasted into, to learn words you fix by hand" = "Přečte pole po vložení textu a naučí se slova, která ručně opravíte";
-"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation" = "Na začátku diktování přečte aktivní textové pole a jen pro toto diktování upřednostní jména a výrazy z kódu";
+"Reads back the field it pasted into, to learn words you fix by hand." = "Přečte pole po vložení textu a naučí se slova, která ručně opravíte.";
+"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation." = "Na začátku diktování přečte aktivní textové pole a jen pro toto diktování upřednostní jména a výrazy z kódu.";
 "Ready to dictate" = "Můžete diktovat";
 "Ready to record" = "Můžete nahrávat";
 "Recognize this recording again" = "Znovu rozpoznat tuto nahrávku";
@@ -434,7 +433,6 @@
 "The model is getting ready for this Mac. This usually takes 20–40 seconds, and happens only once." = "Model se připravuje pro tento Mac. Obvykle to trvá 20–40 sekund a stane se to jen jednou.";
 "The model rests until your next dictation, then loads in a moment." = "Model odpočívá do dalšího diktování, pak se rychle načte.";
 "The model's file list is corrupted: %@" = "Seznam souborů modelu je poškozený: %@";
-"The only switch that changes the app's network behavior" = "Jediný přepínač, který mění, jak aplikace používá síť";
 "The other side is being captured." = "Druhá strana se nahrává.";
 "The other side is not being captured." = "Druhá strana se nenahrává.";
 "The other side isn't being recorded (%@). Only your microphone is." = "Druhá strana se nenahrává (%@). Nahrává se jen váš mikrofon.";
@@ -709,9 +707,7 @@
 "No voice snippets yet" = "Zatím žádné hlasové zkratky";
 "Add a trigger phrase on the left and the exact text or link to insert on the right." = "Vlevo zadejte spouštěcí frázi a vpravo přesný text nebo odkaz, který se má vložit.";
 "When I say" = "Když řeknu";
-"Trigger phrase" = "Spouštěcí fráze";
 "Insert text" = "Vložit text";
-"Exact text, link, or template" = "Přesný text, odkaz nebo šablona";
 "Add voice snippet" = "Přidat hlasovou zkratku";
 "Delete snippet “%@”" = "Smazat hlasovou zkratku „%@“";
 "Voice snippets weren't saved: %@" = "Hlasové zkratky se neuložily: %@";
@@ -737,7 +733,7 @@
 "Editing selection on this Mac" = "Upravuji výběr na tomto Macu";
 "Say how to edit the selection" = "Řekněte, jak výběr upravit";
 "Edit selected text" = "Upravit vybraný text";
-"Select text, press this shortcut, and say how to rewrite it on-device" = "Vyberte text, stiskněte tuto zkratku a řekněte, jak ho v zařízení přepsat";
+"Select text, press this shortcut, and say how to rewrite it on-device." = "Vyberte text, stiskněte tuto zkratku a řekněte, jak ho v zařízení přepsat.";
 "Summarize On-Device" = "Shrnout v zařízení";
 "Regenerate Summary" = "Vytvořit shrnutí znovu";
 "Summarizing" = "Shrnuji";
@@ -920,16 +916,11 @@
 "Reconnect" = "Znovu propojit";
 "Set Up Automatically" = "Nastavit automaticky";
 "Prompt copied" = "Zadání zkopírováno";
-"Copy Personalize Prompt" = "Zkopírovat zadání pro přizpůsobení";
-"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary" = "Zkopíruje zadání pro vaši AI aplikaci, aby přizpůsobila slovník na Macu i iPhonu";
+"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Zkopíruje zadání pro vaši AI aplikaci, aby přizpůsobila slovník na Macu i iPhonu.";
 "Auto-publish finished recordings" = "Automaticky publikovat hotové nahrávky";
 "Test on Latest Recording" = "Vyzkoušet na poslední nahrávce";
 "Open Last Link" = "Otevřít poslední odkaz";
-"Connected to %@. No terminal required." = "Propojeno s %@. Terminál není potřeba.";
 "Installs the OpenRamble plugin and command-line tool in one click, with no terminal commands." = "Jedním kliknutím nainstaluje plugin OpenRamble a nástroj příkazového řádku, bez příkazů v terminálu.";
-"Connected. Paste the personalize prompt into your AI app to sync names to Mac and iPhone." = "Propojeno. Vložte zadání pro přizpůsobení do své AI aplikace a jména se přenesou do Macu i iPhonu.";
-"Auto-publish turned off." = "Automatické publikování vypnuto.";
-"Connected to AI apps" = "Propojeno s AI aplikacemi";
 "Personalize automatically with AI" = "Automatické přizpůsobení pomocí AI";
 "Connect Antigravity, Claude, or Codex in one click from Settings under Setup. Ask it to personalize OpenRamble and it scans your projects and contacts for names and companies, loads them live on Mac, and shows a QR code for your iPhone." = "V Nastavení v části Příprava jedním kliknutím propojte Antigravity, Claude nebo Codex. Požádejte ho o přizpůsobení OpenRamble: projde vaše projekty a kontakty, najde jména a firmy, hned je načte do Macu a ukáže QR kód pro iPhone.";
 "No text field" = "Žádné textové pole";
@@ -1269,7 +1260,6 @@
 "Speech recognition runs on Ramble’s own local engine (Metal on Apple silicon, CPU on Intel). Sparkle is licensed under MIT." = "Rozpoznávání řeči běží na vlastním místním jádru Ramble (Metal na Apple silicon, procesor na Intelu). Sparkle je k dispozici pod licencí MIT.";
 "Start Ramble at login" = "Spouštět po přihlášení";
 "Start again" = "Začít znovu";
-"Starts Ramble automatically when you sign in" = "Po přihlášení automaticky spustí Ramble";
 "Stop and insert" = "Zastavit a vložit";
 "Stop and quit" = "Zastavit a ukončit";
 "Stopped when Ramble quit." = "Zastaveno při ukončení Ramble.";
@@ -1303,7 +1293,7 @@
 "Turn on Ramble in the list. Your Mac may ask for your password." = "V seznamu zapněte Ramble. Mac vás může požádat o heslo.";
 "Update speech model" = "Aktualizovat Voice";
 "Voice Lock download failed" = "Stažení rozlišení mluvčích se nezdařilo";
-"Voice Lock needs one more small download (%@ MB)." = "Voice Lock potřebuje ještě jedno malé stažení (%@ MB).";
+"Voice Lock needs one more small download." = "Voice Lock potřebuje ještě jedno malé stažení.";
 "When a voice is left out, a short note says so. If Ramble gets it wrong, “Type it anyway” brings the words back." = "Když je jiný hlas vynechán, krátká zpráva to oznámí. Pokud se Ramble splete, „Přesto napsat“ slova vrátí.";
 "Words appear in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Slova se objevují v plovoucím panelu diktování, zatímco mluvíte. Dokud jsou v něm slova, panel se neobjeví na snímcích obrazovky ani při jejím sdílení. V Nastavení ho můžete umístit nahoru, pod výřez MacBooku nebo dolů.";
 "You are told" = "Vždy se to dozvíte";
@@ -1430,7 +1420,7 @@
 "Code" = "Kód";
 "Literal" = "Doslovně";
 "Flag this moment" = "Označit tento okamžik";
-"Marks this moment in a dictation or a recording" = "Označí tento okamžik v diktování nebo nahrávce";
+"Marks this moment in a dictation or a recording." = "Označí tento okamžik v diktování nebo nahrávce.";
 "Mouse and clicker" = "Myš a ovladač";
 "Mouse side buttons" = "Boční tlačítka myši";
 "Bluetooth clicker" = "Ovladač Bluetooth";

@@ -57,7 +57,7 @@ struct ModelStatus: Equatable {
             case .retry: return L10n.tr("Try again")
             case .repair: return L10n.mac("Download again · %@ MB", String(describing: downloadMegabytes))
             case .cancel: return L10n.tr("Cancel download")
-            case .delete: return L10n.tr("Delete speech model…")
+            case .delete: return L10n.tr("Delete")
             case .keyboardSettings: return L10n.tr("Keyboard settings…")
             }
         }
@@ -537,7 +537,7 @@ struct ModelStatus: Equatable {
             return nil
         case .notInstalled:
             return Supplement(
-                title: L10n.tr("Voice Lock needs one more small download (%@ MB).", String(describing: megabytes)),
+                title: L10n.tr("Voice Lock needs one more small download."),
                 detail: L10n.tr("Separates your voice from others on this Mac."),
                 progress: nil,
                 progressLabel: nil,
@@ -575,8 +575,9 @@ struct ModelStatus: Equatable {
         }
     }
 
-    /// Bytes to megabytes - as Finder counts them.
+    /// Bytes to megabytes, as Finder counts them and rounded as the button that
+    /// started the download: "14 MB" there is not "of 13 MB" here.
     private static func megabytes(_ bytes: Int64) -> Int {
-        Int(bytes / 1_000_000)
+        Int((bytes + 500_000) / 1_000_000)
     }
 }

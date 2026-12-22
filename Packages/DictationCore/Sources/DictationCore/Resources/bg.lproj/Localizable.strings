@@ -113,7 +113,6 @@
 "Dictionary can't be edited. %@" = "Речникът не може да се редактира. %@";
 "Display" = "Екран";
 "Display %@" = "Екран %@";
-"Display: %@" = "Екран: %@";
 "Dock" = "В Dock";
 "Done" = "Готово";
 "Double-click to rename" = "Щракнете два пъти, за да преименувате";
@@ -290,8 +289,8 @@
 "Privacy" = "Поверителност";
 "Private dictation and recording for your Mac" = "Поверителна диктовка и запис за вашия Mac";
 "Quit OpenRamble" = "Изход от OpenRamble";
-"Reads back the field it pasted into, to learn words you fix by hand" = "Прочита отново полето след поставянето, за да научи думите, които поправяте ръчно";
-"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation" = "Прочита активното текстово поле в началото на диктовката, за да разпознава по-точно имената и термините от кода само в нея";
+"Reads back the field it pasted into, to learn words you fix by hand." = "Прочита отново полето след поставянето, за да научи думите, които поправяте ръчно.";
+"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation." = "Прочита активното текстово поле в началото на диктовката, за да разпознава по-точно имената и термините от кода само в нея.";
 "Ready to dictate" = "Готово за диктовка";
 "Ready to record" = "Готово за запис";
 "Recognize this recording again" = "Повторно разпознаване на този запис";
@@ -434,7 +433,6 @@
 "The model is getting ready for this Mac. This usually takes 20–40 seconds, and happens only once." = "Моделът се подготвя за този Mac. Обикновено това отнема 20–40 секунди и става само веднъж.";
 "The model rests until your next dictation, then loads in a moment." = "Моделът почива до следващата ви диктовка и после се зарежда за миг.";
 "The model's file list is corrupted: %@" = "Списъкът с файлове на модела е повреден: %@";
-"The only switch that changes the app's network behavior" = "Единственият превключвател, който променя как приложението ползва мрежата";
 "The other side is being captured." = "Събеседниците се записват.";
 "The other side is not being captured." = "Събеседниците не се записват.";
 "The other side isn't being recorded (%@). Only your microphone is." = "Събеседниците не се записват (%@). Записва се само микрофонът ви.";
@@ -709,9 +707,7 @@
 "No voice snippets yet" = "Още няма гласови фрагменти";
 "Add a trigger phrase on the left and the exact text or link to insert on the right." = "Добавете ключова фраза отляво и точния текст или връзка за поставяне отдясно.";
 "When I say" = "Когато кажа";
-"Trigger phrase" = "Ключова фраза";
 "Insert text" = "Поставяне на текст";
-"Exact text, link, or template" = "Точен текст, връзка или шаблон";
 "Add voice snippet" = "Добавяне на гласов фрагмент";
 "Delete snippet “%@”" = "Изтриване на фрагмента „%@“";
 "Voice snippets weren't saved: %@" = "Гласовите фрагменти не са запазени: %@";
@@ -737,7 +733,7 @@
 "Editing selection on this Mac" = "Редактирам избрания текст на този Mac";
 "Say how to edit the selection" = "Кажете как да се промени избраният текст";
 "Edit selected text" = "Редактиране на избрания текст";
-"Select text, press this shortcut, and say how to rewrite it on-device" = "Изберете текст, натиснете тази комбинация и кажете как да се пренапише локално";
+"Select text, press this shortcut, and say how to rewrite it on-device." = "Изберете текст, натиснете тази комбинация и кажете как да се пренапише локално.";
 "Summarize On-Device" = "Локално обобщаване";
 "Regenerate Summary" = "Ново обобщение";
 "Summarizing" = "Обобщавам";
@@ -920,16 +916,11 @@
 "Reconnect" = "Повторно свързване";
 "Set Up Automatically" = "Автоматично настройване";
 "Prompt copied" = "Подканата е копирана";
-"Copy Personalize Prompt" = "Копиране на подканата за персонализиране";
-"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary" = "Копира подкана за вашето ИИ приложение, за да персонализира речника ви за Mac и iPhone";
+"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Копира подкана за вашето ИИ приложение, за да персонализира речника ви за Mac и iPhone.";
 "Auto-publish finished recordings" = "Автоматично публикуване на завършените записи";
 "Test on Latest Recording" = "Проба с последния запис";
 "Open Last Link" = "Отваряне на последната връзка";
-"Connected to %@. No terminal required." = "Свързано с %@. Не е нужен терминал.";
 "Installs the OpenRamble plugin and command-line tool in one click, with no terminal commands." = "Инсталира приставката OpenRamble и инструмента за команден ред с едно щракване, без команди в терминала.";
-"Connected. Paste the personalize prompt into your AI app to sync names to Mac and iPhone." = "Свързано. Поставете подканата за персонализиране в ИИ приложението си, за да добавите имената на Mac и iPhone.";
-"Auto-publish turned off." = "Автоматичното публикуване е изключено.";
-"Connected to AI apps" = "Свързано с ИИ приложения";
 "Personalize automatically with AI" = "Автоматично персонализиране с ИИ";
 "Connect Antigravity, Claude, or Codex in one click from Settings under Setup. Ask it to personalize OpenRamble and it scans your projects and contacts for names and companies, loads them live on Mac, and shows a QR code for your iPhone." = "Свържете Antigravity, Claude или Codex с едно щракване от Настройки → Настройване. Помолете ИИ приложението да персонализира OpenRamble: то ще потърси имена и фирми в проектите и контактите ви, ще ги зареди веднага на Mac и ще покаже QR код за вашия iPhone.";
 "No text field" = "Няма текстово поле";
@@ -1269,7 +1260,6 @@
 "Speech recognition runs on Ramble’s own local engine (Metal on Apple silicon, CPU on Intel). Sparkle is licensed under MIT." = "Разпознаването на реч работи със собствения локален механизъм на Ramble (Metal на Apple silicon, процесора на Intel). Sparkle се разпространява под лиценз MIT.";
 "Start Ramble at login" = "Стартиране при влизане";
 "Start again" = "Отначало";
-"Starts Ramble automatically when you sign in" = "Стартира Ramble автоматично, когато влезете в системата";
 "Stop and insert" = "Спиране и поставяне";
 "Stop and quit" = "Спиране и изход";
 "Stopped when Ramble quit." = "Записът спря при затварянето на Ramble.";
@@ -1303,7 +1293,7 @@
 "Turn on Ramble in the list. Your Mac may ask for your password." = "Включете Ramble в списъка. Mac може да поиска паролата ви.";
 "Update speech model" = "Актуализиране на Voice";
 "Voice Lock download failed" = "Изтеглянето на разпознаването на говорещите не успя";
-"Voice Lock needs one more small download (%@ MB)." = "Voice Lock се нуждае от още едно малко изтегляне (%@ MB).";
+"Voice Lock needs one more small download." = "Voice Lock се нуждае от още едно малко изтегляне.";
 "When a voice is left out, a short note says so. If Ramble gets it wrong, “Type it anyway” brings the words back." = "Когато глас е пропуснат, кратка бележка го показва. Ако Ramble сгреши, „Напиши все пак“ връща думите.";
 "Words appear in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Думите се появяват в плаващия панел за диктовка, докато говорите. Докато думите се виждат, панелът е скрит от екранни снимки и споделяне на екрана. В Настройки можете да го поставите горе, под прореза на MacBook или долу.";
 "You are told" = "Винаги сте уведомени";
@@ -1430,7 +1420,7 @@
 "Code" = "Код";
 "Literal" = "Дословно";
 "Flag this moment" = "Отбелязване на този момент";
-"Marks this moment in a dictation or a recording" = "Отбелязва този момент в диктовка или запис";
+"Marks this moment in a dictation or a recording." = "Отбелязва този момент в диктовка или запис.";
 "Mouse and clicker" = "Мишка и дистанционно";
 "Mouse side buttons" = "Странични бутони на мишката";
 "Bluetooth clicker" = "Bluetooth дистанционно";

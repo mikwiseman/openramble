@@ -113,7 +113,6 @@
 "Dictionary can't be edited. %@" = "A szótár nem szerkeszthető. %@";
 "Display" = "Kijelző";
 "Display %@" = "Kijelző %@";
-"Display: %@" = "Kijelző: %@";
 "Dock" = "Dockban";
 "Done" = "Kész";
 "Double-click to rename" = "Átnevezéshez kattintson duplán";
@@ -290,8 +289,8 @@
 "Privacy" = "Adatvédelem";
 "Private dictation and recording for your Mac" = "Privát diktálás és felvétel Macre";
 "Quit OpenRamble" = "Kilépés az OpenRamble-ből";
-"Reads back the field it pasted into, to learn words you fix by hand" = "Visszaolvassa a mezőt, ahová beillesztett, hogy megtanulja a kézzel javított szavakat";
-"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation" = "A diktálás elején beolvassa az aktív szövegmezőt, hogy csak abban a diktálásban jobban felismerje a neveket és a kódkifejezéseket";
+"Reads back the field it pasted into, to learn words you fix by hand." = "Visszaolvassa a mezőt, ahová beillesztett, hogy megtanulja a kézzel javított szavakat.";
+"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation." = "A diktálás elején beolvassa az aktív szövegmezőt, hogy csak abban a diktálásban jobban felismerje a neveket és a kódkifejezéseket.";
 "Ready to dictate" = "Diktálásra kész";
 "Ready to record" = "Felvételre kész";
 "Recognize this recording again" = "Felvétel újbóli felismerése";
@@ -434,7 +433,6 @@
 "The model is getting ready for this Mac. This usually takes 20–40 seconds, and happens only once." = "A Mac most készíti elő a modellt. Ez általában 20–40 másodpercig tart, és csak egyszer történik meg.";
 "The model rests until your next dictation, then loads in a moment." = "A modell pihen a következő diktálásig, aztán egy pillanat alatt betöltődik.";
 "The model's file list is corrupted: %@" = "A modell fájllistája sérült: %@";
-"The only switch that changes the app's network behavior" = "Az egyetlen kapcsoló, amely az alkalmazás hálózati viselkedését módosítja";
 "The other side is being captured." = "A másik fél hangja rögzül.";
 "The other side is not being captured." = "A másik fél hangja nem rögzül.";
 "The other side isn't being recorded (%@). Only your microphone is." = "A másik fél hangja nem rögzül (%@). Csak a mikrofonja rögzül.";
@@ -709,9 +707,7 @@
 "No voice snippets yet" = "Még nincsenek szövegrészletek";
 "Add a trigger phrase on the left and the exact text or link to insert on the right." = "Balra írja a kulcskifejezést, jobbra a beillesztendő pontos szöveget vagy hivatkozást.";
 "When I say" = "Ha ezt mondom";
-"Trigger phrase" = "Kulcskifejezés";
 "Insert text" = "Beillesztendő szöveg";
-"Exact text, link, or template" = "Pontos szöveg, hivatkozás vagy sablon";
 "Add voice snippet" = "Szövegrészlet hozzáadása";
 "Delete snippet “%@”" = "„%@” szövegrészlet törlése";
 "Voice snippets weren't saved: %@" = "Nem sikerült menteni a szövegrészleteket: %@";
@@ -737,7 +733,7 @@
 "Editing selection on this Mac" = "Kijelölés szerkesztése ezen a Macen";
 "Say how to edit the selection" = "Mondja el, hogyan módosítsa a kijelölést";
 "Edit selected text" = "Kijelölt szöveg szerkesztése";
-"Select text, press this shortcut, and say how to rewrite it on-device" = "Jelöljön ki szöveget, nyomja meg ezt a billentyűparancsot, és mondja el, hogyan fogalmazza át helyben";
+"Select text, press this shortcut, and say how to rewrite it on-device." = "Jelöljön ki szöveget, nyomja meg ezt a billentyűparancsot, és mondja el, hogyan fogalmazza át helyben.";
 "Summarize On-Device" = "Helyi összefoglalás";
 "Regenerate Summary" = "Új összefoglaló készítése";
 "Summarizing" = "Összefoglaló készül";
@@ -920,16 +916,11 @@
 "Reconnect" = "Újracsatlakoztatás";
 "Set Up Automatically" = "Automatikus beállítás";
 "Prompt copied" = "Utasítás kimásolva";
-"Copy Personalize Prompt" = "Személyre szabási utasítás másolása";
-"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary" = "Kimásol egy utasítást: illessze be az MI-alkalmazásba, és az személyre szabja a Mac és az iPhone szótárát";
+"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Kimásol egy utasítást: illessze be az MI-alkalmazásba, és az személyre szabja a Mac és az iPhone szótárát.";
 "Auto-publish finished recordings" = "Befejezett felvételek automatikus közzététele";
 "Test on Latest Recording" = "Kipróbálás a legutóbbi felvételen";
 "Open Last Link" = "Utolsó hivatkozás megnyitása";
-"Connected to %@. No terminal required." = "Csatlakoztatva: %@. Nincs szükség terminálra.";
 "Installs the OpenRamble plugin and command-line tool in one click, with no terminal commands." = "Egy kattintással telepíti az OpenRamble bővítményt és a parancssori eszközt, terminálparancsok nélkül.";
-"Connected. Paste the personalize prompt into your AI app to sync names to Mac and iPhone." = "Csatlakoztatva. Illessze be a személyre szabási utasítást az MI-alkalmazásba, hogy a nevek a Macre és az iPhone-ra kerüljenek.";
-"Auto-publish turned off." = "Automatikus közzététel kikapcsolva.";
-"Connected to AI apps" = "MI-alkalmazásokhoz csatlakoztatva";
 "Personalize automatically with AI" = "Automatikus személyre szabás MI-vel";
 "Connect Antigravity, Claude, or Codex in one click from Settings under Setup. Ask it to personalize OpenRamble and it scans your projects and contacts for names and companies, loads them live on Mac, and shows a QR code for your iPhone." = "Csatlakoztassa az Antigravityt, a Claude-ot vagy a Codexet egy kattintással a Beállítások Telepítés részében. Kérje meg, hogy szabja személyre az OpenRamble-t: átnézi a projektjeit és névjegyeit nevek és cégek után kutatva, azonnal betölti őket a Macre, és QR-kódot mutat az iPhone-hoz.";
 "No text field" = "Nincs szövegmező";
@@ -1269,7 +1260,6 @@
 "Speech recognition runs on Ramble’s own local engine (Metal on Apple silicon, CPU on Intel). Sparkle is licensed under MIT." = "A beszédfelismerést a Ramble saját helyi motorja végzi (Apple chipen Metal, Intel processzoron CPU). A Sparkle MIT-licenc alatt áll.";
 "Start Ramble at login" = "Indítás bejelentkezéskor";
 "Start again" = "Újrakezdés";
-"Starts Ramble automatically when you sign in" = "Bejelentkezéskor automatikusan elindítja a Ramble-t";
 "Stop and insert" = "Leállítás és beillesztés";
 "Stop and quit" = "Leállítás és kilépés";
 "Stopped when Ramble quit." = "Leállt, amikor a Ramble kilépett.";
@@ -1303,7 +1293,7 @@
 "Turn on Ramble in the list. Your Mac may ask for your password." = "Kapcsolja be a Ramble-t a listában. A Mac kérheti a jelszavát.";
 "Update speech model" = "Voice frissítése";
 "Voice Lock download failed" = "Nem sikerült letölteni a beszélőazonosítást";
-"Voice Lock needs one more small download (%@ MB)." = "A Voice Lockhoz még egy kis letöltés szükséges (%@ MB).";
+"Voice Lock needs one more small download." = "A Voice Lockhoz még egy kis letöltés szükséges.";
 "When a voice is left out, a short note says so. If Ramble gets it wrong, “Type it anyway” brings the words back." = "Ha egy hang kimarad, rövid üzenet jelzi. Ha a Ramble téved, a „Mégis írja be” visszahozza a szavakat.";
 "Words appear in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "A szavak beszéd közben megjelennek a lebegő diktálópanelen. Amíg szavak látszanak rajta, a panel rejtve marad a képernyőképeken és a képernyőmegosztáson. A Beállításokban a képernyő tetejére, a MacBook kivágása alá vagy az aljára helyezheti.";
 "You are told" = "Mindig tudni fogsz róla";
@@ -1430,7 +1420,7 @@
 "Code" = "Kód";
 "Literal" = "Szó szerint";
 "Flag this moment" = "A pillanat megjelölése";
-"Marks this moment in a dictation or a recording" = "Megjelöli ezt a pillanatot egy diktálásban vagy felvételben";
+"Marks this moment in a dictation or a recording." = "Megjelöli ezt a pillanatot egy diktálásban vagy felvételben.";
 "Mouse and clicker" = "Egér és távirányító";
 "Mouse side buttons" = "Az egér oldalsó gombjai";
 "Bluetooth clicker" = "Bluetooth-távirányító";

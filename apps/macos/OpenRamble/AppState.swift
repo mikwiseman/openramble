@@ -1411,6 +1411,24 @@ public final class AppState: ObservableObject {
         )
     }
 
+    /// A field in Settings is waiting for new keys. The app's own shortcuts rest
+    /// meanwhile: the system would keep their keys from the field and do what
+    /// they are for, so pressing one started a recording instead.
+    @Published public var isRecordingShortcut = false {
+        didSet {
+            guard oldValue != isRecordingShortcut else { return }
+            applyAllShortcuts()
+        }
+    }
+
+    private func applyAllShortcuts() {
+        applyCopyShortcut()
+        applyRecordingShortcut()
+        applyScreenRecordingShortcut()
+        applyEditSelectionShortcut()
+        applyMomentFlagShortcut()
+    }
+
     private func applyShortcutMonitor(
         _ monitor: (any ShortcutMonitoring)?,
         shortcut: KeyCombination?
@@ -1418,6 +1436,10 @@ public final class AppState: ObservableObject {
         guard let monitor else { return }
         monitor.setShortcut(shortcut)
         guard shortcut != nil else { return }
+        guard !isRecordingShortcut else {
+            monitor.stop()
+            return
+        }
         // Only once dictation itself is running: before that the app has no
         // Accessibility permission and starting would fail silently.
         if hotkeyMonitor.isRunning, !monitor.isRunning {
@@ -6123,11 +6145,7 @@ public final class AppState: ObservableObject {
         // the start key would be silent until the application was restarted.
         if accessibility {
             hotkeyMonitor.start()
-            applyCopyShortcut()
-            applyRecordingShortcut()
-            applyScreenRecordingShortcut()
-            applyEditSelectionShortcut()
-            applyMomentFlagShortcut()
+            applyAllShortcuts()
             hardwareTriggers.startMonitoringIfNeeded(accessibilityTrusted: true)
         } else {
             hotkeyMonitor.stop()
@@ -6642,7 +6660,8 @@ public final class AppState: ObservableObject {
     }
 
     public func cancelModelInstall() {
-        guard isInstalling else { return }
+        // The voice files may be coming alone, asked for by Voice Lock.
+        guard isInstalling else { return cancelDiarizationModelInstall() }
         installCancelRequested = true
         Task {
             await store?.cancelInstall()

@@ -113,7 +113,6 @@
 "Dictionary can't be edited. %@" = "לא ניתן לערוך את המילון. %@";
 "Display" = "מסך";
 "Display %@" = "מסך %@";
-"Display: %@" = "מסך: %@";
 "Dock" = "ב-Dock";
 "Done" = "סיום";
 "Double-click to rename" = "לחיצה כפולה לשינוי השם";
@@ -290,8 +289,8 @@
 "Privacy" = "פרטיות";
 "Private dictation and recording for your Mac" = "הכתבה והקלטה פרטיות ל-Mac שלך";
 "Quit OpenRamble" = "יציאה מ-OpenRamble";
-"Reads back the field it pasted into, to learn words you fix by hand" = "קורא שוב את השדה שאליו הדביק, כדי ללמוד מילים שתיקנת ידנית";
-"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation" = "קורא את שדה הטקסט הפעיל בתחילת ההכתבה כדי לזהות טוב יותר שמות ומונחי קוד, רק באותה הכתבה";
+"Reads back the field it pasted into, to learn words you fix by hand." = "קורא שוב את השדה שאליו הדביק, כדי ללמוד מילים שתיקנת ידנית.";
+"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation." = "קורא את שדה הטקסט הפעיל בתחילת ההכתבה כדי לזהות טוב יותר שמות ומונחי קוד, רק באותה הכתבה.";
 "Ready to dictate" = "מוכן להכתבה";
 "Ready to record" = "מוכן להקלטה";
 "Recognize this recording again" = "זיהוי חוזר של ההקלטה הזו";
@@ -434,7 +433,6 @@
 "The model is getting ready for this Mac. This usually takes 20–40 seconds, and happens only once." = "המודל עובר הכנה עבור Mac זה. בדרך כלל זה לוקח 20–40 שניות, וקורה רק פעם אחת.";
 "The model rests until your next dictation, then loads in a moment." = "המודל נח עד ההכתבה הבאה, ואז נטען תוך רגע.";
 "The model's file list is corrupted: %@" = "רשימת הקבצים של המודל פגומה: %@";
-"The only switch that changes the app's network behavior" = "המתג היחיד שמשנה את השימוש של היישום ברשת";
 "The other side is being captured." = "הצד השני מוקלט.";
 "The other side is not being captured." = "הצד השני לא מוקלט.";
 "The other side isn't being recorded (%@). Only your microphone is." = "הצד השני לא מוקלט (%@). רק המיקרופון שלך מוקלט.";
@@ -709,9 +707,7 @@
 "No voice snippets yet" = "עדיין אין קטעים מוכנים";
 "Add a trigger phrase on the left and the exact text or link to insert on the right." = "יש להוסיף ביטוי מפעיל ואת הטקסט או הקישור המדויק שיוכנס במקומו.";
 "When I say" = "כשאומרים";
-"Trigger phrase" = "ביטוי מפעיל";
 "Insert text" = "הטקסט שיוכנס";
-"Exact text, link, or template" = "טקסט מדויק, קישור או תבנית";
 "Add voice snippet" = "הוספת קטע מוכן";
 "Delete snippet “%@”" = "מחיקת הקטע המוכן ״%@״";
 "Voice snippets weren't saved: %@" = "הקטעים המוכנים לא נשמרו: %@";
@@ -737,7 +733,7 @@
 "Editing selection on this Mac" = "עורך את הטקסט שנבחר ב-Mac זה";
 "Say how to edit the selection" = "מה לשנות בטקסט שנבחר?";
 "Edit selected text" = "עריכת טקסט נבחר";
-"Select text, press this shortcut, and say how to rewrite it on-device" = "יש לבחור טקסט, ללחוץ על קיצור המקלדת ולומר איך לשכתב אותו במכשיר";
+"Select text, press this shortcut, and say how to rewrite it on-device." = "יש לבחור טקסט, ללחוץ על קיצור המקלדת ולומר איך לשכתב אותו במכשיר.";
 "Summarize On-Device" = "סיכום במכשיר";
 "Regenerate Summary" = "יצירת סיכום מחדש";
 "Summarizing" = "מסכם";
@@ -920,16 +916,11 @@
 "Reconnect" = "חיבור מחדש";
 "Set Up Automatically" = "הגדרה אוטומטית";
 "Prompt copied" = "ההנחיה הועתקה";
-"Copy Personalize Prompt" = "העתקת הנחיית ההתאמה";
-"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary" = "העתקת הנחיה להדבקה ביישום ה-AI שלך, כדי שיתאים את המילון ב-Mac וב-iPhone";
+"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "העתקת הנחיה להדבקה ביישום ה-AI שלך, כדי שיתאים את המילון ב-Mac וב-iPhone.";
 "Auto-publish finished recordings" = "פרסום אוטומטי של הקלטות שהסתיימו";
 "Test on Latest Recording" = "ניסיון על ההקלטה האחרונה";
 "Open Last Link" = "פתיחת הקישור האחרון";
-"Connected to %@. No terminal required." = "מחובר ל-%@. אין צורך בטרמינל.";
 "Installs the OpenRamble plugin and command-line tool in one click, with no terminal commands." = "מתקין את התוסף של OpenRamble ואת כלי שורת הפקודה בלחיצה אחת, בלי פקודות בטרמינל.";
-"Connected. Paste the personalize prompt into your AI app to sync names to Mac and iPhone." = "מחובר. יש להדביק את הנחיית ההתאמה ביישום ה-AI כדי לסנכרן שמות ל-Mac ול-iPhone.";
-"Auto-publish turned off." = "הפרסום האוטומטי כבוי.";
-"Connected to AI apps" = "מחובר ליישומי AI";
 "Personalize automatically with AI" = "התאמה אוטומטית עם AI";
 "Connect Antigravity, Claude, or Codex in one click from Settings under Setup. Ask it to personalize OpenRamble and it scans your projects and contacts for names and companies, loads them live on Mac, and shows a QR code for your iPhone." = "אפשר לחבר את Antigravity, Claude או Codex בלחיצה אחת בהגדרות, תחת ״התקנה״. מבקשים ממנו להתאים את OpenRamble, והוא סורק את הפרויקטים ואנשי הקשר שלך כדי למצוא שמות וחברות, טוען אותם מיד ב-Mac ומציג קוד QR ל-iPhone שלך.";
 "No text field" = "אין שדה טקסט";
@@ -1269,7 +1260,6 @@
 "Speech recognition runs on Ramble’s own local engine (Metal on Apple silicon, CPU on Intel). Sparkle is licensed under MIT." = "זיהוי הדיבור פועל במנוע המקומי של Ramble עצמו (Metal ב-Apple silicon, המעבד ב-Intel). Sparkle מופץ ברישיון MIT.";
 "Start Ramble at login" = "הפעלה בכניסה למערכת";
 "Start again" = "התחלה מחדש";
-"Starts Ramble automatically when you sign in" = "מפעיל את Ramble אוטומטית בכניסה למערכת";
 "Stop and insert" = "עצירה והדבקה";
 "Stop and quit" = "עצירה ויציאה";
 "Stopped when Ramble quit." = "נעצרה ביציאה מ-Ramble.";
@@ -1303,7 +1293,7 @@
 "Turn on Ramble in the list. Your Mac may ask for your password." = "מפעילים את Ramble ברשימה. ייתכן שה-Mac יבקש את הסיסמה שלך.";
 "Update speech model" = "עדכון Voice";
 "Voice Lock download failed" = "הורדת זיהוי הדוברים נכשלה";
-"Voice Lock needs one more small download (%@ MB)." = "Voice Lock צריך עוד הורדה קטנה אחת (%@ MB).";
+"Voice Lock needs one more small download." = "Voice Lock צריך עוד הורדה קטנה אחת.";
 "When a voice is left out, a short note says so. If Ramble gets it wrong, “Type it anyway” brings the words back." = "כאשר קול מושאר בחוץ, הערה קצרה מציינת זאת. אם Ramble טועה, ״להקליד בכל זאת״ מחזיר את המילים.";
 "Words appear in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "המילים מופיעות בחלונית ההכתבה הצפה תוך כדי דיבור. כל עוד רואים בה מילים, החלונית מוסתרת מצילומי מסך ומשיתופי מסך. בהגדרות אפשר למקם אותה למעלה, מתחת למגרעת של ה-MacBook או למטה.";
 "You are told" = "תקבל עדכון";
@@ -1430,7 +1420,7 @@
 "Code" = "קוד";
 "Literal" = "מילה במילה";
 "Flag this moment" = "סימון הרגע הזה";
-"Marks this moment in a dictation or a recording" = "מסמן את הרגע הזה בהכתבה או בהקלטה";
+"Marks this moment in a dictation or a recording." = "מסמן את הרגע הזה בהכתבה או בהקלטה.";
 "Mouse and clicker" = "עכבר ושלט";
 "Mouse side buttons" = "כפתורי הצד של העכבר";
 "Bluetooth clicker" = "שלט Bluetooth";

@@ -113,7 +113,6 @@
 "Dictionary can't be edited. %@" = "Žodyno negalima redaguoti. %@";
 "Display" = "Ekranas";
 "Display %@" = "Ekranas %@";
-"Display: %@" = "Ekranas: %@";
 "Dock" = "Dock";
 "Done" = "Atlikta";
 "Double-click to rename" = "Dukart spustelėkite, kad pervardytumėte";
@@ -290,8 +289,8 @@
 "Privacy" = "Privatumas";
 "Private dictation and recording for your Mac" = "Privatus diktavimas ir įrašymas jūsų Mac kompiuteriui";
 "Quit OpenRamble" = "Išeiti iš OpenRamble";
-"Reads back the field it pasted into, to learn words you fix by hand" = "Po įklijavimo nuskaito lauką, kad išmoktų žodžius, kuriuos pataisote rankiniu būdu";
-"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation" = "Diktavimo pradžioje nuskaito aktyvų teksto lauką, kad tiksliau atpažintų vardus ir kodo terminus – tik tame diktavime";
+"Reads back the field it pasted into, to learn words you fix by hand." = "Po įklijavimo nuskaito lauką, kad išmoktų žodžius, kuriuos pataisote rankiniu būdu.";
+"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation." = "Diktavimo pradžioje nuskaito aktyvų teksto lauką, kad tiksliau atpažintų vardus ir kodo terminus – tik tame diktavime.";
 "Ready to dictate" = "Galima diktuoti";
 "Ready to record" = "Galima įrašyti";
 "Recognize this recording again" = "Atpažinti šį įrašą iš naujo";
@@ -434,7 +433,6 @@
 "The model is getting ready for this Mac. This usually takes 20–40 seconds, and happens only once." = "Modelis ruošiamas šiam Mac kompiuteriui. Paprastai tai užtrunka 20–40 sekundžių ir vyksta tik kartą.";
 "The model rests until your next dictation, then loads in a moment." = "Modelis ilsisi iki kito diktavimo, tada akimirksniu įsikelia.";
 "The model's file list is corrupted: %@" = "Modelio failų sąrašas sugadintas: %@";
-"The only switch that changes the app's network behavior" = "Vienintelis jungiklis, keičiantis programos ryšį su internetu";
 "The other side is being captured." = "Pašnekovai įrašomi.";
 "The other side is not being captured." = "Pašnekovai neįrašomi.";
 "The other side isn't being recorded (%@). Only your microphone is." = "Pašnekovai neįrašomi (%@). Įrašomas tik jūsų mikrofonas.";
@@ -709,9 +707,7 @@
 "No voice snippets yet" = "Balso trumpinių dar nėra";
 "Add a trigger phrase on the left and the exact text or link to insert on the right." = "Kairėje įveskite raktinę frazę, o dešinėje – tikslų tekstą ar nuorodą, kurią reikia įterpti.";
 "When I say" = "Kai sakau";
-"Trigger phrase" = "Raktinė frazė";
 "Insert text" = "Įterpti tekstą";
-"Exact text, link, or template" = "Tikslus tekstas, nuoroda ar šablonas";
 "Add voice snippet" = "Pridėti balso trumpinį";
 "Delete snippet “%@”" = "Ištrinti trumpinį „%@“";
 "Voice snippets weren't saved: %@" = "Balso trumpinių išsaugoti nepavyko: %@";
@@ -737,7 +733,7 @@
 "Editing selection on this Mac" = "Pažymėtas tekstas redaguojamas šiame Mac kompiuteryje";
 "Say how to edit the selection" = "Pasakykite, kaip pakeisti pažymėtą tekstą";
 "Edit selected text" = "Redaguoti pažymėtą tekstą";
-"Select text, press this shortcut, and say how to rewrite it on-device" = "Pažymėkite tekstą, paspauskite šį derinį ir pasakykite, kaip jį perrašyti – viskas vyksta įrenginyje";
+"Select text, press this shortcut, and say how to rewrite it on-device." = "Pažymėkite tekstą, paspauskite šį derinį ir pasakykite, kaip jį perrašyti – viskas vyksta įrenginyje.";
 "Summarize On-Device" = "Apibendrinti įrenginyje";
 "Regenerate Summary" = "Sukurti santrauką iš naujo";
 "Summarizing" = "Apibendrinama";
@@ -920,16 +916,11 @@
 "Reconnect" = "Prijungti iš naujo";
 "Set Up Automatically" = "Nustatyti automatiškai";
 "Prompt copied" = "Užklausa nukopijuota";
-"Copy Personalize Prompt" = "Kopijuoti pritaikymo užklausą";
-"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary" = "Kopijuoti užklausą DI programai, kad ji pritaikytų jūsų Mac ir iPhone žodyną";
+"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Kopijuoti užklausą DI programai, kad ji pritaikytų jūsų Mac ir iPhone žodyną.";
 "Auto-publish finished recordings" = "Automatiškai publikuoti baigtus įrašus";
 "Test on Latest Recording" = "Išbandyti su naujausiu įrašu";
 "Open Last Link" = "Atidaryti paskutinę nuorodą";
-"Connected to %@. No terminal required." = "Prijungta prie %@. Terminalo nereikia.";
 "Installs the OpenRamble plugin and command-line tool in one click, with no terminal commands." = "Vienu spustelėjimu įdiegia OpenRamble papildinį ir komandų eilutės įrankį – be terminalo komandų.";
-"Connected. Paste the personalize prompt into your AI app to sync names to Mac and iPhone." = "Prijungta. Įklijuokite pritaikymo užklausą į DI programą, kad vardai būtų perkelti į Mac ir iPhone.";
-"Auto-publish turned off." = "Automatinis publikavimas išjungtas.";
-"Connected to AI apps" = "Prijungta prie DI programų";
 "Personalize automatically with AI" = "Automatinis pritaikymas su DI";
 "Connect Antigravity, Claude, or Codex in one click from Settings under Setup. Ask it to personalize OpenRamble and it scans your projects and contacts for names and companies, loads them live on Mac, and shows a QR code for your iPhone." = "Nustatymų skiltyje „Sąranka“ vienu spustelėjimu prijunkite Antigravity, Claude ar Codex. Paprašykite pritaikyti OpenRamble – DI peržiūrės jūsų projektus ir kontaktus, suras vardus ir įmonių pavadinimus, iškart įkels juos į Mac ir parodys QR kodą jūsų iPhone.";
 "No text field" = "Nėra teksto lauko";
@@ -1269,7 +1260,6 @@
 "Speech recognition runs on Ramble’s own local engine (Metal on Apple silicon, CPU on Intel). Sparkle is licensed under MIT." = "Kalbą atpažįsta paties Ramble vietinis variklis (Metal – Apple silicon, CPU – Intel). Sparkle licencija – MIT.";
 "Start Ramble at login" = "Paleisti prisijungus";
 "Start again" = "Pradėti iš naujo";
-"Starts Ramble automatically when you sign in" = "Automatiškai paleidžia Ramble, kai prisijungiate";
 "Stop and insert" = "Stabdyti ir įterpti";
 "Stop and quit" = "Stabdyti ir išeiti";
 "Stopped when Ramble quit." = "Sustabdyta išėjus iš Ramble.";
@@ -1303,7 +1293,7 @@
 "Turn on Ramble in the list. Your Mac may ask for your password." = "Sąraše įjunkite Ramble. Mac kompiuteris gali paprašyti slaptažodžio.";
 "Update speech model" = "Atnaujinti Voice";
 "Voice Lock download failed" = "Nepavyko atsisiųsti kalbėtojų atpažinimo";
-"Voice Lock needs one more small download (%@ MB)." = "Voice Lock reikia dar vieno mažo atsisiuntimo (%@ MB).";
+"Voice Lock needs one more small download." = "Voice Lock reikia dar vieno mažo atsisiuntimo.";
 "When a voice is left out, a short note says so. If Ramble gets it wrong, “Type it anyway” brings the words back." = "Kai balsas praleidžiamas, apie tai praneša trumpa žinutė. Jei Ramble suklysta, „Vis tiek įvesti“ grąžina žodžius.";
 "Words appear in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Jums kalbant, žodžiai atsiranda plaukiojančiame diktavimo skydelyje. Kol žodžiai matomi, skydelis nerodomas ekrano kopijose ir bendrinant ekraną. Nustatymuose galite jį padėti viršuje, po MacBook išpjova arba apačioje.";
 "You are told" = "Tau pranešama";
@@ -1430,7 +1420,7 @@
 "Code" = "Kodas";
 "Literal" = "Pažodžiui";
 "Flag this moment" = "Pažymėti šią akimirką";
-"Marks this moment in a dictation or a recording" = "Pažymi šią akimirką diktavime arba įraše";
+"Marks this moment in a dictation or a recording." = "Pažymi šią akimirką diktavime arba įraše.";
 "Mouse and clicker" = "Pelė ir pultelis";
 "Mouse side buttons" = "Šoniniai pelės mygtukai";
 "Bluetooth clicker" = "„Bluetooth“ pultelis";

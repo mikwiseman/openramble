@@ -27,7 +27,7 @@ struct CommandLineToolSettings: View {
             }
 
             if link != nil {
-                BlockDivider(inset: 54)
+                BlockDivider(inset: BlockDivider.words)
                 BlockCell {
                     VStack(alignment: .leading, spacing: 8) {
                         Text(verbatim: """
@@ -71,17 +71,8 @@ openramble audio.m4a
             }
 
             if let failure {
-                BlockDivider(inset: 16)
-                BlockCell {
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        StateGlyphView(glyph: .attention, size: 16)
-                            .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 3 }
-                        Text(failure)
-                            .font(.detail)
-                            .foregroundStyle(Bauspiel.Palette.ink)
-                            .textSelection(.enabled)
-                    }
-                }
+                BlockDivider(inset: BlockDivider.words)
+                ProblemRow(failure)
             }
         }
         .onAppear { link = CommandLineToolInstaller.installedLink() }

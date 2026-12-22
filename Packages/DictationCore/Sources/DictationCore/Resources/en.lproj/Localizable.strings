@@ -113,7 +113,6 @@
 "Dictionary can't be edited. %@" = "Dictionary can't be edited. %@";
 "Display" = "Display";
 "Display %@" = "Display %@";
-"Display: %@" = "Display: %@";
 "Dock" = "Dock";
 "Done" = "Done";
 "Double-click to rename" = "Double-click to rename";
@@ -290,8 +289,8 @@
 "Privacy" = "Privacy";
 "Private dictation and recording for your Mac" = "Private dictation and recording for your Mac";
 "Quit OpenRamble" = "Quit OpenRamble";
-"Reads back the field it pasted into, to learn words you fix by hand" = "Reads back the field it pasted into, to learn words you fix by hand";
-"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation" = "Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation";
+"Reads back the field it pasted into, to learn words you fix by hand." = "Reads back the field it pasted into, to learn words you fix by hand.";
+"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation." = "Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation.";
 "Ready to dictate" = "Ready to dictate";
 "Ready to record" = "Ready to record";
 "Recognize this recording again" = "Recognize this recording again";
@@ -434,7 +433,6 @@
 "The model is getting ready for this Mac. This usually takes 20–40 seconds, and happens only once." = "The model is getting ready for this Mac. This usually takes 20–40 seconds, and happens only once.";
 "The model rests until your next dictation, then loads in a moment." = "The model rests until your next dictation, then loads in a moment.";
 "The model's file list is corrupted: %@" = "The model's file list is corrupted: %@";
-"The only switch that changes the app's network behavior" = "The only switch that changes the app's network behavior";
 "The other side is being captured." = "The other side is being captured.";
 "The other side is not being captured." = "The other side is not being captured.";
 "The other side isn't being recorded (%@). Only your microphone is." = "The other side isn't being recorded (%@). Only your microphone is.";
@@ -709,9 +707,7 @@
 "No voice snippets yet" = "No voice snippets yet";
 "Add a trigger phrase on the left and the exact text or link to insert on the right." = "Add a trigger phrase on the left and the exact text or link to insert on the right.";
 "When I say" = "When I say";
-"Trigger phrase" = "Trigger phrase";
 "Insert text" = "Insert text";
-"Exact text, link, or template" = "Exact text, link, or template";
 "Add voice snippet" = "Add voice snippet";
 "Delete snippet “%@”" = "Delete snippet “%@”";
 "Voice snippets weren't saved: %@" = "Voice snippets weren't saved: %@";
@@ -737,7 +733,7 @@
 "Editing selection on this Mac" = "Editing selection on this Mac";
 "Say how to edit the selection" = "Say how to edit the selection";
 "Edit selected text" = "Edit selected text";
-"Select text, press this shortcut, and say how to rewrite it on-device" = "Select text, press this shortcut, and say how to rewrite it on-device";
+"Select text, press this shortcut, and say how to rewrite it on-device." = "Select text, press this shortcut, and say how to rewrite it on-device.";
 "Summarize On-Device" = "Summarize On-Device";
 "Regenerate Summary" = "Regenerate Summary";
 "Summarizing" = "Summarizing";
@@ -920,16 +916,11 @@
 "Reconnect" = "Reconnect";
 "Set Up Automatically" = "Set Up Automatically";
 "Prompt copied" = "Prompt copied";
-"Copy Personalize Prompt" = "Copy Personalize Prompt";
-"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary" = "Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary";
+"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary.";
 "Auto-publish finished recordings" = "Auto-publish finished recordings";
 "Test on Latest Recording" = "Test on Latest Recording";
 "Open Last Link" = "Open Last Link";
-"Connected to %@. No terminal required." = "Connected to %@. No terminal required.";
 "Installs the OpenRamble plugin and command-line tool in one click, with no terminal commands." = "Installs the OpenRamble plugin and command-line tool in one click, with no terminal commands.";
-"Connected. Paste the personalize prompt into your AI app to sync names to Mac and iPhone." = "Connected. Paste the personalize prompt into your AI app to sync names to Mac and iPhone.";
-"Auto-publish turned off." = "Auto-publish turned off.";
-"Connected to AI apps" = "Connected to AI apps";
 "Personalize automatically with AI" = "Personalize automatically with AI";
 "Connect Antigravity, Claude, or Codex in one click from Settings under Setup. Ask it to personalize OpenRamble and it scans your projects and contacts for names and companies, loads them live on Mac, and shows a QR code for your iPhone." = "Connect Antigravity, Claude, or Codex in one click from Settings under Setup. Ask it to personalize OpenRamble and it scans your projects and contacts for names and companies, loads them live on Mac, and shows a QR code for your iPhone.";
 "No text field" = "No text field";
@@ -1269,7 +1260,6 @@
 "Speech recognition runs on Ramble’s own local engine (Metal on Apple silicon, CPU on Intel). Sparkle is licensed under MIT." = "Speech recognition runs on Ramble’s own local engine (Metal on Apple silicon, CPU on Intel). Sparkle is licensed under MIT.";
 "Start Ramble at login" = "Start Ramble at login";
 "Start again" = "Start again";
-"Starts Ramble automatically when you sign in" = "Starts Ramble automatically when you sign in";
 "Stop and insert" = "Stop and insert";
 "Stop and quit" = "Stop and quit";
 "Stopped when Ramble quit." = "Stopped when Ramble quit.";
@@ -1303,7 +1293,7 @@
 "Turn on Ramble in the list. Your Mac may ask for your password." = "Turn on Ramble in the list. Your Mac may ask for your password.";
 "Update speech model" = "Update speech model";
 "Voice Lock download failed" = "Voice Lock download failed";
-"Voice Lock needs one more small download (%@ MB)." = "Voice Lock needs one more small download (%@ MB).";
+"Voice Lock needs one more small download." = "Voice Lock needs one more small download.";
 "When a voice is left out, a short note says so. If Ramble gets it wrong, “Type it anyway” brings the words back." = "When a voice is left out, a short note says so. If Ramble gets it wrong, “Type it anyway” brings the words back.";
 "Words appear in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Words appear in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings.";
 "You are told" = "You are told";
@@ -1430,7 +1420,7 @@
 "Code" = "Code";
 "Literal" = "Literal";
 "Flag this moment" = "Flag this moment";
-"Marks this moment in a dictation or a recording" = "Marks this moment in a dictation or a recording";
+"Marks this moment in a dictation or a recording." = "Marks this moment in a dictation or a recording.";
 "Mouse and clicker" = "Mouse and clicker";
 "Mouse side buttons" = "Mouse side buttons";
 "Bluetooth clicker" = "Bluetooth clicker";

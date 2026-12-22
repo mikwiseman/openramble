@@ -113,7 +113,6 @@
 "Dictionary can't be edited. %@" = "Vārdnīcu nevar rediģēt. %@";
 "Display" = "Displejs";
 "Display %@" = "Displejs %@";
-"Display: %@" = "Displejs: %@";
 "Dock" = "Dock";
 "Done" = "Gatavs";
 "Double-click to rename" = "Dubultklikšķis, lai pārdēvētu";
@@ -290,8 +289,8 @@
 "Privacy" = "Privātums";
 "Private dictation and recording for your Mac" = "Privāta diktēšana un ierakstīšana jūsu Mac datorā";
 "Quit OpenRamble" = "Iziet no OpenRamble";
-"Reads back the field it pasted into, to learn words you fix by hand" = "Nolasa lauku pēc ielīmēšanas, lai iemācītos vārdus, ko labojat ar roku";
-"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation" = "Diktēšanas sākumā nolasa aktīvo teksta lauku, lai tikai šajā diktātā precīzāk atpazītu nosaukumus un koda terminus";
+"Reads back the field it pasted into, to learn words you fix by hand." = "Nolasa lauku pēc ielīmēšanas, lai iemācītos vārdus, ko labojat ar roku.";
+"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation." = "Diktēšanas sākumā nolasa aktīvo teksta lauku, lai tikai šajā diktātā precīzāk atpazītu nosaukumus un koda terminus.";
 "Ready to dictate" = "Var diktēt";
 "Ready to record" = "Var ierakstīt";
 "Recognize this recording again" = "Atpazīt šo ierakstu vēlreiz";
@@ -434,7 +433,6 @@
 "The model is getting ready for this Mac. This usually takes 20–40 seconds, and happens only once." = "Modelis tiek sagatavots šim Mac. Parasti tas aizņem 20–40 sekundes un notiek tikai vienreiz.";
 "The model rests until your next dictation, then loads in a moment." = "Modelis atpūšas līdz nākamajai diktēšanai un tad ielādējas acumirklī.";
 "The model's file list is corrupted: %@" = "Modeļa failu saraksts ir bojāts: %@";
-"The only switch that changes the app's network behavior" = "Vienīgais slēdzis, kas maina lietotnes darbību tīklā";
 "The other side is being captured." = "Sarunbiedri tiek ierakstīti.";
 "The other side is not being captured." = "Sarunbiedri netiek ierakstīti.";
 "The other side isn't being recorded (%@). Only your microphone is." = "Sarunbiedri netiek ierakstīti (%@). Tiek ierakstīts tikai jūsu mikrofons.";
@@ -709,9 +707,7 @@
 "No voice snippets yet" = "Vēl nav balss saīsņu";
 "Add a trigger phrase on the left and the exact text or link to insert on the right." = "Kreisajā pusē pievienojiet frāzi, bet labajā — precīzu tekstu vai saiti, ko ievietot.";
 "When I say" = "Kad es saku";
-"Trigger phrase" = "Izrunājamā frāze";
 "Insert text" = "Ievietot tekstu";
-"Exact text, link, or template" = "Precīzs teksts, saite vai veidne";
 "Add voice snippet" = "Pievienot balss saīsni";
 "Delete snippet “%@”" = "Dzēst saīsni „%@”";
 "Voice snippets weren't saved: %@" = "Balss saīsnes netika saglabātas: %@";
@@ -737,7 +733,7 @@
 "Editing selection on this Mac" = "Rediģēju atlasi šajā Mac";
 "Say how to edit the selection" = "Pasakiet, kā rediģēt atlasi";
 "Edit selected text" = "Rediģēt atlasīto tekstu";
-"Select text, press this shortcut, and say how to rewrite it on-device" = "Atlasiet tekstu, nospiediet šo īsinājumtaustiņu un pasakiet, kā to lokāli pārrakstīt";
+"Select text, press this shortcut, and say how to rewrite it on-device." = "Atlasiet tekstu, nospiediet šo īsinājumtaustiņu un pasakiet, kā to lokāli pārrakstīt.";
 "Summarize On-Device" = "Apkopot lokāli";
 "Regenerate Summary" = "Apkopot vēlreiz";
 "Summarizing" = "Apkopoju";
@@ -920,16 +916,11 @@
 "Reconnect" = "Savienot vēlreiz";
 "Set Up Automatically" = "Iestatīt automātiski";
 "Prompt copied" = "Uzvedne nokopēta";
-"Copy Personalize Prompt" = "Kopēt personalizēšanas uzvedni";
-"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary" = "Kopēt uzvedni, ko ielīmēt MI lietotnē, lai tā personalizētu jūsu Mac un iPhone vārdnīcu";
+"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Kopēt uzvedni, ko ielīmēt MI lietotnē, lai tā personalizētu jūsu Mac un iPhone vārdnīcu.";
 "Auto-publish finished recordings" = "Automātiski publicēt pabeigtos ierakstus";
 "Test on Latest Recording" = "Pārbaudīt ar jaunāko ierakstu";
 "Open Last Link" = "Atvērt pēdējo saiti";
-"Connected to %@. No terminal required." = "Savienots ar %@. Terminālis nav vajadzīgs.";
 "Installs the OpenRamble plugin and command-line tool in one click, with no terminal commands." = "Ar vienu klikšķi instalē OpenRamble spraudni un komandrindas rīku bez termināļa komandām.";
-"Connected. Paste the personalize prompt into your AI app to sync names to Mac and iPhone." = "Savienots. Ielīmējiet personalizēšanas uzvedni savā MI lietotnē, lai sinhronizētu vārdus ar Mac un iPhone.";
-"Auto-publish turned off." = "Automātiskā publicēšana izslēgta.";
-"Connected to AI apps" = "Savienots ar MI lietotnēm";
 "Personalize automatically with AI" = "Automātiska personalizēšana ar MI";
 "Connect Antigravity, Claude, or Codex in one click from Settings under Setup. Ask it to personalize OpenRamble and it scans your projects and contacts for names and companies, loads them live on Mac, and shows a QR code for your iPhone." = "Iestatījumu sadaļā „Iestatīšana” ar vienu klikšķi savienojiet Antigravity, Claude vai Codex. Palūdziet personalizēt OpenRamble, un tas jūsu projektos un kontaktos atradīs vārdus un uzņēmumus, uzreiz ielādēs tos Mac datorā un parādīs QR kodu jūsu iPhone.";
 "No text field" = "Nav teksta lauka";
@@ -1269,7 +1260,6 @@
 "Speech recognition runs on Ramble’s own local engine (Metal on Apple silicon, CPU on Intel). Sparkle is licensed under MIT." = "Runas atpazīšana darbojas Ramble paša lokālajā dzinējā (Metal datoros ar Apple silicon, CPU datoros ar Intel). Sparkle tiek izplatīts ar MIT licenci.";
 "Start Ramble at login" = "Palaist pēc pieteikšanās";
 "Start again" = "Sākt no jauna";
-"Starts Ramble automatically when you sign in" = "Automātiski palaiž Ramble, kad piesakāties sistēmā";
 "Stop and insert" = "Apturēt un ievietot";
 "Stop and quit" = "Apturēt un iziet";
 "Stopped when Ramble quit." = "Apturēts, kad Ramble beidza darbu.";
@@ -1303,7 +1293,7 @@
 "Turn on Ramble in the list. Your Mac may ask for your password." = "Sarakstā ieslēdziet Ramble. Mac var paprasīt jūsu paroli.";
 "Update speech model" = "Atjaunināt Voice";
 "Voice Lock download failed" = "Runātāju noteikšanu neizdevās lejupielādēt";
-"Voice Lock needs one more small download (%@ MB)." = "Voice Lock nepieciešama vēl viena neliela lejupielāde (%@ MB).";
+"Voice Lock needs one more small download." = "Voice Lock nepieciešama vēl viena neliela lejupielāde.";
 "When a voice is left out, a short note says so. If Ramble gets it wrong, “Type it anyway” brings the words back." = "Kad balss tiek izlaista, īsa piezīme par to paziņo. Ja Ramble kļūdās, “Ierakstīt tik un tā” atgriež vārdus.";
 "Words appear in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Vārdi parādās peldošajā diktēšanas panelī, kamēr runājat. Kamēr vārdi ir redzami, panelis netiek rādīts ekrānuzņēmumos un ekrāna kopīgošanā. Iestatījumos to var novietot augšā, zem MacBook izgriezuma vai apakšā.";
 "You are told" = "Tev tiek paziņots";
@@ -1430,7 +1420,7 @@
 "Code" = "Kods";
 "Literal" = "Burtiski";
 "Flag this moment" = "Atzīmēt šo brīdi";
-"Marks this moment in a dictation or a recording" = "Atzīmē šo brīdi diktātā vai ierakstā";
+"Marks this moment in a dictation or a recording." = "Atzīmē šo brīdi diktātā vai ierakstā.";
 "Mouse and clicker" = "Pele un pults";
 "Mouse side buttons" = "Peles sānu pogas";
 "Bluetooth clicker" = "Bluetooth pults";

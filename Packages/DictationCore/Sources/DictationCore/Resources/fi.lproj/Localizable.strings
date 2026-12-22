@@ -113,7 +113,6 @@
 "Dictionary can't be edited. %@" = "Sanastoa ei voi muokata. %@";
 "Display" = "Näyttö";
 "Display %@" = "Näyttö %@";
-"Display: %@" = "Näyttö: %@";
 "Dock" = "Dock";
 "Done" = "Valmis";
 "Double-click to rename" = "Nimeä uudelleen kaksoisklikkaamalla";
@@ -290,8 +289,8 @@
 "Privacy" = "Tietosuoja";
 "Private dictation and recording for your Mac" = "Yksityinen sanelu ja tallennus Macillesi";
 "Quit OpenRamble" = "Lopeta OpenRamble";
-"Reads back the field it pasted into, to learn words you fix by hand" = "Lukee kentän sijoittamisen jälkeen ja oppii sanat, jotka korjaat käsin";
-"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation" = "Lukee aktiivisen tekstikentän sanelun alussa ja painottaa nimiä ja koodin termejä vain siinä sanelussa";
+"Reads back the field it pasted into, to learn words you fix by hand." = "Lukee kentän sijoittamisen jälkeen ja oppii sanat, jotka korjaat käsin.";
+"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation." = "Lukee aktiivisen tekstikentän sanelun alussa ja painottaa nimiä ja koodin termejä vain siinä sanelussa.";
 "Ready to dictate" = "Valmis saneluun";
 "Ready to record" = "Valmis tallentamaan";
 "Recognize this recording again" = "Tunnista tämä tallenne uudelleen";
@@ -434,7 +433,6 @@
 "The model is getting ready for this Mac. This usually takes 20–40 seconds, and happens only once." = "Mallia valmistellaan tälle Macille. Tämä kestää yleensä 20–40 sekuntia ja tehdään vain kerran.";
 "The model rests until your next dictation, then loads in a moment." = "Malli lepää seuraavaan saneluun asti ja käynnistyy silloin hetkessä.";
 "The model's file list is corrupted: %@" = "Mallin tiedostoluettelo on vioittunut: %@";
-"The only switch that changes the app's network behavior" = "Ainoa kytkin, joka muuttaa apin verkon käyttöä";
 "The other side is being captured." = "Toista osapuolta tallennetaan.";
 "The other side is not being captured." = "Toista osapuolta ei tallenneta.";
 "The other side isn't being recorded (%@). Only your microphone is." = "Toista osapuolta ei tallenneta (%@). Vain mikrofoniasi tallennetaan.";
@@ -709,9 +707,7 @@
 "No voice snippets yet" = "Ei vielä pikatekstejä";
 "Add a trigger phrase on the left and the exact text or link to insert on the right." = "Lisää vasemmalle fraasi ja oikealle tarkka teksti tai linkki, joka sijoitetaan.";
 "When I say" = "Kun sanon";
-"Trigger phrase" = "Fraasi";
 "Insert text" = "Sijoita teksti";
-"Exact text, link, or template" = "Tarkka teksti, linkki tai pohja";
 "Add voice snippet" = "Lisää pikateksti";
 "Delete snippet “%@”" = "Poista pikateksti ”%@”";
 "Voice snippets weren't saved: %@" = "Pikatekstejä ei tallennettu: %@";
@@ -737,7 +733,7 @@
 "Editing selection on this Mac" = "Muokataan valintaa tällä Macilla";
 "Say how to edit the selection" = "Kerro, miten valintaa muokataan";
 "Edit selected text" = "Muokkaa valittua tekstiä";
-"Select text, press this shortcut, and say how to rewrite it on-device" = "Valitse teksti, paina tätä oikotietä ja kerro, miten se kirjoitetaan uudelleen laitteella";
+"Select text, press this shortcut, and say how to rewrite it on-device." = "Valitse teksti, paina tätä oikotietä ja kerro, miten se kirjoitetaan uudelleen laitteella.";
 "Summarize On-Device" = "Tee yhteenveto laitteella";
 "Regenerate Summary" = "Luo yhteenveto uudelleen";
 "Summarizing" = "Tehdään yhteenvetoa";
@@ -920,16 +916,11 @@
 "Reconnect" = "Yhdistä uudelleen";
 "Set Up Automatically" = "Määritä automaattisesti";
 "Prompt copied" = "Kehote kopioitu";
-"Copy Personalize Prompt" = "Kopioi personointikehote";
-"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary" = "Kopioi kehote, jonka sijoitat tekoälyappiin, niin se personoi Macin ja iPhonen sanaston";
+"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Kopioi kehote, jonka sijoitat tekoälyappiin, niin se personoi Macin ja iPhonen sanaston.";
 "Auto-publish finished recordings" = "Julkaise valmiit tallenteet automaattisesti";
 "Test on Latest Recording" = "Kokeile uusimmalla tallenteella";
 "Open Last Link" = "Avaa viimeisin linkki";
-"Connected to %@. No terminal required." = "Yhdistetty: %@. Päätettä ei tarvita.";
 "Installs the OpenRamble plugin and command-line tool in one click, with no terminal commands." = "Asentaa OpenRamble-laajennuksen ja komentorivityökalun yhdellä klikkauksella ilman päätekomentoja.";
-"Connected. Paste the personalize prompt into your AI app to sync names to Mac and iPhone." = "Yhdistetty. Sijoita personointikehote tekoälyappiin, niin nimet synkronoidaan Maciin ja iPhoneen.";
-"Auto-publish turned off." = "Automaattinen julkaisu pois päältä.";
-"Connected to AI apps" = "Yhdistetty tekoälyappeihin";
 "Personalize automatically with AI" = "Personoi automaattisesti tekoälyllä";
 "Connect Antigravity, Claude, or Codex in one click from Settings under Setup. Ask it to personalize OpenRamble and it scans your projects and contacts for names and companies, loads them live on Mac, and shows a QR code for your iPhone." = "Yhdistä Antigravity, Claude tai Codex yhdellä klikkauksella asetusten Käyttöönotto-kohdassa. Pyydä sitä personoimaan OpenRamble, niin se etsii projekteistasi ja yhteystiedoistasi nimet ja yritykset, lisää ne heti Maciin ja näyttää QR-koodin iPhonellesi.";
 "No text field" = "Ei tekstikenttää";
@@ -1269,7 +1260,6 @@
 "Speech recognition runs on Ramble’s own local engine (Metal on Apple silicon, CPU on Intel). Sparkle is licensed under MIT." = "Puheentunnistus toimii Ramblen omalla paikallisella moottorilla (Metal Apple siliconilla, suoritin Intelillä). Sparklen lisenssi on MIT.";
 "Start Ramble at login" = "Avaa sisäänkirjauduttaessa";
 "Start again" = "Aloita alusta";
-"Starts Ramble automatically when you sign in" = "Avaa Ramblen automaattisesti, kun kirjaudut sisään";
 "Stop and insert" = "Lopeta ja sijoita";
 "Stop and quit" = "Pysäytä ja lopeta";
 "Stopped when Ramble quit." = "Pysähtyi, kun Ramble lopetettiin.";
@@ -1303,7 +1293,7 @@
 "Turn on Ramble in the list. Your Mac may ask for your password." = "Laita Ramble päälle luettelossa. Mac saattaa kysyä salasanaasi.";
 "Update speech model" = "Päivitä Voice";
 "Voice Lock download failed" = "Puhujien tunnistuksen lataus epäonnistui";
-"Voice Lock needs one more small download (%@ MB)." = "Voice Lock tarvitsee vielä yhden pienen latauksen (%@ Mt).";
+"Voice Lock needs one more small download." = "Voice Lock tarvitsee vielä yhden pienen latauksen.";
 "When a voice is left out, a short note says so. If Ramble gets it wrong, “Type it anyway” brings the words back." = "Kun ääni jätetään pois, lyhyt ilmoitus kertoo siitä. Jos Ramble erehtyy, ”Kirjoita silti” palauttaa sanat.";
 "Words appear in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Sanat näkyvät kelluvassa sanelun ilmaisimessa puhuessasi. Kun sanat näkyvät, ilmaisin on piilossa kuvakaappauksilta ja näytön jakamiselta. Asetuksissa voit siirtää sen yläreunaan, MacBookin loven alle tai alareunaan.";
 "You are told" = "Saat tiedon";
@@ -1430,7 +1420,7 @@
 "Code" = "Koodi";
 "Literal" = "Sanatarkka";
 "Flag this moment" = "Merkitse tämä hetki";
-"Marks this moment in a dictation or a recording" = "Merkitsee tämän hetken sanelussa tai tallenteessa";
+"Marks this moment in a dictation or a recording." = "Merkitsee tämän hetken sanelussa tai tallenteessa.";
 "Mouse and clicker" = "Hiiri ja kaukosäädin";
 "Mouse side buttons" = "Hiiren sivupainikkeet";
 "Bluetooth clicker" = "Bluetooth-kaukosäädin";

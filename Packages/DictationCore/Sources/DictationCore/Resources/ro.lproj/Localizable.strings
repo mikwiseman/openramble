@@ -113,7 +113,6 @@
 "Dictionary can't be edited. %@" = "Dicționarul nu poate fi editat. %@";
 "Display" = "Ecran";
 "Display %@" = "Ecranul %@";
-"Display: %@" = "Ecran: %@";
 "Dock" = "În Dock";
 "Done" = "OK";
 "Double-click to rename" = "Faceți dublu clic pentru a redenumi";
@@ -290,8 +289,8 @@
 "Privacy" = "Intimitate";
 "Private dictation and recording for your Mac" = "Dictare și înregistrare private pentru Mac-ul dvs.";
 "Quit OpenRamble" = "Ieșiți din OpenRamble";
-"Reads back the field it pasted into, to learn words you fix by hand" = "Recitește câmpul în care a lipit, pentru a învăța cuvintele pe care le corectați manual";
-"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation" = "Citește câmpul de text activ la începutul dictării, pentru a favoriza numele și termenii de cod doar în acea dictare";
+"Reads back the field it pasted into, to learn words you fix by hand." = "Recitește câmpul în care a lipit, pentru a învăța cuvintele pe care le corectați manual.";
+"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation." = "Citește câmpul de text activ la începutul dictării, pentru a favoriza numele și termenii de cod doar în acea dictare.";
 "Ready to dictate" = "Gata de dictare";
 "Ready to record" = "Gata de înregistrare";
 "Recognize this recording again" = "Recunoașteți din nou această înregistrare";
@@ -434,7 +433,6 @@
 "The model is getting ready for this Mac. This usually takes 20–40 seconds, and happens only once." = "Modelul se pregătește pentru acest Mac. De obicei durează 20–40 de secunde și se întâmplă o singură dată.";
 "The model rests until your next dictation, then loads in a moment." = "Modelul se odihnește până la următoarea dictare, apoi se încarcă într-o clipă.";
 "The model's file list is corrupted: %@" = "Lista de fișiere a modelului este coruptă: %@";
-"The only switch that changes the app's network behavior" = "Singurul comutator care schimbă modul în care aplicația folosește rețeaua";
 "The other side is being captured." = "Ceilalți participanți sunt captați.";
 "The other side is not being captured." = "Ceilalți participanți nu sunt captați.";
 "The other side isn't being recorded (%@). Only your microphone is." = "Ceilalți participanți nu sunt înregistrați (%@). Se înregistrează doar microfonul dvs.";
@@ -709,9 +707,7 @@
 "No voice snippets yet" = "Încă nu există fragmente vocale";
 "Add a trigger phrase on the left and the exact text or link to insert on the right." = "Adăugați o frază declanșatoare în stânga și textul exact sau linkul de inserat în dreapta.";
 "When I say" = "Când spun";
-"Trigger phrase" = "Frază declanșatoare";
 "Insert text" = "Text de inserat";
-"Exact text, link, or template" = "Text exact, link sau șablon";
 "Add voice snippet" = "Adăugați un fragment vocal";
 "Delete snippet “%@”" = "Ștergeți fragmentul „%@”";
 "Voice snippets weren't saved: %@" = "Fragmentele vocale nu au fost salvate: %@";
@@ -737,7 +733,7 @@
 "Editing selection on this Mac" = "Se editează selecția pe acest Mac";
 "Say how to edit the selection" = "Spuneți cum să fie editată selecția";
 "Edit selected text" = "Editați textul selectat";
-"Select text, press this shortcut, and say how to rewrite it on-device" = "Selectați text, apăsați această scurtătură și spuneți cum să fie rescris local";
+"Select text, press this shortcut, and say how to rewrite it on-device." = "Selectați text, apăsați această scurtătură și spuneți cum să fie rescris local.";
 "Summarize On-Device" = "Rezumați local";
 "Regenerate Summary" = "Regenerați rezumatul";
 "Summarizing" = "Se creează rezumatul";
@@ -920,16 +916,11 @@
 "Reconnect" = "Reconectați";
 "Set Up Automatically" = "Configurați automat";
 "Prompt copied" = "Prompt copiat";
-"Copy Personalize Prompt" = "Copiați promptul de personalizare";
-"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary" = "Copiați un prompt pe care să-l lipiți în aplicația IA, ca să vă personalizeze dicționarul de pe Mac și iPhone";
+"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Copiați un prompt pe care să-l lipiți în aplicația IA, ca să vă personalizeze dicționarul de pe Mac și iPhone.";
 "Auto-publish finished recordings" = "Publicați automat înregistrările încheiate";
 "Test on Latest Recording" = "Testați pe ultima înregistrare";
 "Open Last Link" = "Deschideți ultimul link";
-"Connected to %@. No terminal required." = "Conectat la %@. Nu este nevoie de terminal.";
 "Installs the OpenRamble plugin and command-line tool in one click, with no terminal commands." = "Instalează pluginul OpenRamble și instrumentul din linia de comandă cu un singur clic, fără comenzi în terminal.";
-"Connected. Paste the personalize prompt into your AI app to sync names to Mac and iPhone." = "Conectat. Lipiți promptul de personalizare în aplicația IA pentru a sincroniza numele cu Mac și iPhone.";
-"Auto-publish turned off." = "Publicarea automată a fost dezactivată.";
-"Connected to AI apps" = "Conectat la aplicațiile IA";
 "Personalize automatically with AI" = "Personalizare automată cu IA";
 "Connect Antigravity, Claude, or Codex in one click from Settings under Setup. Ask it to personalize OpenRamble and it scans your projects and contacts for names and companies, loads them live on Mac, and shows a QR code for your iPhone." = "Conectați Antigravity, Claude sau Codex cu un singur clic, din Configurări, la Instalare. Cereți-i să personalizeze OpenRamble: caută nume și companii în proiectele și contactele dvs., le încarcă imediat pe Mac și afișează un cod QR pentru iPhone.";
 "No text field" = "Niciun câmp de text";
@@ -1269,7 +1260,6 @@
 "Speech recognition runs on Ramble’s own local engine (Metal on Apple silicon, CPU on Intel). Sparkle is licensed under MIT." = "Recunoașterea vorbirii rulează pe motorul local propriu al Ramble (Metal pe Apple silicon, CPU pe Intel). Sparkle este distribuit sub licența MIT.";
 "Start Ramble at login" = "Deschideți la autentificare";
 "Start again" = "Începeți din nou";
-"Starts Ramble automatically when you sign in" = "Deschide automat Ramble când vă autentificați";
 "Stop and insert" = "Opriți și inserați";
 "Stop and quit" = "Opriți și ieșiți";
 "Stopped when Ramble quit." = "Oprită la ieșirea din Ramble.";
@@ -1303,7 +1293,7 @@
 "Turn on Ramble in the list. Your Mac may ask for your password." = "Activați Ramble în listă. Mac-ul vă poate cere parola.";
 "Update speech model" = "Actualizați Voice";
 "Voice Lock download failed" = "Descărcarea identificării vorbitorilor a eșuat";
-"Voice Lock needs one more small download (%@ MB)." = "Voice Lock are nevoie de încă o mică descărcare (%@ MB).";
+"Voice Lock needs one more small download." = "Voice Lock are nevoie de încă o mică descărcare.";
 "When a voice is left out, a short note says so. If Ramble gets it wrong, “Type it anyway” brings the words back." = "Când o voce este lăsată afară, o notă scurtă anunță acest lucru. Dacă Ramble greșește, „Scrie oricum” aduce cuvintele înapoi.";
 "Words appear in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Cuvintele apar în panoul plutitor de dictare pe măsură ce vorbiți. Cât timp se văd cuvintele, panoul rămâne ascuns în capturile de ecran și în partajarea ecranului. Din Configurări îl puteți plasa sus, sub decupajul MacBook-ului sau jos.";
 "You are told" = "Ești anunțat";
@@ -1430,7 +1420,7 @@
 "Code" = "Cod";
 "Literal" = "Literal";
 "Flag this moment" = "Marcați acest moment";
-"Marks this moment in a dictation or a recording" = "Marchează acest moment într-o dictare sau înregistrare";
+"Marks this moment in a dictation or a recording." = "Marchează acest moment într-o dictare sau înregistrare.";
 "Mouse and clicker" = "Maus și telecomandă";
 "Mouse side buttons" = "Butoanele laterale ale mausului";
 "Bluetooth clicker" = "Telecomandă Bluetooth";

@@ -113,7 +113,6 @@
 "Dictionary can't be edited. %@" = "Ordlistan kan inte redigeras. %@";
 "Display" = "Skärm";
 "Display %@" = "Skärm %@";
-"Display: %@" = "Skärm: %@";
 "Dock" = "Dock";
 "Done" = "Klar";
 "Double-click to rename" = "Dubbelklicka för att byta namn";
@@ -290,8 +289,8 @@
 "Privacy" = "Integritet";
 "Private dictation and recording for your Mac" = "Privat diktering och inspelning för din Mac";
 "Quit OpenRamble" = "Avsluta OpenRamble";
-"Reads back the field it pasted into, to learn words you fix by hand" = "Läser fältet där texten klistrades in för att lära sig ord som du rättar för hand";
-"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation" = "Läser det aktiva textfältet när dikteringen startar, för att känna igen namn och kodtermer bättre i just den dikteringen";
+"Reads back the field it pasted into, to learn words you fix by hand." = "Läser fältet där texten klistrades in för att lära sig ord som du rättar för hand.";
+"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation." = "Läser det aktiva textfältet när dikteringen startar, för att känna igen namn och kodtermer bättre i just den dikteringen.";
 "Ready to dictate" = "Redo att diktera";
 "Ready to record" = "Redo att spela in";
 "Recognize this recording again" = "Transkribera inspelningen igen";
@@ -434,7 +433,6 @@
 "The model is getting ready for this Mac. This usually takes 20–40 seconds, and happens only once." = "Modellen förbereds för den här Macen. Det brukar ta 20–40 sekunder och sker bara en gång.";
 "The model rests until your next dictation, then loads in a moment." = "Modellen vilar till nästa diktering och läses sedan in på ett ögonblick.";
 "The model's file list is corrupted: %@" = "Modellens fillista är skadad: %@";
-"The only switch that changes the app's network behavior" = "Det enda reglaget som ändrar hur appen använder nätverket";
 "The other side is being captured." = "De andra spelas in.";
 "The other side is not being captured." = "De andra spelas inte in.";
 "The other side isn't being recorded (%@). Only your microphone is." = "De andra spelas inte in (%@). Bara din mikrofon spelas in.";
@@ -709,9 +707,7 @@
 "No voice snippets yet" = "Inga röstsnuttar än";
 "Add a trigger phrase on the left and the exact text or link to insert on the right." = "Lägg till en fras att säga till vänster och den exakta texten eller länken att infoga till höger.";
 "When I say" = "När jag säger";
-"Trigger phrase" = "Fras att säga";
 "Insert text" = "Infoga text";
-"Exact text, link, or template" = "Exakt text, länk eller mall";
 "Add voice snippet" = "Lägg till röstsnutt";
 "Delete snippet “%@”" = "Radera snutten ”%@”";
 "Voice snippets weren't saved: %@" = "Röstsnuttarna sparades inte: %@";
@@ -737,7 +733,7 @@
 "Editing selection on this Mac" = "Redigerar markeringen på den här Macen";
 "Say how to edit the selection" = "Säg hur markeringen ska ändras";
 "Edit selected text" = "Redigera markerad text";
-"Select text, press this shortcut, and say how to rewrite it on-device" = "Markera text, tryck på kortkommandot och säg hur den ska skrivas om på enheten";
+"Select text, press this shortcut, and say how to rewrite it on-device." = "Markera text, tryck på kortkommandot och säg hur den ska skrivas om på enheten.";
 "Summarize On-Device" = "Sammanfatta på enheten";
 "Regenerate Summary" = "Gör en ny sammanfattning";
 "Summarizing" = "Sammanfattar";
@@ -920,16 +916,11 @@
 "Reconnect" = "Anslut igen";
 "Set Up Automatically" = "Konfigurera automatiskt";
 "Prompt copied" = "Prompt kopierad";
-"Copy Personalize Prompt" = "Kopiera anpassningsprompt";
-"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary" = "Kopiera en prompt att klistra in i din AI-app så att den anpassar ordlistan på din Mac och iPhone";
+"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Kopiera en prompt att klistra in i din AI-app så att den anpassar ordlistan på din Mac och iPhone.";
 "Auto-publish finished recordings" = "Publicera färdiga inspelningar automatiskt";
 "Test on Latest Recording" = "Testa på senaste inspelningen";
 "Open Last Link" = "Öppna senaste länken";
-"Connected to %@. No terminal required." = "Ansluten till %@. Ingen terminal behövs.";
 "Installs the OpenRamble plugin and command-line tool in one click, with no terminal commands." = "Installerar OpenRamble-pluginet och kommandoradsverktyget med ett klick, utan terminalkommandon.";
-"Connected. Paste the personalize prompt into your AI app to sync names to Mac and iPhone." = "Ansluten. Klistra in anpassningsprompten i din AI-app för att synka namn till Mac och iPhone.";
-"Auto-publish turned off." = "Autopublicering avstängd.";
-"Connected to AI apps" = "Ansluten till AI-appar";
 "Personalize automatically with AI" = "Anpassa automatiskt med AI";
 "Connect Antigravity, Claude, or Codex in one click from Settings under Setup. Ask it to personalize OpenRamble and it scans your projects and contacts for names and companies, loads them live on Mac, and shows a QR code for your iPhone." = "Anslut Antigravity, Claude eller Codex med ett klick i Inställningar under Konfiguration. Be AI-appen anpassa OpenRamble så söker den igenom dina projekt och kontakter efter namn och företag, läser in dem direkt på Macen och visar en QR-kod för din iPhone.";
 "No text field" = "Inget textfält";
@@ -1269,7 +1260,6 @@
 "Speech recognition runs on Ramble’s own local engine (Metal on Apple silicon, CPU on Intel). Sparkle is licensed under MIT." = "Taligenkänningen körs i Rambles egen lokala motor (Metal på Apple-chip, CPU på Intel). Sparkle är licensierat under MIT.";
 "Start Ramble at login" = "Öppna vid inloggning";
 "Start again" = "Börja om";
-"Starts Ramble automatically when you sign in" = "Öppnar Ramble automatiskt när du loggar in";
 "Stop and insert" = "Stoppa och infoga";
 "Stop and quit" = "Stoppa och avsluta";
 "Stopped when Ramble quit." = "Stoppades när Ramble avslutades.";
@@ -1303,7 +1293,7 @@
 "Turn on Ramble in the list. Your Mac may ask for your password." = "Slå på Ramble i listan. Din Mac kan be om ditt lösenord.";
 "Update speech model" = "Uppdatera Voice";
 "Voice Lock download failed" = "Kunde inte hämta identifiering av talare";
-"Voice Lock needs one more small download (%@ MB)." = "Voice Lock behöver ytterligare en liten hämtning (%@ MB).";
+"Voice Lock needs one more small download." = "Voice Lock behöver ytterligare en liten hämtning.";
 "When a voice is left out, a short note says so. If Ramble gets it wrong, “Type it anyway” brings the words back." = "När en röst lämnas ute säger en kort notis det. Om Ramble har fel tar ”Skriv ändå” tillbaka orden.";
 "Words appear in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Orden visas i den flytande dikteringspanelen medan du pratar. Panelen döljs i skärmbilder och vid skärmdelning medan ord visas. I Inställningar kan du placera den överst, under kamerahuset på MacBook eller nederst.";
 "You are told" = "Du får veta";
@@ -1430,7 +1420,7 @@
 "Code" = "Kod";
 "Literal" = "Ordagrant";
 "Flag this moment" = "Markera det här ögonblicket";
-"Marks this moment in a dictation or a recording" = "Markerar det här ögonblicket i en diktering eller inspelning";
+"Marks this moment in a dictation or a recording." = "Markerar det här ögonblicket i en diktering eller inspelning.";
 "Mouse and clicker" = "Mus och klickare";
 "Mouse side buttons" = "Musens sidoknappar";
 "Bluetooth clicker" = "Bluetooth-klickare";

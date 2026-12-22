@@ -163,6 +163,25 @@ final class ModelUpgradeTests: XCTestCase {
         XCTAssertEqual(failed.tone, .failure)
         XCTAssertTrue(failed.detail?.contains("current model") == true)
     }
+
+    /// Voice Lock asked for its files, and the card in About shows the same
+    /// download: its Cancel stops it there too, not only on Voice Lock's page.
+    func testCancelInAboutStopsAVoiceDownloadThatCameAlone() async throws {
+        let harness = try AppHarness()
+        defer { harness.tearDown() }
+        try harness.installModelMarker()
+        let state = harness.makeState()
+        await state.refreshModelState()
+        state.installDiarizationModel()
+        for _ in 0..<500 where !harness.downloader.hasStarted { try await Task.sleep(for: .milliseconds(2)) }
+        XCTAssertTrue(harness.downloader.hasStarted)
+
+        state.cancelModelInstall()
+        for _ in 0..<500 {
+            if case .downloading = state.diarizationModelState { try await Task.sleep(for: .milliseconds(2)) } else { break }
+        }
+        if case .downloading = state.diarizationModelState { XCTFail("the download went on") }
+    }
 }
 
 /// An engine that loads anything and remembers which folders it was given.

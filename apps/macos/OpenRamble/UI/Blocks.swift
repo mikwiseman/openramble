@@ -644,6 +644,9 @@ struct KeyCap: View {
             .padding(.horizontal, size.padding)
             .padding(.bottom, 1)
             .frame(minWidth: size.height, minHeight: size.height, maxHeight: size.height)
+            // Offered too little room, a cap that shrank would leave its own
+            // name hanging over both edges.
+            .fixedSize(horizontal: true, vertical: false)
             .background(swaps ? Bauspiel.Palette.keyEdge : (isHovered ? Bauspiel.Palette.soft : Bauspiel.Palette.keyFace), in: shape)
             .overlay { shape.strokeBorder(Bauspiel.Palette.keyEdge, lineWidth: 1) }
             .background {
@@ -1043,14 +1046,82 @@ struct BlockRows<Content: View>: View {
     }
 }
 
+/// Words and their control: side by side while the words have room to be read,
+/// the control under them where it would squeeze them, as three buttons or a
+/// long language do in a narrow window.
+struct RowLayout: Layout {
+    /// The least the words get beside a control.
+    static let readableWidth: CGFloat = 160
+    static let spacing: CGFloat = 12
+    static let stackedSpacing: CGFloat = 8
+
+    static func isBeside(words: CGFloat, control: CGFloat, in width: CGFloat) -> Bool {
+        width - control - spacing >= min(words, readableWidth)
+    }
+
+    /// The words, and the control when it takes any room.
+    private func parts(_ subviews: Subviews) -> (words: LayoutSubview, control: LayoutSubview?)? {
+        guard let words = subviews.first else { return nil }
+        return (words, subviews.dropFirst().first { $0.sizeThatFits(.unspecified).width > 0 })
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let (words, control) = parts(subviews) else { return .zero }
+        let ideal = [words, control].compactMap { $0?.sizeThatFits(.unspecified).width }
+        let width = proposal.width ?? ideal.reduce(0, +) + CGFloat(ideal.count - 1) * Self.spacing
+        return CGSize(width: width, height: arrange(words, control, in: width).height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard let (words, control) = parts(subviews) else { return }
+        let places = arrange(words, control, in: bounds.width)
+        for (part, frame) in [(words, places.words), (control, places.control)] {
+            guard let part else { continue }
+            // Two buttons told their exact width together share it in halves,
+            // and the longer one loses its end. Told nothing, each takes its own.
+            let fits = part.sizeThatFits(.unspecified).width <= frame.width + 0.5
+            part.place(
+                at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY),
+                proposal: fits ? .unspecified : ProposedViewSize(frame.size)
+            )
+        }
+    }
+
+    private func arrange(
+        _ words: LayoutSubview, _ control: LayoutSubview?, in width: CGFloat
+    ) -> (words: CGRect, control: CGRect, height: CGFloat) {
+        func height(_ width: CGFloat) -> CGFloat { words.sizeThatFits(.init(width: width, height: nil)).height }
+        guard let control else {
+            let tall = height(width)
+            return (CGRect(x: 0, y: 0, width: width, height: tall), .zero, tall)
+        }
+        let size = control.sizeThatFits(.unspecified)
+
+        if Self.isBeside(words: words.sizeThatFits(.unspecified).width, control: size.width, in: width) {
+            let rest = width - size.width - Self.spacing
+            let lines = height(rest)
+            let tall = max(lines, size.height)
+            return (
+                CGRect(x: 0, y: (tall - lines) / 2, width: rest, height: lines),
+                CGRect(x: width - size.width, y: (tall - size.height) / 2, width: size.width, height: size.height),
+                tall
+            )
+        }
+        let lines = height(width)
+        let under = control.sizeThatFits(.init(width: width, height: nil))
+        return (
+            CGRect(x: 0, y: 0, width: width, height: lines),
+            CGRect(x: 0, y: lines + Self.stackedSpacing, width: min(under.width, width), height: under.height),
+            lines + Self.stackedSpacing + under.height
+        )
+    }
+}
+
 /// One row inside a group: its tool, its name, its control on the right.
 struct BlockRow<Control: View>: View {
     let title: String
     var detail: String?
     var symbol: String?
-    var symbolTint: Color = .secondary
-    var isChanged = false
-    var revert: (() -> Void)?
     @ViewBuilder var control: () -> Control
 
     var body: some View {
@@ -1058,23 +1129,20 @@ struct BlockRow<Control: View>: View {
             if let symbol {
                 RowIconBadge(symbol: symbol)
             }
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.system(size: 13, weight: .medium))
-                    .fixedSize(horizontal: false, vertical: true)
-                if let detail {
-                    Text(detail)
-                        .font(.detail)
-                        .foregroundStyle(Bauspiel.Palette.grey)
+            RowLayout {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(.system(size: 13, weight: .medium))
                         .fixedSize(horizontal: false, vertical: true)
+                    if let detail {
+                        Text(detail)
+                            .font(.detail)
+                            .foregroundStyle(Bauspiel.Palette.grey)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
+                HStack(spacing: 0) { control() }
             }
-            Spacer(minLength: 12)
-            if let revert {
-                RevertToDefault(isChanged: isChanged, revert: revert)
-            }
-            control()
-                .fixedSize()
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
@@ -1097,11 +1165,9 @@ struct SetupRow<Action: View, Below: View>: View {
             SetupStateBadge(glyph: glyph, symbol: symbol)
 
             VStack(alignment: .leading, spacing: 0) {
-                HStack(alignment: .center, spacing: 12) {
+                RowLayout {
                     words
-                        .frame(maxWidth: .infinity, alignment: .leading)
                     action()
-                        .fixedSize()
                 }
                 .frame(minHeight: Bauspiel.Size.iconBlock)
                 below()
@@ -1118,7 +1184,7 @@ struct SetupRow<Action: View, Below: View>: View {
 extension SetupRow {
     @ViewBuilder
     private var words: some View {
-        let text = VStack(alignment: .leading, spacing: 3) {
+        let text = VStack(alignment: .leading, spacing: 2) {
             Text(title)
                 .font(.system(size: 13, weight: .medium))
                 .fixedSize(horizontal: false, vertical: true)
@@ -1126,7 +1192,6 @@ extension SetupRow {
                 Text(detail)
                     .font(.detail)
                     .foregroundStyle(Bauspiel.Palette.grey)
-                    .lineSpacing(1.8)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -1141,8 +1206,23 @@ extension SetupRow {
     }
 }
 
+/// What went wrong, in the group where it did.
+struct ProblemRow: View {
+    let text: String
+
+    init(_ text: String) { self.text = text }
+
+    var body: some View {
+        SetupRow(glyph: .attention, title: text, action: { EmptyView() }, below: { EmptyView() })
+            .textSelection(.enabled)
+    }
+}
+
 /// A rule between rows inside a group.
 struct BlockDivider: View {
+    /// Where the words of a row with a tool begin.
+    static let words: CGFloat = 16 + Bauspiel.Size.iconBlock + 12
+
     var inset: CGFloat = 16
 
     @Environment(\.colorSchemeContrast) private var contrast

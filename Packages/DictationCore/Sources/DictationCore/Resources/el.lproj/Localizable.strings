@@ -113,7 +113,6 @@
 "Dictionary can't be edited. %@" = "Δεν είναι δυνατή η επεξεργασία του λεξικού. %@";
 "Display" = "Οθόνη";
 "Display %@" = "Οθόνη %@";
-"Display: %@" = "Οθόνη: %@";
 "Dock" = "Dock";
 "Done" = "Τέλος";
 "Double-click to rename" = "Κάντε διπλό κλικ για μετονομασία";
@@ -290,8 +289,8 @@
 "Privacy" = "Απόρρητο";
 "Private dictation and recording for your Mac" = "Ιδιωτική υπαγόρευση και εγγραφή για το Mac σας";
 "Quit OpenRamble" = "Έξοδος από OpenRamble";
-"Reads back the field it pasted into, to learn words you fix by hand" = "Ξαναδιαβάζει το πεδίο όπου έγινε η επικόλληση, για να μάθει τις λέξεις που διορθώνετε με το χέρι";
-"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation" = "Διαβάζει το ενεργό πεδίο κειμένου στην αρχή της υπαγόρευσης, για να αναγνωρίζει καλύτερα ονόματα και όρους κώδικα μόνο σε αυτή την υπαγόρευση";
+"Reads back the field it pasted into, to learn words you fix by hand." = "Ξαναδιαβάζει το πεδίο όπου έγινε η επικόλληση, για να μάθει τις λέξεις που διορθώνετε με το χέρι.";
+"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation." = "Διαβάζει το ενεργό πεδίο κειμένου στην αρχή της υπαγόρευσης, για να αναγνωρίζει καλύτερα ονόματα και όρους κώδικα μόνο σε αυτή την υπαγόρευση.";
 "Ready to dictate" = "Έτοιμο για υπαγόρευση";
 "Ready to record" = "Έτοιμο για εγγραφή";
 "Recognize this recording again" = "Νέα αναγνώριση αυτής της εγγραφής";
@@ -434,7 +433,6 @@
 "The model is getting ready for this Mac. This usually takes 20–40 seconds, and happens only once." = "Το μοντέλο προετοιμάζεται για αυτό το Mac. Συνήθως διαρκεί 20–40 δευτερόλεπτα και γίνεται μόνο μία φορά.";
 "The model rests until your next dictation, then loads in a moment." = "Το μοντέλο ξεκουράζεται μέχρι την επόμενη υπαγόρευσή σας και μετά φορτώνει σε μια στιγμή.";
 "The model's file list is corrupted: %@" = "Η λίστα αρχείων του μοντέλου είναι κατεστραμμένη: %@";
-"The only switch that changes the app's network behavior" = "Ο μόνος διακόπτης που αλλάζει τη χρήση του δικτύου από την εφαρμογή";
 "The other side is being captured." = "Οι συνομιλητές καταγράφονται.";
 "The other side is not being captured." = "Οι συνομιλητές δεν καταγράφονται.";
 "The other side isn't being recorded (%@). Only your microphone is." = "Οι συνομιλητές δεν καταγράφονται (%@). Καταγράφεται μόνο το μικρόφωνό σας.";
@@ -709,9 +707,7 @@
 "No voice snippets yet" = "Δεν υπάρχουν ακόμη έτοιμα κείμενα";
 "Add a trigger phrase on the left and the exact text or link to insert on the right." = "Προσθέστε μια φράση ενεργοποίησης αριστερά και το ακριβές κείμενο ή τον σύνδεσμο για εισαγωγή δεξιά.";
 "When I say" = "Όταν λέω";
-"Trigger phrase" = "Φράση ενεργοποίησης";
 "Insert text" = "Εισαγωγή κειμένου";
-"Exact text, link, or template" = "Ακριβές κείμενο, σύνδεσμος ή πρότυπο";
 "Add voice snippet" = "Προσθήκη έτοιμου κειμένου";
 "Delete snippet “%@”" = "Διαγραφή έτοιμου κειμένου «%@»";
 "Voice snippets weren't saved: %@" = "Τα έτοιμα κείμενα δεν αποθηκεύτηκαν: %@";
@@ -737,7 +733,7 @@
 "Editing selection on this Mac" = "Επεξεργάζομαι την επιλογή σε αυτό το Mac";
 "Say how to edit the selection" = "Πείτε πώς να αλλάξει η επιλογή";
 "Edit selected text" = "Επεξεργασία επιλεγμένου κειμένου";
-"Select text, press this shortcut, and say how to rewrite it on-device" = "Επιλέξτε κείμενο, πατήστε αυτή τη συντόμευση και πείτε πώς να ξαναγραφτεί τοπικά";
+"Select text, press this shortcut, and say how to rewrite it on-device." = "Επιλέξτε κείμενο, πατήστε αυτή τη συντόμευση και πείτε πώς να ξαναγραφτεί τοπικά.";
 "Summarize On-Device" = "Σύνοψη τοπικά";
 "Regenerate Summary" = "Νέα σύνοψη";
 "Summarizing" = "Συνοψίζω";
@@ -920,16 +916,11 @@
 "Reconnect" = "Επανασύνδεση";
 "Set Up Automatically" = "Αυτόματη ρύθμιση";
 "Prompt copied" = "Η οδηγία αντιγράφηκε";
-"Copy Personalize Prompt" = "Αντιγραφή οδηγίας προσαρμογής";
-"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary" = "Αντιγράψτε μια οδηγία για να την επικολλήσετε στην εφαρμογή ΤΝ, ώστε να προσαρμόσει το λεξικό σας σε Mac και iPhone";
+"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Αντιγράψτε μια οδηγία για να την επικολλήσετε στην εφαρμογή ΤΝ, ώστε να προσαρμόσει το λεξικό σας σε Mac και iPhone.";
 "Auto-publish finished recordings" = "Αυτόματη δημοσίευση ολοκληρωμένων εγγραφών";
 "Test on Latest Recording" = "Δοκιμή στην τελευταία εγγραφή";
 "Open Last Link" = "Άνοιγμα τελευταίου συνδέσμου";
-"Connected to %@. No terminal required." = "Συνδέθηκε: %@. Δεν χρειάζεται τερματικό.";
 "Installs the OpenRamble plugin and command-line tool in one click, with no terminal commands." = "Εγκαθιστά το πρόσθετο OpenRamble και το εργαλείο γραμμής εντολών με ένα κλικ, χωρίς εντολές τερματικού.";
-"Connected. Paste the personalize prompt into your AI app to sync names to Mac and iPhone." = "Συνδέθηκε. Επικολλήστε την οδηγία προσαρμογής στην εφαρμογή ΤΝ για να συγχρονίσετε ονόματα σε Mac και iPhone.";
-"Auto-publish turned off." = "Η αυτόματη δημοσίευση απενεργοποιήθηκε.";
-"Connected to AI apps" = "Συνδέθηκε με εφαρμογές ΤΝ";
 "Personalize automatically with AI" = "Αυτόματη προσαρμογή με ΤΝ";
 "Connect Antigravity, Claude, or Codex in one click from Settings under Setup. Ask it to personalize OpenRamble and it scans your projects and contacts for names and companies, loads them live on Mac, and shows a QR code for your iPhone." = "Συνδέστε το Antigravity, το Claude ή το Codex με ένα κλικ από τις Ρυθμίσεις, στην ενότητα Εγκατάσταση. Ζητήστε του να προσαρμόσει το OpenRamble και θα βρει ονόματα και εταιρείες στα έργα και τις επαφές σας, θα τα φορτώσει αμέσως στο Mac και θα εμφανίσει κωδικό QR για το iPhone σας.";
 "No text field" = "Δεν υπάρχει πεδίο κειμένου";
@@ -1269,7 +1260,6 @@
 "Speech recognition runs on Ramble’s own local engine (Metal on Apple silicon, CPU on Intel). Sparkle is licensed under MIT." = "Η αναγνώριση ομιλίας γίνεται από την τοπική μηχανή του ίδιου του Ramble (Metal σε Apple silicon, επεξεργαστής σε Intel). Το Sparkle διατίθεται με άδεια MIT.";
 "Start Ramble at login" = "Άνοιγμα κατά τη σύνδεση";
 "Start again" = "Από την αρχή";
-"Starts Ramble automatically when you sign in" = "Ανοίγει αυτόματα το Ramble όταν συνδέεστε";
 "Stop and insert" = "Διακοπή και εισαγωγή";
 "Stop and quit" = "Διακοπή και έξοδος";
 "Stopped when Ramble quit." = "Σταμάτησε κατά την έξοδο από το Ramble.";
@@ -1303,7 +1293,7 @@
 "Turn on Ramble in the list. Your Mac may ask for your password." = "Ενεργοποιήστε το Ramble στη λίστα. Το Mac μπορεί να ζητήσει το συνθηματικό σας.";
 "Update speech model" = "Ενημέρωση Voice";
 "Voice Lock download failed" = "Η λήψη της αναγνώρισης ομιλητών απέτυχε";
-"Voice Lock needs one more small download (%@ MB)." = "Το Voice Lock χρειάζεται μία ακόμη μικρή λήψη (%@ MB).";
+"Voice Lock needs one more small download." = "Το Voice Lock χρειάζεται μία ακόμη μικρή λήψη.";
 "When a voice is left out, a short note says so. If Ramble gets it wrong, “Type it anyway” brings the words back." = "Όταν παραλείπεται μια φωνή, μια σύντομη ειδοποίηση το αναφέρει. Αν το Ramble κάνει λάθος, το «Πληκτρολόγηση ούτως ή άλλως» επαναφέρει τις λέξεις.";
 "Words appear in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Οι λέξεις εμφανίζονται στην αιωρούμενη ένδειξη υπαγόρευσης καθώς μιλάτε. Όσο φαίνονται λέξεις, η ένδειξη δεν εμφανίζεται σε στιγμιότυπα οθόνης και σε κοινή χρήση οθόνης. Στις Ρυθμίσεις μπορείτε να την τοποθετήσετε πάνω, κάτω από την εγκοπή του MacBook ή κάτω.";
 "You are told" = "Ενημερώνεστε πάντα";
@@ -1430,7 +1420,7 @@
 "Code" = "Κώδικας";
 "Literal" = "Κατά λέξη";
 "Flag this moment" = "Σήμανση αυτής της στιγμής";
-"Marks this moment in a dictation or a recording" = "Σημειώνει αυτή τη στιγμή σε μια υπαγόρευση ή εγγραφή";
+"Marks this moment in a dictation or a recording." = "Σημειώνει αυτή τη στιγμή σε μια υπαγόρευση ή εγγραφή.";
 "Mouse and clicker" = "Ποντίκι και χειριστήριο";
 "Mouse side buttons" = "Πλευρικά κουμπιά ποντικιού";
 "Bluetooth clicker" = "Χειριστήριο Bluetooth";
