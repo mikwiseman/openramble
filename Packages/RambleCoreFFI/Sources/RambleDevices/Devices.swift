@@ -23,8 +23,9 @@ public protocol DevicesNetwork: AnyObject {
     func announce(_ text: [String: String])
     func call(_ call: Int64, name: String)
     func send(_ call: Int64, frame: Data)
-    /// The next order or frame of this call may take so many seconds.
-    func wait(_ call: Int64, seconds: Double)
+    /// The next order or frame of this call may take so many seconds, and the
+    /// frame may have so many bytes.
+    func wait(_ call: Int64, seconds: Double, longest: Int)
     /// Close the call once everything is sent.
     func hang(_ call: Int64)
     func close()
@@ -168,9 +169,12 @@ public final class Devices {
             let said = try circle.tell(event: Self.json(Told(event)), here: Self.json(here))
             answer = try JSONDecoder().decode(Answer.self, from: Data(said.utf8))
             if let joined = answer.effects.last(where: { $0.t == "write" }), let shared = joined.words {
+                // By name, so that a long dictionary does not hold up the main actor.
+                let known = Dictionary((words ?? []).map { (plain($0.spoken), $0) }) { first, _ in first }
+                let ids = Dictionary((snippets ?? []).map { (plain($0.trigger), $0.id) }) { first, _ in first }
                 try book.write(
-                    words: shared.map { $0.entry(knownAs: words ?? []) },
-                    snippets: joined.snippets.map { $0.map { $0.entry(knownAs: snippets ?? []) } }
+                    words: shared.map { $0.entry(knownAs: known) },
+                    snippets: joined.snippets.map { $0.map { $0.entry(knownAs: ids) } }
                 )
             }
         } catch {
@@ -197,8 +201,9 @@ public final class Devices {
             case "announce": network?.announce(effect.text ?? [:])
             case "call": network?.call(effect.call ?? 0, name: effect.name ?? "")
             case "send": network?.send(effect.call ?? 0, frame: effect.frame ?? Data())
-            case "wait": network?.wait(effect.call ?? 0, seconds: effect.seconds ?? 0)
+            case "wait": network?.wait(effect.call ?? 0, seconds: effect.seconds ?? 0, longest: effect.longest ?? 0)
             case "hang": network?.hang(effect.call ?? 0)
+            case "again": if settling == nil { sayChanged(after: .seconds(effect.seconds ?? 60)) }
             default: break
             }
         }
@@ -212,10 +217,16 @@ public final class Devices {
     /// counted. The others hear about it once it has settled.
     public func touched() {
         settling?.cancel()
-        guard !view.devices.isEmpty else { return }
+        settling = nil
+        if !view.devices.isEmpty { sayChanged(after: Self.settle) }
+    }
+
+    private func sayChanged(after wait: Duration) {
         settling = Task { [weak self] in
-            try? await Task.sleep(for: Self.settle)
-            if !Task.isCancelled { self?.tell(.changed) }
+            try? await Task.sleep(for: wait)
+            guard !Task.isCancelled else { return }
+            self?.settling = nil
+            self?.tell(.changed)
         }
     }
 
@@ -326,6 +337,7 @@ private struct Answer: Decodable {
         let text: [String: String]?
         let frame: Data?
         let seconds: Double?
+        let longest: Int?
         let words: [SharedWord]?
         let snippets: [SharedSnippet]?
     }
@@ -337,10 +349,8 @@ private struct Answer: Decodable {
     let book: String?
 }
 
-private func isSame(_ one: String, _ other: String) -> Bool {
-    func plain(_ said: String) -> String { said.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
-    return plain(one) == plain(other)
-}
+/// What was said, as two devices compare it.
+private func plain(_ said: String) -> String { said.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
 
 private struct SharedWord: Codable {
     let spoken: String
@@ -358,9 +368,8 @@ private struct SharedWord: Codable {
     }
 
     /// A word that was here keeps its id.
-    func entry(knownAs here: [DictionaryReplacement]) -> DictionaryReplacement {
-        let known = here.first { isSame($0.spoken, spoken) }
-        var entry = known ?? DictionaryReplacement(spoken: spoken, written: written)
+    func entry(knownAs here: [String: DictionaryReplacement]) -> DictionaryReplacement {
+        var entry = here[plain(spoken)] ?? DictionaryReplacement(spoken: spoken, written: written)
         entry.spoken = spoken
         entry.written = written
         entry.inflects = inflects ?? true
@@ -379,9 +388,8 @@ private struct SharedSnippet: Codable {
         expansion = snippet.expansion
     }
 
-    func entry(knownAs here: [VoiceSnippet]) -> VoiceSnippet {
-        let known = here.first { isSame($0.trigger, trigger) }
-        return VoiceSnippet(id: known?.id ?? UUID(), trigger: trigger, expansion: expansion)
+    func entry(knownAs here: [String: UUID]) -> VoiceSnippet {
+        VoiceSnippet(id: here[plain(trigger)] ?? UUID(), trigger: trigger, expansion: expansion)
     }
 }
 
