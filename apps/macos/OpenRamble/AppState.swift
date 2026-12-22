@@ -454,7 +454,6 @@ public struct AppEnvironment {
                             + Double(prepared.components.seconds)
                             + Double(prepared.components.attoseconds) / 1e18,
                         decodingDuration: result.decodingDuration,
-                        phaseTimings: result.phaseTimings,
                         melDuration: result.melDuration,
                         encodeDuration: result.encodeDuration,
                         decodeDuration: result.decodeDuration,
@@ -2260,7 +2259,6 @@ public final class AppState: ObservableObject {
                                 - result.engineDispatchDuration
                         ),
                         decodingDuration: result.decodingDuration,
-                        phaseTimings: result.phaseTimings,
                         melDuration: result.melDuration,
                         encodeDuration: result.encodeDuration,
                         decodeDuration: result.decodeDuration,
@@ -2303,7 +2301,6 @@ public final class AppState: ObservableObject {
                                 + Double(prepared.components.seconds)
                                 + Double(prepared.components.attoseconds) / 1e18,
                             decodingDuration: result.decodingDuration,
-                            phaseTimings: result.phaseTimings,
                             melDuration: result.melDuration,
                             encodeDuration: result.encodeDuration,
                             decodeDuration: result.decodeDuration,

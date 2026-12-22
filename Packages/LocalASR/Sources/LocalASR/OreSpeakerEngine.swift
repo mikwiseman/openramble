@@ -182,62 +182,6 @@ public actor OreSpeakerEngine {
         return VoiceLockSpeakerScan(wholeSimilarity: wholeSim, stepSimilarities: steps)
     }
 
-    /// Runs ONE variable-length ResNet34 pass and scores each 80 ms step as
-    /// `max_k cos(e(t), prototypes[k])` across `1...maxPrototypes` L2-normalized
-    /// 256-dim embeddings. `prototypes.count == 1` delegates bit-identically to
-    /// `voiceScan(samples:against:modelDirectory:)`.
-    public func voiceScan(
-        samples: [Float],
-        againstPrototypes prototypes: [[Float]],
-        modelDirectory: URL
-    ) -> VoiceLockSpeakerScan? {
-        guard !prototypes.isEmpty else { return nil }
-        if prototypes.count == 1 {
-            return voiceScan(samples: samples, against: prototypes[0], modelDirectory: modelDirectory)
-        }
-        guard samples.count >= Self.minimumSamples,
-              samples.count <= Int(ORE_SPEAKER_MAX_SAMPLES),
-              let flat = Self.flattenPrototypes(prototypes),
-              let handle = ensureHandle(modelDirectory: modelDirectory) else {
-            return nil
-        }
-
-        let nProtos = flat.count / Self.embeddingDimension
-        let maxSteps = max(16, samples.count / Int(ORE_SPEAKER_STEP_SAMPLES) + 8)
-        var wholeSim: Float = 0
-        var curve = [Float](repeating: 0, count: maxSteps)
-        var actualSteps: Int32 = 0
-
-        let rc: ore_status = samples.withUnsafeBufferPointer { pcm in
-            guard let pcmBase = pcm.baseAddress else { return ORE_ERR_INVALID }
-            return flat.withUnsafeBufferPointer { protoBuf in
-                guard let protoBase = protoBuf.baseAddress else { return ORE_ERR_INVALID }
-                return curve.withUnsafeMutableBufferPointer { dst in
-                    guard let curveBase = dst.baseAddress else { return ORE_ERR_INVALID }
-                    return ore_speaker_scan_multi(
-                        handle.pointer,
-                        pcmBase,
-                        Int32(samples.count),
-                        protoBase,
-                        Int32(nProtos),
-                        Int32(ORE_SPEAKER_DEFAULT_CMVN),
-                        Int32(ORE_SPEAKER_DEFAULT_WIN),
-                        &wholeSim,
-                        curveBase,
-                        Int32(maxSteps),
-                        &actualSteps
-                    )
-                }
-            }
-        }
-
-        let count = min(Int(actualSteps), maxSteps)
-        guard rc == ORE_OK, count > 0, wholeSim.isFinite else { return nil }
-        let steps = Array(curve.prefix(count))
-        guard steps.allSatisfy(\.isFinite) else { return nil }
-        return VoiceLockSpeakerScan(wholeSimilarity: wholeSim, stepSimilarities: steps)
-    }
-
     /// Runs ONE variable-length ResNet34 pass (2.0 s sliding-window CMVN) and
     /// computes row-major `[T * 4]` 80 ms FDDT features (`[sim_short, sim_long,
     /// rel_energy, voiced]`) for native `TS-FastConformer` conditioning.

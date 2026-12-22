@@ -454,20 +454,8 @@ public actor OreAdapter: BatchASREngineAdapting {
     /// Forced-aligns `text` against the encoder frames of the last
     /// single-clip recognition covering `[startMs, endMs]`, returning the
     /// average acoustic log-likelihood per frame (`<= 0`, higher is better),
-    /// or `nil` when unavailable.
-    public func scoreSpan(_ text: String, startMs: Int64, endMs: Int64) async -> Float? {
-        guard let engine else { return nil }
-        return await withCheckedContinuation { continuation in
-            engine.queue.async {
-                let score = Self.scoreSpanOnQueue(text, startMs: startMs, endMs: endMs, on: engine)
-                withExtendedLifetime(engine) {}
-                continuation.resume(returning: score)
-            }
-        }
-    }
-
-    /// Synchronous counterpart to `scoreSpan(_:startMs:endMs:)` for off-main
-    /// text pipeline callbacks immediately following a single-clip decode.
+    /// or `nil` when unavailable. Synchronous, for the text pipeline's
+    /// callbacks off the main thread right after a single-clip decode.
     public nonisolated func scoreSpanSynchronously(
         _ text: String,
         startMs: Int64,
@@ -523,50 +511,6 @@ public actor OreAdapter: BatchASREngineAdapting {
         )
         try Task.checkCancellation()
         return try results[0].get()
-    }
-
-    /// Builds native `TS-FastConformer` conditioning for a `VoiceLockProfile`:
-    /// passes the L2-normalized centroid (`profile.embedding`) for global FiLM
-    /// and all `K` prototypes (`ore_speaker_build_fddt_multi` when `K > 1`,
-    /// bit-identical `K = 1` fallback) for 80 ms FDDT.
-    public static func makeSpeakerConditioning(
-        samples: [Float],
-        profile: VoiceLockProfile,
-        speakerEngine: OreSpeakerEngine,
-        modelDirectory: URL
-    ) async -> SpeakerConditioning? {
-        await speakerEngine.buildConditioning(
-            samples: samples,
-            profile: profile,
-            modelDirectory: modelDirectory
-        )
-    }
-
-    /// Recognizes `samples` conditioned directly on a `VoiceLockProfile`
-    /// (`K = 1` legacy fallback or `K > 1` multi-prototype `ore_speaker_build_fddt_multi`).
-    public func transcribe(
-        samples: [Float],
-        timestamps: Bool = false,
-        profile: VoiceLockProfile?,
-        speakerEngine: OreSpeakerEngine,
-        speakerModelDirectory: URL
-    ) async throws -> ASRResult {
-        let conditioning: SpeakerConditioning?
-        if hasSpeakerConditioning, let profile {
-            conditioning = await Self.makeSpeakerConditioning(
-                samples: samples,
-                profile: profile,
-                speakerEngine: speakerEngine,
-                modelDirectory: speakerModelDirectory
-            )
-        } else {
-            conditioning = nil
-        }
-        return try await transcribe(
-            samples: samples,
-            timestamps: timestamps,
-            speakerConditioning: conditioning
-        )
     }
 
     /// The clips of a batch are recognized one after another. On a processor
