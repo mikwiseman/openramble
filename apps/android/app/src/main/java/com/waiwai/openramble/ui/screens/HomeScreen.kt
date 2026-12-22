@@ -124,8 +124,8 @@ fun HomeScreen(
     val settingsState by dictation.settings.state.collectAsState()
 
     // Read here so that a voice learned meanwhile shows at once.
-    val voices by dictation.voiceLockProfiles.collectAsState()
-    val knowsVoice = voices.isNotEmpty() && dictation.voiceLock.knowsVoice(dictation.activeInputDeviceUid)
+    val voices by dictation.keptVoices.collectAsState()
+    val knowsVoice = voices.isKnown && dictation.voiceLockModelReady
 
     // Covered text is shown only while the person looks at it.
     var peeking by rememberSaveable { mutableStateOf(false) }

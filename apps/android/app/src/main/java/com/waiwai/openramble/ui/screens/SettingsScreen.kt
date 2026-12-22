@@ -93,7 +93,7 @@ fun SettingsScreen(
     onOpenDevices: () -> Unit,
     onOpenLanguage: () -> Unit,
     onOpenGuide: () -> Unit,
-    onOpenVoiceLockTeaching: (Boolean) -> Unit,
+    onOpenVoiceLockTeaching: () -> Unit,
     onReplayWalkthrough: () -> Unit,
     onOpenLicenses: () -> Unit,
     onBack: () -> Unit,
@@ -104,8 +104,7 @@ fun SettingsScreen(
     val words by dictation.wordBook.entries.collectAsState()
     val snippets by dictation.wordBook.snippets.collectAsState()
     val takes by dictation.store.takes.collectAsState()
-    val voiceLockProfile by dictation.voiceLockProfile.collectAsState()
-    val voiceLockProfiles by dictation.voiceLockProfiles.collectAsState()
+    val voices by dictation.keptVoices.collectAsState()
     val speakerDownloading by modelSetup.speakerDownloading.collectAsState()
     val speakerFailure = modelSetup.speakerFailure.collectAsState().value
     val activeManifest by modelSetup.activeManifest.collectAsState()
@@ -164,25 +163,16 @@ fun SettingsScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp),
         ) {
-            val activeMicProfile = dictation.voiceLock.expectedProfile(dictation.activeInputDeviceUid)
-            val activeMicReady = activeMicProfile?.isReady == true
-            val hasOtherMicOnly = activeMicProfile == null && voiceLockProfiles.isNotEmpty()
-            val micDisplayName = dictation.activeInputDeviceName ?: stringResource(R.string.teach_phone_mic)
             val voiceLockStatus = when {
                 speakerDownloading -> stringResource(R.string.settings_voice_lock_getting_ready)
                 speakerFailure != null -> stringResource(Wording.modelFailure(speakerFailure))
-                !dictation.voiceLockModelReady -> null
-                hasOtherMicOnly -> stringResource(R.string.teach_title)
-                // The row above already carries the Voice Lock note; repeating it
-                // under the divider said the same sentence twice.
-                !state.voiceLockEnabled -> null
-                activeMicReady -> stringResource(R.string.settings_voice_lock_active_mic, micDisplayName)
-                else -> {
-                    val learned = (activeMicProfile?.enrolledSeconds ?: 0.0)
-                        .coerceIn(0.0, 12.0)
-                        .toInt()
-                    stringResource(R.string.settings_voice_lock_learning, learned)
-                }
+                voices.unreadable -> stringResource(R.string.settings_voice_lock_unreadable)
+                voices.isKnown -> stringResource(R.string.settings_voice_lock_known)
+                state.voiceLockEnabled && dictation.voiceLockModelReady -> stringResource(
+                    R.string.settings_voice_lock_learning,
+                    voices.begunSeconds(dictation.activeInputDeviceUid).coerceIn(0.0, 12.0).toInt(),
+                )
+                else -> stringResource(R.string.settings_voice_lock_once)
             }
 
             Spacer(Modifier.height(4.dp))
@@ -213,7 +203,7 @@ fun SettingsScreen(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = ROW_EDGE, vertical = 10.dp),
                     words = {
                         Text(
-                            text = voiceLockStatus ?: micDisplayName,
+                            text = voiceLockStatus,
                             style = Bauspiel.Typography.note.textStyle(),
                             color = palette.grey,
                         )
@@ -222,9 +212,9 @@ fun SettingsScreen(
                     if (dictation.voiceLockModelReady) {
                         SoftButton(
                             text = stringResource(
-                                if (activeMicReady) R.string.settings_voice_lock_teach_again else R.string.settings_voice_lock_teach,
+                                if (voices.isKnown) R.string.settings_voice_lock_teach_again else R.string.settings_voice_lock_teach,
                             ),
-                            onClick = { onOpenVoiceLockTeaching(activeMicReady) },
+                            onClick = onOpenVoiceLockTeaching,
                         )
                     } else if (!speakerDownloading) {
                         SoftButton(
@@ -233,7 +223,7 @@ fun SettingsScreen(
                         )
                     }
                 }
-                if (voiceLockProfile != null) {
+                if (!voices.isEmpty) {
                     DeleteRow(stringResource(R.string.settings_voice_lock_reset)) { confirmResetVoiceLock = true }
                 }
             }

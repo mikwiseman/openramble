@@ -13,11 +13,13 @@ import com.waiwai.openramble.model.VoiceLockKeepReason
 import com.waiwai.openramble.model.VoiceLockMath
 import com.waiwai.openramble.model.VoiceLockProfile
 import com.waiwai.openramble.model.VoiceLockProfileStore
+import com.waiwai.openramble.model.VoiceLockReference
 import com.waiwai.openramble.model.VoiceLockTimedWord
 import com.waiwai.openramble.model.VoiceLockWordFilterConfig
 import com.waiwai.openramble.model.VoiceLockWordFilterResult
 import com.waiwai.openramble.model.VoiceSpeakerScan
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -250,7 +252,7 @@ class VoiceLockTest {
     }
 
     @Test
-    fun controllerPersistsEnrollsGatesQuietAndMicChangeAndResetsInOneClick() {
+    fun controllerPersistsEnrollsGatesQuietAndResetsInOneClick() {
         val tempDir = Files.createTempDirectory("voicelock-android-test").toFile()
         try {
             val profileFile = File(tempDir, "voice-lock-profile.json")
@@ -266,7 +268,7 @@ class VoiceLockTest {
                 val decision = controller.evaluateAndMaybeEnroll(true, userClip, "builtin:1:")
                 assertEquals(VoiceLockDecision.Keep(VoiceLockKeepReason.PROFILE_NOT_READY), decision)
             }
-            assertTrue(controller.profile.value?.isReady == true)
+            assertTrue(controller.knowsVoice)
             assertTrue(profileFile.exists())
             assertTrue(profileFile.readText().contains("\"enrolledDeviceUID\""))
 
@@ -284,21 +286,13 @@ class VoiceLockTest {
             val stranger = controller.evaluateAndMaybeEnroll(true, strangerClip, "builtin:1:")
             assertTrue(stranger is VoiceLockDecision.SuppressStranger && stranger.score < 0.20f)
 
-            // A different input needs explicit enrollment.
-            assertEquals(
-                VoiceLockDecision.Keep(VoiceLockKeepReason.MICROPHONE_CHANGED),
-                controller.evaluateAndMaybeEnroll(true, strangerClip, "bt:2:"),
-            )
-            assertEquals("builtin:1:", controller.profile.value?.enrolledDeviceUID)
-            assertNull(controller.profileForDevice("bt:2:"))
-
             // 1-click Reset wipes persisted voiceprint completely.
             controller.reset()
-            assertNull(controller.profile.value)
+            assertTrue(controller.kept.value.isEmpty)
             assertFalse(profileFile.exists())
 
             // Reloading after reset finds nothing.
-            assertNull(store.load())
+            assertTrue(store.load().isEmpty())
         } finally {
             tempDir.deleteRecursively()
         }
@@ -312,14 +306,21 @@ class VoiceLockTest {
             val owner = voicedSpeechSignal(4.2, fundamentalHz = 150.0)
             val words = listOf(VoiceLockTimedWord(0.2, 1.0), VoiceLockTimedWord(1.2, 2.0))
             val first = VoiceLockController(VoiceLockProfileStore(file), PitchEmbedder())
-            assertFalse(first.knowsVoice(null))
-            repeat(3) { first.filterWordsAndMaybeEnroll(true, owner, words, "15:3:bottom") }
+            assertFalse(first.knowsVoice)
+            repeat(2) { first.filterWordsAndMaybeEnroll(true, owner, words, "15:3:bottom") }
 
+            // The phone starts again, and numbers the same microphone anew.
             val again = VoiceLockController(VoiceLockProfileStore(file), PitchEmbedder())
-            assertTrue("which microphone it will be is not known before the first recording", again.knowsVoice(null))
-            assertTrue(again.knowsVoice("15:3:bottom"))
-            assertTrue("Android numbers the same microphone anew", again.knowsVoice("15:21:bottom"))
-            assertFalse("a headset hears the voice differently", again.knowsVoice("7:21:AA:BB"))
+            assertTrue(again.kept.value.begunSeconds("15:21:bottom") > 5.0)
+            assertTrue("which microphone it will be is not known yet", again.kept.value.begunSeconds(null) > 5.0)
+            again.filterWordsAndMaybeEnroll(true, owner, words, "15:21:bottom")
+            assertTrue(again.knowsVoice)
+
+            val last = VoiceLockController(VoiceLockProfileStore(file), PitchEmbedder())
+            assertEquals(
+                VoiceLockWordFilterResult.PassThrough(VoiceLockKeepReason.SPEAKER_MATCHED),
+                last.filterWordsAndMaybeEnroll(true, owner, words, "15:40:bottom"),
+            )
         } finally {
             tempDir.deleteRecursively()
         }
@@ -357,7 +358,7 @@ class VoiceLockTest {
                     controller.filterWordsAndMaybeEnroll(true, userClip, words.take(2), "builtin:1:"),
                 )
             }
-            assertTrue(controller.profile.value?.isReady == true)
+            assertTrue(controller.knowsVoice)
 
             // Mixed clip keeps owner words [0, 1, 4, 5] and strips stranger [2, 3].
             assertEquals(
@@ -521,7 +522,7 @@ class VoiceLockTest {
             repeat(3) {
                 controller.evaluateAndMaybeEnroll(enabled = true, samples16k = clip, activeDeviceUID = "mic-A")
             }
-            assertTrue(controller.isProfileReady)
+            assertTrue(controller.knowsVoice)
 
             val prepared = controller.prepareSpeakerConditioning(
                 enabled = true,
@@ -532,50 +533,236 @@ class VoiceLockTest {
             assertEquals(VoiceLockGate.EMBEDDING_DIMENSION, prepared!!.first.size)
             assertTrue(prepared.second.isNotEmpty() && prepared.second.size % 4 == 0)
 
+            // The model follows the voice only on the microphone that taught it. On any other the words are compared.
             assertNull(controller.prepareSpeakerConditioning(enabled = true, samples16k = clip, activeDeviceUID = "mic-B"))
+            assertNull(controller.prepareSpeakerConditioning(enabled = true, samples16k = clip, activeDeviceUID = null))
             assertNull(controller.prepareSpeakerConditioning(enabled = false, samples16k = clip, activeDeviceUID = "mic-A"))
         } finally {
             tempDir.deleteRecursively()
         }
     }
 
-    @Test
-    fun switchingMicrophonePreservesPreviousMicrophoneProfile() {
-        val tempDir = kotlin.io.path.createTempDirectory("voicelock-per-mic").toFile()
+    private val owner = voicedSpeechSignal(durationSeconds = 4.2, fundamentalHz = 150.0)
+    private val stranger = voicedSpeechSignal(durationSeconds = 4.2, fundamentalHz = 290.0)
+
+    private fun inFolder(test: (File) -> Unit) {
+        val folder = Files.createTempDirectory("voicelock-android").toFile()
         try {
-            val storeFile = File(tempDir, "voice-lock-profile.json")
-            val embedder = PitchEmbedder()
-            val controller = VoiceLockController(
-                store = VoiceLockProfileStore(storeFile),
-                embedder = embedder,
-            )
-            val ownerClip = voicedSpeechSignal(durationSeconds = 4.2, amplitude = 0.20f, fundamentalHz = 160.0)
-            val strangerClip = voicedSpeechSignal(durationSeconds = 4.2, amplitude = 0.20f, fundamentalHz = 280.0)
-
-            repeat(3) {
-                controller.evaluateAndMaybeEnroll(enabled = true, samples16k = ownerClip, activeDeviceUID = "mic-A")
-            }
-            assertTrue(controller.isProfileReady("mic-A"))
-            assertFalse(controller.isProfileReady("mic-B"))
-
-            // Switching to mic-B fails open and must not teach a stranger.
-            val onNewMic = controller.evaluateAndMaybeEnroll(enabled = true, samples16k = ownerClip, activeDeviceUID = "mic-B")
-            assertEquals(VoiceLockDecision.Keep(VoiceLockKeepReason.MICROPHONE_CHANGED), onNewMic)
-            assertTrue(controller.isProfileReady("mic-A"))
-
-            // Switching back to mic-A immediately filters strangers again.
-            val backOnMicA = controller.evaluateAndMaybeEnroll(enabled = true, samples16k = strangerClip, activeDeviceUID = "mic-A")
-            assertTrue(backOnMicA is VoiceLockDecision.SuppressStranger)
-
-            // Reloading from disk preserves only the taught profile.
-            val reloaded = VoiceLockController(
-                store = VoiceLockProfileStore(storeFile),
-                embedder = embedder,
-            )
-            assertTrue(reloaded.isProfileReady("mic-A"))
-            assertNull(reloaded.profileForDevice("mic-B"))
+            test(File(folder, "voice-lock-profile.json"))
         } finally {
-            tempDir.deleteRecursively()
+            folder.deleteRecursively()
+        }
+    }
+
+    private fun open(file: File) = VoiceLockController(VoiceLockProfileStore(file), PitchEmbedder())
+
+    private fun VoiceLockController.teachAll(samples: FloatArray, microphone: String): VoiceLockEnrollResult {
+        val lesson = beginLesson(microphone)
+        return (1..3).map { teach(lesson, samples, microphone) }.last()
+    }
+
+    private fun voice(dominant: Int, seconds: Double, microphone: String, updatedAt: String) =
+        VoiceLockProfile(unitVector(dominant).toList(), seconds, 4, microphone, updatedAt)
+
+    @Test
+    fun aVoiceTaughtOnceIsComparedOnEveryMicrophone() = inFolder { file ->
+        val controller = open(file)
+        assertTrue((controller.teachAll(owner, "15:3:bottom") as VoiceLockEnrollResult.Accepted).profile.isReady)
+        val taught = file.readText()
+
+        for (microphone in listOf("15:3:bottom", "15:21:bottom", "7:22:AA:BB", null)) {
+            assertEquals(
+                VoiceLockDecision.Keep(VoiceLockKeepReason.SPEAKER_MATCHED),
+                controller.evaluateAndMaybeEnroll(true, owner, microphone),
+            )
+            repeat(4) {
+                val decision = controller.evaluateAndMaybeEnroll(true, stranger, microphone)
+                assertTrue("$microphone: $decision", decision is VoiceLockDecision.SuppressStranger)
+            }
+        }
+        assertEquals("a dictation never changes a known voice", taught, file.readText())
+    }
+
+    @Test
+    fun aVoiceTaughtAgainIsTheOnlyOneLeft() = inFolder { file ->
+        VoiceLockProfileStore(file).save(
+            mapOf(
+                "15:bottom" to voice(0, 14.0, "15:3:bottom", "2026-12-01T09:00:00Z"),
+                "7:AA:BB" to voice(0, 13.0, "7:21:AA:BB", "2026-12-09T09:00:00Z"),
+                "3:wired" to voice(0, 4.0, "3:9:wired", "2026-12-10T09:00:00Z"),
+            ),
+        )
+        val controller = open(file)
+        controller.teachAll(stranger, "3:9:wired")
+
+        assertEquals(listOf("3:wired"), VoiceLockProfileStore(file).load().keys.toList())
+        assertEquals(
+            VoiceLockDecision.Keep(VoiceLockKeepReason.SPEAKER_MATCHED),
+            open(file).evaluateAndMaybeEnroll(true, stranger, "15:3:bottom"),
+        )
+        assertTrue(open(file).evaluateAndMaybeEnroll(true, owner, "7:21:AA:BB") is VoiceLockDecision.SuppressStranger)
+    }
+
+    @Test
+    fun aLessonThatBreaksOffLeavesTheKnownVoiceAsItWas() = inFolder { file ->
+        open(file).teachAll(owner, "mic-A")
+        val before = file.readText()
+
+        val controller = open(file)
+        val lesson = controller.beginLesson("mic-A")
+        assertEquals("a known voice is taught anew from the start", 0.0, lesson.seconds, 0.0)
+        repeat(2) { controller.teach(lesson, stranger, "mic-A") }
+        assertTrue(lesson.seconds > 5.0)
+        assertEquals("nothing is written before the new voice is whole", before, file.readText())
+
+        // The page is closed while the last piece is being heard.
+        controller.teach(lesson, stranger, "mic-A", isWanted = { false })
+        assertEquals(before, file.readText())
+
+        // The app ends here. What was cut off in the middle of a write is not the voice.
+        File(file.path + ".tmp.1").writeText(before.take(200))
+        val again = open(file)
+        assertTrue(again.knowsVoice)
+        assertTrue(again.evaluateAndMaybeEnroll(true, stranger, "mic-A") is VoiceLockDecision.SuppressStranger)
+        again.reset()
+        assertEquals("deleting leaves nothing of the voice", emptyList<String>(), file.parentFile!!.list()!!.toList())
+    }
+
+    @Test
+    fun theFirstLessonGoesOnWhereItStopped() = inFolder { file ->
+        val first = open(file)
+        val lesson = first.beginLesson("mic-A")
+        repeat(2) { first.teach(lesson, owner, "mic-A") }
+        val reached = lesson.seconds
+        assertTrue(reached > 5.0)
+
+        val again = open(file)
+        assertFalse(again.knowsVoice)
+        val goesOn = again.beginLesson("mic-A")
+        assertEquals(reached, goesOn.seconds, 0.001)
+        again.teach(goesOn, owner, "mic-A")
+        assertTrue(again.knowsVoice)
+    }
+
+    @Test
+    fun theVoicesOfVersion19StayKnown() = inFolder { file ->
+        fun kept(dominant: Int, seconds: Double, microphone: String, at: String): String {
+            val numbers = unitVector(dominant).joinToString(",\n                ") { it.toString() }
+            return """{
+            "embedding": [
+                $numbers
+            ],
+            "enrolledSeconds": $seconds,
+            "sampleCount": 4,
+            "enrolledDeviceUID": "$microphone",
+            "updatedAt": "$at"
+        }"""
+        }
+        // As 1.9.0 writes it: one voice for each microphone, and no version, which was left to its default.
+        file.writeText(
+            """{
+    "profiles": {
+        "15:bottom": ${kept(0, 12.6, "15:3:bottom", "2026-12-20T08:15:30.123456Z")},
+        "7:00:11:22:33:44:55": ${kept(1, 13.1, "7:21:00:11:22:33:44:55", "2026-12-21T08:15:30.123Z")}
+    },
+    "lastUpdatedKey": "7:00:11:22:33:44:55"
+}""",
+        )
+        val before = file.readText()
+        val controller = open(file)
+        assertTrue(controller.knowsVoice)
+        assertFalse(controller.kept.value.unreadable)
+        val matched = VoiceLockDecision.Keep(VoiceLockKeepReason.SPEAKER_MATCHED)
+
+        // On its own microphone, whatever number the phone gives it today, the voice taught there.
+        assertEquals(matched, controller.evaluateAndMaybeEnroll(true, owner, "15:40:bottom"))
+        assertEquals(matched, controller.evaluateAndMaybeEnroll(true, stranger, "7:8:00:11:22:33:44:55"))
+        // On any other, the one taught last.
+        assertEquals(matched, controller.evaluateAndMaybeEnroll(true, stranger, "22:5:"))
+        assertTrue(controller.evaluateAndMaybeEnroll(true, owner, "22:5:") is VoiceLockDecision.SuppressStranger)
+        assertEquals("nothing is rewritten before the voice is taught again", before, file.readText())
+    }
+
+    @Test
+    fun theSingleVoiceOfTheFirstVersionsStaysKnown() = inFolder { file ->
+        file.writeText(Json.encodeToString(voice(0, 12.5, "15:3:bottom", "2026-08-01T09:00:00Z")))
+        assertEquals(listOf("15:bottom"), VoiceLockProfileStore(file).load().keys.toList())
+        assertTrue(open(file).knowsVoice)
+    }
+
+    @Test
+    fun aVoiceThatCannotBeReadIsShownAndKept() = inFolder { file ->
+        val short = Json.encodeToString(VoiceLockProfile(listOf(1f, 2f), 12.5, 4, "15:3:bottom", "2026-12-20T08:15:30Z"))
+        for (broken in listOf("{\"profiles\": {\"15:bottom\": {\"embed", "", "{}", "[]", "{\"profiles\":{\"15:bottom\":$short}}", short)) {
+            file.writeText(broken)
+            val controller = open(file)
+            assertTrue(broken, controller.kept.value.unreadable)
+            assertFalse(controller.knowsVoice)
+
+            // Nobody else's voice takes its place unasked, and nothing is left out meanwhile.
+            repeat(4) {
+                assertEquals(
+                    VoiceLockDecision.Keep(VoiceLockKeepReason.PROFILE_NOT_READY),
+                    controller.evaluateAndMaybeEnroll(true, stranger, "15:3:bottom"),
+                )
+            }
+            val lesson = controller.beginLesson("15:3:bottom")
+            repeat(2) { controller.teach(lesson, owner, "15:3:bottom") }
+            assertEquals(broken, file.readText())
+
+            controller.teach(lesson, owner, "15:3:bottom")
+            assertFalse(controller.kept.value.unreadable)
+            assertTrue(open(file).knowsVoice)
+        }
+
+        file.writeText("broken")
+        val controller = open(file)
+        controller.reset()
+        assertTrue(controller.kept.value.isEmpty)
+        assertFalse(file.exists())
+    }
+
+    @Test
+    fun aVoiceThatCannotBeSavedIsNotCalledKnown() = inFolder { file ->
+        // A folder in the place of the file, so that nothing can be put there.
+        File(file, "in the way").mkdirs()
+        val controller = open(file)
+        val lesson = controller.beginLesson("mic-A")
+        val last = (1..3).map { controller.teach(lesson, owner, "mic-A") }.last()
+        assertEquals(VoiceLockEnrollResult.NotSaved, last)
+        assertFalse(controller.knowsVoice)
+        assertEquals("no half of it stays behind", listOf(file.name), file.parentFile!!.list()!!.toList())
+    }
+
+    @Serializable
+    private data class ReferenceProfile(
+        val enrolledDeviceUID: String? = null,
+        val enrolledSeconds: Double,
+        val updatedAt: String,
+    )
+
+    @Serializable
+    private data class ReferenceCase(
+        val name: String,
+        val profiles: List<ReferenceProfile>,
+        val activeDeviceUID: String? = null,
+        val expectedKey: String? = null,
+    )
+
+    @Test
+    fun theKnownVoiceIsChosenAsInTheSharedConformanceFixtures() {
+        val fixture = generateSequence(File(System.getProperty("user.dir") ?: ".").absoluteFile) { it.parentFile }
+            .map { File(it, "core/conformance/fixtures/voice-lock-reference.jsonl") }
+            .first { it.isFile }
+        val cases = fixture.readLines().filter { it.isNotBlank() }.map { Json.decodeFromString<ReferenceCase>(it) }
+        assertEquals(7, cases.size)
+        for (case in cases) {
+            val voices = case.profiles.associate {
+                VoiceLockReference.deviceKey(it.enrolledDeviceUID) to
+                    VoiceLockProfile(unitVector(0).toList(), it.enrolledSeconds, 3, it.enrolledDeviceUID, it.updatedAt)
+            }
+            val chosen = VoiceLockReference.choose(voices, case.activeDeviceUID)
+            assertEquals(case.name, case.expectedKey, chosen?.let { VoiceLockReference.deviceKey(it.enrolledDeviceUID) })
         }
     }
 
@@ -601,30 +788,30 @@ class VoiceLockTest {
             val noisy = whisperLikeNoiseSignal(durationSeconds = 3.0, amplitude = 0.08f)
             val owner = voicedSpeechSignal(durationSeconds = 4.2, amplitude = 0.20f, fundamentalHz = 150.0)
             val stranger = voicedSpeechSignal(durationSeconds = 4.2, amplitude = 0.20f, fundamentalHz = 290.0)
+            val lesson = controller.beginLesson("mic-A")
 
             assertEquals(
                 VoiceLockEnrollResult.Rejected(VoiceLockEnrollmentRejection.TOO_QUIET),
-                controller.enrollTeachingChunk(quiet, "mic-A"),
+                controller.teach(lesson, quiet, "mic-A"),
             )
             assertEquals(
                 VoiceLockEnrollResult.Rejected(VoiceLockEnrollmentRejection.TOO_NOISY),
-                controller.enrollTeachingChunk(noisy, "mic-A"),
+                controller.teach(lesson, noisy, "mic-A"),
             )
 
-            val first = controller.enrollTeachingChunk(owner, "mic-A")
+            val first = controller.teach(lesson, owner, "mic-A")
             assertTrue(first is VoiceLockEnrollResult.Accepted)
             assertFalse((first as VoiceLockEnrollResult.Accepted).profile.isReady)
 
             assertEquals(
                 VoiceLockEnrollResult.Rejected(VoiceLockEnrollmentRejection.ANOTHER_VOICE),
-                controller.enrollTeachingChunk(stranger, "mic-A"),
+                controller.teach(lesson, stranger, "mic-A"),
             )
 
-            controller.enrollTeachingChunk(owner, "mic-A")
-            val third = controller.enrollTeachingChunk(owner, "mic-A")
+            controller.teach(lesson, owner, "mic-A")
+            val third = controller.teach(lesson, owner, "mic-A")
             assertTrue(third is VoiceLockEnrollResult.Accepted && third.profile.isReady)
-            assertTrue(controller.isProfileReady("mic-A"))
-            assertFalse(controller.isProfileReady("mic-B"))
+            assertTrue(controller.knowsVoice)
         } finally {
             tempDir.deleteRecursively()
         }

@@ -195,6 +195,9 @@
     <string name="settings_voice_lock">Voice Lock</string>
     <string name="settings_voice_lock_note">Foca na sua voz. Desative para falar com outras pessoas.</string>
     <string name="settings_voice_lock_learning">Aprendendo a sua voz: %1$d de 12 segundos.</string>
+    <string name="settings_voice_lock_once">Ensine sua voz ao Ramble uma única vez. O Voice Lock a reconhece em qualquer microfone.</string>
+    <string name="settings_voice_lock_known">Conhece sua voz</string>
+    <string name="settings_voice_lock_unreadable">O Ramble não consegue ler seu perfil de voz. Ensine sua voz de novo.</string>
     <string name="settings_voice_lock_reset">Apagar perfil de voz</string>
     <string name="settings_voice_lock_reset_title">Apagar seu perfil de voz?</string>
     <string name="settings_voice_lock_reset_body">O Voice Lock desativa-se até voltar a ensinar a sua voz ao Ramble.</string>
@@ -247,7 +250,6 @@
     <string name="settings_voice_lock_teach_again">Ensinar de novo</string>
     <string name="settings_voice_lock_getting_ready">Preparando o Voice Lock…</string>
     <string name="teach_counter">%1$d de 12 s</string>
-    <string name="settings_voice_lock_active_mic">Ativado. Seguindo a sua voz em %1$s.</string>
     <string name="teach_phone_mic">Microfone do celular</string>
     <string name="teach_privacy">Seu perfil de voz tem cerca de 1 KB. Ele fica neste celular, e você pode apagá-lo nas configurações.</string>
     <string name="action_download">Baixar</string>

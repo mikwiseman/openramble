@@ -195,6 +195,9 @@
     <string name="settings_voice_lock">Voice Lock</string>
     <string name="settings_voice_lock_note">Az Ön hangjára összpontosít. Kapcsolja ki, ha együtt beszélnek.</string>
     <string name="settings_voice_lock_learning">A hangja tanulása: %1$d / 12 másodperc.</string>
+    <string name="settings_voice_lock_once">Elég egyszer megtanítania a hangját. A Voice Lock minden mikrofonon felismeri.</string>
+    <string name="settings_voice_lock_known">Ismeri a hangját</string>
+    <string name="settings_voice_lock_unreadable">A Ramble nem tudja beolvasni a hangprofilját. Tanítsa meg neki újra a hangját.</string>
     <string name="settings_voice_lock_reset">Hangprofil törlése</string>
     <string name="settings_voice_lock_reset_title">Törli a hangprofilját?</string>
     <string name="settings_voice_lock_reset_body">A Voice Lock kikapcsol, amíg újra meg nem tanítja a hangját a Ramble-nek.</string>
@@ -247,7 +250,6 @@
     <string name="settings_voice_lock_teach_again">Újratanítás</string>
     <string name="settings_voice_lock_getting_ready">A Voice Lock előkészítése…</string>
     <string name="teach_counter">%1$d / 12 mp</string>
-    <string name="settings_voice_lock_active_mic">Be. Az Ön hangját követi ezen: %1$s.</string>
     <string name="teach_phone_mic">Telefon mikrofonja</string>
     <string name="teach_privacy">A hangprofilja körülbelül 1 KB. Ezen a telefonon marad, és a Beállításokban törölheti.</string>
     <string name="action_download">Letöltés</string>

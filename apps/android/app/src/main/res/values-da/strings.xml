@@ -195,6 +195,9 @@
     <string name="settings_voice_lock">Voice Lock</string>
     <string name="settings_voice_lock_note">Fokuserer på din stemme. Slå den fra, når I taler sammen.</string>
     <string name="settings_voice_lock_learning">Lærer din stemme: %1$d af 12 sekunder.</string>
+    <string name="settings_voice_lock_once">Lær Ramble din stemme én gang. Voice Lock kender den på alle mikrofoner.</string>
+    <string name="settings_voice_lock_known">Kender din stemme</string>
+    <string name="settings_voice_lock_unreadable">Ramble kan ikke læse din stemmeprofil. Lær Ramble din stemme igen.</string>
     <string name="settings_voice_lock_reset">Slet stemmeprofil</string>
     <string name="settings_voice_lock_reset_title">Vil du slette din stemmeprofil?</string>
     <string name="settings_voice_lock_reset_body">Voice Lock slår fra, indtil du lærer Ramble din stemme igen.</string>
@@ -247,7 +250,6 @@
     <string name="settings_voice_lock_teach_again">Lær igen</string>
     <string name="settings_voice_lock_getting_ready">Gør Voice Lock klar…</string>
     <string name="teach_counter">%1$d af 12 s</string>
-    <string name="settings_voice_lock_active_mic">Til. Følger din stemme på %1$s.</string>
     <string name="teach_phone_mic">Telefonmikrofon</string>
     <string name="teach_privacy">Din stemmeprofil fylder omkring 1 KB. Den bliver på denne telefon, og du kan slette den i Indstillinger.</string>
     <string name="action_download">Hent</string>

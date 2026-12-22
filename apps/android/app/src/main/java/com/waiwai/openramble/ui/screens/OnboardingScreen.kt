@@ -162,7 +162,6 @@ fun OnboardingScreen(
 
         FirstRunStep.YOUR_VOICE -> VoiceLockTeachingScreen(
             dictation = container.dictation,
-            fresh = false,
             stepLabel = stringResource(R.string.first_run_step, FirstRunStep.YOUR_VOICE.number, FirstRunStep.count),
             downloadBanner = {
                 FirstRunDownloadLine(

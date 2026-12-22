@@ -100,8 +100,8 @@ class AppContainer(app: Application) {
         dictation.opening = startup
         scope.launch { statsStore.stats.drop(1).collect { devices.touched() } }
         scope.launch {
-            combine(dictation.ui, settings.state, dictation.voiceLockProfile) { ui, chosen, voice ->
-                Triple(ui.isRecording, chosen.voiceLockEnabled, voice?.isReady)
+            combine(dictation.ui, settings.state, dictation.keptVoices) { ui, chosen, voices ->
+                Triple(ui.isRecording, chosen.voiceLockEnabled, voices.isKnown)
             }.distinctUntilChanged().collect { DictationWidgetProvider.refresh(app) }
         }
     }

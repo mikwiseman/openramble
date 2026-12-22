@@ -104,7 +104,7 @@ class RecordingService : Service() {
         val voiceLockOn = (application as? OpenRambleApp)?.container?.let { container ->
             container.settings.state.value.voiceLockEnabled &&
                 container.dictation.voiceLockModelReady &&
-                container.dictation.voiceLockProfile.value?.isReady == true
+                container.dictation.voiceLock.knowsVoice
         } == true
         val contentText = strings.getString(
             if (voiceLockOn) {

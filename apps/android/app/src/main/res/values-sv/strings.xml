@@ -195,6 +195,9 @@
     <string name="settings_voice_lock">Voice Lock</string>
     <string name="settings_voice_lock_note">Fokuserar på din röst. Stäng av för att prata tillsammans med andra.</string>
     <string name="settings_voice_lock_learning">Lär sig din röst: %1$d av 12 sekunder.</string>
+    <string name="settings_voice_lock_once">Lär Ramble din röst en gång. Voice Lock känner igen den i alla mikrofoner.</string>
+    <string name="settings_voice_lock_known">Känner igen din röst</string>
+    <string name="settings_voice_lock_unreadable">Ramble kan inte läsa din röstprofil. Lär Ramble din röst igen.</string>
     <string name="settings_voice_lock_reset">Radera röstprofil</string>
     <string name="settings_voice_lock_reset_title">Radera din röstprofil?</string>
     <string name="settings_voice_lock_reset_body">Voice Lock stängs av tills du lär Ramble din röst igen.</string>
@@ -247,7 +250,6 @@
     <string name="settings_voice_lock_teach_again">Lär in igen</string>
     <string name="settings_voice_lock_getting_ready">Förbereder Voice Lock…</string>
     <string name="teach_counter">%1$d av 12 s</string>
-    <string name="settings_voice_lock_active_mic">På. Följer din röst på %1$s.</string>
     <string name="teach_phone_mic">Telefonmikrofon</string>
     <string name="teach_privacy">Din röstprofil är ungefär 1 KB. Den stannar på den här telefonen och du kan radera den i Inställningar.</string>
     <string name="action_download">Hämta</string>

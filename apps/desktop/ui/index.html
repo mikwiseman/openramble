@@ -1425,8 +1425,8 @@
               <p data-say="guide.noisyVoiceLockText"></p>
             </div>
             <div class="item">
-              <h3 data-label="guide.noisyPerMic"></h3>
-              <p data-say="guide.noisyPerMicText"></p>
+              <h3 data-label="guide.noisyEveryMic"></h3>
+              <p data-say="guide.noisyEveryMicText"></p>
             </div>
           </div>
 
@@ -1716,7 +1716,7 @@
         modelReady: false,
         profileReady: false,
         hasProfile: false,
-        hasOtherMicProfile: false,
+        unreadable: false,
         enrolledSeconds: 0,
         requiredSeconds: 12,
         microphoneName: null,
@@ -1724,7 +1724,7 @@
       let voiceLockProblem = null;
       let speakerDownloading = false;
       let teachReturnMode = "settings";
-      let teachState = { phase: "idle", enrolled: 0, required: 12, promptIndex: 0, feedback: null, micDenied: false, fresh: false };
+      let teachState = { phase: "idle", enrolled: 0, required: 12, promptIndex: 0, feedback: null, micDenied: false };
       let teachDoneTimer = null;
       let meetingStatus = { state: "idle", activeId: null, elapsedSeconds: 0, systemAudioActive: false, transcribingCount: 0 };
       let meetingStartedAtMs = 0;
@@ -2192,7 +2192,7 @@
       el("open-guide").addEventListener("click", () => showMode("guide"));
       el("guide-back").addEventListener("click", () => showMode("settings"));
       el("stage-voice-lock").addEventListener("click", () => {
-        if (!voiceLockStatus.modelReady || (!voiceLockStatus.profileReady && (!voiceLockStatus.enabled || voiceLockStatus.hasOtherMicProfile))) {
+        if (!voiceLockStatus.modelReady || (!voiceLockStatus.profileReady && (!voiceLockStatus.enabled || voiceLockStatus.unreadable))) {
           openVoiceLockTeaching("stage");
           return;
         }
@@ -2378,7 +2378,7 @@
         paintRecent();
         // Whose words are written, in words.
         const onlyMe = voiceLockStatus.enabled && voiceLockStatus.modelReady && voiceLockStatus.profileReady;
-        const learning = voiceLockStatus.enabled && voiceLockStatus.modelReady && !voiceLockStatus.hasOtherMicProfile && !onlyMe;
+        const learning = voiceLockStatus.enabled && voiceLockStatus.modelReady && !voiceLockStatus.unreadable && !onlyMe;
         const heard = say.label(onlyMe ? "stage.onlyMe" : learning ? "stage.voiceLockLearning" : "stage.everyone");
         const chip = el("stage-voice-lock");
         chip.setAttribute("aria-pressed", String(onlyMe));
@@ -2760,9 +2760,9 @@
         wrap.classList.toggle("is-live", isListening);
         const ratio = Math.max(0, Math.min(1, teachState.required > 0 ? teachState.enrolled / teachState.required : 0));
         el("teach-arc").style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - (isDone ? 1 : ratio)));
-        show(el("teach-start"), teachState.phase === "idle");
+        show(el("teach-start"), !isListening && !isDone);
         el("teach-start").textContent = say.label(voiceLockStatus.modelReady ? "teach.start" : "voice.download");
-        el("teach-start").disabled = gettingVoiceLock();
+        el("teach-start").disabled = teachState.phase === "starting" || gettingVoiceLock();
         show(el("teach-counter"), isListening);
         show(el("teach-done-label"), isDone);
         if (isListening) {
@@ -2809,12 +2809,11 @@
       /** Goes on where the last teaching stopped, or from nothing when the voice is already known. */
       const newTeaching = () => ({
         phase: "idle",
-        enrolled: voiceLockStatus.profileReady ? 0 : Math.min(12, voiceLockStatus.enrolledSeconds || 0),
+        enrolled: Math.min(12, voiceLockStatus.enrolledSeconds || 0),
         required: voiceLockStatus.requiredSeconds || 12,
         promptIndex: 0,
         feedback: null,
         micDenied: false,
-        fresh: Boolean(voiceLockStatus.profileReady),
       });
 
       function openVoiceLockTeaching(returnTo) {
@@ -2826,8 +2825,8 @@
 
       function stopVoiceLockTeaching() {
         clearTimeout(teachDoneTimer);
-        if (teachState.phase === "listening") {
-          teachState.phase = "idle";
+        if (["starting", "listening"].includes(teachState.phase)) {
+          teachState = newTeaching();
           invoke("stop_voice_lock_teaching").catch(() => {});
         }
       }
@@ -2837,23 +2836,20 @@
           el("voice-lock-download").click();
           return;
         }
-        teachState.feedback = null;
-        teachState.micDenied = false;
+        // The page can be left before the microphone is open.
+        const starting = { ...newTeaching(), phase: "starting" };
+        teachState = starting;
+        paintTeach();
         try {
-          const status = await invoke("start_voice_lock_teaching", { fresh: teachState.fresh });
-          if (status) {
-            voiceLockStatus = status;
-            teachState.enrolled = status.enrolledSeconds || 0;
-            teachState.required = status.requiredSeconds || 12;
-          }
-          teachState.phase = "listening";
-          paintTeach();
+          const status = await invoke("start_voice_lock_teaching");
+          if (teachState !== starting) return;
+          voiceLockStatus = status;
+          teachState = { ...newTeaching(), phase: "listening" };
         } catch (error) {
-          teachState.phase = "idle";
-          teachState.feedback = error;
-          teachState.micDenied = error?.id === "teach.micDenied";
-          paintTeach();
+          if (teachState !== starting) return;
+          teachState = { ...newTeaching(), feedback: error, micDenied: error?.id === "teach.micDenied" };
         }
+        paintTeach();
       });
 
       el("teach-skip").addEventListener("click", () => {
@@ -2888,6 +2884,9 @@
           voiceLockStatus = payload.status;
           paintVoiceLock();
         }
+        if (payload.problem) {
+          teachState = { ...newTeaching(), feedback: payload.problem };
+        }
         if (payload.done) {
           teachState.phase = "done";
           teachState.enrolled = teachState.required;
@@ -2906,22 +2905,20 @@
       function paintVoiceLock() {
         if (!say) return;
         el("voice-lock").checked = Boolean(voiceLockStatus.enabled);
-        const activeMic = voiceLockStatus.microphoneName || micName;
         let detail;
         if (gettingVoiceLock()) {
           detail = say.say("voiceLock.gettingReady");
         } else if (!voiceLockStatus.modelReady) {
           detail = say.say("voiceLock.modelMissing", { size: say.size(7_243_904) });
-        } else if (voiceLockStatus.hasOtherMicProfile && !voiceLockStatus.profileReady) {
-          detail = say.say(voiceLockStatus.enabled ? "guide.noisyPerMicText" : "voiceLock.newMic");
-        } else if (voiceLockStatus.enabled && voiceLockStatus.profileReady) {
-          detail = activeMic ? say.say("voiceLock.activeMic", { mic: activeMic }) : say.say("voiceLock.active");
+        } else if (voiceLockStatus.unreadable) {
+          detail = say.say("voiceLock.unreadable");
+        } else if (voiceLockStatus.profileReady) {
+          detail = say.say("voiceLock.known");
         } else if (voiceLockStatus.enabled) {
-          const required = voiceLockStatus.requiredSeconds || 12;
-          const learned = Math.floor(Math.min(required, voiceLockStatus.enrolledSeconds || 0));
+          const learned = Math.floor(Math.min(12, voiceLockStatus.enrolledSeconds || 0));
           detail = say.say("voiceLock.learning", { learned: String(learned) });
         } else {
-          detail = say.say("stage.everyone");
+          detail = say.say("guide.noisyEveryMicText");
         }
         el("voice-lock-detail").textContent = detail;
         const teachBtn = el("voice-lock-teach");

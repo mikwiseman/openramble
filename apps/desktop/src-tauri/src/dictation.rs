@@ -454,7 +454,7 @@ impl Dictation {
     }
 
     pub fn speaker_model_is_ready(&self) -> bool {
-        self.speaker_store.state() == ModelState::Ready || self.voice_lock.status().model_ready
+        self.speaker_store.state() == ModelState::Ready || self.voice_lock.model_ready()
     }
 
     /// The person's own replacements, as stored.
@@ -2119,7 +2119,7 @@ pub(crate) mod tests {
         for _ in 0..3 {
             voice_lock.evaluate_take_sync(&user_audio, Some("mic-A"));
         }
-        assert!(voice_lock.status().profile_ready);
+        assert!(voice_lock.requires_match());
 
         // Stranger clip must NOT invoke paste, but MUST archive in History.
         let mut dictation = dictation_keeping_history_in(root.join("History"), &root);

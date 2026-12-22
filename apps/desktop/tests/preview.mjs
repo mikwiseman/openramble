@@ -24,6 +24,9 @@
 //             &empty=1               no history yet
 //             &window=20             Continue's window closes in 20 seconds
 //             &never=1               a History that keeps nothing
+//             &voicelock=on          Voice Lock: not taught and off (default),
+//                                    on, unreadable, missing (its model)
+//             &teach=fails           a disk that cannot keep the voice
 //             &othervoice=1          Voice Lock holds a take recorded here
 //             &emptied=1             clean-up takes back all of a take
 //                                    recorded here
@@ -31,7 +34,6 @@
 //                                    comparing, waiting: steps of adding one;
 //                                    lost, noNetwork, needsUpdate: what goes
 //                                    wrong)
-//             &othermic=1            another microphone since the pause
 //             &recording=failed      where the words of the recording stand:
 //                                    live, partial, failed, waitingForModel
 //             &many=2000             that many dictations more
@@ -199,12 +201,12 @@ function standIn(languages, tables, manifestTotalBytes) {
   let microphone = asked.get("microphone") || "ready";
   let download;
   let voiceLock = {
-    enabled: asked.get("voicelock") === "on",
+    enabled: ["on", "unreadable"].includes(asked.get("voicelock")),
     modelReady: asked.get("voicelock") !== "missing",
     profileReady: asked.get("voicelock") === "on",
-    hasProfile: asked.get("voicelock") === "on" || asked.get("voicelock") === "newmic",
-    hasOtherMicProfile: asked.get("voicelock") === "newmic",
-    enrolledSeconds: asked.get("voicelock") === "on" ? 12 : 0,
+    hasProfile: ["on", "unreadable"].includes(asked.get("voicelock")),
+    unreadable: asked.get("voicelock") === "unreadable",
+    enrolledSeconds: 0,
     requiredSeconds: 12,
     microphoneName: "USB-C Microphone",
   };
@@ -273,35 +275,34 @@ function standIn(languages, tables, manifestTotalBytes) {
       return voiceLock;
     },
     reset_voice_lock: () => {
-      voiceLock = { ...voiceLock, profileReady: false, hasProfile: false, hasOtherMicProfile: false, enrolledSeconds: 0 };
+      voiceLock = { ...voiceLock, enabled: false, profileReady: false, hasProfile: false, unreadable: false, enrolledSeconds: 0 };
       return voiceLock;
     },
-    start_voice_lock_teaching: ({ fresh } = {}) => {
-      if (fresh) {
-        voiceLock = { ...voiceLock, profileReady: false, enrolledSeconds: 0 };
-      }
+    start_voice_lock_teaching: () => {
       clearInterval(teachTimer);
+      // A voice that is there stays until the new one is whole.
+      const replaces = voiceLock.profileReady || voiceLock.unreadable;
+      let enrolledSeconds = voiceLock.enrolledSeconds;
       let tick = 0;
       teachTimer = setInterval(() => {
         tick++;
         const level = 0.25 + 0.55 * Math.abs(Math.sin(tick * 0.45));
-        const accept = tick % 25 === 0;
-        if (accept) {
-          voiceLock = { ...voiceLock, enrolledSeconds: Math.min(12, voiceLock.enrolledSeconds + 4) };
-        }
-        const done = voiceLock.enrolledSeconds >= 12;
-        if (done) {
-          clearInterval(teachTimer);
-          voiceLock = { ...voiceLock, enabled: true, profileReady: true, hasProfile: true, hasOtherMicProfile: false, enrolledSeconds: 12 };
-        }
+        const accepted = tick % 25 === 0;
+        if (accepted) enrolledSeconds = Math.min(12, enrolledSeconds + 4);
+        const fails = accepted && asked.get("teach") === "fails";
+        const done = !fails && enrolledSeconds >= 12;
+        if (done) voiceLock = { ...voiceLock, enabled: true, profileReady: true, hasProfile: true, unreadable: false, enrolledSeconds: 0 };
+        else if (accepted && !fails && !replaces) voiceLock = { ...voiceLock, hasProfile: true, enrolledSeconds };
+        if (done || fails) clearInterval(teachTimer);
         emit("voice-lock-teaching", {
           level,
-          enrolledSeconds: voiceLock.enrolledSeconds,
+          enrolledSeconds,
           requiredSeconds: 12,
-          accepted: accept,
+          accepted,
           rejection: null,
+          problem: fails ? { id: "error.voiceLock", with: { detail: "There is not enough space on the disk. (os error 112)" } } : null,
           done,
-          status: accept || done ? voiceLock : null,
+          status: accepted ? voiceLock : null,
         });
       }, 60);
       return voiceLock;
@@ -451,7 +452,6 @@ function standIn(languages, tables, manifestTotalBytes) {
       ),
     forget_device: ({ id }) => step({ devices: mine.devices.filter((one) => one.id !== id) }),
     library_record: ({ action, continuing: id }) => {
-      if (action === "start" && asked.has("othermic")) throw { id: "record.otherMicrophone" };
       const kept = prefs.keepDictations !== "never";
       const nothingToInsert = action === "finish" && asked.has("emptied");
       const words = action === "finish" && !kept && !nothingToInsert;

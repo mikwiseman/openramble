@@ -20,7 +20,7 @@ use crate::meetings::{MeetingRow, MeetingService, MeetingStatus, MeetingTranscri
 use crate::preferences::{Preferences, ToneProfileChoice};
 use crate::runner::Runner;
 use crate::take::Block;
-use crate::voice_lock::VoiceLockStatus;
+use crate::voice_lock::{NotTaught, VoiceLockStatus};
 use ramble_core::voice_lock::VoiceLockEnrollmentRejection;
 use ramble_history::flags::MomentFlag;
 use ramble_history::stats::Numbers;
@@ -28,7 +28,7 @@ use ramble_model::ModelState;
 use ramble_recall::Found;
 use ramble_sync::Event;
 use serde::Serialize;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use tauri::{Emitter, Manager, State};
@@ -373,7 +373,7 @@ pub fn current_voice_lock_status(dictation: &Dictation) -> VoiceLockStatus {
         .status_for_device(uid.as_deref(), name)
 }
 
-/// Current state of local Pause-Only Voice Lock for the active microphone.
+/// Current state of local Pause-Only Voice Lock.
 #[tauri::command]
 pub fn voice_lock_status(dictation: State<'_, Arc<Dictation>>) -> VoiceLockStatus {
     current_voice_lock_status(&dictation)
@@ -419,43 +419,35 @@ struct TeachingEvent {
     accepted: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     rejection: Option<&'static str>,
+    /// What ended the lesson before it was whole.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    problem: Option<Line>,
     done: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     status: Option<VoiceLockStatus>,
 }
 
-static TEACHING_RUNNING: AtomicBool = AtomicBool::new(false);
-static TEACHING_STOP: AtomicBool = AtomicBool::new(false);
+/// The lesson that is running. Another start, or a stop, ends it by counting on.
+static LESSON: AtomicU64 = AtomicU64::new(0);
 
-/// Start live Voice Lock teaching outside a dictation (needs only the 7 MB
+/// Start teaching Ramble the voice, outside a dictation (needs only the 7 MB
 /// speaker model, never the large speech model). Streams levels and enrolls
-/// ~3.5 s voiced chunks until 12 s are learned or stopped.
+/// ~3.5 s voiced chunks until 12 s are learned or stopped. A voice that is
+/// known stays as it is until the new one is whole.
 #[tauri::command]
 pub fn start_voice_lock_teaching(
     app: tauri::AppHandle,
     dictation: State<'_, Arc<Dictation>>,
-    fresh: Option<bool>,
 ) -> Result<VoiceLockStatus, Line> {
-    if TEACHING_RUNNING.swap(true, Ordering::SeqCst) {
-        return Ok(current_voice_lock_status(&dictation));
-    }
-    TEACHING_STOP.store(false, Ordering::SeqCst);
+    let mine = LESSON.fetch_add(1, Ordering::SeqCst) + 1;
+    let stopped = move || LESSON.load(Ordering::SeqCst) != mine;
 
     let dictation = Arc::clone(&dictation);
-    let fresh = fresh.unwrap_or(false);
     let (tx, rx) = std::sync::mpsc::sync_channel::<Result<VoiceLockStatus, Line>>(1);
 
     std::thread::Builder::new()
         .name("openramble-voicelock-teach".into())
         .spawn(move || {
-            struct Guard;
-            impl Drop for Guard {
-                fn drop(&mut self) {
-                    TEACHING_RUNNING.store(false, Ordering::SeqCst);
-                }
-            }
-            let _guard = Guard;
-
             let capture = match Capture::start() {
                 Ok(cap) => cap,
                 Err(CaptureError::PermissionDenied) => {
@@ -475,13 +467,10 @@ pub fn start_voice_lock_teaching(
             let sample_rate = capture.sample_rate();
             let device_uid = capture.device_uid().map(str::to_string);
             let mic_name = microphone::default_name();
-            if fresh {
-                let _ = dictation.voice_lock().reset_device(device_uid.as_deref());
-            }
-            let initial_status = dictation
-                .voice_lock()
-                .status_for_device(device_uid.as_deref(), mic_name.clone());
-            let mut enrolled_seconds = initial_status.enrolled_seconds;
+            let voice_lock = dictation.voice_lock();
+            let status = || voice_lock.status_for_device(device_uid.as_deref(), mic_name.clone());
+            let mut lesson = voice_lock.begin_lesson(device_uid.as_deref());
+            let initial_status = status();
             let required_seconds = initial_status.required_seconds;
             let _ = tx.send(Ok(initial_status));
 
@@ -490,7 +479,7 @@ pub fn start_voice_lock_teaching(
             let mut last_voiced_at = Instant::now();
             let mut silence_warned = false;
 
-            while !TEACHING_STOP.load(Ordering::SeqCst) {
+            while !stopped() {
                 std::thread::sleep(Duration::from_millis(60));
                 let level = capture.level();
                 if level > 0.08 {
@@ -504,10 +493,11 @@ pub fn start_voice_lock_teaching(
 
                 let mut event = TeachingEvent {
                     level,
-                    enrolled_seconds,
+                    enrolled_seconds: lesson.seconds(),
                     required_seconds,
                     accepted: false,
                     rejection: None,
+                    problem: None,
                     done: false,
                     status: None,
                 };
@@ -519,39 +509,41 @@ pub fn start_voice_lock_teaching(
                 } else if pending.len() >= chunk_samples {
                     let raw = std::mem::take(&mut pending);
                     if let Ok(samples_16k) = ramble_audio::resample(&raw, sample_rate) {
-                        match dictation.voice_lock().enroll_teaching_chunk(
-                            &samples_16k,
-                            device_uid.as_deref(),
-                            mic_name.clone(),
-                        ) {
-                            Ok(outcome) => {
-                                enrolled_seconds = outcome.enrolled_seconds;
-                                event.enrolled_seconds = outcome.enrolled_seconds;
+                        let heard = voice_lock.hear(&samples_16k);
+                        if stopped() {
+                            break;
+                        }
+                        match heard.and_then(|heard| voice_lock.teach(&mut lesson, heard)) {
+                            Ok(done) => {
+                                event.enrolled_seconds = lesson.seconds();
                                 event.accepted = true;
-                                event.done = outcome.done;
-                                event.status = Some(outcome.status.clone());
-                                let _ = app.emit("voice-lock-changed", outcome.status);
-                                if outcome.done {
-                                    crate::tray::speak(&app);
-                                    let _ = app.emit("voice-lock-teaching", event);
-                                    break;
-                                }
+                                event.done = done;
+                                event.status = Some(status());
                             }
-                            Err(VoiceLockEnrollmentRejection::TooShort) => {}
-                            Err(VoiceLockEnrollmentRejection::TooQuiet) => {
-                                event.rejection = Some("tooQuiet");
+                            Err(NotTaught::Rejected(reason)) => {
+                                event.rejection = match reason {
+                                    VoiceLockEnrollmentRejection::TooShort => None,
+                                    VoiceLockEnrollmentRejection::TooQuiet => Some("tooQuiet"),
+                                    VoiceLockEnrollmentRejection::TooNoisy => Some("tooNoisy"),
+                                    VoiceLockEnrollmentRejection::AnotherVoice => {
+                                        Some("anotherVoice")
+                                    }
+                                };
                             }
-                            Err(VoiceLockEnrollmentRejection::TooNoisy) => {
-                                event.rejection = Some("tooNoisy");
-                            }
-                            Err(VoiceLockEnrollmentRejection::AnotherVoice) => {
-                                event.rejection = Some("anotherVoice");
+                            Err(NotTaught::Failed(error)) => {
+                                event.problem = Some(action_error("error.voiceLock", &error));
+                                event.status = Some(status());
                             }
                         }
                     }
                 }
 
+                let ended = event.done || event.problem.is_some();
                 let _ = app.emit("voice-lock-teaching", event);
+                if ended {
+                    crate::tray::speak(&app);
+                    break;
+                }
             }
         })
         .map_err(|error| action_error("error.voiceLock", &error))?;
@@ -563,7 +555,7 @@ pub fn start_voice_lock_teaching(
 /// Stop any active Voice Lock teaching capture.
 #[tauri::command]
 pub fn stop_voice_lock_teaching() {
-    TEACHING_STOP.store(true, Ordering::SeqCst);
+    LESSON.fetch_add(1, Ordering::SeqCst);
 }
 
 /// Current live state of the local dual-track meeting recorder.
@@ -1138,7 +1130,6 @@ mod tests {
             action_error("error.language", &"unknown language"),
             action_error("error.hotkey", &"disk full"),
             Line::new("record.failed"),
-            Line::new("record.otherMicrophone"),
             capture_line(&CaptureError::PermissionDenied),
             capture_line(&CaptureError::NoDevice),
             Line::new("notice.slowProcessor"),
@@ -1301,9 +1292,6 @@ pub async fn library_record(
             }
             if take.capture.is_none() {
                 let capture = Capture::start().map_err(|error| capture_line(&error))?;
-                if !take.samples.is_empty() && take.device.as_deref() != capture.device_uid() {
-                    return Err(Line::new("record.otherMicrophone"));
-                }
                 if take.samples.is_empty() {
                     take.continuing = continuing.map(|entry_id| Continuing {
                         entry_id,

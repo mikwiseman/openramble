@@ -197,6 +197,9 @@
     <string name="settings_voice_lock">Voice Lock</string>
     <string name="settings_voice_lock_note">מתמקד בקול שלכם. לשיחה עם אחרים, יש לכבות אותו.</string>
     <string name="settings_voice_lock_learning">לומד את הקול שלכם: %1$d מתוך 12 שניות.</string>
+    <string name="settings_voice_lock_once">למדו את Ramble את הקול שלכם פעם אחת. Voice Lock מזהה אותו בכל מיקרופון.</string>
+    <string name="settings_voice_lock_known">מכיר את הקול שלכם</string>
+    <string name="settings_voice_lock_unreadable">Ramble לא מצליח לקרוא את פרופיל הקול שלכם. למדו אותו את הקול שלכם שוב.</string>
     <string name="settings_voice_lock_reset">מחיקת פרופיל הקול</string>
     <string name="settings_voice_lock_reset_title">למחוק את פרופיל הקול שלכם?</string>
     <string name="settings_voice_lock_reset_body">Voice Lock יכבה עד שתלמדו את Ramble שוב.</string>
@@ -249,7 +252,6 @@
     <string name="settings_voice_lock_teach_again">לימוד חוזר</string>
     <string name="settings_voice_lock_getting_ready">מכין את Voice Lock…</string>
     <string name="teach_counter">%1$d מתוך 12 שנ׳</string>
-    <string name="settings_voice_lock_active_mic">פעיל. עוקב אחרי הקול שלכם ב-%1$s.</string>
     <string name="teach_phone_mic">מיקרופון הטלפון</string>
     <string name="teach_privacy">פרופיל הקול שלכם הוא בערך 1 KB. הוא נשמר רק בטלפון הזה ואפשר למחוק אותו בהגדרות.</string>
     <string name="action_download">הורדה</string>

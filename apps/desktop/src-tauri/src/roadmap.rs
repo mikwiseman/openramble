@@ -171,7 +171,8 @@ fn atomic_write_json<T: Serialize>(path: &Path, value: &T) -> std::io::Result<()
     write_json(path, value, false)
 }
 
-/// Like the others, but only this person's account may read it.
+/// Like the others, but only this person's account may read it, and it is on
+/// the disk before it takes the place of what was there.
 pub(crate) fn write_private_json<T: Serialize>(path: &Path, value: &T) -> std::io::Result<()> {
     write_json(path, value, true)
 }
@@ -191,15 +192,19 @@ fn write_json<T: Serialize>(path: &Path, value: &T, private: bool) -> std::io::R
     // On Windows the folder already belongs to the person's account alone.
     #[cfg(not(unix))]
     let _ = private;
-    options.open(&tmp)?.write_all(&bytes)?;
-    if let Err(err) = std::fs::rename(&tmp, path) {
-        let _ = std::fs::remove_file(path);
-        if std::fs::rename(&tmp, path).is_err() {
-            let _ = std::fs::remove_file(&tmp);
-            return Err(err);
+    let written = options.open(&tmp).and_then(|mut file| {
+        file.write_all(&bytes)?;
+        if private {
+            file.sync_all()?;
         }
+        Ok(())
+    });
+    // Whatever goes wrong, the file that was there stays.
+    let saved = written.and_then(|()| std::fs::rename(&tmp, path));
+    if saved.is_err() {
+        let _ = std::fs::remove_file(&tmp);
     }
-    Ok(())
+    saved
 }
 
 pub(crate) fn read_json_or_default<T: serde::de::DeserializeOwned + Default>(path: &Path) -> T {

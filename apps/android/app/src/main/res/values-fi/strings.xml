@@ -195,6 +195,9 @@
     <string name="settings_voice_lock">Voice Lock</string>
     <string name="settings_voice_lock_note">Keskittyy ääneesi. Laita pois päältä, kun puhutte yhdessä.</string>
     <string name="settings_voice_lock_learning">Opitaan ääntäsi: %1$d / 12 sekuntia.</string>
+    <string name="settings_voice_lock_once">Opeta äänesi kerran. Voice Lock tunnistaa sen kaikilla mikrofoneilla.</string>
+    <string name="settings_voice_lock_known">Tuntee äänesi</string>
+    <string name="settings_voice_lock_unreadable">Ramble ei voi lukea ääniprofiiliasi. Opeta äänesi uudelleen.</string>
     <string name="settings_voice_lock_reset">Poista ääniprofiili</string>
     <string name="settings_voice_lock_reset_title">Poistetaanko ääniprofiilisi?</string>
     <string name="settings_voice_lock_reset_body">Voice Lock sammuu, kunnes opetat äänesi Ramblelle uudelleen.</string>
@@ -247,7 +250,6 @@
     <string name="settings_voice_lock_teach_again">Opeta uudelleen</string>
     <string name="settings_voice_lock_getting_ready">Valmistellaan Voice Lockia…</string>
     <string name="teach_counter">%1$d / 12 s</string>
-    <string name="settings_voice_lock_active_mic">Päällä. Seuraa ääntäsi mikrofonilla %1$s.</string>
     <string name="teach_phone_mic">Puhelimen mikrofoni</string>
     <string name="teach_privacy">Ääniprofiilisi on noin 1 kt. Se pysyy tässä puhelimessa, ja voit poistaa sen Asetuksista.</string>
     <string name="action_download">Lataa</string>

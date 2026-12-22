@@ -68,7 +68,6 @@ import kotlinx.coroutines.delay
 @Composable
 fun VoiceLockTeachingScreen(
     dictation: DictationController,
-    fresh: Boolean,
     stepLabel: String? = null,
     speakerDownloading: Boolean = false,
     speakerFailure: ModelFailure? = null,
@@ -87,7 +86,7 @@ fun VoiceLockTeachingScreen(
         contract = ActivityResultContracts.RequestPermission(),
     ) { granted ->
         if (granted) {
-            dictation.startVoiceLockTeaching(fresh = fresh)
+            dictation.startVoiceLockTeaching()
         } else {
             dictation.markVoiceLockTeachingMicDenied()
         }
@@ -138,6 +137,7 @@ fun VoiceLockTeachingScreen(
         teaching.feedback == VoiceLockTeachingFeedback.ANOTHER_VOICE -> R.string.teach_another_voice
         teaching.feedback == VoiceLockTeachingFeedback.SILENCE -> R.string.teach_silence
         teaching.feedback == VoiceLockTeachingFeedback.MICROPHONE_MISSING -> R.string.teach_mic_missing
+        teaching.feedback == VoiceLockTeachingFeedback.NOT_SAVED -> R.string.failure_no_space
         speakerFailure != null && !speakerDownloading && !dictation.voiceLockModelReady -> Wording.modelFailure(speakerFailure)
         else -> null
     }
@@ -273,7 +273,7 @@ fun VoiceLockTeachingScreen(
                                 Manifest.permission.RECORD_AUDIO,
                             ) == PackageManager.PERMISSION_GRANTED
                             if (hasMic) {
-                                dictation.startVoiceLockTeaching(fresh = fresh)
+                                dictation.startVoiceLockTeaching()
                             } else {
                                 micLauncher.launch(Manifest.permission.RECORD_AUDIO)
                             }

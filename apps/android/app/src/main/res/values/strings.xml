@@ -330,6 +330,9 @@
     <string name="settings_voice_lock">Voice Lock</string>
     <string name="settings_voice_lock_note">Focus on your voice. Turn this off to talk together.</string>
     <string name="settings_voice_lock_learning">Learning your voice: %1$d of 12 seconds.</string>
+    <string name="settings_voice_lock_once">Teach your voice once. Voice Lock knows it on every microphone.</string>
+    <string name="settings_voice_lock_known">Knows your voice</string>
+    <string name="settings_voice_lock_unreadable">Ramble cannot read your voice profile. Teach it your voice again.</string>
     <string name="settings_voice_lock_reset">Delete voice profile</string>
     <string name="settings_voice_lock_reset_title">Delete your voice profile?</string>
     <string name="settings_voice_lock_reset_body">Voice Lock turns off until you teach Ramble again.</string>
@@ -384,7 +387,6 @@
     <string name="settings_voice_lock_teach_again">Teach again</string>
     <string name="settings_voice_lock_getting_ready">Getting Voice Lock ready…</string>
     <string name="teach_counter">%1$d of 12 s</string>
-    <string name="settings_voice_lock_active_mic">On. Following your voice on %1$s.</string>
     <string name="teach_phone_mic">Phone microphone</string>
     <string name="teach_privacy">Your voice profile is about 1 KB. It stays on this phone, and you can delete it in Settings.</string>
     <string name="action_download">Download</string>
