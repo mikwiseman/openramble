@@ -15,40 +15,85 @@ nothing. So the settled words are read to the model once more, over the encoder 
   time, so word times stay as they are.
 - **Checked letter by letter.** If the result differs from the first pass in anything but added marks
   and enlarged letters, the first pass stays.
-- **When it runs.** The text is English (common English words, no letter outside ASCII) and ends in 12
-  or more words without a mark. Only that stretch is changed. Read text ends with a full stop, and so
-  does the text of a model that writes its own marks, so for both the pass is off.
+- **When it runs.** The text is English and ends in 5 or more words without a mark. Only that stretch
+  is changed. Read text ends with a full stop, and so does the text of a model that writes its own
+  marks, so for both the pass is off.
+- **English** means two different common English words, or one short form such as "i'm", no letter
+  outside ASCII, and one common word in twelve.
 - **Taught words** keep the spelling the person gave, with no mark inside a term of several words.
+- **"The index i"** keeps its small letter unless the model asks for a large one, by the word lists of
+  `EnglishPronoun.swift`. No full stop falls between the letters of a name spelled out ("the at m").
+- **Letters the alphabet lacks** (`ore_raw_text` in `ore.c`) are read as they are written, so "don't"
+  is English and keeps its apostrophe whatever is added around it.
 - Token ids come from the vocabulary. A model without the three marks is left alone.
 - `ore_session_set_marks(session, 0)`, `ore-cli --no-marks` and `Engine::set_marks(false)` switch it
   off for measuring.
 
 ## Result
 
-Public recordings only: Earnings-22 calls (243 clips, 79 calls) and AMI headsets. Settings were chosen
-on 39 of the calls and on 108 AMI clips from other meetings; the numbers below are from the other 40
-calls (118 clips) and from 70 AMI clips. Voice 5 Q8, pure C kernels, x86-64. Marks are scored where
-the word before them agrees with the reference. Each cell is precision / recall / F1 in percent, on
-the clips where the pass ran.
+Public recordings only. Settings were chosen on one half and the numbers are from the other. Voice 5.1
+Q4_K_M, the model of the phones, one guess (greedy), pure C kernels, x86-64.
 
-| Set | Pass ran on | No mark at all | Sentence ends | Commas | "I" large |
+**Long takes**: Earnings-22 calls, 118 clips from 40 calls. Marks are scored where the word before them
+agrees with the reference. Precision / recall / F1 in percent.
+
+| Clips | No mark at all | Sentence ends | Commas | Capitals | "I" large |
 |---|---|---|---|---|---|
-| Calls, greedy | 42 of 118 | 39 → 8 | 100/7/13 → 81/76/79 | 75/2/4 → 72/54/61 | 2 → 8 of 8 |
-| Calls, beam of 4 | 39 of 118 | 38 → 8 | 100/8/14 → 81/65/72 | 67/1/3 → 69/49/58 | 3 → 10 of 10 |
-| AMI, greedy | 63 of 70 | 63 → 32 | none → 78/16/26 | none → 50/51/50 | 8 → 30 of 30 |
-| AMI, beam of 4 | 62 of 70 | 61 → 34 | none → 75/14/24 | none → 49/47/48 | 7 → 31 of 31 |
+| The 50 it ran on | 42 → 1 | 67/5/10 → 88/81/85 | 88/4/8 → 74/56/64 | 91/79/85 → 90/91/90 | 3 → 11 of 11 |
+| All 118 | 48 → 7 | 82/55/66 → 85/89/87 | 80/14/23 → 75/44/55 | 85/86/85 → 85/91/88 | 22 → 30 of 32 |
 
-All 118 call clips together, greedy: sentence ends 75/61/68 → 76/86/81, commas 79/16/27 → 74/40/52,
-capitals 80/80/80 → 78/87/82. "No mark at all" counts the whole set.
+AMI headsets, 70 clips: it ran on 41, and 63 → 32 have no mark at all. With a beam of 4 it ran on 37.
 
-- **Words:** the same words in the same order in every clip of every set, with the same times.
-- **Read speech:** the pass never ran on 271 FLEURS clips (English and Russian), so their text is byte
-  for byte the same.
-- **Other languages:** 0 of 2,619 FLEURS sentences in 21 other languages with Latin letters pass for
-  English; 299 of 308 spontaneous English texts do.
-- **Cost:** 30 to 50 ms of one core for a clip it runs on. Whole recognition took 1.1 to 3.6% more
-  processor time in four runs on a busy machine: AMI greedy, AMI with taught words, the calls with a
-  beam of 4, and two takes of 96 and 132 seconds. Nothing where it does not run.
+**Short takes**: people who ask a bank for something in their own words (MInDS-14, English from the US,
+Britain and Australia, 530 takes of up to 14 s), and 484 takes cut from the calls after 5 to 11 words,
+in the middle of a sentence. A request is a finished sentence and wants its last mark. A cut one does
+not. Each cell is how many takes got one from the pass.
+
+| Words without a mark at the end | 5 to 7 | 8 to 11 | 12 or more |
+|---|---|---|---|
+| Requests, tuning half | 23 of 34 | 27 of 27 | 32 of 33 |
+| Requests, held out | 14 of 17 | 11 of 11 | 9 of 9 |
+| Cut, tuning half | 16 of 96 | 16 of 122 | 2 of 14 |
+| Cut, held out | 6 of 48 | 7 of 53 | 0 of 5 |
+
+So about one short cut take in seven gets a full stop it should not have, no more often than the model
+writes one there itself (62 of 336 and 18 of 148 of the same takes). The rule for 12 or more words did
+it to 2 of 19, too few to tell the two apart. The requests of 5 to 7 words that stay open have fewer
+than two common words in them ("set up a joint account").
+
+- **Words:** the same words in the same order, with the same times, in every clip of every set.
+- **Read speech:** 1 of 191 FLEURS clips (English and Russian) changes. "It's worth half an hour to
+  stroll about the intriguing village" gets the full stop that its reference has. The other 190 keep
+  their text. On 80 of them the whole output was compared, tokens and times too, greedy and with a beam
+  of 4: 79 are byte for byte the same.
+- **Other languages:** 0 of 3,024 FLEURS sentences in 21 other languages with Latin letters pass for
+  English, and 0 of 2,649 stretches of eight words from them. Of 4,476 MInDS-14 requests in 8 other
+  languages 21 do, and all 21 are in English. Of the English texts 97 in 100 do from 8 words on, and 81
+  in 100 of those with 5 to 7.
+- **The clean-up after it** (`core/ramble-text`) never writes a mark twice: no doubled mark, no lost
+  spoken command and no full stop left in a chat in 242 texts with four tones each. It takes out more
+  "um", "you know" and "I mean", because the commas show where they stand.
+
+**Cost**, processor time of one thread, the pass against everything else:
+
+| Take | Words | Pass | Share |
+|---|---|---|---|
+| 5 s | 17 | 21 ms | 2.7% |
+| 30 s | 79 | 112 ms | 2.1% |
+| 5 min | 845 | 1,280 ms | 2.0% |
+
+Nothing where it does not run. With AVX2 and SSE kernels the share is lower (2.0 and 1.5% for 5 s).
+
+**Words shown while a person still speaks.** The iPhone and Android recognize the audio so far again at
+each breath, with the whole engine, so the pass runs there too: 33 ms a look on average. In 14 call
+clips with 44 looks, 382 words were shown a second time: 17 got a mark later than at the first look
+and 4 lost one, so 9 of 30 looks changed a mark behind the last word. Without the pass 4 did. The
+words themselves changed in 11 of 30. `ore_stream.c`, which no app uses, never takes back what it has
+settled, and compares words without their marks.
+
+The first version waited for 12 words. Its numbers, for Voice 5 Q8 on the same held-out clips: 42 of
+118 call clips read again, sentence ends 81/76/79 and commas 72/54/61 there, and 81/65/72 and 69/49/58
+with a beam of 4.
 
 ## What else was tried
 
@@ -84,14 +129,21 @@ puts more of them after clips that were cut in the middle of a sentence, comma l
 10 at 2, 14 at 3, 17 at 4 and 26 at 6. Without help the model does the same to 23 of the 78 cut clips
 that the pass leaves alone.
 
+**Lifts of 6 and 4** were read next to 4 and 2 once more. Held out, they find more commas (65/76
+against 74/56) and more sentence ends (83/95 against 88/81). Finished requests gain nothing: every one
+that 6 and 4 end is ended by 4 and 2, but for one. Takes cut in the middle pay for it: 70 instead of
+34 of 232 get a wrong full stop. And commas begin to fall inside phrases: "And, the, ivitra that was
+acquired", "at least a flat, issue, into, into next year", "I was trying to use my um. Credit card
+today". So 4 and 2 stay. The step that costs least is 5 and 2: commas 70/66, no more wrong full stops.
+
 ## Limits
 
-- A stretch of 8 to 11 words without marks stays as it is. The longest such ending in the read clips
-  has 11 words, and lowering the limit would touch it.
+- A take of fewer than 5 words stays as it is, and so does one without a common English word. The
+  clean-up still gives both their first capital.
+- A text that ends with a full stop is left alone, even if nothing before it has a mark ("And as i said
+  rounded we have uh cash of just below five uh half a billion dollars."): 3 of 243 call clips.
 - AMI people talk in fragments, and its texts mark few commas; about half of the added ones are not in
   the reference, though many read well.
-- After a tail that was heard twice and kept as it was, the encoder output is no longer there and the
-  pass is skipped.
 - Metal hands the same encoder output to the same decoder, but these numbers are from the processor
   only.
 

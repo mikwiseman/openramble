@@ -277,6 +277,9 @@ void ore_restore_marks(struct ore_session * s, int opens_text);
 // tokens at split - 1 and split. Leave the first pass intact on rejection.
 int ore_decode_gap(struct ore_session * s, int begin, int end);
 int ore_refill_gap(struct ore_session * s, int split, int begin, int end, const float * crop, int length, int offset);
+// Hears a take again whose last words came in one burst. Rejected, it leaves
+// the words and the encoder's frames as they were.
+int ore_retry_tail(struct ore_session * s, const float * samples, int n, int original_frames, int * accepted);
 // Whether a piece may look again at its longest gap. With four guesses the
 // gap holds whatever the room said, so it stays as found.
 int ore_gap_retry_allowed(const struct ore_session * s);
