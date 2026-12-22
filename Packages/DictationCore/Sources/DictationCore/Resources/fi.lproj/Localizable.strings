@@ -1488,8 +1488,6 @@
 "Names from your project" = "Nimet projektistasi";
 "In terminals and code editors, reads the project’s file names, branch, and notes so its names come out right. Held in memory, never saved." = "Lukee päätteissä ja koodieditoreissa projektin tiedostonimet, haaran ja muistiinpanot, jotta nimet kirjoitetaan oikein. Pysyy vain muistissa, ei koskaan tallennu.";
 "In terminals and code editors, “dash dash dry run” becomes --dry-run." = "Päätteissä ja koodieditoreissa ”dash dash dry run” muuttuu muotoon --dry-run.";
-"Dot at the text cursor" = "Piste tekstikohdistimen vieressä";
-"Shows where your words will land while you dictate." = "Näyttää sanelun aikana, mihin sanasi tulevat.";
 "Stay with the first app" = "Pysy ensimmäisessä apissa";
 "Your words go to the app you started in, even if you click another window to read." = "Sanasi menevät appiin, jossa aloitit, vaikka klikkaisit toista ikkunaa lukeaksesi.";
 "Translation" = "Käännös";
@@ -1530,3 +1528,4 @@
 "Turn off" = "Poista käytöstä";
 "Couldn’t save the file" = "Tiedostoa ei voitu tallentaa";
 "Connect your AI app below. Then ask it to find something you said, to learn the names you use, or to publish a recording as a page. Nothing is published unless you ask." = "Yhdistä tekoälyappisi alla. Pyydä sitä sitten etsimään jotain sanomaasi, oppimaan käyttämäsi nimet tai julkaisemaan tallenne sivuna. Mitään ei julkaista, ellet pyydä.";
+"Similar" = "Samankaltaiset";

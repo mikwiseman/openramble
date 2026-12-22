@@ -1488,8 +1488,6 @@
 "Names from your project" = "Imena iz vašega projekta";
 "In terminals and code editors, reads the project’s file names, branch, and notes so its names come out right. Held in memory, never saved." = "V terminalih in urejevalnikih kode prebere imena datotek, vejo in opombe projekta, da so imena pravilno zapisana. Hrani jih le v pomnilniku in jih nikoli ne shrani.";
 "In terminals and code editors, “dash dash dry run” becomes --dry-run." = "V terminalih in urejevalnikih kode „dash dash dry run“ postane --dry-run.";
-"Dot at the text cursor" = "Pika ob besedilnem kazalcu";
-"Shows where your words will land while you dictate." = "Med narekovanjem pokaže, kam bodo šle besede.";
 "Stay with the first app" = "Ostani pri prvi aplikaciji";
 "Your words go to the app you started in, even if you click another window to read." = "Besede gredo v aplikacijo, v kateri ste začeli, tudi če za branje kliknete drugo okno.";
 "Translation" = "Prevod";
@@ -1530,3 +1528,4 @@
 "Turn off" = "Izklopi";
 "Couldn’t save the file" = "Datoteke ni bilo mogoče shraniti";
 "Connect your AI app below. Then ask it to find something you said, to learn the names you use, or to publish a recording as a page. Nothing is published unless you ask." = "Spodaj povežite svojo aplikacijo UI. Nato jo prosite, naj poišče nekaj, kar ste rekli, se nauči imen, ki jih uporabljate, ali objavi posnetek kot stran. Brez vaše prošnje se nič ne objavi.";
+"Similar" = "Podobno";

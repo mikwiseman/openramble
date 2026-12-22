@@ -1488,8 +1488,6 @@
 "Names from your project" = "Names from your project";
 "In terminals and code editors, reads the project’s file names, branch, and notes so its names come out right. Held in memory, never saved." = "In terminals and code editors, reads the project’s file names, branch, and notes so its names come out right. Held in memory, never saved.";
 "In terminals and code editors, “dash dash dry run” becomes --dry-run." = "In terminals and code editors, “dash dash dry run” becomes --dry-run.";
-"Dot at the text cursor" = "Dot at the text cursor";
-"Shows where your words will land while you dictate." = "Shows where your words will land while you dictate.";
 "Stay with the first app" = "Stay with the first app";
 "Your words go to the app you started in, even if you click another window to read." = "Your words go to the app you started in, even if you click another window to read.";
 "Translation" = "Translation";
@@ -1530,3 +1528,4 @@
 "Turn off" = "Turn off";
 "Couldn’t save the file" = "Couldn’t save the file";
 "Connect your AI app below. Then ask it to find something you said, to learn the names you use, or to publish a recording as a page. Nothing is published unless you ask." = "Connect your AI app below. Then ask it to find something you said, to learn the names you use, or to publish a recording as a page. Nothing is published unless you ask.";
+"Similar" = "Similar";

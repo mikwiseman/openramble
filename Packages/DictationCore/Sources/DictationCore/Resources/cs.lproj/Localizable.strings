@@ -1488,8 +1488,6 @@
 "Names from your project" = "Jména z vašeho projektu";
 "In terminals and code editors, reads the project’s file names, branch, and notes so its names come out right. Held in memory, never saved." = "V terminálech a editorech kódu čte názvy souborů, větev a poznámky projektu, aby se jména psala správně. Drží je jen v paměti a nikdy neukládá.";
 "In terminals and code editors, “dash dash dry run” becomes --dry-run." = "V terminálech a editorech kódu se z „dash dash dry run“ stane --dry-run.";
-"Dot at the text cursor" = "Tečka u textového kurzoru";
-"Shows where your words will land while you dictate." = "Ukazuje, kam dopadnou vaše slova při diktování.";
 "Stay with the first app" = "Zůstat u první aplikace";
 "Your words go to the app you started in, even if you click another window to read." = "Vaše slova půjdou do aplikace, ve které jste začali, i když si kvůli čtení otevřete jiné okno.";
 "Translation" = "Překlad";
@@ -1530,3 +1528,4 @@
 "Turn off" = "Vypnout";
 "Couldn’t save the file" = "Soubor se nepodařilo uložit";
 "Connect your AI app below. Then ask it to find something you said, to learn the names you use, or to publish a recording as a page. Nothing is published unless you ask." = "Níže připojte svou AI aplikaci. Pak ji požádejte, aby našla něco, co jste řekli, naučila se jména, která používáte, nebo zveřejnila nahrávku jako stránku. Bez vaší žádosti se nic nezveřejní.";
+"Similar" = "Podobné";

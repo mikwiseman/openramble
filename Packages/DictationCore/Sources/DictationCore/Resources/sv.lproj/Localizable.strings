@@ -1488,8 +1488,6 @@
 "Names from your project" = "Namn från ditt projekt";
 "In terminals and code editors, reads the project’s file names, branch, and notes so its names come out right. Held in memory, never saved." = "I terminaler och kodredigerare läses projektets filnamn, gren och anteckningar så att namnen stavas rätt. Hålls bara i minnet och sparas aldrig.";
 "In terminals and code editors, “dash dash dry run” becomes --dry-run." = "I terminaler och kodredigerare blir ”dash dash dry run” --dry-run.";
-"Dot at the text cursor" = "Prick vid textmarkören";
-"Shows where your words will land while you dictate." = "Visar var orden hamnar medan du dikterar.";
 "Stay with the first app" = "Stanna i den första appen";
 "Your words go to the app you started in, even if you click another window to read." = "Orden går till appen du började i, även om du klickar på ett annat fönster för att läsa.";
 "Translation" = "Översättning";
@@ -1530,3 +1528,4 @@
 "Turn off" = "Stäng av";
 "Couldn’t save the file" = "Filen kunde inte sparas";
 "Connect your AI app below. Then ask it to find something you said, to learn the names you use, or to publish a recording as a page. Nothing is published unless you ask." = "Anslut din AI-app nedan. Be den sedan hitta något du har sagt, lära sig namnen du använder eller publicera en inspelning som en sida. Inget publiceras om du inte ber om det.";
+"Similar" = "Liknande";

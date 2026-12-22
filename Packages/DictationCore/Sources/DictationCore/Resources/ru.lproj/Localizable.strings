@@ -1488,8 +1488,6 @@
 "Names from your project" = "Имена из вашего проекта";
 "In terminals and code editors, reads the project’s file names, branch, and notes so its names come out right. Held in memory, never saved." = "В терминалах и редакторах кода читает имена файлов, ветку и заметки проекта, чтобы имена писались верно. Хранится только в памяти и не сохраняется.";
 "In terminals and code editors, “dash dash dry run” becomes --dry-run." = "В терминалах и редакторах кода «dash dash dry run» превращается в --dry-run.";
-"Dot at the text cursor" = "Точка у текстового курсора";
-"Shows where your words will land while you dictate." = "Показывает, куда попадут слова, пока вы диктуете.";
 "Stay with the first app" = "Оставаться в первом приложении";
 "Your words go to the app you started in, even if you click another window to read." = "Слова попадут в приложение, где вы начали, даже если вы откроете другое окно, чтобы что-то прочитать.";
 "Translation" = "Перевод";
@@ -1530,3 +1528,4 @@
 "Turn off" = "Выключить";
 "Couldn’t save the file" = "Не удалось сохранить файл";
 "Connect your AI app below. Then ask it to find something you said, to learn the names you use, or to publish a recording as a page. Nothing is published unless you ask." = "Подключите ИИ-приложение ниже. Затем попросите его найти то, что вы говорили, выучить ваши имена и названия или опубликовать запись страницей. Без вашей просьбы ничего не публикуется.";
+"Similar" = "Похожие";

@@ -1488,8 +1488,6 @@
 "Names from your project" = "שמות מהפרויקט שלך";
 "In terminals and code editors, reads the project’s file names, branch, and notes so its names come out right. Held in memory, never saved." = "בטרמינלים ובעורכי קוד, קורא את שמות הקבצים, הענף וההערות של הפרויקט כדי לכתוב את השמות נכון. נשמר בזיכרון בלבד ולעולם לא בקובץ.";
 "In terminals and code editors, “dash dash dry run” becomes --dry-run." = "בטרמינלים ובעורכי קוד, ״dash dash dry run״ נכתב כך: --dry-run.";
-"Dot at the text cursor" = "נקודה ליד סמן הטקסט";
-"Shows where your words will land while you dictate." = "מראה לאן יגיעו המילים בזמן ההכתבה.";
 "Stay with the first app" = "להישאר ביישום הראשון";
 "Your words go to the app you started in, even if you click another window to read." = "המילים מגיעות ליישום שבו התחילה ההכתבה, גם אחרי לחיצה על חלון אחר כדי לקרוא.";
 "Translation" = "תרגום";
@@ -1530,3 +1528,4 @@
 "Turn off" = "כיבוי";
 "Couldn’t save the file" = "לא ניתן היה לשמור את הקובץ";
 "Connect your AI app below. Then ask it to find something you said, to learn the names you use, or to publish a recording as a page. Nothing is published unless you ask." = "חברו את יישום ה-AI שלכם למטה. אחר כך בקשו ממנו למצוא משהו שאמרתם, ללמוד את השמות שבהם אתם משתמשים או לפרסם הקלטה כדף. שום דבר לא מתפרסם בלי שתבקשו.";
+"Similar" = "דומים";

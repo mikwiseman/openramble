@@ -1488,8 +1488,6 @@
 "Names from your project" = "Namen uit je project";
 "In terminals and code editors, reads the project’s file names, branch, and notes so its names come out right. Held in memory, never saved." = "Leest in terminals en code-editors de bestandsnamen, branch en notities van het project, zodat namen goed worden geschreven. Blijft in het geheugen en wordt nooit bewaard.";
 "In terminals and code editors, “dash dash dry run” becomes --dry-run." = "In terminals en code-editors wordt “dash dash dry run” --dry-run.";
-"Dot at the text cursor" = "Stip bij de tekstcursor";
-"Shows where your words will land while you dictate." = "Toont tijdens het dicteren waar je woorden terechtkomen.";
 "Stay with the first app" = "Blijf bij de eerste app";
 "Your words go to the app you started in, even if you click another window to read." = "Je woorden gaan naar de app waarin je begon, ook als je op een ander venster klikt om te lezen.";
 "Translation" = "Vertaling";
@@ -1530,3 +1528,4 @@
 "Turn off" = "Schakel uit";
 "Couldn’t save the file" = "Het bestand kon niet worden bewaard";
 "Connect your AI app below. Then ask it to find something you said, to learn the names you use, or to publish a recording as a page. Nothing is published unless you ask." = "Verbind hieronder je AI-app. Vraag die daarna om iets terug te vinden dat je zei, de namen te leren die je gebruikt of een opname als pagina te publiceren. Er wordt niets gepubliceerd als je er niet om vraagt.";
+"Similar" = "Vergelijkbaar";
