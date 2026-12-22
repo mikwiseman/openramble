@@ -52,7 +52,7 @@ Spoken addresses are written as addresses: "john dot smith at example dot com" b
 
 Voice Lock follows your voice and leaves out other people. Turn it on when you dictate alone in a noisy place. Leave it off when several people should be written down.
 
-Teach it once by reading a few lines aloud in a quiet place. It needs 12 seconds of speech, which takes about 15 seconds. On the Mac and the iPhone it then knows you on every microphone. On Windows, Linux and Android you teach it once for each microphone. The profile is about 1 KB, stays on the device, and can be deleted in Settings.
+Teach it once by reading a few lines aloud in a quiet place. It needs 12 seconds of speech, which takes about 15 seconds. It then knows you on every microphone. The profile is about 1 KB, stays on the device, and can be deleted in Settings.
 
 When Ramble hears only another voice, it types nothing. The sound stays in History, in case it was you.
 

@@ -74,7 +74,7 @@ Everything is in `%LOCALAPPDATA%\OpenRamble` on Windows and `~/.local/share/open
 
 - **Dictations** with their sound, for as long as **Keep dictations** says.
 - **Recordings** in `Recordings/<UUID>/`, in the same format as on the Mac (`audio.wav`, `meta.json`, `transcript.json` and `peaks.bin`), until you delete them.
-- The dictionary, the models, and the optional Voice Lock profile (`voice-lock-profile.json`, about 1 KB for each microphone). One click in Settings deletes it.
+- The dictionary, the models, and the optional Voice Lock profile (`voice-lock-profile.json`, about 1 KB, for every microphone). One click in Settings deletes it.
 
 Recording and writing down work without the internet. Only the dictionary and the counts go to the devices you add yourself.
 
@@ -90,7 +90,7 @@ From iPhone version 1.11. A recording stays on the watch until your iPhone has s
 
 ### On Android
 
-Dictations, sound, the dictionary, the models and the optional Voice Lock profile (`voice-lock-profile.json`, about 1 KB for each microphone, removable in one tap) stay in the app's private storage, with cloud backup turned off (`allowBackup="false"`). Copied text is marked `EXTRA_IS_SENSITIVE` on Android 13 and newer. With **Keep dictations** set to Never, a sound file you open or share into the app becomes a temporary file, deleted when you close its sheet, or at the next start if Android ended the app first. A recording you pause is listed at once, so it is still there to write down if Android ends the app.
+Dictations, sound, the dictionary, the models and the optional Voice Lock profile (`voice-lock-profile.json`, about 1 KB, for every microphone, removable in one tap) stay in the app's private storage, with cloud backup turned off (`allowBackup="false"`). Copied text is marked `EXTRA_IS_SENSITIVE` on Android 13 and newer. With **Keep dictations** set to Never, a sound file you open or share into the app becomes a temporary file, deleted when you close its sheet, or at the next start if Android ended the app first. A recording you pause is listed at once, so it is still there to write down if Android ends the app.
 
 ### In the browser
 
