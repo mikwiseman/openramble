@@ -46,8 +46,9 @@ capitals 80/80/80 → 78/87/82. "No mark at all" counts the whole set.
   for byte the same.
 - **Other languages:** 0 of 2,619 FLEURS sentences in 21 other languages with Latin letters pass for
   English; 299 of 308 spontaneous English texts do.
-- **Cost:** 30 to 50 ms of one core for a clip it runs on. Whole recognition took 1.1% more processor
-  time on the AMI clips and 2.3% more on two takes of 96 and 132 seconds. Nothing where it does not run.
+- **Cost:** 30 to 50 ms of one core for a clip it runs on. Whole recognition took 1.1 to 3.6% more
+  processor time in four runs on a busy machine: AMI greedy, AMI with taught words, the calls with a
+  beam of 4, and two takes of 96 and 132 seconds. Nothing where it does not run.
 
 ## What else was tried
 
