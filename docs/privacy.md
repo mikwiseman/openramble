@@ -75,6 +75,7 @@ Everything is in `%LOCALAPPDATA%\OpenRamble` on Windows and `~/.local/share/open
 - **Dictations** with their sound, for as long as **Keep dictations** says. A dictation that could not be written down stays there with its sound, to be tried again. Under **Never** its sound is only in memory, until you delete it or quit Ramble.
 - **Recordings** in `Recordings/<UUID>/`, in the same format as on the Mac (`audio.wav`, `meta.json`, `transcript.json` and `peaks.bin`), until you delete them.
 - The dictionary, the models, and the optional Voice Lock profile (`voice-lock-profile.json`, about 1 KB, for every microphone). One click in Settings deletes it.
+- A file that was damaged, as when the computer stopped while it was written, is kept beside the new one with `damaged` and the time in its name, and Ramble says so. A damaged list of dictations is deleted by **Delete all** and by **Keep dictations**, and deleting one dictation takes its words out of it.
 
 Recording and writing down work without the internet. Only the dictionary and the counts go to the devices you add yourself.
 

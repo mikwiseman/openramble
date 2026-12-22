@@ -7,9 +7,11 @@
 //! - Every setting has a default, and a setting that is no longer read is ignored,
 //!   so a file from an older version always loads.
 
+use crate::roadmap::open_kept;
+use ramble_history::kept::Kept;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::Mutex;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -107,20 +109,14 @@ impl Default for Preferences {
 }
 
 pub struct PreferencesStore {
-    path: PathBuf,
-    current: Mutex<Preferences>,
+    current: Mutex<Kept<Preferences>>,
 }
 
 impl PreferencesStore {
     pub fn open(support_root: &Path) -> Self {
         let path = support_root.join("preferences.json");
-        let loaded = std::fs::read(&path)
-            .ok()
-            .and_then(|bytes| serde_json::from_slice::<Preferences>(&bytes).ok())
-            .unwrap_or_default();
         Self {
-            path,
-            current: Mutex::new(loaded),
+            current: Mutex::new(open_kept(path, "notice.settingsDamaged")),
         }
     }
 
@@ -128,7 +124,7 @@ impl PreferencesStore {
         self.current
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .clone()
+            .get()
     }
 
     pub fn update(&self, mutate: impl FnOnce(&mut Preferences)) -> std::io::Result<Preferences> {
@@ -136,14 +132,9 @@ impl PreferencesStore {
             .current
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
-        let mut next = guard.clone();
+        let mut next = guard.value()?.clone();
         mutate(&mut next);
-        if let Some(parent) = self.path.parent() {
-            std::fs::create_dir_all(parent)?;
-        }
-        let bytes = serde_json::to_vec_pretty(&next).map_err(std::io::Error::other)?;
-        std::fs::write(&self.path, bytes)?;
-        *guard = next.clone();
+        guard.put(next.clone())?;
         Ok(next)
     }
 }

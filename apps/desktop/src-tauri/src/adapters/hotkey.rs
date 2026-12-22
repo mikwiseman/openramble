@@ -12,6 +12,7 @@
 //! waiting for. Dictation then stays on forever with the microphone live. So the
 //! tracker below records exact keys and nothing else.
 
+use crate::roadmap::{set_setting, settings};
 use ramble_core::hotkey::{Action, GestureMachine, ModifierEvent};
 use rdev::Key;
 use std::collections::HashSet;
@@ -88,7 +89,7 @@ pub struct HotkeyStore {
 impl HotkeyStore {
     pub fn open(directory: &Path) -> Self {
         let file = directory.join("settings.json");
-        let saved = read_settings(&file)
+        let saved = settings(&file)
             .get("dictationKey")
             .and_then(|value| serde_json::from_value::<Hotkey>(value.clone()).ok())
             .unwrap_or_default();
@@ -106,29 +107,14 @@ impl HotkeyStore {
     }
 
     pub fn choose(&self, key: Hotkey) -> std::io::Result<()> {
-        let mut settings = read_settings(&self.file);
         let value = serde_json::to_value(key).map_err(std::io::Error::other)?;
-        settings.insert("dictationKey".into(), value);
-        if let Some(parent) = self.file.parent() {
-            std::fs::create_dir_all(parent)?;
-        }
-        std::fs::write(
-            &self.file,
-            serde_json::to_vec(&settings).map_err(std::io::Error::other)?,
-        )?;
+        set_setting(&self.file, "dictationKey", value)?;
         *self
             .current
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner()) = key;
         Ok(())
     }
-}
-
-fn read_settings(file: &Path) -> serde_json::Map<String, serde_json::Value> {
-    std::fs::read(file)
-        .ok()
-        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
-        .unwrap_or_default()
 }
 
 /// Every key that counts as a chord partner.
