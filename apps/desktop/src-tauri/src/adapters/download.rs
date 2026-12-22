@@ -169,12 +169,8 @@ fn fetch_one(
                 cancelled,
             ) {
                 Ok(()) => return Ok(()),
-                Err(DownloadError::Cancelled) => return Err(DownloadError::Cancelled),
-                // A redirect off the allowlist is a property of the address, not
-                // a bad minute. Repeating it knocks on a disallowed host again.
-                Err(error @ DownloadError::UnapprovedRedirect(_)) => return Err(error),
                 Err(error) => {
-                    last_error = error.to_string();
+                    last_error = worth_another_try(error)?;
                     // Back off a little between attempts on the same source.
                     if attempt + 1 < ATTEMPTS_PER_SOURCE {
                         std::thread::sleep(std::time::Duration::from_secs(2 << attempt));
@@ -184,6 +180,20 @@ fn fetch_one(
         }
     }
     Err(DownloadError::AllSourcesFailed(last_error))
+}
+
+/// The reason of a failure that another attempt can mend, or the failure itself.
+///
+/// A redirect off the allowlist is a property of the address, not a bad
+/// minute: repeating it knocks on a disallowed host again. And a full disk is
+/// as full after half a gigabyte more.
+fn worth_another_try(error: DownloadError) -> Result<String, DownloadError> {
+    match error {
+        DownloadError::AllSourcesFailed(reason) | DownloadError::Corrupt(reason) => Ok(reason),
+        DownloadError::Cancelled
+        | DownloadError::UnapprovedRedirect(_)
+        | DownloadError::Write(_) => Err(error),
+    }
 }
 
 fn try_fetch(
@@ -300,6 +310,26 @@ mod tests {
     fn the_match_is_on_a_domain_boundary_not_a_string_suffix() {
         assert!(is_approved("us-1.cdn-lfs.huggingface.co"));
         assert!(!is_approved("evilgithub.com"));
+    }
+
+    /// A full disk is said at once, as what it is, and not after six
+    /// downloads as a bad connection.
+    #[test]
+    fn only_a_bad_connection_is_tried_again() {
+        let again = worth_another_try(DownloadError::AllSourcesFailed("timed out".into()));
+        assert_eq!(
+            again.unwrap(),
+            "timed out",
+            "the reason, without a sentence"
+        );
+        assert!(matches!(
+            worth_another_try(DownloadError::Write("no space left".into())),
+            Err(DownloadError::Write(reason)) if reason == "no space left"
+        ));
+        assert!(
+            worth_another_try(DownloadError::UnapprovedRedirect("evil.example".into())).is_err()
+        );
+        assert!(worth_another_try(DownloadError::Cancelled).is_err());
     }
 
     #[test]
