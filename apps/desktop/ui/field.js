@@ -33,11 +33,16 @@ function sharpen(canvas, context) {
   context.setTransform(ratio, 0, 0, ratio, 0, 0);
 }
 
+/** The wind on a field that hears nothing: a light gust every eight seconds. */
+const breeze = (time) => 0.34 * Math.max(0, Math.sin(time * 0.8 - 0.6)) ** 6;
+
 /**
  * A living field on `canvas`. `ink` names the CSS colour of the reeds.
  * `phase` is resting, listening, paused or writing; `level` is loudness 0...1.
+ * With `hears` false it is only a picture: no sun, because the sun says that
+ * the microphone is open, and a light breeze in place of a voice.
  */
-export function grow(canvas, { size, seed, ink = "--ink" }) {
+export function grow(canvas, { size, seed, ink = "--ink", hears = true }) {
   const context = canvas.getContext("2d");
   let field = null;
   let phase = "resting";
@@ -73,7 +78,7 @@ export function grow(canvas, { size, seed, ink = "--ink" }) {
       draw(context, field, paint);
       return;
     }
-    step(field, last ? (now - last) / 1000 : 0, level, phase);
+    step(field, last ? (now - last) / 1000 : 0, hears ? level : breeze(field.time), phase);
     last = now;
     draw(context, field, paint);
     if (bare()) last = 0;
@@ -89,6 +94,7 @@ export function grow(canvas, { size, seed, ink = "--ink" }) {
         field = null;
         last = 0;
         paint = paintOf(canvas, ink);
+        if (!hears) paint.sun = null;
       }
       phase = next;
       if (next !== "listening") level = 0;
@@ -97,6 +103,10 @@ export function grow(canvas, { size, seed, ink = "--ink" }) {
     level(next) {
       level = Math.min(1, Math.max(0, next || 0));
       if (still.matches && phase !== "resting") move();
+    },
+    /** A hand at `x`, moving by `speed` points a second. */
+    brush(x, speed) {
+      if (field && !still.matches) brush(field, x, speed);
     },
     /** Bare ground at once, for a surface that has already left the screen. */
     clear() {

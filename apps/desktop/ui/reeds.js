@@ -202,12 +202,12 @@ function rgba([red, green, blue], alpha) {
   return `rgba(${red},${green},${blue},${alpha.toFixed(3)})`;
 }
 
-/** Paints the field. `paint` holds ink, sun and sunHigh as [red, green, blue]. */
+/** Paints the field. `paint` holds ink, sun and sunHigh as [red, green, blue]; `sun` null draws none. */
 export function draw(context, field, paint) {
   const { width, height, rows, reeds, size } = field;
   const stage = size === "stage";
   context.clearRect(0, 0, width, height);
-  if (stage) sun(context, field, paint);
+  if (stage && paint.sun) sun(context, field, paint);
   for (const reed of reeds) {
     const row = rows[reed.depth];
     // The field grows outward from the middle, where the sun comes up, and the

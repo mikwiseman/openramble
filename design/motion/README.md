@@ -15,6 +15,7 @@ The recording animation, the same on every platform. Your voice is wind over a f
 - The sun is the recording light. It is up only while a microphone is open, so it is the one thing here that is red. In the small capsule there is no room for a sun, so the reeds themselves are red.
 - One field for one recording. It starts from bare ground and ends as writing. Nothing loops, and on a page that does not record nothing moves by itself.
 - The loudness is the real one from the microphone. Never fake it, and never let the field move when no sound arrives: it is how a person sees that the microphone works.
+- **The welcome** is the same field with nobody speaking: no sun, one light gust every eight seconds, and a pointer that moves over the reeds strokes them.
 - **Reduce Motion:** the reeds stand still. The sun shows how loud it is, and "lying down" is a change without a movement.
 - The animation says nothing to a screen reader. The state beside it does, in words.
 - Text never stands on the reeds without a background of its own.

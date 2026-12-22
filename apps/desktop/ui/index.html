@@ -37,7 +37,7 @@
 
       html { background: var(--tone); overscroll-behavior: none; }
       :root.is-win11:not(.solid) html,
-      :root.is-win11:not(.solid) body { background: transparent; }
+      :root.is-win11:not(.solid) body:not(.is-onboarding) { background: transparent; }
       body {
         margin: 0;
         min-height: 100vh;
@@ -174,12 +174,12 @@
         padding-bottom: calc(6 * var(--grid));
       }
       /* The field is the whole window while the microphone is open. */
-      .field {
+      #stage-field {
         scale: var(--toward) 1;
         position: absolute; inset: 0; width: 100%; height: 100%;
         pointer-events: none; color: CanvasText;
       }
-      .field + main { position: relative; }
+      #stage-field + main { position: relative; }
       .stage.is-recording .stage-center { visibility: hidden; }
       .stage.is-recording .stage-foot { background: none; }
       .stage.is-recording #record-status { padding: 2px 10px; border-radius: 999px; background: var(--page); color: var(--ink); }
@@ -218,7 +218,7 @@
         color: var(--ink);
         --icon: url(icons/ic-voice-lock-16.svg);
       }
-      .eye-btn[aria-pressed="true"] .il-eye { --icon: url(icons/il-eye-off.svg); }
+      .eye-btn.is-covered .il-eye { --icon: url(icons/il-eye-off.svg); }
       .teach {
         display: grid;
         gap: calc(3 * var(--grid));
@@ -339,6 +339,11 @@
         gap: 8px;
         padding-block: 4px 12px;
       }
+      /* the page itself, so the rows go out under the bar and not through it */
+      .history-bar::before {
+        content: ""; position: absolute; z-index: -1; inset: calc(-1 * var(--top-inset)) calc(-1 * var(--size-row-padding-horizontal)) calc(-3 * var(--grid));
+        background: linear-gradient(to top, transparent, var(--page) calc(6 * var(--grid))); pointer-events: none;
+      }
       .history-bar .btn { flex: none; }
       .history-bar .search-wrap {
         border-radius: 999px;
@@ -349,11 +354,6 @@
         box-shadow: none;
         border-radius: 999px;
         min-height: 36px;
-      }
-      .history-bar .eye-btn {
-        height: 36px;
-        min-height: 36px;
-        border-radius: 999px;
       }
       .history-bar .btn.prom {
         border-radius: 999px;
@@ -370,7 +370,8 @@
         min-height: 40px;
         padding-inline: 22px;
       }
-      .history-bar #open-numbers { margin-inline-end: auto; color: var(--secondary); }
+      .history-title { display: flex; align-items: center; gap: 8px; min-width: 0; margin-inline-end: auto; }
+      .history-title #open-numbers { color: var(--secondary); }
       .search-wrap {
         position: relative;
         display: inline-flex;
@@ -404,19 +405,11 @@
       }
       .btn.glass { color: var(--ink); }
       .eye-btn {
-        height: 36px;
-        min-height: 36px;
-        padding-inline: 12px;
-        gap: 6px;
-        border-radius: 999px;
-        color: var(--ink);
+        display: inline-grid; place-items: center; flex: none; width: 36px; height: 36px; padding: 0;
+        border: 0; border-radius: 999px; color: var(--ink); cursor: pointer;
       }
-      .eye-btn[aria-pressed="true"] {
-        background: var(--ink);
-        color: var(--on-ink);
-        box-shadow: none;
-      }
-      .eye-icon { width: 16px; height: 16px; flex: none; }
+      .eye-btn:not(.glass) { background: none; color: var(--secondary); margin-inline-end: -10px; }
+      .eye-btn:not(.glass):hover { background: var(--soft); color: var(--ink); }
       .history-empty-box {
         display: grid;
         gap: 6px;
@@ -488,8 +481,12 @@
         padding: 14px 18px;
         min-height: 58px;
       }
-      .settings-row + .settings-row { border-top: 1px solid var(--divider); }
-      .settings-row.is-switch { cursor: pointer; }
+      .settings-row:is(.is-switch, .is-link) { cursor: pointer; }
+      .settings-row.is-link { appearance: none; border: 0; width: 100%; background: none; color: var(--ink); text-align: start; }
+      .settings-row.is-link:hover { background: var(--soft); }
+      .settings-row.is-link .ic { color: var(--grey); }
+      .settings-row > .btn { flex: none; white-space: nowrap; }
+      .settings-card > :is(.settings-row, .settings-danger) + :is(.settings-row, .settings-danger) { border-top: 1px solid var(--divider); }
       .settings-row-lead { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
       .settings-row-text { display: grid; gap: 2px; min-width: 0; }
       .settings-row-end { display: inline-flex; align-items: center; gap: 8px; flex: none; }
@@ -502,25 +499,11 @@
       }
       .settings-danger-btn:hover { background: var(--danger-tint); }
       .settings-danger-btn:focus-visible { outline: var(--line-focus-ring) solid var(--ink); outline-offset: -2px; }
-      .confirm-bar {
-        display: flex; align-items: center; gap: calc(2.5 * var(--grid)); flex-wrap: wrap;
-        padding: 12px 18px;
-      }
-      .confirm-bar .confirm-end { margin-inline-start: auto; }
+      .confirm-bar { display: flex; align-items: center; gap: calc(2 * var(--grid)); padding: 12px 18px; }
+      .confirm-bar .t-note { flex: 1; }
+      .confirm-bar .btn { flex: none; }
       .about-head { display: flex; align-items: center; gap: 12px; }
       .about-mark { width: 32px; height: 32px; }
-      .folder-row {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: calc(3 * var(--grid));
-      }
-      .folder-row .btn { flex: none; white-space: nowrap; }
-      .folder-path {
-        font: 0.8125rem ui-monospace, "Cascadia Mono", "DejaVu Sans Mono", monospace;
-        color: var(--grey);
-        overflow-wrap: anywhere;
-      }
       .vl-card-icon { width: 22px; height: 22px; color: var(--ink); flex: none; }
       .terms-card { padding: 14px 18px 8px; }
       .terms-head-row { display: flex; align-items: center; justify-content: space-between; gap: calc(3 * var(--grid)); }
@@ -539,13 +522,10 @@
       .state .sg { margin-top: 4px; }
 
       /* a switch with its label: the whole row is the target */
-      .switch-row { display: flex; align-items: center; justify-content: space-between; gap: calc(4 * var(--grid)); cursor: pointer; min-height: var(--size-control); }
-      .switch-row > span { display: grid; gap: 2px; }
 
       /* a quiet button at the start or end of a line stands its word, not
          its slab, on the shared edge */
       .line > .btn.quiet:first-child, #wizard-back { margin-inline-start: calc(0px - var(--size-quiet-padding)); }
-      #wizard-skip, #tour-guide { margin-inline: calc(0px - var(--size-quiet-padding)); }
 
       /* limits of this computer: facts, in ink, each with the info tool */
       .limits { list-style: none; padding: 0; display: grid; gap: calc(2 * var(--grid)); }
@@ -564,45 +544,36 @@
       .add-term > .ic { color: var(--grey); }
 
       /* ---------- history: plain text at rest, a soft block under the pointer ---------- */
+      .days { display: grid; gap: calc(6 * var(--grid)); }
+      .days, #history-similar-group > ul { margin-inline: calc(-1 * var(--size-row-padding-horizontal)); } /* its words stand under the title */
+      .days h2 { font: var(--t-label); color: var(--secondary); padding-inline: var(--size-row-padding-horizontal); margin-bottom: calc(1 * var(--grid)); }
       .history { list-style: none; padding: 0; display: grid; gap: 2px; margin-inline: 0; }
-      .history li {
+      .history > li {
         display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px calc(3 * var(--grid)); align-items: center;
-        padding: calc(2 * var(--grid)) var(--size-row-padding-horizontal) calc(3.5 * var(--grid)); border-radius: var(--r);
+        padding: calc(2 * var(--grid)) var(--size-row-padding-horizontal) calc(3 * var(--grid)); border-radius: var(--r);
       }
-      .history li:is(:hover, :focus-within) { background: var(--soft); }
-      .history li:focus-visible { outline: var(--line-focus-ring) solid var(--ink); outline-offset: var(--line-focus-gap); }
+      .history > li:is(:hover, :focus-within, .is-open) { background: var(--soft); }
+      .history > li:focus-visible { outline: var(--line-focus-ring) solid var(--ink); outline-offset: var(--line-focus-gap); }
       /* on the soft row its tools turn page, as an icon block on any soft block does */
-      .history li:is(:hover, :focus-within) .ibtn:not(:hover, :active) { background: var(--page); }
-      .history li > .t-meta { grid-column: 1; grid-row: 1; white-space: nowrap; }
+      .history > li:is(:hover, :focus-within, .is-open) .ibtn:not(:hover, :active) { background: var(--page); }
+      .history > li > .t-meta { grid-column: 1; grid-row: 1; white-space: nowrap; }
       .history .said { grid-column: 1 / -1; font: var(--t-words-s); overflow-wrap: anywhere; white-space: pre-wrap; -webkit-user-select: text; user-select: text; cursor: pointer; }
       .history .acts {
-        grid-column: 2; grid-row: 1; display: flex; gap: calc(2 * var(--grid));
+        grid-column: 2; grid-row: 1; display: flex; gap: calc(2 * var(--grid)); min-height: 28px;
         opacity: 0; pointer-events: none; transition: opacity var(--quick);
       }
-      .history li:is(:hover, :focus-within) .acts { opacity: 1; pointer-events: auto; }
+      .history > li:is(:hover, :focus-within, .is-open) .acts { opacity: 1; pointer-events: auto; }
+      :is(.said, .meeting-preview) mark { background: var(--ink); color: var(--on-ink); border-radius: 3px; padding: 0 2px; }
 
-      /* ---------- meetings: dual-track local recordings ---------- */
+      /* ---------- a recording: one row that opens to who said what ---------- */
       .meeting-live { display: inline-flex; flex-wrap: wrap; align-items: center; gap: calc(3 * var(--grid)); }
-      .meetings { list-style: none; padding: 0; display: grid; gap: 2px; margin-inline: 0; }
-      .meetings > li {
-        display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: calc(2 * var(--grid)) calc(3 * var(--grid)); align-items: start;
-        padding: calc(3.5 * var(--grid)) var(--size-row-padding-horizontal); border-radius: var(--r);
-      }
-      .meetings > li:is(:hover, :focus-within, .is-open) { background: var(--soft); }
-      .meetings > li:focus-visible { outline: var(--line-focus-ring) solid var(--ink); outline-offset: var(--line-focus-gap); }
-      .meetings > li:is(:hover, :focus-within, .is-open) .ibtn:not(:hover, :active) { background: var(--page); }
       .meeting-head {
         appearance: none; border: 0; margin: 0; padding: 0; background: transparent; color: inherit; cursor: pointer;
-        text-align: start; display: grid; gap: 2px; min-width: 0;
+        grid-column: 1 / -1; grid-row: 1; text-align: start; display: grid; gap: 2px; min-width: 0;
       }
-      .meeting-meta { display: flex; align-items: center; gap: calc(2 * var(--grid)); flex-wrap: wrap; }
-      :is(.said, .meeting-preview) mark { background: var(--ink); color: var(--on-ink); border-radius: 3px; padding: 0 2px; }
-      .meeting-preview { font: var(--t-note); color: var(--grey); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .meetings .acts {
-        grid-column: 2; display: flex; gap: calc(2 * var(--grid)); margin-top: -4px;
-        opacity: 0; pointer-events: none; transition: opacity var(--quick);
-      }
-      .meetings > li:is(:hover, :focus-within, .is-open) .acts { opacity: 1; pointer-events: auto; }
+      .meeting-meta { display: flex; align-items: center; gap: calc(1.5 * var(--grid)); min-height: 28px; }
+      .meeting-meta .ic { width: 16px; height: 16px; }
+      .meeting-preview { font: var(--t-words-s); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
       .meeting-transcript {
         grid-column: 1 / -1; display: grid; gap: calc(2 * var(--grid));
         padding-top: calc(2 * var(--grid)); border-top: 1px solid var(--divider);
@@ -610,7 +581,6 @@
       .utterances { list-style: none; padding: 0; display: grid; gap: calc(2 * var(--grid)); max-height: 280px; overflow-y: auto; }
       .utterances li { display: grid; gap: 2px; }
       .utterances li.is-found { background: var(--page); border-radius: var(--r); padding: calc(2 * var(--grid)) calc(3 * var(--grid)); margin-inline: calc(-1 * var(--grid)); }
-      .group > ul:empty { display: none; }
       .utterance-head { display: flex; align-items: baseline; gap: calc(2 * var(--grid)); }
       .utterance-speaker.is-you { color: var(--ink); }
       .utterance-text { font: var(--t-words-s); overflow-wrap: anywhere; white-space: pre-wrap; -webkit-user-select: text; user-select: text; }
@@ -622,63 +592,29 @@
       .promise { display: flex; gap: calc(2 * var(--grid)); align-items: flex-start; max-width: 62ch; }
       .promise .ic { margin-top: 1px; color: var(--grey); }
       .sg.mid { width: 20px; height: 20px; }
-      .sg.big { width: 44px; height: 44px; }
 
       .wizard-lang { display: inline-flex; align-items: center; gap: 6px; }
       .wizard-lang .pick select { min-height: 32px; height: 32px; padding-block: 0; font: var(--t-label-s); border-radius: 999px; }
 
-      /* Screen 1: Welcome — waveform band, centered hero, single ink pill */
+      /* Screen 1: Welcome. The words, one button, and the reeds at rest. */
       .welcome-screen {
         justify-items: center;
         align-content: center;
         text-align: center;
         gap: calc(4 * var(--grid));
-        padding-block: calc(2 * var(--grid)) calc(3 * var(--grid));
+        min-height: calc(54vh - var(--top-inset) - 13 * var(--grid));
       }
       .welcome-screen .hero { justify-items: center; max-width: 52ch; }
       .welcome-screen .lead { max-width: 48ch; }
-      .welcome-wave-wrap {
-        position: relative;
-        display: grid;
-        gap: calc(2.5 * var(--grid));
-        justify-items: center;
-        padding: calc(3 * var(--grid)) calc(4 * var(--grid)) calc(1 * var(--grid));
-        background: radial-gradient(ellipse 200px 90px at 50% 42%, color-mix(in srgb, var(--live) 11%, transparent), transparent 72%);
+      /* Reeds along the foot of the window, under the words and over nothing. */
+      #welcome-field {
+        scale: var(--toward) 1;
+        position: fixed; inset: auto 0 0; width: 100%; height: 46vh;
+        pointer-events: none; color: CanvasText;
       }
-      .welcome-wave {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 4px;
-        height: 76px;
-      }
-      .welcome-wave i {
-        display: block;
-        width: 3px;
-        border-radius: 999px;
-        background: var(--soft-3);
-      }
-      .welcome-wave i.is-you { background: var(--live); }
-      .welcome-wave i[data-h="1"] { height: 10px; }
-      .welcome-wave i[data-h="2"] { height: 14px; }
-      .welcome-wave i[data-h="3"] { height: 18px; }
-      .welcome-wave i[data-h="4"] { height: 24px; }
-      .welcome-wave i[data-h="5"] { height: 28px; }
-      .welcome-wave i[data-h="6"] { height: 36px; }
-      .welcome-wave i[data-h="7"] { height: 46px; }
-      .welcome-wave i[data-h="8"] { height: 58px; }
-      .welcome-wave i[data-h="9"] { height: 68px; }
-      .welcome-wave-labels {
-        display: grid;
-        grid-template-columns: 1fr auto 1fr;
-        align-items: center;
-        gap: calc(6 * var(--grid));
-        width: 100%;
-        min-width: 300px;
-        font: var(--t-meta);
-        color: var(--grey);
-      }
-      .welcome-wave-labels .is-you { color: var(--live); font-weight: 500; }
+      #welcome-field ~ * { position: relative; }
+      .wizard.is-welcome .wizard-footer { background: none; }
+      .wizard.is-welcome .wizard-dl { justify-self: center; padding: calc(1 * var(--grid)) calc(3 * var(--grid)); border-radius: 999px; background: var(--page); }
       .welcome-cta { display: grid; gap: calc(2 * var(--grid)); justify-items: center; padding-top: calc(1 * var(--grid)); }
       .welcome-cta .btn { min-width: 152px; min-height: 44px; padding-inline: calc(7 * var(--grid)); border-radius: 999px; }
 
@@ -696,7 +632,6 @@
       .teach .teach-split { max-width: 680px; }
       .teach-privacy { margin-top: calc(1 * var(--grid)); text-align: start; justify-self: start; }
 
-      .history-head { display: flex; align-items: center; justify-content: space-between; gap: calc(3 * var(--grid)); }
       .cover-bars { display: grid; gap: 6px; padding-block: 4px; cursor: pointer; }
       .cover-bars i { display: block; height: 10px; border-radius: 5px; background: var(--soft-3); }
       .voice-lock-tag { display: inline-block; margin-inline-start: 8px; padding: 1px 7px; border-radius: 999px; background: var(--soft); font: var(--t-meta); color: var(--grey); }
@@ -819,9 +754,6 @@
       @media (max-height: 560px) {
         body.is-onboarding .page { gap: calc(3 * var(--grid)); }
         .welcome-screen { gap: calc(3 * var(--grid)); padding-block: 0; }
-        .welcome-wave-wrap { padding-block: 0; gap: var(--grid); }
-        .welcome-wave { height: 52px; }
-        .welcome-wave i { max-height: 52px; }
         .welcome-cta { padding-top: 0; }
         .wizard-footer { position: static; padding-block: var(--grid); }
         .foot-row { min-height: 32px; }
@@ -835,9 +767,11 @@
         .content-scroll { padding-inline: calc(5 * var(--grid)); }
         .history-bar { flex-wrap: wrap; }
         /* too narrow for both: the tools take the date's place while they are shown */
-        .history li .acts { grid-column: 1 / -1; justify-self: end; }
-        .history li:is(:hover, :focus-within) > .t-meta { opacity: 0; }
-        .history li .acts select { min-width: 112px; }
+        .history-title { flex: 1 0 100%; }
+        .history-bar .search-wrap { flex: 1 1 100px; }
+        .history > li > .acts { grid-column: 1 / -1; justify-self: end; }
+        .history > li:is(:hover, :focus-within) > .t-meta { opacity: 0; }
+        .history > li > .acts select { min-width: 112px; }
         .guide { grid-template-columns: 1fr; }
         .teach-split { grid-template-columns: 1fr; }
         .foot-row { grid-template-columns: auto 1fr; }
@@ -874,10 +808,9 @@
       .stage-center:has(#recent:not([hidden])) .lead { display:none; }
       .recent-heading, .take-controls { display:flex; align-items:center; justify-content:space-between; gap:16px }
       .recent-heading button, .recent-take { color: var(--ink); font: var(--t-title); background:none; border:none; text-align:start; padding:0; cursor:pointer }
-      .recent-heading #stage-cover { color:var(--caption); font:var(--t-note); padding:10px 0 }
       .recent-row { display:flex; align-items:center; gap:12px; border-bottom:1px solid var(--divider) }
       .recent-row:last-child { border:0 }
-      .recent-take { display:grid; flex:1; min-width:0; padding-block:16px; gap:5px; font:var(--t-label) }
+      .recent-take { display:grid; flex:1; min-width:0; padding-block:16px; gap:4px; font:var(--t-words-s) }
       .recent-take small, #record-status { font:var(--t-meta); color:var(--caption); font-variant-numeric:tabular-nums }
       .recent-take span { overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow-wrap:anywhere }
       .recent-take .concealed { width:65%; height:9px; background:var(--soft-3); border-radius:6px; margin-block:6px }
@@ -919,10 +852,10 @@
         font: var(--t-meta); font-variant-numeric: tabular-nums;
       }
       .history .state { grid-column: 1 / -1; margin: 6px 0 0; }
-      .history li.is-highlighted { box-shadow: inset 3px 0 0 var(--ink); background: var(--soft); }
+      .history > li.is-highlighted { box-shadow: inset 3px 0 0 var(--ink); background: var(--soft); }
       .history .acts .btn, .history .acts select { height: 28px; min-height: 28px; font: var(--t-label-s); }
       .history .acts select { padding-block: 0; }
-      .history li:is(:hover, :focus-within) .acts :is(.btn, select):not(:hover) { background: var(--page); }
+      .history > li:is(:hover, :focus-within) .acts :is(.btn, select):not(:hover) { background: var(--page); }
 
       /* The page of numbers: a reed for each day */
       .numbers {
@@ -971,7 +904,7 @@
       </nav>
 
       <div class="content-scroll" id="content-scroll">
-        <canvas class="field" id="stage-field" aria-hidden="true"></canvas>
+        <canvas id="stage-field" aria-hidden="true"></canvas>
         <main class="page">
           <header class="top" id="onboarding-top" hidden>
             <span class="ic mark" role="img" aria-label="Ramble"></span>
@@ -994,7 +927,7 @@
               <section id="recent" hidden>
                 <div class="recent-heading">
                   <button id="recent-all" data-label="history.title"></button>
-                  <button id="stage-cover"></button>
+                  <button type="button" class="eye-btn" id="stage-cover"><span class="ic il-eye" aria-hidden="true"></span></button>
                 </div>
                 <div id="recent-takes"></div>
               </section>
@@ -1025,23 +958,21 @@
             </div>
           </div>
 
-          <!-- History: optional text cover, search, eye toggle, Record meeting -->
+          <!-- History: dictations and recordings in one list, day by day -->
           <div id="view-history" class="groups" hidden>
-            <div class="scroll-edge-top" aria-hidden="true"></div>
             <div class="history-bar">
-              <h1 class="t-title" data-label="history.title"></h1>
-              <button type="button" class="btn quiet" id="open-numbers" hidden></button>
+              <div class="history-title">
+                <h1 class="t-title" data-label="history.title"></h1>
+                <button type="button" class="btn quiet" id="open-numbers" hidden></button>
+              </div>
               <span class="search-wrap glass">
                 <span class="ic il-search" aria-hidden="true"></span>
                 <input type="search" class="field search-field" id="history-search" data-say-placeholder="history.search" data-say-aria-label="history.search" />
               </span>
-              <button type="button" class="btn eye-btn glass" id="toggle-history-cover" aria-pressed="false">
-                <span class="ic il-eye" aria-hidden="true"></span>
-                <span id="toggle-history-cover-label"></span>
-              </button>
+              <button type="button" class="eye-btn glass" id="toggle-history-cover"><span class="ic il-eye" aria-hidden="true"></span></button>
               <button type="button" class="btn prom" id="meeting-start"><i class="rec-dot" aria-hidden="true"></i><span data-label="meetings.start"></span></button>
               <div class="meeting-live" id="meeting-live" hidden>
-                <span class="sky is-live" aria-hidden="true"><i></i><i></i><i></i></span>
+                <i class="rec-dot" aria-hidden="true"></i>
                 <b class="t-label" data-label="meetings.recording"></b>
                 <span class="t-meta" id="meeting-timer">00:00</span>
                 <button type="button" class="btn soft" id="meeting-stop"><i class="rec-dot is-stop" aria-hidden="true"></i><span data-label="meetings.stop"></span></button>
@@ -1053,18 +984,13 @@
             </div>
             <p class="t-note" id="history-note"></p>
             <p class="state" id="meeting-problem" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
-            <section class="group" id="history-meetings-group" hidden>
-              <h2 class="t-head" data-label="meetings.title"></h2>
-              <ul id="meetings-list" class="meetings"></ul>
-            </section>
             <div class="history-empty-box" id="history-empty" hidden>
               <b class="t-head" id="history-empty-title"></b>
               <p class="t-note" id="history-empty-detail"></p>
             </div>
-            <ul id="history" class="history"></ul>
+            <div id="history" class="days"></div>
             <section class="group" id="history-similar-group" hidden>
               <h2 class="t-head" data-label="history.similar"></h2>
-              <ul id="similar-meetings" class="meetings"></ul>
               <ul id="similar" class="history"></ul>
             </section>
           </div>
@@ -1074,22 +1000,7 @@
         <div>
           <!-- 1. Welcome -->
           <div id="step-welcome" class="wizard-step welcome-screen">
-            <div class="welcome-wave-wrap" aria-hidden="true">
-              <div class="welcome-wave">
-                <i data-h="3"></i><i data-h="4"></i><i data-h="2"></i><i data-h="5"></i><i data-h="3"></i>
-                <i data-h="1"></i><i data-h="4"></i><i data-h="2"></i><i data-h="5"></i><i data-h="3"></i>
-                <i class="is-you" data-h="6"></i><i class="is-you" data-h="8"></i><i class="is-you" data-h="7"></i>
-                <i class="is-you" data-h="5"></i><i class="is-you" data-h="9"></i><i class="is-you" data-h="8"></i>
-                <i class="is-you" data-h="4"></i><i class="is-you" data-h="9"></i><i class="is-you" data-h="7"></i>
-                <i data-h="3"></i><i data-h="5"></i><i data-h="2"></i><i data-h="4"></i><i data-h="2"></i>
-                <i data-h="5"></i><i data-h="3"></i><i data-h="4"></i><i data-h="2"></i><i data-h="3"></i>
-              </div>
-              <div class="welcome-wave-labels">
-                <span data-label="welcome.aroundYou"></span>
-                <span class="is-you" data-label="welcome.you"></span>
-                <span data-label="welcome.aroundYou"></span>
-              </div>
-            </div>
+            <canvas id="welcome-field" aria-hidden="true"></canvas>
             <div class="hero">
               <h1 class="t-display" id="welcome-title"></h1>
               <p class="lead" id="welcome-intro"></p>
@@ -1238,7 +1149,7 @@
         </div>
       </div>
 
-      <!-- Settings: 6 named pages, each fitting 800x590 without scrolling -->
+      <!-- Settings: 5 named pages, each fitting 800x590 without scrolling -->
       <div id="view-settings" class="settings-view" hidden>
         <h1 class="t-title" data-label="settings"></h1>
         <div class="settings-shell">
@@ -1246,8 +1157,7 @@
             <button type="button" class="settings-tab" role="tab" aria-selected="true" data-settings-tab="dictation" data-label="dictating.title"></button>
             <button type="button" class="settings-tab" role="tab" aria-selected="false" data-settings-tab="voiceLock" data-label="voiceLock.toggle"></button>
             <button type="button" class="settings-tab" role="tab" aria-selected="false" data-settings-tab="dictionary" data-label="terms.title"></button>
-            <button type="button" class="settings-tab" role="tab" aria-selected="false" data-settings-tab="meetings" data-label="meetings.title"></button>
-            <button type="button" class="settings-tab" role="tab" aria-selected="false" data-settings-tab="privacy" data-label="privacy.title"></button>
+            <button type="button" class="settings-tab" role="tab" aria-selected="false" data-settings-tab="history" data-label="history.title"></button>
             <button type="button" class="settings-tab" role="tab" aria-selected="false" data-settings-tab="about" data-label="about.title"></button>
           </div>
 
@@ -1293,6 +1203,13 @@
                     <span class="pick content"><select id="language" data-say-aria-label="language.title"></select></span>
                   </div>
                 </div>
+                <label class="settings-row is-switch" id="solid-surfaces-row" hidden>
+                  <span class="settings-row-text">
+                    <b class="t-label" data-label="privacy.solidSurfaces"></b>
+                    <span class="t-note" data-say="privacy.solidSurfacesNote"></span>
+                  </span>
+                  <input type="checkbox" class="tog" id="solid-surfaces" />
+                </label>
               </div>
               <p class="state" id="language-problem" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
               <ul class="limits" id="language-hebrew" hidden>
@@ -1350,9 +1267,6 @@
                   </span>
                   <input type="checkbox" class="tog" id="voice-lock" />
                 </label>
-              </div>
-
-              <div class="settings-card">
                 <div class="settings-row">
                   <div class="settings-row-text">
                     <span class="t-note" id="voice-lock-detail"></span>
@@ -1362,22 +1276,19 @@
                     <button type="button" class="btn content" id="voice-lock-download" data-label="voice.download" hidden></button>
                   </div>
                 </div>
-              </div>
-              <p class="state" id="voice-lock-problem" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
-
-              <div class="settings-card" id="voice-lock-reset-card" hidden>
-                <button type="button" class="settings-danger-btn" id="voice-lock-reset">
-                  <span class="ic il-delete" aria-hidden="true"></span>
-                  <span data-label="voiceLock.reset"></span>
-                </button>
-                <div class="confirm-bar" id="voice-lock-reset-confirm" hidden>
-                  <button type="button" class="btn content" id="voice-lock-reset-no" data-label="cancel"></button>
-                  <span class="t-note" data-say="voiceLock.resetWarning"></span>
-                  <button type="button" class="btn danger confirm-end" id="voice-lock-reset-yes" data-label="voiceLock.reset"></button>
+                <div class="settings-danger" id="voice-lock-reset-card" hidden>
+                  <button type="button" class="settings-danger-btn" id="voice-lock-reset">
+                    <span class="ic il-delete" aria-hidden="true"></span>
+                    <span data-label="voiceLock.reset"></span>
+                  </button>
+                  <div class="confirm-bar" id="voice-lock-reset-confirm" hidden>
+                    <span class="t-note" data-say="voiceLock.resetWarning"></span>
+                    <button type="button" class="btn content" id="voice-lock-reset-no" data-label="cancel"></button>
+                    <button type="button" class="btn danger" id="voice-lock-reset-yes" data-label="voiceLock.reset"></button>
+                  </div>
                 </div>
               </div>
-
-              <p class="t-meta" data-say="teach.privacy"></p>
+              <p class="state" id="voice-lock-problem" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
             </section>
 
             <!-- 3. Dictionary -->
@@ -1402,26 +1313,13 @@
               </div>
             </section>
 
-            <!-- 4. Meetings -->
-            <section class="settings-panel" data-settings-panel="meetings" hidden>
-              <div class="settings-card" id="meetings-section">
-                <div class="settings-card-body">
-                  <p class="t-note" data-say="meetings.note"></p>
-                  <div class="folder-row">
-                    <span class="folder-path" id="meetings-folder-path"></span>
-                    <button type="button" class="btn content" id="open-meetings-folder">
-                      <span class="ic il-folder" aria-hidden="true"></span>
-                      <span data-label="meetings.openFolder"></span>
-                    </button>
-                  </div>
+            <!-- 4. History -->
+            <section class="settings-panel" data-settings-panel="history" hidden>
+              <div class="settings-card">
+                <div class="settings-row">
+                  <label class="t-label" for="keep-dictations" data-label="privacy.keepDictations"></label>
+                  <span class="pick content"><select id="keep-dictations" data-say-aria-label="privacy.keepDictations"></select></span>
                 </div>
-              </div>
-              <p id="meetings-empty" class="t-note" data-say="meetings.empty" hidden></p>
-            </section>
-
-            <!-- 5. Privacy -->
-            <section class="settings-panel" data-settings-panel="privacy" hidden>
-              <div class="settings-card" id="privacy-section">
                 <label class="settings-row is-switch">
                   <span class="settings-row-text">
                     <b class="t-label" data-label="privacy.coverHistory"></b>
@@ -1429,37 +1327,32 @@
                   </span>
                   <input type="checkbox" class="tog" id="cover-history" />
                 </label>
-                <div class="settings-row">
-                  <label class="t-label" for="keep-dictations" data-label="privacy.keepDictations"></label>
-                  <span class="pick content"><select id="keep-dictations" data-say-aria-label="privacy.keepDictations"></select></span>
+                <div class="settings-danger" id="history-delete">
+                  <button type="button" class="settings-danger-btn" id="clear-history">
+                    <span class="ic il-delete" aria-hidden="true"></span>
+                    <span data-label="history.deleteAll"></span>
+                  </button>
+                  <div class="confirm-bar" id="history-confirm" hidden>
+                    <span class="t-note" data-say="history.deleteAllWarning"></span>
+                    <button type="button" class="btn content" id="clear-history-no" data-label="cancel"></button>
+                    <button type="button" class="btn danger" id="clear-history-yes" data-label="history.deleteAll"></button>
+                  </div>
                 </div>
-                <label class="settings-row is-switch" id="solid-surfaces-row" hidden>
-                  <span class="settings-row-text">
-                    <b class="t-label" data-label="privacy.solidSurfaces"></b>
-                    <span class="t-note" data-say="privacy.solidSurfacesNote"></span>
-                  </span>
-                  <input type="checkbox" class="tog" id="solid-surfaces" />
-                </label>
               </div>
               <p class="state" id="preferences-problem" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
 
-              <div class="settings-card" id="history-actions">
-                <button type="button" class="settings-danger-btn" id="clear-history">
-                  <span class="ic il-delete" aria-hidden="true"></span>
-                  <span data-label="history.deleteAll"></span>
-                </button>
-              </div>
-              <div class="settings-card" id="history-confirm" hidden>
-                <div class="confirm-bar">
-                  <button type="button" class="btn content" id="clear-history-no" data-label="cancel"></button>
-                  <span class="t-note" data-say="history.deleteAllWarning"></span>
-                  <button type="button" class="btn danger confirm-end" id="clear-history-yes" data-label="history.deleteAll"></button>
+              <div class="settings-card">
+                <div class="settings-row">
+                  <div class="settings-row-text">
+                    <b class="t-label" data-label="meetings.title"></b>
+                    <span class="t-note" data-say="meetings.note"></span>
+                  </div>
+                  <button type="button" class="btn content" id="open-meetings-folder" data-label="meetings.openFolder"></button>
                 </div>
               </div>
-              <p class="t-meta" id="history-kept" data-say="history.local" hidden></p>
             </section>
 
-            <!-- 6. About -->
+            <!-- 5. About -->
             <section class="settings-panel" data-settings-panel="about" hidden>
               <div class="settings-card">
                 <div class="settings-row">
@@ -1495,14 +1388,14 @@
               </div>
 
               <div class="settings-card">
-                <div class="settings-row">
+                <button type="button" class="settings-row is-link" id="open-guide">
                   <span class="t-label" data-label="guide.open"></span>
-                  <button type="button" class="btn content" id="open-guide" data-label="guide"></button>
-                </div>
-                <div class="settings-row">
+                  <span class="ic ic-forward" aria-hidden="true"></span>
+                </button>
+                <button type="button" class="settings-row is-link" id="replay-setup">
                   <span class="t-label" data-label="guide.replay"></span>
-                  <button type="button" class="btn content" id="replay-setup" data-label="wizard.getStarted"></button>
-                </div>
+                  <span class="ic ic-forward" aria-hidden="true"></span>
+                </button>
               </div>
 
               <div class="settings-card settings-card-body" id="limits-section" hidden>
@@ -1980,12 +1873,25 @@
         el("wizard-steps").appendChild(block);
       }
 
+      // A hand can stroke the reeds of the welcome.
+      const welcomeField = grow(el("welcome-field"), { size: "stage", seed: 7, hears: false });
+      let hand = null;
+      addEventListener("pointermove", (event) => {
+        if (step !== "welcome" || !onboarding()) return;
+        const x = say?.direction === "rtl" ? innerWidth - event.clientX : event.clientX;
+        if (hand) welcomeField.brush(x, ((x - hand.x) * 1000) / Math.max(8, event.timeStamp - hand.time));
+        hand = { x, time: event.timeStamp };
+      });
+
       function renderWizard() {
         if (!say) return;
         const c = conditions();
         const at = first.STEPS.indexOf(step);
         for (const name of first.STEPS) show(el(`step-${name}`), name === step);
         show(el("wizard-lang-wrap"), step === "welcome");
+        show(el("wizard-steps"), step !== "welcome");
+        el("view-onboarding").classList.toggle("is-welcome", step === "welcome");
+        welcomeField.phase(step === "welcome" && onboarding() ? "listening" : "resting");
         [...el("wizard-steps").children].forEach((block, index) => {
           const name = first.STEPS[index];
           block.classList.toggle("on", index === at);
@@ -2037,7 +1943,7 @@
           dlRow.classList.toggle("is-problem", dl.kind === "problem");
           if (dl.kind === "downloading") {
             const pct = figure();
-            dlText.textContent = pct ? `${say.say("voice.downloading")} · ${pct}` : say.say("voice.downloading");
+            dlText.textContent = pct ? `${say.say("voice.downloading")} ${pct}` : say.say("voice.downloading");
             show(dlRetry, false);
           } else if (dl.kind === "problem") {
             dlText.textContent = line(modelReport.detail) || say.say("voice.missing");
@@ -2425,7 +2331,7 @@
       el("stage-cover").onclick = () => el("cover-history").click();
       function paintRecent() {
         el("recent").hidden = !historyRows.length;
-        el("stage-cover").textContent = say.label(preferences.coverHistory ? "history.showText" : "history.coverText");
+        paintEye(el("stage-cover"), preferences.coverHistory);
         el("recent-takes").replaceChildren(...historyRows.slice(0,3).map(row => {
           const button = document.createElement("button");
           button.className = "recent-take";
@@ -2532,7 +2438,6 @@
       function paintPreferences() {
         if (!say) return;
         el("cover-history").checked = Boolean(preferences.coverHistory);
-        el("history-kept").hidden = !preferences.coverHistory;
         el("show-words-while-talking").checked = Boolean(preferences.showWordsWhileTalking);
         el("solid-surfaces").checked = Boolean(preferences.solidSurfaces);
         el("media-auto-pause").checked = Boolean(preferences.mediaAutoPause);
@@ -3280,9 +3185,8 @@
             openMeetingTranscript = null;
           }
         }
-        show(el("meetings-empty"), rows.length === 0);
         meetingRows = rows;
-        paintMeetings();
+        renderHistoryList();
       }
 
       /** The passage a search found, with the found words on ink. */
@@ -3298,22 +3202,11 @@
         return [...parts, snippet.slice(cursor)];
       }
 
-      let meetingRows = [];
-      const hitsIn = (hits, rows) => hits.map((hit) => [rows.find((row) => row.id === hit.id), hit]).filter(([row]) => row);
-
-      function paintMeetings() {
-        const exact = found ? hitsIn(found.exact, meetingRows) : meetingRows.map((row) => [row, null]);
-        const similar = found ? hitsIn(found.related, meetingRows) : [];
-        el("meetings-list").replaceChildren(...exact.map(meetingItem));
-        el("similar-meetings").replaceChildren(...similar.map(meetingItem));
-        show(el("history-meetings-group"), exact.length > 0);
-        paintSearchState();
-      }
-
       /** One recording. `hit` is the place in it that the search found. */
-      function meetingItem([row, hit]) {
+      function meetingItem([row, hit], isSimilar) {
         const item = document.createElement("li");
         item.tabIndex = 0;
+        item.dataset.id = row.id;
         const isOpen = openMeetingId === row.id;
         item.classList.toggle("is-open", isOpen);
 
@@ -3337,11 +3230,6 @@
           refreshMeetings();
         });
 
-        const title = document.createElement("span");
-        title.className = "t-words-s";
-        title.dir = "auto";
-        title.textContent = row.title || say.when(row.startedAtUnix);
-
         const meta = document.createElement("span");
         meta.className = "meeting-meta t-meta";
         const people = document.createElement("span");
@@ -3349,9 +3237,16 @@
         people.setAttribute("aria-hidden", "true");
         const note = meetingStateNote(row);
         const metaText = document.createElement("span");
-        metaText.textContent = note ? `${formatDuration(row.duration)} · ${note}` : formatDuration(row.duration);
+        metaText.textContent = [momentOf(row, isSimilar), formatDuration(row.duration), note].filter(Boolean).join(" · ");
         meta.append(people, metaText);
-        head.append(title, meta);
+        head.append(meta);
+        if (row.title) {
+          const title = document.createElement("span");
+          title.className = "t-label";
+          title.dir = "auto";
+          title.textContent = row.title;
+          head.append(title);
+        }
 
         const excerpt = hit?.snippet || row.preview;
         if (!isOpen && excerpt) {
@@ -3501,11 +3396,17 @@
       /** The found dictations shown whole and not only around the found words. */
       const wholeHistoryIds = new Set();
 
+      /** The eye shows whether words can be read here, and says what a press does. */
+      function paintEye(button, covered) {
+        button.classList.toggle("is-covered", covered);
+        button.title = say.label(covered ? "history.showText" : "history.coverText");
+        button.setAttribute("aria-label", button.title);
+      }
+
       function syncHistoryCoverButton(hasRows) {
         const btn = el("toggle-history-cover");
         btn.hidden = !hasRows;
-        btn.setAttribute("aria-pressed", String(historyShowAll));
-        el("toggle-history-cover-label").textContent = say.label(!preferences.coverHistory || historyShowAll ? "history.coverText" : "history.showText");
+        paintEye(btn, preferences.coverHistory && !historyShowAll);
         el("history-note").textContent = preferences.coverHistory ? say.say("history.coverNote") : "";
       }
 
@@ -3537,7 +3438,6 @@
         wholeHistoryIds.clear();
         highlightedHistoryId = null;
         renderHistoryList();
-        paintMeetings();
       }
 
       document.addEventListener("visibilitychange", () => {
@@ -3623,7 +3523,7 @@
       }
 
       /** One dictation. `hit` is the passage in it that the search found; a click shows the rest. */
-      function historyItem([row, hit]) {
+      function historyItem([row, hit], isSimilar) {
         const item = document.createElement("li");
         item.tabIndex = 0;
         item.dataset.id = row.id;
@@ -3634,7 +3534,7 @@
 
         const when = document.createElement("span");
         when.className = "t-meta";
-        when.textContent = say.when(row.at);
+        when.textContent = momentOf(row, isSimilar);
         if (suppressed) {
           const tag = document.createElement("span");
           tag.className = "voice-lock-tag";
@@ -3736,18 +3636,38 @@
         return item;
       }
 
+      let meetingRows = [];
+      /** When a dictation or a recording began. */
+      const begun = (row) => row.startedAtUnix ?? row.at;
+      /** Under the heading of its day a row needs only the time. */
+      const momentOf = (row, isSimilar) => (isSimilar ? say.when(begun(row)) : say.time(begun(row)));
+
       function renderHistoryList() {
         if (!say) return;
-        const focused = document.activeElement?.closest?.(".history li")?.dataset.id;
-        const rows = found ? hitsIn(found.exact, historyRows) : historyRows.map((row) => [row, null]);
-        const similar = found ? hitsIn(found.related, historyRows) : [];
-        el("history").replaceChildren(...rows.map(historyItem));
-        el("similar").replaceChildren(...similar.map(historyItem));
-        el("history-actions").hidden = historyRows.length === 0;
-        el("history-confirm").hidden = true;
-        syncHistoryCoverButton(historyRows.length > 0);
+        const focused = document.activeElement?.closest?.(".history > li")?.dataset.id;
+        const rows = [...historyRows, ...meetingRows];
+        const hitsIn = (hits) => hits.map((hit) => [rows.find((row) => row.id === hit.id), hit]).filter(([row]) => row);
+        const listed = (found ? hitsIn(found.exact) : rows.map((row) => [row, null])).sort(([a], [b]) => begun(b) - begun(a));
+        const item = (entry, isSimilar) => ("startedAtUnix" in entry[0] ? meetingItem : historyItem)(entry, isSimilar);
+        const days = Map.groupBy(listed, ([row]) => new Date(begun(row) * 1000).toDateString());
+        el("history").replaceChildren(
+          ...[...days.values()].map((entries) => {
+            const day = document.createElement("section");
+            const heading = document.createElement("h2");
+            heading.textContent = say.dayHeading(begun(entries[0][0]));
+            const list = document.createElement("ul");
+            list.className = "history";
+            list.append(...entries.map((entry) => item(entry, false)));
+            day.append(heading, list);
+            return day;
+          }),
+        );
+        el("similar").replaceChildren(...(found ? hitsIn(found.related) : []).map((entry) => item(entry, true)));
+        el("history-delete").hidden = historyRows.length === 0;
+        askToClear(false);
+        syncHistoryCoverButton(rows.length > 0);
         paintSearchState();
-        if (focused) document.querySelector(`.history li[data-id="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
+        if (focused) document.querySelector(`.history > li[data-id="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
         // Continue leaves a row the moment its window closes.
         clearTimeout(continueTimer);
         const now = Date.now() / 1000;
@@ -3758,16 +3678,19 @@
       /** What the page says when a list has nothing in it. */
       function paintSearchState() {
         const shown = (id) => el(id).childElementCount > 0;
-        show(el("history-similar-group"), shown("similar") || shown("similar-meetings"));
-        el("history-empty").hidden = shown("history") || (found && (shown("meetings-list") || shown("similar") || shown("similar-meetings")));
+        show(el("history-similar-group"), shown("similar"));
+        el("history-empty").hidden = shown("history") || shown("similar");
         el("history-empty-title").textContent = say.label(found ? "history.nothingFound" : "history.emptyTitle");
         show(el("history-empty-detail"), !found);
       }
 
       // Deleting everything asks once, in place: it cannot be undone.
-      function confirmClear(asking) {
-        el("history-actions").hidden = asking;
+      function askToClear(asking) {
+        el("clear-history").hidden = asking;
         el("history-confirm").hidden = !asking;
+      }
+      function confirmClear(asking) {
+        askToClear(asking);
         el(asking ? "clear-history-no" : "clear-history").focus();
       }
       el("clear-history").addEventListener("click", () => confirmClear(true));
@@ -3874,7 +3797,7 @@
         if (surface) platformSurface = surface;
         historyRows = hist ?? [];
         microphone = micState ?? "ready";
-        if (mFolder) el("meetings-folder-path").textContent = mFolder;
+        if (mFolder) el("open-meetings-folder").title = mFolder;
         if (version) el("about-version").textContent = version;
         syncSurfaceClasses();
         paint(page);

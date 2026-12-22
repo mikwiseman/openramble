@@ -83,17 +83,9 @@
 }
 
 /* Content softens as it passes under floating glass. One per edge. Never a solid bar or a divider. */
-.scroll-edge-top {
-  position: sticky; left: 0; right: 0; top: 0; height: 24px; pointer-events: none;
-  margin-bottom: calc(-12 * var(--grid)); /* a veil over the page's top edge, not a row of its own */
-  background: linear-gradient(180deg, var(--page) 38%, transparent);
-  -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px);
-  -webkit-mask: linear-gradient(180deg, #000 62%, transparent); mask: linear-gradient(180deg, #000 62%, transparent);
-}
-
 /* The solid version. It is complete on its own: same shapes, a hairline in place of the rim.
    Linux always. Windows 10 always. Windows 11 when "Transparency effects" is off, on Battery Saver,
-   or when the person turns on Settings > Privacy > Solid surfaces. */
+   or when the person turns on Settings > Dictation > Solid surfaces. */
 :root.is-linux .glass, :root.is-win10 .glass, :root.solid .glass {
   background: var(--soft);
   -webkit-backdrop-filter: none; backdrop-filter: none;
@@ -102,9 +94,6 @@
 :root.is-linux .glass::before, :root.is-win10 .glass::before, :root.solid .glass::before,
 :root.is-linux .prom::before, :root.is-win10 .prom::before, :root.solid .prom::before { display: none; }
 :root.is-linux .prom, :root.is-win10 .prom, :root.solid .prom { background: var(--ink); box-shadow: none; }
-:root.is-linux .scroll-edge-top, :root.is-win10 .scroll-edge-top, :root.solid .scroll-edge-top {
-  -webkit-backdrop-filter: none; backdrop-filter: none;
-}
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
   .glass { background: var(--soft); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 0 0 1px var(--edge); }
   .glass::before, .prom::before { display: none; }
