@@ -5,6 +5,7 @@
 //! No network here, and no dictated text, query or file name in any log.
 
 use crate::meetings::store::MeetingStore;
+use crate::on_disk::TakeFolder;
 use crate::preferences::{Preferences, ToneProfileChoice};
 use chrono::Datelike;
 use ramble_history::flags::{sorted_flags, MomentFlag};
@@ -258,19 +259,28 @@ pub fn new_moment_flag(offset_ms: u64, label: Option<String>) -> MomentFlag {
     MomentFlag::new(next_id("flag"), offset_ms, label, now_unix_ms())
 }
 
-/// The sound in `first` and then `samples_16k`, in a temporary file, and how
+/// What a person says to go on with a dictation.
+pub struct NextPart<'a> {
+    /// The name the longer dictation gets.
+    pub id: String,
+    pub words: &'a str,
+    pub samples_16k: &'a [f32],
+    pub flags: &'a [MomentFlag],
+    /// When they went on, so a long part never outlives the window it started
+    /// in.
+    pub began: ReferenceDate,
+}
+
+/// Put the sound in `first` and then `samples_16k` into `file`, and return how
 /// many milliseconds the first part lasts.
-fn joined_sound(first: &Path, samples_16k: &[f32]) -> Result<(PathBuf, u64), String> {
+fn join_sound(first: &Path, samples_16k: &[f32], file: &Path) -> Result<u64, String> {
     let (sound, rate) = ramble_audio::read_wav(first).map_err(|error| error.to_string())?;
     let mut joined = ramble_audio::resample(&sound, rate).map_err(|error| error.to_string())?;
     let first_ms = joined.len() as u64 * 1_000 / u64::from(ramble_audio::ENGINE_SAMPLE_RATE);
     joined.extend_from_slice(samples_16k);
-    let file = std::env::temp_dir().join(format!("openramble-roll-{}.wav", next_id("a")));
-    if let Err(error) = ramble_audio::write_wav(&file, &joined, ramble_audio::ENGINE_SAMPLE_RATE) {
-        let _ = std::fs::remove_file(&file);
-        return Err(error.to_string());
-    }
-    Ok((file, first_ms))
+    ramble_audio::write_wav(file, &joined, ramble_audio::ENGINE_SAMPLE_RATE)
+        .map_err(|error| error.to_string())?;
+    Ok(first_ms)
 }
 
 /// The continuation times on disk. 0.64 kept the words of every part beside
@@ -437,49 +447,62 @@ impl RoadmapService {
 
     /// Add what was said now to the end of the dictation `entry_id`: its words
     /// after the words, its sound after the sound, its flags after the flags.
-    /// `began` is when the person went on, so a long part never outlives the
-    /// window it started in. Returns the id of the longer dictation.
+    /// Returns the id of the longer dictation.
     pub fn continue_dictation(
         &self,
         history: &HistoryStore,
+        folder: &TakeFolder,
         entry_id: &str,
-        words: &str,
-        samples_16k: &[f32],
-        flags: &[MomentFlag],
-        began: ReferenceDate,
+        part: NextPart,
     ) -> Result<String, ContinueError> {
         let entry = history
             .load()
             .into_iter()
             .find(|row| row.id == entry_id)
             .ok_or_else(|| "History entry not found.".to_string())?;
-        if !can_continue(self.last_part(&entry), began.0) {
+        if !can_continue(self.last_part(&entry), part.began.0) {
             return Err(ContinueError::TooLate);
         }
 
         // A dictation kept without its sound stays without it: half a
-        // recording would play under the wrong words.
-        let sound = history
-            .audio_path(&entry)
-            .map(|first| joined_sound(&first, samples_16k))
-            .transpose()?;
+        // recording would play under the wrong words. The sound of both stands
+        // in the app's own folder for a moment, and in no one else's sight.
+        let first = history.audio_path(&entry);
+        let file = folder.passing(&part.id);
+        let joined = first
+            .as_ref()
+            .map(|first| join_sound(first, part.samples_16k, &file))
+            .transpose();
 
         // The longer dictation is stored under a new id first, so a failure
         // leaves the first one and its sound untouched.
-        let longer = next_id("roll");
-        let recorded = history.record_marked(
-            &joined_words(&entry.text, words),
-            sound.as_ref().map(|(file, _)| file.as_path()),
-            ramble_history::KEEP_ALL,
-            entry.date,
-            longer.clone(),
-            entry.voice_lock_suppressed,
-        );
-        let first_ms = sound.map_or(0, |(file, first_ms)| {
-            let _ = std::fs::remove_file(file);
-            first_ms
+        let longer = part.id;
+        let recorded = joined.and_then(|first_ms| {
+            let source = first_ms.map(|_| file.as_path());
+            let rows = history
+                .record_marked(
+                    &joined_words(&entry.text, part.words),
+                    source,
+                    ramble_history::KEEP_ALL,
+                    entry.date,
+                    longer.clone(),
+                    entry.voice_lock_suppressed,
+                )
+                .map_err(|error| error.to_string())?;
+            // On a full disk the words fit and the sound does not. Then the
+            // first dictation stays, which has its sound.
+            let is_whole = source.is_none()
+                || rows
+                    .iter()
+                    .any(|row| row.id == longer && row.audio_file_name.is_some());
+            if !is_whole {
+                let _ = history.delete(&longer);
+                return Err("The sound could not be saved.".to_string());
+            }
+            Ok(first_ms.unwrap_or(0))
         });
-        recorded.map_err(|error| error.to_string())?;
+        let _ = kept::remove(&file);
+        let first_ms = recorded?;
         let _ = history.delete(&entry.id);
 
         let mut file = self
@@ -488,7 +511,7 @@ impl RoadmapService {
             .unwrap_or_else(|poisoned| poisoned.into_inner());
         if let Ok(kept) = file.value() {
             let mut all = kept.remove(&entry.id).unwrap_or_default();
-            all.extend(flags.iter().cloned().map(|mut flag| {
+            all.extend(part.flags.iter().cloned().map(|mut flag| {
                 flag.offset_ms += first_ms;
                 flag
             }));
@@ -505,7 +528,7 @@ impl RoadmapService {
             .unwrap_or_else(|poisoned| poisoned.into_inner());
         if let Ok(known) = times.value() {
             known.remove(&entry.id);
-            known.insert(longer.clone(), began.0);
+            known.insert(longer.clone(), part.began.0);
             let _ = times.save();
         }
         Ok(longer)
@@ -730,6 +753,16 @@ mod tests {
         std::fs::remove_file(file).unwrap();
     }
 
+    fn part<'a>(id: &str, words: &'a str, samples_16k: &'a [f32]) -> NextPart<'a> {
+        NextPart {
+            id: id.into(),
+            words,
+            samples_16k,
+            flags: &[],
+            began: ReferenceDate::now(),
+        }
+    }
+
     #[test]
     fn a_continued_dictation_holds_both_parts_in_words_sound_and_flags() {
         let root = temp_root("continue");
@@ -741,10 +774,17 @@ mod tests {
 
         let second = vec![0.1_f32; 16_000];
         let flags = [new_moment_flag(250, None)];
-        let now = ReferenceDate::now();
+        let folder = TakeFolder::new(&root);
+        let said = NextPart {
+            flags: &flags,
+            ..part("both", " And tell Anna. ", &second)
+        };
+        let now = said.began;
         let longer = service
-            .continue_dictation(&history, "first", " And tell Anna. ", &second, &flags, now)
+            .continue_dictation(&history, &folder, "first", said)
             .unwrap();
+        let passing = std::fs::read_dir(root.join("Unfinished")).unwrap();
+        assert_eq!(passing.count(), 0, "both parts passed here, and nowhere else");
 
         let rows = history.load();
         assert_eq!(rows.len(), 1);
@@ -782,14 +822,8 @@ mod tests {
         keep(&history, "old", "Ship it Friday.", 1.0, 46.0 * 60.0);
         let before = history.load();
         let go_on = |id: &str| {
-            service.continue_dictation(
-                &history,
-                id,
-                "More.",
-                &[0.1; 800],
-                &[],
-                ReferenceDate::now(),
-            )
+            let said = part("both", "More.", &[0.1; 800]);
+            service.continue_dictation(&history, &TakeFolder::new(&root), id, said)
         };
         assert_eq!(go_on("old"), Err(ContinueError::TooLate));
         assert!(matches!(go_on("gone"), Err(ContinueError::Failed(_))));
@@ -800,6 +834,15 @@ mod tests {
         std::fs::write(history.audio_path(&broken).unwrap(), b"not a sound").unwrap();
         assert!(matches!(go_on("broken"), Err(ContinueError::Failed(_))));
         assert_eq!(history.load(), [vec![broken], before].concat());
+
+        // The disk takes the words of both and not their sound. A folder in
+        // the place of the sound fails in the same way.
+        keep(&history, "whole", "Call Anna.", 1.0, 60.0);
+        let before = history.load();
+        std::fs::create_dir(root.join("History").join("both.wav")).unwrap();
+        assert!(matches!(go_on("whole"), Err(ContinueError::Failed(_))));
+        assert_eq!(history.load(), before);
+        assert!(history.audio_path(&before[0]).is_some());
         let _ = std::fs::remove_dir_all(&root);
     }
 

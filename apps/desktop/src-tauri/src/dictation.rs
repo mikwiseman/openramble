@@ -8,7 +8,7 @@ use crate::adapters::capture::{Capture, CaptureError};
 use crate::adapters::inject::{self, InjectError, Target};
 use crate::adapters::media::MediaPauseController;
 use crate::on_disk::{TakeFiles, TakeFolder};
-use crate::roadmap::RoadmapService;
+use crate::roadmap::{NextPart, RoadmapService};
 use crate::session::{heard_nothing, heard_only_silence, Outcome, Refusal};
 use crate::stream::{finish_streamed, StreamedTake};
 use crate::take::{Ending, KeyJob, Waiting};
@@ -1061,14 +1061,17 @@ impl Dictation {
             });
         }
         if let Some(continuing) = continuing.filter(|_| !voice_locked) {
-            let joined = self.roadmap.continue_dictation(
-                &self.history,
-                &continuing.entry_id,
-                &words,
-                samples,
+            let part = NextPart {
+                id: stamp.id.clone(),
+                words: &words,
+                samples_16k: samples,
                 flags,
-                continuing.began,
-            );
+                began: continuing.began,
+            };
+            let entry_id = &continuing.entry_id;
+            let joined =
+                self.roadmap
+                    .continue_dictation(&self.history, &self.folder, entry_id, part);
             if joined.is_ok() {
                 self.count(&words, samples, voice_locked);
                 return Ok(WindowTake::default());
