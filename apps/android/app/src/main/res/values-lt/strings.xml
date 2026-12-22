@@ -49,6 +49,7 @@
     <string name="failure_file_no_sound">Šiame faile nėra garso.</string>
     <string name="failure_file_not_on_phone">Galima atidaryti tik šiame telefone saugomus failus.</string>
     <string name="failure_file_unreadable">Šio failo nepavyko atidaryti programoje Ramble.</string>
+    <string name="failure_no_space">Šiame telefone nepakanka laisvos vietos.</string>
 
     <!-- ===== Short messages at the bottom of the first screen ===== -->
     <string name="notice_microphone_off">Mikrofonas išjungtas</string>
@@ -57,6 +58,8 @@
     <string name="notice_model_needed_for_files">Pirmiausia atsisiųskite kalbos modelį, tada atidarykite failą.</string>
     <string name="notice_model_not_opened">Nepavyko atidaryti kalbos modelio.</string>
     <string name="notice_microphone_failed">Nepavyko įjungti mikrofono.</string>
+    <string name="notice_microphone_stopped">Mikrofonas išsijungė. Ramble užrašo, ką išgirdo.</string>
+    <string name="notice_words_in_ramble">Žodžiai laukia programėlėje Ramble.</string>
 
     <!-- ===== Downloading the speech model ===== -->
     <string name="setup_note">Kalbos modelis atsisiunčiamas vieną kartą ir lieka šiame telefone.</string>
@@ -201,7 +204,7 @@
     <string name="settings_voice_lock_reset_body">„Voice Lock“ išsijungs, kol vėl neišmokysite Ramble savo balso.</string>
     <string name="settings_block_screenshots">Blokuoti ekrano kopijas</string>
     <string name="settings_block_screenshots_note">Taip pat slepia Ramble naujausių programų peržiūroje.</string>
-    <string name="notice_discarded">Atmesta · Atšaukti</string>
+    <string name="notice_discarded">Atmesta</string>
     <string name="stage_headline">Bakstelėkite ir kalbėkite.</string>
     <string name="stage_tap_to_finish">Palieskite, kad baigtumėte</string>
     <string name="stage_everyone">Visi čia</string>

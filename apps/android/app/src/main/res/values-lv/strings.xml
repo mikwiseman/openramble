@@ -49,6 +49,7 @@
     <string name="failure_file_no_sound">Šajā failā nav skaņas.</string>
     <string name="failure_file_not_on_phone">Var atvērt tikai failus, kas glabājas šajā tālrunī.</string>
     <string name="failure_file_unreadable">Šo failu neizdevās atvērt lietotnē Ramble.</string>
+    <string name="failure_no_space">Šajā tālrunī nepietiek brīvas vietas.</string>
 
     <!-- ===== Short messages at the bottom of the first screen ===== -->
     <string name="notice_microphone_off">Mikrofons izslēgts</string>
@@ -57,6 +58,8 @@
     <string name="notice_model_needed_for_files">Vispirms lejupielādējiet runas modeli, pēc tam atveriet failu.</string>
     <string name="notice_model_not_opened">Runas modeli neizdevās atvērt.</string>
     <string name="notice_microphone_failed">Mikrofonu neizdevās ieslēgt.</string>
+    <string name="notice_microphone_stopped">Mikrofons apstājās. Ramble pieraksta dzirdēto.</string>
+    <string name="notice_words_in_ramble">Vārdi gaida lietotnē Ramble.</string>
 
     <!-- ===== Downloading the speech model ===== -->
     <string name="setup_note">Runas modelis tiek lejupielādēts vienreiz un paliek šajā tālrunī.</string>
@@ -199,7 +202,7 @@
     <string name="settings_voice_lock_reset_body">Voice Lock izslēgsies, līdz atkal iemācīsiet Ramble savu balsi.</string>
     <string name="settings_block_screenshots">Bloķēt ekrānuzņēmumus</string>
     <string name="settings_block_screenshots_note">Arī paslēpj Ramble neseno lietotņu priekšskatījumā.</string>
-    <string name="notice_discarded">Atmests · Atsaukt</string>
+    <string name="notice_discarded">Atmests</string>
     <string name="stage_headline">Pieskarieties un runājiet.</string>
     <string name="stage_tap_to_finish">Pieskarieties, lai pabeigtu</string>
     <string name="stage_everyone">Visi šeit</string>

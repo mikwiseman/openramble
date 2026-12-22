@@ -2,6 +2,7 @@ package com.waiwai.openramble.model
 
 import com.waiwai.openramble.system.ModelDamagedException
 import com.waiwai.openramble.system.ModelDownload
+import com.waiwai.openramble.system.meansFullDisk
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -26,6 +27,7 @@ import java.io.FileInputStream
 enum class ModelFailure {
     DOWNLOAD_STOPPED,
     DAMAGED,
+    NO_SPACE,
 }
 
 sealed interface ModelPhase {
@@ -85,6 +87,11 @@ class ModelSetup(
 
     private val _speakerDownloading = MutableStateFlow(false)
     val speakerDownloading: StateFlow<Boolean> = _speakerDownloading.asStateFlow()
+
+    private val _speakerFailure = MutableStateFlow<ModelFailure?>(null)
+
+    /** Why the last download of the speaker model alone ended without it. */
+    val speakerFailure: StateFlow<ModelFailure?> = _speakerFailure.asStateFlow()
 
     val speakerByteCount: Long get() = speakerManifest?.totalBytes ?: 0L
     val byteCount: Long get() = manifest.totalBytes + speakerByteCount
@@ -157,8 +164,11 @@ class ModelSetup(
             spec.sha256.isNotBlank() && ModelDownload.verifySha256(m.fileFor(modelsRoot, spec), spec.sha256)
         }
         if (allValidUnmarked) {
-            marker.parentFile?.mkdirs()
-            marker.writeText("""{"modelID":"${m.modelID}","revision":"${m.revision}"}""")
+            // Without room for the marker the files are checked again next time.
+            runCatching {
+                marker.parentFile?.mkdirs()
+                marker.writeText("""{"modelID":"${m.modelID}","revision":"${m.revision}"}""")
+            }
             return@withContext true
         }
         false
@@ -287,9 +297,7 @@ class ModelSetup(
             } catch (_: CancellationException) {
                 _phase.value = ModelPhase.Absent
             } catch (t: Throwable) {
-                _phase.value = ModelPhase.Failed(
-                    if (t is ModelDamagedException) ModelFailure.DAMAGED else ModelFailure.DOWNLOAD_STOPPED,
-                )
+                _phase.value = ModelPhase.Failed(failureOf(t))
             }
         }
     }
@@ -345,11 +353,15 @@ class ModelSetup(
             } catch (_: CancellationException) {
                 _upgradePhase.value = ModelPhase.Absent
             } catch (t: Throwable) {
-                _upgradePhase.value = ModelPhase.Failed(
-                    if (t is ModelDamagedException) ModelFailure.DAMAGED else ModelFailure.DOWNLOAD_STOPPED,
-                )
+                _upgradePhase.value = ModelPhase.Failed(failureOf(t))
             }
         }
+    }
+
+    private fun failureOf(error: Throwable): ModelFailure = when {
+        error is ModelDamagedException -> ModelFailure.DAMAGED
+        error.meansFullDisk() -> ModelFailure.NO_SPACE
+        else -> ModelFailure.DOWNLOAD_STOPPED
     }
 
     fun downloadSpeakerModel() {
@@ -357,6 +369,7 @@ class ModelSetup(
         if (speakerJob?.isActive == true || activeJob?.isActive == true || upgradeJob?.isActive == true) return
         speakerJob = scope.launch {
             _speakerDownloading.value = true
+            _speakerFailure.value = null
             try {
                 downloader(
                     speaker,
@@ -366,8 +379,11 @@ class ModelSetup(
                 )
                 _speakerReady.value = true
                 onSpeakerReadyChanged(true)
-            } catch (_: Throwable) {
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Throwable) {
                 _speakerReady.value = isManifestInstalled(speaker)
+                if (!_speakerReady.value) _speakerFailure.value = failureOf(failure)
             } finally {
                 _speakerDownloading.value = false
             }

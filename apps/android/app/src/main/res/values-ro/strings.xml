@@ -49,6 +49,7 @@
     <string name="failure_file_no_sound">Acest fișier nu conține sunet.</string>
     <string name="failure_file_not_on_phone">Se pot deschide doar fișierele stocate pe acest telefon.</string>
     <string name="failure_file_unreadable">Acest fișier nu a putut fi deschis în Ramble.</string>
+    <string name="failure_no_space">Nu există suficient spațiu liber pe acest telefon.</string>
 
     <!-- ===== Short messages at the bottom of the first screen ===== -->
     <string name="notice_microphone_off">Microfonul este dezactivat</string>
@@ -57,6 +58,8 @@
     <string name="notice_model_needed_for_files">Mai întâi descărcați modelul de vorbire, apoi deschideți fișierul.</string>
     <string name="notice_model_not_opened">Modelul de vorbire nu a putut fi deschis.</string>
     <string name="notice_microphone_failed">Microfonul nu a putut fi pornit.</string>
+    <string name="notice_microphone_stopped">Microfonul s-a oprit. Ramble scrie ce a auzit.</string>
+    <string name="notice_words_in_ramble">Cuvintele sunt în Ramble.</string>
 
     <!-- ===== Downloading the speech model ===== -->
     <string name="setup_note">Modelul de vorbire se descarcă o singură dată și rămâne pe acest telefon.</string>
@@ -199,7 +202,7 @@
     <string name="settings_voice_lock_reset_body">Voice Lock se oprește până când înveți din nou Ramble vocea ta.</string>
     <string name="settings_block_screenshots">Blochează capturile de ecran</string>
     <string name="settings_block_screenshots_note">De asemenea, ascunde Ramble din previzualizarea aplicațiilor recente.</string>
-    <string name="notice_discarded">Eliminat · Anulează</string>
+    <string name="notice_discarded">Eliminat</string>
     <string name="stage_headline">Atinge și vorbește.</string>
     <string name="stage_tap_to_finish">Atinge pentru a termina</string>
     <string name="stage_everyone">Toți cei de aici</string>

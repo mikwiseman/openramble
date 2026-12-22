@@ -49,6 +49,7 @@
     <string name="failure_file_no_sound">V tej datoteki ni zvoka.</string>
     <string name="failure_file_not_on_phone">Odpreti je mogoče samo datoteke, ki so shranjene na tem telefonu.</string>
     <string name="failure_file_unreadable">Te datoteke ni bilo mogoče odpreti v Ramble.</string>
+    <string name="failure_no_space">Na tem telefonu ni dovolj prostora.</string>
 
     <!-- ===== Short messages at the bottom of the first screen ===== -->
     <string name="notice_microphone_off">Mikrofon je izklopljen</string>
@@ -57,6 +58,8 @@
     <string name="notice_model_needed_for_files">Najprej prenesite govorni model, nato odprite datoteko.</string>
     <string name="notice_model_not_opened">Govornega modela ni bilo mogoče odpreti.</string>
     <string name="notice_microphone_failed">Mikrofona ni bilo mogoče zagnati.</string>
+    <string name="notice_microphone_stopped">Mikrofon se je ustavil. Ramble zapiše, kar je slišal.</string>
+    <string name="notice_words_in_ramble">Besede čakajo v aplikaciji Ramble.</string>
 
     <!-- ===== Downloading the speech model ===== -->
     <string name="setup_note">Govorni model se prenese enkrat in ostane na tem telefonu.</string>
@@ -201,7 +204,7 @@
     <string name="settings_voice_lock_reset_body">Voice Lock se izklopi, dokler Ramble znova ne naučite svojega glasu.</string>
     <string name="settings_block_screenshots">Blokiraj posnetke zaslona</string>
     <string name="settings_block_screenshots_note">Prav tako skrije Ramble v predogledu nedavnih aplikacij.</string>
-    <string name="notice_discarded">Zavrženo · Razveljavi</string>
+    <string name="notice_discarded">Zavrženo</string>
     <string name="stage_headline">Tapnite in govorite.</string>
     <string name="stage_tap_to_finish">Tapnite za zaključek</string>
     <string name="stage_everyone">Vsi tukaj</string>

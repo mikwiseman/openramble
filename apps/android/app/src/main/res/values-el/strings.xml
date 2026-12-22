@@ -49,6 +49,7 @@
     <string name="failure_file_no_sound">Αυτό το αρχείο δεν έχει ήχο.</string>
     <string name="failure_file_not_on_phone">Ανοίγουν μόνο αρχεία που είναι αποθηκευμένα σε αυτό το τηλέφωνο.</string>
     <string name="failure_file_unreadable">Δεν ήταν δυνατό το άνοιγμα αυτού του αρχείου στο Ramble.</string>
+    <string name="failure_no_space">Δεν υπάρχει αρκετός ελεύθερος χώρος σε αυτό το τηλέφωνο.</string>
 
     <!-- ===== Short messages at the bottom of the first screen ===== -->
     <string name="notice_microphone_off">Το μικρόφωνο είναι απενεργοποιημένο</string>
@@ -57,6 +58,8 @@
     <string name="notice_model_needed_for_files">Κάντε πρώτα λήψη του μοντέλου ομιλίας και μετά ανοίξτε το αρχείο.</string>
     <string name="notice_model_not_opened">Δεν ήταν δυνατό το άνοιγμα του μοντέλου ομιλίας.</string>
     <string name="notice_microphone_failed">Δεν ήταν δυνατή η εκκίνηση του μικροφώνου.</string>
+    <string name="notice_microphone_stopped">Το μικρόφωνο σταμάτησε. Το Ramble γράφει ό,τι άκουσε.</string>
+    <string name="notice_words_in_ramble">Οι λέξεις περιμένουν στο Ramble.</string>
 
     <!-- ===== Downloading the speech model ===== -->
     <string name="setup_note">Το μοντέλο ομιλίας κατεβαίνει μία φορά και μένει σε αυτό το τηλέφωνο.</string>
@@ -197,7 +200,7 @@
     <string name="settings_voice_lock_reset_body">Το Voice Lock απενεργοποιείται μέχρι να διδάξετε ξανά το Ramble.</string>
     <string name="settings_block_screenshots">Αποκλεισμός στιγμιότυπων οθόνης</string>
     <string name="settings_block_screenshots_note">Κρατά επίσης το Ramble εκτός της προεπισκόπησης πρόσφατων εφαρμογών.</string>
-    <string name="notice_discarded">Απορρίφθηκε · Αναίρεση</string>
+    <string name="notice_discarded">Απορρίφθηκε</string>
     <string name="stage_headline">Πατήστε και μιλήστε.</string>
     <string name="stage_tap_to_finish">Πατήστε για τέλος</string>
     <string name="stage_everyone">Όλοι εδώ</string>

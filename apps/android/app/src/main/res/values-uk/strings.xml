@@ -49,6 +49,7 @@
     <string name="failure_file_no_sound">У цьому файлі немає звуку.</string>
     <string name="failure_file_not_on_phone">Відкрити можна лише файли, що зберігаються на цьому телефоні.</string>
     <string name="failure_file_unreadable">Не вдалося відкрити цей файл в Ramble.</string>
+    <string name="failure_no_space">На цьому телефоні недостатньо вільного місця.</string>
 
     <!-- ===== Short messages at the bottom of the first screen ===== -->
     <string name="notice_microphone_off">Мікрофон вимкнено</string>
@@ -57,6 +58,8 @@
     <string name="notice_model_needed_for_files">Спершу викачайте модель мовлення, а потім відкрийте файл.</string>
     <string name="notice_model_not_opened">Не вдалося відкрити модель мовлення.</string>
     <string name="notice_microphone_failed">Не вдалося ввімкнути мікрофон.</string>
+    <string name="notice_microphone_stopped">Мікрофон вимкнувся. Ramble запише почуте.</string>
+    <string name="notice_words_in_ramble">Слова чекають у Ramble.</string>
 
     <!-- ===== Downloading the speech model ===== -->
     <string name="setup_note">Модель мовлення викачується один раз і лишається на цьому телефоні.</string>
@@ -201,7 +204,7 @@
     <string name="settings_voice_lock_reset_body">Voice Lock вимкнеться, доки ви знову не навчите Ramble свого голосу.</string>
     <string name="settings_block_screenshots">Блокувати знімки екрана</string>
     <string name="settings_block_screenshots_note">Також приховує Ramble з попереднього перегляду недавніх застосунків.</string>
-    <string name="notice_discarded">Видалено · Повернути</string>
+    <string name="notice_discarded">Видалено</string>
     <string name="stage_headline">Натисніть і говоріть.</string>
     <string name="stage_tap_to_finish">Торкніться, щоб завершити</string>
     <string name="stage_everyone">Усі поруч</string>
