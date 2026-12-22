@@ -2787,7 +2787,7 @@ public final class AppState: ObservableObject {
     private func applyRecordingRecoveryResult(
         _ result: AbandonedRecordingImportResult
     ) {
-        recoveredRecordingCount = result.recordings.count
+        showRecoveredRecordings(result.recordings.count)
         if result.storageFaulted {
             let isNewFault = !recordingRecoveryStorageFaulted
             recordingRecoveryStorageFaulted = true
@@ -2822,12 +2822,19 @@ public final class AppState: ObservableObject {
         )
     }
 
+    /// The look for unfinished recordings comes every minute and almost always
+    /// finds the same number. `@Published` does not compare, and each write
+    /// draws the menu bar and every open window again.
+    private func showRecoveredRecordings(_ count: Int) {
+        if count != recoveredRecordingCount { recoveredRecordingCount = count }
+    }
+
     private func refreshRecoveredRecordingCount() {
         guard let recordingRecovery else { return }
         Task { [weak self] in
             guard let self else { return }
             do {
-                self.recoveredRecordingCount = try await recordingRecovery.recordings().count
+                self.showRecoveredRecordings(try await recordingRecovery.recordings().count)
             } catch {
                 engineLog.error(
                     "couldn't refresh recovered recording count: \(error.localizedDescription, privacy: .public)"

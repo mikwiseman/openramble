@@ -92,6 +92,23 @@ final class AppStateIdleTests: XCTestCase {
         XCTAssertEqual(state.permissionPollingInterval, 1)
     }
 
+    /// At rest the app looks at its permissions and for unfinished recordings.
+    /// While both stay the same, nothing on the screen is drawn again.
+    func testNothingIsPublishedAtRest() async throws {
+        harness.permissionPollInterval = 0.02
+        harness.recordingRecoveryIdleScanInterval = 0.02
+        let state = try await makeReadyState()
+        // What a start publishes comes first.
+        try await Task.sleep(for: .milliseconds(500))
+
+        var published = 0
+        let watching = state.objectWillChange.sink { published += 1 }
+        try await Task.sleep(for: .milliseconds(500))
+        watching.cancel()
+
+        XCTAssertEqual(published, 0)
+    }
+
     /// Woken by a person, whether or not the displays say so.
     func testWakingTheMacBringsPollingBack() async throws {
         harness.permissionPollInterval = 1
