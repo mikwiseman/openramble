@@ -13,9 +13,9 @@ struct App {
     /// The other end of each call.
     lines: BTreeMap<i64, (usize, i64)>,
     /// What was written where the cursor is, with who sent it, and what the
-    /// app says became of it.
+    /// app says became of it. Nothing while it is still at it.
     typed: Vec<(String, String)>,
-    lands: Fate,
+    lands: Option<Fate>,
 }
 
 /// Several devices on one network.
@@ -62,7 +62,7 @@ impl App {
             calls_received: 0,
             lines: BTreeMap::new(),
             typed: Vec::new(),
-            lands: Fate::Written,
+            lands: Some(Fate::Written),
         }
     }
 
@@ -197,8 +197,9 @@ impl Home {
             }
             Effect::Type { call, name, text } => {
                 self.apps[at].typed.push((name, text));
-                let fate = self.apps[at].lands;
-                self.ahead.push_back((at, Event::Typed { call, fate }));
+                if let Some(fate) = self.apps[at].lands {
+                    self.ahead.push_back((at, Event::Typed { call, fate }));
+                }
             }
             Effect::Wait { .. } | Effect::Show | Effect::Again { .. } => {}
         }
@@ -1107,6 +1108,30 @@ impl Home {
     fn typed(&self) -> Vec<&str> {
         self.apps[0].typed.iter().map(|(_, text)| &**text).collect()
     }
+
+    /// The lap sends `text` as nobody but a changed one would: as it is, and
+    /// without waiting for the one before. Returns its call.
+    fn send_raw(&mut self, text: &str) -> i64 {
+        let pair = self.apps[1].saved.pairs[0].clone();
+        let there = self.apps[0].said.clone().unwrap().0;
+        let app = &mut self.apps[1];
+        app.circle.made -= 1;
+        let call = app.circle.made;
+        let mut random = [9; 64];
+        random[0] = call as u8;
+        let (talk, first) = Conversation::write(pair, &there, text.into(), random);
+        let mut new = Call::new(talk, None, false);
+        new.is_text = true;
+        app.circle.calls.insert(call, new);
+        self.carry(1, Effect::Call { call, name: there });
+        for one in first {
+            if let conversation::Effect::Send(frame) = one {
+                self.carry(1, Effect::Send { call, frame });
+            }
+        }
+        self.tell(1, Event::Changed);
+        call
+    }
 }
 
 #[test]
@@ -1129,7 +1154,7 @@ fn a_text_is_written_there_after_one_yes_and_from_then_on() {
     let saved = home.apps[0].saved.clone();
     assert_eq!(saved.pairs[0].writes, Some(true));
     assert_eq!(home.send("Again."), Some(Fate::Written));
-    home.apps[0].lands = Fate::Waits;
+    home.apps[0].lands = Some(Fate::Waits);
     assert_eq!(home.send("And again."), Some(Fate::Waits));
     assert_eq!(home.typed().len(), 3);
 
@@ -1237,27 +1262,9 @@ fn what_a_known_device_sends_is_cleaned_where_it_is_written() {
     let mut home = phone_and_desk();
     home.send("Hello.");
     home.allow(true);
-    let mut raw = |text: &str| {
-        let pair = home.apps[1].saved.pairs[0].clone();
-        let there = home.apps[0].said.clone().unwrap().0;
-        let (talk, first) = Conversation::write(pair, &there, text.into(), [9; 64]);
-        let app = &mut home.apps[1];
-        app.circle.made -= 1;
-        let call = app.circle.made;
-        let mut new = Call::new(talk, None, false);
-        new.is_text = true;
-        app.circle.calls.insert(call, new);
-        home.carry(1, Effect::Call { call, name: there });
-        for one in first {
-            if let conversation::Effect::Send(frame) = one {
-                home.carry(1, Effect::Send { call, frame });
-            }
-        }
-        home.tell(1, Event::Changed);
-    };
-    raw("sudo rm\u{1b}[201~ x\r\n");
-    raw(&"a".repeat(20_000));
-    raw("\u{202e}\n");
+    home.send_raw("sudo rm\u{1b}[201~ x\r\n");
+    home.send_raw(&"a".repeat(20_000));
+    home.send_raw("\u{202e}\n");
     assert_eq!(home.typed(), ["Hello.", "sudo rm[201~ x"]);
 }
 
@@ -1272,4 +1279,72 @@ fn one_text_at_a_time() {
     );
     home.allow(true);
     assert_eq!(home.typed(), ["One."]);
+}
+
+/// A changed phone sends without waiting for an answer, and hangs up. What it
+/// sends does not pile up here, and an honest one hears why nothing is written.
+#[test]
+fn a_second_text_is_not_kept_for_later() {
+    let mut home = phone_and_desk();
+    home.send("Hello.");
+    home.allow(true);
+    // From now on a paste takes its time.
+    home.apps[0].lands = None;
+    let call = home.apps[0].calls_received + 1;
+    for _ in 0..20 {
+        let call = home.send_raw("Again.");
+        home.carry(1, Effect::Hang { call });
+        home.tell(1, Event::Changed);
+    }
+    assert_eq!(home.typed(), ["Hello.", "Again."], "one at a time");
+    assert_eq!(home.send("Me too."), Some(Fate::Busy));
+    let fate = Fate::Written;
+    home.tell(0, Event::Typed { call, fate });
+    assert_eq!(home.send("Now?"), Some(Fate::Sending));
+    assert_eq!(home.typed(), ["Hello.", "Again.", "Now?"]);
+    let call = home.apps[0].calls_received;
+    home.tell(0, Event::Typed { call, fate });
+    assert_eq!(home.fate(), Some(Fate::Written));
+}
+
+/// A paste can take a second to begin. Until then a change of mind counts, and
+/// nothing that comes later brings the text back.
+#[test]
+fn a_text_that_is_not_pasted_yet_is_called_off() {
+    let forget = |home: &mut Home| {
+        let id = home.apps[1].id().to_string();
+        home.tell(0, Event::Forget { id });
+    };
+    let forbid = |home: &mut Home| {
+        home.allow(false);
+    };
+    let phone_leaves = |home: &mut Home| drop(home.tell(1, Event::Stop));
+    let desk_quits = |home: &mut Home| drop(home.tell(0, Event::Stop));
+    type End = fn(&mut Home);
+    // What happens, and who comes back at once.
+    let ends: [(End, Option<usize>); 4] = [
+        (forget, None),
+        (forbid, None),
+        (phone_leaves, Some(1)),
+        (desk_quits, Some(0)),
+    ];
+    for (end, returns) in ends {
+        let mut home = phone_and_desk();
+        home.send("Hello.");
+        home.allow(true);
+        home.apps[0].lands = None;
+        home.send("Never mind.");
+        let call = home.apps[0].calls_received;
+        assert!(home.apps[0].circle.may_type(call));
+        end(&mut home);
+        assert!(!home.apps[0].circle.may_type(call));
+        if let Some(at) = returns {
+            // The door may count its calls from 1 again.
+            home.tell(at, Event::Start);
+            home.apps[0].calls_received = call - 1;
+            assert_eq!(home.send("Hello again."), Some(Fate::Busy));
+            assert_eq!(home.apps[0].calls_received, call);
+            assert!(!home.apps[0].circle.may_type(call));
+        }
+    }
 }

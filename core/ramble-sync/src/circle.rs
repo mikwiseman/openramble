@@ -141,7 +141,8 @@ pub enum Effect {
         snippets: Option<Vec<Snippet>>,
     },
     /// Paste `text` where the cursor is, and nothing after it: the device called
-    /// `name` sent it. Say [`Event::Typed`] then.
+    /// `name` sent it. Ask [`Circle::may_type`] last, and say [`Event::Typed`]
+    /// then, whatever became of it. The next one comes only after that.
     Type {
         call: i64,
         name: String,
@@ -311,6 +312,9 @@ pub struct Circle {
     /// The text of a device that may not write here yet, for as long as the
     /// question is open and that device waits for the answer.
     wish: Option<(i64, Wish, String)>,
+    /// The call whose text the app is writing here, until it says what became
+    /// of it, or 0 once nobody waits for that text any more.
+    typing: Option<i64>,
     /// The call with the text that was sent last from here, and what became of
     /// it.
     sent: Option<(i64, Sent)>,
@@ -336,6 +340,7 @@ impl Circle {
             tries_again: false,
             takes: false,
             wish: None,
+            typing: None,
             sent: None,
         }
     }
@@ -345,6 +350,16 @@ impl Circle {
     pub fn takes_texts(mut self) -> Self {
         self.takes = true;
         self
+    }
+
+    /// Whether the text of `call` may still be written here: its device waits
+    /// for the answer, and the person lets it. To be asked right before the
+    /// paste, which can take a moment to begin.
+    pub fn may_type(&self, call: i64) -> bool {
+        let from = self.calls.get(&call).and_then(|known| known.with.as_ref());
+        let mut pairs = self.book.pairs.iter();
+        self.typing == Some(call)
+            && pairs.any(|pair| Some(&pair.device.id) == from && pair.writes == Some(true))
     }
 
     /// Everything to keep. Only this person may read it: it holds keys.
@@ -535,14 +550,16 @@ impl Circle {
                 to.push(Effect::Show);
                 if let Some((call, wish, text)) = self.wish.take_if(|(_, wish, _)| wish.id == id) {
                     if allow {
-                        let name = wish.name;
-                        to.push(Effect::Type { call, name, text });
+                        self.type_here(call, wish.name, text, to);
                     } else {
                         self.tell_fate(call, Fate::Refused, here, random, to);
                     }
                 }
             }
-            Event::Typed { call, fate } => self.tell_fate(call, fate, here, random, to),
+            Event::Typed { call, fate } => {
+                self.typing.take_if(|one| *one == call || *one == 0);
+                self.tell_fate(call, fate, here, random, to);
+            }
             Event::Changed => {
                 self.tries_again = false;
                 self.note(here, random, to);
@@ -863,13 +880,13 @@ impl Circle {
             return self.tell_fate(call, Fate::Refused, here, random, to);
         };
         let Device { id, name, .. } = from;
+        // One at a time, whoever sends: a text that waited for its turn would
+        // land where nobody expects it any more.
+        let is_busy = self.wish.is_some() || self.typing.is_some();
         match writes {
-            Some(true) => {
-                to.push(wait(call, COMPARE_WITHIN, LONGEST_GREETING));
-                to.push(Effect::Type { call, name, text });
-            }
             Some(false) => self.tell_fate(call, Fate::Refused, here, random, to),
-            None if self.wish.is_some() => self.tell_fate(call, Fate::Busy, here, random, to),
+            _ if is_busy => self.tell_fate(call, Fate::Busy, here, random, to),
+            Some(true) => self.type_here(call, name, text, to),
             None => {
                 self.wish = Some((call, Wish { id, name }, text));
                 to.push(wait(call, COMPARE_WITHIN, LONGEST_GREETING));
@@ -877,6 +894,13 @@ impl Circle {
                 self.tell_fate(call, Fate::Asks, here, random, to);
             }
         }
+    }
+
+    /// Has the app write `text`. The device of `call` waits for that meanwhile.
+    fn type_here(&mut self, call: i64, name: String, text: String, to: &mut Vec<Effect>) {
+        self.typing = Some(call);
+        to.push(wait(call, COMPARE_WITHIN, LONGEST_GREETING));
+        to.push(Effect::Type { call, name, text });
     }
 
     /// Tells the device of `call` what became of its text.
@@ -895,12 +919,16 @@ impl Circle {
     }
 
     /// A question about a device that is gone is taken back, and its text with
-    /// it: nothing is written here after the other person stopped waiting. And
-    /// a text whose call is over will not be heard of any more.
+    /// it: nothing is written here after the other person stopped waiting, also
+    /// when a new call has the same number. And a text whose call is over will
+    /// not be heard of any more.
     fn end_texts(&mut self, to: &mut Vec<Effect>) {
         let calls = &self.calls;
         let is_over = |call: &i64| !calls.contains_key(call);
         let mut shows = self.wish.take_if(|(call, ..)| is_over(call)).is_some();
+        if let Some(call) = self.typing.as_mut().filter(|call| is_over(call)) {
+            *call = 0;
+        }
         if let Some((call, sent)) = &mut self.sent {
             if sent.fate.is_open() && is_over(call) {
                 sent.fate = Fate::NoAnswer;
