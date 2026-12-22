@@ -103,6 +103,82 @@ final class WatchInboxTests: XCTestCase {
         XCTAssertEqual(said, [.kept(clip.id, writing: true), .noWords(clip.id)])
     }
 
+    /// Dictated a week ago, while the iPhone was away: "Keep dictations for 24
+    /// hours" begins when the iPhone has shown it, not when it was spoken.
+    func testAnOldClipIsNotGoneBeforeAnybodySawIt() async throws {
+        let rig = await Rig(autoCopy: { _ in })
+        defer { rig.clean() }
+        let app = rig.dictation
+        app.keepDictations = .twentyFourHours
+        await rig.engine.say("Milk and bread")
+        let clip = Clip(recordedAt: .now.addingTimeInterval(-7 * 86_400))
+        await inbox(for: rig).receive(clip, at: try arrived(clip))
+        app.applyRetention(now: .now.addingTimeInterval(30 * 86_400))
+        XCTAssertEqual(rig.store.take(clip.id)?.hasWords, true, "nobody has opened the app yet")
+        XCTAssertEqual(TakeStore(root: rig.root).take(clip.id)?.countsFrom, .distantFuture, "also after a restart")
+
+        app.hasReader = true
+        app.applyRetention()
+        XCTAssertNotNil(rig.store.take(clip.id))
+        app.applyRetention(now: .now.addingTimeInterval(2 * 86_400))
+        XCTAssertNil(rig.store.take(clip.id))
+    }
+
+    /// Under "Never" several clips can arrive at once, and all are to be read.
+    func testUnderNeverEveryClipStaysUntilItWasSeen() async throws {
+        let rig = await Rig(autoCopy: { _ in })
+        defer { rig.clean() }
+        let app = rig.dictation
+        app.keepDictations = .never
+        await rig.engine.say("Milk and bread")
+        let clips = [Clip(), Clip(), Clip()], inbox = inbox(for: rig)
+        for clip in clips { await inbox.receive(clip, at: try arrived(clip)) }
+        app.applyRetention()
+        XCTAssertEqual(rig.store.takes.count, 3)
+        XCTAssertNil(app.stageResult)
+
+        app.hasReader = true
+        app.applyRetention()
+        XCTAssertEqual(rig.store.takes.count, 3, "to go to another app with the first and come back for the second")
+        app.applyRetention(now: .now.addingTimeInterval(3601))
+        XCTAssert(rig.store.takes.isEmpty)
+    }
+
+    /// The app opened its model and found the clip unwritten, just when the
+    /// clip itself asked to be written.
+    func testAClipAskedForTwiceIsWrittenOnceAndAnEditStays() async throws {
+        let rig = await Rig(autoCopy: { _ in })
+        defer { rig.clean() }
+        await rig.engine.say("Milk and bread")
+        let clip = Clip()
+        let kept = await rig.dictation.keep(clip, at: try arrived(clip))
+        XCTAssertTrue(kept)
+        let edited = Task { @MainActor in
+            await rig.dictation.write(clip.id, copies: false)
+            var take = try XCTUnwrap(rig.store.take(clip.id))
+            take.text = "Milk and butter"
+            rig.store.update(take)
+        }
+        await Task.yield()
+        await rig.dictation.write(clip.id, copies: false)
+        try await edited.value
+        XCTAssertEqual(rig.store.take(clip.id)?.text, "Milk and butter")
+    }
+
+    func testTheCardOfARunningDictationIsNotTheClips() async throws {
+        let card = LiveActivityController()
+        let rig = await Rig(liveActivity: card, autoCopy: { _ in })
+        defer { rig.clean() }
+        await rig.engine.say("Milk and bread")
+        await rig.dictation.start()
+        let clip = Clip()
+        await inbox(for: rig).receive(clip, at: try arrived(clip))
+        XCTAssertEqual(rig.store.take(clip.id)?.state, .written)
+        XCTAssertEqual(card.state?.stage, .listening)
+        await rig.dictation.finish()
+        XCTAssertEqual(card.state?.stage, .written)
+    }
+
     /// The watch lost its power in the middle: the file ends in the middle of
     /// a frame, and everything before it is still there.
     func testARecordingCutOffInTheMiddleIsStillReadable() async throws {

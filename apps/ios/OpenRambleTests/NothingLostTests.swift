@@ -319,8 +319,8 @@ final class NothingLostTests: XCTestCase {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
         let id = UUID().uuidString
-        for name in ["ghost-\(id).wav", "ramble-discard-\(id).wav", "openramble-teach-\(id).wav", "something else.wav"] {
-            try writeTone(to: folder.appending(path: name), seconds: 0.1)
+        for name in ["ghost-\(id).wav", "ramble-discard-\(id).wav", "openramble-teach-\(id).wav", "watch-\(id).aac", "something else.wav"] {
+            try Data([1, 2, 3]).write(to: folder.appending(path: name))
         }
         Dictation.removeLeftSound(in: folder)
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder.path), ["something else.wav"])

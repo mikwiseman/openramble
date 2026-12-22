@@ -188,13 +188,16 @@ struct RunningTime: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
                 .accessibilityLabel("Recording time")
+                .accessibilityValue(Text(timerInterval: interval, countsDown: false))
         } else if case let .paused(elapsed) = dictation.phase {
+            let stands = Duration.seconds(max(0, Int(elapsed.rounded(.down))))
             Text(verbatim: elapsed.counted)
                 .typeset(role)
                 .foregroundStyle(tint.opacity(0.65))
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
                 .accessibilityLabel("Recording time")
+                .accessibilityValue(stands.formatted(.units(allowed: [.hours, .minutes, .seconds], width: .wide)))
         }
     }
 }

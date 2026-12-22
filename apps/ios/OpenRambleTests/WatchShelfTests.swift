@@ -55,7 +55,7 @@ final class WatchShelfTests: XCTestCase {
 
     func testAnAnswerArrivesAsItWasSaid() {
         let id = UUID()
-        for answer in [WatchAnswer.kept(id, writing: true), .kept(id, writing: false), .words(id, "Milk, bread"), .noWords(id)] {
+        for answer in [WatchAnswer.kept(id, writing: true), .kept(id, writing: false), .words(id, "Milk, bread"), .noWords(id), .notYourVoice(id)] {
             XCTAssertEqual(WatchAnswer(userInfo: answer.userInfo), answer)
         }
         XCTAssertNil(WatchAnswer(userInfo: [:]))

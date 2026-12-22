@@ -62,7 +62,7 @@ struct SettingsView: View {
                         if dictation.voiceLockEnabled { speakers }
                     } else {
                         Button {
-                            voiceLockTeachingFresh = dictation.voiceLockProfileForActiveDevice?.isReady == true
+                            voiceLockTeachingFresh = dictation.knowsVoice
                             showsVoiceLockTeaching = true
                         } label: {
                             row(dictation.knowsVoice ? "Teach again" : "Teach", tool: "il-voice")
@@ -257,7 +257,7 @@ struct SettingsView: View {
                         row("How Ramble works", tool: "il-info")
                     }
 
-                    Link(destination: URL(string: "https://github.com/mikwiseman/openramble#privacy")!) {
+                    Link(destination: URL(string: "https://github.com/mikwiseman/openramble/blob/main/docs/privacy.md")!) {
                         leaving(row("Privacy Policy", tool: "il-lock"))
                     }
                     Link(destination: URL(string: "https://github.com/mikwiseman/openramble")!) {

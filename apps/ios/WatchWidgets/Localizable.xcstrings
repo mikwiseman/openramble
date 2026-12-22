@@ -6,7 +6,7 @@
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Диктуване"
+            "value": "Диктувай"
           }
         },
         "cs": {
@@ -227,7 +227,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elindítja a hallgatást."
+            "value": "Figyelni kezd."
           }
         },
         "it": {

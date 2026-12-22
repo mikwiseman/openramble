@@ -214,16 +214,10 @@ public struct RambleStatsStore: Sendable {
     }
 
     private func persist(_ snapshot: RambleStatsSnapshot) throws {
-        var folder = fileURL.deletingLastPathComponent()
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        var values = URLResourceValues()
-        values.isExcludedFromBackup = true
-        try? folder.setResourceValues(values)
+        try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
 
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        try encoder.encode(snapshot).write(to: fileURL, options: .atomic)
-        var file = fileURL
-        try? file.setResourceValues(values)
+        try LocalFile.writeOutOfBackup(encoder.encode(snapshot), to: fileURL)
     }
 }

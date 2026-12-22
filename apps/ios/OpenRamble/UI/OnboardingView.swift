@@ -522,8 +522,8 @@ struct IOSFeatureGuideContent: View {
                 detail: "Ramble learns your voice in about 15 seconds. After that it writes what you say and leaves out people talking near you."
             )
             IOSGuideRow(
-                title: "New microphones",
-                detail: "Voice Lock learns a new microphone by itself, during dictation."
+                title: "Every microphone",
+                detail: "Teach your voice once. Voice Lock knows it on every microphone."
             )
         }
     }

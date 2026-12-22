@@ -3,12 +3,19 @@
 The `asr-bench` executable measures a pinned local recognition pipeline. These
 benchmarks are development evidence, not an application release gate.
 
-## Build and install models
+The dated sections below are a record of earlier versions. "Shipping" and
+"current" in them mean the app of that date, on Core ML and later on
+transcribe.cpp. The app now runs its own engine: its measurements are in
+[`engine/README.md`](../engine/README.md) and
+[`research/ore-bench-2026-12/BOARD.md`](../research/ore-bench-2026-12/BOARD.md),
+and those of the speech model in
+[`research/crowded-rooms-2026-12`](../research/crowded-rooms-2026-12/README.md).
+
+## Build and install the model
 
 ```bash
 swift build --package-path Packages/LocalASR -c release --product asr-bench
 ./Packages/LocalASR/.build/release/asr-bench install
-./Packages/LocalASR/.build/release/asr-bench install-vocab
 ```
 
 ## Run a fixture
@@ -17,11 +24,11 @@ swift build --package-path Packages/LocalASR -c release --product asr-bench
 ./Packages/LocalASR/.build/release/asr-bench transcribe path/to/audio.wav
 ```
 
-The scorer reports word error rate, character error rate, punctuation errors,
-and explicit insertions, deletions, and substitutions. Case is folded, the two
-common written forms of the Russian yo/ye sound are treated as equivalent, and
-spoken numerals are normalized before comparison. Punctuation is scored
-separately rather than silently discarded.
+The scorer, `scripts/scorecard/scorecard.py`, reports word error rate,
+punctuation errors, and explicit insertions, deletions, and substitutions. Case
+is folded and the two common written forms of the Russian yo/ye sound are
+treated as equivalent. Punctuation is scored separately rather than silently
+discarded.
 
 Use only consented audio. Keep voice files outside Git and freeze reference
 transcripts before comparing pipeline variants. Record the model revisions,
@@ -58,7 +65,7 @@ backend, the engines use different model quantization, custom-vocabulary
 configuration is asymmetric, and the fixture set is too small for a public
 speed or general-WER claim. Synthetic boundary results are diagnostic only.
 
-Therefore OpenRamble currently publishes **no speed multiplier versus Handy**.
+Therefore OpenRamble published **no speed multiplier versus Handy** from this run.
 A future claim requires publishing the consented fixture manifest and complete
 artifacts, independent reproduction, an app-level lane, several Apple Silicon
 generations and a representative frozen quality corpus.
@@ -308,11 +315,10 @@ The actionable differences were elsewhere:
   the product's explicit language-hint contract, so promoting preview output to
   final text would be a quality/feature change rather than a free optimization.
 
-Reproduce the warmed product path with:
+To measure repeated short takes on the current engine:
 
 ```bash
-WAI_VOCAB=on WAI_ASR_PREWARM=on \
-  ./Packages/LocalASR/.build/release/asr-bench bench path/to/audio.wav
+./Packages/LocalASR/.build/release/asr-bench latency-benchmark path/to/audio.wav
 ```
 
 ## Reload economics (2026-08-16, Apple M4 Pro, macOS build 25G72)
