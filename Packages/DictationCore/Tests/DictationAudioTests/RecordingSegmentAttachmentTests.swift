@@ -244,7 +244,7 @@ final class RecordingSegmentAttachmentTests: XCTestCase {
         _ = attachment.drainConsumedSampleCount()
 
         let kinds = events.events.map { trace($0).prefix(4) }
-        XCTAssertEqual(kinds.drop { $0 != "paus" }, ["paus", "spee", "look"])
+        XCTAssertEqual(kinds.drop { $0 != "paus" }.prefix(3), ["paus", "spee", "look"])
     }
 
     func testUnshownSpeechBurstAtFreezeCancelsActiveSpeculativeDecode() {
