@@ -127,7 +127,7 @@ public struct LocalRambleRecallIndex: Sendable {
 
     private struct IndexedEntry: Sendable {
         let document: RecallDocument
-        let tokens: [String]
+        let tokenCount: Int
         let termFrequencies: [String: Int]
         let normalizedNgramVector: [Int: Double]
         let normalizedWordSpans: [String]
@@ -167,7 +167,7 @@ public struct LocalRambleRecallIndex: Sendable {
 
         let entry = IndexedEntry(
             document: document,
-            tokens: tokens,
+            tokenCount: tokens.count,
             termFrequencies: tf,
             normalizedNgramVector: vector,
             normalizedWordSpans: normalizedSpans
@@ -181,7 +181,7 @@ public struct LocalRambleRecallIndex: Sendable {
 
     public mutating func remove(id: UUID) {
         guard let removed = entriesByID.removeValue(forKey: id) else { return }
-        totalTokenLength = max(0, totalTokenLength - removed.tokens.count)
+        totalTokenLength = max(0, totalTokenLength - removed.tokenCount)
         for uniqueToken in removed.termFrequencies.keys {
             if let count = documentFrequency[uniqueToken] {
                 if count <= 1 {
@@ -213,7 +213,7 @@ public struct LocalRambleRecallIndex: Sendable {
         rawHits.reserveCapacity(entriesByID.count)
 
         for entry in entriesByID.values {
-            let docLen = Double(max(1, entry.tokens.count))
+            let docLen = Double(max(1, entry.tokenCount))
             var bm25 = 0.0
             for token in uniqueQueryTokens {
                 guard let tf = entry.termFrequencies[token], tf > 0 else { continue }
@@ -233,36 +233,39 @@ public struct LocalRambleRecallIndex: Sendable {
         guard !rawHits.isEmpty else { return [] }
         let maxBM25 = rawHits.map(\.bm25).max() ?? 1.0
 
-        let scored: [RecallHit] = rawHits.map { item in
+        let scored = rawHits.map { item in
             let normalizedBM25 = maxBM25 > 0 ? (item.bm25 / maxBM25) : 0
             let combined = (item.bm25 > 0)
                 ? (0.65 * normalizedBM25 + 0.35 * item.cosine)
                 : (0.45 * item.cosine)
-            let citations = Self.extractCitations(
-                for: item.entry,
-                queryTokens: Set(uniqueQueryTokens),
-                queryNgrams: queryNgrams,
-                maxCitations: max(0, maxCitationsPerHit)
-            )
-            return RecallHit(
-                documentID: item.entry.document.id,
-                kind: item.entry.document.kind,
-                title: item.entry.document.title,
-                createdAt: item.entry.document.createdAt,
-                score: combined,
-                bm25Score: item.bm25,
-                ngramCosineScore: item.cosine,
-                citations: citations
-            )
+            return (entry: item.entry, bm25: item.bm25, cosine: item.cosine, score: combined)
         }
 
+        // The places in the text are looked for only in what is returned: most
+        // of a long history matches a common word a little.
         return scored
             .sorted { lhs, rhs in
                 if abs(lhs.score - rhs.score) > 1e-6 { return lhs.score > rhs.score }
-                return lhs.createdAt > rhs.createdAt
+                return lhs.entry.document.createdAt > rhs.entry.document.createdAt
             }
             .prefix(limit)
-            .map { $0 }
+            .map { item in
+                RecallHit(
+                    documentID: item.entry.document.id,
+                    kind: item.entry.document.kind,
+                    title: item.entry.document.title,
+                    createdAt: item.entry.document.createdAt,
+                    score: item.score,
+                    bm25Score: item.bm25,
+                    ngramCosineScore: item.cosine,
+                    citations: Self.extractCitations(
+                        for: item.entry,
+                        queryTokens: Set(uniqueQueryTokens),
+                        queryNgrams: queryNgrams,
+                        maxCitations: max(0, maxCitationsPerHit)
+                    )
+                )
+            }
     }
 
     /// Formats a compact citation-annotated local summary for a recall query.

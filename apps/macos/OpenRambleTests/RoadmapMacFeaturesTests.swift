@@ -850,7 +850,7 @@ final class RoadmapMacFeaturesTests: XCTestCase {
 
     // MARK: - 15. #22 'Ask My Rambles' Local Semantic Recall
 
-    func testAskMyRamblesLocalSemanticRecallAcrossHistoryAndMeetings() throws {
+    func testAskMyRamblesLocalSemanticRecallAcrossHistoryAndMeetings() async throws {
         let state = harness.makeState()
         let historyDir = try AppPaths(root: harness.root).support().appending(path: "History", directoryHint: .isDirectory)
         let store = DictationHistoryStore(directory: historyDir)
@@ -880,14 +880,81 @@ final class RoadmapMacFeaturesTests: XCTestCase {
         try meetingStore.write(MeetingTranscript(utterances: utterances), for: meetingID)
         state.reloadRecordings()
 
-        let englishRecall = state.askMyRambles("PostgreSQL analytics")
-        XCTAssertFalse(englishRecall.hits.isEmpty)
-        XCTAssertFalse(englishRecall.summary.isEmpty)
-        XCTAssertEqual(englishRecall.hits.first?.citations.first?.formattedTimestamp, "[00:00]")
+        let english = await state.askMyRambles("PostgreSQL analytics")
+        XCTAssertEqual(english?.first?.citations.first?.formattedTimestamp, "[00:00]")
 
-        let russianRecall = state.askMyRambles("релиз вторник")
-        XCTAssertEqual(russianRecall.hits.first?.documentID, meetingID)
-        XCTAssertEqual(russianRecall.hits.first?.citations.first?.formattedTimestamp, "[00:42]")
+        let russian = await state.askMyRambles("релиз вторник")
+        XCTAssertEqual(russian?.first?.documentID, meetingID)
+        XCTAssertEqual(russian?.first?.citations.first?.formattedTimestamp, "[00:42]")
+
+        let nothing = await state.askMyRambles("   ")
+        XCTAssertEqual(nothing, [])
+    }
+
+    /// Later questions read only what changed, so a take that was fixed,
+    /// deleted or added since the last one has to be seen.
+    func testAskMyRamblesSeesWhatChangedSinceTheLastQuestion() async throws {
+        let recall = RambleRecall()
+        let first = HistoryEntry(date: Date(), text: "The harbour opens on Friday", audioFileName: nil)
+        let second = HistoryEntry(date: Date(), text: "Buy lemons and bread", audioFileName: nil)
+        func ask(_ question: String, _ history: [HistoryEntry]) async -> [UUID]? {
+            let library = RambleRecall.Library(history: history, recordings: [], transcripts: [:])
+            return await recall.hits(for: question, in: library, limit: 8)?.map(\.documentID)
+        }
+        var found = await ask("harbour", [first])
+        XCTAssertEqual(found, [first.id])
+        found = await ask("lemons", [second, first])
+        XCTAssertEqual(found, [second.id], "added")
+        let fixed = HistoryEntry(id: second.id, date: second.date, text: "Buy oranges and bread", audioFileName: nil)
+        found = await ask("lemons", [fixed, first])
+        XCTAssertEqual(found, [], "fixed")
+        found = await ask("oranges", [fixed, first])
+        XCTAssertEqual(found, [second.id])
+        found = await ask("harbour", [fixed])
+        XCTAssertEqual(found, [], "deleted")
+        await recall.forget()
+        found = await ask("oranges", [fixed])
+        XCTAssertEqual(found, [second.id], "read again after it was forgotten")
+    }
+
+    /// The question changed while the search was running: it stops, and the
+    /// main thread never waits for it.
+    func testAReplacedQuestionStopsAndTheMainThreadStaysFree() async throws {
+        let words = ["ship", "quiet", "build", "after", "lunch", "window", "river", "table", "green", "paper"]
+        let history = (0..<5_000).map { (take: Int) -> HistoryEntry in
+            let said = (0..<45).map { (place: Int) -> String in
+                "\(words[(take * 7 + place * place) % words.count])\(place * take % 97)"
+            }
+            let date = Date(timeIntervalSince1970: Double(take) * 600)
+            return HistoryEntry(date: date, text: said.joined(separator: " "), audioFileName: nil)
+        }
+        let library = RambleRecall.Library(history: history, recordings: [], transcripts: [:])
+        let recall = RambleRecall()
+
+        let replaced = Task { await recall.hits(for: "quiet river", in: library, limit: 8) }
+        replaced.cancel()
+        let stopped = await replaced.value
+        XCTAssertNil(stopped)
+
+        let clock = ContinuousClock()
+        var isDone = false
+        let started = clock.now
+        let search = Task {
+            let hits = await recall.hits(for: "quiet river", in: library, limit: 8)
+            isDone = true
+            return hits
+        }
+        var longestWait = Duration.zero
+        while !isDone {
+            let before = clock.now
+            try await Task.sleep(for: .milliseconds(2))
+            longestWait = max(longestWait, clock.now - before)
+        }
+        let whole = clock.now - started
+        let hits = await search.value
+        XCTAssertEqual(hits?.count, 8)
+        print("ask: 5000 takes, first question \(whole), longest wait on the main thread \(longestWait)")
+        XCTAssertLessThan(longestWait, whole / 2)
     }
 
     // MARK: - 16. #23 Ghost Mode & #40 Hardware Triggers
@@ -994,7 +1061,7 @@ final class RoadmapMacFeaturesTests: XCTestCase {
 
     /// The play key is a toggle. Sent while only a call makes sound, it starts
     /// the music somebody had paused for the call.
-    func testOnlyAPlayerOrABrowserThatIsPlayingIsPaused() {
+    func testOnlyAPlayerThatIsPlayingIsPaused() {
         func playing(_ id: String?, microphone: Bool = false) -> AudioProcess {
             AudioProcess(bundleID: id, isPlaying: true, isUsingMicrophone: microphone)
         }
@@ -1003,18 +1070,16 @@ final class RoadmapMacFeaturesTests: XCTestCase {
         }
         XCTAssertTrue(PausableMedia.isPlaying([playing("com.spotify.client")]))
         XCTAssertTrue(PausableMedia.isPlaying([playing("com.apple.Music")]))
-        XCTAssertTrue(PausableMedia.isPlaying([playing("com.google.Chrome.helper")]))
-        XCTAssertTrue(PausableMedia.isPlaying([playing("com.apple.WebKit.GPU")]))
+        XCTAssertTrue(PausableMedia.isPlaying([playing("com.spotify.client.helper")]))
         XCTAssertTrue(PausableMedia.isPlaying([playing("us.zoom.xos", microphone: true), playing("com.apple.Music")]))
 
         XCTAssertFalse(PausableMedia.isPlaying([]))
         XCTAssertFalse(PausableMedia.isPlaying([listening("com.spotify.client")]))
         XCTAssertFalse(PausableMedia.isPlaying([playing("us.zoom.xos", microphone: true)]))
         XCTAssertFalse(PausableMedia.isPlaying([playing("com.apple.PowerChime"), playing(nil)]))
-        XCTAssertFalse(PausableMedia.isPlaying([playing("com.google.Chrome.helper", microphone: true)]), "a call in a tab")
-        XCTAssertFalse(PausableMedia.isPlaying([
-            playing("com.brave.Browser.helper"), listening("com.brave.Browser.helper"),
-        ]), "a call whose sound and microphone sit in two helpers")
+        // A tab that was paused a moment ago looks exactly like one that plays.
+        XCTAssertFalse(PausableMedia.isPlaying([playing("com.google.Chrome.helper")]))
+        XCTAssertFalse(PausableMedia.isPlaying([playing("com.apple.WebKit.GPU")]))
     }
 
     // MARK: - 17. Polish Regression Suite (Spacebar, Idle Cleanup, Shape Sync, Literal, Ghost, Offline Translate, Clicker, A2DP Notice, Continuity UTI)

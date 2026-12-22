@@ -247,11 +247,11 @@ struct WordFixForm: View {
                         ToolIcon(symbol: "play.fill", size: 12)
                     }
                     .buttonStyle(IconBlockButtonStyle())
-                    .help(L10n.tr("Replay word clip"))
-                    .accessibilityLabel(L10n.tr("Replay word clip"))
+                    .help(L10n.tr("Hear this word"))
+                    .accessibilityLabel(L10n.tr("Hear this word"))
                 }
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(L10n.tr("Fix word"))
+                    Text(L10n.tr("Fix this word"))
                         .bauspiel(Bauspiel.Typography.label, weight: .semibold)
                         .foregroundStyle(Bauspiel.Palette.ink)
                     Text(L10n.tr("Heard as “%@”", spoken))
@@ -270,7 +270,7 @@ struct WordFixForm: View {
             choice(L10n.tr("Always write it this way"), Binding(get: { always }, set: { alwaysChoice = $0 }))
 
             if occurrenceCount > 1 {
-                choice(L10n.tr("Rewrite all %@ matches", String(occurrenceCount)), $replaceAll)
+                choice(L10n.tr("Fix it everywhere in this text (%@)", String(occurrenceCount)), $replaceAll)
             }
 
             HStack(spacing: 8) {
@@ -278,7 +278,7 @@ struct WordFixForm: View {
                 Button(L10n.tr("Cancel"), action: onCancel)
                     .buttonStyle(QuietButtonStyle())
 
-                Button(L10n.tr("Save & fix"), action: save)
+                Button(L10n.tr("Save"), action: save)
                     .buttonStyle(InkButtonStyle())
                     .disabled(cleanWritten.isEmpty)
             }

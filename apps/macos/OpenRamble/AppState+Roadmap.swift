@@ -15,7 +15,7 @@ public struct ContinuityImportSummary: Sendable, Equatable {
 
     public var message: String {
         let imported = L10n.tr(
-            "Imported %@ takes, %@ words, %@ snippets, %@ flags.",
+            "Added from the file. Dictations: %@, words: %@, snippets: %@, flags: %@.",
             String(describing: importedTakes),
             String(describing: importedDictionaryEntries),
             String(describing: importedSnippets),
@@ -204,6 +204,7 @@ extension AppState {
     public func restoreRecoveryDraft(_ draft: CrashRecoveryDraft) {
         let trimmed = draft.partialTranscript.trimmingCharacters(in: .whitespacesAndNewlines)
         var isInHistory = false
+        var isCopied = false
         if !trimmed.isEmpty {
             if let historyStore, mayWriteHistory,
                let updated = try? historyStore.record(
@@ -218,6 +219,7 @@ extension AppState {
             }
             do {
                 try copyText(trimmed)
+                isCopied = true
             } catch where !isInHistory {
                 // In neither place, so the draft is still the only copy.
                 notify(DictationNotice(kind: .failure, message: error.localizedDescription))
@@ -231,10 +233,11 @@ extension AppState {
         notify(DictationNotice(
             kind: .info,
             message: trimmed.isEmpty
-                ? L10n.tr("Recovered draft cleared.")
-                : isInHistory
-                    ? L10n.tr("Recovered draft restored to History and copied to this Mac.")
-                    : L10n.tr("Copied to this Mac only.")
+                ? L10n.tr("The draft was empty and was removed.")
+                : [
+                    isInHistory ? L10n.tr("The draft is back in History.") : nil,
+                    isCopied ? L10n.tr("Copied to this Mac only.") : nil,
+                ].compactMap { $0 }.joined(separator: " ")
         ))
     }
 
@@ -376,7 +379,7 @@ extension AppState {
     /// and starts hands-free recording immediately when ready.
     public func beginContinueLastTake(entry: HistoryEntry? = nil) {
         guard let target = entry ?? latestContinuableEntry else {
-            notify(DictationNotice(kind: .info, message: L10n.tr("No recent take available to continue.")))
+            notify(DictationNotice(kind: .info, message: L10n.tr("There is no recent dictation to continue.")))
             return
         }
         // Armed only together with its own take: left armed, it would swallow
@@ -761,12 +764,12 @@ extension AppState {
     public func pinFrontmostApplication() {
         let candidate = targetApplicationSnapshot()
         guard let candidate, candidate.bundleIdentifier != Bundle.main.bundleIdentifier else {
-            notify(DictationNotice(kind: .info, message: L10n.tr("Focus another app first to pin it as your target.")))
+            notify(DictationNotice(kind: .info, message: L10n.tr("Switch to the app first, then pin it.")))
             return
         }
         pinTargetApplication(candidate)
         if let name = pinnedTargetApp?.displayName {
-            notify(DictationNotice(kind: .info, message: L10n.tr("Pinned target app: %@", name)))
+            notify(DictationNotice(kind: .info, message: L10n.tr("Dictations now go to %@.", name)))
         }
     }
 
@@ -969,7 +972,7 @@ extension AppState {
             persistMomentFlags()
             notify(DictationNotice(
                 kind: .info,
-                message: L10n.tr("Flagged moment at %@", flag.formattedTimestamp)
+                message: L10n.tr("Flag added at %@.", flag.formattedTimestamp)
             ))
             return flag
         }
@@ -1051,90 +1054,25 @@ extension AppState {
 
     // MARK: - #22 'Ask My Rambles' Local Semantic Recall
 
-    public func buildRecallIndex() -> LocalRambleRecallIndex {
-        var documents: [RecallDocument] = []
-        documents.reserveCapacity(history.count + recordings.count)
-
-        for entry in history where !entry.text.isEmpty {
-            documents.append(recallDocument(for: entry, words: nil))
-        }
-
-        for recording in recordings {
-            let utterances = loadedTranscripts[recording.id]
-                ?? meetingStore?.transcript(for: recording.id)?.utterances
-                ?? []
-            guard !utterances.isEmpty else { continue }
-            let validUtterances = utterances.filter { !$0.isFailed && !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
-            guard !validUtterances.isEmpty else { continue }
-            let fullText = validUtterances.map(\.text).joined(separator: " ")
-            var spans: [WordTimeSpan] = []
-            for utt in validUtterances {
-                let words = utt.text.split(whereSeparator: \.isWhitespace).map(String.init)
-                guard !words.isEmpty else { continue }
-                let step = max(0.05, (utt.end - utt.start) / Double(words.count))
-                for (idx, word) in words.enumerated() {
-                    let s = utt.start + Double(idx) * step
-                    spans.append(WordTimeSpan(word: word, startSeconds: s, endSeconds: min(utt.end, s + step)))
-                }
-            }
-            documents.append(RecallDocument(
-                id: recording.id,
-                kind: recording.isMeeting ? .meeting : .voiceNote,
-                title: recording.title ?? RecordingsPlaceholder.defaultTitle(for: recording.startedAt),
-                createdAt: recording.startedAt,
-                durationSeconds: recording.duration,
-                text: fullText,
-                wordSpans: spans,
-                audioReference: recording.id.uuidString
-            ))
-        }
-
-        return LocalRambleRecallIndex(documents: documents)
-    }
-
-    private func recallDocument(for entry: HistoryEntry, words: [WordTimestamp]?) -> RecallDocument {
-        RecallDocument(
-            id: entry.id,
-            kind: .dictation,
-            title: entry.appName,
-            createdAt: entry.date,
-            durationSeconds: entry.durationSeconds ?? 0,
-            text: entry.text,
-            wordSpans: (words ?? []).map {
-                WordTimeSpan(word: $0.text, startSeconds: $0.start, endSeconds: $0.end)
-            },
-            audioReference: entry.audioFileName
+    /// The dictations and recordings that say it best, or `nil` when the task
+    /// asking was cancelled because the question changed.
+    public func askMyRambles(_ question: String, limit: Int = 8) async -> [RecallHit]? {
+        await rambleRecall.hits(
+            for: question,
+            in: RambleRecall.Library(
+                history: history,
+                recordings: recordings,
+                transcripts: loadedTranscripts,
+                historyStore: historyStore,
+                meetingStore: meetingStore
+            ),
+            limit: limit
         )
     }
 
-    public func askMyRambles(_ question: String, limit: Int = 8) -> (summary: String, hits: [RecallHit]) {
-        let trimmed = question.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return ("", []) }
-        let found = buildRecallIndex().search(query: trimmed, limit: limit, maxCitationsPerHit: 3)
-        // The words find the takes; the time each was said is read only for
-        // the few that were found.
-        let foundIDs = Set(found.map(\.documentID))
-        let timed = LocalRambleRecallIndex(documents: history.filter { foundIDs.contains($0.id) }.compactMap { entry in
-            guard let words = historyStore?.words(for: entry), !words.isEmpty else { return nil }
-            return recallDocument(for: entry, words: words)
-        })
-        let citations = Dictionary(
-            timed.search(query: trimmed, limit: limit, maxCitationsPerHit: 3).map { ($0.documentID, $0.citations) },
-            uniquingKeysWith: { first, _ in first }
-        )
-        let hits = found.map { hit in
-            RecallHit(
-                documentID: hit.documentID,
-                kind: hit.kind,
-                title: hit.title,
-                createdAt: hit.createdAt,
-                score: hit.score,
-                bm25Score: hit.bm25Score,
-                ngramCosineScore: hit.ngramCosineScore,
-                citations: citations[hit.documentID] ?? hit.citations
-            )
-        }
-        return (LocalRambleRecallIndex.summary(of: Array(hits.prefix(5))), hits)
+    /// Asking is over: the words read for it leave memory.
+    func forgetAskedRambles() {
+        Task { [rambleRecall] in await rambleRecall.forget() }
     }
 
     // MARK: - #23 Ghost Mode & #40 Hardware Triggers

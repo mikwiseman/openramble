@@ -136,20 +136,14 @@ public enum ContinuityBundle {
 
         public var errorDescription: String? {
             switch self {
-            case .invalidMagic:
-                return "This file is not a valid .ramblepack continuity bundle."
-            case let .unsupportedVersion(version):
-                return "This .ramblepack bundle requires a newer version of OpenRamble (format \(version))."
-            case .truncatedData:
-                return "This .ramblepack bundle is incomplete or truncated."
-            case .checksumMismatch:
-                return "This .ramblepack bundle failed SHA-256 integrity verification."
+            case .invalidMagic, .notAFileURL:
+                return L10n.tr("This is not a Ramble file.")
+            case .unsupportedVersion:
+                return L10n.tr("This file comes from a newer version of Ramble. Update Ramble first.")
+            case .truncatedData, .checksumMismatch, .decodingFailed:
+                return L10n.tr("This file is damaged or incomplete.")
             case .payloadTooLarge:
-                return "This .ramblepack bundle exceeds the maximum safe decoded size."
-            case let .decodingFailed(detail):
-                return "Couldn't decode .ramblepack bundle: \(detail)"
-            case .notAFileURL:
-                return "Continuity bundles can only be read from and written to local files."
+                return L10n.tr("This file is too large to open.")
             }
         }
     }

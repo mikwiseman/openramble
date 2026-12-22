@@ -32,11 +32,15 @@ struct AudioProcess: Equatable, Sendable {
 ///
 /// The key is one toggle for the whole Mac. Sent while only a call or a game
 /// makes sound, it starts the music that was paused before the call. So only
-/// a player or a browser counts, and a browser in a call does not.
+/// a player counts.
+///
+/// A browser does not. It goes on sending silence for up to ten seconds after
+/// a pause, and nothing Core Audio says tells that from a playing tab: someone
+/// who pauses a video and starts to dictate would have it started again.
 enum PausableMedia {
     /// Apps whose sound the play key pauses, lower-cased. Their helpers count
-    /// as them: Chromium and Firefox play from one.
-    private static let players = Set([
+    /// as them: Spotify plays from one.
+    private static let players: Set<String> = [
         "com.apple.music",
         "com.apple.tv",
         "com.apple.podcasts",
@@ -51,13 +55,7 @@ enum PausableMedia {
         "com.colliderli.iina",
         "io.mpv",
         "tv.plex.desktop",
-        // Where Safari plays from.
-        "com.apple.webkit.gpu",
-        "com.operasoftware.opera",
-        "company.thebrowser.dia",
-        "org.chromium.chromium",
-        "ru.yandex.desktop.yandex-browser",
-    ]).union(CallDetectionPolicy.browserBundleIDs.map { $0.lowercased() })
+    ]
 
     static func isPlaying(_ processes: [AudioProcess]) -> Bool {
         let inCall = Set(processes.filter(\.isUsingMicrophone).compactMap(player))

@@ -190,7 +190,7 @@ struct MenuContent: View {
                 }
             } label: {
                 MenuLabel(
-                    L10n.tr("Recover interrupted draft (%@)", String(describing: state.pendingRecoveryDrafts.count)),
+                    L10n.tr("Restore an unfinished dictation"),
                     symbol: "arrow.uturn.backward.circle"
                 )
             }
@@ -199,19 +199,19 @@ struct MenuContent: View {
             Button {
                 state.beginContinueLastTake()
             } label: {
-                MenuLabel(L10n.tr("Continue last take"), symbol: "plus.bubble")
+                MenuLabel(L10n.tr("Continue the last dictation"), symbol: "plus.bubble")
             }
             .disabled(state.dictationState != .idle)
 
         case .whisperMode:
             Toggle(isOn: $state.whisperModeEnabled) {
-                MenuLabel(L10n.tr("Whisper Mode"), symbol: "waveform.path.ecg")
+                MenuLabel(L10n.tr("Whisper mode"), symbol: "waveform.path.ecg")
             }
 
         case .ghostMode:
             Toggle(isOn: $state.ghostModeEnabled) {
                 MenuLabel(
-                    L10n.tr("Ghost Mode"),
+                    L10n.tr("Ghost mode"),
                     symbol: "eye.slash"
                 )
             }
@@ -221,13 +221,13 @@ struct MenuContent: View {
                 Button {
                     state.unpinTargetApplication()
                 } label: {
-                    MenuLabel(L10n.tr("Unpin target (%@)", pinned.displayName), symbol: "pin.slash")
+                    MenuLabel(L10n.tr("Unpin %@", pinned.displayName), symbol: "pin.slash")
                 }
             } else {
                 Button {
                     state.pinFrontmostApplication()
                 } label: {
-                    MenuLabel(L10n.tr("Pin target app"), symbol: "pin")
+                    MenuLabel(L10n.tr("Pin this app for dictation"), symbol: "pin")
                 }
             }
 
@@ -237,7 +237,7 @@ struct MenuContent: View {
                 openWindow(id: RecordingsWindow.windowID)
                 WindowFronting.raiseOpenedWindow(id: RecordingsWindow.windowID)
             } label: {
-                MenuLabel(L10n.tr("Ramble Stats…"), symbol: "chart.bar.xaxis")
+                MenuLabel(L10n.tr("Your numbers…"), symbol: "chart.bar.xaxis")
             }
 
         case .pauseRecording:

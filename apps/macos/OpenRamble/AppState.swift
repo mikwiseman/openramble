@@ -1473,6 +1473,7 @@ public final class AppState: ObservableObject {
 
     public let rollingRamblePolicy = RollingRamblePolicy()
     public let hardwareTriggers: HardwareTriggerController
+    let rambleRecall = RambleRecall()
     public var offlineTranslator: any OfflineTranslating = SystemOfflineTranslator()
 
     let preRollCoordinator = PreRollAudioCoordinator()
@@ -3047,12 +3048,15 @@ public final class AppState: ObservableObject {
         notify(
             DictationNotice(
                 kind: .warning,
-                message: L10n.tr(
-                    result.newlyImportedCount == 1
-                        ? "Ramble recovered %@ unfinished recording after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days."
-                        : "Ramble recovered %@ unfinished recordings after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days.",
-                    String(describing: result.newlyImportedCount)
-                )
+                message: result.newlyImportedCount == 1
+                    ? L10n.tr(
+                        "Ramble recovered %@ unfinished recording after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days.",
+                        String(describing: result.newlyImportedCount)
+                    )
+                    : L10n.tr(
+                        "Ramble recovered %@ unfinished recordings after an interrupted session. Open Recovered Recordings from the menu to review or delete the audio; retention is limited to seven days.",
+                        String(describing: result.newlyImportedCount)
+                    )
             )
         )
     }

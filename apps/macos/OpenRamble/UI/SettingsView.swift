@@ -174,78 +174,72 @@ private struct GeneralSettings: View {
 
             appModesSection
 
-            BlockSection(
-                L10n.tr("Audio & capture"),
-                footer: L10n.tr("Keeps Bluetooth headphones in stereo A2DP, pauses local playback only when Ramble paused it, and boosts quiet whispered speech locally.")
-            ) {
+            BlockSection(L10n.tr("Sound")) {
                 toggleRow(
-                    L10n.tr("Protect Bluetooth audio (A2DP)"),
+                    L10n.tr("Keep headphones sounding good"),
                     symbol: "airpodspro",
-                    hint: L10n.tr("Prefer MacBook or USB microphone while Bluetooth headphones stay in stereo A2DP."),
+                    hint: L10n.tr("With Bluetooth headphones, Ramble listens through the Mac’s own microphone or a wired one, so music keeps its full quality."),
                     isOn: $state.protectBluetoothA2DP,
                     default: SettingsDefaults.protectBluetoothA2DP
                 )
                 BlockDivider(inset: 54)
                 toggleRow(
-                    L10n.tr("Auto-pause media while dictating"),
+                    L10n.tr("Pause music while dictating"),
                     symbol: "playpause",
-                    hint: L10n.tr("Pauses local media when dictation starts and resumes only what Ramble paused."),
+                    hint: L10n.tr("Works with player apps such as Music, Spotify, and VLC, and starts again only what it paused. Sound in a browser keeps playing."),
                     isOn: $state.autoPauseMedia,
                     default: SettingsDefaults.autoPauseMedia
                 )
                 BlockDivider(inset: 54)
                 toggleRow(
-                    L10n.tr("Whisper Mode"),
+                    L10n.tr("Whisper mode"),
                     symbol: "waveform.path.ecg",
-                    hint: L10n.tr("Raises sensitivity and local gain calibration for quiet late-night or shared-office speech."),
+                    hint: L10n.tr("Makes quiet speech louder. In a noisy room it changes nothing."),
                     isOn: $state.whisperModeEnabled,
                     default: SettingsDefaults.whisperModeEnabled
                 )
             }
 
-            BlockSection(
-                L10n.tr("Focus & coding"),
-                footer: L10n.tr("Repository context stays strictly in RAM for Terminal and IDE windows and is never persisted or logged.")
-            ) {
+            BlockSection(L10n.tr("Focus and code")) {
                 toggleRow(
-                    L10n.tr("Zero-config Git repo context"),
+                    L10n.tr("Names from your project"),
                     symbol: "chevron.left.forwardslash.chevron.right",
-                    hint: L10n.tr("Reads the active repository's filenames and branch into RAM to bias recognition and @file mentions."),
+                    hint: L10n.tr("In terminals and code editors, reads the project’s file names, branch, and notes so its names come out right. Held in memory, never saved."),
                     isOn: $state.useRepoContext,
                     default: SettingsDefaults.useRepoContext
                 )
                 BlockDivider(inset: 54)
                 toggleRow(
-                    L10n.tr("Spoken shell idioms"),
+                    L10n.tr("Spoken commands"),
                     symbol: "terminal",
-                    hint: L10n.tr("Normalizes spoken flags like dash dash dry run and git push force with lease in coding apps."),
+                    hint: L10n.tr("In terminals and code editors, “dash dash dry run” becomes --dry-run."),
                     isOn: $state.formatSpokenShellIdioms,
                     default: SettingsDefaults.formatSpokenShellIdioms
                 )
                 BlockDivider(inset: 54)
                 toggleRow(
-                    L10n.tr("Cursor landing dot"),
+                    L10n.tr("Dot at the text cursor"),
                     symbol: "cursorarrow.rays",
-                    hint: L10n.tr("Shows a minimal dot beside your focused text caret while dictating."),
+                    hint: L10n.tr("Shows where your words will land while you dictate."),
                     isOn: $state.cursorLandingDotEnabled,
                     default: SettingsDefaults.cursorLandingDotEnabled
                 )
                 BlockDivider(inset: 54)
                 toggleRow(
-                    L10n.tr("Target-app lock while speaking"),
+                    L10n.tr("Stay with the first app"),
                     symbol: "lock.rectangle",
-                    hint: L10n.tr("Keeps dictation landing in the origin app even if you click another window to read mid-ramble."),
+                    hint: L10n.tr("Your words go to the app you started in, even if you click another window to read."),
                     isOn: $state.targetAppLockEnabled,
                     default: SettingsDefaults.targetAppLockEnabled
                 )
             }
 
             BlockSection(
-                L10n.tr("Offline translate"),
+                L10n.tr("Translation"),
                 footer: state.offlineTranslator.availability.userMessage
             ) {
                 BlockRow(
-                    title: L10n.tr("Target language"),
+                    title: L10n.tr("Translate into"),
                     symbol: "globe",
                     isChanged: state.translateTargetLanguage != SettingsDefaults.translateTargetLanguage,
                     revert: { state.translateTargetLanguage = SettingsDefaults.translateTargetLanguage }
@@ -332,7 +326,7 @@ private struct GeneralSettings: View {
         switch profile {
         case .casual: return L10n.tr("Casual")
         case .prose: return L10n.tr("Prose")
-        case .codeTerminal: return L10n.tr("Code / Terminal")
+        case .codeTerminal: return L10n.tr("Code")
         case .literal: return L10n.tr("Literal")
         }
     }
@@ -345,12 +339,12 @@ private struct GeneralSettings: View {
             .sorted { ($0.localizedName ?? "") < ($1.localizedName ?? "") }
 
         return BlockSection(
-            L10n.tr("Tone & casing"),
-            footer: L10n.tr("Zero-LLM formatting profiles applied instantly per app. Built-in defaults: chat/social use Casual, Mail/Notes/Docs/Notion use Prose, and terminals/IDEs use Code / Terminal.")
+            L10n.tr("Style in each app"),
+            footer: L10n.tr("Chats get lowercase starts and no final period. Mail and notes get paragraphs and lists. Terminals and code editors get one plain line.")
         ) {
             BlockRow(
-                title: L10n.tr("Fallback for other apps"),
-                detail: L10n.tr("Used when an app has no built-in default or override."),
+                title: L10n.tr("Other apps"),
+                detail: L10n.tr("For apps without a style of their own."),
                 symbol: "textformat"
             ) {
                 HStack(spacing: 8) {
@@ -829,7 +823,7 @@ private struct ShortcutsSettings: View {
                 .accessibilityHint(L10n.tr("Press this shortcut to open the screen recording choices, or to stop a recording"))
                 BlockDivider(inset: 54)
                 BlockRow(
-                    title: L10n.tr("Drop Moment Flag"),
+                    title: L10n.tr("Flag this moment"),
                     symbol: "flag",
                     isChanged: state.momentFlagShortcut != SettingsDefaults.momentFlagShortcut,
                     revert: { state.momentFlagShortcut = SettingsDefaults.momentFlagShortcut }
@@ -839,10 +833,10 @@ private struct ShortcutsSettings: View {
                         reserved: reservedShortcuts(except: \.momentFlagShortcut)
                     )
                 }
-                .accessibilityHint(L10n.tr("Marks the current timestamp during dictations or meetings"))
+                .accessibilityHint(L10n.tr("Marks this moment in a dictation or a recording"))
                 BlockDivider(inset: 54)
                 BlockRow(
-                    title: L10n.tr("Shape / Command dictation"),
+                    title: L10n.tr("Dictate as bullet points"),
                     symbol: "sparkles",
                     isChanged: state.shapeDictationShortcut != SettingsDefaults.shapeDictationShortcut,
                     revert: { state.shapeDictationShortcut = SettingsDefaults.shapeDictationShortcut }
@@ -852,7 +846,7 @@ private struct ShortcutsSettings: View {
                         reserved: reservedShortcuts(except: \.shapeDictationShortcut)
                     )
                 }
-                .accessibilityHint(L10n.tr("Starts a dual-action shaped or command ramble from any app"))
+                .accessibilityHint(L10n.tr("Starts hands-free dictation and turns what you say into bullet points"))
             }
 
             HardwareTriggersSection(controller: state.hardwareTriggers)
@@ -867,8 +861,8 @@ private struct ShortcutsSettings: View {
             (\.editSelectionShortcut, L10n.tr("Edit selected text")),
             (\.recordingShortcut, L10n.tr("Record")),
             (\.screenRecordingShortcut, L10n.tr("Record screen")),
-            (\.momentFlagShortcut, L10n.tr("Drop Moment Flag")),
-            (\.shapeDictationShortcut, L10n.tr("Shape / Command dictation")),
+            (\.momentFlagShortcut, L10n.tr("Flag this moment")),
+            (\.shapeDictationShortcut, L10n.tr("Dictate as bullet points")),
         ]
         var reserved: [KeyCombination: String] = [:]
         for (path, name) in all where path != own {
@@ -943,12 +937,12 @@ private struct HardwareTriggersSection: View {
 
     var body: some View {
         BlockSection(
-            L10n.tr("Hardware triggers"),
-            footer: L10n.tr("Primary mouse clicks (left, right, middle) are never intercepted. Side Button 4 holds Clean Verbatim; Side Button 5 holds Shape / Command.")
+            L10n.tr("Mouse and clicker"),
+            footer: L10n.tr("The left, right, and middle buttons work as usual.")
         ) {
             BlockRow(
-                title: L10n.tr("Mouse side buttons (Buttons 4 & 5)"),
-                detail: L10n.tr("Hold Button 4 for Clean Verbatim or Button 5 for Shape / Command."),
+                title: L10n.tr("Mouse side buttons"),
+                detail: L10n.tr("Hold Back to dictate, or Forward to dictate as bullet points. While this is on, they no longer go back and forward."),
                 symbol: "computermouse"
             ) {
                 Toggle("", isOn: Binding(
@@ -961,8 +955,8 @@ private struct HardwareTriggersSection: View {
             }
             BlockDivider(inset: 54)
             BlockRow(
-                title: L10n.tr("Bluetooth clicker (Page Up toggle)"),
-                detail: L10n.tr("Tap once to start hands-free dictation, tap again to finish."),
+                title: L10n.tr("Bluetooth clicker"),
+                detail: L10n.tr("Its Page Up button starts hands-free dictation. Press it again to finish."),
                 symbol: "dot.radiowaves.left.and.right"
             ) {
                 Toggle("", isOn: Binding(
@@ -982,8 +976,8 @@ private struct SendItSettingsSection: View {
 
     var body: some View {
         BlockSection(
-            L10n.tr("Send it everywhere"),
-            footer: L10n.tr("Terminals always accept sentence-final “Send it.” Opt in individual AI chat, editor, or messaging apps below; mid-sentence mentions never submit.")
+            L10n.tr("“Send it” in other apps"),
+            footer: L10n.tr("Terminals always send when you end with “Send it.” Turn on other apps here. In the middle of a sentence it stays ordinary text.")
         ) {
             ForEach(Array(SendItTargetPolicy.defaultOptInAppCatalog.enumerated()), id: \.element.id) { index, rule in
                 if index > 0 { BlockDivider(inset: 54) }
@@ -997,7 +991,7 @@ private struct SendItSettingsSection: View {
                     ))
                     .labelsHidden()
                     .toggleStyle(BlockSwitchStyle())
-                    .accessibilityLabel(L10n.tr("Send it in %@", rule.displayName))
+                    .accessibilityLabel(L10n.tr("“Send it” in %@", rule.displayName))
                 }
             }
         }
@@ -1009,11 +1003,11 @@ private struct MarkdownVaultSettingsSection: View {
 
     var body: some View {
         BlockSection(
-            L10n.tr("Markdown / Obsidian vault"),
-            footer: L10n.tr("Writes every finished dictation and meeting as local Markdown files. Automatically skipped while Ghost Mode is enabled.")
+            L10n.tr("Markdown files"),
+            footer: L10n.tr("Saves every finished dictation and recording as a Markdown file, for Obsidian or any other app. Nothing is saved in Ghost mode.")
         ) {
             BlockRow(
-                title: L10n.tr("Auto-drop into local vault"),
+                title: L10n.tr("Save to a folder"),
                 symbol: "doc.plaintext",
                 isChanged: state.markdownVaultEnabled != SettingsDefaults.markdownVaultEnabled,
                 revert: { state.markdownVaultEnabled = SettingsDefaults.markdownVaultEnabled }
@@ -1022,12 +1016,12 @@ private struct MarkdownVaultSettingsSection: View {
                     .labelsHidden()
                     .toggleStyle(BlockSwitchStyle())
                     .disabled(state.markdownVaultPath == nil)
-                    .accessibilityLabel(L10n.tr("Auto-drop into local vault"))
+                    .accessibilityLabel(L10n.tr("Save to a folder"))
             }
             BlockDivider(inset: 54)
             BlockRow(
-                title: L10n.tr("Vault folder"),
-                detail: state.markdownVaultPath ?? L10n.tr("No folder selected"),
+                title: L10n.tr("Folder"),
+                detail: state.markdownVaultPath ?? L10n.tr("No folder chosen"),
                 symbol: "folder"
             ) {
                 HStack(spacing: 8) {
@@ -1043,26 +1037,26 @@ private struct MarkdownVaultSettingsSection: View {
             }
             BlockDivider(inset: 54)
             BlockRow(
-                title: L10n.tr("File layout"),
+                title: L10n.tr("How to save"),
                 symbol: "list.bullet.rectangle"
             ) {
                 Picker("", selection: $state.markdownVaultConfig.layout) {
-                    Text(L10n.tr("One File Per Take")).tag(MarkdownVaultLayout.oneFilePerTake)
-                    Text(L10n.tr("Daily Voice Log (YYYY-MM-DD.md)")).tag(MarkdownVaultLayout.dailyVoiceLog)
+                    Text(L10n.tr("One file per dictation")).tag(MarkdownVaultLayout.oneFilePerTake)
+                    Text(L10n.tr("One file per day")).tag(MarkdownVaultLayout.dailyVoiceLog)
                 }
                 .labelsHidden()
                 .frame(width: 220)
             }
             BlockDivider(inset: 54)
             BlockRow(
-                title: L10n.tr("Obsidian wikilinks"),
-                detail: L10n.tr("Format audio attachments as ![[filename]] instead of standard Markdown links."),
+                title: L10n.tr("Obsidian links"),
+                detail: L10n.tr("Writes links to audio as ![[file]] instead of ordinary Markdown links."),
                 symbol: "link"
             ) {
                 Toggle("", isOn: $state.markdownVaultConfig.useObsidianWikilinks)
                     .labelsHidden()
                     .toggleStyle(BlockSwitchStyle())
-                    .accessibilityLabel(L10n.tr("Obsidian wikilinks"))
+                    .accessibilityLabel(L10n.tr("Obsidian links"))
             }
         }
     }
@@ -1085,18 +1079,18 @@ private struct ContinuityPackSettingsSection: View {
 
     var body: some View {
         BlockSection(
-            L10n.tr("Continuity pack (.ramblepack)"),
-            footer: L10n.tr("Bundles recent takes, Moment Flags, dictionary, snippets, and Voice Lock metadata into one signed local file for AirDrop or Files — zero cloud, zero network.")
+            L10n.tr("Move to another device"),
+            footer: L10n.tr("One file with your recent dictations and flags, your dictionary, your snippets, and your voice profile. The sound is not included. Anyone who has the file can read it, so keep it to your own devices.")
         ) {
             BlockRow(
-                title: L10n.tr("Transfer between Mac & iPhone"),
+                title: L10n.tr("Between Mac and iPhone"),
                 detail: statusMessage,
                 symbol: "shippingbox"
             ) {
                 HStack(spacing: 8) {
-                    Button(L10n.tr("Export .ramblepack…"), action: exportPack)
+                    Button(L10n.tr("Export…"), action: exportPack)
                         .buttonStyle(SoftButtonStyle())
-                    Button(L10n.tr("Import .ramblepack…"), action: importPack)
+                    Button(L10n.tr("Import…"), action: importPack)
                         .buttonStyle(SoftButtonStyle())
                 }
             }
@@ -1110,8 +1104,8 @@ private struct ContinuityPackSettingsSection: View {
         panel.canCreateDirectories = true
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
-            let sha = try state.exportContinuityBundle(to: url)
-            statusMessage = L10n.tr("Exported pack (%@…)", String(sha.prefix(8)))
+            _ = try state.exportContinuityBundle(to: url)
+            statusMessage = L10n.tr("The file is saved.")
             NSWorkspace.shared.activateFileViewerSelecting([url])
         } catch {
             statusMessage = error.localizedDescription
@@ -1240,20 +1234,20 @@ private struct PrivacySettings: View {
     var body: some View {
         BlockPage {
             BlockSection(
-                L10n.tr("Ghost Mode"),
-                footer: L10n.tr("While Ghost Mode is on, a take leaves nothing behind: nothing goes to History, drafts, Markdown vaults, Spotlight or Ramble Stats. Its sound is held in a temporary file and deleted as soon as the take ends.")
+                L10n.tr("Ghost mode"),
+                footer: L10n.tr("While Ghost mode is on, a dictation leaves nothing behind: nothing goes to History, drafts, Markdown files, Spotlight, or your numbers. Its sound is held in a temporary file and deleted as soon as the dictation ends.")
             ) {
                 BlockRow(
-                    title: L10n.tr("Ghost Mode"),
+                    title: L10n.tr("Ghost mode"),
                     detail: state.ghostModeEnabled
                         ? L10n.tr("Active")
-                        : L10n.tr("Off · Finished dictations follow your History settings below."),
+                        : L10n.tr("Off. Dictations follow the History settings below."),
                     symbol: "eye.slash"
                 ) {
                     Toggle("", isOn: $state.ghostModeEnabled)
                         .labelsHidden()
                         .toggleStyle(BlockSwitchStyle())
-                        .accessibilityLabel(L10n.tr("Ghost Mode"))
+                        .accessibilityLabel(L10n.tr("Ghost mode"))
                 }
             }
 
@@ -2436,11 +2430,11 @@ private struct AboutView: View {
 
             BlockSection(L10n.tr("Guide")) {
                 BlockRow(
-                    title: L10n.tr("Ramble Stats"),
-                    detail: L10n.tr("Local WPM, time reclaimed, and your shareable Bauspiel card."),
+                    title: L10n.tr("Your numbers"),
+                    detail: L10n.tr("Your speaking speed, the time you saved, and a picture to share."),
                     symbol: "chart.bar.xaxis"
                 ) {
-                    Button(L10n.tr("Open stats")) {
+                    Button(L10n.tr("Show")) {
                         showsStats = true
                     }
                     .buttonStyle(SoftButtonStyle())
@@ -2506,7 +2500,7 @@ private struct AboutView: View {
                 }
             }
 
-            BlockSection(L10n.tr("Licences")) {
+            BlockSection(L10n.tr("Licenses")) {
                 BlockCell {
                     DisclosureGroup(L10n.tr("Model and library credits"), isExpanded: $showsCredits) {
                         VStack(alignment: .leading, spacing: 7) {
