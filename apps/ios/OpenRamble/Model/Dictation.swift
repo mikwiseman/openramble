@@ -1668,7 +1668,10 @@ final class Dictation {
                     if current.duration == 0 { current.duration = words.audioDuration }
                     store.update(current)
                     tellWatch(current)
-                    if keepDictations == .never { letGo(current) }
+                    if keepDictations == .never, case .refused(nil) = verdict {
+                        letGo(current)
+                        show(.message(String(localized: "Your voice wasn’t heard")), for: 3)
+                    }
                 } else {
                     store.update(before)
                 }
@@ -2053,6 +2056,7 @@ final class Dictation {
                 guard var latest = store.take(id), latest.pendingContinuation == take.pendingContinuation else { return }
                 if keepDictations == .never {
                     clearPendingContinuation(for: id, removeFile: true)
+                    show(.message(String(localized: "Your voice wasn’t heard")), for: 3)
                 } else {
                     var part = Take(duration: added.audioDuration, state: .silent, audioFileName: partURL.lastPathComponent)
                     part.voiceLockDeviceKey = lockedKey ?? VoiceLockProfileStore.deviceKey(for: recordedDeviceUID)
