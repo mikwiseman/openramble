@@ -1158,7 +1158,7 @@ impl Dictation {
         // the sound of this dictation stays where the next start finds it.
         let rate = ramble_audio::ENGINE_SAMPLE_RATE;
         let mut refused = false;
-        let keep = |words: &str| {
+        let mut keep = |words: &str| {
             let written = self
                 .remember_marked(words, samples, suppressed_all, &[])
                 .or_else(|_| {
