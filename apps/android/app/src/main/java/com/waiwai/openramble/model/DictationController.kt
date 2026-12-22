@@ -1335,6 +1335,7 @@ class DictationController(
             NativeBridge.processText(text, cfg).text
         },
     ): String {
+        wordBook.load()
         val effectiveStyle = resolveEffectiveToneStyle(toneStyle, targetPackage)
         // Literal mode bypasses all text cleanup, filler stripping, spoken
         // corrections, dictionary rewrites, and formatting before the pipeline runs.
