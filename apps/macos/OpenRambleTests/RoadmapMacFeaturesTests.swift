@@ -224,7 +224,7 @@ final class RoadmapMacFeaturesTests: XCTestCase {
 
     // MARK: - 4. #6 Zero-Config Git Repo Context (@file + Spoken Shell Idioms)
 
-    func testRepoContextScannerDynamicVocabAtFileAndShellIdioms() throws {
+    func testRepoContextScannerDynamicVocabAtFileAndShellIdioms() async throws {
         let repoDir = harness.root.appending(path: "sample-repo", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: repoDir.appending(path: ".git", directoryHint: .isDirectory), withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: repoDir.appending(path: ".github", directoryHint: .isDirectory), withIntermediateDirectories: true)
@@ -237,7 +237,15 @@ final class RoadmapMacFeaturesTests: XCTestCase {
         let terminal = TargetApplication(bundleIdentifier: "com.apple.Terminal", processIdentifier: 101, localizedName: "Terminal")
         let notes = TargetApplication(bundleIdentifier: "com.apple.Notes", processIdentifier: 102, localizedName: "Notes")
 
-        state.refreshRepoContext(for: terminal, workingDirectory: repoDir.appending(path: "Sources/Engine"))
+        // The scan runs beside the take, so the call returns before it is done
+        // and a take that ends first leaves nothing behind.
+        let abandoned = state.refreshRepoContext(for: terminal, workingDirectory: repoDir.appending(path: "Sources/Engine"))
+        XCTAssertNil(state.activeRepoContext)
+        state.clearRepoContext()
+        await abandoned?.value
+        XCTAssertNil(state.activeRepoContext)
+
+        await state.refreshRepoContext(for: terminal, workingDirectory: repoDir.appending(path: "Sources/Engine"))?.value
         XCTAssertNotNil(state.activeRepoContext)
         XCTAssertTrue(state.activeRepoContext?.allBoostTerms.contains("KestrelRouter") == true)
 
@@ -913,7 +921,7 @@ final class RoadmapMacFeaturesTests: XCTestCase {
 
         let terminal = TargetApplication(bundleIdentifier: "com.apple.Terminal", processIdentifier: 401, localizedName: "Terminal")
         let claude = TargetApplication(bundleIdentifier: "com.anthropic.claudefordesktop", processIdentifier: 402, localizedName: "Claude")
-        state.refreshRepoContext(for: terminal, workingDirectory: repoDir.appending(path: "Sources"))
+        await state.refreshRepoContext(for: terminal, workingDirectory: repoDir.appending(path: "Sources"))?.value
         state.setSendItEnabled(true, forBundleIdentifier: "com.anthropic.claudefordesktop")
         state.setAppToneProfile(.literal, for: "com.apple.Terminal")
         state.setAppToneProfile(.literal, for: "com.anthropic.claudefordesktop")
@@ -932,7 +940,7 @@ final class RoadmapMacFeaturesTests: XCTestCase {
         harness.monitor.onPress?()
         await settle()
         // Re-populate ephemeral repo snapshot while listening (fake PID 401 has no AX window).
-        state.refreshRepoContext(for: terminal, workingDirectory: repoDir.appending(path: "Sources"))
+        await state.refreshRepoContext(for: terminal, workingDirectory: repoDir.appending(path: "Sources"))?.value
         harness.monitor.onRelease?()
         for _ in 0..<400 where state.dictationState != .idle {
             try await Task.sleep(for: .milliseconds(5))

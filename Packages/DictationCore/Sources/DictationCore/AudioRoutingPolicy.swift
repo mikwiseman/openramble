@@ -112,9 +112,15 @@ public struct AudioRoutingPolicy: Codable, Sendable, Equatable {
             )
         }
 
+        // The shield is for the moment macOS hands the microphone to the
+        // headphones. When the default input is anything else, the headphones
+        // already keep their stereo sound and the person's own choice stands:
+        // taking the first USB input instead would record from a webcam.
         let defaultInput = inputs.first(where: \.isDefault)
-        let bluetoothMicIsDefault = defaultInput?.transport == .bluetoothHFP
-        let shieldEngaged = protectBluetoothA2DP && (bluetoothOutputActive || bluetoothMicIsDefault)
+        let defaultIsBluetooth = defaultInput.map {
+            $0.transport == .bluetoothHFP || $0.transport == .bluetoothA2DP
+        } ?? bluetoothOutputActive
+        let shieldEngaged = protectBluetoothA2DP && defaultIsBluetooth
 
         if shieldEngaged {
             let externalUSB = pickPreferred(from: inputs) {

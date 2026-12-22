@@ -228,6 +228,20 @@ final class RoadmapiOSFeaturesTests: XCTestCase {
         XCTAssertEqual(mediaPolicy.onDictationEnded(isMediaCurrentlyPlaying: false), .resumeMedia)
     }
 
+    func testAPluggedInMicrophoneWinsOverThePhones() {
+        let builtIn = AudioDeviceDescriptor(id: "built-in-mic", transport: .builtIn, isBuiltIn: true, hasInput: true)
+        let airPods = AudioDeviceDescriptor(id: "airpods-hfp", transport: .bluetoothHFP, isDefault: true, hasInput: true)
+        let lavalier = AudioDeviceDescriptor(id: "lavalier", transport: .usb, hasInput: true)
+        let headset = AudioDeviceDescriptor(id: "headset", transport: .wiredJack, hasInput: true)
+        func usesPhone(_ inputs: [AudioDeviceDescriptor]) -> Bool {
+            IOSAudioRoutePlanner.usesPhoneMicrophone(preferBuiltInMicOverAirPods: true, inputs: inputs)
+        }
+        XCTAssertTrue(usesPhone([airPods, builtIn]))
+        XCTAssertFalse(usesPhone([airPods, builtIn, lavalier]))
+        XCTAssertFalse(usesPhone([builtIn, headset]))
+        XCTAssertFalse(IOSAudioRoutePlanner.usesPhoneMicrophone(preferBuiltInMicOverAirPods: false, inputs: [builtIn]))
+    }
+
     func testDictationPersistsAirPodsOverrideAndDuckingSettings() async {
         let rig = await Rig(autoCopy: { _ in })
         defer { rig.clean() }

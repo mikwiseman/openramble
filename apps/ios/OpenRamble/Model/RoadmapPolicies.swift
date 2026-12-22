@@ -11,7 +11,6 @@ import os
 struct IOSAudioRoutePlan: Equatable, Sendable {
     let routingDecision: AudioRoutingDecision
     let sessionOptions: AVAudioSession.CategoryOptions
-    let prefersBuiltInMicPort: Bool
     let outputRoute: MediaOutputRoute
 }
 
@@ -44,11 +43,6 @@ enum IOSAudioRoutePlanner {
             options.insert(.duckOthers)
         }
 
-        let prefersBuiltIn = preferBuiltInMicOverAirPods && (
-            decision.reason == .bluetoothA2DPShieldPreferBuiltIn
-                || availableInputs.contains(where: { $0.isBuiltIn || $0.transport == .builtIn })
-        )
-
         let mediaRoute: MediaOutputRoute
         switch activeOutput?.transport {
         case .bluetoothA2DP, .bluetoothHFP:
@@ -64,9 +58,20 @@ enum IOSAudioRoutePlanner {
         return IOSAudioRoutePlan(
             routingDecision: decision,
             sessionOptions: options,
-            prefersBuiltInMicPort: prefersBuiltIn,
             outputRoute: mediaRoute
         )
+    }
+
+    /// The switch chooses between the phone's microphone and the AirPods. A
+    /// microphone the person plugged in, a headset or a lavalier, is their
+    /// choice and stays.
+    static func usesPhoneMicrophone(
+        preferBuiltInMicOverAirPods: Bool,
+        inputs: [AudioDeviceDescriptor]
+    ) -> Bool {
+        preferBuiltInMicOverAirPods
+            && !inputs.contains { $0.transport == .usb || $0.transport == .wiredJack }
+            && inputs.contains { $0.isBuiltIn || $0.transport == .builtIn }
     }
 
     static func descriptor(for port: AVAudioSessionPortDescription, isDefault: Bool = false, isOutput: Bool = false) -> AudioDeviceDescriptor {

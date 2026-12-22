@@ -256,25 +256,38 @@ extension AppState {
 
     /// Scans the active coding target's git repository strictly into RAM.
     /// Never persists or logs any paths or terms.
+    ///
+    /// The walk runs beside the take: up to 3,000 files took 75 to 160 ms here,
+    /// and on the main thread that held back the overlay, the key release and
+    /// the engine's warm-up at the start of every take in a terminal. The names
+    /// are read when the take ends. A take that ends first goes without them.
+    @discardableResult
     public func refreshRepoContext(
         for target: TargetApplication?,
         workingDirectory: URL? = nil
-    ) {
-        guard useRepoContext, RepoContextResolver.isCodingTarget(target) else {
+    ) -> Task<Void, Never>? {
+        guard useRepoContext, RepoContextResolver.isCodingTarget(target),
+              let directory = workingDirectory ?? RepoContextResolver.focusedDocumentDirectory(for: target)
+        else {
             clearRepoContext()
-            return
+            return nil
         }
-        let directory = workingDirectory ?? RepoContextResolver.focusedDocumentDirectory(for: target)
-        guard let directory else {
-            clearRepoContext()
-            return
+        repoContextScan?.cancel()
+        let scan = Task { [weak self] in
+            let snapshot = await Task.detached(priority: .utility) {
+                RepoContextResolver.scanIfRepository(at: directory)
+            }.value
+            guard !Task.isCancelled, let self else { return }
+            self.activeRepoContext = snapshot
+            self.publishVocabulary()
         }
-        let snapshot = RepoContextResolver.scanIfRepository(at: directory)
-        activeRepoContext = snapshot
-        publishVocabulary()
+        repoContextScan = scan
+        return scan
     }
 
     public func clearRepoContext() {
+        repoContextScan?.cancel()
+        repoContextScan = nil
         guard activeRepoContext != nil else { return }
         activeRepoContext = nil
         publishVocabulary()

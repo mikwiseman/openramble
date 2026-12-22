@@ -1371,6 +1371,8 @@ public final class AppState: ObservableObject {
         }
     }
     @Published public var activeRepoContext: RepoContextSnapshot?
+    /// The repository scan of the take in progress; the end of the take cancels it.
+    var repoContextScan: Task<Void, Never>?
 
     @Published public var rollingChainsByHistoryID: [UUID: RollingRambleChain] = [:]
     @Published public var continuingHistoryEntryID: UUID?

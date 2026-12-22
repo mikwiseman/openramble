@@ -213,6 +213,13 @@ public enum AudioInputDevices {
     /// Queries CoreAudio hardware descriptors and applies `AudioRoutingPolicy`.
     public static func protectedInputDeviceID(policy: AudioRoutingPolicy) -> AudioDeviceID? {
         guard policy.protectBluetoothA2DP || policy.pinnedInputDeviceID != nil else { return nil }
+        // Every key-down asks this. With a default microphone that is not
+        // Bluetooth there is nothing to protect, so two property reads answer
+        // it and the walk over every device is left out.
+        if policy.pinnedInputDeviceID == nil, let input = defaultInputID() {
+            let transport = transportType(of: input, isInput: true)
+            if transport != .bluetoothHFP, transport != .bluetoothA2DP { return nil }
+        }
         return resolveProtectedInputDeviceID(
             policy: policy,
             availableInputs: availableInputDescriptors(),

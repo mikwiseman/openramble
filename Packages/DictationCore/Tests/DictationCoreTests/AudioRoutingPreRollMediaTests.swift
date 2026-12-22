@@ -43,6 +43,25 @@ final class AudioRoutingPreRollMediaTests: XCTestCase {
         XCTAssertTrue(decision.preservesA2DP)
     }
 
+    func testHeadphonesLeaveADefaultMicrophoneAlone() {
+        let airPodsOut = AudioDeviceDescriptor(
+            id: "bt-out", transport: .bluetoothA2DP, isDefault: true, hasInput: false, hasOutput: true
+        )
+        let airPodsMic = AudioDeviceDescriptor(id: "bt-mic", transport: .bluetoothHFP, hasInput: true)
+        let builtInMic = AudioDeviceDescriptor(
+            id: "mac-mic", transport: .builtIn, isDefault: true, isBuiltIn: true, hasInput: true
+        )
+        let webcam = AudioDeviceDescriptor(id: "webcam", transport: .usb, hasInput: true)
+
+        let policy = AudioRoutingPolicy(protectBluetoothA2DP: true, preferExternalMicOverBuiltIn: true)
+        let decision = policy.selectInput(
+            availableInputs: [airPodsMic, webcam, builtInMic], activeOutput: airPodsOut
+        )
+        XCTAssertEqual(decision.selectedInputID, "mac-mic")
+        XCTAssertEqual(decision.reason, .systemDefaultNonBluetooth)
+        XCTAssertTrue(decision.preservesA2DP)
+    }
+
     func testPinnedInputWinsEvenWhenBluetoothIsActive() {
         let airPodsOut = AudioDeviceDescriptor(
             id: "bt-out", transport: .bluetoothA2DP, isDefault: true, hasInput: false, hasOutput: true

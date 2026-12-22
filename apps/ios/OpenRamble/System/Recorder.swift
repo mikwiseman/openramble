@@ -95,8 +95,13 @@ final class MicrophoneRecorder: VoiceRecording {
         )
         do {
             try session.setCategory(.playAndRecord, mode: .spokenAudio, options: plan.sessionOptions)
-            if plan.prefersBuiltInMicPort,
-               let builtIn = session.availableInputs?.first(where: { $0.portType == .builtInMic }) {
+            // Asked again: the session lists plugged-in microphones only once
+            // it may record.
+            let inputs = session.availableInputs ?? []
+            if IOSAudioRoutePlanner.usesPhoneMicrophone(
+                preferBuiltInMicOverAirPods: preferBuiltInMicOverAirPods,
+                inputs: inputs.map { IOSAudioRoutePlanner.descriptor(for: $0) }
+            ), let builtIn = inputs.first(where: { $0.portType == .builtInMic }) {
                 try? session.setPreferredInput(builtIn)
             } else {
                 try? session.setPreferredInput(nil)
