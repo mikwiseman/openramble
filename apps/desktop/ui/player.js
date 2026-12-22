@@ -17,11 +17,34 @@ const made = (name, className, inside = []) => {
 };
 
 /** Where in `text` a press at `event` fell, or nothing when it fell beside it. */
-function letterAt(text, event) {
+export function letterAt(text, event) {
   const place = document.caretPositionFromPoint?.(event.clientX, event.clientY);
   const range = place ? null : document.caretRangeFromPoint?.(event.clientX, event.clientY);
   const [node, offset] = place ? [place.offsetNode, place.offset] : [range?.startContainer, range?.startOffset];
-  return node && text.contains(node) ? offset : null;
+  if (!node || !text.contains(node)) return null;
+  const before = document.createRange();
+  before.setStart(text, 0);
+  before.setEnd(node, offset);
+  return before.toString().length;
+}
+
+/** A button that plays, and stops while it plays. `paint` draws which of the two it does. */
+export function playButton(say) {
+  const glyph = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  glyph.setAttribute("viewBox", "0 0 24 24");
+  glyph.setAttribute("aria-hidden", "true");
+  glyph.append(path);
+  const button = made("button", "ibtn", [glyph]);
+  button.type = "button";
+  button.dataset.does = "play";
+  const paint = (isPlaying) => {
+    path.setAttribute("d", isPlaying ? PAUSE : PLAY);
+    button.title = say.say(isPlaying ? "page.pause" : "page.play");
+    button.setAttribute("aria-label", button.title);
+  };
+  paint(false);
+  return { button, paint };
 }
 
 /**
@@ -31,14 +54,7 @@ function letterAt(text, event) {
  */
 export function recordingPlayer({ id, seconds, say, clock, invoke, failed }) {
   const mirrored = say.direction === "rtl";
-  const glyph = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-  glyph.setAttribute("viewBox", "0 0 24 24");
-  glyph.setAttribute("aria-hidden", "true");
-  glyph.append(path);
-  const button = made("button", "ibtn", [glyph]);
-  button.type = "button";
-  button.dataset.does = "play";
+  const { button, paint: paintButton } = playButton(say);
   const canvas = document.createElement("canvas");
   const field = made("div", "player-field", [canvas]);
   field.dataset.does = "seek";
@@ -62,9 +78,7 @@ export function recordingPlayer({ id, seconds, say, clock, invoke, failed }) {
   function paint() {
     const at = shown ?? heard;
     time.textContent = clock(Math.floor(at));
-    path.setAttribute("d", isPlaying ? PAUSE : PLAY);
-    button.title = say.say(isPlaying ? "page.pause" : "page.play");
-    button.setAttribute("aria-label", button.title);
+    paintButton(isPlaying);
     if (!reeds) return;
     reeds.choose(shown === null ? -1 : sliceOf(shown));
     reeds.play(partOf(heard));
@@ -109,8 +123,8 @@ export function recordingPlayer({ id, seconds, say, clock, invoke, failed }) {
     paint();
     follow();
   }
-  function pause() {
-    if (isPlaying) invoke("pause_recording");
+  async function pause() {
+    if (isPlaying) await invoke("pause_recording");
   }
 
   button.addEventListener("click", () => (isPlaying ? pause() : playFrom(heard)));

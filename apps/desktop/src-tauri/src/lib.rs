@@ -11,6 +11,7 @@ pub mod dictation;
 pub mod l10n;
 pub mod meetings;
 pub mod on_disk;
+pub mod ordinary;
 pub mod preferences;
 pub mod roadmap;
 pub mod runner;
@@ -210,7 +211,6 @@ pub fn run() {
             commands::preferences,
             commands::set_cover_history,
             commands::set_keep_dictations,
-            commands::set_show_words_while_talking,
             commands::platform_surface,
             commands::quit,
             commands::open_new_versions,
@@ -238,6 +238,9 @@ pub fn run() {
             commands::make_recording_page,
             commands::delete_meeting,
             commands::play_recording,
+            commands::play_dictation,
+            commands::fix_word,
+            commands::is_ordinary_word,
             commands::pause_recording,
             commands::recording_loudness,
             commands::meetings_folder,

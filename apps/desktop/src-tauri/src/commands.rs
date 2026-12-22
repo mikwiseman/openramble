@@ -12,7 +12,7 @@ use crate::adapters::capture::{Capture, CaptureError};
 use crate::adapters::download;
 use crate::adapters::hotkey::{Hotkey, HotkeyStore};
 use crate::adapters::microphone;
-use crate::adapters::player::Player;
+use crate::adapters::player::{Player, Sound};
 use crate::devices::Devices;
 use crate::dictation::{Continuing, Dictation, WindowTake};
 use crate::l10n::{Line, Page, Words};
@@ -186,17 +186,6 @@ pub fn set_keep_dictations(
     // The choice stands, and what it promises to delete is still there.
     deleted.map_err(|error| action_error("error.delete", &error.to_string()))?;
     Ok(prefs)
-}
-
-#[tauri::command]
-pub fn set_show_words_while_talking(
-    dictation: State<'_, Arc<Dictation>>,
-    enabled: bool,
-) -> Result<Preferences, Line> {
-    dictation
-        .preferences()
-        .update(|p| p.show_words_while_talking = enabled)
-        .map_err(|error| action_error("error.settings", &error))
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -399,7 +388,12 @@ pub fn copy_history_text(text: String) -> Result<(), Line> {
 }
 
 #[tauri::command]
-pub fn delete_history_entry(dictation: State<'_, Arc<Dictation>>, id: String) -> Result<(), Line> {
+pub fn delete_history_entry(
+    dictation: State<'_, Arc<Dictation>>,
+    player: State<'_, Player>,
+    id: String,
+) -> Result<(), Line> {
+    player.let_go(&id);
     if dictation.held().delete(&id) {
         return Ok(());
     }
@@ -411,7 +405,11 @@ pub fn delete_history_entry(dictation: State<'_, Arc<Dictation>>, id: String) ->
 }
 
 #[tauri::command]
-pub fn clear_history(dictation: State<'_, Arc<Dictation>>) -> Result<(), Line> {
+pub fn clear_history(
+    dictation: State<'_, Arc<Dictation>>,
+    player: State<'_, Player>,
+) -> Result<(), Line> {
+    player.pause();
     dictation.clear_last_dictation();
     dictation
         .delete_all()
@@ -782,7 +780,6 @@ pub async fn make_recording_page(
         .map_err(|error| action_error("error.page", &error))
 }
 
-/// Permanently delete a local meeting recording directory.
 /// Play a recording from a moment, in seconds. The page hears where it is.
 #[tauri::command(async)]
 pub fn play_recording(
@@ -792,13 +789,78 @@ pub fn play_recording(
     id: String,
     from: f64,
 ) -> Result<(), Line> {
+    let sound = meetings
+        .sound_file(&id)
+        .and_then(|file| Sound::open(&file).map_err(|error| error.to_string()));
+    play(&app, &player, &id, from, sound)
+}
+
+fn play(
+    app: &tauri::AppHandle,
+    player: &Player,
+    id: &str,
+    from: f64,
+    sound: Result<Sound, String>,
+) -> Result<(), Line> {
+    let app = app.clone();
     let tell = move |playing| {
         let _ = app.emit_to("main", "recording-plays", playing);
     };
-    meetings
-        .sound_file(&id)
-        .and_then(|file| player.play(&id, &file, from, tell))
+    sound
+        .and_then(|sound| sound.from(from).map_err(|error| error.to_string()))
+        .and_then(|sound| player.play(id, sound, tell))
         .map_err(|error| action_error("error.play", &error))
+}
+
+/// How long before a word its sound begins. When it was said is reckoned from
+/// its place in the text, so the ear is given a moment to find it.
+const BEFORE_A_WORD: f64 = 1.0;
+
+/// Play a dictation from a moment, in seconds, or for a word: `share` is how
+/// much of the text stands before it, from 0 to 1.
+#[tauri::command(async)]
+pub fn play_dictation(
+    app: tauri::AppHandle,
+    dictation: State<'_, Arc<Dictation>>,
+    player: State<'_, Player>,
+    id: String,
+    from: f64,
+    share: Option<f64>,
+) -> Result<(), Line> {
+    let sound = dictation.sound(&id);
+    let from = match (&sound, share) {
+        (Ok(sound), Some(share)) => sound.seconds() * share - BEFORE_A_WORD,
+        _ => from,
+    };
+    play(&app, &player, &id, from, sound)
+}
+
+/// Write one word of a dictation as the person spells it, and with `always`
+/// in every later dictation too.
+#[tauri::command(async)]
+pub fn fix_word(
+    dictation: State<'_, Arc<Dictation>>,
+    devices: State<'_, Arc<Devices>>,
+    id: String,
+    index: usize,
+    written: String,
+    always: bool,
+) -> Result<(), Line> {
+    let heard = dictation
+        .fix_word(&id, index, &written)
+        .map_err(|error| action_error("error.meeting", &error))?;
+    if always {
+        let taught = devices.add_word(&heard, &written);
+        taught.map_err(|error| action_error("error.dictionary", &error))?;
+    }
+    Ok(())
+}
+
+/// Whether a word is one people say all the time, so that putting it right
+/// once is no rule for later.
+#[tauri::command]
+pub fn is_ordinary_word(word: String) -> bool {
+    crate::ordinary::is_ordinary(&word)
 }
 
 #[tauri::command(async)]
