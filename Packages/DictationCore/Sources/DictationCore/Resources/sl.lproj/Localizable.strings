@@ -981,7 +981,7 @@
 "Turn on Ramble in the System Settings window that just opened, then come back here." = "V oknu Nastavitve sistema, ki se je pravkar odprlo, vklopite Ramble in se vrnite sem.";
 "Turn on Ramble in the list. Your Mac may ask for your password." = "Na seznamu vklopite Ramble. Mac vas lahko vpraša za geslo.";
 "Update speech model" = "Posodobi Voice";
-"Voice Lock download failed" = "Prenos prepoznavanja govorcev ni uspel";
+"Voice Lock download failed" = "Prenos Voice Lock ni uspel";
 "Voice Lock needs one more small download (%@ MB)." = "Voice Lock potrebuje še en majhen prenos (%@ MB).";
 "Words appear in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Besede se med govorjenjem prikazujejo v lebdeči plošči narekovanja. Dokler so besede vidne, je plošča skrita pred posnetki zaslona in deljenjem zaslona. V Nastavitvah jo lahko postavite na vrh, pod zarezo MacBooka ali na dno.";
 "You can keep working. The download won’t be interrupted." = "Lahko delate naprej. Prenos se ne bo prekinil.";

@@ -981,7 +981,7 @@
 "Turn on Ramble in the System Settings window that just opened, then come back here." = "Kapcsolja be a Ramble-t a most megnyílt Rendszerbeállítások ablakban, majd térjen vissza ide.";
 "Turn on Ramble in the list. Your Mac may ask for your password." = "Kapcsolja be a Ramble-t a listában. A Mac kérheti a jelszavát.";
 "Update speech model" = "Voice frissítése";
-"Voice Lock download failed" = "Nem sikerült letölteni a beszélőazonosítást";
+"Voice Lock download failed" = "Nem sikerült letölteni a Voice Lockot";
 "Voice Lock needs one more small download (%@ MB)." = "A Voice Lockhoz még egy kis letöltés szükséges (%@ MB).";
 "Words appear in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "A szavak beszéd közben megjelennek a lebegő diktálópanelen. Amíg szavak látszanak rajta, a panel rejtve marad a képernyőképeken és a képernyőmegosztáson. A Beállításokban a képernyő tetejére, a MacBook kivágása alá vagy az aljára helyezheti.";
 "You can keep working. The download won’t be interrupted." = "Nyugodtan dolgozhat tovább. A letöltés nem szakad meg.";

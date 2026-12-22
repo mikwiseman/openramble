@@ -981,7 +981,7 @@
 "Turn on Ramble in the System Settings window that just opened, then come back here." = "Activez Ramble dans la fenêtre Réglages Système qui vient de s’ouvrir, puis revenez ici.";
 "Turn on Ramble in the list. Your Mac may ask for your password." = "Activez Ramble dans la liste. Votre Mac peut vous demander votre mot de passe.";
 "Update speech model" = "Mettre à jour Voice";
-"Voice Lock download failed" = "Échec du téléchargement de l’identification des intervenants";
+"Voice Lock download failed" = "Échec du téléchargement de Voice Lock";
 "Voice Lock needs one more small download (%@ MB)." = "Voice Lock nécessite un autre petit téléchargement (%@ Mo).";
 "Words appear in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Les mots s’affichent dans l’indicateur flottant de dictée pendant que vous parlez. Tant que des mots sont visibles, il reste masqué dans les captures et les partages d’écran. Dans Réglages, vous pouvez le placer en haut, sous l’encoche du MacBook ou en bas.";
 "You can keep working. The download won’t be interrupted." = "Vous pouvez continuer à travailler. Le téléchargement ne sera pas interrompu.";

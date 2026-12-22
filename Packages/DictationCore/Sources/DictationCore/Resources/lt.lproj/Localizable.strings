@@ -981,7 +981,7 @@
 "Turn on Ramble in the System Settings window that just opened, then come back here." = "Ką tik atsidariusiame Sistemos nustatymų lange įjunkite Ramble ir grįžkite čia.";
 "Turn on Ramble in the list. Your Mac may ask for your password." = "Sąraše įjunkite Ramble. Mac kompiuteris gali paprašyti slaptažodžio.";
 "Update speech model" = "Atnaujinti Voice";
-"Voice Lock download failed" = "Nepavyko atsisiųsti kalbėtojų atpažinimo";
+"Voice Lock download failed" = "Nepavyko atsisiųsti Voice Lock";
 "Voice Lock needs one more small download (%@ MB)." = "Voice Lock reikia dar vieno mažo atsisiuntimo (%@ MB).";
 "Words appear in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Jums kalbant, žodžiai atsiranda plaukiojančiame diktavimo skydelyje. Kol žodžiai matomi, skydelis nerodomas ekrano kopijose ir bendrinant ekraną. Nustatymuose galite jį padėti viršuje, po MacBook išpjova arba apačioje.";
 "You can keep working. The download won’t be interrupted." = "Galite dirbti toliau. Atsisiuntimas nenutrūks.";

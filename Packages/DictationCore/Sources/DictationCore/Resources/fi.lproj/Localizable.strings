@@ -981,7 +981,7 @@
 "Turn on Ramble in the System Settings window that just opened, then come back here." = "Laita Ramble päälle juuri avautuneessa Järjestelmäasetukset-ikkunassa ja palaa sitten tänne.";
 "Turn on Ramble in the list. Your Mac may ask for your password." = "Laita Ramble päälle luettelossa. Mac saattaa kysyä salasanaasi.";
 "Update speech model" = "Päivitä Voice";
-"Voice Lock download failed" = "Puhujien tunnistuksen lataus epäonnistui";
+"Voice Lock download failed" = "Voice Lockin lataus epäonnistui";
 "Voice Lock needs one more small download (%@ MB)." = "Voice Lock tarvitsee vielä yhden pienen latauksen (%@ Mt).";
 "Words appear in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Sanat näkyvät kelluvassa sanelun ilmaisimessa puhuessasi. Kun sanat näkyvät, ilmaisin on piilossa kuvakaappauksilta ja näytön jakamiselta. Asetuksissa voit siirtää sen yläreunaan, MacBookin loven alle tai alareunaan.";
 "You can keep working. The download won’t be interrupted." = "Voit jatkaa töitä. Lataus ei keskeydy.";

@@ -981,7 +981,7 @@
 "Turn on Ramble in the System Settings window that just opened, then come back here." = "Увімкніть Ramble у вікні Системних параметрів, що щойно відкрилося, і поверніться сюди.";
 "Turn on Ramble in the list. Your Mac may ask for your password." = "Увімкніть Ramble у списку. Mac може попросити пароль.";
 "Update speech model" = "Оновити Voice";
-"Voice Lock download failed" = "Не вдалося викачати визначення мовців";
+"Voice Lock download failed" = "Не вдалося викачати Voice Lock";
 "Voice Lock needs one more small download (%@ MB)." = "Для Voice Lock потрібне ще одне невелике завантаження (%@ МБ).";
 "Words appear in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Слова з’являються на плаваючій панелі диктування, поки ви говорите. Поки слова видно, панель прихована від знімків екрана й демонстрації екрана. У Параметрах її можна розмістити вгорі, під вирізом MacBook або внизу.";
 "You can keep working. The download won’t be interrupted." = "Можна працювати далі. Викачування не перерветься.";

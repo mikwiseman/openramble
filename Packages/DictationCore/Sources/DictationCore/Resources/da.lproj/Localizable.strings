@@ -981,7 +981,7 @@
 "Turn on Ramble in the System Settings window that just opened, then come back here." = "Slå Ramble til i vinduet Systemindstillinger, som lige er åbnet, og kom så tilbage hertil.";
 "Turn on Ramble in the list. Your Mac may ask for your password." = "Slå Ramble til på listen. Din Mac beder måske om din adgangskode.";
 "Update speech model" = "Opdater Voice";
-"Voice Lock download failed" = "Identifikation af talere kunne ikke hentes";
+"Voice Lock download failed" = "Voice Lock kunne ikke hentes";
 "Voice Lock needs one more small download (%@ MB)." = "Voice Lock skal bruge én lille hentning mere (%@ MB).";
 "Words appear in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Ordene vises i det svævende dikteringspanel, mens du taler. Panelet er skjult på skærmbilleder og ved skærmdeling, mens der vises ord. I Indstillinger kan du placere det øverst, under kameraet på din MacBook eller nederst.";
 "You can keep working. The download won’t be interrupted." = "Du kan arbejde videre. Overførslen bliver ikke afbrudt.";

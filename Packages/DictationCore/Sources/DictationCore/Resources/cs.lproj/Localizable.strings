@@ -981,7 +981,7 @@
 "Turn on Ramble in the System Settings window that just opened, then come back here." = "V okně Nastavení systému, které se právě otevřelo, zapněte Ramble a pak se sem vraťte.";
 "Turn on Ramble in the list. Your Mac may ask for your password." = "V seznamu zapněte Ramble. Mac vás může požádat o heslo.";
 "Update speech model" = "Aktualizovat Voice";
-"Voice Lock download failed" = "Stažení rozlišení mluvčích se nezdařilo";
+"Voice Lock download failed" = "Stažení Voice Lock se nezdařilo";
 "Voice Lock needs one more small download (%@ MB)." = "Voice Lock potřebuje ještě jedno malé stažení (%@ MB).";
 "Words appear in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Slova se objevují v plovoucím panelu diktování, zatímco mluvíte. Dokud jsou v něm slova, panel se neobjeví na snímcích obrazovky ani při jejím sdílení. V Nastavení ho můžete umístit nahoru, pod výřez MacBooku nebo dolů.";
 "You can keep working. The download won’t be interrupted." = "Můžete dál pracovat. Stahování se nepřeruší.";
