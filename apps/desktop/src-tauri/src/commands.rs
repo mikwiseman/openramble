@@ -12,13 +12,14 @@ use crate::adapters::capture::{Capture, CaptureError};
 use crate::adapters::download;
 use crate::adapters::hotkey::{Hotkey, HotkeyStore};
 use crate::adapters::microphone;
-use crate::dictation::Dictation;
+use crate::dictation::{Dictation, WindowTake};
 use crate::l10n::{Line, Page, Words};
 use crate::meetings::format::MeetingEndReason;
 use crate::meetings::{MeetingRow, MeetingService, MeetingStatus, MeetingTranscriptView};
 use crate::preferences::{PreferencesSnapshot, ToneProfileChoice, VaultExportMode};
 use crate::roadmap::{
-    ContinuityExportResult, ContinuityImportResult, ShapeRecipe, ShapedTake, StatsSummary,
+    ContinueError, ContinuityExportResult, ContinuityImportResult, ShapeRecipe, ShapedTake,
+    StatsSummary, VaultError,
 };
 use crate::runner::Runner;
 use crate::take::Block;
@@ -192,6 +193,8 @@ pub struct PlatformSurface {
     pub win11: bool,
     pub transparency_enabled: bool,
     pub solid_surfaces: bool,
+    /// Whether this computer lets the app pause what is playing.
+    pub can_pause_media: bool,
 }
 
 #[tauri::command]
@@ -208,6 +211,7 @@ pub fn platform_surface(dictation: State<'_, Arc<Dictation>>) -> PlatformSurface
         win11: crate::is_windows_11(),
         transparency_enabled: crate::windows_transparency_enabled(),
         solid_surfaces: prefs.solid_surfaces,
+        can_pause_media: crate::adapters::media::can_pause(),
     }
 }
 
@@ -252,6 +256,8 @@ pub struct HistoryRow {
     /// Seconds since the Unix epoch, which is what a browser understands.
     /// Stored as Foundation's own reference date; converted only here.
     pub at: f64,
+    /// Until when it can be continued, in the same seconds.
+    pub continue_until: f64,
     pub has_audio: bool,
     pub voice_lock_suppressed: bool,
     pub flags: Vec<MomentFlag>,
@@ -260,6 +266,13 @@ pub struct HistoryRow {
 #[tauri::command]
 pub fn dictation_history(dictation: State<'_, Arc<Dictation>>) -> Vec<HistoryRow> {
     let _ = dictation.apply_retention();
+    let prefs = dictation.preferences().get();
+    let unix = |date: ramble_history::ReferenceDate| {
+        date.to_system_time()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|since| since.as_secs_f64())
+            .unwrap_or(0.0)
+    };
     dictation
         .history()
         .load()
@@ -267,12 +280,8 @@ pub fn dictation_history(dictation: State<'_, Arc<Dictation>>) -> Vec<HistoryRow
         .map(|entry| {
             let flags = dictation.roadmap().get_moment_flags(&entry.id);
             HistoryRow {
-                at: entry
-                    .date
-                    .to_system_time()
-                    .duration_since(std::time::UNIX_EPOCH)
-                    .map(|since| since.as_secs_f64())
-                    .unwrap_or(0.0),
+                at: unix(entry.date),
+                continue_until: unix(dictation.roadmap().continue_until(&prefs, &entry)),
                 has_audio: dictation.history().audio_path(&entry).is_some(),
                 id: entry.id,
                 text: entry.text,
@@ -977,24 +986,50 @@ pub fn set_tone_profile(
         .map_err(|error| action_error("error.settings", &error))
 }
 
+/// What to tell a person whose note did not reach the vault.
+fn vault_line(error: &VaultError) -> Line {
+    match error {
+        VaultError::NotWholePath => Line::new("vault.fullPath").with(
+            "example",
+            if cfg!(windows) {
+                r"C:\Users\Anna\Notes"
+            } else {
+                "/home/anna/Notes"
+            },
+        ),
+        VaultError::Io(error) => action_error("error.vault", error),
+    }
+}
+
+/// Why the last note did not reach the vault, for the settings to show.
+#[tauri::command]
+pub fn vault_problem(dictation: State<'_, Arc<Dictation>>) -> Option<Line> {
+    dictation.roadmap().vault_problem().as_ref().map(vault_line)
+}
+
 /// Configure local Markdown / Obsidian Vault folder and export mode.
+///
+/// Saved as the whole path it stands for, and only once it has taken a file.
 #[tauri::command]
 pub fn set_vault_settings(
     dictation: State<'_, Arc<Dictation>>,
     vault_dir: Option<String>,
     vault_mode: VaultExportMode,
 ) -> Result<PreferencesSnapshot, Line> {
-    let cleaned = vault_dir
-        .map(|dir| dir.trim().to_string())
-        .filter(|dir| !dir.is_empty());
-    dictation
+    let folder = vault_dir
+        .filter(|dir| !dir.trim().is_empty())
+        .map(|dir| crate::roadmap::usable_vault_directory(&dir))
+        .transpose()
+        .map_err(|error| vault_line(&error))?;
+    let prefs = dictation
         .preferences()
         .update(|p| {
-            p.vault_dir = cleaned;
+            p.vault_dir = folder.map(|dir| dir.to_string_lossy().into_owned());
             p.vault_mode = vault_mode;
         })
-        .map(Into::into)
-        .map_err(|error| action_error("error.settings", &error))
+        .map_err(|error| action_error("error.settings", &error))?;
+    dictation.roadmap().set_vault_problem(None);
+    Ok(prefs.into())
 }
 
 /// Toggle Media Auto-Pause during dictation.
@@ -1105,7 +1140,10 @@ pub fn continue_rolling_ramble(
             duration_secs,
             ramble_history::ReferenceDate::now(),
         )
-        .map_err(|error| action_error("error.settings", &error))?;
+        .map_err(|error| match error {
+            ContinueError::TooLate => Line::new("history.continueLate"),
+            ContinueError::Failed(error) => action_error("error.continue", &error),
+        })?;
     let _ = app.emit("history-changed", ());
     Ok(ramble)
 }
@@ -1233,7 +1271,7 @@ pub fn export_markdown_vault_entry(
             .roadmap()
             .export_markdown_vault_entry(&prefs, &meta, &entry.text, dir_override, vault_mode)
             .map(|p| p.map(|path| path.display().to_string()))
-            .map_err(|error| action_error("error.settings", &error));
+            .map_err(|error| vault_line(&error));
     }
 
     if let Ok(view) = meetings.get_transcript(&entry_id) {
@@ -1252,7 +1290,7 @@ pub fn export_markdown_vault_entry(
             .roadmap()
             .export_markdown_vault_entry(&prefs, &meta, &view.plain_text, dir_override, vault_mode)
             .map(|p| p.map(|path| path.display().to_string()))
-            .map_err(|error| action_error("error.settings", &error));
+            .map_err(|error| vault_line(&error));
     }
 
     Err(action_error("error.settings", &"Entry not found."))
@@ -1307,6 +1345,10 @@ mod tests {
             action_error("error.meeting", &"access denied"),
             action_error("error.language", &"unknown language"),
             action_error("error.hotkey", &"disk full"),
+            action_error("error.continue", &"disk full"),
+            Line::new("history.continueLate"),
+            vault_line(&VaultError::NotWholePath),
+            vault_line(&VaultError::Io("access denied".into())),
             Line::new("notice.slowProcessor"),
         ];
         for line in lines {
@@ -1405,7 +1447,7 @@ pub async fn library_record(
     action: String,
     recorder: State<'_, LibraryRecorder>,
     dictation: State<'_, Arc<Dictation>>,
-) -> Result<String, String> {
+) -> Result<WindowTake, String> {
     let mut take = recorder.0.lock().unwrap_or_else(|e| e.into_inner());
     match action.as_str() {
         "start" => {
@@ -1426,12 +1468,12 @@ pub async fn library_record(
         "finish" => {
             take.pause()?;
             if !take.samples.is_empty() {
-                let text = dictation.save_library_take(&take.samples, take.device.as_deref())?;
+                let saved = dictation.save_library_take(&take.samples, take.device.as_deref())?;
                 *take = LibraryTake::default();
-                return Ok(text);
+                return Ok(saved);
             }
         }
         _ => return Err("Unknown recording action".into()),
     }
-    Ok(String::new())
+    Ok(WindowTake::default())
 }

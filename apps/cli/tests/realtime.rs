@@ -8,8 +8,8 @@
 use std::io::{Read, Write};
 use std::net::TcpStream;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::sync::{Arc, Condvar, Mutex};
+use std::time::{Duration, Instant};
 
 use openramble_cli::pool::Recognize;
 use openramble_cli::realtime::{self, Opcode};
@@ -20,9 +20,37 @@ use sha2::{Digest, Sha256};
 
 const KEY: &str = "realtime-test-key";
 
+/// Holds every recognition until opened.
+struct Gate {
+    open: Mutex<bool>,
+    changed: Condvar,
+}
+
+impl Gate {
+    fn new(open: bool) -> Arc<Gate> {
+        Arc::new(Gate {
+            open: Mutex::new(open),
+            changed: Condvar::new(),
+        })
+    }
+
+    fn open(&self) {
+        *self.open.lock().unwrap() = true;
+        self.changed.notify_all();
+    }
+
+    fn pass(&self) {
+        let mut open = self.open.lock().unwrap();
+        while !*open {
+            open = self.changed.wait(open).unwrap();
+        }
+    }
+}
+
 struct RecordingFake {
     warmed: AtomicBool,
     seen_sample_counts: Arc<Mutex<Vec<usize>>>,
+    gate: Arc<Gate>,
 }
 
 impl Recognize for RecordingFake {
@@ -31,6 +59,7 @@ impl Recognize for RecordingFake {
             return Ok(Recognized::default());
         }
         self.seen_sample_counts.lock().unwrap().push(samples.len());
+        self.gate.pass();
         Ok(Recognized {
             text: "hello offline world".into(),
             words: vec![
@@ -59,6 +88,10 @@ impl Recognize for RecordingFake {
 }
 
 fn start_realtime_server() -> (Server, tempfile::TempDir, Arc<Mutex<Vec<usize>>>) {
+    start_gated_server(Gate::new(true))
+}
+
+fn start_gated_server(gate: Arc<Gate>) -> (Server, tempfile::TempDir, Arc<Mutex<Vec<usize>>>) {
     let temp = tempfile::tempdir().unwrap();
     let seen = Arc::new(Mutex::new(Vec::new()));
     let seen_clone = seen.clone();
@@ -79,6 +112,7 @@ fn start_realtime_server() -> (Server, tempfile::TempDir, Arc<Mutex<Vec<usize>>>
             Ok(vec![Box::new(RecordingFake {
                 warmed: AtomicBool::new(false),
                 seen_sample_counts: seen_clone,
+                gate,
             }) as Box<dyn Recognize>])
         },
     )
@@ -316,6 +350,125 @@ fn realtime_supports_16khz_native_binary_chunks_clear_and_fragmented_messages() 
 
     send_masked_client_frame(&mut ws, 0x8, &1000u16.to_be_bytes());
     let _ = realtime::read_frame(&mut ws, false, realtime::MAX_FRAME_PAYLOAD);
+    drop(ws);
+    server.stop(Duration::ZERO);
+}
+
+/// A session at 16 kHz, past its greeting.
+fn connect_16khz(address: &str) -> TcpStream {
+    let mut ws = TcpStream::connect(address).unwrap();
+    ws.set_read_timeout(Some(Duration::from_secs(10))).unwrap();
+    let request = format!(
+        "GET /v1/realtime HTTP/1.1\r\n\
+         Host: localhost\r\n\
+         Authorization: Bearer {KEY}\r\n\
+         Upgrade: websocket\r\n\
+         Connection: Upgrade\r\n\
+         Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\
+         Sec-WebSocket-Version: 13\r\n\r\n"
+    );
+    ws.write_all(request.as_bytes()).unwrap();
+    let head = read_http_head(&mut ws);
+    assert!(head.starts_with("HTTP/1.1 101 "), "{head}");
+    assert_eq!(read_json_event(&mut ws)["type"], "session.created");
+    send_masked_client_frame(
+        &mut ws,
+        0x1,
+        br#"{"type":"session.update","session":{"input_audio_format":"pcm16_16khz"}}"#,
+    );
+    assert_eq!(read_json_event(&mut ws)["type"], "session.updated");
+    ws
+}
+
+/// Say `samples` of audio and end the turn.
+fn commit_turn(ws: &mut TcpStream, samples: usize) {
+    send_masked_client_frame(ws, 0x2, &vec![0u8; samples * 2]);
+    send_masked_client_frame(ws, 0x1, br#"{"type":"input_audio_buffer.commit"}"#);
+    assert_eq!(read_json_event(ws)["type"], "input_audio_buffer.committed");
+}
+
+fn wait_until(what: &str, done: impl Fn() -> bool) {
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while !done() {
+        assert!(Instant::now() < deadline, "timed out waiting for {what}");
+        std::thread::sleep(Duration::from_millis(10));
+    }
+}
+
+/// Eight jobs is all the server takes. A person who closes the connection
+/// while a turn is recognized must not keep one of them.
+#[test]
+fn a_client_that_leaves_mid_turn_gives_its_job_slot_back() {
+    let gate = Gate::new(false);
+    let (server, _temp, seen) = start_gated_server(gate.clone());
+    let mut ws = connect_16khz(server.address());
+    commit_turn(&mut ws, 1600);
+    wait_until("the turn to start", || seen.lock().unwrap().len() == 1);
+    assert_eq!(server.health().jobs, 1);
+
+    drop(ws);
+    wait_until("the slot to come back", || server.health().jobs == 0);
+
+    gate.open();
+    server.stop(Duration::ZERO);
+}
+
+/// A person is waiting for a live turn, so it goes ahead of an uploaded
+/// file's queued pieces, whatever deadline the caller's key has.
+#[test]
+fn a_live_turn_goes_ahead_of_a_long_file() {
+    let has_ffmpeg = std::process::Command::new("ffmpeg")
+        .arg("-version")
+        .output()
+        .is_ok_and(|output| output.status.success());
+    if !has_ffmpeg {
+        eprintln!("no ffmpeg; skipping");
+        return;
+    }
+    let gate = Gate::new(false);
+    let (server, temp, seen) = start_gated_server(gate.clone());
+
+    // A minute of a tone whose loudness keeps changing, so the silence gate
+    // keeps it.
+    let tone: Vec<f32> = (0..60 * 16_000)
+        .map(|i| {
+            let t = i as f32 / 16_000.0 * std::f32::consts::TAU;
+            0.3 * (440.0 * t).sin() * (0.55 + 0.45 * (1.3 * t).sin())
+        })
+        .collect();
+    let path = temp.path().join("file.wav");
+    ramble_audio::write_wav(&path, &tone, 16_000).unwrap();
+    let wav = std::fs::read(&path).unwrap();
+    let mut upload = TcpStream::connect(server.address()).unwrap();
+    upload
+        .write_all(
+            format!(
+                "POST /v1/speech-to-text HTTP/1.1\r\nHost: test\r\nxi-api-key: {KEY}\r\n\
+                 Content-Length: {}\r\n\r\n",
+                wav.len()
+            )
+            .as_bytes(),
+        )
+        .unwrap();
+    upload.write_all(&wav).unwrap();
+    wait_until("the file to start", || seen.lock().unwrap().len() == 1);
+
+    let mut ws = connect_16khz(server.address());
+    commit_turn(&mut ws, 1600);
+    wait_until("the turn to queue", || server.health().jobs == 2);
+    // queued a moment after its slot is taken
+    std::thread::sleep(Duration::from_millis(100));
+    gate.open();
+    let mut answer = String::new();
+    upload.read_to_string(&mut answer).unwrap();
+    assert!(answer.starts_with("HTTP/1.1 200 "), "{answer}");
+
+    let order = seen.lock().unwrap().clone();
+    assert!(
+        order.len() > 3,
+        "the file should be several pieces: {order:?}"
+    );
+    assert_eq!(order[1], 1600, "{order:?}");
     drop(ws);
     server.stop(Duration::ZERO);
 }

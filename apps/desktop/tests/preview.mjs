@@ -22,10 +22,17 @@
 //             &stall=1               a download that stops arriving halfway
 //             &refuse=1              a system that refuses start at sign-in
 //             &empty=1               no history yet
+//             &window=20             Continue's window closes in 20 seconds
+//             &never=1               a History that keeps nothing
+//             &othervoice=1          Voice Lock holds a take recorded here
+//             &vaultmissed=1         the last note did not reach the vault
+//             &noplayerctl=1         a Linux that cannot pause its players
 //             &key=rightAlt          the dictation key: rightControl (default),
 //                                    rightAlt, rightShift, leftControl
 //   /take.html?block=recording       starting, recording, closed, working,
-//                                    pasted, copied, kept, noMicrophone,
+//                                    pasted, copied, kept, voiceLocked,
+//                                    failed, nothingToInsert, truncated,
+//                                    vaultMissed, noMicrophone,
 //                                    microphonePermission, waiting,
 //                                    waitingCopied, waitingUnkept
 //
@@ -121,9 +128,12 @@ function standIn(languages, tables, manifestTotalBytes) {
     { id: "take-1", at: nowUnix - 90_000, text: "נפגש ביום רביעי בעשר, ליד Sentry.", voiceLockSuppressed: false, flags: [] },
   ];
   if (asked.has("empty")) history = [];
+  // `&window=20` closes the Continue window that many seconds from now.
+  const continueUntil = (row) => (asked.has("window") ? nowUnix + Number(asked.get("window")) : row.at + 45 * 60);
+  let vaultProblem = asked.has("vaultmissed") ? { id: "error.vault", with: { detail: "No space left on device" } } : null;
   let prefs = {
     coverHistory: false,
-    keepDictations: "forever",
+    keepDictations: asked.has("never") ? "never" : "forever",
     showWordsWhileTalking: false,
     notifyWhenVoiceLeftOut: true,
     toneProfile: "auto",
@@ -335,6 +345,7 @@ function standIn(languages, tables, manifestTotalBytes) {
         win11: forced === "win11",
         transparencyEnabled: forced === "win11" && asked.get("solid") !== "1",
         solidSurfaces: Boolean(prefs.solidSurfaces),
+        canPauseMedia: os === "linux" && !asked.has("noplayerctl"),
       };
     },
     set_solid_surfaces: ({ enabled }) => {
@@ -369,9 +380,13 @@ function standIn(languages, tables, manifestTotalBytes) {
     },
     dictionary: () => terms.map((row) => ({ ...row })),
     set_dictionary: ({ rows }) => void (terms = rows),
-    library_record: () => "",
+    library_record: ({ action }) => {
+      const kept = !prefs.ghostMode && prefs.keepDictations !== "never";
+      const words = action === "finish" && !kept;
+      return { unkept: words ? "Let’s meet on Wednesday at ten." : null, voiceLocked: words && asked.has("othervoice"), vaultMissed: false };
+    },
     library_level: () => 0.45,
-    dictation_history: () => history,
+    dictation_history: () => history.map((row) => ({ ...row, continueUntil: continueUntil(row) })),
     copy_history_text: () => {},
     delete_history_entry: ({ id }) => void (history = history.filter((row) => row.id !== id)),
     clear_history: () => void (history = []),
@@ -392,7 +407,10 @@ function standIn(languages, tables, manifestTotalBytes) {
       prefs = { ...prefs, toneProfile: profile };
       return { ...prefs };
     },
+    vault_problem: () => vaultProblem,
     set_vault_settings: ({ vaultDir, vaultMode }) => {
+      if (vaultDir && !/^(~|\/|[A-Z]:)/.test(vaultDir)) throw { id: "vault.fullPath", with: { example: "/home/anna/Notes" } };
+      vaultProblem = null;
       prefs = { ...prefs, vaultDir: vaultDir || null, vaultMode: vaultMode || "oneFilePerTake" };
       return { ...prefs };
     },
@@ -452,6 +470,7 @@ function standIn(languages, tables, manifestTotalBytes) {
     get_moment_flags: ({ entryId }) => (history.find((h) => h.id === entryId)?.flags || []),
     continue_rolling_ramble: ({ entryId, segmentText }) => {
       const row = history.find((h) => h.id === entryId);
+      if (row && continueUntil(row) < Date.now() / 1000) throw { id: "history.continueLate", with: {} };
       if (row && segmentText) row.text = `${row.text}\n\n${segmentText}`;
       return { ramble_id: entryId, segments: [] };
     },
@@ -462,7 +481,10 @@ function standIn(languages, tables, manifestTotalBytes) {
     }),
     export_continuity_pack: ({ path }) => ({ path, takesCount: history.length, flagsCount: 1, wordbookCount: terms.length, payloadSha256: "0".repeat(64) }),
     import_continuity_pack: () => ({ addedTakes: 0, addedWordbook: 0, addedFlags: 0, totalTakes: history.length }),
-    export_markdown_vault_entry: ({ entryId }) => `/vault/${entryId}.md`,
+    export_markdown_vault_entry: ({ entryId }) => {
+      if (vaultProblem) throw vaultProblem;
+      return `/vault/${entryId}.md`;
+    },
   };
 
   try {

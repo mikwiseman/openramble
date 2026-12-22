@@ -54,6 +54,15 @@ pub struct Conn {
 }
 
 impl Conn {
+    /// A second handle on this same connection, to ask `hung_up` while the
+    /// first is lent out. Both share the socket's flags, so ask only while
+    /// nobody is reading or writing.
+    pub fn watch(&self) -> io::Result<Conn> {
+        Ok(Conn {
+            stream: self.stream.try_clone()?,
+        })
+    }
+
     /// Whether the client has closed the connection or reset it. Looks
     /// without waiting and without consuming anything.
     pub fn hung_up(&self) -> bool {

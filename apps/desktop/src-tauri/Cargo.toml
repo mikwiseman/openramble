@@ -19,7 +19,7 @@ tauri-build = { version = "2", features = [] }
 ramble-audio = { path = "../../../core/ramble-audio" }
 ramble-core = { path = "../../../core/ramble-core" }
 ramble-engine = { path = "../../../core/ramble-engine" }
-ramble-history = { path = "../../../core/ramble-history" }
+ramble-history = { path = "../../../core/ramble-history", features = ["orpk"] }
 ramble-model = { path = "../../../core/ramble-model" }
 ramble-recall = { path = "../../../core/ramble-recall" }
 ramble-text = { path = "../../../core/ramble-text" }
@@ -39,6 +39,8 @@ tauri = { version = "2", features = ["tray-icon", "macos-private-api"] }
 tauri-plugin-autostart = "2"
 tauri-plugin-opener = "2"
 tauri-plugin-single-instance = "2"
+# The person's own clock: a note in the Markdown vault is filed under their day.
+time = { version = "0.3", default-features = false, features = ["std", "local-offset"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 gtk = "0.18"

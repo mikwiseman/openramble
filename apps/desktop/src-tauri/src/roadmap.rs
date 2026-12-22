@@ -29,8 +29,10 @@ use ramble_history::continuity::{
     BundleTakeFlags, ContinuityBundle, ContinuityPayload, VoiceLockBundleMetadata, WordBookItem,
 };
 use ramble_history::flags::{sorted_flags, MomentFlag};
-use ramble_history::markdown_vault::{VaultExporter, VaultMode, VaultTakeMetadata};
-use ramble_history::rolling::{RollingRamble, RollingSegment};
+use ramble_history::markdown_vault::{
+    resolve_vault_dir, VaultExporter, VaultMode, VaultTakeMetadata,
+};
+use ramble_history::rolling::{RollingError, RollingRamble, RollingSegment};
 use ramble_history::stats::RambleStats;
 use ramble_history::{HistoryEntry, HistoryStore, ReferenceDate};
 use ramble_recall::{
@@ -404,6 +406,10 @@ pub fn ghost_persistence_decision(prefs: &Preferences) -> PersistenceDecision {
         save_recovery_draft: !prefs.keep_dictations.is_never(),
     };
     policy.evaluate(persistence_prefs)
+}
+
+fn rolling_window_secs(prefs: &Preferences) -> f64 {
+    f64::from(prefs.rolling_window_minutes.max(1)) * 60.0
 }
 
 /// Deterministic 0-ms local Two-Layer "Shape It" structural shaper.
@@ -824,6 +830,64 @@ fn read_json_or_default<T: serde::de::DeserializeOwned + Default>(path: &Path) -
         .unwrap_or_default()
 }
 
+/// Why a note did not reach the Markdown vault.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum VaultError {
+    /// The folder is not a whole path, so there is no telling where it is.
+    NotWholePath,
+    /// The system refused, in its own words.
+    Io(String),
+}
+
+impl std::fmt::Display for VaultError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            VaultError::NotWholePath => f.write_str("the vault folder is not a full path"),
+            VaultError::Io(error) => f.write_str(error),
+        }
+    }
+}
+
+fn vault_directory(typed: &str) -> Result<PathBuf, VaultError> {
+    let home = crate::dictation::home_directory();
+    resolve_vault_dir(typed, home.as_deref()).ok_or(VaultError::NotWholePath)
+}
+
+/// The folder a person typed, made if it is not there yet and proven to take
+/// a file, so Save never says yes to a folder no note can reach.
+pub fn usable_vault_directory(typed: &str) -> Result<PathBuf, VaultError> {
+    let directory = vault_directory(typed)?;
+    let probe = directory.join(format!(".{}", next_id("openramble-check")));
+    std::fs::create_dir_all(&directory)
+        .and_then(|()| std::fs::write(&probe, b""))
+        .and_then(|()| std::fs::remove_file(&probe))
+        .map_err(|error| VaultError::Io(error.to_string()))?;
+    Ok(directory)
+}
+
+/// How far the person's clock was from UTC at that moment, summer time
+/// included. Zero where the system cannot say.
+fn utc_offset_secs(unix_secs: i64) -> i32 {
+    time::OffsetDateTime::from_unix_timestamp(unix_secs)
+        .ok()
+        .and_then(|at| time::UtcOffset::local_offset_at(at).ok())
+        .map_or(0, time::UtcOffset::whole_seconds)
+}
+
+/// Why a dictation was not continued.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ContinueError {
+    /// The continuation window has passed.
+    TooLate,
+    Failed(String),
+}
+
+impl From<String> for ContinueError {
+    fn from(error: String) -> Self {
+        ContinueError::Failed(error)
+    }
+}
+
 /// Stateful desktop roadmap service coordinating Wave 1 stores cleanly.
 pub struct RoadmapService {
     root: PathBuf,
@@ -833,6 +897,7 @@ pub struct RoadmapService {
     rolling: Mutex<BTreeMap<String, RollingRamble>>,
     ghost_buffer: Mutex<GhostSessionBuffer>,
     pause_tracker: Mutex<Option<RamblePauseTracker>>,
+    vault_problem: Mutex<Option<VaultError>>,
 }
 
 impl RoadmapService {
@@ -848,6 +913,7 @@ impl RoadmapService {
             rolling: Mutex::new(rolling),
             ghost_buffer: Mutex::new(GhostSessionBuffer::new()),
             pause_tracker: Mutex::new(None),
+            vault_problem: Mutex::new(None),
         }
     }
 
@@ -1008,6 +1074,18 @@ impl RoadmapService {
         Ok(())
     }
 
+    /// Until when a dictation can be continued. The window counts from its
+    /// last part, while its row keeps the date of the first.
+    pub fn continue_until(&self, prefs: &Preferences, entry: &HistoryEntry) -> ReferenceDate {
+        let last = self
+            .rolling
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .get(&entry.id)
+            .map_or(entry.date, |ramble| ramble.last_updated_at);
+        ReferenceDate(last.0 + rolling_window_secs(prefs))
+    }
+
     /// Append a new immutable clip segment to an existing history entry within
     /// the configured Rolling Ramble continuation window (default 45 minutes).
     pub fn continue_rolling_ramble(
@@ -1018,16 +1096,16 @@ impl RoadmapService {
         segment_text: &str,
         duration_secs: f64,
         now: ReferenceDate,
-    ) -> Result<RollingRamble, String> {
+    ) -> Result<RollingRamble, ContinueError> {
         let decision = ghost_persistence_decision(prefs);
         if !decision.write_history {
-            return Err(
+            return Err(ContinueError::Failed(
                 "Ghost Mode is active; rolling continuation does not write to disk.".into(),
-            );
+            ));
         }
         let trimmed = segment_text.trim();
         if trimmed.is_empty() {
-            return Err("Continuation text is empty.".into());
+            return Err(ContinueError::Failed("Continuation text is empty.".into()));
         }
         let entries = history.load();
         let entry = entries
@@ -1035,7 +1113,7 @@ impl RoadmapService {
             .find(|row| row.id == entry_id)
             .ok_or_else(|| "History entry not found.".to_string())?;
 
-        let window_secs = f64::from(prefs.rolling_window_minutes.max(1)) * 60.0;
+        let window_secs = rolling_window_secs(prefs);
         let existing_flags = self.get_moment_flags(&entry.id);
         let pending_flags_preview: Vec<MomentFlag> = {
             let pending = self
@@ -1078,7 +1156,10 @@ impl RoadmapService {
         };
         candidate
             .append_segment(next_seg, window_secs)
-            .map_err(|err| err.to_string())?;
+            .map_err(|err| match err {
+                RollingError::WindowExpired => ContinueError::TooLate,
+                other => ContinueError::Failed(other.to_string()),
+            })?;
 
         // Copy preserved audio first; fail cleanly without touching the
         // original entry or audio if the copy fails.
@@ -1086,7 +1167,7 @@ impl RoadmapService {
             let tmp = std::env::temp_dir().join(format!("openramble-roll-{}.wav", next_id("a")));
             if let Err(err) = std::fs::copy(&src, &tmp) {
                 let _ = std::fs::remove_file(&tmp);
-                return Err(format!("Failed to preserve take audio: {err}"));
+                return Err(format!("Failed to preserve take audio: {err}").into());
             }
             Some(tmp)
         } else {
@@ -1153,6 +1234,9 @@ impl RoadmapService {
 
     /// Export a finished take or meeting into the configured local Markdown /
     /// Obsidian vault. Automatically bypassed when Ghost Mode is enabled.
+    ///
+    /// A failure is also remembered, because most notes are exported with no
+    /// window open to say it in, until a note lands or the folder is set again.
     pub fn export_markdown_vault_entry(
         &self,
         prefs: &Preferences,
@@ -1160,31 +1244,42 @@ impl RoadmapService {
         transcript: &str,
         vault_dir_override: Option<&Path>,
         vault_mode_override: Option<VaultExportMode>,
-    ) -> Result<Option<PathBuf>, String> {
+    ) -> Result<Option<PathBuf>, VaultError> {
         let decision = ghost_persistence_decision(prefs);
         if !decision.allows_disk_write(1) {
             return Ok(None);
         }
-        let target_dir: Option<PathBuf> = vault_dir_override
-            .filter(|p| !p.as_os_str().is_empty())
-            .map(Path::to_path_buf)
-            .or_else(|| {
-                prefs
-                    .vault_dir
-                    .as_deref()
-                    .map(str::trim)
-                    .filter(|s| !s.is_empty())
-                    .map(PathBuf::from)
-            });
-        let Some(dir) = target_dir else {
+        let folder = vault_dir_override
+            .map(|dir| dir.to_string_lossy().into_owned())
+            .or_else(|| prefs.vault_dir.clone())
+            .filter(|dir| !dir.trim().is_empty());
+        let Some(folder) = folder else {
             return Ok(None);
         };
         let mode: VaultMode = vault_mode_override.unwrap_or(prefs.vault_mode).into();
-        let exporter = VaultExporter::new(dir, mode);
-        let path = exporter
-            .export(meta, transcript)
-            .map_err(|err| err.to_string())?;
-        Ok(Some(path))
+        let exported = vault_directory(&folder).and_then(|directory| {
+            VaultExporter::new(directory, mode)
+                .with_utc_offset_secs(utc_offset_secs(meta.timestamp_unix_secs))
+                .export(meta, transcript)
+                .map_err(|error| VaultError::Io(error.to_string()))
+        });
+        self.set_vault_problem(exported.as_ref().err().cloned());
+        exported.map(Some)
+    }
+
+    /// Why the last note did not reach the vault, if it did not.
+    pub fn vault_problem(&self) -> Option<VaultError> {
+        self.vault_problem
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .clone()
+    }
+
+    pub fn set_vault_problem(&self, problem: Option<VaultError>) {
+        *self
+            .vault_problem
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = problem;
     }
 
     /// Query local history takes and meeting transcripts via `ramble_recall`
@@ -1374,8 +1469,7 @@ impl RoadmapService {
             })
             .collect();
 
-        let (added_takes, added_wordbook) =
-            bundle.merge_into(&mut existing_takes, &mut existing_wordbook);
+        let (added_takes, _) = bundle.merge_into(&mut existing_takes, &mut existing_wordbook);
 
         // Persist newly added takes via HistoryStore oldest-first so newest lands at index 0.
         let mut newly_added: Vec<HistoryEntry> = existing_takes
@@ -1429,6 +1523,16 @@ impl RoadmapService {
             .filter(|w| seen_pairs.insert((w.spoken.to_lowercase(), w.written.clone())))
             .map(|w| (w.spoken, w.written))
             .collect();
+        // Counted by what a person would see: a word both computers already
+        // have is not a new one, though its id differs on each.
+        let known: HashSet<(String, String)> = existing_terms
+            .iter()
+            .map(|term| (term.spoken.to_lowercase(), term.written.clone()))
+            .collect();
+        let added_wordbook = merged_pairs
+            .iter()
+            .filter(|(spoken, written)| !known.contains(&(spoken.to_lowercase(), written.clone())))
+            .count();
 
         Ok((
             ContinuityImportResult {
@@ -1718,6 +1822,153 @@ mod tests {
         let _ = std::fs::remove_dir_all(&root);
     }
 
+    /// An evening note belongs to that evening's day, not to Greenwich's.
+    ///
+    /// The clock is the process's own, so the check runs in a copy of this
+    /// test with its own time zone: setting it here would change it under
+    /// every other test.
+    #[cfg(unix)]
+    #[test]
+    fn a_note_is_filed_under_the_persons_own_day() {
+        const NAME: &str = "roadmap::tests::a_note_is_filed_under_the_persons_own_day";
+        if std::env::var_os("OPENRAMBLE_TEST_CLOCK").is_none() {
+            let copy = std::process::Command::new(std::env::current_exe().unwrap())
+                .args(["--exact", NAME])
+                .env("OPENRAMBLE_TEST_CLOCK", "1")
+                .env("TZ", "America/New_York")
+                .output()
+                .unwrap();
+            let said = String::from_utf8_lossy(&copy.stdout);
+            assert!(copy.status.success() && said.contains("1 passed"), "{said}");
+            return;
+        }
+        // A quarter past midnight UTC, in winter and in summer.
+        assert_eq!(utc_offset_secs(1_797_898_500), -5 * 3_600);
+        assert_eq!(utc_offset_secs(1_782_087_300), -4 * 3_600);
+
+        let root = temp_root("vault-day");
+        let service = RoadmapService::open(&root);
+        let prefs = Preferences {
+            vault_dir: Some(root.join("Vault").to_string_lossy().into_owned()),
+            vault_mode: VaultExportMode::DailyVoiceLog,
+            ..Default::default()
+        };
+        let note = service
+            .export_markdown_vault_entry(&prefs, &plain_meta(1_797_898_500), "Hi.", None, None)
+            .unwrap()
+            .unwrap();
+        assert_eq!(note.file_name().unwrap(), "2026-12-21.md");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    fn plain_meta(timestamp_unix_secs: i64) -> VaultTakeMetadata {
+        VaultTakeMetadata {
+            id: "plain".into(),
+            timestamp_unix_secs,
+            duration_secs: 1.0,
+            language: None,
+            mode: "auto".into(),
+            tags: vec![],
+            flags: vec![],
+            speaker_labels: vec![],
+            audio_file_name: None,
+        }
+    }
+
+    #[test]
+    fn save_takes_only_a_vault_folder_a_note_can_reach() {
+        let root = temp_root("vault-save");
+        std::fs::create_dir_all(&root).unwrap();
+        assert_eq!(
+            usable_vault_directory("Notes"),
+            Err(VaultError::NotWholePath)
+        );
+
+        // A folder that is not there yet is made, and nothing is left in it.
+        let folder = root.join("New").join("Vault");
+        let saved = usable_vault_directory(&format!(" {} ", folder.display())).unwrap();
+        assert_eq!(saved, folder);
+        assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 0);
+
+        let file = root.join("a-file");
+        std::fs::write(&file, b"not a folder").unwrap();
+        assert!(matches!(
+            usable_vault_directory(&file.to_string_lossy()),
+            Err(VaultError::Io(_))
+        ));
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// Most notes are written with no window open, so a failure waits to be
+    /// read until a note lands again.
+    #[test]
+    fn a_note_that_missed_the_vault_is_remembered_until_one_lands() {
+        let root = temp_root("vault-problem");
+        std::fs::create_dir_all(&root).unwrap();
+        let service = RoadmapService::open(&root);
+        let export = |folder: String| {
+            let prefs = Preferences {
+                vault_dir: Some(folder),
+                ..Default::default()
+            };
+            service.export_markdown_vault_entry(&prefs, &plain_meta(0), "Hi.", None, None)
+        };
+        assert_eq!(service.vault_problem(), None);
+
+        // A folder saved by a version that took anything.
+        assert_eq!(export("Notes".into()), Err(VaultError::NotWholePath));
+        assert_eq!(service.vault_problem(), Some(VaultError::NotWholePath));
+
+        let file = root.join("a-file");
+        std::fs::write(&file, b"not a folder").unwrap();
+        assert!(export(file.to_string_lossy().into_owned()).is_err());
+        assert!(matches!(service.vault_problem(), Some(VaultError::Io(_))));
+
+        export(root.join("Vault").to_string_lossy().into_owned())
+            .unwrap()
+            .unwrap();
+        assert_eq!(service.vault_problem(), None);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// The pack is one the Swift apps wrote. See `ramble_history::orpk`.
+    #[test]
+    fn a_pack_from_a_mac_or_iphone_lands_in_history_and_words_once() {
+        let root = temp_root("pack-swift");
+        std::fs::create_dir_all(&root).unwrap();
+        let service = RoadmapService::open(&root);
+        let history = HistoryStore::new(root.join("History"));
+        let pack = root.join("from-swift.ramblepack");
+        std::fs::write(
+            &pack,
+            include_bytes!("../../../../core/ramble-history/tests/fixtures/from-swift.ramblepack"),
+        )
+        .unwrap();
+
+        let (first, words) = service
+            .import_continuity_pack(&pack, &history, &[])
+            .unwrap();
+        assert_eq!(
+            (first.added_takes, first.added_flags, first.added_wordbook),
+            (2, 2, 1)
+        );
+        assert_eq!(words, vec![("сентри".into(), "Sentry".into())]);
+        let rows = history.load();
+        assert_eq!(rows[0].text, "Bring the printed contract on Wednesday.");
+        assert_eq!(service.get_moment_flags(&rows[0].id).len(), 2);
+
+        // The dictionary gives its entries ids of its own when it saves them.
+        let saved = [DictionaryReplacement::new("mine-1", "сентри", "Sentry")];
+        let (again, _) = service
+            .import_continuity_pack(&pack, &history, &saved)
+            .unwrap();
+        assert_eq!(
+            (again.added_takes, again.added_flags, again.added_wordbook),
+            (0, 0, 0)
+        );
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
     #[test]
     fn stats_are_strictly_numeric_persist_and_render_deterministic_bauspiel_svg() {
         let root = temp_root("stats");
@@ -1985,6 +2236,12 @@ mod tests {
         assert!(rows[0]
             .text
             .contains("Second segment twenty minutes later."));
+        // The row keeps its first date; the window counts from the last part.
+        assert_eq!(rows[0].date, ReferenceDate(10_000.0));
+        assert_eq!(
+            service.continue_until(&prefs, &rows[0]),
+            ReferenceDate(10_000.0 + 65.0 * 60.0)
+        );
 
         // Beyond the 45-minute window is cleanly rejected.
         let expired = service.continue_rolling_ramble(
@@ -1995,8 +2252,7 @@ mod tests {
             5.0,
             ReferenceDate(10_000.0 + 20.0 * 60.0 + 46.0 * 60.0),
         );
-        let err = expired.expect_err("expired rolling continuation must fail");
-        assert!(err.to_lowercase().contains("expired"), "{err}");
+        assert_eq!(expired, Err(ContinueError::TooLate));
 
         // Deleting the take leaves none of its words or flags behind.
         service

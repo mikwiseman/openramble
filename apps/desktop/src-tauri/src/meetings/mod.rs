@@ -305,6 +305,7 @@ impl MeetingService {
                                         speaker_labels: vec!["You".into(), "Them".into()],
                                         audio_file_name: None,
                                     };
+                                // A failure is remembered there, for settings to show.
                                 let _ = dictation.roadmap().export_markdown_vault_entry(
                                     &prefs,
                                     &vault_meta,

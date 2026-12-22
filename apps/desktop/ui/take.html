@@ -329,17 +329,19 @@
         mark = next;
       }
 
+      const needs = new Set(["noMicrophone", "microphonePermission", "voiceLocked", "failed", "vaultMissed"]);
       function drawEnding({ ending }) {
         mark = "";
         rest();
         if (ending === "voiceLocked") {
           only("need", "word", "type-anyway");
+        } else if (ending === "nothingToInsert") {
+          // Nothing was done and nothing is wrong: no sign says that.
+          only("word");
         } else {
-          const needs = ending === "noMicrophone" || ending === "microphonePermission" || ending === "failed";
-          only(needs ? "need" : "done", "word");
+          only(needs.has(ending) ? "need" : "done", "word");
         }
-        const isNeeds = ending === "noMicrophone" || ending === "microphonePermission" || ending === "voiceLocked" || ending === "failed";
-        const sign = el(isNeeds ? "need" : "done");
+        const sign = el(needs.has(ending) ? "need" : "done");
         sign.classList.remove("is-new");
         void sign.getBoundingClientRect();
         sign.classList.add("is-new");

@@ -250,6 +250,7 @@ pub fn run() {
             commands::export_continuity_pack,
             commands::import_continuity_pack,
             commands::export_markdown_vault_entry,
+            commands::vault_problem,
         ])
         .setup(move |app| {
             let (status_line, copy_last_line, meeting_line, open_line, leave) = {
