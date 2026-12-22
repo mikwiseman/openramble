@@ -64,7 +64,7 @@ class Check(unittest.TestCase):
         count = 2 * test_fold.D * test_fold.BLOCKS
         for i in (1, 2, 3):
             (teach.HOME / f"candidates/A/s{i}.f16").write_bytes(struct.pack(f"<{count}e", *[.01 * i] * count))
-        self.write("candidates/A/known-1.0.jsonl", [{"id": r["id"], "text": r["text"]} for r in sets["known"]])
+        self.write("candidates/A/known.jsonl", [{"id": r["id"], "text": r["text"]} for r in sets["known"]])
 
     def clip(self, group, lang, i, owner=None, wrong=0):
         self.n += 1
@@ -87,11 +87,11 @@ class Check(unittest.TestCase):
             t = self.texts[int(Path(r["path"]).stem)]
             t["new"] = change(t["new"])
 
-    def check(self, strength="1"):
+    def check(self, strength="1", *more):
         (self.d / "texts").write_text(json.dumps(self.texts))
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            code = check.main("A", strength)
+            code = check.main("A", strength, *more)
         self.assertNotIn(SECRET, out.getvalue())
         self.assertEqual(list((teach.HOME / "tmp").iterdir()), [])
         return code, out.getvalue()
@@ -110,9 +110,17 @@ class Check(unittest.TestCase):
         self.assertEqual([(r["takes"], r["strength"]) for r in book], [(24, 1.0)])
         with self.assertRaisesRegex(teach.machine.Stop, "allowed once"):
             self.check()
-        self.write("candidates/A/known-0.5.jsonl", check.rows(teach.HOME / "candidates/A/known-1.0.jsonl"))
         with self.assertRaisesRegex(teach.machine.Stop, "allowed once"):      # nor at another strength
             self.check("0.5")
+
+    def test_public_stops_before_the_own_takes(self):
+        code, out = self.check("0.5", "--public")
+        self.assertEqual((code, out.count("PASS"), self.touched()), (0, 6, False), out)
+        self.assertIn("own takes were not touched", out)
+        self.assertIn("at strength 1", out)
+        asked = (self.d / "texts.asked").read_text().count("\n")
+        self.check("1", "--public")         # the reading at strength 1 of the known clips was kept
+        self.assertEqual((self.d / "texts.asked").read_text().count("\n") - asked, sum(len(self.sets[n]) for n in ("cafe", "lock")) + 3 * len(self.sets["known"]))
 
     def test_one_failed_public_rule_leaves_the_own_takes_alone(self):
         every = lambda group: lambda r: r["group"] == group
@@ -138,8 +146,23 @@ class Check(unittest.TestCase):
         self.assertFalse(check.runs_away("no no no no " + w(40), w(43), w(44)))     # said four times
         self.assertFalse(check.runs_away(w(18), "", w(18)))                 # 5.1 wrote nothing at all
 
+    def test_new_numbers_or_new_clips_are_read_anew(self):
+        self.said(lambda r: r["group"] == "cafe", lambda t: t.replace("3 ", "three "))
+        read = lambda: (self.d / "texts.asked").read_text().count("\n")
+        self.check()
+        first = read()
+        self.check()
+        self.assertEqual(read(), first, "nothing changed, nothing is read again")
+        (teach.HOME / "candidates/A/s2.f16").write_bytes((teach.HOME / "candidates/A/s1.f16").read_bytes())
+        self.check()
+        clips = len(sum(self.sets.values(), []))
+        self.assertEqual(read() - first, clips + 3 * len(self.sets["known"]), "the candidate, not 5.1")
+        self.write("sets/cafe/clips.jsonl", self.sets["cafe"][1:])
+        self.check()
+        self.assertEqual(read() - first, clips + 3 * len(self.sets["known"]) + 2 * (len(self.sets["cafe"]) - 1))
+
     def test_without_the_trainings_own_texts_it_does_not_pass(self):
-        (teach.HOME / "candidates/A/known-1.0.jsonl").unlink()
+        (teach.HOME / "candidates/A/known.jsonl").unlink()
         code, out = self.check()
         self.assertIn("FAIL the engine writes what the training wrote", out)
 
@@ -154,7 +177,7 @@ class Check(unittest.TestCase):
             if "слово" in t["new"]:
                 t["new"] = t["new"].replace("слово1 ", "x ").replace("слово2 ", "y ").replace("слово3 ", "z ")
         code, out = self.check()
-        self.assertIn("FAIL neither language worse: en +100.0%, ru -50.0%", out)
+        self.assertIn("FAIL neither language worse: en -9.52, ru +5.00 wrong words of 100", out)
         self.assertTrue(out.splitlines()[-1].startswith("Not good enough: "))
         self.assertTrue(self.touched())
 

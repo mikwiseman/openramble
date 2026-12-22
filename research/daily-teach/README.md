@@ -100,17 +100,19 @@ bit for bit. Inside the engine a block hears the scaled and shifted values to wi
 rounded, to within 1 part in 300 of the typical value). Over 820 public clips the engine's words differ from the training code's in 1.32 of 100
 for plain Voice 5.1, and in 1.03 to 1.29 with an add-on, while an add-on itself changes about 4.5.
 
-**`check.py CANDIDATE STRENGTH`** decides with the app's own engine, prints PASS or FAIL for each rule and one plain line at the end. The public rules
+**`check.py CANDIDATE STRENGTH [--public]`** decides with the app's own engine, prints PASS or FAIL for each rule and one plain line at the end. The public rules
 come first. Only a candidate that passes all of them is read on the person's own test-only takes, once; `own-scored.jsonl` keeps every time.
+The strength is the largest one that passes all public rules (`--public` stops there); the own takes never choose it.
 
 | rule | limit |
 |---|---|
-| the engine writes what the training wrote | at most 0.5 words of 100 more apart than for 5.1 itself |
+| the engine writes what the training wrote, always at strength 1 | at most 0.5 words of 100 more apart than for 5.1 itself |
 | public speech (500 Mozilla clips), cafe (2,058 clips), cafe with Voice Lock (320) | at most 0.3 more wrong words of 100, each |
 | strangers with Voice Lock (320) | at most 0.5 more words a minute |
 | no runaway, the three trainings one by one | not one clip with far more words than were said |
 | own takes | at least 8% fewer wrong words, the 95% interval over sittings clear of zero |
-| neither language worse; each training helps | on the own takes |
+| neither language worse on the own takes | at most 0.3 more wrong words of 100, each |
+| each of the three trainings helps on the own takes | any gain |
 
 The own takes are judged by the first text in `judged/` whose model did not teach these lessons (`en.json`, `en-2.json`, ...). `config.json` needs
 `"check": {"engine", "model", "lock", "first"}`: the engine's command line tool, the app's model file, the Voice Lock weights, and words to

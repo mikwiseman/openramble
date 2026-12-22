@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """check: is a person's trained model good enough? Read with the app's own engine on this Mac. Counts only, never words.
 
-    check.py CANDIDATE STRENGTH
+    check.py CANDIDATE STRENGTH [--public]
 
 CANDIDATE is the name of a folder in candidates/ with the three trainings s1.f16 s2.f16 s3.f16 (see fold.py), candidate.json {"person", "teachers"}, and
-known-STRENGTH.jsonl: what the training code itself wrote for the clips of sets/known with the average of the three at this strength.
+known.jsonl: what the training code itself wrote for the clips of sets/known with the average of the three at strength 1. A strength is only a
+factor, so the engine is compared with the training at strength 1 whatever strength is checked. The strength to use is the largest one that
+passes all public rules; the person's own takes never choose it. --public stops before them, also when everything passes.
 
 The public rules come first. Only a candidate that passes them all is read on the person's own test-only takes, and each candidate only once:
 own-scored.jsonl keeps every time. The limits stand here, in RULES, and were set before any candidate was read.
@@ -25,8 +27,9 @@ import machine
 import rules
 import teach
 
-RULES = {"helps": 8.0,      # at least so many percent fewer wrong words on the person's own takes, clear of zero, in no language more
-         "harm": 0.3,       # at most so many more wrong words of 100 on public clips and in the cafe, with Voice Lock on too
+RULES = {"helps": 8.0,      # at least so many percent fewer wrong words on the person's own takes, clear of zero
+         "harm": 0.3,       # at most so many more wrong words of 100 on public clips, in the cafe, with Voice Lock on, and in each language
+                            # of the person's own takes (one language alone is a small test: "none at all" would fail harmless models by chance)
          "strangers": 0.5,  # at most so many more words a minute from other people while Voice Lock is on
          "engine": 0.5}     # at most so many words of 100 more between the engine and the training code than there are for 5.1 itself
 THREE = ("s1", "s2", "s3")
@@ -37,18 +40,17 @@ def rows(path):
 
 
 def read(k, model, clips):
-    """What the engine writes for these clips with this model file: {id: text}."""
+    """What the engine writes for these clips with this model file, in their order."""
     with tempfile.TemporaryDirectory(dir=teach.HOME / "tmp") as d:
         lst = Path(d) / "clips"
         lst.write_text("".join(r["path"] + (f"\t{r['owner']}" if r.get("owner") else "") + "\n" for r in clips), encoding="utf-8")
         run = [os.path.expanduser(a) for a in (*k.get("first", []), k["engine"], "dump", model, lst, "4")]
         r = subprocess.run(run, capture_output=True, text=True, env={**os.environ, "ORE_WHOLE": "1", "ORE_SPEAKER_WEIGHTS": os.path.expanduser(k["lock"])})
-    names = {Path(c["path"]).name for c in clips}
-    lines = [x.split("\t") for x in r.stdout.splitlines()]
-    lines = [x for x in lines if x[0] in names]
-    if r.returncode or [x[0] for x in lines] != [Path(c["path"]).name for c in clips] or any(x[1:] in (["FAILED"], ["UNREADABLE"]) for x in lines):
+    names = [Path(c["path"]).name for c in clips]
+    lines = [x for x in (x.split("\t") for x in r.stdout.splitlines()) if x[0] in set(names)]
+    if r.returncode or [x[0] for x in lines] != names or any(x[1:] in (["FAILED"], ["UNREADABLE"]) for x in lines):
         raise machine.Stop("the engine did not read every clip")
-    return {c["id"]: x[1] if len(x) > 1 else "" for c, x in zip(clips, lines)}
+    return [x[1] if len(x) > 1 else "" for x in lines]
 
 
 def digest(*paths):
@@ -60,11 +62,14 @@ def digest(*paths):
     return h.hexdigest()[:12]
 
 
-def kept(path, make):
-    """Texts that were written before are not written again."""
-    if not path.exists():
-        teach.save(path.relative_to(teach.HOME), "".join(json.dumps({"id": i, "text": t}, ensure_ascii=False) + "\n" for i, t in make().items()))
-    return {r["id"]: r["text"] for r in rows(path) if "id" in r}
+def kept(k, model, sets, files):
+    """{set: {id: text}}. A set that was read before is not read again; the others are read in one go, because every call waits for its turn."""
+    todo = [n for n in sets if not files[n].exists()]
+    if todo:
+        said = iter(read(k, model, [r for n in todo for r in sets[n]]))
+        for n in todo:
+            teach.save(files[n].relative_to(teach.HOME), "".join(json.dumps({"id": r["id"], "text": next(said)}, ensure_ascii=False) + "\n" for r in sets[n]))
+    return {n: {r["id"]: r["text"] for r in rows(files[n])} for n in sets}
 
 
 @contextlib.contextmanager
@@ -117,29 +122,36 @@ class Table:
 
 
 def public(k, folder, strength, table):
-    here, tools = teach.HOME / "sets", [os.path.expanduser(k[x]) for x in ("engine", "model", "lock")]
-    sets = {n: rows(here / n / "clips.jsonl") for n in ("known", "cafe", "lock")}
-    clips = [r for rs in sets.values() for r in rs]
-    base = kept(here / f"plain-{digest(*tools)}.jsonl", lambda: read(k, k["model"], clips))
-    out = folder / f"read-{strength}-{digest(*tools, *(folder / f'{s}.f16' for s in THREE))}"
-    with folded(k, folder, THREE, strength) as m:
-        new = kept(out / "average.jsonl", lambda: read(k, m, clips))
-    away = sum(runs_away(new[r["id"]], base[r["id"]], r["text"]) for r in clips if r["group"] != "strangers")
+    here = {n: teach.HOME / "sets" / n for n in ("known", "cafe", "lock")}
+    sets, tools = {n: rows(p / "clips.jsonl") for n, p in here.items()}, digest(*(os.path.expanduser(k[x]) for x in ("engine", "model", "lock")))
+    code = {n: f"{tools}-{digest(p / 'clips.jsonl')}" for n, p in here.items()}          # new numbers, clips, engine or model are read anew
+    base = kept(k, k["model"], sets, {n: p / f"plain-{code[n]}.jsonl" for n, p in here.items()})
+    numbers = digest(*(folder / f"{s}.f16" for s in THREE))
+
+    def writes(which, strength, names):
+        out = folder / f"read-{numbers}-{strength}"
+        with folded(k, folder, which, strength) as m:
+            return kept(k, m, {n: sets[n] for n in names}, {n: out / f"{'-'.join(which)}-{n}-{code[n]}.jsonl" for n in names})
+    new = writes(THREE, strength, list(sets))
+    away = sum(runs_away(new[n][r["id"]], base[n][r["id"]], r["text"]) for n in sets for r in sets[n] if r["group"] != "strangers")
     for s in THREE:
-        with folded(k, folder, [s], strength) as m:
-            one = kept(out / f"{s}.jsonl", lambda: read(k, m, sets["known"]))
-        away += sum(runs_away(one[r["id"]], base[r["id"]], r["text"]) for r in sets["known"])
+        one = writes([s], strength, ["known"])["known"]
+        away += sum(runs_away(one[r["id"]], base["known"][r["id"]], r["text"]) for r in sets["known"])
     apart = lambda mine, theirs: 100 * sum(rules.wrong(mine[i], theirs[i])[0] for i in theirs) / max(1, sum(rules.wrong("", theirs[i])[1] for i in theirs))
-    f, usual = folder / f"known-{strength}.jsonl", {r["id"]: r["text"] for r in rows(here / "known/training.jsonl")}
-    a, b = apart(base, usual), apart(new, {r["id"]: r["text"] for r in rows(f)}) if f.exists() else 100
-    table.add("the engine writes what the training wrote", b <= a + RULES["engine"], f"{b:.2f} of 100 words differ, {a:.2f} do for 5.1 itself")
+    theirs = lambda f: {r["id"]: r["text"] for r in rows(f)}
+    a = apart(base["known"], theirs(here["known"] / "training.jsonl"))
+    if (folder / "known.jsonl").exists():
+        b = apart(writes(THREE, 1.0, ["known"])["known"], theirs(folder / "known.jsonl"))
+        table.add("the engine writes what the training wrote", b <= a + RULES["engine"], f"{b:.2f} of 100 words differ at strength 1, {a:.2f} do for 5.1 itself")
+    else:
+        table.add("the engine writes what the training wrote", False, "the training wrote no known.jsonl")
     for name, n, group in (("public speech", "known", "mozilla"), ("cafe", "cafe", "cafe"), ("cafe with Voice Lock", "lock", "cafe")):
         clips = [r for r in sets[n] if r["group"] == group]
-        d, lo, hi = spread(cells(clips, base, new), more)
-        each = ", ".join(f"{lang} {more(cells([r for r in clips if r['lang'] == lang], base, new)):+.2f}" for lang in ("en", "ru"))
+        d, lo, hi = spread(cells(clips, base[n], new[n]), more)
+        each = ", ".join(f"{lang} {more(cells([r for r in clips if r['lang'] == lang], base[n], new[n])):+.2f}" for lang in ("en", "ru"))
         table.add(name, d <= RULES["harm"], f"{d:+.2f} wrong words of 100 [{lo:+.2f}, {hi:+.2f}], {each} ({len(clips)} clips)")
     clips = [r for r in sets["lock"] if r["group"] == "strangers"]
-    a, b = (60 * sum(len(rules.words(t[r["id"]])) for r in clips) / sum(r["seconds"] for r in clips) for t in (base, new))
+    a, b = (60 * sum(len(rules.words(t["lock"][r["id"]])) for r in clips) / sum(r["seconds"] for r in clips) for t in (base, new))
     table.add("strangers with Voice Lock", b <= a + RULES["strangers"], f"{b:.1f} words a minute, {a:.1f} with 5.1 ({len(clips)} clips)")
     table.add("no runaway", not away, f"{away} clips repeat themselves or have far more words than were said, the three trainings one by one included")
 
@@ -177,8 +189,8 @@ def own(c, state, k, folder, strength, who, table):
 
         def whole(model):
             got, out = read(k, model, clips), {}
-            for r in clips:
-                out[r["take"]] = (out.get(r["take"], "") + " " + got[r["id"]]).strip()
+            for r, text in zip(clips, got):
+                out[r["take"]] = (out.get(r["take"], "") + " " + text).strip()
             return out
         said = {"plain": whole(k["model"])}
         for name, which in (("average", THREE), *((s, [s]) for s in THREE)):
@@ -191,8 +203,8 @@ def own(c, state, k, folder, strength, who, table):
     a, b, n = (sum(x) for x in zip(*cs["average"]))
     table.add("own takes", d >= RULES["helps"] and lo > 0, f"{d:.1f}% fewer wrong words [{lo:.1f}, {hi:.1f}], {100 * a / n:.1f} to {100 * b / n:.1f} of 100 "
               f"({len(takes)} takes, {len(cs['average'])} sittings; judges {judges['en']} and {judges['ru']})")
-    each = {lang: fewer(cells([r for r in takes if r["lang"] == lang], said["plain"], said["average"])) for lang in ("en", "ru")}
-    table.add("neither language worse", min(each.values()) >= 0, ", ".join(f"{lang} {v:+.1f}%" for lang, v in each.items()) + " fewer wrong words")
+    each = {lang: more(cells([r for r in takes if r["lang"] == lang], said["plain"], said["average"])) for lang in ("en", "ru")}
+    table.add("neither language worse", max(each.values()) <= RULES["harm"], ", ".join(f"{lang} {v:+.2f}" for lang, v in each.items()) + " wrong words of 100")
     three = [fewer(cs[s]) for s in THREE]
     table.add("each training helps", min(three) > 0, ", ".join(f"{v:+.1f}%" for v in three) + " fewer wrong words")
     away = sum(runs_away(said[s][r["id"]], said["plain"][r["id"]], r["text"]) for s in ("average", *THREE) for r in takes)
@@ -200,13 +212,16 @@ def own(c, state, k, folder, strength, who, table):
     return d
 
 
-def main(name, strength):
+def main(name, strength, *stop):
     os.umask(0o077)
     folder, strength, table = teach.HOME / "candidates" / name, float(strength), Table()
     c, _ = teach.settings()
     (teach.HOME / "tmp").mkdir(parents=True, exist_ok=True)
     who, helps = json.loads((folder / "candidate.json").read_text(encoding="utf-8")), 0
     public(c["check"], folder, strength, table)
+    if stop and not table.failed():
+        print("Passes every public rule. The person's own takes were not touched")
+        return 0
     if not table.failed():
         helps = own(c, teach.load("state.json", {"takes": {}}), c["check"], folder, strength, who, table)
     bad = table.failed()
@@ -216,7 +231,7 @@ def main(name, strength):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3:
+    if len(sys.argv) not in (3, 4) or sys.argv[3:] not in ([], ["--public"]):
         raise SystemExit(__doc__)
     try:
         sys.exit(main(*sys.argv[1:]))
