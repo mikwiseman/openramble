@@ -454,6 +454,7 @@ struct RecordingsWindow: View {
 
     private func flashCopyConfirmation() {
         copiedToolbarItem = true
+        AccessibilityNotification.Announcement(L10n.tr("Copied")).post()
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(Bauspiel.Motion.Seconds.copiedHold))
             copiedToolbarItem = false

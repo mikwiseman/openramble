@@ -97,5 +97,6 @@ struct CallDetectionBannerView: View {
         .frame(width: Self.width, height: Bauspiel.Size.capsuleHeight)
         .glassBlock(.capsule)
         .accessibilityElement(children: .contain)
+        .onAppear { SystemAccessibilityAnnouncer().announce(title, urgent: false) }
     }
 }

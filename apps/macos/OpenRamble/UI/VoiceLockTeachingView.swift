@@ -99,6 +99,18 @@ struct VoiceLockTeachingView: View {
                 standaloneBody
             }
         }
+        // Only what comes with the microphone closed: anything spoken while it
+        // listens would be learned as the voice.
+        .onChange(of: state.voiceLockTeachingState) { _, now in
+            switch now {
+            case .completed:
+                SystemAccessibilityAnnouncer().announce(L10n.tr("Voice Lock is on."), urgent: true)
+            case .microphoneDenied, .listening(_, _, _, _, .microphoneMissing):
+                if let feedbackText { SystemAccessibilityAnnouncer().announce(feedbackText, urgent: true) }
+            case .idle, .listening:
+                break
+            }
+        }
         .onDisappear {
             state.resetVoiceLockTeachingUI()
         }

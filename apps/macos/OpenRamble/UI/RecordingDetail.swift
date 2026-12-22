@@ -314,6 +314,7 @@ struct RecordingDetail: View {
                     Button {
                         state.copySummary(recording.id)
                         copiedSummary = true
+                        AccessibilityNotification.Announcement(L10n.tr("Copied")).post()
                         Task {
                             try? await Task.sleep(for: .seconds(Bauspiel.Motion.Seconds.copiedHold))
                             copiedSummary = false
