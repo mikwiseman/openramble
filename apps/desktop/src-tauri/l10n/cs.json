@@ -49,6 +49,7 @@
   "error.settings": "Nastavení se nepodařilo změnit: {detail}",
   "error.startAtLogin": "Spuštění při přihlášení se nepodařilo změnit: {detail}",
   "error.voiceLock": "Voice Lock se nepodařilo aktualizovat: {detail}",
+  "error.website": "Stránku ramble.is se nepodařilo otevřít: {detail}",
   "guide": "Průvodce",
   "guide.clipboard": "Po vložení",
   "guide.clipboardHistory": "Historie schránky",

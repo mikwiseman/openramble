@@ -49,6 +49,7 @@
   "error.settings": "Impossible de modifier ce paramètre : {detail}",
   "error.startAtLogin": "Impossible de modifier « Démarrer Ramble à la connexion » : {detail}",
   "error.voiceLock": "Impossible de mettre à jour Voice Lock : {detail}",
+  "error.website": "Impossible d’ouvrir la page ramble.is : {detail}",
   "guide": "Guide",
   "guide.clipboard": "Après le collage",
   "guide.clipboardHistory": "Historique du presse-papiers",

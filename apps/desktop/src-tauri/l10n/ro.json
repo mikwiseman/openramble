@@ -49,6 +49,7 @@
   "error.settings": "Această setare nu a putut fi modificată: {detail}",
   "error.startAtLogin": "Setarea „Porniți Ramble la conectare” nu a putut fi schimbată: {detail}",
   "error.voiceLock": "Nu s-a putut actualiza Voice Lock: {detail}",
+  "error.website": "Pagina ramble.is nu a putut fi deschisă: {detail}",
   "guide": "Ghid",
   "guide.clipboard": "După lipire",
   "guide.clipboardHistory": "Istoricul clipboardului",

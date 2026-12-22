@@ -49,6 +49,7 @@
   "error.settings": "Impossibile modificare questa impostazione: {detail}",
   "error.startAtLogin": "Impossibile modificare “Avvia Ramble all’accesso”: {detail}",
   "error.voiceLock": "Impossibile aggiornare Voice Lock: {detail}",
+  "error.website": "Impossibile aprire la pagina ramble.is: {detail}",
   "guide": "Guida",
   "guide.clipboard": "Dopo aver incollato",
   "guide.clipboardHistory": "Cronologia degli Appunti",

@@ -53,6 +53,7 @@
   "error.settings": "Не удалось изменить настройку: {detail}",
   "error.startAtLogin": "Не удалось изменить запуск при входе: {detail}",
   "error.voiceLock": "Не удалось обновить Voice Lock: {detail}",
+  "error.website": "Не удалось открыть страницу ramble.is: {detail}",
   "guide": "Руководство",
   "guide.clipboard": "После вставки",
   "guide.clipboardHistory": "История буфера обмена",

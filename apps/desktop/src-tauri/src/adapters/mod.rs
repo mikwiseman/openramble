@@ -12,6 +12,8 @@ mod held_keys;
 pub mod hotkey;
 pub mod inject;
 #[cfg(target_os = "linux")]
+pub mod linux_tray;
+#[cfg(target_os = "linux")]
 #[allow(unsafe_code)]
 pub mod linux_x11;
 pub mod media;

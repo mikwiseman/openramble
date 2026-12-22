@@ -49,6 +49,7 @@
   "error.settings": "Δεν ήταν δυνατή η αλλαγή αυτής της ρύθμισης: {detail}",
   "error.startAtLogin": "Δεν ήταν δυνατή η ενημέρωση της εκκίνησης κατά τη σύνδεση: {detail}",
   "error.voiceLock": "Δεν ήταν δυνατή η ενημέρωση του Voice Lock: {detail}",
+  "error.website": "Δεν ήταν δυνατό το άνοιγμα της σελίδας ramble.is: {detail}",
   "guide": "Οδηγός",
   "guide.clipboard": "Μετά την επικόλληση",
   "guide.clipboardHistory": "Ιστορικό προχείρου",

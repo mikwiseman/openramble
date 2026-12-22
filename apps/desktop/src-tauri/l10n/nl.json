@@ -49,6 +49,7 @@
   "error.settings": "Deze instelling kon niet worden gewijzigd: {detail}",
   "error.startAtLogin": "“Ramble starten bij aanmelden” kon niet worden gewijzigd: {detail}",
   "error.voiceLock": "Voice Lock kon niet worden bijgewerkt: {detail}",
+  "error.website": "De pagina ramble.is kon niet worden geopend: {detail}",
   "guide": "Gids",
   "guide.clipboard": "Na het plakken",
   "guide.clipboardHistory": "Klembordgeschiedenis",

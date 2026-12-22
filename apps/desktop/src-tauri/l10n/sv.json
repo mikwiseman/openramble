@@ -49,6 +49,7 @@
   "error.settings": "Det gick inte att ändra inställningen: {detail}",
   "error.startAtLogin": "Det gick inte att ändra ”Starta Ramble vid inloggning”: {detail}",
   "error.voiceLock": "Det gick inte att uppdatera Voice Lock: {detail}",
+  "error.website": "Det gick inte att öppna sidan ramble.is: {detail}",
   "guide": "Guide",
   "guide.clipboard": "Efter inklistringen",
   "guide.clipboardHistory": "Urklippshistorik",

@@ -49,6 +49,7 @@
   "error.settings": "Toto nastavenie sa nepodarilo zmeniť: {detail}",
   "error.startAtLogin": "Nepodarilo sa zmeniť spustenie pri prihlásení: {detail}",
   "error.voiceLock": "Nepodarilo sa aktualizovať Voice Lock: {detail}",
+  "error.website": "Stránku ramble.is sa nepodarilo otvoriť: {detail}",
   "guide": "Sprievodca",
   "guide.clipboard": "Po vložení",
   "guide.clipboardHistory": "História schránky",

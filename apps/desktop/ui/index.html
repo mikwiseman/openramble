@@ -1237,7 +1237,7 @@
                 <label class="settings-row is-switch">
                   <span class="settings-row-text">
                     <b class="t-label" data-sign-in></b>
-                    <span class="t-note" data-say="startup.note"></span>
+                    <span class="t-note" id="login-note" data-say="startup.note"></span>
                   </span>
                   <input type="checkbox" class="tog" id="start-at-login" />
                 </label>
@@ -1251,6 +1251,12 @@
                 <label class="settings-row is-switch">
                   <span class="settings-row-lead">
                     <span class="ic ic-voice-lock vl-card-icon" aria-hidden="true"></span>
+              <!-- Only where no tray icon is shown, as under GNOME: its menu holds Quit. -->
+              <div class="settings-card" id="quit-card" hidden>
+                <button type="button" class="settings-row is-link" id="quit">
+                  <span class="t-label" data-label="tray.quit"></span>
+                </button>
+              </div>
                     <span class="settings-row-text">
                       <b class="t-label" data-label="voiceLock.toggle"></b>
                       <span class="t-note" data-say="voiceLock.note"></span>
@@ -1412,6 +1418,13 @@
                   <span class="ic ic-forward" aria-hidden="true"></span>
                 </button>
               </div>
+                <button type="button" class="settings-row is-link" id="new-versions">
+                  <span class="settings-row-text">
+                    <b class="t-label" data-label="about.newVersions"></b>
+                    <span class="t-note" dir="ltr">ramble.is</span>
+                  </span>
+                  <span class="ic ic-forward" aria-hidden="true"></span>
+                </button>
 
               <div class="settings-card settings-card-body" id="limits-section" hidden>
                 <b class="t-label" data-label="computer.title"></b>
@@ -1421,6 +1434,8 @@
           </div>
         </div>
       </div>
+
+              <p class="state" id="website-problem" role="status" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
 
       <!-- The guide's one copy: Noisy rooms first (A11), plus Four signs -->
       <div id="shared-guide" class="guide" hidden>
@@ -1523,7 +1538,7 @@
               <h3 data-label="guide.languages"></h3>
               <p data-say="guide.languagesText"></p>
             </div>
-            <div class="item">
+            <div class="item" id="guide-tray-item">
               <h3 data-label="guide.offline"></h3>
               <p data-say="guide.offlineText"></p>
             </div>
@@ -1572,7 +1587,7 @@
       import { devicesCard } from "./devices.js";
 
       const refreshGlassLenses = watchGlass(document);
-      let platformSurface = { os: "linux", win11: false, transparencyEnabled: false, solidSurfaces: false };
+      let platformSurface = { os: "linux", win11: false, transparencyEnabled: false, solidSurfaces: false, tray: true };
       let windowFocused = true;
       function syncSurfaceClasses() {
         const params = new URLSearchParams(location.search);
@@ -1602,6 +1617,10 @@
       const el = (id) => document.getElementById(id);
       const show = (node, visible) => node.toggleAttribute("hidden", !visible);
 
+        // Without a tray, nothing waits there and Quit is in the window.
+        show(el("quit-card"), !platformSurface.tray);
+        show(el("login-note"), platformSurface.tray);
+        show(el("guide-tray-item"), platformSurface.tray);
       /** The keyboard goes on at `id` when what it was on has left the screen. */
       function land(id) {
         const at = document.activeElement;
@@ -2223,6 +2242,9 @@
         setVoiceLock(!voiceLockStatus.enabled);
       });
       // A replay is for looking: it starts at the welcome, every step is
+      el("new-versions").addEventListener("click", () =>
+        invoke("open_new_versions").then(() => complain("website-problem", null), (problem) => complain("website-problem", problem)));
+      el("quit").addEventListener("click", () => invoke("quit"));
       // open, and nothing moves on by itself.
       el("replay-setup").addEventListener("click", () => {
         isReplay = true;

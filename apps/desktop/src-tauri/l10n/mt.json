@@ -49,6 +49,7 @@
   "error.settings": "Ma setax jinbidel dan l-issettjar: {detail}",
   "error.startAtLogin": "Ma setax jinbidel il-ftuħ awtomatiku mad-dħul: {detail}",
   "error.voiceLock": "Ma setax jiġi aġġornat Voice Lock: {detail}",
+  "error.website": "Il-paġna ramble.is ma setgħetx tinfetaħ: {detail}",
   "guide": "Gwida",
   "guide.clipboard": "Wara t-twaħħil",
   "guide.clipboardHistory": "L-istorja tal-clipboard",

@@ -49,6 +49,7 @@
   "error.settings": "Настройката не можа да бъде променена: {detail}",
   "error.startAtLogin": "Стартирането при влизане не можа да се промени: {detail}",
   "error.voiceLock": "Voice Lock не можа да се обнови: {detail}",
+  "error.website": "Страницата ramble.is не можа да се отвори: {detail}",
   "guide": "Ръководство",
   "guide.clipboard": "След поставяне",
   "guide.clipboardHistory": "История на клипборда",

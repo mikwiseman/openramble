@@ -49,6 +49,7 @@
   "error.settings": "Te nastavitve ni bilo mogoče spremeniti: {detail}",
   "error.startAtLogin": "Zagona ob prijavi ni bilo mogoče posodobiti: {detail}",
   "error.voiceLock": "Voice Lock ni bilo mogoče posodobiti: {detail}",
+  "error.website": "Strani ramble.is ni bilo mogoče odpreti: {detail}",
   "guide": "Vodnik",
   "guide.clipboard": "Po lepljenju",
   "guide.clipboardHistory": "Zgodovina odložišča",

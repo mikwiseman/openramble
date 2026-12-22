@@ -49,6 +49,7 @@
   "error.settings": "Nie udało się zmienić tego ustawienia: {detail}",
   "error.startAtLogin": "Nie udało się zmienić uruchamiania przy logowaniu: {detail}",
   "error.voiceLock": "Nie udało się zaktualizować Voice Lock: {detail}",
+  "error.website": "Nie udało się otworzyć strony ramble.is: {detail}",
   "guide": "Przewodnik",
   "guide.clipboard": "Po wklejeniu",
   "guide.clipboardHistory": "Historia schowka",

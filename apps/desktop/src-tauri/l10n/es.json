@@ -49,6 +49,7 @@
   "error.settings": "No se pudo cambiar este ajuste: {detail}",
   "error.startAtLogin": "No se pudo cambiar «Iniciar Ramble al iniciar sesión»: {detail}",
   "error.voiceLock": "No se pudo actualizar Voice Lock: {detail}",
+  "error.website": "No se pudo abrir la página ramble.is: {detail}",
   "guide": "Guía",
   "guide.clipboard": "Después de pegar",
   "guide.clipboardHistory": "Historial del portapapeles",

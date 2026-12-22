@@ -49,6 +49,7 @@
   "error.settings": "Neizdevās mainīt šo iestatījumu: {detail}",
   "error.startAtLogin": "Neizdevās mainīt palaišanu pēc pieteikšanās: {detail}",
   "error.voiceLock": "Neizdevās atjaunināt Voice Lock: {detail}",
+  "error.website": "Neizdevās atvērt lapu ramble.is: {detail}",
   "guide": "Ceļvedis",
   "guide.clipboard": "Pēc ielīmēšanas",
   "guide.clipboardHistory": "Starpliktuves vēsture",

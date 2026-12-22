@@ -49,6 +49,7 @@
   "error.settings": "Indstillingen kunne ikke ændres: {detail}",
   "error.startAtLogin": "»Start Ramble ved login« kunne ikke ændres: {detail}",
   "error.voiceLock": "Voice Lock kunne ikke opdateres: {detail}",
+  "error.website": "Siden ramble.is kunne ikke åbnes: {detail}",
   "guide": "Guide",
   "guide.clipboard": "Efter indsættelsen",
   "guide.clipboardHistory": "Udklipsholderhistorik",

@@ -49,6 +49,7 @@
   "error.settings": "Seda seadet ei saanud muuta: {detail}",
   "error.startAtLogin": "Sisselogimisel käivitamist ei saanud muuta: {detail}",
   "error.voiceLock": "Voice Locki ei saanud uuendada: {detail}",
+  "error.website": "Lehte ramble.is ei saanud avada: {detail}",
   "guide": "Juhend",
   "guide.clipboard": "Pärast kleepimist",
   "guide.clipboardHistory": "Lõikelaua ajalugu",

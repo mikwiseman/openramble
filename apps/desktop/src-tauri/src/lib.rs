@@ -220,6 +220,8 @@ pub fn run() {
             commands::set_keep_dictations,
             commands::set_show_words_while_talking,
             commands::platform_surface,
+            commands::quit,
+            commands::open_new_versions,
             commands::set_solid_surfaces,
             commands::dictation_history,
             commands::copy_history_text,

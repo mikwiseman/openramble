@@ -49,6 +49,7 @@
   "error.settings": "Diese Einstellung konnte nicht geändert werden: {detail}",
   "error.startAtLogin": "„Ramble beim Anmelden starten“ konnte nicht geändert werden: {detail}",
   "error.voiceLock": "Voice Lock konnte nicht aktualisiert werden: {detail}",
+  "error.website": "Die Seite ramble.is konnte nicht geöffnet werden: {detail}",
   "guide": "Anleitung",
   "guide.clipboard": "Nach dem Einfügen",
   "guide.clipboardHistory": "Verlauf der Zwischenablage",

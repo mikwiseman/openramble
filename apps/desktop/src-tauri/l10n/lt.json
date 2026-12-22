@@ -49,6 +49,7 @@
   "error.settings": "Nepavyko pakeisti šio nustatymo: {detail}",
   "error.startAtLogin": "Nepavyko pakeisti paleidimo prisijungiant: {detail}",
   "error.voiceLock": "Nepavyko atnaujinti Voice Lock: {detail}",
+  "error.website": "Nepavyko atidaryti puslapio ramble.is: {detail}",
   "guide": "Vadovas",
   "guide.clipboard": "Po įklijavimo",
   "guide.clipboardHistory": "Iškarpinės istorija",

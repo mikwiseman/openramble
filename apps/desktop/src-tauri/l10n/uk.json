@@ -49,6 +49,7 @@
   "error.settings": "Не вдалося змінити цей параметр: {detail}",
   "error.startAtLogin": "Не вдалося змінити запуск під час входу: {detail}",
   "error.voiceLock": "Не вдалося оновити Voice Lock: {detail}",
+  "error.website": "Не вдалося відкрити сторінку ramble.is: {detail}",
   "guide": "Посібник",
   "guide.clipboard": "Після вставлення",
   "guide.clipboardHistory": "Історія буфера обміну",

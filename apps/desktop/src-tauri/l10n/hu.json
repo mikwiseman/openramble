@@ -49,6 +49,7 @@
   "error.settings": "Nem sikerült módosítani ezt a beállítást: {detail}",
   "error.startAtLogin": "Nem sikerült módosítani a bejelentkezéskori indítást: {detail}",
   "error.voiceLock": "Nem sikerült frissíteni a Voice Lockot: {detail}",
+  "error.website": "Nem sikerült megnyitni a ramble.is oldalt: {detail}",
   "guide": "Útmutató",
   "guide.clipboard": "Beillesztés után",
   "guide.clipboardHistory": "Vágólapelőzmények",

@@ -49,6 +49,7 @@
   "error.settings": "לא ניתן היה לשנות את ההגדרה הזו: {detail}",
   "error.startAtLogin": "לא ניתן היה לעדכן את ההפעלה בכניסה למערכת: {detail}",
   "error.voiceLock": "לא ניתן היה לעדכן את Voice Lock: {detail}",
+  "error.website": "לא ניתן היה לפתוח את הדף ramble.is: {detail}",
   "guide": "מדריך",
   "guide.clipboard": "אחרי ההדבקה",
   "guide.clipboardHistory": "היסטוריית לוח ההעתקה",

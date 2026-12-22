@@ -49,6 +49,7 @@
   "error.settings": "Nije moguće promijeniti ovu postavku: {detail}",
   "error.startAtLogin": "Nije moguće ažurirati pokretanje pri prijavi: {detail}",
   "error.voiceLock": "Nije moguće ažurirati Voice Lock: {detail}",
+  "error.website": "Nije moguće otvoriti stranicu ramble.is: {detail}",
   "guide": "Vodič",
   "guide.clipboard": "Nakon lijepljenja",
   "guide.clipboardHistory": "Povijest međuspremnika",

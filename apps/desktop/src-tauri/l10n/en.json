@@ -53,6 +53,7 @@
   "error.settings": "Couldn’t change this setting: {detail}",
   "error.startAtLogin": "Couldn’t change “Start Ramble when I sign in”: {detail}",
   "error.voiceLock": "Couldn’t update Voice Lock: {detail}",
+  "error.website": "Couldn’t open ramble.is: {detail}",
   "guide": "Guide",
   "guide.clipboard": "After pasting",
   "guide.clipboardHistory": "Clipboard history",

@@ -49,6 +49,7 @@
   "error.settings": "Tätä asetusta ei voitu muuttaa: {detail}",
   "error.startAtLogin": "Käynnistystä kirjautuessa ei voitu päivittää: {detail}",
   "error.voiceLock": "Voice Lockia ei voitu päivittää: {detail}",
+  "error.website": "Sivua ramble.is ei voitu avata: {detail}",
   "guide": "Opas",
   "guide.clipboard": "Liittämisen jälkeen",
   "guide.clipboardHistory": "Leikepöydän historia",

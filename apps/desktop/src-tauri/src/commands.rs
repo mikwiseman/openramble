@@ -191,10 +191,15 @@ pub struct PlatformSurface {
     pub solid_surfaces: bool,
     /// Whether this computer lets the app pause what is playing.
     pub can_pause_media: bool,
+    /// Whether the desktop shows the app's tray icon. GNOME has no tray.
+    pub tray: bool,
 }
 
 #[tauri::command]
-pub fn platform_surface(dictation: State<'_, Arc<Dictation>>) -> PlatformSurface {
+pub fn platform_surface(
+    app: tauri::AppHandle,
+    dictation: State<'_, Arc<Dictation>>,
+) -> PlatformSurface {
     let prefs = dictation.preferences().get();
     PlatformSurface {
         os: if cfg!(target_os = "windows") {
@@ -208,7 +213,30 @@ pub fn platform_surface(dictation: State<'_, Arc<Dictation>>) -> PlatformSurface
         transparency_enabled: crate::windows_transparency_enabled(),
         solid_surfaces: prefs.solid_surfaces,
         can_pause_media: crate::adapters::media::can_pause(),
+        tray: app.tray_by_id(crate::tray::ID).is_some() && tray_is_shown(),
     }
+}
+
+/// Whether the desktop has a place for tray icons.
+fn tray_is_shown() -> bool {
+    #[cfg(target_os = "linux")]
+    return crate::adapters::linux_tray::is_there();
+    #[cfg(not(target_os = "linux"))]
+    true
+}
+
+/// Quit from the window, for a desktop without a tray.
+#[tauri::command]
+pub fn quit(app: tauri::AppHandle) {
+    crate::keep_and_quit(&app);
+}
+
+/// Open the page with new versions in the person's browser. The app itself
+/// asks nobody whether there is one.
+#[tauri::command]
+pub fn open_new_versions() -> Result<(), Line> {
+    tauri_plugin_opener::open_url("https://ramble.is", None::<&str>)
+        .map_err(|error| action_error("error.website", &error))
 }
 
 #[tauri::command]
