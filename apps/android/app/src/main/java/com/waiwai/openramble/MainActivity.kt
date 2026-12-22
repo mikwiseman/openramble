@@ -23,6 +23,8 @@ import androidx.core.content.FileProvider
 import androidx.core.view.WindowCompat
 import com.waiwai.openramble.model.DeviceEvent
 import com.waiwai.openramble.system.AppLanguage
+import com.waiwai.openramble.system.LocalNetwork
+import com.waiwai.openramble.system.NetworkAccess
 import com.waiwai.openramble.ui.screens.RootScreen
 import com.waiwai.openramble.ui.theme.BauspielTheme
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -90,6 +92,18 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private val networkAccess = MutableStateFlow(NetworkAccess.ALLOWED)
+
+    private val networkPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        networkAccess.value = if (granted) NetworkAccess.ALLOWED else NetworkAccess.DENIED
+        if (granted) {
+            // What could not be opened without it is opened now.
+            for (event in listOf(DeviceEvent.Stop, DeviceEvent.Start, DeviceEvent.Adding(true))) container.devices.tell(event)
+        }
+    }
+
     private val audioFilePicker = registerForActivityResult(
         ActivityResultContracts.OpenDocument(),
     ) { uri ->
@@ -143,7 +157,9 @@ class MainActivity : ComponentActivity() {
                     onPickAudioFile = {
                         audioFilePicker.launch(arrayOf("audio/*", "video/*"))
                     },
-                    onOpenMicSettings = ::openAppSettings,
+                    onOpenAppSettings = ::openAppSettings,
+                    networkAccess = networkAccess.collectAsState().value,
+                    onAskForNetwork = { networkPermissionLauncher.launch(LocalNetwork.PERMISSION) },
                     onChooseLanguage = { tag -> AppLanguage.choose(this, tag) },
                 )
             }
@@ -157,6 +173,7 @@ class MainActivity : ComponentActivity() {
     /** The other devices are looked for only while the app is on the screen. A waiting download tries again. */
     override fun onStart() {
         super.onStart()
+        networkAccess.value = LocalNetwork.access(LocalNetwork.isAllowed(this), networkAccess.value)
         container.devices.tell(DeviceEvent.Start)
         container.modelSetup.stopWaiting()
     }

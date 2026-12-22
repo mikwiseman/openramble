@@ -169,6 +169,8 @@
     <string name="devices_waiting">Dabar atsakykite įrenginyje %1$s.</string>
     <string name="devices_synced">Paskutinį kartą sinchronizuota: %1$s</string>
     <string name="devices_forget">Pamiršti</string>
+    <string name="devices_network_asks">„Android“ paklaus, ar Ramble gali rasti kitus jūsų įrenginius šiame tinkle.</string>
+    <string name="devices_network_denied">Ramble neleidžiama ieškoti kitų jūsų įrenginių. Tai galite pakeisti nustatymuose.</string>
     <string name="devices_no_network">Ramble nemato jūsų tinklo. Prijunkite abu įrenginius prie to paties Wi-Fi ir bandykite dar kartą.</string>
     <string name="devices_differed">Skaičiai nesutapo, todėl niekas nebuvo bendrinama. Bandykite dar kartą.</string>
     <string name="devices_needs_update">Atnaujinkite Ramble abiejuose įrenginiuose ir bandykite dar kartą.</string>

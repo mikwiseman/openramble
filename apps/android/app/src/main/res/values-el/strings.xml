@@ -165,6 +165,8 @@
     <string name="devices_waiting">Τώρα απαντήστε στο %1$s.</string>
     <string name="devices_synced">Τελευταίος συγχρονισμός: %1$s</string>
     <string name="devices_forget">Διαγραφή συσκευής</string>
+    <string name="devices_network_asks">Το Android θα ρωτήσει αν το Ramble μπορεί να βρίσκει τις άλλες συσκευές σας σε αυτό το δίκτυο.</string>
+    <string name="devices_network_denied">Το Ramble δεν έχει άδεια να βρίσκει τις άλλες συσκευές σας. Μπορείτε να το αλλάξετε στις ρυθμίσεις.</string>
     <string name="devices_no_network">Το Ramble δεν βλέπει το δίκτυό σας. Συνδέστε και τις δύο συσκευές στο ίδιο Wi-Fi και δοκιμάστε ξανά.</string>
     <string name="devices_differed">Οι αριθμοί δεν ήταν ίδιοι, γι’ αυτό δεν μοιράστηκε τίποτα. Δοκιμάστε ξανά.</string>
     <string name="devices_needs_update">Ενημερώστε το Ramble και στις δύο συσκευές και δοκιμάστε ξανά.</string>

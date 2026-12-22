@@ -165,6 +165,8 @@
     <string name="devices_waiting">Répondez maintenant sur %1$s.</string>
     <string name="devices_synced">Dernière synchronisation : %1$s</string>
     <string name="devices_forget">Oublier</string>
+    <string name="devices_network_asks">Android va demander si Ramble peut trouver vos autres appareils sur ce réseau.</string>
+    <string name="devices_network_denied">Ramble n’est pas autorisé à trouver vos autres appareils. Vous pouvez changer cela dans les paramètres.</string>
     <string name="devices_no_network">Ramble ne voit pas votre réseau. Connectez les deux appareils au même Wi-Fi et réessayez.</string>
     <string name="devices_differed">Les nombres n’étaient pas les mêmes, donc rien n’a été partagé. Réessayez.</string>
     <string name="devices_needs_update">Mettez Ramble à jour sur les deux appareils, puis réessayez.</string>

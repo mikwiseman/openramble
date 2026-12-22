@@ -17,6 +17,7 @@ import com.waiwai.openramble.model.TakeStore
 import com.waiwai.openramble.model.WordBook
 import com.waiwai.openramble.system.AppLanguage
 import com.waiwai.openramble.system.DictationWidgetProvider
+import com.waiwai.openramble.system.LocalNetwork
 import com.waiwai.openramble.system.ModelDownloadJob
 import com.waiwai.openramble.system.Nearby
 import com.waiwai.openramble.system.SystemBonjour
@@ -56,7 +57,10 @@ class AppContainer(app: Application) {
         name = Settings.Global.getString(app.contentResolver, Settings.Global.DEVICE_NAME) ?: Build.MODEL,
         wordBook = wordBook,
         stats = statsStore,
-    ) { tell -> Nearby({ lines -> SystemBonjour(app, lines) }, tell) }
+    ) { tell ->
+        check(LocalNetwork.isAllowed(app)) { "the person has not allowed it" }
+        Nearby({ lines -> SystemBonjour(app, lines) }, tell)
+    }
 
     /** What was said on all devices of this person. */
     val numbers: StateFlow<RambleStats> = combine(statsStore.stats, devices.others) { own, others -> own + others }

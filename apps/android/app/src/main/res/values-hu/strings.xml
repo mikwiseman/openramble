@@ -165,6 +165,8 @@
     <string name="devices_waiting">Most válaszoljon itt: %1$s.</string>
     <string name="devices_synced">Utoljára szinkronizálva: %1$s</string>
     <string name="devices_forget">Elfelejtés</string>
+    <string name="devices_network_asks">Az Android megkérdezi, hogy a Ramble megkeresheti-e a többi eszközét ezen a hálózaton.</string>
+    <string name="devices_network_denied">A Ramble nem keresheti meg a többi eszközét. Ezt a beállításokban módosíthatja.</string>
     <string name="devices_no_network">A Ramble nem látja a hálózatát. Csatlakoztassa mindkét eszközt ugyanahhoz a Wi-Fi-hez, és próbálja újra.</string>
     <string name="devices_differed">A számok nem egyeztek, ezért semmi sem lett megosztva. Próbálja újra.</string>
     <string name="devices_needs_update">Frissítse a Ramble-t mindkét eszközön, majd próbálja újra.</string>

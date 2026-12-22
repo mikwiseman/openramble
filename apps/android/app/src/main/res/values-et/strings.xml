@@ -165,6 +165,8 @@
     <string name="devices_waiting">Nüüd vastake seadmes %1$s.</string>
     <string name="devices_synced">Viimati sünkroonitud: %1$s</string>
     <string name="devices_forget">Unusta</string>
+    <string name="devices_network_asks">Android küsib, kas Ramble tohib selles võrgus teie teisi seadmeid leida.</string>
+    <string name="devices_network_denied">Ramble’il pole lubatud teie teisi seadmeid leida. Saate seda seadetes muuta.</string>
     <string name="devices_no_network">Ramble ei näe teie võrku. Ühendage mõlemad seadmed samasse Wi-Fi-võrku ja proovige uuesti.</string>
     <string name="devices_differed">Arvud ei olnud samad, seega ei jagatud midagi. Proovige uuesti.</string>
     <string name="devices_needs_update">Värskendage Ramble mõlemas seadmes ja proovige uuesti.</string>
