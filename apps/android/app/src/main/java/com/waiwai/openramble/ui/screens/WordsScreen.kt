@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -31,7 +32,12 @@ import com.waiwai.openramble.model.WordBook
 import com.waiwai.openramble.ui.components.BauspielSegment
 import com.waiwai.openramble.ui.components.FieldBlock
 import com.waiwai.openramble.ui.components.IconBlock
+import com.waiwai.openramble.ui.components.PAGE_EDGE
+import com.waiwai.openramble.ui.components.PageBar
+import com.waiwai.openramble.ui.components.PageTitle
 import com.waiwai.openramble.ui.components.InkButton
+import com.waiwai.openramble.ui.components.WholeWords
+import com.waiwai.openramble.ui.components.endsAtEdge
 import com.waiwai.openramble.ui.components.isolated
 import com.waiwai.openramble.ui.components.labelResource
 import com.waiwai.openramble.ui.theme.Bauspiel
@@ -58,35 +64,17 @@ fun WordsScreen(
             .fillMaxSize()
             .background(palette.page)
             .statusBarsPadding()
-            .navigationBarsPadding(),
+            .navigationBarsPadding()
+            .imePadding(),
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-        ) {
-            IconBlock(
-                iconRes = R.drawable.bs_il_back,
-                contentDesc = stringResource(R.string.action_back),
-                onClick = onBack,
-            )
-            Text(
-                text = labelResource(R.string.words_title),
-                style = Bauspiel.Typography.title.textStyle(),
-                color = palette.ink,
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(start = 12.dp),
-            )
-        }
+        PageBar(onBack) { PageTitle(labelResource(R.string.words_title)) }
 
         Column(
             verticalArrangement = Arrangement.spacedBy(16.dp),
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 8.dp),
+                .padding(horizontal = PAGE_EDGE, vertical = 8.dp),
         ) {
             BauspielSegment(
                 options = listOf(stringResource(R.string.words_tab_words), stringResource(R.string.words_tab_snippets)),
@@ -144,10 +132,10 @@ fun WordsScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(vertical = 6.dp),
+                                .padding(vertical = 8.dp),
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(
+                                WholeWords(
                                     text = entry.written,
                                     style = Bauspiel.Typography.words.contentStyle(),
                                     color = palette.ink,
@@ -161,10 +149,11 @@ fun WordsScreen(
                                 }
                             }
                             IconBlock(
-                                iconRes = R.drawable.bs_ic_close_16,
+                                iconRes = R.drawable.bs_il_close,
                                 contentDesc = stringResource(R.string.words_remove, entry.written),
                                 tint = palette.grey,
                                 onClick = { wordBook.removeWord(entry.id) },
+                                modifier = Modifier.endsAtEdge(),
                             )
                         }
                         HorizontalDivider(thickness = 1.dp, color = palette.divider)
@@ -183,12 +172,12 @@ fun WordsScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(vertical = 6.dp),
+                                .padding(vertical = 8.dp),
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(
+                                WholeWords(
                                     text = stringResource(R.string.words_snippet_phrase, isolated(snippet.trigger)),
-                                    style = Bauspiel.Typography.label.textStyle(),
+                                    style = Bauspiel.Typography.words.textStyle(),
                                     color = palette.ink,
                                 )
                                 Text(
@@ -199,10 +188,11 @@ fun WordsScreen(
                                 )
                             }
                             IconBlock(
-                                iconRes = R.drawable.bs_ic_close_16,
+                                iconRes = R.drawable.bs_il_close,
                                 contentDesc = stringResource(R.string.words_remove, snippet.trigger),
                                 tint = palette.grey,
                                 onClick = { wordBook.removeSnippet(snippet.id) },
+                                modifier = Modifier.endsAtEdge(),
                             )
                         }
                         HorizontalDivider(thickness = 1.dp, color = palette.divider)
@@ -229,7 +219,7 @@ private fun NewEntry(
     onAdd: () -> Unit,
     secondLines: Int = 1,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         FieldBlock(value = first, onValueChange = onFirst, placeholder = firstHint)
         FieldBlock(value = second, onValueChange = onSecond, placeholder = secondHint, singleLine = secondLines == 1, maxLines = secondLines)
         InkButton(text = action, enabled = enabled, onClick = onAdd, modifier = Modifier.align(Alignment.End))
