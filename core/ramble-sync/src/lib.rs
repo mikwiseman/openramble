@@ -1,0 +1,26 @@
+//! Two devices of one person keep one dictionary and one set of numbers,
+//! without the internet.
+//!
+//! This crate is the whole of it except the network: what is shared and how two
+//! copies become one ([`Ledger`]), and what is said on the wire and in which
+//! order ([`Conversation`]). It opens nothing, has no clock and no source of
+//! randomness. The app that uses it finds the other device on the local network,
+//! carries frames both ways, and shows the six digits.
+//!
+//! Dictations and sound are never part of it. `docs/sync.md` describes the
+//! protocol, and the Swift side in `DictationCore` speaks the same one.
+
+mod channel;
+mod conversation;
+mod ledger;
+
+pub use channel::Problem;
+pub use conversation::{Conversation, Device, Effect, Pair, Randomness};
+pub use ledger::{Entry, Ledger, Snippet, Word};
+
+/// The Bonjour name of the service.
+pub const SERVICE: &str = "_ramble-sync._tcp";
+
+/// The longest frame either side reads. A dictionary of ten thousand entries
+/// is under two megabytes.
+pub const LONGEST_FRAME: usize = 8 * 1024 * 1024;
