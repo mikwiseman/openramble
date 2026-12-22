@@ -27,6 +27,8 @@ final class KeyboardViewController: UIInputViewController {
     private var composing: Composing?
     private var hostingController: UIHostingController<KeyboardBarView>?
     private var backspaceTimer: Timer?
+    /// Delete was held and has deleted: letting go is not one more press.
+    private var heldDelete = false
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -321,6 +323,10 @@ final class KeyboardViewController: UIInputViewController {
     /// Right after a take, delete takes the whole take back; otherwise, and
     /// once anything else was typed or the cursor moved, one character.
     private func backspace() {
+        if heldDelete {
+            heldDelete = false
+            return
+        }
         if let inserted = state.inserted,
            inserted.stands(in: textDocumentProxy.documentIdentifier, before: textDocumentProxy.documentContextBeforeInput) {
             state.inserted = nil
@@ -338,26 +344,34 @@ final class KeyboardViewController: UIInputViewController {
         textDocumentProxy.deleteBackward()
     }
 
-    /// Says one sentence above the block, for a moment.
+    /// Says one sentence above the block, for as long as it takes to read it:
+    /// two or three words a second, and what is wrong is often two sentences.
     private func say(_ sentence: String) {
         state.statusBanner = sentence
         Task { @MainActor [weak self] in
-            try? await Task.sleep(for: .seconds(2.2))
+            try? await Task.sleep(for: .seconds(max(2.2, Double(sentence.count) / 14)))
             if self?.state.statusBanner == sentence {
                 self?.state.statusBanner = nil
             }
         }
     }
 
+    /// Holding delete goes on deleting, after the pause every keyboard waits.
+    /// Before it a press is a tap, and a tap deletes once.
     private func setBackspaceRepeating(_ pressing: Bool) {
         backspaceTimer?.invalidate()
         backspaceTimer = nil
         guard pressing else { return }
-        backspaceTimer = Timer.scheduledTimer(withTimeInterval: 0.085, repeats: true) { [weak self] _ in
+        heldDelete = false
+        let timer = Timer(fire: .now + 0.4, interval: 0.085, repeats: true) { [weak self] _ in
             Task { @MainActor [weak self] in
-                self?.deleteBackward()
+                guard let self, self.backspaceTimer != nil else { return }
+                self.heldDelete = true
+                self.deleteBackward()
             }
         }
+        RunLoop.main.add(timer, forMode: .common)
+        backspaceTimer = timer
     }
 
     private struct Place: Equatable {
@@ -633,23 +647,15 @@ private struct KeyboardBarView: View {
         case .codeTerminal: String(localized: "Code")
         }
         return Button(action: onCycleToneProfile) {
-            HStack(spacing: 5) {
-                if dictation.isSessionWarm {
-                    Circle()
-                        .fill(Bauspiel.Brand.dot)
-                        .frame(width: 5, height: 5)
-                        .accessibilityHidden(true)
-                }
-                Text(title)
-                    .typeset(Bauspiel.Typography.smallLabel)
-                    .foregroundStyle(Bauspiel.Palette.ink)
-                    .lineLimit(1)
-            }
-            .padding(.horizontal, 10)
-            .frame(height: Bauspiel.Size.iconBlock)
-            .modifier(KeyboardKey())
-            .frame(height: Bauspiel.Size.target)
-            .contentShape(.rect)
+            Text(title)
+                .typeset(Bauspiel.Typography.smallLabel)
+                .foregroundStyle(Bauspiel.Palette.ink)
+                .lineLimit(1)
+                .padding(.horizontal, 10)
+                .frame(height: Bauspiel.Size.iconBlock)
+                .modifier(KeyboardKey())
+                .frame(height: Bauspiel.Size.target)
+                .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Writing style: \(title)")
@@ -702,10 +708,7 @@ private struct KeyboardBarView: View {
         return Button(action: onBackspaceTap) {
             keyFace(undoes ? "ic-undo" : "ic-backspace")
         }
-        .buttonStyle(.plain)
-        .onLongPressGesture(minimumDuration: 0.35, pressing: { pressing in
-            onBackspacePressChanged(pressing)
-        }, perform: {})
+        .buttonStyle(CapturePress(onPress: onBackspacePressChanged))
         .accessibilityLabel(undoes ? "Undo" : "Delete")
     }
 

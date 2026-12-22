@@ -18,7 +18,7 @@ struct DevicesCard: View {
             } else {
                 invitation
                 ForEach(view.adding ? view.nearby : view.devices) { device in
-                    BlockDivider(inset: 54)
+                    BlockDivider(inset: BlockDivider.words)
                     row(device)
                 }
             }

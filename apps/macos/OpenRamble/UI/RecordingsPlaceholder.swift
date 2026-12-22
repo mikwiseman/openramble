@@ -19,7 +19,7 @@ struct RecordingsPlaceholder: Equatable {
 
     static var nothingSelected: RecordingsPlaceholder { RecordingsPlaceholder(
         symbol: "eye.slash",
-        title: L10n.tr("Nothing is on show."),
+        title: L10n.tr("Nothing is shown."),
         detail: L10n.mac("Pick a dictation to read it. Ramble opens here every time, with the text covered.")
     ) }
 
@@ -98,6 +98,14 @@ struct RecordingsPlaceholder: Equatable {
         case .writeFailed: return L10n.tr("Stopped because the recording could no longer be written. Everything up to that moment was kept.")
         case .applicationQuit: return L10n.tr("Stopped when Ramble quit.")
         case .crashRecovered: return L10n.tr("Recovered after an interruption. Everything recorded up to that moment was kept.")
+        }
+    }
+
+    /// Said above words that stop before the sound does.
+    static func unfinishedNote(for state: MeetingTranscriptionState) -> String? {
+        switch state {
+        case .partial, .failed: return transcriptionDidNotFinish.detail
+        case .none, .live, .complete, .waitingForModel: return nil
         }
     }
 

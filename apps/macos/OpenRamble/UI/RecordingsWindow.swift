@@ -80,7 +80,7 @@ struct RecordingsWindow: View {
             .onChange(of: search.isBlank) { _, isBlank in
                 if isBlank { state.forgetHistorySearch() }
             }
-            .safeAreaInset(edge: .bottom, spacing: 0) {
+            .edgeBar(.bottom) {
                 HStack {
                     Button { isChoosingFiles = true } label: { ToolIcon(symbol: "folder") }
                         .help(L10n.tr("Import audio or video…"))
@@ -91,16 +91,15 @@ struct RecordingsWindow: View {
                     Button {
                         state.requestedSettingsPane = .general
                         openWindow(id: "settings")
-                    } label: { ToolIcon(symbol: "slider.horizontal.3") }
+                    } label: { ToolIcon(symbol: "gearshape") }
                         .help(L10n.tr("Settings"))
                         .accessibilityLabel(L10n.tr("Settings"))
                 }
                 .buttonStyle(IconBlockButtonStyle())
                 .padding(.horizontal, 24)
                 .padding(.vertical, 14)
-                .background { NeutralSurface() }
             }
-            .safeAreaInset(edge: .top, spacing: 0) {
+            .edgeBar(.top) {
                 VStack(spacing: (3 * Bauspiel.grid)) {
                     LibraryScopePicker(selection: $scope)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -113,6 +112,10 @@ struct RecordingsWindow: View {
                         UnfinishedDictationsNote(state: state)
                     }
                 }
+                // The column is also measured at no width at all. Folded to one
+                // letter a line, a note would ask for a window taller than the
+                // screen, and the list and the page would lie outside it.
+                .frame(minWidth: 224, maxWidth: .infinity)
                 .padding(.horizontal, 12)
                 .padding(.top, 4)
                 .padding(.bottom, 8)
@@ -209,12 +212,12 @@ struct RecordingsWindow: View {
 
             ToolbarItemGroup(placement: .primaryAction) {
                 Button {
-                    if let entry = selectedDictation {
+                    let copied = if let entry = selectedDictation {
                         state.copyHistoryEntry(entry)
-                    } else if let id = primarySelection {
-                        state.copyTranscript(id)
+                    } else {
+                        primarySelection.map { state.copyTranscript($0) } ?? false
                     }
-                    flashCopyConfirmation()
+                    if copied { flashCopyConfirmation() }
                 } label: {
                     Label {
                         Text(copiedToolbarItem ? L10n.tr("Copied") : (selectedDictation == nil ? L10n.tr("Copy transcript") : L10n.tr("Copy")))
@@ -251,7 +254,7 @@ struct RecordingsWindow: View {
                     Menu {
                         if let entry = selectedDictation {
                             if !entry.text.isEmpty {
-                                ShareLink(item: entry.text) {
+                                ShareLink(item: state.activeText(for: entry)) {
                                     MenuLabel(L10n.tr("Share…"), symbol: "square.and.arrow.up")
                                 }
                             }
@@ -266,18 +269,20 @@ struct RecordingsWindow: View {
                             Button {
                                 state.setHistoryEntryKept(!entry.isKept, for: entry)
                             } label: {
-                                MenuLabel(entry.isKept ? L10n.tr("Pinned") : L10n.tr("Pin"), symbol: "pin")
+                                MenuLabel(entry.isKept ? L10n.tr("Unpin") : L10n.tr("Pin"), symbol: "tray")
                             }
-                            Button {
-                                state.revealHistoryAudio()
-                            } label: {
-                                MenuLabel(L10n.tr("Show in Finder"), symbol: "folder")
+                            if state.historyAudioURL(for: entry) != nil {
+                                Button {
+                                    state.revealHistoryAudio(of: entry)
+                                } label: {
+                                    MenuLabel(L10n.tr("Show in Finder"), symbol: "folder")
+                                }
                             }
                             Divider()
                             Button(role: .destructive) {
                                 deleteItems(selection)
                             } label: {
-                                MenuLabel(L10n.tr("Delete…"), symbol: "trash")
+                                MenuLabel(L10n.tr("Delete"), symbol: "trash")
                             }
                         } else if let id = primarySelection {
                             if let text = state.transcriptMarkdown(id), !text.isEmpty {
@@ -465,11 +470,9 @@ struct RecordingsWindow: View {
     private var detail: some View {
         if isHistoryCovered, primarySelection != nil {
             Button { state.coverHistoryText = false } label: {
-                Label(L10n.tr("Show text"), systemImage: "eye")
+                ToolLabel(L10n.tr("Show text"), symbol: "eye")
             }
-            .buttonStyle(.plain)
-            .padding(14)
-            .glassBlock()
+            .buttonStyle(SoftButtonStyle())
         } else if let live = state.liveRecording, primarySelection == live.id {
             LiveRecordingDetail(state: state)
                 .id(live.id)
@@ -549,6 +552,19 @@ struct RecordingsWindow: View {
         if previous.isSubset(of: removed), let neighbour = LibraryIndex.neighbour(to: removed, in: order) {
             player.unload()
             selection = [neighbour]
+        }
+    }
+}
+
+private extension View {
+    /// What stays above or below the list while it scrolls. On macOS 26 the
+    /// rows fade out under it; earlier it stands on the sidebar's own ground.
+    @ViewBuilder
+    func edgeBar(_ edge: VerticalEdge, @ViewBuilder content: () -> some View) -> some View {
+        if #available(macOS 26.0, *) {
+            safeAreaBar(edge: edge, spacing: 0, content: content)
+        } else {
+            safeAreaInset(edge: edge, spacing: 0) { content().background(.bar) }
         }
     }
 }
@@ -667,6 +683,8 @@ struct LibraryScopePicker: View {
 struct RecordingsPlaceholderView: View {
     let placeholder: RecordingsPlaceholder
     var hotkeyTitle: String? = nil
+    /// Reads the sound once more, where that is possible.
+    var again: (() -> Void)?
 
     var body: some View {
         VStack(spacing: 12) {
@@ -676,7 +694,7 @@ struct RecordingsPlaceholderView: View {
                 .background(Bauspiel.Palette.soft, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.large, style: .continuous))
                 .accessibilityHidden(true)
 
-            PageTitle(placeholder.title)
+            LabelText(placeholder.title, role: Bauspiel.Typography.display)
                 .foregroundStyle(Bauspiel.Palette.ink)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -689,6 +707,12 @@ struct RecordingsPlaceholderView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: 420)
 
+            if let again {
+                Button(L10n.tr("Transcribe again"), action: again)
+                    .buttonStyle(SoftButtonStyle())
+                    .padding(.top, 8)
+            }
+
             if placeholder == .emptyLibrary {
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 20) { hints }
@@ -699,7 +723,7 @@ struct RecordingsPlaceholderView: View {
         }
         .padding((7 * Bauspiel.grid))
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: again == nil ? .combine : .contain)
     }
 
     @ViewBuilder

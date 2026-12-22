@@ -150,7 +150,11 @@ final class NothingLostTests: XCTestCase {
         old.text = "A year old."
         rig.store.update(old)
         let fresh = try cutOff(rig, words: "just now")
+        // Settings asks before a choice that deletes something.
+        XCTAssertTrue(rig.dictation.deletesDictations(keeping: .thirtyDays))
+        XCTAssertFalse(rig.dictation.deletesDictations(keeping: .forever))
         rig.dictation.keepDictations = .thirtyDays
+        XCTAssertFalse(rig.dictation.deletesDictations(keeping: .sevenDays), "the other one is not a day old")
         XCTAssertNil(rig.store.take(old.id))
         XCTAssertEqual(rig.dictation.crashRecoveryStore.loadAll().map(\.id), [fresh.id])
 
@@ -364,6 +368,33 @@ final class NothingLostTests: XCTestCase {
         app.resumeRecording(at: began.addingTimeInterval(42))
         XCTAssertEqual(card.state?.stage, .listening)
         XCTAssertEqual(try XCTUnwrap(card.state?.startedAt).timeIntervalSince(began), 30, accuracy: 0.1)
+        await app.finish()
+        XCTAssertEqual(card.state?.stage, .written)
+    }
+
+    /// The Lock Screen, the island, the tile and the control all read the
+    /// card, so it must go on telling of the recording and of nothing else.
+    func testWordsOfAnotherTakeLeaveTheRunningTakesCardAlone() async throws {
+        let card = LiveActivityController()
+        let rig = await Rig(liveActivity: card, autoCopy: { _ in })
+        defer { rig.clean() }
+        let app = rig.dictation
+        app.watchesQuietWhileRecording = false
+        // A take from the watch, or an earlier one that is still being written.
+        await app.start()
+        await app.finish()
+        let earlier = try XCTUnwrap(rig.store.takes.last?.id)
+
+        await app.start()
+        XCTAssertEqual(card.state?.stage, .listening)
+        await app.write(earlier)
+        XCTAssertEqual(rig.store.take(earlier)?.state, .written)
+        XCTAssertEqual(card.state?.stage, .listening, "the words of the earlier take ended the card of this one")
+
+        await rig.engine.fail(.inferenceFailed("no"))
+        await app.write(earlier)
+        XCTAssertEqual(card.state?.stage, .listening)
+        await rig.engine.fail(nil)
         await app.finish()
         XCTAssertEqual(card.state?.stage, .written)
     }

@@ -121,7 +121,7 @@ struct SystemAudioIntroSheet: View {
                     }
                 }
                 .padding(14)
-                .groupedCardSurface(cornerRadius: 14)
+                .groupedCardSurface()
             }
             .padding(26)
 

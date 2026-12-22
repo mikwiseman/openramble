@@ -5,7 +5,6 @@
 "%@ h %@ min" = "%@ ч %@ мин";
 "%@ is already %@." = "%@ уже назначено действию «%@».";
 "%@ min" = "%@ мин";
-"%@ of %@" = "%@ из %@";
 "Already on? Repair" = "Уже включено? Восстановить";
 "Available once the model has downloaded." = "Станет доступно, когда модель загрузится.";
 "Position %@ of %@" = "Позиция: %@; длительность: %@";
@@ -35,7 +34,7 @@
 "Allow the microphone to record." = "Разрешите доступ к микрофону для записи.";
 "Apple's built-in dictation" = "встроенную диктовку Apple";
 "Ask on start" = "Запрос при запуске";
-"Automatic audio recovery was disabled after a storage failure. " = "Автоматическое восстановление звука отключено после ошибки хранилища. ";
+"Automatic audio recovery was turned off after a storage failure. Choose “Recovery is off: show files…” in the menu. Unclear recordings were left untouched, not deleted or imported." = "Автоматическое восстановление звука отключено после ошибки хранилища. Выберите в меню «Восстановление выключено: показать файлы…»: записи с неопределённым состоянием оставлены без изменений — они не удалены и не импортированы.";
 "Back" = "Назад";
 "Bottom" = "Внизу";
 "Bubble off" = "Камера выключена";
@@ -98,7 +97,6 @@
 "Dictionary can't be edited. %@" = "Словарь нельзя редактировать. %@";
 "Display" = "Экран";
 "Display %@" = "Экран %@";
-"Display: %@" = "Экран: %@";
 "Dock" = "В Dock";
 "Done" = "Готово";
 "Double-click to rename" = "Двойной щелчок для переименования";
@@ -134,7 +132,6 @@
 "Installed at %@" = "Установлен по пути %@";
 "Keep" = "Хранить";
 "Keep local diagnostics" = "Хранить локальную диагностику";
-"Keep this one" = "Закрепить эту диктовку";
 "Keeping interrupted recordings is switched off" = "Сохранение прерванных записей отключено";
 "Keeps technical events for up to 7 days, limited to 5 MB. No speech or personal content. Turning this off clears the journal." = "Технические события хранятся до 7 дней, не более 5 МБ. Без речи и личных данных. Отключение очищает журнал.";
 "Key %@" = "Клавиша %@";
@@ -189,12 +186,10 @@
 "Notices your dictation key and types the finished text at your cursor." = "Реагирует на клавишу диктовки и вставляет готовый текст у курсора.";
 "OK" = "ОК";
 "Off" = "Выкл.";
-"On" = "Вкл.";
 "On an external keyboard without a 🌐 key, dictation won't start at all." = "На внешней клавиатуре без клавиши 🌐 диктовка не запустится.";
 "Only in hands-free mode. While you hold the key, a pause is never treated as the end." = "Только в режиме без удержания клавиши. Пока клавиша нажата, пауза не завершает диктовку.";
 "Only your microphone is being recorded" = "Записывается только ваш микрофон";
 "Only your microphone was recorded. The other side of this call was not captured." = "Записан только ваш микрофон. Звук собеседников не был записан.";
-"Open Recording Support Files from the menu: ambiguous recordings " = "Выберите в меню «Восстановление выключено: показать файлы…»: записи с неопределённым состоянием ";
 "Open System Settings" = "Открыть Системные настройки";
 "Opens screen recording choices" = "Открывает параметры записи экрана";
 "Opens the folder holding the kept audio" = "Открывает папку с сохранённым звуком";
@@ -218,8 +213,6 @@
 "Press this shortcut to start or stop a recording" = "Эта комбинация начинает или останавливает запись";
 "Pressing 🌐 already triggers %@ — dictation and that action will fire together. To change this: System Settings → Keyboard → “Press 🌐 key”. %@" = "Нажатие 🌐 уже вызывает %@. Диктовка и это действие сработают вместе. Изменить назначение можно в Системных настройках → Клавиатура → «Нажатие клавиши 🌐». %@";
 "Privacy" = "Приватность";
-"Reads back the field it pasted into, to learn words you fix by hand" = "Читает поле после вставки, чтобы запомнить слова, которые вы исправили вручную";
-"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation" = "Читает поле, в которое вы диктуете, в начале диктовки, чтобы имена и код из него писались правильно в этой диктовке";
 "Ready to dictate" = "Можно диктовать";
 "Ready to record" = "Можно начинать запись";
 "Record" = "Записать";
@@ -271,7 +264,6 @@
 "Settings" = "Настройки";
 "Settings…" = "Настройки…";
 "Setup needed" = "Нужна настройка";
-"Shortcut" = "Горячие клавиши";
 "Show camera bubble" = "Показать камеру";
 "Show in Finder" = "Показать в Finder";
 "Skip back 15 seconds" = "Назад на 15 секунд";
@@ -287,7 +279,6 @@
 "Step %@ of %@ · %@" = "Шаг %@ из %@ · %@";
 "Still transcribing" = "Расшифровка ещё идёт";
 "Stop" = "Стоп";
-"Stop keeping this one" = "Открепить";
 "Stop playback" = "Остановить воспроизведение";
 "Stop recording" = "Остановить запись";
 "Stop recording and quit?" = "Остановить запись и выйти?";
@@ -322,9 +313,7 @@
 "The microphone stopped responding: %@" = "Микрофон перестал отвечать: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "Выбранный микрофон не подключён. Для диктовки используется системный микрофон.";
 "The model didn't load. An explicit repair will redownload " = "Модель не загрузилась. Восстановление скачает заново ";
-"The model is damaged or incomplete: %@. Redownload it explicitly." = "Модель повреждена или неполная: %@. Скачайте её заново.";
 "The model's file list is corrupted: %@" = "Список файлов модели повреждён: %@";
-"The only switch that changes the app's network behavior" = "Единственный переключатель, меняющий сетевое поведение приложения";
 "The other side is being captured." = "Звук собеседников записывается.";
 "The other side is not being captured." = "Звук собеседников не записывается.";
 "The other side isn't being recorded (%@). Only your microphone is." = "Звук собеседников не записывается (%@). Записывается только ваш микрофон.";
@@ -354,12 +343,10 @@
 "Transcription paused." = "Расшифровка приостановлена.";
 "Transcription starts once the model is downloaded and ready." = "Расшифровка начнётся, когда модель будет скачана и готова.";
 "Trial dictation field" = "Поле для пробной диктовки";
-"Try Again" = "Повторить";
 "Try another location with available disk space." = "Выберите другую папку со свободным местом.";
 "Try saying" = "Скажите, например";
 "Turned off" = "Выключено";
 "Turning on the microphone" = "Включение микрофона";
-"Unavailable" = "Недоступно";
 "Unavailable on this Mac" = "Недоступно на этом Mac";
 "Updated %@ from the file." = "Обновлено из файла: %@.";
 "Updates" = "Обновления";
@@ -400,7 +387,6 @@
 "the device changed" = "устройство изменилось";
 "the emoji panel" = "панель эмодзи";
 "the files passed verification, but Core ML couldn't load the model: %@" = "файлы прошли проверку, но Core ML не смог загрузить модель: %@";
-"were left untouched, not deleted or imported." = "оставлены без изменений — они не удалены и не импортированы.";
 "Starting the microphone took too long. Dictation was stopped." = "Запуск микрофона занял слишком много времени. Диктовка остановлена.";
 " The recording couldn't be kept: %@" = " Не удалось сохранить запись: %@";
 " The recording couldn't be kept." = " Не удалось сохранить запись.";
@@ -470,7 +456,6 @@
 "Allow Accessibility so your words can land." = "Разрешите Универсальный доступ, чтобы слова вставлялись.";
 "Download the speech model to start dictating." = "Скачайте речевую модель, чтобы начать диктовать.";
 "The speech model needs a repair." = "Речевую модель нужно восстановить.";
-"That is your dictation key." = "Это ваша клавиша диктовки.";
 "Nothing found" = "Ничего не найдено";
 "Show" = "Показать";
 "All" = "Всё";
@@ -524,7 +509,6 @@
 "These work from any app. The same shortcut stops a recording." = "Работают из любого приложения. То же сочетание останавливает запись.";
 "Press this shortcut to open the screen recording choices, or to stop a recording" = "Эта комбинация открывает настройки записи экрана или останавливает запись";
 "Allowed" = "Разрешено";
-"Ready" = "Готово";
 "Copied" = "Скопировано";
 "Dictate anywhere" = "Диктуйте везде";
 "Record audio or screen" = "Запись звука или экрана";
@@ -537,9 +521,7 @@
 "No voice snippets yet" = "Голосовых сниппетов пока нет";
 "Add a trigger phrase on the left and the exact text or link to insert on the right." = "Укажите фразу-триггер слева и точный текст или ссылку для вставки справа.";
 "When I say" = "Когда я говорю";
-"Trigger phrase" = "Фраза-триггер";
 "Insert text" = "Вставить текст";
-"Exact text, link, or template" = "Точный текст, ссылка или шаблон";
 "Add voice snippet" = "Добавить голосовой сниппет";
 "Delete snippet “%@”" = "Удалить сниппет «%@»";
 "Voice snippets weren't saved: %@" = "Не удалось сохранить сниппеты: %@";
@@ -558,7 +540,6 @@
 "Editing selection on this Mac" = "Редактирую выделение на этом Mac";
 "Say how to edit the selection" = "Скажите, как изменить выделение";
 "Edit selected text" = "Редактировать выделенный текст";
-"Select text, press this shortcut, and say how to rewrite it on-device" = "Выделите текст, нажмите сочетание и скажите, как его переписать локально";
 "Summarizing" = "Собираю сводку";
 "Summarize" = "Сводка";
 "Summarize locally with Apple Intelligence" = "Сделать сводку локально с помощью Apple Intelligence";
@@ -599,7 +580,7 @@
 "Downloads %@ MB in the background while your current model keeps working. Switches automatically when verified, then removes the old copy." = "Загрузится в фоне (%@ МБ), пока текущая модель продолжает работать. После проверки переключится сама и удалит прежнюю копию.";
 "Downloads about %@ MB in the background. Dictation keeps working meanwhile." = "Загрузит около %@ МБ в фоне. Диктовка продолжит работать.";
 "Dictation keeps using the current model until verification finishes." = "Диктовка продолжает использовать текущую модель до завершения проверки.";
-"Dictation keeps working without it." = "Диктовка продолжает работать без этого модуля.";
+"Dictation keeps working without it." = "Диктовка работает и без этого.";
 "Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (CC BY 4.0), CoreML conversions by FluidInference." = "Голоса различают pyannote segmentation (MIT) и WeSpeaker ResNet34 (CC BY 4.0), конвертация в CoreML: FluidInference.";
 "Share…" = "Поделиться…";
 
@@ -679,13 +660,7 @@
 "Reconnect" = "Подключить заново";
 "Set Up Automatically" = "Настроить автоматически";
 "Prompt copied" = "Запрос скопирован";
-"Copy Personalize Prompt" = "Скопировать запрос для настройки";
-"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary" = "Скопировать запрос для ИИ-приложения, чтобы оно собрало словарь для Mac и iPhone";
 "Auto-publish finished recordings" = "Автопубликация готовых записей";
-"Connected to %@. No terminal required." = "Подключено к %@. Терминал не нужен.";
-"Connected. Paste the personalize prompt into your AI app to sync names to Mac and iPhone." = "Готово. Вставьте скопированный запрос в ИИ-приложение, чтобы загрузить имена на Mac и iPhone.";
-"Auto-publish turned off." = "Автопубликация выключена.";
-"Connected to AI apps" = "ИИ-приложения подключены";
 "Personalize automatically with AI" = "Автоматическая настройка словаря с ИИ";
 "No text field" = "Нет поля ввода";
 "Typing protected" = "Ввод защищён";
@@ -696,20 +671,11 @@
 "Auto-copied when no field is focused" = "Автокопирование, если поле не выбрано";
 
 // MARK: - Redesigned Interactive Onboarding
-"Press %@ to test your key." = "Нажмите %@, чтобы проверить клавишу.";
-"Let’s keep the release small and ship today." = "Давайте оставим релиз небольшим и выкатим сегодня.";
-"Alex" = "Алекс";
-"Sounds good, I’ll verify the update feed." = "Отлично, я проверю ленту обновлений.";
-"Click to move the camera bubble" = "Нажмите, чтобы переместить кружок камеры";
-"Move camera bubble preview" = "Переместить превью кружка камеры";
-"Needs you" = "Нужны вы";
-"Connected" = "Подключено";
 "Hands-free · press key to finish" = "Свободные руки · нажмите, чтобы закончить";
 "Revisit setup, try dictation, and see how meetings and shortcuts work." = "Пройдите настройку заново, проверьте диктовку и посмотрите, как работают встречи и шорткаты.";
 "Words" = "Слова";
 "No personal words yet" = "Личных слов пока нет";
 "Word or name" = "Слово или имя";
-"Heard as (optional)" = "Слышится как (необязательно)";
 "Add word" = "Добавить слово";
 "Adds this word to future dictations" = "Добавляет это слово для будущих диктовок";
 "Enter a word or name" = "Введите слово или имя";
@@ -733,45 +699,8 @@
 "“Bullet point”" = "«Новый пункт», «буллет» или “Bullet point”";
 "“Send it”" = "«Отправь», «энтер» или “Send it”";
 "It types" = "В тексте";
-"macOS will ask once. Choose “%@”." = "macOS спросит один раз. Выберите «%@».";
-"my email" = "моя почта";
-"“Make it shorter.”" = "«Сделай короче.»";
-"“Git status. Send it.”" = "«Git status. Отправь.»";
-"It hears you." = "Слышит вас.";
-"Your speech is becoming text." = "Речь превращается в текст.";
-"The words are in place." = "Слова на месте.";
-"Something is waiting for you." = "Что-то ждёт вашего ответа.";
-"Um, let’s meet Tuesday. Scratch that. Let’s meet Wednesday." = "Ээ, встретимся во вторник. Отмени последнее. Встретимся в среду.";
-"can we meet on wednesday at three" = "встретимся в среду в три";
-"Let’s meet Wednesday." = "Встретимся в среду.";
-"Can we meet on Wednesday at three?" = "Встретимся в среду в три?";
 "“Can we meet on Wednesday at three?”" = "«Встретимся в среду в три?»";
-"“Um” and “scratch that” disappear by themselves. Your wording stays." = "«Ээ» и «отмени последнее» исчезают сами. Ваши слова остаются как есть.";
-"Punctuation and capital letters arrive by themselves." = "Знаки препинания и заглавные буквы появляются сами.";
-"Typing" = "Ввод текста";
-"Press the button below. System Settings opens." = "Нажмите кнопку ниже. Откроются Системные настройки.";
-"This window comes back by itself." = "Это окно вернётся само.";
 "More" = "Ещё";
-"Say it messy" = "Говорите как получается";
-"Punctuation by itself" = "Знаки препинания сами";
-"Talk hands-free" = "Со свободными руками";
-"Teach it your words" = "Научите своим словам";
-"25 languages" = "25 языков";
-"Edit by voice" = "Правка голосом";
-"Record a call" = "Запись звонка";
-"Record your screen" = "Запись экрана";
-"Turn files into text" = "Файлы в текст";
-"Find what you said" = "Найдите сказанное";
-"Terminals and AI apps" = "Терминалы и ИИ-приложения";
-"“Um”, repeated words and “scratch that” disappear by themselves. Nothing else is reworded." = "«Ээ», повторы и «отмени последнее» исчезают сами. Остальное остаётся слово в слово.";
-"Just talk. Punctuation and capital letters arrive by themselves, and your wording stays yours." = "Просто говорите. Знаки препинания и заглавные буквы появляются сами, а слова остаются вашими.";
-"Add names and terms so they are spelled right, and short phrases that turn into full text. They live in Settings, under Dictionary." = "Добавьте имена и термины, чтобы они писались правильно, и короткие фразы, которые превращаются в готовый текст. Всё это в Настройках, в разделе «Словарь».";
-"Select text in any app, press %@ and say what to change. It uses Apple Intelligence on this Mac." = "Выделите текст в любом приложении, нажмите %@ и скажите, что изменить. Работает на Apple Intelligence на этом Mac.";
-"Press %@ during any call. You get both sides in writing, with who said what. Nobody joins the call." = "Нажмите %@ во время любого звонка. Вы получите текст обеих сторон с пометками, кто что сказал. К звонку никто не подключается.";
-"Press %@ to film your screen, with your camera in a corner if you like. Every word is written down too." = "Нажмите %@, чтобы записать экран, при желании с камерой в углу. Каждое слово тоже записывается текстом.";
-"Drop any audio or video file into History. Click a word to hear that moment." = "Перетащите любой аудио- или видеофайл в Историю. Нажмите на слово, чтобы услышать этот момент.";
-"Dictations and recordings are kept on this Mac. Search them all with %@, or paste your last words again with %@." = "Диктовки и записи хранятся на этом Mac. Ищите по всем через %@ или вставьте последние слова ещё раз через %@.";
-"In a terminal, end with “send it” to press Return." = "В терминале закончите словом «отправь», чтобы нажать Return.";
 "The speech model is still downloading." = "Речевая модель ещё скачивается.";
 "The download stopped. Try again." = "Загрузка остановилась. Попробуйте ещё раз.";
 "Save" = "Сохранить";
@@ -842,7 +771,6 @@
 "How to start, lock, and cancel a dictation" = "Как начать диктовку, продолжить без удержания и отменить";
 "Identify speakers" = "Различить голоса";
 "If access is enabled in Settings and Retry still fails, quit and reopen Ramble once." = "Если доступ разрешён в Настройках, но кнопка «Повторить» не помогает, закройте и снова откройте Ramble.";
-"If your Mac asks which apps, choose all apps." = "Если Mac спросит, для каких приложений, выберите все приложения.";
 "Import audio or video…" = "Импортировать аудио или видео…";
 "Install" = "Установить";
 "Installs the Ramble plugin and command-line tool in one click, with no terminal commands." = "Устанавливает плагин Ramble и консольную утилиту в один клик без терминала.";
@@ -884,9 +812,6 @@
 "Ramble listens for every word here and spells it your way. Add “heard as” variants if a word still gets misheard. Common technical terms are built in." = "Ramble прислушивается к каждому слову из этого списка и пишет его так, как указано. Добавьте варианты «слышится как», если слово всё равно искажается. Распространённые технические термины уже встроены.";
 "Ramble needs microphone access for your voice." = "Ramble нужен доступ к микрофону для записи вашего голоса.";
 "Ramble records your voice and, when available, what this Mac plays — the other people in a call or anything playing on the Mac. macOS will ask for permission the first time." = "Ramble записывает ваш голос и, когда это доступно, звук Mac: собеседников или любое воспроизведение. При первой записи macOS запросит разрешение.";
-"Ramble stays in your Dock." = "Ramble остаётся в Dock.";
-"Ramble stays in your menu bar, at the top of the screen, and in the Dock." = "Ramble остаётся в строке меню вверху экрана и в Dock.";
-"Ramble stays in your menu bar, at the top of the screen." = "Ramble остаётся в строке меню вверху экрана.";
 "Ramble stopped before this recording could end normally. Everything recorded up to that moment was kept." = "Ramble остановился до завершения записи. Всё, что удалось записать, сохранено.";
 "Ramble types" = "Ramble печатает";
 "Ramble · Camera" = "Ramble · Камера";
@@ -929,8 +854,6 @@
 "Show Welcome again…" = "Пройти знакомство заново…";
 "Show support folder" = "Открыть папку поддержки";
 "Shows Welcome again from the beginning" = "Запускает знакомство с самого начала";
-"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages one language per dictation. Ramble detects the language by itself." = "Говорите на русском, английском, немецком, французском, испанском, итальянском, польском, украинском и ещё 17 европейских языках, по одному языку на диктовку. Ramble определяет язык сам.";
-"Speak any of them. Ramble hears which one it is by itself. Hebrew is an extra download in Settings." = "Говорите на любом из них. Ramble сам определяет язык. Иврит скачивается отдельно в Настройках.";
 "Speaker identification and saved speakers" = "Различение голосов и сохранённые собеседники";
 "Speech is recognized on this Mac. Ramble goes online only to download the speech model and to check for updates." = "Речь распознаётся на этом Mac. Ramble выходит в интернет, только чтобы скачать речевую модель и проверить обновления.";
 "Speech model installation failed" = "Не удалось установить модель";
@@ -944,7 +867,6 @@
 "Speech recognition runs on Ramble’s own local engine (Metal on Apple silicon, CPU on Intel). Sparkle is licensed under MIT." = "Распознавание речи работает на собственном локальном движке Ramble (Metal на Apple silicon, процессор на Intel). Sparkle распространяется по лицензии MIT.";
 "Start Ramble at login" = "Запускать при входе";
 "Start again" = "Начать заново";
-"Starts Ramble automatically when you sign in" = "Автоматически запускает Ramble при входе в систему";
 "Stop and insert" = "Остановить и вставить";
 "Stop and quit" = "Остановить и выйти";
 "Stopped when Ramble quit." = "Запись остановлена при выходе из Ramble.";
@@ -968,15 +890,13 @@
 "Try again" = "Повторить";
 "Turn on" = "Включить";
 "Turn on Ramble in the System Settings window that just opened, then come back here." = "Включите Ramble в открывшемся окне Системных настроек, затем вернитесь сюда.";
-"Turn on Ramble in the list. Your Mac may ask for your password." = "Включите Ramble в списке. Mac может спросить пароль.";
 "Update speech model" = "Обновить речевую модель";
 "Voice Lock download failed" = "Не удалось загрузить Voice Lock";
-"Voice Lock needs one more small download (%@ MB)." = "Для Voice Lock нужна ещё одна небольшая загрузка (%@ МБ).";
 "You can keep working. The download won’t be interrupted." = "Можно продолжать работу. Загрузка не прервётся.";
 "Your last dictation was not pasted." = "Последняя диктовка не вставилась.";
 "Your last dictation, one shortcut away" = "Последняя диктовка одним сочетанием клавиш";
 "macOS will remove only Ramble’s Accessibility entries. After the relaunch you will need to grant access again." = "macOS удалит только разрешения Универсального доступа для Ramble. После перезапуска их нужно будет выдать заново.";
-"Nothing is on show." = "Ничего не открыто.";
+"Nothing is shown." = "Ничего не открыто.";
 "Pick a dictation to read it. Ramble opens here every time, with the text covered." = "Выберите диктовку, чтобы прочитать её. Ramble всегда открывается здесь со скрытым текстом.";
 "Show text" = "Показать текст";
 "Cover text" = "Скрыть текст";
@@ -1056,7 +976,6 @@
 "Email" = "Письмо";
 "Post" = "Пост";
 "Shorten" = "Короче";
-"Translation (%@)" = "Перевод (%@)";
 "Add to this dictation by speaking" = "Договорить эту диктовку голосом";
 "Translate" = "Перевести";
 "Restore an unfinished dictation" = "Восстановить незавершённую диктовку";
@@ -1072,7 +991,6 @@
 "Flag (%@)" = "Метка (%@)";
 "Go to the flag at %@" = "Перейти к метке на %@";
 "Record or import audio and video" = "Записать или импортировать аудио и видео";
-"Delete…" = "Удалить…";
 "Words from an unfinished dictation" = "Слова из незавершённой диктовки";
 "Restore" = "Восстановить";
 "Integrations" = "Интеграции";
@@ -1081,7 +999,6 @@
 "Stay with the first app" = "Оставаться в первом приложении";
 "Your words go to the app you started in, even if you click another window to read." = "Слова попадут в приложение, где вы начали, даже если вы откроете другое окно, чтобы что-то прочитать.";
 "Flag this moment" = "Отметить этот момент";
-"Marks this moment in a dictation or a recording" = "Отмечает этот момент в диктовке или записи";
 "Mouse and clicker" = "Мышь и пульт";
 "Mouse side buttons" = "Боковые кнопки мыши";
 "Bluetooth clicker" = "Пульт Bluetooth";
@@ -1150,7 +1067,6 @@
 "Switch between your Mac microphone, AirPods, or a USB microphone directly from the menu bar without opening Settings." = "Переключайтесь между встроенным микрофоном, AirPods и USB-микрофоном прямо из строки меню без перехода в Настройки.";
 "Presses Return after pasting in terminals. You can turn on other apps in Settings under Integrations." = "Нажимает Return после вставки в терминалах. Другие приложения можно включить в Настройках в разделе «Интеграции».";
 "Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline." = "Привяжите короткую фразу, например «мой календарь» или «адрес доставки», к точной ссылке, почте или шаблону. Сниппеты подставляются офлайн.";
-"One click lets Claude, Codex or Antigravity learn your names and make a page from a recording when you ask." = "Один клик, и Claude, Codex или Antigravity узнают ваши имена и сделают из записи страницу, когда вы попросите.";
 " (Settings → Privacy → Show support folder)." = " (Настройки → Приватность → Открыть папку поддержки).";
 "More accurate in noisy rooms (%@ MB). Downloads in the background while your current model keeps dictating." = "Точнее в шумных местах (%@ МБ). Загрузится в фоне, пока текущая модель работает.";
 "Press %@ from any app to paste the newest dictation." = "Нажмите %@ в любом приложении, чтобы вставить последнюю запись.";
@@ -1160,3 +1076,16 @@
 "Turn on \"Show words while I talk\" in Settings to see your words in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Включите «Показывать слова, пока я говорю» в Настройках, чтобы видеть слова на плавающей панели диктовки прямо во время речи. Пока текст на экране, панель скрыта от скриншотов и демонстрации экрана. В Настройках ее можно разместить сверху, под вырезом MacBook или внизу.";
 "macOS calls this Accessibility. Ramble puts text at your cursor." = "В macOS это называется «Универсальный доступ». Ramble вставляет текст в позицию курсора.";
 "Accessibility is on. Ramble puts text at your cursor." = "Универсальный доступ включён. Ramble вставляет текст в поле курсора.";
+"Unpin" = "Больше не хранить";
+"Couldn’t save the change." = "Не удалось сохранить изменение.";
+"Couldn’t delete the dictation." = "Не удалось удалить диктовку.";
+"Couldn’t delete the history." = "Не удалось удалить историю.";
+"The model is damaged or incomplete: %@. Download it again." = "Модель повреждена или неполная: %@. Скачайте её заново.";
+"Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages, one language per dictation. Ramble detects the language by itself." = "Говорите на русском, английском, немецком, французском, испанском, итальянском, польском, украинском и ещё 17 европейских языках, по одному языку на диктовку. Ramble определяет язык сам.";
+"Reads back the field it pasted into, to learn words you fix by hand." = "Читает поле после вставки, чтобы запомнить слова, которые вы исправили вручную.";
+"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation." = "Читает поле, в которое вы диктуете, в начале диктовки, чтобы имена и код из него писались правильно в этой диктовке.";
+"Select text, press this shortcut, and say how to rewrite it on-device." = "Выделите текст, нажмите сочетание и скажите, как его переписать локально.";
+"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Скопировать запрос для ИИ-приложения, чтобы оно собрало словарь для Mac и iPhone.";
+"Voice Lock needs one more small download." = "Для Voice Lock нужна ещё одна небольшая загрузка.";
+"Marks this moment in a dictation or a recording." = "Отмечает этот момент в диктовке или записи.";
+"Words stay hidden while “%@” is on." = "Слова не показываются, пока включена настройка «%@».";

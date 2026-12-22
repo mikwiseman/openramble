@@ -32,7 +32,7 @@ struct InkButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.headline)
+            .typeset(Bauspiel.Typography.label)
             // One line, two at the largest text sizes rather than cut short.
             .lineLimit(2)
             .multilineTextAlignment(.center)
@@ -53,7 +53,7 @@ struct SoftButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.headline)
+            .typeset(Bauspiel.Typography.label)
             // One line, two at the largest text sizes rather than cut short.
             .lineLimit(2)
             .multilineTextAlignment(.center)
@@ -74,7 +74,7 @@ struct QuietButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.headline)
+            .typeset(Bauspiel.Typography.label)
             // One line, two at the largest text sizes rather than cut short.
             .lineLimit(2)
             .multilineTextAlignment(.center)
@@ -129,6 +129,8 @@ struct GlassCircle: View {
     let tool: String
     var diameter: CGFloat = 52
     let label: LocalizedStringKey
+    /// The word under the disc, where the sign alone does not say what it does.
+    var caption: LocalizedStringKey?
     let action: () -> Void
 
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -144,6 +146,17 @@ struct GlassCircle: View {
         .buttonStyle(.plain)
         .modifier(FloatingGlassCircleModifier(reduceTransparency: reduceTransparency, highContrast: contrast == .increased))
         .accessibilityLabel(label)
+        .overlay(alignment: .top) {
+            if let caption {
+                Text(caption)
+                    .typeset(Bauspiel.Typography.meta)
+                    .foregroundStyle(Palette.secondary)
+                    .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                    .fixedSize()
+                    .padding(.top, diameter + 3)
+                    .accessibilityHidden(true)
+            }
+        }
     }
 }
 
@@ -212,6 +225,7 @@ private struct ProminentGlassActionModifier: ViewModifier {
     func body(content: Content) -> some View {
         if #available(iOS 26.0, *), !reduceTransparency, contrast != .increased {
             content
+                .typeset(Bauspiel.Typography.label)
                 .foregroundStyle(Palette.onInk)
                 .buttonStyle(.glassProminent)
                 .tint(Palette.ink)
@@ -293,7 +307,7 @@ struct Switcher<Value: Hashable>: View {
                     selection = option.value
                 } label: {
                     Text(option.title)
-                        .font(.subheadline.weight(.medium))
+                        .typeset(Bauspiel.Typography.labelCompact)
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
                         .foregroundStyle(Palette.ink)

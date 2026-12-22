@@ -11,7 +11,6 @@ struct DictationDetail: View {
     @ObservedObject var state: AppState
     let entry: HistoryEntry
     @ObservedObject var player: HistoryAudioPlayer
-    @State private var showsTranslationPopover = false
     @State private var translationTrigger = UUID()
     @State private var isTranslationActive = false
     @State private var copiedTranslation = false
@@ -30,7 +29,7 @@ struct DictationDetail: View {
             entry.date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: L10n.shared.language.locale)),
         ]
         if let seconds = entry.durationSeconds, seconds >= 1 {
-            parts.append("\(Int(seconds.rounded())) s")
+            parts.append(RecordingTime.brief(seconds.rounded()))
         }
         if let appName = entry.appName, !appName.isEmpty {
             parts.append(appName)
@@ -79,17 +78,17 @@ struct DictationDetail: View {
                     .accessibilityElement(children: .combine)
                 }
 
-                if let translated = state.translatedTexts[entry.id], !translated.isEmpty {
-                    translatedCard(translated)
+                if let translation = state.translations[entry.id], !translation.text.isEmpty {
+                    translatedCard(translation)
                 }
 
                 BlockDivider(inset: 0)
 
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 12) {
-                        playback
+                        playback.fixedSize()
                         Spacer(minLength: 0)
-                        detailActions
+                        detailActions.fixedSize()
                     }
                     VStack(alignment: .leading, spacing: 12) {
                         playback
@@ -112,7 +111,7 @@ struct DictationDetail: View {
                 sourceText: displayedText,
                 targetLanguageCode: state.translateTargetLanguage,
                 onTranslated: { translated in
-                    state.recordTranslatedText(translated, for: entry.id)
+                    state.recordTranslatedText(translated, in: state.translateTargetLanguage, for: entry.id)
                 },
                 onUnavailable: {
                     state.translateHistoryEntry(entry)
@@ -154,17 +153,17 @@ struct DictationDetail: View {
         }
     }
 
-    private func translatedCard(_ translated: String) -> some View {
+    private func translatedCard(_ translation: AppState.Translation) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 LabelText(
-                    L10n.tr("Translation (%@)", state.translateTargetLanguage.uppercased()),
+                    OfflineTranslationLanguage(code: translation.language).displayName,
                     role: Bauspiel.Typography.smallLabel
                 )
                 .foregroundStyle(Bauspiel.Palette.secondary)
                 Spacer()
                 Button {
-                    try? HostOnlyPasteboard().copyHostOnly(translated)
+                    guard state.copyWords(translation.text) else { return }
                     copiedTranslation = true
                     AccessibilityNotification.Announcement(L10n.tr("Copied")).post()
                     Task { @MainActor in
@@ -180,7 +179,7 @@ struct DictationDetail: View {
                 }
                 .buttonStyle(QuietButtonStyle())
             }
-            Text(translated)
+            Text(translation.text)
                 .bauspiel(Bauspiel.Typography.body)
                 .foregroundStyle(Bauspiel.Palette.ink)
                 .textSelection(.enabled)
@@ -196,7 +195,7 @@ struct DictationDetail: View {
                 Button {
                     state.beginContinueLastTake(entry: entry)
                 } label: {
-                    ToolLabel(L10n.tr("Continue"), symbol: "plus.bubble")
+                    ToolLabel(L10n.tr("Continue"), symbol: "plus.app")
                 }
                 .buttonStyle(SoftButtonStyle())
                 .disabled(state.dictationState != .idle)
@@ -246,7 +245,7 @@ struct DictationDetail: View {
 
     @ViewBuilder
     private var playback: some View {
-        if let audioURL = state.historyAudioURL(for: entry) {
+        if let audioURL = state.historyAudioURL(for: entry), player.unreadableID != entry.id {
             HStack(spacing: 8) {
                 Button {
                     player.toggle(entry.id, url: audioURL)
@@ -393,6 +392,9 @@ struct UnfinishedDictationsNote: View {
 @MainActor
 final class HistoryAudioPlayer: NSObject, ObservableObject, AVAudioPlayerDelegate {
     @Published private(set) var playingID: UUID?
+    /// The dictation whose sound did not open: the page says so instead of a
+    /// button that does nothing.
+    @Published private(set) var unreadableID: UUID?
     private var player: AVAudioPlayer?
     private var sliceStopTask: Task<Void, Never>?
 
@@ -402,7 +404,7 @@ final class HistoryAudioPlayer: NSObject, ObservableObject, AVAudioPlayerDelegat
             return
         }
         stop()
-        guard let created = try? AVAudioPlayer(contentsOf: url) else { return }
+        guard let created = open(url, of: id) else { return }
         created.delegate = self
         player = created
         playingID = id
@@ -412,7 +414,7 @@ final class HistoryAudioPlayer: NSObject, ObservableObject, AVAudioPlayerDelegat
     /// Plays a bounded slice (e.g. ~0.6s padded around a clicked word) and stops cleanly.
     func playSlice(_ id: UUID, url: URL, range: Range<TimeInterval>) {
         stop()
-        guard let created = try? AVAudioPlayer(contentsOf: url) else { return }
+        guard let created = open(url, of: id) else { return }
         let maxEnd = created.duration > 0 ? created.duration : range.upperBound
         let start = max(0, min(maxEnd, range.lowerBound))
         let end = max(start, min(maxEnd, range.upperBound))
@@ -432,13 +434,19 @@ final class HistoryAudioPlayer: NSObject, ObservableObject, AVAudioPlayerDelegat
     /// Plays from `offset` seconds onward (used by Ask My Rambles `[mm:ss]` citations).
     func playFrom(_ id: UUID, url: URL, offset: TimeInterval) {
         stop()
-        guard let created = try? AVAudioPlayer(contentsOf: url) else { return }
+        guard let created = open(url, of: id) else { return }
         let clamped = max(0, min(created.duration, offset))
         created.delegate = self
         created.currentTime = clamped
         player = created
         playingID = id
         created.play()
+    }
+
+    private func open(_ url: URL, of id: UUID) -> AVAudioPlayer? {
+        let opened = try? AVAudioPlayer(contentsOf: url)
+        unreadableID = opened == nil ? id : nil
+        return opened
     }
 
     func stop() {

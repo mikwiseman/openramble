@@ -18,7 +18,7 @@ struct VoiceUpgradeView: View {
                 BrandMarkGlyph(size: 32)
                     .accessibilityHidden(true)
 
-                PageTitle(L10n.tr("%@ is ready", state.availableUpgradeName), role: Bauspiel.Typography.title)
+                LabelText(L10n.tr("%@ is ready", state.availableUpgradeName), role: Bauspiel.Typography.title)
                     .foregroundStyle(Bauspiel.Palette.ink)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)

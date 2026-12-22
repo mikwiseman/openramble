@@ -112,6 +112,7 @@ struct VoiceLockTeachingView: View {
             } else {
                 NavigationStack {
                     teachingContent
+                        .background { NeutralSurface() }
                         .toolbar {
                             ToolbarItem(placement: .topBarTrailing) {
                                 Button("Not now") {
@@ -147,9 +148,7 @@ struct VoiceLockTeachingView: View {
                     .accessibilityAddTraits(.isHeader)
 
                 if isCompleted {
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 64))
-                        .accessibilityHidden(true)
+                    SignView(sign: .done, size: 64)
                     Text("Voice Lock is on.")
                         .typeset(Bauspiel.Typography.label)
                 } else {
@@ -167,13 +166,16 @@ struct VoiceLockTeachingView: View {
                         .frame(minHeight: 112)
                         .accessibilityAddTraits(.updatesFrequently)
 
-                    VStack(spacing: 12) {
-                        ProgressView(value: progress)
-                            .tint(Bauspiel.Palette.live)
-                            .accessibilityLabel("Voice Lock")
-                        Text("\(min(12, Int(enrolledSeconds))) of 12 s")
-                            .monospacedDigit()
-                            .typeset(Bauspiel.Typography.label)
+                    // Nothing to measure before the first word.
+                    if isListening || enrolledSeconds > 0 {
+                        VStack(spacing: 12) {
+                            ProgressView(value: progress)
+                                .tint(isListening ? Bauspiel.Palette.live : Bauspiel.Palette.ink)
+                                .accessibilityLabel("Voice Lock")
+                            Text("\(min(12, Int(enrolledSeconds))) of 12 s")
+                                .monospacedDigit()
+                                .typeset(Bauspiel.Typography.label)
+                        }
                     }
 
                     if let feedbackKey {
@@ -197,7 +199,6 @@ struct VoiceLockTeachingView: View {
         }
         .defaultScrollAnchor(.center, for: .alignment)
         .scrollBounceBehavior(.basedOnSize)
-        .background { NeutralSurface() }
     }
 
     @ViewBuilder private var startControl: some View {
@@ -228,7 +229,12 @@ struct VoiceLockTeachingView: View {
                     Text("Getting Voice Lock ready…")
                         .typeset(Bauspiel.Typography.note)
                 } else {
-                    Button("Download") { diarization.download() }
+                    if case let .failed(reason) = diarization.phase {
+                        Text(verbatim: reason)
+                            .typeset(Bauspiel.Typography.note)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Button("Download · \(DownloadPace.size(diarization.byteCount))") { diarization.download() }
                         .buttonStyle(.ink)
                 }
             case .checking, .downloading, .verifying, .removing:

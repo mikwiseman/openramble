@@ -79,7 +79,7 @@ struct StillRecordingBannerView: View {
         HStack(spacing: 10) {
             switch content {
             case let .question(callEnded, onKeepGoing, onStop):
-                ToolIcon(symbol: callEnded ? "phone.down" : "waveform")
+                ToolIcon(symbol: callEnded ? "phone.badge.waveform" : "waveform")
                     .foregroundStyle(Bauspiel.Palette.ink)
                 Text(L10n.tr("Still recording?"))
                     .bauspiel(Bauspiel.Typography.label, weight: .semibold)
@@ -96,8 +96,7 @@ struct StillRecordingBannerView: View {
                     .fixedSize()
                     .accessibilityLabel(L10n.tr("Stop"))
             case let .stopped(onContinue, onDismiss):
-                ToolIcon(symbol: "stop.circle")
-                    .foregroundStyle(Bauspiel.Palette.ink)
+                SignView(sign: .stop, size: 14, ink: Bauspiel.Palette.ink)
                 Text(L10n.tr("Recording stopped after a quiet stretch"))
                     .bauspiel(Bauspiel.Typography.label, weight: .semibold)
                     .foregroundStyle(Bauspiel.Palette.ink)

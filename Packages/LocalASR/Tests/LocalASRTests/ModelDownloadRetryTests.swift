@@ -206,8 +206,22 @@ final class ModelDownloadRetryTests: XCTestCase {
         guard case let .failed(error) = state, case let .download(message) = error else {
             return XCTFail("expected a clear download failure, got \(state)")
         }
-        XCTAssertTrue(message.contains("huggingface.co"))
-        XCTAssertTrue(message.contains("github.com"))
+        XCTAssertEqual(message, "HTTP 404 (huggingface.co, github.com)")
+    }
+
+    /// The commonest failure of all, in the system's words and only once.
+    func testAnOfflineMacReadsOneSentence() async throws {
+        let downloader = FakeDownloader(contents: [:])
+        await downloader.setFailure(.network("The Internet connection appears to be offline."))
+
+        let store = makeStore(downloader)
+        await store.install()
+
+        let state = await store.currentState()
+        XCTAssertEqual(
+            state,
+            .failed(.download("The Internet connection appears to be offline. (huggingface.co, github.com)"))
+        )
     }
 }
 

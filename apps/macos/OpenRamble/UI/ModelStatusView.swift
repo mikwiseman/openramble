@@ -82,19 +82,19 @@ struct ModelStatusView: View {
     @ViewBuilder
     private func supplementView(_ supplement: ModelStatus.Supplement) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            BlockDivider()
-            HStack(alignment: .center, spacing: 12) {
-                VStack(alignment: .leading, spacing: 3) {
+            BlockDivider(inset: 0)
+            RowLayout {
+                VStack(alignment: .leading, spacing: 2) {
                     Text(supplement.title)
-                        .font(.small.weight(.medium))
+                        .font(.system(size: 13, weight: .medium))
+                        .fixedSize(horizontal: false, vertical: true)
                     if let detail = supplement.detail {
                         Text(detail)
-                            .font(.small)
+                            .font(.detail)
                             .foregroundStyle(Bauspiel.Palette.grey)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
-                Spacer(minLength: 8)
                 if let actionTitle = supplement.actionTitle, let actionRole = supplement.actionRole {
                     switch actionRole {
                     case .install:
@@ -144,6 +144,7 @@ struct ModelStatusView: View {
         case .delete:
             Button(role: .destructive, action: delete) { LabelText(status.title(for: action)) }
                 .buttonStyle(QuietButtonStyle())
+                .accessibilityLabel(status.isAddition ? status.title(for: action) : LabelCase.text(L10n.tr("Delete speech model…")))
                 .accessibilityHint(status.hint(for: action))
         case .keyboardSettings:
             Button(action: openKeyboardSettings) { LabelText(status.title(for: action)) }

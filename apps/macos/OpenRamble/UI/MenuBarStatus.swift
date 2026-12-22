@@ -166,16 +166,14 @@ enum MenuBarStatus {
         isDictationReady: Bool,
         isHandsFreeActive: Bool,
         hotkeyTitle: String,
-        waitingReason: String? = nil,
+        waitingLine: String? = nil,
         voiceLockActive: Bool = false
     ) -> String {
         switch state {
         case .idle:
             // The block where the person works says this already. The menu
             // repeats it for whoever came here first.
-            if let waitingReason {
-                return L10n.tr("Your last dictation was not pasted.") + " " + waitingReason
-            }
+            if let waitingLine { return waitingLine }
             // The idle line teaches the one gesture the app has. "Ready"
             // alone told a new person nothing about what to do next.
             guard isDictationReady else { return L10n.tr("Setup needed") }

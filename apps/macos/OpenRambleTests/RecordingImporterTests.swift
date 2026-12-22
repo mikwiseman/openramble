@@ -411,6 +411,27 @@ final class RecordingImporterTests: XCTestCase {
         XCTAssertEqual(store.list().first?.transcriptionState, .failed)
     }
 
+    /// The way out of a transcript that did not finish: the sound is still
+    /// here, so the words can be read from it once more.
+    func testARecordingWhoseWordsNeverCameIsReadAgainFromItsSound() async throws {
+        var left = try await RecordingImporter.store(file: try twoPartFile(), language: .hebrew, in: store, now: Date())
+        left.transcriptionState = .failed
+        try store.write(left)
+        importer.resume(store.list())
+        XCTAssertTrue(importer.activity.isIdle, "a failure waits for the person")
+
+        importer.again(left)
+        importer.again(left)
+        try await wait("the transcript") { self.finished.count == 1 }
+
+        XCTAssertEqual(store.metadata(for: left.id)?.transcriptionState, .complete)
+        XCTAssertEqual(store.transcript(for: left.id)?.utterances.map(\.text), ["Piece 1.", "Piece 2."])
+        let prepared = await engine.prepared
+        XCTAssertEqual(prepared, [hebrewModel])
+        try await wait("rest") { self.importer.activity.isIdle }
+        XCTAssertEqual(finished, [left.id], "asked twice, read once")
+    }
+
     // MARK: A quit
 
     func testAnImportAQuitInterruptedIsTakenUpAgain() async throws {
@@ -516,6 +537,15 @@ final class RecordingImporterTests: XCTestCase {
 
         let noModel = RecordingImporter.Activity(waiting: [b], needsModel: true)
         XCTAssertEqual(RecordingsPlaceholder.importing(b, activity: noModel), .waitingForModel)
+    }
+
+    func testWordsThatStopBeforeTheSoundDoesSaySo() {
+        for state in [MeetingTranscriptionState.partial, .failed] {
+            XCTAssertEqual(RecordingsPlaceholder.unfinishedNote(for: state), RecordingsPlaceholder.transcriptionDidNotFinish.detail)
+        }
+        for state in [MeetingTranscriptionState.none, .live, .complete, .waitingForModel] {
+            XCTAssertNil(RecordingsPlaceholder.unfinishedNote(for: state))
+        }
     }
 
     func testAnImportIsCalledAnImportedFile() {

@@ -181,6 +181,26 @@ final class HebrewModelAppTests: XCTestCase {
         XCTAssertTrue(state.offersHebrewModelInSetup, "the offer is still there to try again")
     }
 
+    func testAFailedHebrewDownloadSaysSoUntilItIsTriedAgain() async throws {
+        try harness.installModelMarker()
+        harness.keyboardLanguages = KeyboardLanguages(current: "en", enabled: ["en", "he"])
+        let state = harness.makeState()
+        await state.refreshModelState()
+        state.installHebrewModel()
+        try await waitUntil { self.harness.downloader.hasStarted }
+
+        harness.downloader.release(throwing: .httpStatus(404))
+        try await waitUntil { if case .downloading = state.hebrewModelState { false } else { true } }
+        // The install ends with a look at the disk of its own.
+        try await Task.sleep(for: .milliseconds(100))
+        await state.refreshModelState()
+
+        guard case .failed(.download) = state.hebrewModelState else {
+            return XCTFail("the reason is gone: \(state.hebrewModelState)")
+        }
+        XCTAssertTrue(state.modelState.isReady, "dictation goes on")
+    }
+
     func testRemovingHebrewRemovesOnlyHebrewAndGoesBackToTheMainModel() async throws {
         let (state, engine) = try await bothInstalled(keyboard: "he")
         let folder = try harness.hebrewModelDirectory()
