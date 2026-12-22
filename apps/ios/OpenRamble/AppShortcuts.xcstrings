@@ -79,7 +79,7 @@
           "stringSet": {
             "state": "translated",
             "values": [
-              "Continuer ma dernière dictée dans ${applicationName}"
+              "Continue ma dernière dictée dans ${applicationName}"
             ]
           }
         },
@@ -159,7 +159,7 @@
           "stringSet": {
             "state": "translated",
             "values": [
-              "Continuar meu último ditado no ${applicationName}"
+              "Continue meu último ditado no ${applicationName}"
             ]
           }
         },
@@ -274,7 +274,7 @@
           "stringSet": {
             "state": "translated",
             "values": [
-              "Dictar con ${applicationName}",
+              "Dicta con ${applicationName}",
               "Inicia ${applicationName}"
             ]
           }
@@ -301,8 +301,8 @@
           "stringSet": {
             "state": "translated",
             "values": [
-              "Dicter avec ${applicationName}",
-              "Démarrer ${applicationName}"
+              "Dicte avec ${applicationName}",
+              "Démarre ${applicationName}"
             ]
           }
         },
@@ -391,8 +391,8 @@
           "stringSet": {
             "state": "translated",
             "values": [
-              "Ditar com ${applicationName}",
-              "Iniciar ${applicationName}"
+              "Ditar com o ${applicationName}",
+              "Inicie o ${applicationName}"
             ]
           }
         },
@@ -611,7 +611,7 @@
           "stringSet": {
             "state": "translated",
             "values": [
-              "Obter meu último ditado do ${applicationName}"
+              "Me dê meu último ditado do ${applicationName}"
             ]
           }
         },
@@ -753,8 +753,8 @@
           "stringSet": {
             "state": "translated",
             "values": [
-              "Arrêter ${applicationName}",
-              "Terminer la dictée avec ${applicationName}"
+              "Arrête ${applicationName}",
+              "Termine la dictée avec ${applicationName}"
             ]
           }
         },
@@ -843,8 +843,8 @@
           "stringSet": {
             "state": "translated",
             "values": [
-              "Parar ${applicationName}",
-              "Terminar o ditado com ${applicationName}"
+              "Pare o ${applicationName}",
+              "Termine o ditado com o ${applicationName}"
             ]
           }
         },
@@ -959,7 +959,7 @@
           "stringSet": {
             "state": "translated",
             "values": [
-              "Pasar audio a texto con ${applicationName}"
+              "Pasa audio a texto con ${applicationName}"
             ]
           }
         },
@@ -983,7 +983,7 @@
           "stringSet": {
             "state": "translated",
             "values": [
-              "Transcrire l’audio avec ${applicationName}"
+              "Transcris l’audio avec ${applicationName}"
             ]
           }
         },
@@ -1063,7 +1063,7 @@
           "stringSet": {
             "state": "translated",
             "values": [
-              "Transformar áudio em texto com ${applicationName}"
+              "Transforme áudio em texto com o ${applicationName}"
             ]
           }
         },

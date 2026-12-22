@@ -424,7 +424,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nos Ajustes, ative Microfone."
+            "value": "Nos Ajustes, ative “Microfone”."
           }
         },
         "ro": {
@@ -1670,7 +1670,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "O microfone está desligado para o Ramble."
+            "value": "O microfone está desativado para o Ramble."
           }
         },
         "ro": {
@@ -1766,7 +1766,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "En attente de l’iPhone : %lld"
+            "value": "En attente de l’iPhone : %lld"
           }
         },
         "he": {
@@ -1920,7 +1920,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Écriture"
+            "value": "Transcription"
           }
         },
         "he": {

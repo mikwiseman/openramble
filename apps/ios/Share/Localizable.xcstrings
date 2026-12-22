@@ -428,7 +428,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dictează"
+            "value": "Dictați"
           }
         },
         "ru": {
@@ -540,7 +540,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fatto"
+            "value": "Fine"
           }
         },
         "lt": {
@@ -576,7 +576,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pronto"
+            "value": "OK"
           }
         },
         "ro": {
@@ -1198,7 +1198,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deschide în Ramble"
+            "value": "Deschideți în Ramble"
           }
         },
         "ru": {
@@ -1730,7 +1730,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Guardar en Historial"
+            "value": "Guardar en el historial"
           }
         },
         "et": {
@@ -1814,7 +1814,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Salvează în Istoric"
+            "value": "Salvați în Istoric"
           }
         },
         "ru": {
@@ -2826,7 +2826,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Écriture"
+            "value": "Transcription"
           }
         },
         "he": {
@@ -2980,7 +2980,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Écriture · %@"
+            "value": "Transcription · %@"
           }
         },
         "he": {

@@ -890,7 +890,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dictează"
+            "value": "Dictați"
           }
         },
         "ru": {
@@ -1050,7 +1050,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dictează o dată fără Voice Lock"
+            "value": "Dictați o dată fără Voice Lock"
           }
         },
         "ru": {
@@ -1204,7 +1204,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dictează cu Ramble"
+            "value": "Dictați cu Ramble"
           }
         },
         "ru": {
@@ -1666,7 +1666,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inserează dictarea"
+            "value": "Inserați dictarea"
           }
         },
         "ru": {
@@ -2288,7 +2288,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Microfon indisponibil. Verifică accesul și încearcă din nou."
+            "value": "Microfon indisponibil. Verificați accesul la microfon și încercați din nou."
           }
         },
         "ru": {
@@ -2750,13 +2750,13 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Memória insuficiente. Feche outras apps e tente novamente."
+            "value": "Memória insuficiente. Feche outros apps e tente novamente."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Memorie insuficientă. Închide alte aplicații și încearcă din nou."
+            "value": "Memorie insuficientă. Închideți alte aplicații și încercați din nou."
           }
         },
         "ru": {
@@ -2886,7 +2886,7 @@
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Iftaħ Ramble darba biex tniżżel il-mudell tat-taħdit."
+            "value": "Iftaħ Ramble darba biex tniżżel il-mudell tad-diskors."
           }
         },
         "nl": {
@@ -2910,7 +2910,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deschide Ramble o dată pentru a descărca modelul vocal."
+            "value": "Deschideți Ramble o dată pentru a descărca modelul de vorbire."
           }
         },
         "ru": {
@@ -3366,7 +3366,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "A gravação é muito curta. Tente de novo."
+            "value": "A gravação é muito curta. Tente novamente."
           }
         },
         "ro": {
@@ -3768,7 +3768,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Afficher les extraits vocaux"
+            "value": "Afficher les raccourcis vocaux"
           }
         },
         "he": {
@@ -4604,7 +4604,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atinge și vorbește"
+            "value": "Atingeți și vorbiți"
           }
         },
         "ru": {
@@ -4828,7 +4828,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Activa Permitir acceso total para Ramble en Ajustes de iOS, en Teclados."
+            "value": "Activa «Permitir acceso total» para Ramble en Ajustes de iOS, en Teclados."
           }
         },
         "et": {
@@ -4846,7 +4846,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Activez Autoriser l’accès complet pour Ramble dans Réglages iOS, sous Claviers."
+            "value": "Activez « Autoriser l’accès complet » pour Ramble dans Réglages iOS, sous Claviers."
           }
         },
         "he": {
@@ -4906,13 +4906,13 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ative Permitir Acesso Total para o Ramble nos Ajustes do iOS, em Teclados."
+            "value": "Ative “Permitir Acesso Total” para o Ramble nos Ajustes do iOS, em Teclados."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Activează Permite accesul complet pentru Ramble în Setări iOS, la Tastaturi."
+            "value": "Activați „Permiteți accesul complet” pentru Ramble în Configurări iOS, la Tastaturi."
           }
         },
         "ru": {
@@ -5042,7 +5042,7 @@
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Irtira"
+            "value": "Annulla"
           }
         },
         "nl": {
@@ -5066,7 +5066,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Anulați"
+            "value": "Infirmați"
           }
         },
         "ru": {
@@ -5154,7 +5154,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Style d’écriture : %@"
+            "value": "Style d’écriture : %@"
           }
         },
         "he": {

@@ -5742,7 +5742,7 @@
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mudell żgħir, imniżżel mal-mudell tat-taħdit, jagħraf il-vuċijiet f’reġistrazzjonijiet b’diversi nies."
+            "value": "Mudell żgħir, imniżżel mal-mudell tad-diskors, jagħraf il-vuċijiet f'reġistrazzjonijiet b'diversi nies."
           }
         },
         "nl": {
@@ -5766,7 +5766,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un model mic, descărcat împreună cu modelul vocal, distinge vocile în înregistrările cu mai multe persoane."
+            "value": "Un model mic, descărcat împreună cu modelul de vorbire, distinge vocile în înregistrările cu mai multe persoane."
           }
         },
         "ru": {
@@ -6844,7 +6844,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Adaugă audio sau video"
+            "value": "Adăugați audio sau video"
           }
         },
         "ru": {
@@ -6992,7 +6992,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Adicionar de um Arquivo"
+            "value": "Adicionar de um arquivo"
           }
         },
         "ro": {
@@ -8058,7 +8058,7 @@
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ħalli lil Ramble juża n-netwerk lokali tiegħek fl-Issettjar."
+            "value": "Ħalli lil Ramble juża n-netwerk lokali tiegħek f'Settings."
           }
         },
         "nl": {
@@ -8152,7 +8152,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Permitir que %@ acceda al micrófono?"
+            "value": "¿Permitir que «%@» acceda al micrófono?"
           }
         },
         "et": {
@@ -8704,7 +8704,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Scrie mereu așa"
+            "value": "Scrieți mereu așa"
           }
         },
         "ru": {
@@ -9088,7 +9088,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Otras apps"
+            "value": "Cualquier app"
           }
         },
         "et": {
@@ -9130,7 +9130,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ogni app"
+            "value": "Qualsiasi app"
           }
         },
         "lt": {
@@ -9166,7 +9166,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Outros apps"
+            "value": "Qualquer app"
           }
         },
         "ro": {
@@ -9332,7 +9332,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Oricine îți vede tastatura le poate vedea."
+            "value": "Oricine vă vede tastatura le poate vedea."
           }
         },
         "ru": {
@@ -9562,7 +9562,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apariencia"
+            "value": "Aspecto"
           }
         },
         "et": {
@@ -9954,7 +9954,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sunetul a fost salvat, nu este scris încă."
+            "value": "Sunetul a fost salvat, dar nu a fost încă transcris."
           }
         },
         "ru": {
@@ -10238,7 +10238,7 @@
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Punti"
+            "value": "Lista"
           }
         },
         "nl": {
@@ -10262,7 +10262,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Puncte"
+            "value": "Listă"
           }
         },
         "ru": {
@@ -11654,7 +11654,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Máquinas de café, escritórios abertos e comboios não me incomodam nada."
+            "value": "Máquinas de café, escritórios abertos e trens não me incomodam nem um pouco."
           }
         },
         "ro": {
@@ -11926,7 +11926,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connetti"
+            "value": "Collega"
           }
         },
         "lt": {
@@ -11968,7 +11968,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Conectează"
+            "value": "Conectați"
           }
         },
         "ru": {
@@ -12584,7 +12584,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Continuă ultima dictare"
+            "value": "Continuați ultima dictare"
           }
         },
         "ru": {
@@ -13822,7 +13822,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Copiază fiecare dictare"
+            "value": "Copiați fiecare dictare"
           }
         },
         "ru": {
@@ -14354,7 +14354,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se ha podido guardar tu perfil de voz."
+            "value": "No se pudo guardar tu perfil de voz."
           }
         },
         "et": {
@@ -14680,7 +14680,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Impossible d’écrire cette dictée"
+            "value": "Impossible de transcrire cette dictée"
           }
         },
         "he": {
@@ -14722,7 +14722,7 @@
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ma setax jinkiteb dan id-dettatura"
+            "value": "Din id-dettatura ma setgħetx tinkiteb"
           }
         },
         "nl": {
@@ -14746,7 +14746,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Această dictare nu a putut fi scrisă"
+            "value": "Această dictare nu a putut fi transcrisă"
           }
         },
         "ru": {
@@ -14882,7 +14882,7 @@
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aħbi t-test"
+            "value": "Għatti t-test"
           }
         },
         "nl": {
@@ -14900,13 +14900,13 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ocultar texto"
+            "value": "Cobrir texto"
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Acoperă textul"
+            "value": "Acoperiți textul"
           }
         },
         "ru": {
@@ -14982,7 +14982,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ocultar texto en el Historial"
+            "value": "Ocultar texto en el historial"
           }
         },
         "et": {
@@ -15000,7 +15000,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Masquer le texte dans l’Historique"
+            "value": "Masquer le texte dans l’historique"
           }
         },
         "he": {
@@ -15066,7 +15066,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Acoperă textul în Istoric"
+            "value": "Acoperiți textul în Istoric"
           }
         },
         "ru": {
@@ -15202,7 +15202,7 @@
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dittatura mgħottija"
+            "value": "Dettatura mgħottija"
           }
         },
         "nl": {
@@ -16002,7 +16002,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Excluir tudo"
+            "value": "Apagar tudo"
           }
         },
         "ro": {
@@ -16102,7 +16102,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Supprimer toutes les dictées ?"
+            "value": "Supprimer toutes les dictées ?"
           }
         },
         "he": {
@@ -16144,7 +16144,7 @@
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tħassar id-dittaturi kollha?"
+            "value": "Tħassar id-dettaturi kollha?"
           }
         },
         "nl": {
@@ -16168,7 +16168,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ștergi toate dictările?"
+            "value": "Ștergeți toate dictările?"
           }
         },
         "ru": {
@@ -16304,7 +16304,7 @@
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ħassar id-dittaturi kollha…"
+            "value": "Ħassar id-dettaturi kollha…"
           }
         },
         "nl": {
@@ -16328,7 +16328,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Șterge toate dictările…"
+            "value": "Ștergeți toate dictările…"
           }
         },
         "ru": {
@@ -16458,7 +16458,7 @@
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ħassar il-mudell tat-taħdit…"
+            "value": "Ħassar il-mudell tad-diskors…"
           }
         },
         "nl": {
@@ -16476,13 +16476,13 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Remover modelo de fala…"
+            "value": "Apagar modelo de fala…"
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Șterge modelul vocal…"
+            "value": "Ștergeți modelul de vorbire…"
           }
         },
         "ru": {
@@ -16570,7 +16570,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Supprimer le modèle vocal ?"
+            "value": "Supprimer le modèle vocal ?"
           }
         },
         "he": {
@@ -16612,7 +16612,7 @@
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tħassar il-mudell tat-taħdit?"
+            "value": "Tħassar il-mudell tad-diskors?"
           }
         },
         "nl": {
@@ -16630,13 +16630,13 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Remover o modelo de fala?"
+            "value": "Apagar o modelo de fala?"
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ștergi modelul vocal?"
+            "value": "Ștergeți modelul de vorbire?"
           }
         },
         "ru": {
@@ -16920,7 +16920,7 @@
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ħassar il-profil tal-leħen"
+            "value": "Ħassar il-profil tal-vuċi"
           }
         },
         "nl": {
@@ -16944,7 +16944,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Șterge profilul vocal"
+            "value": "Ștergeți profilul vocal"
           }
         },
         "ru": {
@@ -17032,7 +17032,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Supprimer votre profil vocal ?"
+            "value": "Supprimer votre profil vocal ?"
           }
         },
         "he": {
@@ -17074,7 +17074,7 @@
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tħassar il-profil tal-leħen tiegħek?"
+            "value": "Tħassar il-profil tal-vuċi tiegħek?"
           }
         },
         "nl": {
@@ -17098,7 +17098,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ștergi profilul tău vocal?"
+            "value": "Ștergeți profilul dvs. vocal?"
           }
         },
         "ru": {
@@ -17630,7 +17630,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dicta e inserta atajos de voz en Mensajes, Telegram, WhatsApp, Mail, Safari y Notas."
+            "value": "Dicta y usa tus atajos de voz en Mensajes, Telegram, WhatsApp, Mail, Safari y Notas."
           }
         },
         "et": {
@@ -17648,7 +17648,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dictez et insérez des extraits vocaux dans Messages, Telegram, WhatsApp, Mail, Safari et Notes."
+            "value": "Dictez et utilisez vos raccourcis vocaux dans Messages, Telegram, WhatsApp, Mail, Safari et Notes."
           }
         },
         "he": {
@@ -18092,7 +18092,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Palabras y Mac"
+            "value": "Diccionario y Mac"
           }
         },
         "et": {
@@ -18110,7 +18110,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mots et Mac"
+            "value": "Dictionnaire et Mac"
           }
         },
         "he": {
@@ -18134,7 +18134,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Parole e Mac"
+            "value": "Dizionario e Mac"
           }
         },
         "lt": {
@@ -18152,7 +18152,7 @@
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kliem u Mac"
+            "value": "Dizzjunarju u Mac"
           }
         },
         "nl": {
@@ -18170,13 +18170,13 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Palavras e Mac"
+            "value": "Dicionário e Mac"
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cuvinte și Mac"
+            "value": "Dicționar și Mac"
           }
         },
         "ru": {
@@ -18478,7 +18478,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Descartar Nova Parte"
+            "value": "Descartar nova parte"
           }
         },
         "ro": {
@@ -18726,7 +18726,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Supprimé"
+            "value": "Abandonnée"
           }
         },
         "he": {
@@ -18750,7 +18750,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eliminato"
+            "value": "Scartata"
           }
         },
         "lt": {
@@ -18792,7 +18792,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eliminat"
+            "value": "Eliminată"
           }
         },
         "ru": {
@@ -18880,7 +18880,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ affiche-t-il le même nombre ?"
+            "value": "%@ affiche-t-il le même nombre ?"
           }
         },
         "he": {
@@ -19058,7 +19058,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fatto"
+            "value": "Fine"
           }
         },
         "lt": {
@@ -19094,7 +19094,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Concluído"
+            "value": "OK"
           }
         },
         "ro": {
@@ -19348,7 +19348,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Terminé. Revenez dans votre app ; le texte est sur le clavier."
+            "value": "Terminé. Revenez dans votre app ; le texte est sur le clavier."
           }
         },
         "he": {
@@ -19414,7 +19414,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gata. Revino în aplicația ta; textul este pe tastatură."
+            "value": "Gata. Reveniți în aplicația dvs.; textul este pe tastatură."
           }
         },
         "ru": {
@@ -19722,7 +19722,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Descarcă"
+            "value": "Descărcați"
           }
         },
         "ru": {
@@ -20278,7 +20278,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Téléchargement du modèle vocal · %lld%%"
+            "value": "Téléchargement du modèle vocal · %lld %%"
           }
         },
         "he": {
@@ -20344,7 +20344,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se descarcă modelul vocal · %lld%%"
+            "value": "Se descarcă modelul de vorbire · %lld%%"
           }
         },
         "ru": {
@@ -21108,7 +21108,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cada ditado mantém a sua gravação. Abra um ditado e toque em qualquer palavra para ouvir a partir daquele momento."
+            "value": "Cada ditado guarda o próprio áudio. Abra um ditado e toque em qualquer palavra para ouvir a partir daquele momento."
           }
         },
         "ro": {
@@ -22014,7 +22014,7 @@
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esporta d-dittaturi kollha"
+            "value": "Esporta d-dettaturi kollha"
           }
         },
         "nl": {
@@ -22038,7 +22038,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Exportă toate dictările"
+            "value": "Exportați toate dictările"
           }
         },
         "ru": {
@@ -22808,7 +22808,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Corectează toate aparițiile (%lld)"
+            "value": "Corectați toate aparițiile (%lld)"
           }
         },
         "ru": {
@@ -22962,7 +22962,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Corectează cuvântul"
+            "value": "Corectați cuvântul"
           }
         },
         "ru": {
@@ -23116,7 +23116,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Marchează"
+            "value": "Marcați"
           }
         },
         "ru": {
@@ -23430,7 +23430,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Urmărește vocea ta"
+            "value": "Vă urmărește vocea"
           }
         },
         "ru": {
@@ -23744,7 +23744,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Partajează mesajele lungi ca fișiere .txt pentru a păstra tot textul."
+            "value": "Partajați mesajele lungi ca fișiere .txt pentru a păstra tot textul."
           }
         },
         "ru": {
@@ -23904,7 +23904,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Întotdeauna"
+            "value": "Permanent"
           }
         },
         "ru": {
@@ -24058,7 +24058,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Uită"
+            "value": "Ignorați"
           }
         },
         "ru": {
@@ -24128,7 +24128,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Convierte lo que dices en una lista con viñetas limpia."
+            "value": "Convierte lo que dices en una lista con viñetas bien ordenada."
           }
         },
         "et": {
@@ -24146,7 +24146,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Transforme les éléments dictés en une liste à puces propre."
+            "value": "Transforme les éléments dictés en une liste à puces claire."
           }
         },
         "he": {
@@ -24762,7 +24762,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "L’accès complet permet au clavier d’accéder au modèle vocal sur cet %@. Rien n’est envoyé nulle part."
+            "value": "L’accès complet permet au clavier d’utiliser le modèle vocal sur cet %@. Rien n’est envoyé nulle part."
           }
         },
         "he": {
@@ -24804,7 +24804,7 @@
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aċċess sħiħ iħalli t-tastiera tilħaq il-mudell tat-taħdit fuq dan l-%@. Xejn ma jintbagħat imkien."
+            "value": "Aċċess sħiħ iħalli t-tastiera tilħaq il-mudell tad-diskors fuq dan l-%@. Xejn ma jintbagħat imkien."
           }
         },
         "nl": {
@@ -24828,7 +24828,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Accesul complet permite tastaturii să folosească modelul vocal de pe acest %@. Nimic nu este trimis nicăieri."
+            "value": "Accesul complet permite tastaturii să folosească modelul de vorbire de pe acest %@. Nimic nu este trimis nicăieri."
           }
         },
         "ru": {
@@ -24976,7 +24976,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Obter Último Ditado"
+            "value": "Obter último ditado"
           }
         },
         "ro": {
@@ -25408,7 +25408,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mi preparo"
+            "value": "Preparazione"
           }
         },
         "lt": {
@@ -25912,7 +25912,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ascultă din nou"
+            "value": "Ascultați din nou"
           }
         },
         "ru": {
@@ -26136,7 +26136,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cómo suena (opcional)"
+            "value": "Se oye como (opcional)"
           }
         },
         "et": {
@@ -26154,7 +26154,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Prononciation (facultatif)"
+            "value": "Entendu comme (facultatif)"
           }
         },
         "he": {
@@ -26178,7 +26178,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Come si pronuncia (facoltativo)"
+            "value": "Sentito come (facoltativo)"
           }
         },
         "lt": {
@@ -26196,7 +26196,7 @@
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kif tinstema’ (mhux obbligatorju)"
+            "value": "Tinstema' bħala (opzjonali)"
           }
         },
         "nl": {
@@ -26214,13 +26214,13 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Como soa (opcional)"
+            "value": "Soa como (opcional)"
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cum se aude (opțional)"
+            "value": "Auzit ca (opțional)"
           }
         },
         "ru": {
@@ -27066,7 +27066,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cómo se usa cada función en este %@, sin conexión."
+            "value": "Cómo funciona Ramble en este %@."
           }
         },
         "et": {
@@ -27084,7 +27084,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Comment chaque fonction marche sur cet %@, sans Internet."
+            "value": "Comment fonctionne Ramble sur cet %@."
           }
         },
         "he": {
@@ -27108,7 +27108,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cosa fa ogni funzione su questo %@, senza internet."
+            "value": "Come funziona Ramble su questo %@."
           }
         },
         "lt": {
@@ -27126,7 +27126,7 @@
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kif taħdem kull funzjoni fuq dan l-%@, mingħajr internet."
+            "value": "Kif jaħdem Ramble fuq dan l-%@."
           }
         },
         "nl": {
@@ -27144,13 +27144,13 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Como cada recurso funciona neste %@, sem internet."
+            "value": "Como o Ramble funciona neste %@."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cum funcționează fiecare funcție pe acest %@, fără internet."
+            "value": "Cum funcționează Ramble pe acest %@."
           }
         },
         "ru": {
@@ -27458,7 +27458,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Identificar Falantes"
+            "value": "Identificar falantes"
           }
         },
         "ro": {
@@ -27612,7 +27612,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nos Ajustes, ative Microfone."
+            "value": "Nos Ajustes, ative “Microfone”."
           }
         },
         "ro": {
@@ -28210,7 +28210,7 @@
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dittatura interrotta"
+            "value": "Dettatura interrotta"
           }
         },
         "nl": {
@@ -28388,13 +28388,13 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Está barulhento aqui. Tente de novo ou vá para um lugar mais silencioso."
+            "value": "Está barulhento aqui. Tente novamente ou vá para um lugar mais silencioso."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Este zgomot aici. Încearcă din nou sau mergi într-un loc mai liniștit."
+            "value": "Este zgomot aici. Încercați din nou sau mergeți într-un loc mai liniștit."
           }
         },
         "ru": {
@@ -28838,7 +28838,7 @@
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Żomm id-dittaturi"
+            "value": "Żomm id-dettaturi"
           }
         },
         "nl": {
@@ -28862,7 +28862,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Păstrează dictările"
+            "value": "Păstrați dictările"
           }
         },
         "ru": {
@@ -29418,7 +29418,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dernière synchronisation : %@"
+            "value": "Dernière synchronisation : %@"
           }
         },
         "he": {
@@ -29632,7 +29632,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Último Ditado"
+            "value": "Último ditado"
           }
         },
         "ro": {
@@ -29708,7 +29708,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aprendiendo tu voz: %lld de 12 segundos."
+            "value": "Aprendiendo a reconocer tu voz: %lld de 12 segundos."
           }
         },
         "et": {
@@ -29726,7 +29726,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apprentissage de votre voix : %lld sur 12 secondes."
+            "value": "Apprentissage de votre voix : %lld sur 12 secondes."
           }
         },
         "he": {
@@ -29786,13 +29786,13 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aprendendo a sua voz: %lld de 12 segundos."
+            "value": "Aprendendo sua voz: %lld de 12 segundos."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Îți învață vocea: %lld din 12 secunde."
+            "value": "Se învață vocea dvs.: %lld din 12 secunde."
           }
         },
         "ru": {
@@ -30638,7 +30638,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Palabras en vivo"
+            "value": "Palabras en directo"
           }
         },
         "et": {
@@ -30680,7 +30680,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Parole in diretta"
+            "value": "Parole in tempo reale"
           }
         },
         "lt": {
@@ -31160,7 +31160,7 @@
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Baxxi awdjo ieħor"
+            "value": "Baxxi l-awdjo l-ieħor"
           }
         },
         "nl": {
@@ -31178,13 +31178,13 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Baixar outros sons"
+            "value": "Diminuir outros sons"
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Redu celelalte sunete"
+            "value": "Reduceți celelalte sunete"
           }
         },
         "ru": {
@@ -31408,7 +31408,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Marca este momento"
+            "value": "Marcar este momento"
           }
         },
         "et": {
@@ -31486,13 +31486,13 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Marque este momento"
+            "value": "Marcar este momento"
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Marchează acest moment"
+            "value": "Marcați acest moment"
           }
         },
         "ru": {
@@ -31646,7 +31646,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Microfonul s-a schimbat. Verifică Voice Lock."
+            "value": "Microfonul s-a schimbat. Verificați Voice Lock."
           }
         },
         "ru": {
@@ -31948,7 +31948,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Músicas e podcasts baixam e depois voltam."
+            "value": "O volume de músicas e podcasts diminui e depois volta ao normal."
           }
         },
         "ro": {
@@ -32576,7 +32576,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Noua parte a fost salvată, nu este scrisă încă."
+            "value": "Partea nouă a fost salvată, dar nu a fost încă transcrisă."
           }
         },
         "ru": {
@@ -32978,7 +32978,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aucune dictée pour le moment"
+            "value": "Aucune dictée pour l’instant"
           }
         },
         "he": {
@@ -33002,7 +33002,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nessuna dettatura ancora"
+            "value": "Ancora nessuna dettatura"
           }
         },
         "lt": {
@@ -33020,7 +33020,7 @@
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Għad m’hemmx dittaturi"
+            "value": "Għad m'hemmx dettaturi"
           }
         },
         "nl": {
@@ -33038,7 +33038,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ainda sem ditados"
+            "value": "Nenhum ditado ainda"
           }
         },
         "ro": {
@@ -33328,7 +33328,7 @@
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "L-ebda dittatura mmarkata"
+            "value": "L-ebda dettatura mmarkata"
           }
         },
         "nl": {
@@ -33890,7 +33890,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Salas ruidosas"
+            "value": "Lugares ruidosos"
           }
         },
         "et": {
@@ -33908,7 +33908,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lieux bruyants"
+            "value": "Endroits bruyants"
           }
         },
         "he": {
@@ -33932,7 +33932,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stanze rumorose"
+            "value": "Ambienti rumorosi"
           }
         },
         "lt": {
@@ -34044,7 +34044,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aún ninguna"
+            "value": "Aún nada"
           }
         },
         "et": {
@@ -34204,7 +34204,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Más tarde"
+            "value": "Ahora no"
           }
         },
         "et": {
@@ -34246,7 +34246,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Più tardi"
+            "value": "Non ora"
           }
         },
         "lt": {
@@ -34282,13 +34282,13 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mais Tarde"
+            "value": "Agora não"
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mai târziu"
+            "value": "Nu acum"
           }
         },
         "ru": {
@@ -34442,7 +34442,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Note"
+            "value": "Notițe"
           }
         },
         "ru": {
@@ -35212,7 +35212,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Uma transferência de %@. Sem conta."
+            "value": "Um download de %@. Sem conta."
           }
         },
         "ro": {
@@ -35366,7 +35366,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Falta uma transferência"
+            "value": "Falta um download"
           }
         },
         "ro": {
@@ -35680,7 +35680,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aici se păstrează doar cifre, niciodată cuvintele tale. Timpul economisit este o estimare, la 53 de cuvinte tastate pe minut."
+            "value": "Aici se păstrează doar cifre, niciodată cuvintele dvs. Timpul economisit este o estimare, la 53 de cuvinte tastate pe minut."
           }
         },
         "ru": {
@@ -35904,7 +35904,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En el otro dispositivo, abre Ramble y elige también «%@» en Ajustes. Los dos tienen que estar en la misma red."
+            "value": "En el otro dispositivo, abre Ramble y elige también «%@» en sus ajustes. Los dos tienen que estar en la misma red."
           }
         },
         "et": {
@@ -35922,7 +35922,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sur l’autre appareil, ouvrez Ramble et choisissez aussi « %@ » dans Réglages. Les deux doivent être sur le même réseau."
+            "value": "Sur l’autre appareil, ouvrez Ramble et choisissez aussi « %@ » dans ses réglages. Les deux doivent être sur le même réseau."
           }
         },
         "he": {
@@ -36272,7 +36272,7 @@
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Iftaħ Ramble darba biex tniżżel il-mudell tat-taħdit."
+            "value": "Iftaħ Ramble darba biex tniżżel il-mudell tad-diskors."
           }
         },
         "nl": {
@@ -36296,7 +36296,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deschide Ramble o dată pentru a descărca modelul vocal."
+            "value": "Deschideți Ramble o dată pentru a descărca modelul de vorbire."
           }
         },
         "ru": {
@@ -36366,7 +36366,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abrir ajustes"
+            "value": "Abrir Ajustes"
           }
         },
         "et": {
@@ -36384,7 +36384,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ouvrir réglages"
+            "value": "Ouvrir Réglages"
           }
         },
         "he": {
@@ -36408,7 +36408,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apri impostazioni"
+            "value": "Apri Impostazioni"
           }
         },
         "lt": {
@@ -36444,13 +36444,13 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abrir ajustes"
+            "value": "Abrir Ajustes"
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deschideți configurări"
+            "value": "Deschideți Configurări"
           }
         },
         "ru": {
@@ -36828,7 +36828,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abre Ajustes, toca «Botón de acción», elige «Controles» y selecciona «Dictar» para empezar a grabar con una sola pulsación."
+            "value": "Abre Ajustes, toca «Botón de acción», elige «Controles» y selecciona «Dictar» para empezar a dictar con una sola pulsación."
           }
         },
         "et": {
@@ -36846,7 +36846,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ouvrez Réglages, touchez Bouton Action, choisissez Commandes, puis « Dicter » pour lancer une dictée d’un seul appui."
+            "value": "Ouvrez Réglages, touchez « Bouton Action », choisissez « Commandes », puis « Dicter » pour lancer une dictée d’un seul appui."
           }
         },
         "he": {
@@ -37948,7 +37948,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "In pausa · tocca Riprendi o Stop"
+            "value": "In pausa · tocca Riprendi o Ferma"
           }
         },
         "lt": {
@@ -37990,7 +37990,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "În pauză · atinge Reia sau Oprește"
+            "value": "În pauză · atingeți Reluați sau Opriți"
           }
         },
         "ru": {
@@ -38540,7 +38540,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Publication"
+            "value": "Post"
           }
         },
         "he": {
@@ -38760,7 +38760,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Folosește microfonul %@ în loc de AirPods"
+            "value": "Folosiți microfonul %@ în loc de AirPods"
           }
         },
         "ru": {
@@ -39292,7 +39292,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pulsa el botón de grabación y habla. Las palabras ya definitivas se oscurecen sobre la marcha, y las grabaciones largas se escriben por partes."
+            "value": "Pulsa el botón de grabación y habla. Las palabras confirmadas aparecen mientras hablas, y las grabaciones largas se escriben por partes."
           }
         },
         "et": {
@@ -39310,7 +39310,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Appuyez sur le bouton d’enregistrement et parlez. Les mots confirmés s’assombrissent au fur et à mesure, et les longues dictées sont transcrites morceau par morceau."
+            "value": "Appuyez sur le bouton d’enregistrement et parlez. Les mots confirmés apparaissent pendant que vous parlez, et les longs enregistrements sont transcrits morceau par morceau."
           }
         },
         "he": {
@@ -39334,7 +39334,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Premi il pulsante di registrazione e parla. Le parole definitive diventano scure man mano, e le registrazioni lunghe vengono trascritte un pezzo alla volta."
+            "value": "Premi il pulsante di registrazione e parla. Le parole confermate compaiono mentre parli, e le registrazioni lunghe vengono trascritte un pezzo alla volta."
           }
         },
         "lt": {
@@ -39352,7 +39352,7 @@
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Agħfas il-buttuna tar-reġistrazzjoni u tkellem. Il-kliem finali jiskura hekk kif tkompli titkellem, u r-reġistrazzjonijiet twal jinkitbu biċċa biċċa."
+            "value": "Agħfas il-buttuna tar-reġistrazzjoni u tkellem. Il-kliem ikkonfermat jidher hekk kif titkellem, u r-reġistrazzjonijiet twal jinkitbu biċċa biċċa."
           }
         },
         "nl": {
@@ -39370,13 +39370,13 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Toque no botão de gravação e fale. As palavras confirmadas escurecem enquanto você fala, e as gravações longas são escritas por partes."
+            "value": "Toque no botão de gravação e fale. As palavras confirmadas aparecem enquanto você fala, e as gravações longas são escritas por partes."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apăsați butonul de înregistrare și vorbiți. Cuvintele confirmate se întunecă pe măsură ce vorbiți, iar înregistrările lungi se transcriu bucată cu bucată."
+            "value": "Apăsați butonul de înregistrare și vorbiți. Cuvintele confirmate apar pe măsură ce vorbiți, iar înregistrările lungi se transcriu bucată cu bucată."
           }
         },
         "ru": {
@@ -40288,7 +40288,7 @@
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble ma jistax jismagħek. Iċċekkja l-mikrofonu."
+            "value": "Ramble ma jistax jisimgħek. Iċċekkja l-mikrofonu."
           }
         },
         "nl": {
@@ -40312,7 +40312,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble nu te aude. Verifică microfonul."
+            "value": "Ramble nu vă aude. Verificați microfonul."
           }
         },
         "ru": {
@@ -40382,7 +40382,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble no ve tu red. Conecta los dos dispositivos a la misma wifi e inténtalo de nuevo."
+            "value": "Ramble no ve tu red. Conecta los dos dispositivos a la misma red Wi-Fi e inténtalo de nuevo."
           }
         },
         "et": {
@@ -40460,7 +40460,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "O Ramble não vê a sua rede. Ligue os dois dispositivos ao mesmo Wi-Fi e tente novamente."
+            "value": "O Ramble não vê sua rede. Conecte os dois dispositivos ao mesmo Wi-Fi e tente novamente."
           }
         },
         "ro": {
@@ -40850,7 +40850,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble escuchó a alguien más. Lee la frase tú solo."
+            "value": "Ramble también oyó a otra persona. Lee la frase sin que hable nadie más."
           }
         },
         "et": {
@@ -40868,7 +40868,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble a entendu quelqu’un d’autre. Lisez la ligne seul."
+            "value": "Ramble a aussi entendu quelqu’un d’autre. Relisez la phrase quand personne d’autre ne parle."
           }
         },
         "he": {
@@ -40892,7 +40892,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble ha sentito anche qualcun altro. Leggi la riga da solo."
+            "value": "Ramble ha sentito anche qualcun altro. Leggi la frase quando non parla nessun altro."
           }
         },
         "lt": {
@@ -40934,7 +40934,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble a auzit și pe altcineva. Citește rândul singur."
+            "value": "Ramble a auzit și pe altcineva. Citiți rândul când nu mai vorbește nimeni."
           }
         },
         "ru": {
@@ -41088,7 +41088,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble continuă să asculte când blochezi ecranul sau schimbi aplicația."
+            "value": "Ramble continuă să asculte când blocați ecranul sau schimbați aplicația."
           }
         },
         "ru": {
@@ -41318,7 +41318,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Hablan varias personas? Deja Voice Lock desactivado. Para dictar sin nadie más, enséñale tu voz con 12 segundos de habla."
+            "value": "¿Hablan varias personas? Deja Voice Lock desactivado. Para dictar sin nadie más, enséñale tu voz hablando durante 12 segundos."
           }
         },
         "et": {
@@ -41336,7 +41336,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vous parlez à plusieurs ? Laissez Voice Lock désactivé. Pour dicter en solo, apprenez-lui votre voix avec 12 secondes de parole."
+            "value": "Vous parlez à plusieurs ? Laissez Voice Lock désactivé. Pour dicter en solo, apprenez-lui votre voix en parlant pendant 12 secondes."
           }
         },
         "he": {
@@ -41704,7 +41704,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "O Ramble ouve a gravação mais uma vez. As novas palavras substituem estas, inclusive as alterações que você fez."
+            "value": "O Ramble ouve o áudio de novo. O novo texto substitui este, inclusive as alterações que você fez."
           }
         },
         "ro": {
@@ -41786,7 +41786,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En un lugar tranquilo, lee en voz alta hasta grabar 12 segundos de habla."
+            "value": "En un lugar tranquilo, lee en voz alta hasta grabar 12 segundos de voz."
           }
         },
         "et": {
@@ -41846,7 +41846,7 @@
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "F’post kwiet, aqra b’leħen għoli sakemm tirrekordja 12-il sekonda ta’ diskors."
+            "value": "F'post kwiet, aqra b'leħen għoli sakemm tirreġistra 12-il sekonda ta' diskors."
           }
         },
         "nl": {
@@ -42030,7 +42030,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Citește cu voce tare"
+            "value": "Citiți cu voce tare"
           }
         },
         "ru": {
@@ -42314,7 +42314,7 @@
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ir-reġistrazzjoni waqfet temporanjament."
+            "value": "Ir-reġistrazzjoni fil-pawża."
           }
         },
         "nl": {
@@ -42338,7 +42338,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Înregistrare întreruptă."
+            "value": "Înregistrare în pauză."
           }
         },
         "ru": {
@@ -42794,7 +42794,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "A gravação é muito curta. Tente de novo."
+            "value": "A gravação é muito curta. Tente novamente."
           }
         },
         "ro": {
@@ -42954,7 +42954,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Înregistrează mai mult sunet la sfârșitul acestei dictări."
+            "value": "Adaugă o înregistrare nouă la sfârșitul acestei dictări."
           }
         },
         "ru": {
@@ -43724,7 +43724,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reia"
+            "value": "Reluați"
           }
         },
         "ru": {
@@ -43990,7 +43990,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gira su questo %@. Nessuna connessione richiesta."
+            "value": "Funziona su questo %@. Non serve la connessione."
           }
         },
         "lt": {
@@ -44180,7 +44180,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Muletas em russo"
+            "value": "Hesitações em russo"
           }
         },
         "ro": {
@@ -44624,7 +44624,7 @@
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Issejvja ismijiet u termini kif tridhom jinkitbu, jew agħfas kelma f’dittatura biex tismagħha u tirranġaha."
+            "value": "Issejvja ismijiet u termini kif tridhom jinkitbu, jew agħfas kelma f'dettatura biex tismagħha u tirranġaha."
           }
         },
         "nl": {
@@ -44648,7 +44648,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Salvează nume și termeni așa cum vrei să fie scriși sau atinge un cuvânt dintr-o dictare ca să-l auzi și să-l corectezi."
+            "value": "Salvați nume și termeni așa cum vreți să fie scriși sau atingeți un cuvânt dintr-o dictare ca să-l auziți și să-l corectați."
           }
         },
         "ru": {
@@ -45068,7 +45068,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Di' una breve frase come “il mio calendario” per trasformarla in un link, un'email o uno schema."
+            "value": "Di' una breve frase come “il mio calendario” per trasformarla in un link, un'email o un modello di testo."
           }
         },
         "lt": {
@@ -45572,7 +45572,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Căutați în istoric și în Spotlight"
+            "value": "Căutați în Istoric și în Spotlight"
           }
         },
         "ru": {
@@ -45642,7 +45642,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Buscar en grabaciones"
+            "value": "Buscar en los dictados"
           }
         },
         "et": {
@@ -45660,7 +45660,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rechercher dans les prises"
+            "value": "Rechercher dans les dictées"
           }
         },
         "he": {
@@ -45684,7 +45684,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cerca nelle registrazioni"
+            "value": "Cerca nelle dettature"
           }
         },
         "lt": {
@@ -45702,7 +45702,7 @@
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fittex fir-reġistrazzjonijiet"
+            "value": "Fittex fid-dettaturi"
           }
         },
         "nl": {
@@ -45720,13 +45720,13 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pesquisar nas gravações"
+            "value": "Buscar ditados"
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Caută în înregistrări"
+            "value": "Căutați în dictări"
           }
         },
         "ru": {
@@ -46194,7 +46194,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vezi tot ce poate face Ramble"
+            "value": "Vedeți tot ce poate face Ramble"
           }
         },
         "ru": {
@@ -47124,7 +47124,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Transformă"
+            "value": "Transformați"
           }
         },
         "ru": {
@@ -47656,7 +47656,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Comparte cualquier mensaje de audio o vídeo con Ramble desde el menú Compartir de otra app, o pulsa Más y elige «Abrir archivo de audio»."
+            "value": "Comparte cualquier mensaje de audio o vídeo con Ramble desde el menú Compartir de otra app, o pulsa «Más» y elige «Añadir audio o vídeo»."
           }
         },
         "et": {
@@ -47674,7 +47674,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Partagez un message audio ou vidéo vers Ramble depuis le menu de partage d’une autre app, ou appuyez sur Plus et choisissez « Ouvrir un fichier audio »."
+            "value": "Partagez un message audio ou vidéo vers Ramble depuis le menu de partage d’une autre app, ou appuyez sur « Plus » et choisissez « Ajouter un fichier audio ou vidéo »."
           }
         },
         "he": {
@@ -47698,7 +47698,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Condividi con Ramble qualsiasi messaggio audio o video dal pulsante Condividi di un'altra app, oppure premi Altro e scegli “Apri file audio”."
+            "value": "Condividi con Ramble qualsiasi messaggio audio o video dal pulsante Condividi di un'altra app, oppure premi Altro e scegli “Aggiungi audio o video”."
           }
         },
         "lt": {
@@ -47716,7 +47716,7 @@
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aqsam kwalunkwe messaġġ bl-awdjo jew bil-vidjo ma' Ramble mill-menu tal-qsim ta' app oħra, jew agħfas “Aktar” u agħżel “Iftaħ fajl tal-awdjo”."
+            "value": "Aqsam kwalunkwe messaġġ bl-awdjo jew bil-vidjo ma' Ramble mill-menu tal-qsim ta' app oħra, jew agħfas “Aktar” u agħżel “Żid awdjo jew vidjo”."
           }
         },
         "nl": {
@@ -47734,13 +47734,13 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Compartilhe qualquer mensagem de áudio ou vídeo com o Ramble pelo botão Compartilhar de outro app, ou toque em Mais e escolha “Abrir Arquivo de Áudio”."
+            "value": "Compartilhe qualquer mensagem de áudio ou vídeo com o Ramble pelo botão Compartilhar de outro app, ou toque em Mais e escolha “Adicionar áudio ou vídeo”."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Partajați orice mesaj audio sau video către Ramble din meniul de partajare al altei aplicații sau apăsați „Mai multe” și alegeți „Deschideți un fișier audio”."
+            "value": "Partajați orice mesaj audio sau video către Ramble din meniul de partajare al altei aplicații sau apăsați „Mai multe” și alegeți „Adăugați audio sau video”."
           }
         },
         "ru": {
@@ -47888,7 +47888,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Compartilhar como Arquivo"
+            "value": "Compartilhar como arquivo"
           }
         },
         "ro": {
@@ -48202,7 +48202,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Scurtează"
+            "value": "Scurtați"
           }
         },
         "ru": {
@@ -48356,7 +48356,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Arată tot"
+            "value": "Afișați tot"
           }
         },
         "ru": {
@@ -48504,7 +48504,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mostrar Ditados no Spotlight"
+            "value": "Mostrar ditados no Spotlight"
           }
         },
         "ro": {
@@ -48824,7 +48824,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Arată originalul"
+            "value": "Afișați originalul"
           }
         },
         "ru": {
@@ -48960,7 +48960,7 @@
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Uri dittaturi riċenti fuq it-tastiera"
+            "value": "Uri dettaturi riċenti fuq it-tastiera"
           }
         },
         "nl": {
@@ -48984,7 +48984,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Arată dictările recente pe tastatură"
+            "value": "Afișați dictările recente pe tastatură"
           }
         },
         "ru": {
@@ -49144,7 +49144,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Arată textul"
+            "value": "Afișați textul"
           }
         },
         "ru": {
@@ -49304,7 +49304,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Arată cuvintele în timp ce vorbesc"
+            "value": "Afișați cuvintele în timp ce vorbesc"
           }
         },
         "ru": {
@@ -49836,7 +49836,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atajos"
+            "value": "Atajos de voz"
           }
         },
         "et": {
@@ -49854,7 +49854,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Extraits"
+            "value": "Raccourcis vocaux"
           }
         },
         "he": {
@@ -49878,7 +49878,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Testi"
+            "value": "Testi rapidi"
           }
         },
         "lt": {
@@ -50068,7 +50068,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Código-Fonte no GitHub"
+            "value": "Código-fonte no GitHub"
           }
         },
         "ro": {
@@ -50784,7 +50784,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Spécification"
+            "value": "Spec"
           }
         },
         "he": {
@@ -51134,7 +51134,7 @@
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mudell tat-taħdit"
+            "value": "Mudell tad-diskors"
           }
         },
         "nl": {
@@ -51158,7 +51158,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Model vocal"
+            "value": "Model de vorbire"
           }
         },
         "ru": {
@@ -51318,7 +51318,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Modelul vocal este gata"
+            "value": "Modelul de vorbire este gata"
           }
         },
         "ru": {
@@ -51542,7 +51542,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El reconocimiento de voz, las etiquetas de hablantes, los atajos de voz y la reescritura funcionan en este %@. Sin cuenta, sin analíticas y sin telemetría."
+            "value": "El reconocimiento de voz, las etiquetas de hablantes, los atajos de voz y la reescritura funcionan en este %@. Sin cuenta, sin estadísticas de uso y sin telemetría."
           }
         },
         "et": {
@@ -51560,7 +51560,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La reconnaissance vocale, les noms des intervenants, les extraits et les réécritures fonctionnent sur cet %@. Pas de compte, pas de statistiques d’usage, pas de télémétrie."
+            "value": "La reconnaissance vocale, les noms des intervenants, les raccourcis vocaux et les réécritures fonctionnent sur cet %@. Pas de compte, pas de statistiques d’usage, pas de télémétrie."
           }
         },
         "he": {
@@ -51940,7 +51940,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Începe"
+            "value": "Începeți"
           }
         },
         "ru": {
@@ -52361,7 +52361,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Avvia o interrompi la dettatura su questo dispositivo."
+            "value": "Avvia o ferma la dettatura su questo dispositivo."
           }
         },
         "lt": {
@@ -52959,7 +52959,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vous enregistrez toujours ?"
+            "value": "Enregistrement toujours en cours ?"
           }
         },
         "he": {
@@ -53328,7 +53328,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Parar Gravação"
+            "value": "Parar gravação"
           }
         },
         "ro": {
@@ -53446,7 +53446,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Interrompi la registrazione per continuare."
+            "value": "Ferma la registrazione per continuare."
           }
         },
         "lt": {
@@ -54661,7 +54661,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Touchez « Ajouter un clavier… » et choisissez Ramble."
+            "value": "Touchez « Ajouter un clavier » et choisissez Ramble."
           }
         },
         "he": {
@@ -55343,7 +55343,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atinge și vorbește."
+            "value": "Atingeți și vorbiți."
           }
         },
         "ru": {
@@ -55627,7 +55627,7 @@
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tektek jew żomm magħfus biex tirrekordja"
+            "value": "Tektek jew żomm magħfus biex tirreġistra"
           }
         },
         "nl": {
@@ -55651,7 +55651,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atinge sau ține apăsat pentru a înregistra"
+            "value": "Atingeți sau țineți apăsat pentru a înregistra"
           }
         },
         "ru": {
@@ -56349,7 +56349,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Toca «Abrir ajustes» aquí abajo."
+            "value": "Toca «Abrir Ajustes» aquí abajo."
           }
         },
         "et": {
@@ -56367,7 +56367,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Touchez « Ouvrir réglages » ci-dessous."
+            "value": "Touchez « Ouvrir Réglages » ci-dessous."
           }
         },
         "he": {
@@ -56391,7 +56391,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tocca “Apri impostazioni” qui sotto."
+            "value": "Tocca “Apri Impostazioni” qui sotto."
           }
         },
         "lt": {
@@ -56427,13 +56427,13 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Toque em “Abrir ajustes” abaixo."
+            "value": "Toque em “Abrir Ajustes” abaixo."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apăsați mai jos pe „Deschideți configurări”."
+            "value": "Apăsați mai jos pe „Deschideți Configurări”."
           }
         },
         "ru": {
@@ -56747,7 +56747,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Învață"
+            "value": "Învățați"
           }
         },
         "ru": {
@@ -56907,7 +56907,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Învață-l pe Ramble vocea ta."
+            "value": "Învățați-l pe Ramble vocea dvs."
           }
         },
         "ru": {
@@ -57067,7 +57067,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Învață din nou"
+            "value": "Învățați din nou"
           }
         },
         "ru": {
@@ -57979,7 +57979,7 @@
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "It-test hu mgħotti. Agħfas dittatura biex taqraha, jew l-għajn biex turi kollox."
+            "value": "It-test hu mgħotti. Agħfas dettatura biex taqraha, jew l-għajn biex turi kollox."
           }
         },
         "nl": {
@@ -58003,7 +58003,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Textul este acoperit. Atinge o dictare pentru a o citi sau ochiul pentru toate."
+            "value": "Textul este acoperit. Atingeți o dictare pentru a o citi sau ochiul pentru a afișa tot."
           }
         },
         "ru": {
@@ -58157,13 +58157,13 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "O texto permanece coberto até o pedires."
+            "value": "O texto fica coberto até você pedir para ver."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Textul rămâne acoperit până când îl ceri."
+            "value": "Textul rămâne acoperit până când îl cereți."
           }
         },
         "ru": {
@@ -58773,7 +58773,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "A ligação perdeu-se. Tente novamente."
+            "value": "A conexão foi perdida. Tente novamente."
           }
         },
         "ro": {
@@ -58849,7 +58849,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se pudo volver a escribir el dictado. Sus palabras siguen igual."
+            "value": "No se pudo transcribir de nuevo el dictado. Sus palabras siguen igual."
           }
         },
         "et": {
@@ -59003,7 +59003,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El diccionario y tus números son iguales en todos, por tu propia red y sin internet."
+            "value": "El diccionario y tus cifras se mantienen iguales en todos tus dispositivos, por tu propia red y sin internet."
           }
         },
         "et": {
@@ -59021,7 +59021,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le dictionnaire et vos chiffres sont les mêmes sur tous, par votre propre réseau et sans internet."
+            "value": "Le dictionnaire et vos chiffres restent les mêmes sur tous vos appareils, par votre propre réseau et sans Internet."
           }
         },
         "he": {
@@ -60159,7 +60159,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Não foi possível ler a lista de ditados, e ela foi separada."
+            "value": "Não foi possível ler a lista de ditados. Ela foi guardada à parte."
           }
         },
         "ro": {
@@ -60627,7 +60627,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "O microfone está desligado para o Ramble."
+            "value": "O microfone está desativado para o Ramble."
           }
         },
         "ro": {
@@ -61799,7 +61799,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Impossible d’ouvrir le modèle vocal. Supprimez-le dans les réglages et téléchargez-le à nouveau."
+            "value": "Impossible d’ouvrir le modèle vocal. Supprimez-le dans Réglages et téléchargez-le à nouveau."
           }
         },
         "he": {
@@ -61823,7 +61823,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Impossibile aprire il modello vocale. Rimuovilo in Impostazioni e scaricalo di nuovo."
+            "value": "Impossibile aprire il modello vocale. Eliminalo in Impostazioni e scaricalo di nuovo."
           }
         },
         "lt": {
@@ -61859,13 +61859,13 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Não foi possível abrir o modelo de fala. Remova-o nos Ajustes e baixe-o novamente."
+            "value": "Não foi possível abrir o modelo de fala. Apague-o nos Ajustes e baixe-o novamente."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Modelul de vorbire nu a putut fi deschis. Eliminați-l din Configurări și descărcați-l din nou."
+            "value": "Modelul de vorbire nu a putut fi deschis. Ștergeți-l din Configurări și descărcați-l din nou."
           }
         },
         "ru": {
@@ -62439,7 +62439,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il testo e l'audio vengono rimossi da questo %@."
+            "value": "Il testo e l'audio vengono eliminati da questo %@."
           }
         },
         "lt": {
@@ -62457,7 +62457,7 @@
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il-kliem u r-reġistrazzjoni tagħha jitneħħew minn dan l-%@."
+            "value": "It-test u l-awdjo tagħha jitħassru minn dan l-%@."
           }
         },
         "nl": {
@@ -62475,13 +62475,13 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "As palavras e a gravação deste ditado serão removidas do %@."
+            "value": "O texto e o áudio serão apagados deste %@."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cuvintele și înregistrarea ei sunt eliminate de pe acest %@."
+            "value": "Textul și sunetul acestei dictări vor fi șterse de pe acest %@."
           }
         },
         "ru": {
@@ -63173,7 +63173,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No hay suficiente espacio libre. El modelo necesita %1$@ y en este %2$@ hay %3$@ de espacio libre."
+            "value": "No hay suficiente espacio libre. El modelo de voz necesita %1$@ y en este %2$@ hay %3$@ de espacio libre."
           }
         },
         "et": {
@@ -63191,7 +63191,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il n’y a pas assez d’espace libre. Le modèle a besoin de %1$@, et il reste %3$@ sur cet %2$@."
+            "value": "Il n’y a pas assez d’espace libre. Le modèle vocal a besoin de %1$@, et il reste %3$@ sur cet %2$@."
           }
         },
         "he": {
@@ -63327,7 +63327,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Piensa en voz alta en una sala ruidosa."
+            "value": "Piensa en voz alta en un lugar ruidoso."
           }
         },
         "et": {
@@ -63345,7 +63345,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pensez à voix haute dans une pièce bruyante."
+            "value": "Pensez à voix haute dans un endroit bruyant."
           }
         },
         "he": {
@@ -63405,13 +63405,13 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pense em voz alta numa sala barulhenta."
+            "value": "Pense em voz alta em uma sala barulhenta."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gândește cu voce tare într-o cameră zgomotoasă."
+            "value": "Gândiți cu voce tare într-o încăpere zgomotoasă."
           }
         },
         "ru": {
@@ -63861,7 +63861,7 @@
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il-kliem ta’ din id-dittatura hekk kif tgħidu."
+            "value": "Il-kliem ta' din id-dettatura hekk kif tgħidu."
           }
         },
         "nl": {
@@ -63885,7 +63885,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cuvintele acestei dictări pe măsură ce le spui."
+            "value": "Cuvintele acestei dictări pe măsură ce le spuneți."
           }
         },
         "ru": {
@@ -64749,7 +64749,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Transcrire à nouveau"
+            "value": "Retranscrire"
           }
         },
         "he": {
@@ -64815,7 +64815,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Transcrie din nou"
+            "value": "Transcrieți din nou"
           }
         },
         "ru": {
@@ -64885,7 +64885,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Volver a escribir este dictado?"
+            "value": "¿Transcribir de nuevo este dictado?"
           }
         },
         "et": {
@@ -64945,7 +64945,7 @@
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Terġa' tikteb din id-dettatura?"
+            "value": "Tittraskrivi din id-dettatura mill-ġdid?"
           }
         },
         "nl": {
@@ -64963,7 +64963,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Escrever este ditado novamente?"
+            "value": "Transcrever este ditado novamente?"
           }
         },
         "ro": {
@@ -65123,7 +65123,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tradu"
+            "value": "Traduceți"
           }
         },
         "ru": {
@@ -65253,7 +65253,7 @@
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ipprova"
+            "value": "Erġa' pprova"
           }
         },
         "nl": {
@@ -65271,13 +65271,13 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Repetir"
+            "value": "Tentar novamente"
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reîncercați"
+            "value": "Încercați din nou"
           }
         },
         "ru": {
@@ -65585,7 +65585,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Încearcă."
+            "value": "Încercați."
           }
         },
         "ru": {
@@ -65851,7 +65851,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Trasforma una dettatura in un elenco, attività o un'email, oppure traducila, su questo %@. Le parole originali tornano con un tocco."
+            "value": "Su questo %@ puoi trasformare una dettatura in un elenco, attività, un'email o una traduzione. Le parole originali tornano con un tocco."
           }
         },
         "lt": {
@@ -66271,7 +66271,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Um, let's meet Tuesday, scratch that, let's meet Wednesday."
+            "value": "Um, let’s meet Tuesday, scratch that, let’s meet Wednesday."
           }
         },
         "et": {
@@ -66289,7 +66289,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Um, let's meet Tuesday, scratch that, let's meet Wednesday."
+            "value": "Um, let’s meet Tuesday, scratch that, let’s meet Wednesday."
           }
         },
         "he": {
@@ -66313,7 +66313,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Um, let's meet Tuesday, scratch that, let's meet Wednesday."
+            "value": "Um, let’s meet Tuesday, scratch that, let’s meet Wednesday."
           }
         },
         "lt": {
@@ -66349,7 +66349,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Um, let's meet Tuesday, scratch that, let's meet Wednesday."
+            "value": "Um, let’s meet Tuesday, scratch that, let’s meet Wednesday."
           }
         },
         "ro": {
@@ -66669,7 +66669,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Anulează"
+            "value": "Infirmați"
           }
         },
         "ru": {
@@ -67599,7 +67599,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "O Voice Lock está ligado."
+            "value": "O Voice Lock está ativado."
           }
         },
         "ro": {
@@ -67753,13 +67753,13 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "O Voice Lock não está disponível. Verifique-o nos Ajustes."
+            "value": "O Voice Lock não está disponível. Verifique nos Ajustes."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock nu este disponibil. Verifică-l în Configurări."
+            "value": "Voice Lock nu este disponibil. Verificați-l în Configurări."
           }
         },
         "ru": {
@@ -67829,7 +67829,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock aprende solo un micrófono nuevo durante el dictado."
+            "value": "Voice Lock se adapta por sí mismo a un micrófono nuevo durante el dictado."
           }
         },
         "et": {
@@ -67847,7 +67847,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock apprend tout seul un nouveau micro pendant la dictée."
+            "value": "Voice Lock s’adapte tout seul à un nouveau micro pendant la dictée."
           }
         },
         "he": {
@@ -68221,13 +68221,13 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "O Voice Lock desativa-se até voltar a ensinar a sua voz ao Ramble."
+            "value": "O Voice Lock fica desativado até você ensinar sua voz ao Ramble de novo."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice Lock se oprește până când înveți din nou Ramble vocea ta."
+            "value": "Voice Lock se oprește până când îl învățați din nou pe Ramble vocea dvs."
           }
         },
         "ru": {
@@ -68931,7 +68931,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Extraits vocaux"
+            "value": "Raccourcis vocaux"
           }
         },
         "he": {
@@ -69453,7 +69453,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Com “Copiar Cada Ditado” ativado, as palavras copiadas ficam só neste %@ e nunca vão para a Área de Transferência Universal em outros dispositivos."
+            "value": "Com “Copiar cada ditado” ativado, as palavras copiadas ficam só neste %@ e nunca vão para a Área de Transferência Universal em outros dispositivos."
           }
         },
         "ro": {
@@ -69571,7 +69571,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se dico, ad es. il mio calendario"
+            "value": "Quando dico, ad es. il mio calendario"
           }
         },
         "lt": {
@@ -69731,7 +69731,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quando una voce viene esclusa, compare una breve nota. Se Ramble sbaglia, «Mostra comunque» riporta le parole."
+            "value": "Quando una voce viene esclusa, compare una breve nota. Se Ramble sbaglia, “Mostra comunque” riporta le parole."
           }
         },
         "lt": {
@@ -69927,7 +69927,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quando outra pessoa falar, deixa as palavras dela onde estão."
+            "value": "Quando outra pessoa falar, deixe as palavras dela onde estão."
           }
         },
         "ro": {
@@ -70199,7 +70199,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quando guardi una dettatura su %@, Handoff di Apple Continuity ti permette di aprirla sul Mac in locale, tramite Bluetooth e Wi-Fi diretto, senza archiviazione nel cloud."
+            "value": "Quando guardi una dettatura su questo %@, Handoff di Apple Continuity ti permette di aprirla sul Mac in locale, tramite Bluetooth e Wi-Fi diretto, senza archiviazione nel cloud."
           }
         },
         "lt": {
@@ -70235,7 +70235,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quando você vê um ditado no %@, o Handoff da Continuidade da Apple, que funciona localmente, permite abri-lo no Mac por Bluetooth e Wi-Fi direto, sem armazenamento na nuvem."
+            "value": "Quando você vê um ditado neste %@, o Handoff da Continuidade da Apple, que funciona localmente, permite abri-lo no Mac por Bluetooth e Wi-Fi direto, sem armazenamento na nuvem."
           }
         },
         "ro": {
@@ -70637,7 +70637,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mots et extraits vocaux"
+            "value": "Mots et raccourcis vocaux"
           }
         },
         "he": {
@@ -71313,7 +71313,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Transformar Áudio em Texto"
+            "value": "Transformar áudio em texto"
           }
         },
         "ro": {
@@ -71561,7 +71561,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Écriture"
+            "value": "Transcription"
           }
         },
         "he": {
@@ -71869,7 +71869,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Écriture · %@"
+            "value": "Transcription · %@"
           }
         },
         "he": {
@@ -73167,7 +73167,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Os seus dispositivos"
+            "value": "Seus dispositivos"
           }
         },
         "ro": {
@@ -73397,7 +73397,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tus dictados se conservan. Para escribir otros nuevos, habrá que volver a descargar el modelo."
+            "value": "Tus dictados se conservan. Para escribir otros nuevos, habrá que volver a descargar el modelo de voz."
           }
         },
         "et": {
@@ -73415,7 +73415,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vos dictées restent. Pour en transcrire de nouvelles, il faudra retélécharger le modèle."
+            "value": "Vos dictées restent. Pour en transcrire de nouvelles, il faudra retélécharger le modèle vocal."
           }
         },
         "he": {
@@ -73475,7 +73475,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Seus ditados continuam aqui. Para escrever novos, será preciso baixar o modelo de novo."
+            "value": "Seus ditados continuam aqui. Para escrever novos, será preciso baixar o modelo de fala de novo."
           }
         },
         "ro": {
@@ -73569,7 +73569,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vos dictées, leur audio, vos mots et les modèles sont exclus de la sauvegarde iCloud, et sont supprimés quand vous les supprimez ou supprimez l’app."
+            "value": "Vos dictées, leur audio, vos mots et les modèles sont exclus de la sauvegarde iCloud, et sont effacés quand vous les supprimez ou désinstallez l’app."
           }
         },
         "he": {
@@ -73629,7 +73629,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Seus ditados, gravações, palavras e modelos ficam fora do Backup do iCloud e são removidos quando você os apaga ou desinstala o app."
+            "value": "Seus ditados, áudios, palavras e modelos ficam fora do Backup do iCloud e são removidos quando você os apaga ou desinstala o app."
           }
         },
         "ro": {
@@ -73783,7 +73783,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "O ditado anterior e a gravação dele continuam intactos."
+            "value": "Seu ditado anterior e o áudio dele continuam intactos."
           }
         },
         "ro": {
@@ -74103,7 +74103,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cifrele tale"
+            "value": "Cifrele dvs."
           }
         },
         "ru": {
@@ -74719,13 +74719,13 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "A sua voz não foi ouvida"
+            "value": "Sua voz não foi ouvida"
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vocea ta nu s-a auzit"
+            "value": "Vocea dvs. nu s-a auzit"
           }
         },
         "ru": {
@@ -75027,7 +75027,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Não foi possível ler suas palavras, e elas foram separadas."
+            "value": "Não foi possível ler suas palavras. Elas foram guardadas à parte."
           }
         },
         "ro": {
@@ -76951,7 +76951,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "“Bullet point” o “новый пункт”"
+            "value": "«Bullet point» o «новый пункт»"
           }
         },
         "et": {
@@ -76969,7 +76969,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "“Bullet point” ou “новый пункт”"
+            "value": "« Bullet point » ou « новый пункт »"
           }
         },
         "he": {
@@ -77035,7 +77035,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "“Bullet point” sau “новый пункт”"
+            "value": "„Bullet point” sau „новый пункт”"
           }
         },
         "ru": {
@@ -77413,7 +77413,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "“New paragraph” y “new line”"
+            "value": "«New paragraph» y «new line»"
           }
         },
         "et": {
@@ -77431,7 +77431,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "“New paragraph” et “new line”"
+            "value": "« New paragraph » et « new line »"
           }
         },
         "he": {
@@ -77497,7 +77497,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "“New paragraph” și “new line”"
+            "value": "„New paragraph” și „new line”"
           }
         },
         "ru": {
@@ -77567,7 +77567,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "“Scratch that” o “отмени последнее”"
+            "value": "«Scratch that» o «отмени последнее»"
           }
         },
         "et": {
@@ -77585,7 +77585,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "“Scratch that” ou “отмени последнее”"
+            "value": "« Scratch that » ou « отмени последнее »"
           }
         },
         "he": {
@@ -77651,7 +77651,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "“Scratch that” sau “отмени последнее”"
+            "value": "„Scratch that” sau „отмени последнее”"
           }
         },
         "ru": {

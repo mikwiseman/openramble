@@ -664,7 +664,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Continuă ultima dictare"
+            "value": "Continuați ultima dictare"
           }
         },
         "ru": {
@@ -906,7 +906,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Impossible d’écrire cette dictée"
+            "value": "Impossible de transcrire cette dictée"
           }
         },
         "he": {
@@ -948,7 +948,7 @@
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ma setax jinkiteb dan id-dettatura"
+            "value": "Din id-dettatura ma setgħetx tinkiteb"
           }
         },
         "nl": {
@@ -972,7 +972,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Această dictare nu a putut fi scrisă"
+            "value": "Această dictare nu a putut fi transcrisă"
           }
         },
         "ru": {
@@ -1718,7 +1718,7 @@
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dittatura interrotta"
+            "value": "Dettatura interrotta"
           }
         },
         "nl": {
@@ -2050,7 +2050,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deschide Ramble pentru a încerca din nou."
+            "value": "Deschideți Ramble pentru a încerca din nou."
           }
         },
         "ru": {
@@ -2470,7 +2470,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Avvia o interrompi la dettatura su questo dispositivo."
+            "value": "Avvia o ferma la dettatura su questo dispositivo."
           }
         },
         "lt": {
@@ -2969,7 +2969,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Parar Gravação"
+            "value": "Parar gravação"
           }
         },
         "ro": {
@@ -3372,7 +3372,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Écriture"
+            "value": "Transcription"
           }
         },
         "he": {

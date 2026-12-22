@@ -121,7 +121,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Áudio e Vídeo"
+            "value": "Áudio e vídeo"
           }
         },
         "ro": {
@@ -203,7 +203,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble busca tus propios dispositivos para que el diccionario y tus números sean iguales en todos. Nada pasa por internet."
+            "value": "Ramble busca tus propios dispositivos para que el diccionario y tus cifras sean iguales en todos. Nada pasa por internet."
           }
         },
         "et": {
@@ -221,7 +221,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble cherche vos propres appareils pour que votre dictionnaire et vos chiffres soient les mêmes sur tous. Rien ne passe par internet."
+            "value": "Ramble cherche vos propres appareils pour que votre dictionnaire et vos chiffres soient les mêmes sur tous. Rien ne passe par Internet."
           }
         },
         "he": {
@@ -447,7 +447,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble ascultă în timp ce dictezi și transformă vorbirea ta în text pe acest dispozitiv. Sunetul nu este trimis niciodată nicăieri."
+            "value": "Ramble ascultă în timp ce dictați și vă transformă vorbirea în text pe acest dispozitiv. Sunetul nu este trimis niciodată nicăieri."
           }
         },
         "ru": {

@@ -43,7 +43,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble escucha mientras dictas. La grabación va solo a tu iPhone, que escribe las palabras."
+            "value": "Ramble escucha mientras dictas. La grabación se envía solo a tu iPhone, que la convierte en texto."
           }
         },
         "et": {
@@ -61,7 +61,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble écoute pendant que vous dictez. L’enregistrement va uniquement sur votre iPhone, qui écrit les mots."
+            "value": "Ramble écoute pendant que vous dictez. L’enregistrement est envoyé uniquement à votre iPhone, qui le transcrit."
           }
         },
         "he": {
@@ -127,7 +127,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble ascultă în timp ce dictezi. Înregistrarea ajunge doar pe iPhone-ul tău, care scrie cuvintele."
+            "value": "Ramble ascultă în timp ce dictați. Înregistrarea ajunge doar pe iPhone-ul dvs., care scrie cuvintele."
           }
         },
         "ru": {
