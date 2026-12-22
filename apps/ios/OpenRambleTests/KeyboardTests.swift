@@ -187,7 +187,7 @@ final class AudioSinkTests: XCTestCase {
         for start in stride(from: 0, to: first.count, by: 4_096) {
             try sink.receive(Array(first[start..<min(start + 4_096, first.count)]), rate: 48_000)
         }
-        XCTAssertGreaterThan(sink.level, 0.5, "a voice at this loudness fills most of the skyline")
+        XCTAssertGreaterThan(ReedField.loudness(decibels: Double(sink.decibels)), 0.5, "a voice at this loudness bends the reeds")
         // Headphones go on: the page's rate changes in the middle of a take.
         let other = tone(frames: 44_100, rate: 44_100)
         try sink.receive(other, rate: 44_100)

@@ -53,6 +53,9 @@ public struct ReedField {
         static let sink = 0.5
     }
 
+    /// How long a page waits for its reeds to lie down.
+    public static let settling = Motion.settle
+
     public let width, height: Double
     public let size: Size
     public internal(set) var reeds: [Reed]
@@ -188,6 +191,16 @@ extension ReedField {
         field.room = room
         field.level = level
         field.heard = heard
+        // Every reed goes on as the one that stood where it stands now.
+        let before = reeds.sorted { $0.across < $1.across }
+        guard !before.isEmpty else { return field }
+        var near = 0
+        for index in field.reeds.indices.sorted(by: { field.reeds[$0].across < field.reeds[$1].across }) {
+            let across = field.reeds[index].across
+            while near + 1 < before.count, abs(before[near + 1].across - across) <= abs(before[near].across - across) { near += 1 }
+            field.reeds[index].lean = before[near].lean
+            field.reeds[index].speed = before[near].speed
+        }
         return field
     }
 
@@ -234,8 +247,8 @@ extension ReedField {
     /// Reduce Motion: the reeds stand still, and only the sun says how loud it
     /// is. Growing and lying down are a change without a movement.
     public mutating func stand(level: Double, phase: Phase) {
-        for _ in 0..<10 { step(0.1, level: 0, phase: phase) }
-        for index in reeds.indices { reeds[index].lean = 0 }
+        for _ in 0..<12 { step(0.1, level: 0, phase: phase) }
+        for index in reeds.indices { (reeds[index].lean, reeds[index].speed) = (0, 0) }
         self.level = phase == .listening ? clamped(level) : 0
     }
 
@@ -314,16 +327,33 @@ extension ReedField {
         let misty = stage && lying < 1
         if misty { context.beginTransparencyLayer(auxiliaryInfo: nil) }
         if stage { drawSun(in: context, paint: paint) }
-        for (index, reed) in reeds.enumerated() {
-            draw(reed, isChosen: index == chosen, in: context, ink: paint.ink)
+        // Reeds of one shade are filled together: a field of hundreds is then a
+        // few dozen shapes for the processor.
+        var shades: [Int: CGMutablePath] = [:]
+        var depth = 0
+        func fill() {
+            for (shade, path) in shades.sorted(by: { $0.key < $1.key }) {
+                context.setFillColor(paint.ink.copy(alpha: Double(shade) / Self.shades) ?? paint.ink)
+                context.addPath(path)
+                context.fillPath()
+            }
+            shades = [:]
         }
+        for (index, reed) in reeds.enumerated() {
+            if reed.depth != depth { fill(); depth = reed.depth }
+            add(reed, isChosen: index == chosen, to: &shades)
+        }
+        fill()
         if misty {
             drawMist(in: context)
             context.endTransparencyLayer()
         }
     }
 
-    private func draw(_ reed: Reed, isChosen: Bool, in context: CGContext, ink: CGColor) {
+    private static let shades = 40.0
+
+    /// Adds one reed as it stands to the others of its shade.
+    private func add(_ reed: Reed, isChosen: Bool, to shades: inout [Int: CGMutablePath]) {
         let stage = size == .stage, days = size == .days
         let row = rows[reed.depth]
         // The field grows outward from the middle, where the sun comes up, and
@@ -344,17 +374,20 @@ extension ReedField {
         // A leaning reed turns its face to the light, so a gust is a bright wave.
         let light = isChosen ? 1 : (days ? 0.4 : 0.46) + 0.54 * clamped(abs(reed.lean) * 1.6)
         let strength = mix(row.ink * light * mix(1, 0.6, down) * up, 0.1, flat)
-        context.setFillColor(ink.copy(alpha: strength) ?? ink)
+        let shade = Int((strength * Self.shades).rounded())
+        guard shade > 0 else { return }
+        let path = shades[shade] ?? CGMutablePath()
+        shades[shade] = path
         blade(
-            in: context, foot: foot, belly: belly, tip: tip,
+            in: path, foot: foot, belly: belly, tip: tip,
             thick: mix(reed.width, stage ? 5 : 3, flat), taper: mix(0.3, 1, flat)
         )
-        if reed.ear, flat == 0 { ear(of: reed, in: context, belly: belly, tip: tip, up: up) }
+        if reed.ear, flat == 0 { ear(of: reed, in: path, belly: belly, tip: tip, up: up) }
     }
 
     /// One reed: widest at the foot, thin at the tip, and round at both ends.
     private func blade(
-        in context: CGContext, foot: CGPoint, belly: CGPoint, tip: CGPoint, thick: Double, taper: Double
+        in path: CGMutablePath, foot: CGPoint, belly: CGPoint, tip: CGPoint, thick: Double, taper: Double
     ) {
         let half = thick / 2
         let low = atan2(belly.y - foot.y, belly.x - foot.x) + .pi / 2
@@ -363,25 +396,26 @@ extension ReedField {
         func at(_ point: CGPoint, _ angle: Double, _ by: Double) -> CGPoint {
             CGPoint(x: point.x + cos(angle) * by, y: point.y + sin(angle) * by)
         }
-        context.beginPath()
-        context.move(to: at(foot, low, half))
-        context.addQuadCurve(to: at(tip, high, half * taper), control: at(belly, (low + high) / 2, waist))
-        context.addArc(center: tip, radius: half * taper, startAngle: high, endAngle: high + .pi, clockwise: true)
-        context.addQuadCurve(to: at(foot, low, -half), control: at(belly, (low + high) / 2, -waist))
-        context.addArc(center: foot, radius: half, startAngle: low + .pi, endAngle: low, clockwise: true)
-        context.fillPath()
+        path.move(to: at(foot, low, half))
+        path.addQuadCurve(to: at(tip, high, half * taper), control: at(belly, (low + high) / 2, waist))
+        path.addArc(center: tip, radius: half * taper, startAngle: high, endAngle: high + .pi, clockwise: true)
+        path.addQuadCurve(to: at(foot, low, -half), control: at(belly, (low + high) / 2, -waist))
+        path.addArc(center: foot, radius: half, startAngle: low + .pi, endAngle: low, clockwise: true)
+        path.closeSubpath()
     }
 
     /// The seed head on some of the reeds: a slim drop that ends at the tip.
-    private func ear(of reed: Reed, in context: CGContext, belly: CGPoint, tip: CGPoint, up: Double) {
+    private func ear(of reed: Reed, in path: CGMutablePath, belly: CGPoint, tip: CGPoint, up: Double) {
         let angle = atan2(tip.y - belly.y, tip.x - belly.x)
         let long = (6 + reed.length * 0.045) * up
         let half = reed.width * 0.85
-        context.saveGState()
-        context.translateBy(x: tip.x - cos(angle) * long * 0.7, y: tip.y - sin(angle) * long * 0.7)
-        context.rotate(by: angle)
-        context.fillEllipse(in: CGRect(x: -long, y: -half, width: long * 2, height: half * 2))
-        context.restoreGState()
+        // Turned over, so it winds the way the reed does and leaves no hole.
+        path.addEllipse(
+            in: CGRect(x: -long, y: -half, width: long * 2, height: half * 2),
+            transform: CGAffineTransform(
+                translationX: tip.x - cos(angle) * long * 0.7, y: tip.y - sin(angle) * long * 0.7
+            ).rotated(by: angle).scaledBy(x: 1, y: -1)
+        )
     }
 
     /// The feet of the reeds are lost in mist, so the field has no hard edge.
@@ -398,6 +432,10 @@ extension ReedField {
         )
         context.restoreGState()
     }
+
+    /// A loud voice lights the sky above the field too: this much of the
+    /// field's height, which a view leaves free over it.
+    public static let sky = 0.19
 
     /// The sun is the recording light: up while the microphone is open.
     private func drawSun(in context: CGContext, paint: Paint) {

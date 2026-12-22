@@ -199,6 +199,8 @@ enum Bauspiel {
         static let capsuleRadius: CGFloat = 22
         static let capsuleMinWidth: CGFloat = 120
         static let capsuleMaxWidth: CGFloat = 420
+        /// The field of reeds in the capsule and beside a name.
+        static let reeds = CGSize(width: 72, height: 28)
     }
 
     /// Onest Regular for reading and Medium for emphasis.
@@ -298,9 +300,6 @@ enum Bauspiel {
             static let capsuleOut: TimeInterval = 0.2
             static let doneIn: TimeInterval = 0.15
             static let settle: TimeInterval = 0.5
-            static let skylinePack: TimeInterval = 0.3
-            static let skylineHold: TimeInterval = 0.18
-            static let skylineStep: TimeInterval = 0.25
             static let dotsLand: TimeInterval = 0.12
             static let dotsStagger: TimeInterval = 0.06
             static let dotsHop: TimeInterval = 0.3

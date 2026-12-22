@@ -129,7 +129,7 @@ struct WelcomeDemoStage: View {
                 LabelText(L10n.tr("Ready"), role: Bauspiel.Typography.smallLabel)
                     .foregroundStyle(Bauspiel.Palette.grey)
             case .listening:
-                LiveDemoSkyline()
+                ReedsPicture()
                 LabelText(L10n.tr("Listening"), role: Bauspiel.Typography.smallLabel)
                     .foregroundStyle(Bauspiel.Palette.ink)
             case .writing:
@@ -170,18 +170,22 @@ struct WelcomeDemoStage: View {
     }
 }
 
-/// A short sample for the tutorial. Real takes use the input meter.
-struct LiveDemoSkyline: View {
-    var size: CGFloat = 16
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+/// The capsule's reeds in a drawing. They stand still: the real ones move only
+/// when a microphone hears something, and a picture does not pretend to.
+struct ReedsPicture: View {
+    var width: CGFloat = 44
+    var height: CGFloat = 18
+    var ink = Bauspiel.Palette.ink
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 0.18, paused: reduceMotion)) { timeline in
-            let sample = abs(sin(timeline.date.timeIntervalSinceReferenceDate * 4))
-            let levels = Skyline.peak.map { 2 + Int((sample * Double($0 - 2)).rounded()) }
-            BrandMarkGlyph(size: size, pose: .listening, levels: levels, ink: Bauspiel.Palette.ink)
+        Canvas { context, size in
+            var field = ReedField.planted(width: size.width, height: size.height, size: .capsule, seed: 3)
+            field.stand(level: 0, phase: .listening)
+            let color = ink.resolve(in: context.environment).cgColor
+            context.withCGContext { field.draw(in: $0, paint: .init(ink: color, sun: color, sunHigh: color)) }
         }
+        .frame(width: width, height: height)
+        .accessibilityHidden(true)
     }
 }
 
@@ -437,7 +441,7 @@ private struct HandsFreeScene: View {
         SceneBlock {
             VStack(spacing: 18) {
                 HStack(spacing: 10) {
-                    LiveDemoSkyline()
+                    ReedsPicture()
                     Text("0:42")
                         .bauspiel(Bauspiel.Typography.timer)
                         .foregroundStyle(Bauspiel.Palette.ink)
@@ -588,7 +592,7 @@ private struct EditByVoiceScene: View {
                 HStack(spacing: 10) {
                     if let shortcut { KeyCap(title: shortcut, size: .large) }
                     HStack(spacing: 8) {
-                        LiveDemoSkyline()
+                        ReedsPicture()
                         Text(L10n.tr("“Make it shorter.”"))
                             .bauspiel(Bauspiel.Typography.wordsSmall)
                             .foregroundStyle(Bauspiel.Palette.ink)
@@ -625,14 +629,14 @@ struct MeetingsPreviewCanvas: View {
                         .bauspiel(Bauspiel.Typography.meta)
                         .foregroundStyle(Bauspiel.Palette.grey)
                         .fixedSize()
-                    BrandMarkGlyph(size: 12, pose: .listening, ink: Bauspiel.Palette.live)
+                    ReedsPicture(width: 36, height: 14, ink: Bauspiel.Palette.live)
                 }
                 HStack(spacing: 5) {
                     Text(L10n.tr("Others"))
                         .bauspiel(Bauspiel.Typography.meta)
                         .foregroundStyle(Bauspiel.Palette.grey)
                         .fixedSize()
-                    miniLevelBars(heights: [3, 6, 10, 8, 4], color: Bauspiel.Palette.ink)
+                    ReedsPicture(width: 36, height: 14)
                 }
             }
             .padding(.horizontal, 12)
@@ -698,17 +702,6 @@ struct MeetingsPreviewCanvas: View {
                 .foregroundStyle(Bauspiel.Palette.ink)
                 .fixedSize(horizontal: false, vertical: true)
         }
-    }
-
-    private func miniLevelBars(heights: [CGFloat], color: Color) -> some View {
-        HStack(alignment: .bottom, spacing: 2) {
-            ForEach(Array(heights.enumerated()), id: \.offset) { _, h in
-                RoundedRectangle(cornerRadius: 1, style: .continuous)
-                    .fill(color)
-                    .frame(width: 2.5, height: h)
-            }
-        }
-        .frame(height: 12, alignment: .bottom)
     }
 }
 
@@ -968,7 +961,7 @@ private struct TerminalScene: View {
                 .environment(\.layoutDirection, .leftToRight)
 
                 HStack(spacing: 8) {
-                    LiveDemoSkyline()
+                    ReedsPicture()
                     Text(OnboardingDemo.cleansUp() ? L10n.tr("“Git status. Send it.”") : "“Git status.”")
                         .bauspiel(Bauspiel.Typography.wordsSmall)
                         .foregroundStyle(Bauspiel.Palette.ink)

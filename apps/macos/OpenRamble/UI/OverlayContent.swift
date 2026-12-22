@@ -155,6 +155,20 @@ struct OverlayContent: Equatable {
         return mark?.glyph
     }
 
+    /// The microphone is open, which is the one thing that is red.
+    var hearsYou: Bool { !isPaused && (mark == .recording || mark == .handsFree) }
+
+    /// What the reeds do in this state. Nothing is heard before the microphone
+    /// is open: they only grow.
+    var reeds: ReedField.Phase {
+        if isPaused { return .paused }
+        switch mark {
+        case .starting, .recording, .handsFree: return .listening
+        case .closed, .loading, .working: return .writing
+        case nil: return .resting
+        }
+    }
+
     /// Whether the block shows what the person said. While it does, it is
     /// kept out of screen captures and recordings.
     var showsDictatedWords: Bool {

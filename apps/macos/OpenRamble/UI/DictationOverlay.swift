@@ -436,8 +436,11 @@ final class OverlayModel: ObservableObject {
     @Published private(set) var state: DictationState = .idle
     @Published private(set) var elapsed: TimeInterval = 0
     @Published private(set) var notice: DictationNotice?
-    /// The voice sign, live over the microphone's level.
-    @Published private(set) var skyline = Skyline()
+    /// The take's field of reeds. A new take plants a new one.
+    let reeds = ReedMotion(size: .capsule, seed: 3)
+    /// How loud the microphone is now, 0 to 1. The reeds ask for it with every
+    /// picture, so a voice composes nothing again.
+    private(set) var loudness = 0.0
     /// Whether the panel should be on the screen. Shown by its owner.
     @Published private(set) var isVisible = false
     var onVisibilityChange: ((Bool) -> Void)?
@@ -641,6 +644,7 @@ final class OverlayModel: ObservableObject {
     func setRamblePaused(_ paused: Bool) {
         guard isRamblePaused != paused else { return }
         isRamblePaused = paused
+        loudness = 0
         if state == .listening {
             setElapsed(elapsed, ticking: !paused)
         }
@@ -661,11 +665,11 @@ final class OverlayModel: ObservableObject {
             hasCuedThisTake = false
             hasCuedHandsFree = false
             livePreview = nil
-            // A new take starts at rest. Transcribing keeps the last shape
-            // until writing begins, and the clock freezes at release:
-            // that is what says the microphone has closed.
-            skyline = Self.restingSkyline()
+            // A new take grows from bare ground. At release the reeds lie
+            // down and the clock freezes: that says the microphone has closed.
+            reeds.clear()
         }
+        if state != .listening { loudness = 0 }
         cancelAutoHide()
         dismissAfterNotice = false
         // A take in progress is the news; how the last one ended is not.
@@ -691,17 +695,8 @@ final class OverlayModel: ObservableObject {
     var accessibilityLabel: String { content.accessibilityLabel }
 
     func updateInputLevel(_ level: Float) {
-        guard state == .listening else { return }
-        var next = skyline
-        next.hear(level, at: ProcessInfo.processInfo.systemUptime)
-        // Publish only a change: most peaks leave every column where it was.
-        if next != skyline { skyline = next }
-    }
-
-    /// Reduce Motion slows the sign to one change a quarter second.
-    private static func restingSkyline() -> Skyline {
-        let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-        return Skyline(hold: reduceMotion ? Bauspiel.Motion.Seconds.skylineStep : Bauspiel.Motion.Seconds.skylineHold)
+        guard state == .listening, !isRamblePaused else { return }
+        loudness = ReedField.loudness(peak: level)
     }
 
     /// Show the message and remove it after the specified time.
@@ -772,6 +767,7 @@ final class OverlayModel: ObservableObject {
         // AppKit. A hidden hosting view must not keep describing live work.
         dismissAfterNotice = false
         state = .idle
+        loudness = 0
         isWaitingForEngine = false
         restartReveal(for: .idle)
         setVisible(restsVisible)
@@ -922,28 +918,21 @@ struct OverlayView: View {
 
     // MARK: A take
 
-    /// One position for all five poses. On release the last measured
-    /// heights freeze in ink until either insertion or the writing pose.
-    @ViewBuilder
-    private func takeMark(_ content: OverlayContent) -> some View {
-        switch content.mark {
-        case .working:
-            WritingSign(size: 20)
-        case .recording, .handsFree:
-            BrandMarkGlyph(size: 20, pose: .listening, levels: model.skyline.levels, ink: Bauspiel.Palette.live)
-        case .closed:
-            BrandMarkGlyph(size: 20, pose: .frozen, levels: model.skyline.levels, ink: Bauspiel.Palette.secondary)
-        case .starting, .loading:
-            BrandMarkGlyph(size: 20, pose: .preparing)
-        case nil:
-            BrandMarkGlyph(size: 20)
-        }
+    /// One field for the whole take: it grows as the key goes down, bends to the
+    /// voice, and lies down as a line of writing when the microphone closes.
+    private func reeds(_ content: OverlayContent) -> some View {
+        ReedsView(
+            motion: model.reeds, phase: content.reeds,
+            ink: content.hearsYou ? Bauspiel.Palette.live : Bauspiel.Palette.ink
+        ) { [model] in model.loudness }
+            .frame(width: Bauspiel.Size.reeds.width, height: Bauspiel.Size.reeds.height)
     }
 
     private func take(_ content: OverlayContent) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
-                takeMark(content)
+                // A loud voice bends the reeds towards the words beside them.
+                reeds(content).padding(.trailing, 4)
                 if let title = content.title {
                     LabelText(title, role: Bauspiel.Typography.labelCompact)
                         .foregroundStyle(Bauspiel.Palette.ink)
@@ -1202,16 +1191,6 @@ struct OverlayView: View {
         Button(L10n.tr("Not now")) { model.onWaitingLater?() }
             .buttonStyle(QuietButtonStyle())
             .accessibilityHint(L10n.tr("Keeps the words in History"))
-    }
-}
-
-/// The writing mark is static. Its upright caret and two dots read
-/// clearly even on short waits and with Reduce Motion enabled.
-struct WritingSign: View {
-    var size: CGFloat = 16
-
-    var body: some View {
-        BrandMarkGlyph(size: size, pose: .writing)
     }
 }
 

@@ -64,41 +64,6 @@ final class TakeFactsTests: XCTestCase {
     }
 }
 
-final class SkylineTests: XCTestCase {
-    private func levels(newest window: Float, rest: Float = 0) -> [Float] {
-        Array(repeating: rest, count: 52) + Array(repeating: window, count: 4)
-    }
-
-    func testSilenceIsThreeCentredDots() {
-        var sky = Skyline()
-        sky.hear(levels(newest: 0), at: 0)
-        XCTAssertEqual(sky.heights, [2, 2, 2])
-    }
-
-    func testTheNewestVoiceRisesOnTheRight() {
-        var sky = Skyline()
-        sky.hear(levels(newest: 1), at: 0)
-        XCTAssertEqual(sky.heights, [2, 2, 8])
-    }
-
-    func testThePeakStaysVisibleForTheIndicationInterval() {
-        var sky = Skyline()
-        sky.hear(levels(newest: 1), at: 0)
-        sky.hear(levels(newest: 0), at: 0.1)
-        XCTAssertEqual(sky.heights.last, 8)
-        sky.hear(levels(newest: 0), at: 0.2)
-        XCTAssertEqual(sky.heights.last, 2)
-    }
-
-    func testReduceMotionKeepsTheListeningPoseStillEvenInSilence() {
-        var sky = Skyline(reduceMotion: true)
-        sky.hear(levels(newest: 1), at: 0)
-        XCTAssertEqual(sky.heights, [5, 8, 6])
-        sky.hear(levels(newest: 0), at: 1)
-        XCTAssertEqual(sky.heights, [5, 8, 6])
-    }
-}
-
 final class DownloadPaceTests: XCTestCase {
     func testSizesReadInWholeMegabytes() {
         let english = Locale(identifier: "en_US")

@@ -37,11 +37,7 @@ final class AudioSink: @unchecked Sendable {
         self.continuation = continuation
     }
 
-    /// How loud it is right now, 0 to 1, for a page to draw.
-    var level: Float { Self.normalized(decibels: decibels) }
-
-    /// How loud it is right now, in decibels under the loudest there is. A
-    /// whisper can be quieter than the quietest `level` that is not zero.
+    /// How loud it is right now, in decibels under the loudest there is.
     var decibels: Float { lock.withLock { paused ? -.infinity : loudness } }
 
     var isPaused: Bool {
@@ -52,21 +48,6 @@ final class AudioSink: @unchecked Sendable {
                 if newValue { loudness = -.infinity }
             }
         }
-    }
-
-    /// Speech sits between about -50 dB (a whisper across the room) and 0 dB;
-    /// mapped so ordinary talking fills most of the range.
-    static func normalized(decibels: Float) -> Float {
-        guard decibels.isFinite else { return 0 }
-        let floor: Float = -50
-        return max(0, min(1, (decibels - floor) / -floor))
-    }
-
-    /// A loudness from `normalized`, as it would be were the sound `gain`
-    /// times louder. Nothing heard stays nothing.
-    static func lifted(_ level: Float, by gain: Float) -> Float {
-        guard level > 0, gain > 1 else { return level }
-        return min(1, level + 20 * log10(gain) / 50)
     }
 
     func attach(to node: AVAudioNode, format: AVAudioFormat) throws {

@@ -53,6 +53,7 @@ targets:
         buildPhase: resources
       - path: OpenRamble
       - path: ../../design/Neutral.swift
+      - path: ../../design/ReedsView.swift
       - path: ../../design/OnestCascade.swift
       - path: ../../design/fonts/Onest.ttf
         buildPhase: resources
@@ -142,6 +143,7 @@ targets:
       - path: OpenRamble/UI/Tokens.swift
       - path: OpenRamble/UI/Signs.swift
       - path: ../../design/Neutral.swift
+      - path: ../../design/ReedsView.swift
       - path: ../../design/OnestCascade.swift
       - path: ../../design/fonts/Onest.ttf
         buildPhase: resources

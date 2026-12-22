@@ -13,9 +13,7 @@ protocol VoiceRecording: AnyObject {
     func stop() -> TimeInterval
     /// Stops and deletes the file.
     func discard()
-    /// How loud the voice is right now, 0 to 1.
-    func level() -> Float
-    /// The same in decibels, which also tells a whisper from silence.
+    /// How loud the voice is right now, in decibels under the loudest there is.
     func decibels() -> Float
     /// Called when the system takes the microphone away (a call, Siri).
     var onInterruption: (() -> Void)? { get set }
@@ -141,10 +139,6 @@ final class MicrophoneRecorder: VoiceRecording {
         _ = end()
         if let url { try? FileManager.default.removeItem(at: url) }
         url = nil
-    }
-
-    func level() -> Float {
-        sink?.level ?? 0
     }
 
     func decibels() -> Float {
@@ -297,8 +291,6 @@ final class ReplayRecorder: VoiceRecording {
         _ = stop()
         if let destination { try? FileManager.default.removeItem(at: destination) }
     }
-
-    func level() -> Float { AudioSink.normalized(decibels: loudness) }
 
     func decibels() -> Float { loudness }
 

@@ -327,30 +327,62 @@ final class OverlayModelTests: XCTestCase {
         XCTAssertEqual(announcer.messages, ["Waiting for the speech model to load"])
     }
 
-    /// The voice sign and the clock freeze at release: that is what says
+    /// The reeds lie down and the clock freezes at release: that is what says
     /// the microphone closed.
-    func testTheVoiceSignAndClockFreezeAtRelease() {
+    func testTheReedsLieDownAndTheClockFreezesAtRelease() {
         model.show(.listening, elapsed: 4)
         model.updateInputLevel(0.5)
-        let heard = model.skyline
+        XCTAssertEqual(model.content.reeds, .listening)
+        XCTAssertTrue(model.content.hearsYou)
 
         model.show(.transcribing, elapsed: 4)
         model.updateInputLevel(0.9)
 
-        XCTAssertEqual(model.skyline, heard)
+        XCTAssertEqual(model.loudness, 0, "a closed microphone hears nothing")
+        XCTAssertEqual(model.content.reeds, .writing)
+        XCTAssertFalse(model.content.hearsYou, "red is the recording light")
         XCTAssertFalse(model.isTicking)
         XCTAssertEqual(model.elapsed, 4)
     }
 
-    func testANewTakeStartsFlat() {
+    func testANewTakeGrowsFromBareGround() {
         model.show(.listening, elapsed: 0)
-        model.updateInputLevel(0.5)
+        grow()
+        XCTAssertNotNil(model.reeds.field)
         model.show(.transcribing, elapsed: 1)
         model.hide()
 
         model.show(.preparing, elapsed: 0)
 
-        XCTAssertEqual(model.skyline.levels, Skyline.rest)
+        XCTAssertNil(model.reeds.field)
+        XCTAssertEqual(model.content.reeds, .listening, "it grows as the key goes down")
+        XCTAssertFalse(model.content.hearsYou, "and turns red when the microphone is open")
+    }
+
+    func testTheMicrophoneOpeningDoesNotPlantAgain() {
+        model.show(.preparing, elapsed: 0)
+        grow()
+        model.show(.listening, elapsed: 0)
+        XCTAssertNotNil(model.reeds.field)
+    }
+
+    func testPausedTheReedsStandPaleAndHearNothing() {
+        model.show(.listening, elapsed: 3)
+        model.updateInputLevel(0.5)
+        model.setRamblePaused(true)
+        XCTAssertEqual(model.loudness, 0)
+        model.updateInputLevel(0.5)
+        XCTAssertEqual(model.loudness, 0)
+        XCTAssertEqual(model.content.reeds, .paused)
+        XCTAssertFalse(model.content.hearsYou)
+        model.setRamblePaused(false)
+        XCTAssertEqual(model.content.reeds, .listening)
+        XCTAssertTrue(model.content.hearsYou)
+    }
+
+    private func grow() {
+        model.reeds.turn(to: model.content.reeds)
+        model.reeds.move(width: 72, height: 28, at: 0)
     }
 
     /// VoiceOver never speaks while the microphone is open — not the state,
@@ -443,30 +475,27 @@ final class OverlayModelTests: XCTestCase {
 
     func testScenario024() {
         model.show(.listening, elapsed: 0)
-
-        XCTAssertEqual(model.skyline.levels, Skyline.rest)
+        XCTAssertEqual(model.loudness, 0)
 
         model.updateInputLevel(-1)
+        XCTAssertEqual(model.loudness, 0)
         model.updateInputLevel(0.25)
+        let voice = model.loudness
+        XCTAssertGreaterThan(voice, 0.5, "a voice bends the reeds")
         model.updateInputLevel(2)
-
-        XCTAssertEqual(model.skyline.levels.count, 3)
-        XCTAssertTrue(zip(model.skyline.levels, Skyline.peak).allSatisfy { (2...$1).contains($0) })
-        XCTAssertNotEqual(model.skyline.levels, Skyline.rest, "a voice raises the sign")
+        XCTAssertEqual(model.loudness, 1)
+        model.updateInputLevel(0.0001)
+        XCTAssertEqual(model.loudness, 0, "a quiet room does not")
     }
 
     func testScenario025() {
         model.show(.listening, elapsed: 0)
         model.updateInputLevel(0.5)
-        XCTAssertNotEqual(model.skyline.levels, Skyline.rest)
 
         model.hide()
         model.show(.listening, elapsed: 0)
 
-        XCTAssertEqual(
-            model.skyline.levels, Skyline.rest,
-            "a new dictation must not begin with the previous voice shape"
-        )
+        XCTAssertEqual(model.loudness, 0, "a new dictation must not begin with the previous voice")
     }
 
     func testScenario026() {

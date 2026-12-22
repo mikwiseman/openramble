@@ -38,8 +38,6 @@ final class Dictation {
     }
 
     private(set) var phase: Phase = .idle
-    /// The voice's loudness, newest last, sampled twenty times a second.
-    private(set) var levels: [Float] = Array(repeating: 0, count: Dictation.levelCount)
     /// Takes whose words are being written right now.
     private(set) var writing: Set<Take.ID> = []
     /// Progress (0...1) for long files being written chunk by chunk.
@@ -383,8 +381,6 @@ final class Dictation {
     private var voiceLockEnrollmentTask: Task<Void, Never>?
     private var voiceLockTeachingTask: Task<Void, Never>?
     private var takeDeviceUIDs: [Take.ID: String] = [:]
-
-    static let levelCount = 56
     static let copiesKey = "copiesEachTake"
     static let voiceLockKey = "voiceLockEnabled"
     static let keyboardRecentKey = "showRecentDictationsOnKeyboard"
@@ -612,7 +608,7 @@ final class Dictation {
         func update() {
             voiceLockTeachingState = .listening(
                 enrolledSeconds: min(required, profile?.enrolledSeconds ?? 0),
-                requiredSeconds: required, level: recorder.level(), promptIndex: prompt % 4, feedback: feedback
+                requiredSeconds: required, level: Float(ReedField.loudness(decibels: Double(recorder.decibels()))), promptIndex: prompt % 4, feedback: feedback
             )
         }
         update()
@@ -688,6 +684,12 @@ final class Dictation {
 
     /// The take being recorded, which the list does not show yet.
     var recordingID: Take.ID? { current?.id }
+
+    /// How loud the voice is now, 0 to 1, for the reeds. They ask for it with
+    /// every picture; nothing observes it.
+    var loudness: Double {
+        isRecording ? ReedField.loudness(decibels: Double(recorder.decibels())) : 0
+    }
 
     /// The page a dictation that is going on, or paused, is on.
     enum LivePage: Equatable {
@@ -912,7 +914,6 @@ final class Dictation {
         let elapsed = continuationBaseDuration + pauseState.activeSpeechDuration(asOf: now)
         phase = .paused(elapsed: elapsed)
         liveActivity?.paused(duration: elapsed)
-        levels = Array(repeating: 0, count: Self.levelCount)
         if notice == .stillRecording { notice = nil }
         saveCrashRecoveryCheckpoint(at: now)
     }
@@ -2456,10 +2457,6 @@ final class Dictation {
                     self.show(.message(String(localized: "Microphone changed. Check Voice Lock.")))
                     return
                 }
-                var levels = self.levels
-                levels.removeFirst()
-                levels.append(self.recorder.level())
-                self.levels = levels
                 loudest = max(loudest, self.recorder.decibels())
                 ticks += 1
                 if ticks % 200 == 0 {
@@ -2485,7 +2482,6 @@ final class Dictation {
         metering = nil
         quietWatch = nil
         if notice == .stillRecording { notice = nil }
-        levels = Array(repeating: 0, count: Self.levelCount)
     }
 
     /// One look a second at the take being recorded, `at` seconds into it.

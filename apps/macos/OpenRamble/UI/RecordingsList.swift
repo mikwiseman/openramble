@@ -568,35 +568,31 @@ struct LiveRecordingRow: View {
 
 /// Both physical audio sources stay legible while browsing an older recording.
 struct LiveLevelMeters: View {
-    let levels: MeetingCapture.Levels
+    let levels: @MainActor () -> MeetingCapture.Levels
     let isPaused: Bool
     let showsOthers: Bool
     let othersDegraded: Bool
     var youDegraded: Bool = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var you: [Float] = Array(repeating: 0, count: 20)
-    @State private var others: [Float] = Array(repeating: 0, count: 20)
+    @State private var you = ReedMotion(size: .capsule, seed: 3)
+    @State private var others = ReedMotion(size: .capsule, seed: 5)
 
     var body: some View {
         HStack(spacing: 16) {
-            meter(L10n.tr("You"), samples: you, color: Bauspiel.Palette.live, degraded: youDegraded)
-            if showsOthers {
-                meter(L10n.tr("Others"), samples: others, color: Bauspiel.Palette.ink, degraded: othersDegraded)
+            meter(L10n.tr("You"), you, ink: isPaused ? Bauspiel.Palette.ink : Bauspiel.Palette.live, degraded: youDegraded) {
+                levels().microphone
             }
-        }
-        .onChange(of: levels) { _, levels in
-            guard !reduceMotion, !isPaused else { return }
-            you.removeFirst()
-            you.append(levels.microphone)
-            others.removeFirst()
-            others.append(levels.system)
+            if showsOthers {
+                meter(L10n.tr("Others"), others, ink: Bauspiel.Palette.ink, degraded: othersDegraded) { levels().system }
+            }
         }
         .accessibilityHidden(true)
     }
 
     /// Your voice is red; the other side is ink. A side that is not arriving
     /// wears the needs-you sign beside its name, not a colour on its line.
-    private func meter(_ title: String, samples: [Float], color: Color, degraded: Bool) -> some View {
+    private func meter(
+        _ title: String, _ reeds: ReedMotion, ink: Color, degraded: Bool, peak: @escaping @MainActor () -> Float
+    ) -> some View {
         HStack(spacing: 6) {
             if degraded {
                 SignView(sign: .need, size: 16)
@@ -604,12 +600,8 @@ struct LiveLevelMeters: View {
             LabelText(LabelCase.text(title), role: Bauspiel.Typography.smallLabel)
                 .foregroundStyle(Bauspiel.Palette.ink)
                 .fixedSize()
-            if reduceMotion {
-                BrandMarkGlyph(size: 16, pose: isPaused ? .ready : .listening, ink: isPaused ? Bauspiel.Palette.caption : color)
-            } else {
-                RecordingWaveform(samples: samples, color: isPaused ? Bauspiel.Palette.caption : color, height: 18)
-                    .frame(width: 80, height: 18)
-            }
+            ReedsView(motion: reeds, phase: isPaused ? .paused : .listening, ink: ink) { ReedField.loudness(peak: peak()) }
+                .frame(width: Bauspiel.Size.reeds.width, height: Bauspiel.Size.reeds.height)
         }
     }
 }

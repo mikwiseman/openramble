@@ -146,86 +146,26 @@ struct PageTitle: View {
 
 // MARK: - The mark
 
-/// Reed at rest. Only the live meter changes height.
+/// The mark, standing still.
 struct BrandMarkGlyph: View {
-    enum Pose: Equatable {
-        case ready, preparing, listening, frozen, writing
-    }
-
     var size: CGFloat = 28
-    var pose: Pose = .ready
-    var levels: [Int] = Skyline.peak
     var ink: Color = Bauspiel.Palette.ink
 
-    @Environment(\.colorSchemeContrast) private var contrast
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    private var heights: [Int] {
-        switch pose {
-        case .ready, .preparing, .writing: return Skyline.peak
-        case .listening, .frozen: return reduceMotion ? Skyline.peak : levels
-        }
-    }
-
     var body: some View {
-        if pose == .ready {
-            Image("brand", bundle: .app)
-                .resizable()
-                .foregroundStyle(ink)
-                .frame(width: size, height: size)
-                .accessibilityHidden(true)
-        } else if pose == .writing {
-            SignView(sign: .dots, size: size, ink: ink)
-        } else {
-            meter
-        }
-    }
-
-    private var meter: some View {
-        let bars = heights
-        let live = pose == .listening || pose == .frozen
-        let solid = pose == .preparing ? 0 : 1
-        return ZStack {
-            ForEach(bars.indices, id: \.self) { column in
-                BrandMarkShape(
-                    column: column,
-                    height: CGFloat(bars[column]),
-                    centered: live
-                )
-                .fill(ink)
-                .opacity(live || column == solid ? 1 : (contrast == .increased ? 0.72 : 0.46))
-            }
-        }
-        .frame(width: size, height: size)
-        .animation(reduceMotion || pose != .listening ? nil : Bauspiel.Motion.press, value: bars)
-        .accessibilityHidden(true)
+        Image("brand", bundle: .app)
+            .resizable()
+            .foregroundStyle(ink)
+            .frame(width: size, height: size)
+            .accessibilityHidden(true)
     }
 }
 
-/// One round-ended stroke. Coordinates and heights are in mark units.
-struct BrandMarkShape: Shape {
-    let column: Int
-    var height: CGFloat
-    var centered = false
+/// Words are being written. It stands still: its upright caret and two dots read
+/// clearly even on short waits.
+struct WritingSign: View {
+    var size: CGFloat = 16
 
-    var layoutDirectionBehavior: LayoutDirectionBehavior { .fixed }
-    var animatableData: CGFloat {
-        get { height }
-        set { height = newValue }
-    }
-
-    func path(in rect: CGRect) -> Path {
-        let unit = min(rect.width, rect.height) / 8
-        let x = rect.midX + CGFloat(3 * column - 4) * unit
-        let y = centered ? rect.midY - height * unit / 2 : rect.midY + (4 - height) * unit
-        var path = Path()
-        path.addRoundedRect(
-            in: CGRect(x: x, y: y, width: 2 * unit, height: height * unit),
-            cornerSize: CGSize(width: unit, height: unit),
-            style: .circular
-        )
-        return path
-    }
+    var body: some View { SignView(sign: .dots, size: size, ink: Bauspiel.Palette.ink) }
 }
 
 // MARK: - Signs and tools

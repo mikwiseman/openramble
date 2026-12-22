@@ -28,11 +28,16 @@ struct HomeView: View {
     @State private var finder = RecallSearch()
     @State private var shareItem: TakeShareItem?
     @State private var columns: NavigationSplitViewVisibility = .all
+    /// The dictation that has just stopped. Its page stays while the reeds lie
+    /// down as lines and the words are written.
+    @State private var settling: Take.ID?
+    @State private var liesDown = false
     @FocusState private var searchFocused: Bool
 
     @Environment(\.accessibilityReduceMotion) private var still
     private var wide: Bool { horizontalSizeClass == .regular }
     private var active: Bool { dictation.phase != .idle }
+    private var settles: Bool { settling.flatMap { store.take($0) }.map { liesDown || $0.state == .writing } ?? false }
     private var hidden: Bool { dictation.coverHistoryText }
     private var allVisibleTakes: [Take] { store.takes.filter { $0.id != dictation.recordingID && $0.voiceLockSuppressed != true } }
     private var takes: [Take] { flaggedOnly ? TakeList.flagged(allVisibleTakes) : allVisibleTakes }
@@ -121,6 +126,17 @@ struct HomeView: View {
         .onChange(of: dictation.isRecording) { _, recording in
             if recording { showLive() }
         }
+        .onChange(of: dictation.recordingID) { stopped, running in
+            settling = running == nil && dictation.continuingID == nil ? stopped : nil
+            liesDown = settling != nil && !still
+        }
+        // A long one is written in the list, where its progress is.
+        .task(id: settling) {
+            guard settling != nil, (try? await Task.sleep(for: .seconds(ReedField.settling))) != nil else { return }
+            liesDown = false
+            guard (try? await Task.sleep(for: .seconds(2 - ReedField.settling))) != nil else { return }
+            settling = nil
+        }
         .onChange(of: dictation.interruptedToOpen, initial: true) { _, id in
             guard let id else { return }
             dictation.interruptedToOpen = nil
@@ -184,8 +200,8 @@ struct HomeView: View {
 
     private var recorder: some View {
         ZStack {
-            if active {
-                ListeningPage()
+            if active || settles {
+                ListeningPage(stopped: settling)
                     .transition(still ? .identity : .opacity.combined(with: .offset(y: 8)))
             } else if let result = dictation.stageResult, !searching, !hidden || !result.hasWords {
                 EphemeralResult(take: result, share: { openShare(result) })
@@ -214,7 +230,7 @@ struct HomeView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .animation(still || hidden ? nil : .smooth(duration: 0.24), value: active)
+        .animation(still || hidden ? nil : .smooth(duration: 0.24), value: active || settles)
         .background { NeutralSurface() }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -453,66 +469,93 @@ struct HomeView: View {
     }
 }
 
+/// The page of a dictation while it is spoken: the words as they are heard,
+/// over the field that hears them.
 struct ListeningPage: View {
+    /// The take that has just stopped, while its reeds lie down.
+    var stopped: Take.ID?
+
     @Environment(Dictation.self) private var dictation
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var reeds = ReedMotion(size: .stage)
+    /// The last words heard: they stay until the written ones take their place.
+    @State private var heard = Words()
+
+    private struct Words: Equatable {
+        var settled = ""
+        var tentative = ""
+        var isEmpty: Bool { settled.isEmpty && tentative.isEmpty }
+    }
+
+    /// The field's part of the page.
+    private static let share = 0.6
+    /// The field's feet stand behind the buttons under the page.
+    private static let under: CGFloat = 44
+
+    private var phase: ReedField.Phase {
+        switch dictation.phase {
+        case .starting, .recording: .listening
+        case .paused: .paused
+        case .idle: .writing
+        }
+    }
 
     var body: some View {
-        let live = dictation.live
-        let settled = live?.settled ?? ""
-        let tentative = live?.tentative ?? ""
-        let previous = dictation.continuingID.flatMap { dictation.store.take($0)?.text } ?? ""
-        let hasText = !dictation.coverHistoryText && dictation.showWordsWhileTalking && !(previous + settled + tentative).isEmpty
-        VStack(spacing: 20) {
-            if dictation.whisperModeEnabled || dictation.isPaused {
-                HStack(spacing: 8) {
-                    if dictation.whisperModeEnabled {
-                        Text("Whisper")
-                            .typeset(Bauspiel.Typography.smallLabel)
-                            .foregroundStyle(Bauspiel.Palette.ink)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 4)
-                            .background(Bauspiel.Palette.soft, in: Capsule())
-                    }
-                    if dictation.isPaused {
-                        Text("Paused")
-                            .typeset(Bauspiel.Typography.smallLabel)
-                            .foregroundStyle(Bauspiel.Palette.ink)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 4)
-                            .background(Bauspiel.Palette.soft, in: Capsule())
-                    }
-                }
+        GeometryReader { page in
+            VStack(spacing: 0) {
+                words
+                    .frame(maxWidth: 680)
+                    .padding(.horizontal, 22)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                ReedsView(motion: reeds, phase: phase) { [dictation] in dictation.loudness }
+                    .frame(height: page.size.height * Self.share)
             }
-            if hasText {
-                ScrollView {
-                    Text(LivePage.words(settled: TakeContinuation.joinText(existing: previous, addition: settled), tentative: tentative))
-                        .typeset(Bauspiel.Typography.words)
-                        .inItsOwnDirection(previous + settled + tentative)
-                        .privacySensitive()
-                        .padding(.vertical, 20)
-                }
-                .defaultScrollAnchor(.bottom)
-                .defaultScrollAnchor(.center, for: .alignment)
-                .scrollBounceBehavior(.basedOnSize)
-            } else {
-                Text(dictation.isPaused ? "Paused" : dictation.phase == .starting ? "Getting ready" : dictation.isVoiceLockActiveForCurrentMicrophone ? "Following your voice" : "Listening")
-                    .typeset(Bauspiel.Typography.title)
-                    .foregroundStyle(Bauspiel.Palette.secondary)
-            }
-            HStack(spacing: 3) {
-                ForEach(Array(dictation.levels.suffix(36).enumerated()), id: \.offset) { _, sample in
-                    Capsule()
-                        .fill(Bauspiel.Brand.dot)
-                        .frame(width: 4, height: 5 + 61 * CGFloat(min(1, max(0, sample))))
-                }
-            }
-            .frame(height: 66)
-            .animation(reduceMotion ? nil : .linear(duration: 0.08), value: dictation.levels)
-            .accessibilityHidden(true)
+            .frame(height: page.size.height + Self.under)
         }
-        .frame(maxWidth: 680)
-        .padding(.horizontal, 22)
+        .onChange(of: said) { _, words in if dictation.phase != .idle { heard = words } }
+    }
+
+    @ViewBuilder private var words: some View {
+        let words = current
+        if !dictation.coverHistoryText && dictation.showWordsWhileTalking && !words.isEmpty {
+            ScrollView {
+                Text(LivePage.words(settled: words.settled, tentative: words.tentative))
+                    .typeset(Bauspiel.Typography.words)
+                    .inItsOwnDirection(words.settled + words.tentative)
+                    .privacySensitive()
+                    .padding(.vertical, 20)
+            }
+            .defaultScrollAnchor(.bottom)
+            .defaultScrollAnchor(.center, for: .alignment)
+            .scrollBounceBehavior(.basedOnSize)
+        } else {
+            Text(title)
+                .typeset(Bauspiel.Typography.title)
+                .foregroundStyle(Bauspiel.Palette.secondary)
+                .multilineTextAlignment(.center)
+        }
+    }
+
+    private var current: Words {
+        guard dictation.phase == .idle else { return said }
+        let written = stopped.flatMap { dictation.store.take($0) }?.text ?? ""
+        return written.isEmpty ? heard : Words(settled: written)
+    }
+
+    private var said: Words {
+        let previous = dictation.continuingID.flatMap { dictation.store.take($0)?.text } ?? ""
+        return Words(
+            settled: TakeContinuation.joinText(existing: previous, addition: dictation.live?.settled ?? ""),
+            tentative: dictation.live?.tentative ?? ""
+        )
+    }
+
+    private var title: LocalizedStringKey {
+        switch dictation.phase {
+        case .idle: "Writing"
+        case .paused: "Paused"
+        case .starting: "Getting ready"
+        case .recording: dictation.isVoiceLockActiveForCurrentMicrophone ? "Following your voice" : "Listening"
+        }
     }
 }
 

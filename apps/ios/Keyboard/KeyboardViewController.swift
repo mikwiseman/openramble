@@ -406,6 +406,7 @@ private struct KeyboardBarView: View {
     @Environment(\.accessibilityReduceMotion) private var still
     @Bindable var state: KeyboardState
     let dictation: InPlaceDictation
+    @State private var reeds = ReedMotion(size: .capsule, seed: 3)
     let onBlockPress: (Bool) -> Void
     let onBlockActivate: () -> Void
     let onUnlockedTake: () -> Void
@@ -495,19 +496,22 @@ private struct KeyboardBarView: View {
         .accessibilityAction { onBlockActivate() }
     }
 
-    /// The status replaces the strip without changing the keyboard height.
+    /// The reeds take the strip's place, red while the microphone is open, and
+    /// lie down as a line while the words are written.
     @ViewBuilder private var sign: some View {
-        switch dictation.phase {
-        case .idle:
-            Color.clear
-        case .starting:
-            ProgressView()
-        case .listening:
-            LiveSkyline(levels: dictation.levels, live: true)
-                .transition(.opacity)
-        case .writing:
-            WritingStatus(title: String(localized: "Writing your words"))
-                .transition(.opacity)
+        if dictation.phase != .idle {
+            HStack(spacing: 12) {
+                ReedsView(
+                    motion: reeds,
+                    phase: dictation.phase == .writing ? .writing : .listening,
+                    ink: dictation.phase == .listening ? Bauspiel.Palette.live : Bauspiel.Palette.ink
+                ) { [dictation] in dictation.loudness }
+                    .frame(width: 132, height: 36)
+                if dictation.phase == .writing {
+                    WritingStatus(title: String(localized: "Writing your words"))
+                }
+            }
+            .transition(.opacity)
         }
     }
 

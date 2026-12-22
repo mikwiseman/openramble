@@ -352,7 +352,7 @@ struct OnboardingView: View {
             } else {
                 HStack(spacing: 8) {
                     if state.dictationState == .preparing {
-                        BrandMarkGlyph(size: 16, pose: .preparing)
+                        BrandMarkGlyph(size: 16)
                         LabelText(L10n.tr("Turning on the microphone"), role: Bauspiel.Typography.smallLabel)
                             .foregroundStyle(Bauspiel.Palette.secondary)
                     } else if isListening {
