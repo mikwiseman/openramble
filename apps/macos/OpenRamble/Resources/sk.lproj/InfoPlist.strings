@@ -2,3 +2,5 @@
 "NSAudioCaptureUsageDescription" = "Ramble nahráva zvuk, ktorý Mac prehráva, aby sa v prepise objavili aj ostatní účastníci stretnutia. Nahrávka zostáva na tomto Macu a nikam sa neodosiela.";
 "NSCameraUsageDescription" = "Ramble používa kameru, len keď pri nahrávaní obrazovky zapnete okienko kamery. Video zostáva na tomto Macu.";
 "NSScreenCaptureUsageDescription" = "Ramble nahráva obrazovku, ktorú si vyberiete, keď spustíte nahrávanie. Video zostáva na tomto Macu.";
+"NSLocalNetworkUsageDescription" = "Ramble hľadá vaše zariadenia, aby bol na všetkých rovnaký slovník a rovnaké čísla. Cez internet nejde nič.";
+"NSDownloadsFolderUsageDescription" = "Keď vytvoríte stránku z nahrávky, Ramble ju uloží do vášho priečinka Stiahnuté.";

@@ -27,6 +27,8 @@
 //             &othervoice=1          Voice Lock holds a take recorded here
 //             &emptied=1             clean-up takes back all of a take
 //                                    recorded here
+//             &devices=known         two devices that were added (adding,
+//                                    comparing, waiting: steps of adding one)
 //             &othermic=1            another microphone since the pause
 //             &noplayerctl=1         a Linux that cannot pause its players
 //             &key=rightAlt          the dictation key: rightControl (default),
@@ -194,6 +196,23 @@ function standIn(languages, tables, manifestTotalBytes) {
   };
   let teachTimer = null;
   let meetingRec = { state: "idle", activeId: null, elapsedSeconds: 0, systemAudioActive: false, transcribingCount: 0 };
+  let mine = { devices: [], adding: false, nearby: [], asking: null, problem: null };
+  const step = (next) => {
+    mine = { ...mine, ...next };
+    emit("devices-changed", null);
+  };
+  {
+    const met = Date.now() - 12 * 60_000;
+    const near = [{ id: "near", name: "Pixel 9", kind: "android" }];
+    const asking = { name: "Pixel 9", digits: "482913", waits: asked.get("devices") === "waiting" };
+    if (asked.get("devices") === "known") {
+      mine.devices = [
+        { id: "mac", name: "MacBook Pro", kind: "mac", met },
+        { id: "pixel", name: "Pixel 9", kind: "android", met: met - 86_400_000 },
+      ];
+    } else if (asked.get("devices") === "adding") mine = { ...mine, adding: true, nearby: near };
+    else if (asked.has("devices")) mine = { ...mine, adding: true, nearby: near, asking };
+  }
   let meetings = asked.has("empty")
     ? []
     : [
@@ -309,6 +328,7 @@ function standIn(languages, tables, manifestTotalBytes) {
       if (!m) throw { id: "error.meeting", with: { detail: "Recording not found." } };
       return { ...m, systemAudio: { wasRequested: true, everDeliveredBuffers: true, everDeliveredAudio: true }, gaps: [], plainText: "" };
     },
+    make_recording_page: () => new Promise((done) => setTimeout(done, 600)),
     delete_meeting: ({ id }) => {
       meetings = meetings.filter((row) => row.id !== id);
       emit("meetings-changed", null);
@@ -378,6 +398,16 @@ function standIn(languages, tables, manifestTotalBytes) {
     },
     dictionary: () => terms.map((row) => ({ ...row })),
     set_dictionary: ({ rows }) => void (terms = rows),
+    devices: () => mine,
+    set_adding_device: ({ adding }) => step({ adding, nearby: adding ? [{ id: "near", name: "Pixel 9", kind: "android" }] : [], problem: null }),
+    add_device: () => step({ asking: { name: "Pixel 9", digits: "482913", waits: false } }),
+    compare_device: ({ same }) =>
+      step(
+        same
+          ? { asking: null, adding: false, nearby: [], devices: [...mine.devices, { id: "pixel", name: "Pixel 9", kind: "android", met: Date.now() }] }
+          : { asking: null, problem: "differed" },
+      ),
+    forget_device: ({ id }) => step({ devices: mine.devices.filter((one) => one.id !== id) }),
     library_record: ({ action, continuing: id }) => {
       if (action === "start" && asked.has("othermic")) throw { id: "record.otherMicrophone" };
       const kept = prefs.keepDictations !== "never";

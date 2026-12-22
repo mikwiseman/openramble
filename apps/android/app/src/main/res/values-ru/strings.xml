@@ -138,13 +138,10 @@
     <string name="first_run_get_started">Начать</string>
     <string name="first_run_download_note">Одна загрузка %1$d МБ. Без аккаунта.</string>
 
-
     <string name="first_run_reason_busy">Сначала завершите или отмените текущую диктовку.</string>
 
     <string name="first_run_try_title">Попробуйте.</string>
     <string name="first_run_try_gesture">Удерживайте красную кнопку и говорите. Отпустите для паузы, нажмите для остановки.</string>
-
-
 
     <string name="first_run_sign_listening">Слушаю</string>
 
@@ -162,26 +159,22 @@
     <string name="words_heard_as">Слышится как «%1$s»</string>
     <string name="words_snippet_phrase">«%1$s»</string>
     <string name="words_remove">Удалить: %1$s</string>
-    <string name="dictionary_nothing_new">Ничего нового: все фразы уже есть в словаре.</string>
-    <plurals name="dictionary_added">
-        <item quantity="one">Добавлена %1$d фраза.</item>
-        <item quantity="few">Добавлено %1$d фразы.</item>
-        <item quantity="many">Добавлено %1$d фраз.</item>
-        <item quantity="other">Добавлено %1$d фразы.</item>
-    </plurals>
-    <plurals name="dictionary_changed">
-        <item quantity="one">Изменена %1$d фраза.</item>
-        <item quantity="few">Изменено %1$d фразы.</item>
-        <item quantity="many">Изменено %1$d фраз.</item>
-        <item quantity="other">Изменено %1$d фразы.</item>
-    </plurals>
-    <string name="dictionary_added_and_changed">Добавлено: %1$d. Изменено: %2$d.</string>
-    <string name="dictionary_not_a_dictionary">Это не файл словаря Ramble.</string>
-    <string name="dictionary_file_needs_newer">Для этого словаря нужна более новая версия Ramble (формат %1$d).</string>
-    <string name="dictionary_not_a_link">Это не ссылка синхронизации словаря Ramble.</string>
-    <string name="dictionary_link_unreadable">Не удалось прочитать ссылку синхронизации словаря.</string>
-    <string name="dictionary_link_needs_newer">Для этой ссылки нужна более новая версия Ramble (формат %1$d).</string>
-    <string name="dictionary_link_too_large">Ссылка синхронизации словаря слишком большая.</string>
+
+    <string name="devices_title">Ваши устройства</string>
+    <string name="devices_note">Словарь и цифры одинаковые на всех. Они передаются по вашей сети, без интернета.</string>
+    <string name="devices_add">Добавить устройство</string>
+    <string name="devices_looking">На другом устройстве откройте Ramble и там тоже выберите «%1$s» в настройках. Оба должны быть в одной сети.</string>
+    <string name="devices_connect">Подключить</string>
+    <string name="devices_compare">%1$s показывает то же число?</string>
+    <string name="devices_same">Да, то же</string>
+    <string name="devices_different">Нет</string>
+    <string name="devices_waiting">Теперь ответьте на %1$s.</string>
+    <string name="devices_synced">Последняя синхронизация: %1$s</string>
+    <string name="devices_forget">Забыть</string>
+    <string name="devices_no_network">Ramble не видит вашу сеть. Подключите оба устройства к одному Wi-Fi и попробуйте ещё раз.</string>
+    <string name="devices_differed">Числа не совпали, поэтому ничего не передано. Попробуйте ещё раз.</string>
+    <string name="devices_needs_update">Обновите Ramble на обоих устройствах и попробуйте ещё раз.</string>
+    <string name="devices_lost">Связь прервалась. Попробуйте ещё раз.</string>
 
     <!-- ===== The voice keyboard ===== -->
     <string name="ime_tap_to_speak">Нажмите и говорите</string>

@@ -420,7 +420,7 @@ struct TakeView: View {
                         .frame(maxWidth: .infinity)
                 } else {
                     VStack(spacing: 0) {
-                        if take.hasFlags || player.isPlaying {
+                        if take.hasFlags {
                             momentFlagsBar(for: take)
                         }
                         if let shaped = take.shapedText, !shaped.isEmpty {
@@ -440,11 +440,7 @@ struct TakeView: View {
                                         .foregroundStyle(Bauspiel.Palette.grey)
                                         Spacer(minLength: 0)
                                     }
-                                    Text(shaped)
-                                        .typeset(WordsSize.for(shaped).role)
-                                        .foregroundStyle(Bauspiel.Palette.ink)
-                                        .inItsOwnDirection(shaped)
-                                        .textSelection(.enabled)
+                                    ShapedText(text: shaped, role: WordsSize.for(shaped).role)
                                     notesSection(for: take)
                                 }
                                 .frame(maxWidth: 680, alignment: .leading)
@@ -561,7 +557,7 @@ struct TakeView: View {
         .disabled(workingIntelligence)
     }
 
-    /// Waveform timeline strip with vermilion/red Moment Flag markers and tappable seek chips.
+    /// The flags set in Walk Mode, on the length of the take.
     private func momentFlagsBar(for take: Take) -> some View {
         let flags = (take.momentFlags ?? []).sorted { $0.offsetSeconds < $1.offsetSeconds }
         let total = max(1, take.duration)

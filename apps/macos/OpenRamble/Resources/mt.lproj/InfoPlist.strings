@@ -2,3 +2,5 @@
 "NSAudioCaptureUsageDescription" = "Ramble jirreġistra l-awdjo li jdoqq il-Mac tiegħek biex il-persuni l-oħra f'laqgħa jidhru fit-traskrizzjoni. Ir-reġistrazzjoni tibqa' fuq dan il-Mac u qatt ma tintbagħat imkien.";
 "NSCameraUsageDescription" = "Ramble juża l-kamera biss meta tixgħel il-bużżieqa tal-kamera għal reġistrazzjoni tal-iskrin. Il-vidjo jibqa' fuq dan il-Mac.";
 "NSScreenCaptureUsageDescription" = "Ramble jirreġistra l-iskrin li tagħżel meta tibda reġistrazzjoni tal-iskrin. Il-vidjo jibqa' fuq dan il-Mac.";
+"NSLocalNetworkUsageDescription" = "Ramble jfittex l-apparati tiegħek, biex id-dizzjunarju u n-numri tiegħek ikunu l-istess fuq kollha. Xejn ma jgħaddi mill-internet.";
+"NSDownloadsFolderUsageDescription" = "Meta toħloq paġna minn reġistrazzjoni, Ramble ipoġġiha fil-folder Downloads tiegħek.";

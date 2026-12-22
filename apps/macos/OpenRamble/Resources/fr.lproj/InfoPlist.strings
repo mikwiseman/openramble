@@ -2,3 +2,5 @@
 "NSAudioCaptureUsageDescription" = "Ramble enregistre le son lu par votre Mac pour que vos interlocuteurs en réunion apparaissent dans la transcription. L’enregistrement reste sur ce Mac et n’est jamais envoyé nulle part.";
 "NSCameraUsageDescription" = "Ramble utilise la caméra uniquement quand vous activez la bulle de caméra pour un enregistrement de l’écran. La vidéo reste sur ce Mac.";
 "NSScreenCaptureUsageDescription" = "Ramble enregistre l’écran que vous choisissez quand vous lancez un enregistrement de l’écran. La vidéo reste sur ce Mac.";
+"NSLocalNetworkUsageDescription" = "Ramble cherche vos propres appareils pour que votre dictionnaire et vos chiffres soient les mêmes sur tous. Rien ne passe par internet.";
+"NSDownloadsFolderUsageDescription" = "Lorsque vous créez une page à partir d’un enregistrement, Ramble la place dans votre dossier Téléchargements.";

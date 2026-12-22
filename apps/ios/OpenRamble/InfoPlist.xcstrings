@@ -121,7 +121,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Áudio e Vídeo"
+            "value": "Áudio e vídeo"
           }
         },
         "ro": {
@@ -162,6 +162,166 @@
         }
       }
     },
+    "NSLocalNetworkUsageDescription": {
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble търси вашите устройства, за да са еднакви речникът и статистиката ви. Нищо не минава през интернет."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble hledá vaše zařízení, aby na všech byl stejný slovník a stejná čísla. Přes internet nejde nic."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble leder efter dine egne enheder, så ordbogen og dine tal er ens på dem alle. Intet går over internettet."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble sucht deine eigenen Geräte, damit Wörterbuch und Zahlen auf allen gleich sind. Nichts geht über das Internet."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Το Ramble αναζητά τις δικές σας συσκευές, ώστε το λεξικό και οι αριθμοί σας να είναι ίδιοι σε όλες. Τίποτα δεν περνά από το διαδίκτυο."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble looks for your own devices, to keep your dictionary and your numbers the same. Nothing goes over the internet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble busca tus propios dispositivos para que el diccionario y tus cifras sean iguales en todos. Nada pasa por internet."
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble otsib teie seadmeid, et sõnastik ja arvud oleksid kõigis ühesugused. Interneti kaudu ei liigu midagi."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble etsii omia laitteitasi, jotta sanasto ja lukusi ovat samat kaikissa. Mitään ei kulje internetin kautta."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble cherche vos propres appareils pour que votre dictionnaire et vos chiffres soient les mêmes sur tous. Rien ne passe par Internet."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "כדי שהמילון והמספרים שלך יהיו זהים בכל המכשירים שלך, Ramble מחפש אותם ברשת המקומית. שום דבר לא עובר דרך האינטרנט."
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble traži vaše uređaje kako bi rječnik i brojke na njima bili isti. Ništa ne ide preko interneta."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A Ramble a saját eszközeit keresi, hogy a szótára és a számai mindegyiken ugyanazok legyenek. Semmi nem megy át az interneten."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble cerca i tuoi dispositivi, così il dizionario e i tuoi numeri sono uguali su tutti. Niente passa da internet."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble ieško jūsų įrenginių, kad žodynas ir skaičiai visuose būtų vienodi. Internetu niekas nesiunčiama."
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble meklē jūsu ierīces, lai vārdnīca un skaitļi visās būtu vienādi. Internetā nekas netiek sūtīts."
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble jfittex l-apparati tiegħek, biex id-dizzjunarju u n-numri tiegħek ikunu l-istess fuq kollha. Xejn ma jgħaddi mill-internet."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble zoekt je eigen apparaten, zodat je woordenboek en je cijfers overal gelijk zijn. Er gaat niets over het internet."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble szuka Twoich urządzeń, żeby słownik i liczby były na wszystkich takie same. Nic nie idzie przez internet."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Ramble procura seus próprios dispositivos, para que o dicionário e os seus números sejam iguais em todos. Nada passa pela internet."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble caută propriile dvs. dispozitive, pentru ca dicționarul și cifrele să fie aceleași pe toate. Nimic nu trece prin internet."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble ищет ваши устройства, чтобы словарь и статистика были на всех одинаковыми. Через интернет ничего не передаётся."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble hľadá vaše zariadenia, aby bol na všetkých rovnaký slovník a rovnaké čísla. Cez internet nejde nič."
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble išče vaše naprave, da so slovar in številke na vseh enaki. Prek interneta ne gre nič."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble letar efter dina egna enheter, så att ordlistan och dina siffror är likadana på alla. Inget går över internet."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble шукає ваші пристрої, щоб словник і статистика були однаковими на всіх. Через інтернет нічого не передається."
+          }
+        }
+      }
+    },
     "NSMicrophoneUsageDescription": {
       "localizations": {
         "bg": {
@@ -185,7 +345,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble hört zu, während du diktierst, und wandelt deine Sprache auf diesem Gerät in Text um. Das Audio wird nie irgendwohin gesendet."
+            "value": "Ramble hört zu, während du diktierst, und wandelt deine Sprache auf diesem Gerät in Text um. Das Audio wird nirgendwohin gesendet."
           }
         },
         "el": {
@@ -209,7 +369,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble kuulab dikteerimise ajal ja muudab su kõne selles seadmes tekstiks. Heli ei saadeta kunagi kuhugi."
+            "value": "Ramble kuulab dikteerimise ajal ja muudab teie kõne selles seadmes tekstiks. Heli ei saadeta kunagi kuhugi."
           }
         },
         "fi": {
@@ -227,7 +387,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble מאזין בזמן שאתם מכתיבים והופך את הדיבור שלכם לטקסט במכשיר הזה. השמע לעולם לא נשלח לשום מקום."
+            "value": "בזמן הכתבה, Ramble מקשיב והופך את הדיבור שלך לטקסט במכשיר הזה. השמע לעולם לא נשלח לשום מקום."
           }
         },
         "hr": {
@@ -239,7 +399,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A Ramble diktálás közben figyel, és ezen az eszközön alakítja szöveggé a beszédedet. A hang sosem kerül elküldésre."
+            "value": "A Ramble diktálás közben figyel, és ezen az eszközön alakítja szöveggé a beszédét. A hangot sosem küldi el sehová."
           }
         },
         "it": {
@@ -269,7 +429,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble luistert terwijl je dicteert en zet je spraak op dit apparaat om in tekst. De audio wordt nooit ergens heen gestuurd."
+            "value": "Ramble luistert terwijl je dicteert en zet je spraak op dit apparaat om in tekst. De audio wordt nergens heen gestuurd."
           }
         },
         "pl": {
@@ -281,13 +441,13 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "O Ramble ouve enquanto dita e transforma a sua fala em texto neste dispositivo. O áudio nunca é enviado para lado nenhum."
+            "value": "O Ramble ouve enquanto você dita e transforma a sua fala em texto neste dispositivo. O áudio nunca é enviado para lugar nenhum."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble ascultă în timp ce dictezi și transformă vorbirea ta în text pe acest dispozitiv. Sunetul nu este trimis niciodată nicăieri."
+            "value": "Ramble ascultă în timp ce dictați și vă transformă vorbirea în text pe acest dispozitiv. Sunetul nu este trimis niciodată nicăieri."
           }
         },
         "ru": {
@@ -322,163 +482,163 @@
         }
       }
     },
-    "OpenRamble Dictionary": {
+    "Ramble Dictionary": {
       "extractionState": "manual",
       "localizations": {
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Речник на OpenRamble"
+            "value": "Речник на Ramble"
           }
         },
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Slovník OpenRamble"
+            "value": "Slovník Ramble"
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "OpenRamble-ordbog"
+            "value": "Ramble-ordbog"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "OpenRamble-Wörterbuch"
+            "value": "Ramble-Wörterbuch"
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Λεξικό OpenRamble"
+            "value": "Λεξικό Ramble"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "OpenRamble Dictionary"
+            "value": "Ramble Dictionary"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diccionario de OpenRamble"
+            "value": "Diccionario de Ramble"
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "OpenRamble'i sõnastik"
+            "value": "Ramble'i sõnastik"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "OpenRamble-sanasto"
+            "value": "Ramble-sanasto"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dictionnaire OpenRamble"
+            "value": "Dictionnaire Ramble"
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מילון OpenRamble"
+            "value": "מילון Ramble"
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rječnik OpenRamble"
+            "value": "Rječnik Ramble"
           }
         },
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "OpenRamble-szótár"
+            "value": "Ramble-szótár"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dizionario OpenRamble"
+            "value": "Dizionario Ramble"
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "OpenRamble žodynas"
+            "value": "Ramble žodynas"
           }
         },
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "OpenRamble vārdnīca"
+            "value": "Ramble vārdnīca"
           }
         },
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dizzjunarju ta' OpenRamble"
+            "value": "Dizzjunarju ta' Ramble"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "OpenRamble-woordenboek"
+            "value": "Ramble-woordenboek"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Słownik OpenRamble"
+            "value": "Słownik Ramble"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dicionário do OpenRamble"
+            "value": "Dicionário do Ramble"
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dicționar OpenRamble"
+            "value": "Dicționar Ramble"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Словарь OpenRamble"
+            "value": "Словарь Ramble"
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Slovník OpenRamble"
+            "value": "Slovník Ramble"
           }
         },
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Slovar OpenRamble"
+            "value": "Slovar Ramble"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "OpenRamble-ordlista"
+            "value": "Ramble-ordlista"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Словник OpenRamble"
+            "value": "Словник Ramble"
           }
         }
       }

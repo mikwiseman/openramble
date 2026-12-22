@@ -40,6 +40,10 @@ const char * ore_version(void);
 // unchanged, until the model is closed. Returns NULL on failure; `error`, when
 // not NULL, then receives a short description that stays valid forever.
 ore_model * ore_model_open(const char * path, const char ** error);
+// The same for a model file that is already in memory, where there are no files
+// to map: a browser. The bytes stay the caller's and must stay in place,
+// unchanged, until the model is closed.
+ore_model * ore_model_open_memory(const void * bytes, size_t size, const char ** error);
 void        ore_model_close(ore_model * model);
 
 // Opens a session. `threads` is the number of threads one recognition may

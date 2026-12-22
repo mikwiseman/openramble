@@ -52,11 +52,7 @@ struct DictationDetail: View {
                         .textSelection(.enabled)
                         .fixedSize(horizontal: false, vertical: true)
                 } else if activeRecipe != nil {
-                    Text(displayedText)
-                        .bauspiel(readingRole)
-                        .foregroundStyle(Bauspiel.Palette.ink)
-                        .textSelection(.enabled)
-                        .fixedSize(horizontal: false, vertical: true)
+                    ShapedText(text: displayedText, role: readingRole)
                 } else {
                     ClickableWordText(
                         text: entry.text,

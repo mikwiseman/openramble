@@ -645,7 +645,11 @@ class OpenRambleImeService : InputMethodService() {
             motion.grow((width / density).toDouble(), (height / density).toDouble())
             val more = motion.move(System.nanoTime(), level, still = !android.animation.ValueAnimator.areAnimatorsEnabled())
             motion.field?.let { painter.draw(canvas, it) }
-            if (more) postInvalidateOnAnimation() else post { visibility = GONE }
+            when {
+                !more -> if (motion.isBare) post { if (motion.isBare) visibility = GONE }
+                motion.rest > 0 -> postInvalidateDelayed(motion.rest)
+                else -> postInvalidateOnAnimation()
+            }
         }
     }
 }

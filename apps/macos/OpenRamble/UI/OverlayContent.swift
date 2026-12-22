@@ -91,8 +91,6 @@ struct OverlayContent: Equatable {
     var elapsedTimer: String?
     /// True while a hands-free ramble is paused via Spacebar.
     var isPaused: Bool = false
-    /// Subtle badge when Whisper Mode is active for low-voice speech.
-    var isWhisperMode: Bool = false
 
     /// Takes shorter than or equal to this show the sign and state alone;
     /// takes longer than this show the running `MM:SS` timer.
@@ -155,6 +153,20 @@ struct OverlayContent: Equatable {
         return mark?.glyph
     }
 
+    /// The microphone is open, which is the one thing that is red.
+    var hearsYou: Bool { !isPaused && (mark == .recording || mark == .handsFree) }
+
+    /// What the reeds do in this state. Nothing is heard before the microphone
+    /// is open: they only grow.
+    var reeds: ReedField.Phase {
+        if isPaused { return .paused }
+        switch mark {
+        case .starting, .recording, .handsFree: return .listening
+        case .closed, .loading, .working: return .writing
+        case nil: return .resting
+        }
+    }
+
     /// Whether the block shows what the person said. While it does, it is
     /// kept out of screen captures and recordings.
     var showsDictatedWords: Bool {
@@ -183,8 +195,7 @@ struct OverlayContent: Equatable {
         outcome: TakeOutcome? = nil,
         livePreview: String? = nil,
         key: DictationHotkey = SettingsDefaults.hotkey,
-        isPaused: Bool = false,
-        isWhisperMode: Bool = false
+        isPaused: Bool = false
     ) -> OverlayContent {
         // How the waiting ended is the last word on it.
         if let outcome {
@@ -253,8 +264,7 @@ struct OverlayContent: Equatable {
                     voice: nil,
                     livePreview: visiblePreview,
                     elapsedTimer: timer,
-                    isPaused: true,
-                    isWhisperMode: isWhisperMode
+                    isPaused: true
                 )
             }
             if let handsFreeFinishKey {
@@ -272,8 +282,7 @@ struct OverlayContent: Equatable {
                     ),
                     voice: .cue,
                     livePreview: visiblePreview,
-                    elapsedTimer: timer,
-                    isWhisperMode: isWhisperMode
+                    elapsedTimer: timer
                 )
             }
             return OverlayContent(
@@ -284,8 +293,7 @@ struct OverlayContent: Equatable {
                 // person does not know that the microphone is on.
                 voice: .cue,
                 livePreview: visiblePreview,
-                elapsedTimer: timer,
-                isWhisperMode: isWhisperMode
+                elapsedTimer: timer
             )
 
         case .transcribing:

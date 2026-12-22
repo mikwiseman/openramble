@@ -1,9 +1,9 @@
 ---
 name: openramble-personalize
-description: Personalize OpenRamble's offline dictionary and voice snippets across Mac and iPhone in one pass. Exhaustively scans every available source — all local repos and git authors, second-brain/notes vaults, OpenRamble's own dictation history and recordings for real mishearings, and every connected tool (Telegram/Slack/chats, Gmail/email, Google Calendar, CRM, company knowledge, Notion, GitHub) — extracts all real people, companies, clients, products, projects, codenames, acronyms, and useful snippets with full pronunciation and cross-script ASR variations, reports source coverage, imports them live into Mac OpenRamble, and produces a zero-cloud QR code, link, or AirDrop file for iPhone. Use when the user asks to set up, personalize, train, or sync terms, names, companies, vocabulary, or snippets for OpenRamble.
+description: Personalize OpenRamble's offline dictionary and voice snippets in one pass. Exhaustively scans every available source — all local repos and git authors, second-brain/notes vaults, OpenRamble's own dictation history and recordings for real mishearings, and every connected tool (Telegram/Slack/chats, Gmail/email, Google Calendar, CRM, company knowledge, Notion, GitHub) — extracts all real people, companies, clients, products, projects, codenames, acronyms, and useful snippets with full pronunciation and cross-script ASR variations, reports source coverage, and imports them live into OpenRamble on the Mac, which passes them on to the user's other devices by itself. Use when the user asks to set up, personalize, train, or sync terms, names, companies, vocabulary, or snippets for OpenRamble.
 ---
 
-# Personalize OpenRamble (Mac + iPhone)
+# Personalize OpenRamble
 
 Adapt OpenRamble's offline speech recognition to this user's real world without
 cloud accounts or manual typing. OpenRamble itself stays 100% offline.
@@ -25,7 +25,7 @@ openramble dictionary list --json
 ```
 
 If `openramble dictionary` is unavailable, tell the user to update OpenRamble
-and run Settings → Setup → Install command-line tool. (If an older Mac build
+and run Settings → Integrations → Install command-line tool. (If an older Mac build
 returns exit code 70 about `NSUserDefaults` suite name when running the binary
 inside `OpenRamble.app`, note that updating to OpenRamble 0.53.6+ fixes it.)
 
@@ -241,8 +241,8 @@ Check each candidate against the existing spoken forms, including case and
 spacing. A matching spoken form can replace an earlier spelling. Preserve it
 unless the person requested that correction. Keep ambiguous names separate for
 review. Prefer evidence from the person's corrections over speculative aliases.
-A large set can be imported in batches. Neither a speech hint limit nor a QR
-size is an import budget.
+A large set can be imported in batches. A speech hint limit is not an import
+budget.
 
 If the user explicitly asked to apply automatically, import right away and
 report the exact summary; otherwise ask for one quick confirmation before
@@ -277,18 +277,10 @@ unchanged entries, conflicts, rejected items and any unscanned sources.
 Fix missing entries when the cause is clear. Never count multiple
 pronunciations of one name as multiple names.
 
-## 5. Transfer the complete dictionary locally
+## 5. The user's other devices
 
-Measure the link size locally with `openramble dictionary link | wc -c`.
-Keep the link private. For a link up to 1,800 characters, the CLI can render
-a local QR with `openramble dictionary link --qr`. Never send the link to
-an online QR service.
-
-For a longer link or if QR generation fails, export the full dictionary using
-`openramble dictionary export <private-local-path>.json`. Keep it out of
-cloud-synced folders. Use the Mac dictionary's Share action for AirDrop or
-hand the file to the user for offline transfer. Handoff is also available
-on configured Apple devices. Never shorten the dictionary to make a QR.
-Opening the file merges entries. Check counts and conflicts on the receiving
-device when available. Distinguish preparing a file from actually transferring
-and verifying it. Repeat the transfer after changes.
+Ramble's devices give each other the dictionary by themselves, over the local
+network and without any server: the user adds them once under **Your devices**
+in Ramble's Settings. You have nothing to transfer. Say in one sentence that
+the new words reach the iPhone, the Android phone and other computers the next
+time Ramble is open on both, and how to add a device if none is there yet.

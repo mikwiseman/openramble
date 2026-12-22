@@ -130,6 +130,53 @@ export function brush(field, x, speed) {
   }
 }
 
+/**
+ * The same moment on a field of another size: a window that is resized keeps
+ * the field it had, not a new spring. Every reed goes on as the one that stood
+ * where it stands now.
+ */
+export function replant(field, { width, height, seed = 7 }) {
+  const next = plant({ width, height, size: field.size, seed });
+  for (const name of ["time", "grown", "down", "lying", "room", "level", "heard"]) next[name] = field[name];
+  goOn(next, field);
+  return next;
+}
+
+/** The reeds of `next` lean as those of `before` do at the same places. */
+export function goOn(next, before) {
+  const sorted = (reeds) => [...reeds].sort((one, two) => one.across - two.across);
+  const known = sorted(before.reeds);
+  if (!known.length) return;
+  let near = 0;
+  for (const reed of sorted(next.reeds)) {
+    const away = (at) => Math.abs(known[at].across - reed.across);
+    while (near + 1 < known.length && away(near + 1) <= away(near)) near += 1;
+    reed.lean = known[near].lean;
+    reed.speed = known[near].speed;
+  }
+}
+
+/** The field stands as `phase` has it, and nothing but its own breath moves it. */
+export function isBreathing(field, phase) {
+  const settled = (phase === "listening" && field.down === 0) || (phase === "paused" && field.down === 1);
+  return settled && field.grown === 1 && field.lying === 0 && field.level < 0.01
+    && field.reeds.every((reed) => Math.abs(reed.speed) < 0.15);
+}
+
+/**
+ * Whether another picture would differ from this one. Lines of writing lie
+ * still, and so do bare ground and a paused field once the wind is gone: a page
+ * that does not record comes to rest.
+ */
+export function isMoving(field, phase) {
+  switch (phase) {
+    case "resting": return field.grown > 0;
+    case "writing": return field.grown < 1 || field.lying < 1;
+    case "paused": return !isBreathing(field, phase);
+    default: return true;
+  }
+}
+
 /** A field before anything has grown. */
 function bare({ width, height, size, reeds }) {
   return {
@@ -202,63 +249,85 @@ function rgba([red, green, blue], alpha) {
   return `rgba(${red},${green},${blue},${alpha.toFixed(3)})`;
 }
 
+/** Where a reed stands now, from its foot over its belly to its tip, and how dark it is. */
+export function pose(field, reed) {
+  const { height, rows, reeds, size } = field;
+  const row = rows[reed.depth];
+  // The field grows outward from the middle, where the sun comes up, and the
+  // days grow as they came: the first one first.
+  const grown = ease(clamp(size === "days" ? field.grown * 1.8 - reed.across * 0.8 : field.grown * 1.7 - Math.abs(reed.across - 0.5) * 1.4, 0, 1));
+  // Each reed lies down in its turn, first to last, as writing does.
+  const lying = ease(clamp(field.lying * 1.6 - reed.turn * 0.6, 0, 1));
+  const { place } = reed;
+  const lean = mix(reed.lean + (size === "days" ? (1 - grown) * 0.6 : 0), Math.PI / 2, lying);
+  const long = mix(reed.length * grown, place.length, lying);
+  const foot = [mix(reed.x, place.x, lying), mix(height * (size === "stage" ? 1.01 : size === "days" ? 0.995 : 0.97), place.y, lying)];
+  const low = mix(lean, lean * 0.22, 1 - lying);
+  const tip = [foot[0] + Math.sin(lean) * long, foot[1] - Math.cos(lean) * long];
+  const belly = [foot[0] + Math.sin(low) * long * 0.56, foot[1] - Math.cos(low) * long * 0.56];
+  // A leaning reed turns its face to the light, so a gust is a bright wave.
+  const light = reed === reeds[field.chosen] || reed.across <= field.played ? 1 : (size === "days" ? 0.4 : 0.46) + 0.54 * clamp(Math.abs(reed.lean) * 1.6, 0, 1);
+  const ink = mix(row.ink * light * mix(1, 0.6, field.down) * grown, 0.1, lying);
+  return { grown, lying, foot, belly, tip, ink };
+}
+
+/** Steps of ink between nothing and full: finer than an eye can tell. */
+const SHADES = 48;
+
 /** Paints the field. `paint` holds ink, sun and sunHigh as [red, green, blue]; `sun` null draws none. */
 export function draw(context, field, paint) {
-  const { width, height, rows, reeds, size } = field;
+  const { width, height, reeds, size } = field;
   const stage = size === "stage";
   context.clearRect(0, 0, width, height);
   if (stage && paint.sun) sun(context, field, paint);
+  // Reeds of one shade are filled together: a field of hundreds is then a few
+  // dozen shapes to paint. The far row is painted before the near one.
+  let shades = new Map();
+  let depth = 0;
+  const fill = () => {
+    for (const shade of [...shades.keys()].sort((one, two) => one - two)) {
+      context.fillStyle = rgba(paint.ink, shade / SHADES);
+      context.fill(shades.get(shade));
+    }
+    shades = new Map();
+  };
   for (const reed of reeds) {
-    const row = rows[reed.depth];
-    // The field grows outward from the middle, where the sun comes up, and the
-    // days grow as they came: the first one first.
-    const grown = ease(clamp(size === "days" ? field.grown * 1.8 - reed.across * 0.8 : field.grown * 1.7 - Math.abs(reed.across - 0.5) * 1.4, 0, 1));
-    if (grown <= 0) continue;
-    // Each reed lies down in its turn, first to last, as writing does.
-    const lying = ease(clamp(field.lying * 1.6 - reed.turn * 0.6, 0, 1));
-    const { place } = reed;
-    const lean = mix(reed.lean + (size === "days" ? (1 - grown) * 0.6 : 0), Math.PI / 2, lying);
-    const bend = 1 - lying;
-    const long = mix(reed.length * grown, place.length, lying);
-    const foot = [mix(reed.x, place.x, lying), mix(height * (stage ? 1.01 : size === "days" ? 0.995 : 0.97), place.y, lying)];
-    const low = mix(lean, lean * 0.22, bend);
-    const tip = [foot[0] + Math.sin(lean) * long, foot[1] - Math.cos(lean) * long];
-    const belly = [foot[0] + Math.sin(low) * long * 0.56, foot[1] - Math.cos(low) * long * 0.56];
-    // A leaning reed turns its face to the light, so a gust is a bright wave.
-    const light = reed === reeds[field.chosen] ? 1 : (size === "days" ? 0.4 : 0.46) + 0.54 * clamp(Math.abs(reed.lean) * 1.6, 0, 1);
-    const ink = mix(row.ink * light * mix(1, 0.6, field.down) * grown, 0.1, lying);
-    const colour = rgba(paint.ink, ink);
-    blade(context, foot, belly, tip, mix(reed.width, stage ? 5 : 3, lying), mix(0.3, 1, lying), colour);
-    if (reed.ear && lying === 0) ear(context, belly, tip, reed, colour, grown);
+    if (reed.depth !== depth) { fill(); depth = reed.depth; }
+    const { grown, lying, foot, belly, tip, ink } = pose(field, reed);
+    const shade = Math.round(ink * SHADES);
+    if (grown <= 0 || shade === 0) continue;
+    let path = shades.get(shade);
+    if (!path) shades.set(shade, (path = new Path2D()));
+    blade(path, foot, belly, tip, mix(reed.width, stage ? 5 : 3, lying), mix(0.3, 1, lying));
+    if (reed.ear && lying === 0) ear(path, belly, tip, reed, grown);
   }
+  fill();
   if (stage && field.lying < 1) mist(context, field);
 }
 
 /** One reed: widest at the foot, thin at the tip, and round at both ends. */
-function blade(context, foot, belly, tip, thick, taper, colour) {
+function blade(path, foot, belly, tip, thick, taper) {
   const half = thick / 2;
   const low = Math.atan2(belly[1] - foot[1], belly[0] - foot[0]) + Math.PI / 2;
   const high = Math.atan2(tip[1] - belly[1], tip[0] - belly[0]) + Math.PI / 2;
   const at = (point, angle, by) => [point[0] + Math.cos(angle) * by, point[1] + Math.sin(angle) * by];
   const waist = half * mix(taper, 1, 0.6);
-  context.fillStyle = colour;
-  context.beginPath();
-  context.moveTo(...at(foot, low, half));
-  context.quadraticCurveTo(...at(belly, (low + high) / 2, waist), ...at(tip, high, half * taper));
-  context.arc(tip[0], tip[1], half * taper, high, high + Math.PI, true);
-  context.quadraticCurveTo(...at(belly, (low + high) / 2, -waist), ...at(foot, low, -half));
-  context.arc(foot[0], foot[1], half, low + Math.PI, low, true);
-  context.fill();
+  path.moveTo(...at(foot, low, half));
+  path.quadraticCurveTo(...at(belly, (low + high) / 2, waist), ...at(tip, high, half * taper));
+  path.arc(tip[0], tip[1], half * taper, high, high + Math.PI, true);
+  path.quadraticCurveTo(...at(belly, (low + high) / 2, -waist), ...at(foot, low, -half));
+  path.arc(foot[0], foot[1], half, low + Math.PI, low, true);
+  path.closePath();
 }
 
-/** The seed head on some of the reeds: a slim drop that ends at the tip. */
-function ear(context, belly, tip, reed, colour, grown) {
+/** The seed head on some of the reeds: a slim drop that ends at the tip. It is
+ * drawn the same way round as the blade, or the two would cut a hole. */
+function ear(path, belly, tip, reed, grown) {
   const angle = Math.atan2(tip[1] - belly[1], tip[0] - belly[0]);
   const long = (6 + reed.length * 0.045) * grown;
-  context.fillStyle = colour;
-  context.beginPath();
-  context.ellipse(tip[0] - Math.cos(angle) * long * 0.7, tip[1] - Math.sin(angle) * long * 0.7, long, reed.width * 0.85, angle, 0, 6.2832);
-  context.fill();
+  const [x, y] = [tip[0] - Math.cos(angle) * long * 0.7, tip[1] - Math.sin(angle) * long * 0.7];
+  path.moveTo(x + Math.cos(angle) * long, y + Math.sin(angle) * long);
+  path.ellipse(x, y, long, reed.width * 0.85, angle, 0, 6.2832, true);
 }
 
 /** The feet of the reeds are lost in mist, so the field has no hard edge. */

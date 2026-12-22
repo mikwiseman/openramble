@@ -550,7 +550,7 @@
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Продължаване на последната диктовка"
+            "value": "Продължи последната диктовка"
           }
         },
         "cs": {
@@ -628,7 +628,7 @@
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tęsti naujausią diktavimą"
+            "value": "Tęsti paskutinį diktavimą"
           }
         },
         "lv": {
@@ -646,7 +646,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Laatste dictaat voortzetten"
+            "value": "Ga verder met laatste dictaat"
           }
         },
         "pl": {
@@ -664,7 +664,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Continuă ultima dictare"
+            "value": "Continuați ultima dictare"
           }
         },
         "ru": {
@@ -694,7 +694,7 @@
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Продовжити останню диктовку"
+            "value": "Продовжити останнє диктування"
           }
         }
       }
@@ -858,7 +858,7 @@
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Диктовката не можа да бъде записана"
+            "value": "Диктовката не можа да се разпознае"
           }
         },
         "cs": {
@@ -882,7 +882,7 @@
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Δεν ήταν δυνατή η εγγραφή αυτής της υπαγόρευσης"
+            "value": "Δεν ήταν δυνατό να γραφτεί αυτή η υπαγόρευση"
           }
         },
         "es": {
@@ -894,7 +894,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Seda dikteeringut ei saanud kirja panna"
+            "value": "Seda dikteerimist ei saanud kirja panna"
           }
         },
         "fi": {
@@ -906,7 +906,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Impossible d’écrire cette dictée"
+            "value": "Impossible de transcrire cette dictée"
           }
         },
         "he": {
@@ -942,19 +942,19 @@
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Neizdevās pierakstīt šo diktējumu"
+            "value": "Neizdevās pierakstīt šo diktātu"
           }
         },
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ma setax jinkiteb dan id-dettatura"
+            "value": "Din id-dettatura ma setgħetx tinkiteb"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kon deze dictatie niet schrijven"
+            "value": "Kan dit dictaat niet opschrijven"
           }
         },
         "pl": {
@@ -972,19 +972,19 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Această dictare nu a putut fi scrisă"
+            "value": "Această dictare nu a putut fi transcrisă"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Не удалось записать эту диктовку"
+            "value": "Не удалось расшифровать эту диктовку"
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Toto diktovanie sa nepodarilo zapísať"
+            "value": "Tento diktát sa nepodarilo zapísať"
           }
         },
         "sl": {
@@ -1002,7 +1002,7 @@
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Не вдалося записати цю диктовку"
+            "value": "Не вдалося розпізнати диктування"
           }
         }
       }
@@ -1012,7 +1012,7 @@
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Диктуване"
+            "value": "Диктувай"
           }
         },
         "cs": {
@@ -1298,7 +1298,7 @@
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Končano"
+            "value": "Dokončano"
           }
         },
         "sv": {
@@ -1416,7 +1416,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voltooien"
+            "value": "Rond af"
           }
         },
         "pl": {
@@ -1552,7 +1552,7 @@
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tęsia naujausią diktavimą arba pradeda naują."
+            "value": "Tęsia paskutinį diktavimą arba pradeda naują."
           }
         },
         "lv": {
@@ -1618,7 +1618,7 @@
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Продовжує останню диктовку або починає нову."
+            "value": "Продовжує останнє диктування або починає нове."
           }
         }
       }
@@ -1718,13 +1718,13 @@
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dittatura interrotta"
+            "value": "Dettatura interrotta"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Onderbroken dictee"
+            "value": "Onderbroken dictaat"
           }
         },
         "pl": {
@@ -1772,7 +1772,7 @@
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Перервана диктовка"
+            "value": "Перерване диктування"
           }
         }
       }
@@ -1972,7 +1972,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ava Ramble, et uuesti proovida."
+            "value": "Avage Ramble, et uuesti proovida."
           }
         },
         "fi": {
@@ -1990,7 +1990,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "פתחו את Ramble כדי לנסות שוב."
+            "value": "יש לפתוח את Ramble כדי לנסות שוב."
           }
         },
         "hr": {
@@ -2002,7 +2002,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nyisd meg a Ramble-t az újrapróbálkozáshoz."
+            "value": "Nyissa meg a Ramble-t az újrapróbálkozáshoz."
           }
         },
         "it": {
@@ -2050,7 +2050,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deschide Ramble pentru a încerca din nou."
+            "value": "Deschideți Ramble pentru a încerca din nou."
           }
         },
         "ru": {
@@ -2434,7 +2434,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alustage või lõpetage selles seadmes dikteerimine."
+            "value": "Dikteerimise alustamine või lõpetamine selles seadmes."
           }
         },
         "fi": {
@@ -2452,13 +2452,13 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "התחילו או הפסיקו את ההכתבה במכשיר הזה."
+            "value": "התחלה או עצירה של הכתבה במכשיר הזה."
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pokrenite ili zaustavite diktiranje na ovom uređaju."
+            "value": "Pokrenite ili zaustavite diktat na ovom uređaju."
           }
         },
         "hu": {
@@ -2470,7 +2470,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Avvia o interrompi la dettatura su questo dispositivo."
+            "value": "Avvia o ferma la dettatura su questo dispositivo."
           }
         },
         "lt": {
@@ -2618,7 +2618,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elindítja a hallgatást."
+            "value": "Figyelni kezd."
           }
         },
         "it": {
@@ -2861,7 +2861,7 @@
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Спиране на записа"
+            "value": "Спри записа"
           }
         },
         "cs": {
@@ -2969,7 +2969,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Parar Gravação"
+            "value": "Parar gravação"
           }
         },
         "ro": {
@@ -3081,7 +3081,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Leállítja a hallgatást, és leírja a szavait."
+            "value": "Abbahagyja a figyelést, és leírja a szavait."
           }
         },
         "it": {
@@ -3159,7 +3159,7 @@
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Перестає слухати й записує ваші слова."
+            "value": "Перестає слухати й перетворює сказане на текст."
           }
         }
       }
@@ -3290,7 +3290,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Останавливает запись и пишет текст."
+            "value": "Останавливает диктовку и расшифровывает её."
           }
         },
         "sk": {
@@ -3314,7 +3314,7 @@
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Зупиняє диктування й записує його слова."
+            "value": "Зупиняє диктування й перетворює його на текст."
           }
         }
       }
@@ -3366,13 +3366,13 @@
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kirjoittuu"
+            "value": "Kirjoitetaan"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Écriture"
+            "value": "Transcription"
           }
         },
         "he": {
@@ -3420,7 +3420,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schrijft op"
+            "value": "Schrijft"
           }
         },
         "pl": {
@@ -3468,7 +3468,7 @@
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Записую"
+            "value": "Пишу"
           }
         }
       }

@@ -189,8 +189,8 @@ struct FeatureGuideView: View {
                 BlockDivider(inset: 44)
                 GuideFeatureRow(
                     symbol: "mic",
-                    title: L10n.tr("One profile per microphone"),
-                    detail: L10n.tr("Teach each microphone you use. Ramble tells you when it has not heard you on one yet.")
+                    title: L10n.tr("Every microphone"),
+                    detail: L10n.tr("Teach your voice once. Voice Lock knows it on every microphone.")
                 )
             }
         }
@@ -227,7 +227,7 @@ struct FeatureGuideView: View {
                 GuideFeatureRow(
                     symbol: "text.bubble",
                     title: L10n.tr("Live preview and panel placement"),
-                    detail: L10n.tr("Words appear in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings.")
+                    detail: L10n.tr("Turn on \"Show words while I talk\" in Settings to see your words in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings.")
                 )
                 BlockDivider(inset: 44)
                 GuideFeatureRow(
@@ -247,14 +247,14 @@ struct FeatureGuideView: View {
                 GuideFeatureRow(
                     symbol: "arrow.uturn.backward",
                     title: L10n.tr("Your last dictation, one shortcut away"),
-                    detail: state.lastTakeShortcut.map { L10n.tr("Open the menu bar icon to paste your last dictation again, or hold Option and click to copy it. Press %@ from any app to paste the newest dictation.", $0.displayString) } ?? OnboardingTourKeys.setupHint(),
+                    detail: state.lastTakeShortcut.map { L10n.tr("Press %@ from any app to paste the newest dictation.", $0.displayString) } ?? OnboardingTourKeys.setupHint(),
                     badge: state.lastTakeShortcut?.displayString
                 )
                 BlockDivider(inset: 44)
                 GuideFeatureRow(
                     symbol: "mic",
                     title: L10n.tr("Instant microphone switcher"),
-                    detail: L10n.tr("Switch between your Mac microphone, AirPods, or a USB microphone directly from the menu bar without opening Settings. Long dictations over five minutes stream while you keep talking.")
+                    detail: L10n.tr("Switch between your Mac microphone, AirPods, or a USB microphone directly from the menu bar without opening Settings.")
                 )
             }
         }
@@ -327,7 +327,7 @@ struct FeatureGuideView: View {
                 BlockDivider(inset: 16)
                 commandRow(
                     spoken: L10n.tr("“Send it”"),
-                    effect: L10n.tr("Presses Return after pasting in terminal apps only, never in writing apps.")
+                    effect: L10n.tr("Presses Return after pasting in terminals. You can turn on other apps in Settings under Integrations.")
                 )
             }
         }
@@ -386,7 +386,7 @@ struct FeatureGuideView: View {
                 GuideFeatureRow(
                     symbol: "doc.plaintext",
                     title: L10n.tr("Writing and chat apps"),
-                    detail: L10n.tr("Mail, Notes, Slack, browsers, and document editors use Prose mode with spoken paragraphs, pauses for new paragraphs, and bullet lists. You can override the mode for any app in Settings.")
+                    detail: L10n.tr("Mail, Notes, Slack, browsers, and document editors use Prose mode with spoken paragraphs, pauses for new paragraphs, and bullet lists.")
                 )
                 BlockDivider(inset: 44)
                 GuideFeatureRow(
@@ -448,7 +448,7 @@ struct FeatureGuideView: View {
                 GuideFeatureRow(
                     symbol: "pencil.and.outline",
                     title: L10n.tr("Optional learning from your edits"),
-                    detail: L10n.tr("Turn on \"Learn from your edits\" in Settings if you want Ramble to notice when you fix a word after pasting and suggest adding it to your dictionary. It stays off until you enable it.")
+                    detail: L10n.tr("Turn on \"Learn from your edits\" in Settings if you want Ramble to notice when you fix a word after pasting and add it to your dictionary. It stays off until you enable it.")
                 )
             }
 
@@ -456,19 +456,19 @@ struct FeatureGuideView: View {
                 GuideFeatureRow(
                     symbol: "bolt.horizontal",
                     title: L10n.tr("Expand short spoken triggers"),
-                    detail: L10n.tr("Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline in under a millisecond.")
+                    detail: L10n.tr("Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline.")
                 )
                 BlockDivider(inset: 44)
                 GuideFeatureRow(
-                    symbol: "square.and.arrow.up",
-                    title: L10n.tr("Move your list between Mac and iPhone"),
-                    detail: L10n.tr("Open Settings under Dictionary and click Sync to iPhone to transfer words and snippets offline with a QR code, AirDrop file, or Apple Continuity Handoff. Nothing goes through a cloud account.")
+                    symbol: "arrow.triangle.2.circlepath",
+                    title: L10n.tr("Your devices"),
+                    detail: L10n.tr("The dictionary and your numbers stay the same on all of them, over your own network, without the internet.")
                 )
                 BlockDivider(inset: 44)
                 GuideFeatureRow(
                     symbol: "sparkles",
                     title: L10n.tr("Personalize automatically with AI"),
-                    detail: L10n.tr("Connect Antigravity, Claude, or Codex in one click from Settings under Setup. Ask it to personalize Ramble and it scans your projects and contacts for names and companies, loads them live on Mac, and shows a QR code for your iPhone.")
+                    detail: L10n.tr("Connect Antigravity, Claude, or Codex in one click in Settings under Integrations. Ask it to personalize Ramble: it looks for names and companies in your projects and contacts and adds them to your dictionary.")
                 )
             }
         }
@@ -495,7 +495,7 @@ struct FeatureGuideView: View {
                 GuideFeatureRow(
                     symbol: "phone.badge.waveform",
                     title: L10n.tr("Optional call banner and summaries"),
-                    detail: L10n.tr("Turn on \"Notify when a call starts\" in Settings to see a call banner when Zoom, Meet, Teams, or Slack opens your microphone. Ramble never joins calls and never reads your calendar. On macOS 26, click Summarize on any recording to get decisions and action items on this Mac.")
+                    detail: L10n.tr("A call banner appears when Zoom, Meet, Teams, or Slack opens your microphone. You can turn it off in Settings. Ramble never joins calls and never reads your calendar. On macOS 26, click Summarize on any recording to get decisions and action items on this Mac.")
                 )
             }
 
@@ -531,7 +531,7 @@ struct FeatureGuideView: View {
                 GuideFeatureRow(
                     symbol: "character.textbox",
                     title: L10n.tr("Optional Hebrew model"),
-                    detail: L10n.tr("Download Hebrew in Settings under Setup. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards.")
+                    detail: L10n.tr("Download Hebrew in Settings under About. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards.")
                 )
             }
 
@@ -539,7 +539,7 @@ struct FeatureGuideView: View {
                 GuideFeatureRow(
                     symbol: "chevron.left.forwardslash.chevron.right",
                     title: L10n.tr("Install the openramble CLI"),
-                    detail: L10n.tr("In Settings under Setup, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels.")
+                    detail: L10n.tr("In Settings under Integrations, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels.")
                 )
                 BlockDivider(inset: 44)
                 GuideFeatureRow(
@@ -558,7 +558,7 @@ struct FeatureGuideView: View {
                 GuideFeatureRow(
                     symbol: "lock.shield.fill",
                     title: L10n.tr("Speech and text stay on this Mac"),
-                    detail: L10n.tr("Recognition runs offline on Ramble’s own local engine. There is no account, no analytics, no telemetry, and no cloud sync. The app uses the network only for model downloads you start and update checks you can disable in Settings.")
+                    detail: L10n.tr("Recognition runs offline on Ramble’s own local engine. There is no account, no analytics, no telemetry, and no cloud sync. The app uses the internet only for model downloads you start and update checks you can disable in Settings.")
                 )
             }
         }

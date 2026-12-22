@@ -152,22 +152,22 @@
     <string name="words_heard_as">Чува се като „%1$s“</string>
     <string name="words_snippet_phrase">„%1$s“</string>
     <string name="words_remove">Премахване на %1$s</string>
-    <string name="dictionary_nothing_new">Няма нищо ново. Всички фрази вече са в речника ви.</string>
-    <plurals name="dictionary_added">
-        <item quantity="one">Добавена е %1$d фраза.</item>
-        <item quantity="other">Добавени са %1$d фрази.</item>
-    </plurals>
-    <plurals name="dictionary_changed">
-        <item quantity="one">Променена е %1$d фраза.</item>
-        <item quantity="other">Променени са %1$d фрази.</item>
-    </plurals>
-    <string name="dictionary_added_and_changed">Добавени: %1$d. Променени: %2$d.</string>
-    <string name="dictionary_not_a_dictionary">Този файл не е речник на Ramble.</string>
-    <string name="dictionary_file_needs_newer">За този файл с речник е нужна по-нова версия на Ramble (формат %1$d).</string>
-    <string name="dictionary_not_a_link">Това не е връзка за синхронизиране на речника на Ramble.</string>
-    <string name="dictionary_link_unreadable">Връзката за синхронизиране на речника не можа да се прочете.</string>
-    <string name="dictionary_link_needs_newer">За тази връзка към речника е нужна по-нова версия на Ramble (формат %1$d).</string>
-    <string name="dictionary_link_too_large">Връзката за синхронизиране на речника е твърде голяма.</string>
+
+    <string name="devices_title">Вашите устройства</string>
+    <string name="devices_note">Речникът и числата ви са еднакви на всички тях, през собствената ви мрежа и без интернет.</string>
+    <string name="devices_add">Добавяне на устройство</string>
+    <string name="devices_looking">На другото устройство отворете Ramble и също изберете „%1$s“ в настройките. Двете трябва да са в една и съща мрежа.</string>
+    <string name="devices_connect">Свързване</string>
+    <string name="devices_compare">Показва ли %1$s същото число?</string>
+    <string name="devices_same">Да, същото е</string>
+    <string name="devices_different">Не</string>
+    <string name="devices_waiting">Сега отговорете на %1$s.</string>
+    <string name="devices_synced">Последна синхронизация: %1$s</string>
+    <string name="devices_forget">Забравяне</string>
+    <string name="devices_no_network">Ramble не вижда мрежата ви. Свържете двете устройства към една и съща Wi-Fi мрежа и опитайте отново.</string>
+    <string name="devices_differed">Числата не съвпаднаха, затова нищо не беше споделено. Опитайте отново.</string>
+    <string name="devices_needs_update">Обновете Ramble и на двете устройства, после опитайте отново.</string>
+    <string name="devices_lost">Връзката прекъсна. Опитайте отново.</string>
 
     <!-- ===== The voice keyboard ===== -->
     <string name="ime_tap_to_speak">Докоснете и говорете</string>

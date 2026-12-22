@@ -64,13 +64,14 @@ enum IOSAudioRoutePlanner {
 
     /// The switch chooses between the phone's microphone and the AirPods. A
     /// microphone the person plugged in, a headset or a lavalier, is their
-    /// choice and stays.
+    /// choice and stays. So is the one in the car: with CarPlay the phone lies
+    /// in a pocket or a tray, and the car's microphone faces the driver.
     static func usesPhoneMicrophone(
         preferBuiltInMicOverAirPods: Bool,
         inputs: [AudioDeviceDescriptor]
     ) -> Bool {
         preferBuiltInMicOverAirPods
-            && !inputs.contains { $0.transport == .usb || $0.transport == .wiredJack }
+            && !inputs.contains { [.usb, .wiredJack, .other].contains($0.transport) }
             && inputs.contains { $0.isBuiltIn || $0.transport == .builtIn }
     }
 
@@ -99,83 +100,6 @@ enum IOSAudioRoutePlanner {
             isBuiltIn: transport == .builtIn,
             hasInput: !isOutput,
             hasOutput: isOutput
-        )
-    }
-}
-
-// MARK: - #5 True Whisper Mode
-
-/// Applies `WhisperGainProcessor` (`WhisperCalibration.whisper`) cleanly before recognition.
-enum WhisperAudioPreprocessor {
-    static func apply(
-        _ samples: [Float],
-        enabled: Bool
-    ) -> (samples: [Float], report: WhisperProcessingReport) {
-        guard enabled else {
-            let decision = WhisperCalibration.GainDecision(
-                linearGain: 1,
-                gainDB: 0,
-                clampedByLoudRoomSafety: false,
-                hasSpeech: !samples.isEmpty,
-                estimatedSpeechDBFS: -30,
-                estimatedNoiseFloorDBFS: -60
-            )
-            let peak = samples.reduce(Float(0)) { max($0, abs($1)) }
-            return (
-                samples,
-                WhisperProcessingReport(
-                    calibrationMode: .standard,
-                    decision: decision,
-                    peakBefore: peak,
-                    peakAfter: peak,
-                    softLimitedSampleCount: 0
-                )
-            )
-        }
-        return WhisperGainProcessor.process(samples, calibration: .whisper)
-    }
-}
-
-// MARK: - #18 Apple Watch Transfer Metadata
-
-/// Strictly local transfer metadata accompanying an offline Watch AAC recording.
-struct WatchTransferMetadata: Codable, Sendable, Equatable {
-    let clipID: UUID
-    let recordedAt: Date
-    let durationSeconds: TimeInterval
-    let flaggedOffsets: [TimeInterval]
-
-    init(
-        clipID: UUID = UUID(),
-        recordedAt: Date = Date(),
-        durationSeconds: TimeInterval = 0,
-        flaggedOffsets: [TimeInterval] = []
-    ) {
-        self.clipID = clipID
-        self.recordedAt = recordedAt
-        self.durationSeconds = max(0, durationSeconds)
-        self.flaggedOffsets = flaggedOffsets
-    }
-
-    var userInfo: [String: Any] {
-        [
-            "clipID": clipID.uuidString,
-            "recordedAt": recordedAt.timeIntervalSince1970,
-            "durationSeconds": durationSeconds,
-            "flaggedOffsets": flaggedOffsets,
-        ]
-    }
-
-    static func from(userInfo: [String: Any]?) -> WatchTransferMetadata {
-        let id = (userInfo?["clipID"] as? String).flatMap(UUID.init(uuidString:)) ?? UUID()
-        let recordedAt = (userInfo?["recordedAt"] as? TimeInterval).map(Date.init(timeIntervalSince1970:)) ?? Date()
-        let duration = (userInfo?["durationSeconds"] as? TimeInterval) ?? 0
-        let flags = (userInfo?["flaggedOffsets"] as? [TimeInterval]) ?? []
-        return WatchTransferMetadata(
-            clipID: id,
-            recordedAt: recordedAt,
-            durationSeconds: duration,
-            flaggedOffsets: flags
         )
     }
 }

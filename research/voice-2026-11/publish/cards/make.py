@@ -7,7 +7,7 @@ Each picture is the same model before our training on the left and after it on t
 fields of a hundred marks, with the number under each field. The marks keep the app's meanings
 (design/tokens.json): a red disc is your voice arriving whole, an ink block is somebody else's
 words, a yellow block is a word that needs you, a blue block is the app working. Type is Geologica
-Bauspiel from design/fonts, cut down to the letters used and carried inside each SVG, so an SVG is
+Bauspiel from fonts/ beside this file, cut down to the letters used and carried inside each SVG, so an SVG is
 one file. A PNG is the same SVG photographed by headless Chrome at twice the size, for Telegram.
 
 Where each number comes from is written beside it in CARDS. Change a number only there.
@@ -113,7 +113,7 @@ OTHERS = {"ru": "у других", "en": "the others"}
 
 
 def font_bytes(style: str) -> bytes:
-    name = f"design/fonts/GeologicaBauspiel-{style}.ttf"
+    name = f"research/voice-2026-11/publish/cards/fonts/GeologicaBauspiel-{style}.ttf"
     local = REPO / name
     if local.exists():
         return local.read_bytes()

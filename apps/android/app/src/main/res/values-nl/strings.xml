@@ -152,22 +152,22 @@
     <string name="words_heard_as">Gehoord als “%1$s”</string>
     <string name="words_snippet_phrase">“%1$s”</string>
     <string name="words_remove">%1$s verwijderen</string>
-    <string name="dictionary_nothing_new">Niets nieuws. Alles staat al in je woordenboek.</string>
-    <plurals name="dictionary_added">
-        <item quantity="one">%1$d woord toegevoegd.</item>
-        <item quantity="other">%1$d woorden toegevoegd.</item>
-    </plurals>
-    <plurals name="dictionary_changed">
-        <item quantity="one">%1$d woord gewijzigd.</item>
-        <item quantity="other">%1$d woorden gewijzigd.</item>
-    </plurals>
-    <string name="dictionary_added_and_changed">Toegevoegd: %1$d. Gewijzigd: %2$d.</string>
-    <string name="dictionary_not_a_dictionary">Dit bestand is geen Ramble-woordenboek.</string>
-    <string name="dictionary_file_needs_newer">Voor dit woordenboekbestand is een nieuwere versie van Ramble nodig (formaat %1$d).</string>
-    <string name="dictionary_not_a_link">Dit is geen synchronisatielink voor een Ramble-woordenboek.</string>
-    <string name="dictionary_link_unreadable">De synchronisatielink van het woordenboek kan niet worden gelezen.</string>
-    <string name="dictionary_link_needs_newer">Voor deze woordenboeklink is een nieuwere versie van Ramble nodig (formaat %1$d).</string>
-    <string name="dictionary_link_too_large">De synchronisatielink van het woordenboek is te groot.</string>
+
+    <string name="devices_title">Je apparaten</string>
+    <string name="devices_note">Het woordenboek en je cijfers zijn op allemaal gelijk, via je eigen netwerk en zonder internet.</string>
+    <string name="devices_add">Apparaat toevoegen</string>
+    <string name="devices_looking">Open Ramble op het andere apparaat en kies daar in de instellingen ook “%1$s”. Beide moeten op hetzelfde netwerk zitten.</string>
+    <string name="devices_connect">Verbinden</string>
+    <string name="devices_compare">Toont %1$s hetzelfde getal?</string>
+    <string name="devices_same">Ja, hetzelfde</string>
+    <string name="devices_different">Nee</string>
+    <string name="devices_waiting">Antwoord nu op %1$s.</string>
+    <string name="devices_synced">Laatst gesynchroniseerd: %1$s</string>
+    <string name="devices_forget">Vergeten</string>
+    <string name="devices_no_network">Ramble ziet je netwerk niet. Verbind beide apparaten met dezelfde wifi en probeer het opnieuw.</string>
+    <string name="devices_differed">De getallen waren niet gelijk, dus er is niets gedeeld. Probeer het opnieuw.</string>
+    <string name="devices_needs_update">Werk Ramble op beide apparaten bij en probeer het dan opnieuw.</string>
+    <string name="devices_lost">De verbinding is verbroken. Probeer het opnieuw.</string>
 
     <!-- ===== The voice keyboard ===== -->
     <string name="ime_tap_to_speak">Tik en spreek</string>

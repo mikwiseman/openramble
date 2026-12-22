@@ -152,22 +152,22 @@
     <string name="words_heard_as">Hörs som ”%1$s”</string>
     <string name="words_snippet_phrase">”%1$s”</string>
     <string name="words_remove">Ta bort %1$s</string>
-    <string name="dictionary_nothing_new">Inget nytt. Alla fraser finns redan i din ordlista.</string>
-    <plurals name="dictionary_added">
-        <item quantity="one">%1$d fras har lagts till.</item>
-        <item quantity="other">%1$d fraser har lagts till.</item>
-    </plurals>
-    <plurals name="dictionary_changed">
-        <item quantity="one">%1$d fras har ändrats.</item>
-        <item quantity="other">%1$d fraser har ändrats.</item>
-    </plurals>
-    <string name="dictionary_added_and_changed">Tillagda: %1$d. Ändrade: %2$d.</string>
-    <string name="dictionary_not_a_dictionary">Filen är inte en Ramble-ordlista.</string>
-    <string name="dictionary_file_needs_newer">Den här ordlistefilen kräver en nyare version av Ramble (format %1$d).</string>
-    <string name="dictionary_not_a_link">Det här är inte en synklänk för en Ramble-ordlista.</string>
-    <string name="dictionary_link_unreadable">Synklänken för ordlistan kunde inte läsas.</string>
-    <string name="dictionary_link_needs_newer">Den här ordlistelänken kräver en nyare version av Ramble (format %1$d).</string>
-    <string name="dictionary_link_too_large">Synklänken för ordlistan är för stor.</string>
+
+    <string name="devices_title">Dina enheter</string>
+    <string name="devices_note">Ordlistan och dina siffror är likadana på alla, via ditt eget nätverk och utan internet.</string>
+    <string name="devices_add">Lägg till en enhet</string>
+    <string name="devices_looking">Öppna Ramble på den andra enheten och välj ”%1$s” i inställningarna där också. Båda måste vara på samma nätverk.</string>
+    <string name="devices_connect">Anslut</string>
+    <string name="devices_compare">Visar %1$s samma nummer?</string>
+    <string name="devices_same">Ja, samma</string>
+    <string name="devices_different">Nej</string>
+    <string name="devices_waiting">Svara nu på %1$s.</string>
+    <string name="devices_synced">Senast synkad: %1$s</string>
+    <string name="devices_forget">Glöm</string>
+    <string name="devices_no_network">Ramble ser inte ditt nätverk. Anslut båda enheterna till samma wifi och försök igen.</string>
+    <string name="devices_differed">Numren var inte samma, så inget delades. Försök igen.</string>
+    <string name="devices_needs_update">Uppdatera Ramble på båda enheterna och försök igen.</string>
+    <string name="devices_lost">Anslutningen bröts. Försök igen.</string>
 
     <!-- ===== The voice keyboard ===== -->
     <string name="ime_tap_to_speak">Tryck och prata</string>

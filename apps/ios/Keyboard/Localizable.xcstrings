@@ -468,7 +468,7 @@
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Не можа да се пише тук. Диктовката е запазена в Ramble."
+            "value": "Тук не може да се пише. Диктовката е запазена в Ramble."
           }
         },
         "cs": {
@@ -486,13 +486,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Konnte hier nicht schreiben. Das Diktat ist in Ramble gespeichert."
+            "value": "Konnte hier nicht schreiben. Das Diktat ist in Ramble gesichert."
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Δεν ήταν δυνατή η εγγραφή εδώ. Η υπαγόρευση αποθηκεύτηκε στο Ramble."
+            "value": "Δεν ήταν δυνατή η εισαγωγή κειμένου εδώ. Η υπαγόρευση αποθηκεύτηκε στο Ramble."
           }
         },
         "es": {
@@ -504,7 +504,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Siia ei saanud kirjutada. Dikteering on salvestatud Ramble’is."
+            "value": "Siia ei saanud kirjutada. Dikteerimine on salvestatud Ramble'isse."
           }
         },
         "fi": {
@@ -546,13 +546,13 @@
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Čia nepavyko įrašyti. Diktavimas išsaugotas Ramble."
+            "value": "Čia rašyti nepavyko. Diktavimas išsaugotas programoje Ramble."
           }
         },
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Šeit neizdevās ierakstīt. Diktējums saglabāts Ramble."
+            "value": "Šeit rakstīt neizdevās. Diktāts ir saglabāts lietotnē Ramble."
           }
         },
         "mt": {
@@ -564,7 +564,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kon hier niet schrijven. De dictatie is opgeslagen in Ramble."
+            "value": "Kan hier niet schrijven. Het dictaat is bewaard in Ramble."
           }
         },
         "pl": {
@@ -576,7 +576,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Não foi possível escrever aqui. O ditado ficou guardado no Ramble."
+            "value": "Não foi possível escrever aqui. O ditado ficou salvo no Ramble."
           }
         },
         "ro": {
@@ -594,13 +594,13 @@
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sem sa nepodarilo napísať. Diktovanie je uložené v Ramble."
+            "value": "Sem sa nepodarilo napísať. Diktát je uložený v Ramble."
           }
         },
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sem ni bilo mogoče zapisati. Narek je shranjen v Ramble."
+            "value": "Sem ni bilo mogoče zapisati. Narek je shranjen v Ramblu."
           }
         },
         "sv": {
@@ -612,7 +612,7 @@
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Не вдалося написати сюди. Диктовку збережено в Ramble."
+            "value": "Не вдалося написати сюди. Диктування збережено в Ramble."
           }
         }
       }
@@ -622,7 +622,7 @@
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Изтриване"
+            "value": "Изтрий"
           }
         },
         "cs": {
@@ -872,7 +872,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dicteren"
+            "value": "Dicteer"
           }
         },
         "pl": {
@@ -890,7 +890,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dictează"
+            "value": "Dictați"
           }
         },
         "ru": {
@@ -1014,7 +1014,7 @@
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diktuoti vieną kartą be „Voice Lock“"
+            "value": "Diktuoti vieną kartą be Voice Lock"
           }
         },
         "lv": {
@@ -1032,7 +1032,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eén keer dicteren zonder Voice Lock"
+            "value": "Dicteer één keer zonder Voice Lock"
           }
         },
         "pl": {
@@ -1050,7 +1050,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dictează o dată fără Voice Lock"
+            "value": "Dictați o dată fără Voice Lock"
           }
         },
         "ru": {
@@ -1068,7 +1068,7 @@
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enkrat narekuj brez Voice Lock"
+            "value": "Enkrat narekuj brez Voice Locka"
           }
         },
         "sv": {
@@ -1126,7 +1126,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dikteeri Ramble’iga"
+            "value": "Dikteeri Ramble'iga"
           }
         },
         "fi": {
@@ -1186,7 +1186,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dicteren met Ramble"
+            "value": "Dicteer met Ramble"
           }
         },
         "pl": {
@@ -1204,7 +1204,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dictează cu Ramble"
+            "value": "Dictați cu Ramble"
           }
         },
         "ru": {
@@ -1222,7 +1222,7 @@
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Narekuj z Ramble"
+            "value": "Narekuj z Ramblom"
           }
         },
         "sv": {
@@ -1340,7 +1340,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voltooien"
+            "value": "Rond af"
           }
         },
         "pl": {
@@ -1524,7 +1524,7 @@
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Podržte, hovorte a pustite. Alebo raz stlačte na začiatok a znova na koniec."
+            "value": "Podržte, hovorte a pustite, alebo jedným stlačením začnite a ďalším skončite."
           }
         },
         "sl": {
@@ -1558,7 +1558,7 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vložit diktát"
+            "value": "Vložit diktování"
           }
         },
         "da": {
@@ -1570,7 +1570,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diktat einfügen"
+            "value": "Diktat einsetzen"
           }
         },
         "el": {
@@ -1588,7 +1588,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sisesta diktaat"
+            "value": "Sisesta dikteerimine"
           }
         },
         "fi": {
@@ -1606,7 +1606,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הוספת ההכתבה"
+            "value": "הכנסת ההכתבה"
           }
         },
         "hr": {
@@ -1630,7 +1630,7 @@
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Įterpti diktantą"
+            "value": "Įterpti diktavimą"
           }
         },
         "lv": {
@@ -1648,13 +1648,13 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dictee invoegen"
+            "value": "Voeg dictaat in"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wstaw dyktando"
+            "value": "Wstaw dyktowanie"
           }
         },
         "pt": {
@@ -1666,7 +1666,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inserează dictarea"
+            "value": "Inserați dictarea"
           }
         },
         "ru": {
@@ -1696,7 +1696,7 @@
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Вставити диктант"
+            "value": "Вставити диктування"
           }
         }
       }
@@ -1724,7 +1724,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eingefügt."
+            "value": "Eingesetzt."
           }
         },
         "el": {
@@ -2210,7 +2210,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mikrofon pole saadaval. Kontrolli ligipääsu ja proovi uuesti."
+            "value": "Mikrofon pole saadaval. Kontrollige ligipääsu ja proovige uuesti."
           }
         },
         "fi": {
@@ -2240,7 +2240,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A mikrofon nem érhető el. Ellenőrizd az engedélyt, és próbáld újra."
+            "value": "A mikrofon nem érhető el. Ellenőrizze az engedélyt, és próbálja újra."
           }
         },
         "it": {
@@ -2288,7 +2288,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Microfon indisponibil. Verifică accesul și încearcă din nou."
+            "value": "Microfon indisponibil. Verificați accesul la microfon și încercați din nou."
           }
         },
         "ru": {
@@ -2542,13 +2542,13 @@
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Govor nije prepoznat"
+            "value": "Govor nije otkriven"
           }
         },
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nem észleltünk beszédet"
+            "value": "Nem hallható beszéd"
           }
         },
         "it": {
@@ -2678,7 +2678,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mälu napib. Sule teised rakendused ja proovi uuesti."
+            "value": "Mälu napib. Sulgege teised rakendused ja proovige uuesti."
           }
         },
         "fi": {
@@ -2708,7 +2708,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kevés a memória. Zárj be más appokat, és próbáld újra."
+            "value": "Kevés a memória. Zárjon be más alkalmazásokat, és próbálja újra."
           }
         },
         "it": {
@@ -2720,7 +2720,7 @@
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Trūksta atminties. Užverkite kitas programas ir bandykite dar kartą."
+            "value": "Trūksta atminties. Uždarykite kitas programas ir bandykite dar kartą."
           }
         },
         "lv": {
@@ -2750,13 +2750,13 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Memória insuficiente. Feche outras apps e tente novamente."
+            "value": "Memória insuficiente. Feche outros apps e tente novamente."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Memorie insuficientă. Închide alte aplicații și încearcă din nou."
+            "value": "Memorie insuficientă. Închideți alte aplicații și încercați din nou."
           }
         },
         "ru": {
@@ -2768,7 +2768,7 @@
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Málo pamäte. Zatvorte iné apky a skúste to znova."
+            "value": "Málo pamäte. Zatvorte iné aplikácie a skúste to znova."
           }
         },
         "sl": {
@@ -2796,7 +2796,7 @@
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Отворете Ramble веднъж, за да изтеглите речевия модел."
+            "value": "Отворете Ramble веднъж, за да изтеглите модела за реч."
           }
         },
         "cs": {
@@ -2814,7 +2814,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öffne Ramble einmal, um das Sprachmodell zu laden."
+            "value": "Öffne Ramble einmal, um das Sprachmodell herunterzuladen."
           }
         },
         "el": {
@@ -2832,7 +2832,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ava Ramble korra, et kõnemudel alla laadida."
+            "value": "Avage Ramble korra, et kõnemudel alla laadida."
           }
         },
         "fi": {
@@ -2850,7 +2850,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "פתחו את Ramble פעם אחת כדי להוריד את מודל הדיבור."
+            "value": "יש לפתוח את Ramble פעם אחת כדי להוריד את מודל הדיבור."
           }
         },
         "hr": {
@@ -2862,7 +2862,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nyisd meg egyszer a Ramble-t a beszédmodell letöltéséhez."
+            "value": "Nyissa meg egyszer a Ramble-t a beszédmodell letöltéséhez."
           }
         },
         "it": {
@@ -2886,7 +2886,7 @@
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Iftaħ Ramble darba biex tniżżel il-mudell tat-taħdit."
+            "value": "Iftaħ Ramble darba biex tniżżel il-mudell tad-diskors."
           }
         },
         "nl": {
@@ -2904,13 +2904,13 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abra o Ramble uma vez para transferir o modelo de fala."
+            "value": "Abra o Ramble uma vez para baixar o modelo de fala."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deschide Ramble o dată pentru a descărca modelul vocal."
+            "value": "Deschideți Ramble o dată pentru a descărca modelul de vorbire."
           }
         },
         "ru": {
@@ -2940,7 +2940,7 @@
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Відкрийте Ramble один раз, щоб завантажити мовленнєву модель."
+            "value": "Відкрийте Ramble один раз, щоб викачати модель мовлення."
           }
         }
       }
@@ -2968,7 +2968,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Prosa"
+            "value": "Fließtext"
           }
         },
         "el": {
@@ -3094,7 +3094,7 @@
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Текст"
+            "value": "Проза"
           }
         }
       }
@@ -3312,7 +3312,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "ההקלטה קצרה מדי. נסו שוב."
+            "value": "ההקלטה קצרה מדי. אפשר לנסות שוב."
           }
         },
         "hr": {
@@ -3366,7 +3366,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "A gravação é muito curta. Tente de novo."
+            "value": "A gravação é muito curta. Tente novamente."
           }
         },
         "ro": {
@@ -3544,7 +3544,7 @@
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vrnitev"
+            "value": "Vračalka"
           }
         },
         "sv": {
@@ -3566,7 +3566,7 @@
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Показване на скорошните диктовки"
+            "value": "Покажи последните диктовки"
           }
         },
         "cs": {
@@ -3608,7 +3608,7 @@
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Näytä uusimmat sanelut"
+            "value": "Näytä viimeisimmät sanelut"
           }
         },
         "fr": {
@@ -3686,7 +3686,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Показать последние записи"
+            "value": "Показать последние диктовки"
           }
         },
         "sk": {
@@ -3720,7 +3720,7 @@
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Показване на гласовите фрагменти"
+            "value": "Покажи гласовите фрагменти"
           }
         },
         "cs": {
@@ -3768,7 +3768,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Afficher les extraits vocaux"
+            "value": "Afficher les raccourcis vocaux"
           }
         },
         "he": {
@@ -3858,7 +3858,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Visa röstsnuttar"
+            "value": "Visa textsnuttar"
           }
         },
         "uk": {
@@ -3940,7 +3940,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elindítja a hallgatást."
+            "value": "Figyelni kezd."
           }
         },
         "it": {
@@ -4200,7 +4200,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Beendet das Zuhören und schreibt deinen Text hier hin."
+            "value": "Beendet das Zuhören und schreibt deinen Text hierhin."
           }
         },
         "el": {
@@ -4248,7 +4248,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Leállítja a hallgatást, és ide írja a szavait."
+            "value": "Abbahagyja a figyelést, és ide írja a szavait."
           }
         },
         "it": {
@@ -4326,7 +4326,7 @@
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Перестає слухати й записує ваші слова сюди."
+            "value": "Перестає слухати й пише сказане сюди."
           }
         }
       }
@@ -4402,7 +4402,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Leállítja a hallgatást, és leírja a szavait."
+            "value": "Abbahagyja a figyelést, és leírja a szavait."
           }
         },
         "it": {
@@ -4480,7 +4480,7 @@
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Перестає слухати й записує ваші слова."
+            "value": "Перестає слухати й перетворює сказане на текст."
           }
         }
       }
@@ -4526,7 +4526,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Puuduta ja räägi"
+            "value": "Puudutage ja rääkige"
           }
         },
         "fi": {
@@ -4544,7 +4544,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הקישו ודברו"
+            "value": "מקישים ומדברים"
           }
         },
         "hr": {
@@ -4556,7 +4556,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Koppints és beszélj"
+            "value": "Koppintson és beszéljen"
           }
         },
         "it": {
@@ -4592,7 +4592,7 @@
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dotknij i mów"
+            "value": "Stuknij i mów"
           }
         },
         "pt": {
@@ -4604,7 +4604,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atinge și vorbește"
+            "value": "Atingeți și vorbiți"
           }
         },
         "ru": {
@@ -4616,7 +4616,7 @@
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ťuknite a hovorte"
+            "value": "Klepnite a hovorte"
           }
         },
         "sl": {
@@ -4798,73 +4798,73 @@
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Включете Разреши пълен достъп за Ramble в Настройки на iOS, под Клавиатури."
+            "value": "Включете „Позволи пълен достъп“ за Ramble в Настройки на iOS, под „Клавиатури“."
           }
         },
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zapněte Povolit plný přístup pro Ramble v Nastavení iOS pod Klávesnice."
+            "value": "V Nastavení iOS v části „Klávesnice“ zapněte pro Ramble „Povolit plný přístup“."
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Slå Tillad fuld adgang til for Ramble i Indstillinger i iOS under Tastaturer."
+            "value": "Slå »Tillad fuld adgang« til for Ramble i Indstillinger i iOS under Tastaturer."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aktiviere Vollen Zugriff erlauben für Ramble in den iOS-Einstellungen unter Tastaturen."
+            "value": "Aktiviere „Vollen Zugriff erlauben“ für Ramble in den iOS-Einstellungen unter „Tastaturen“."
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ενεργοποιήστε το Να επιτρέπεται πλήρης πρόσβαση για το Ramble στις Ρυθμίσεις iOS, στα Πληκτρολόγια."
+            "value": "Στις Ρυθμίσεις του iOS, στην ενότητα «Πληκτρολόγια», ενεργοποιήστε την επιλογή «Πλήρης πρόσβαση» για το Ramble."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Activa Permitir acceso total para Ramble en Ajustes de iOS, en Teclados."
+            "value": "Activa «Permitir acceso total» para Ramble en Ajustes de iOS, en Teclados."
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lülita Ramble’i jaoks sisse Luba täielik juurdepääs iOS-i seadetes jaotises Klaviatuurid."
+            "value": "Lülitage rakenduses Settings jaotises „Keyboards“ Ramble'i jaoks sisse „Allow Full Access“."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Laita Salli täysi käyttö päälle Ramblelle iOS-asetusten Näppäimistöt-kohdassa."
+            "value": "Laita Ramblelle päälle ”Salli täysi käyttöoikeus” iOS:n asetusten Näppäimistöt-kohdassa."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Activez Autoriser l’accès complet pour Ramble dans Réglages iOS, sous Claviers."
+            "value": "Activez « Autoriser l’accès complet » pour Ramble dans Réglages iOS, sous Claviers."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הפעילו גישה מלאה עבור Ramble בהגדרות iOS, תחת מקלדות."
+            "value": "יש להפעיל ״מתן גישה מלאה״ עבור Ramble ב״הגדרות״ של iOS, תחת ״מקלדות״."
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Uključite Dopusti potpuni pristup za Ramble u postavkama iOS-a pod Tipkovnice."
+            "value": "U postavkama iOS-a, pod Tipkovnice, uključite „Dozvoli puni pristup” za Ramble."
           }
         },
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kapcsold be a Teljes hozzáférés engedélyezését a Ramble számára az iOS Beállítások Billentyűzetek részében."
+            "value": "Az iOS Beállítások „Billentyűzetek” részében kapcsolja be a Ramble számára a „Teljes hozzáférés engedélyezése” lehetőséget."
           }
         },
         "it": {
@@ -4876,13 +4876,13 @@
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Įjunkite Leisti visišką prieigą programai Ramble „iOS“ nustatymuose, skiltyje Klaviatūros."
+            "value": "iOS nustatymuose, skiltyje „Klaviatūros“, programai Ramble įjunkite „Leisti visateisę prieigą“."
           }
         },
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ieslēdziet Atļaut pilnu piekļuvi lietotnei Ramble iOS iestatījumos sadaļā Tastatūras."
+            "value": "iOS iestatījumos sadaļā „Keyboards” lietotnei Ramble ieslēdziet „Allow Full Access”."
           }
         },
         "mt": {
@@ -4894,25 +4894,25 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schakel Sta volledige toegang toe in voor Ramble in iOS-instellingen onder Toetsenborden."
+            "value": "Zet “Geef volledige toegang” aan voor Ramble in de iOS-instellingen, bij Toetsenborden."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Włącz Pozwalaj na pełny dostęp dla Ramble w Ustawieniach iOS w sekcji Klawiatury."
+            "value": "Włącz „Pełny dostęp” dla Ramble w Ustawieniach iOS, w sekcji „Klawiatury”."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ative Permitir acesso total para o Ramble nas Definições do iOS, em Teclados."
+            "value": "Ative “Permitir Acesso Total” para o Ramble nos Ajustes do iOS, em Teclados."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Activează Permite accesul complet pentru Ramble în Setări iOS, la Tastaturi."
+            "value": "Activați „Permiteți accesul complet” pentru Ramble în Configurări iOS, la Tastaturi."
           }
         },
         "ru": {
@@ -4924,7 +4924,7 @@
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zapnite Povoliť úplný prístup pre Ramble v Nastaveniach iOS v časti Klávesnice."
+            "value": "V Nastaveniach iOS v časti „Klávesnice“ zapnite pre Ramble „Povoliť plný prístup“."
           }
         },
         "sl": {
@@ -4936,13 +4936,13 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Slå på Tillåt full åtkomst för Ramble i iOS-inställningar under Tangentbord."
+            "value": "Slå på ”Tillåt full åtkomst” för Ramble i Inställningar i iOS under Tangentbord."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Увімкніть «Дозволити повний доступ» для Ramble у Налаштуваннях iOS у розділі «Клавіатури»."
+            "value": "Увімкніть «Дозволити повний доступ» для Ramble у Параметрах iOS, у розділі «Клавіатури»."
           }
         }
       }
@@ -4952,7 +4952,7 @@
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Отмяна"
+            "value": "Отмени"
           }
         },
         "cs": {
@@ -4988,13 +4988,13 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tühista"
+            "value": "Võta tagasi"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kumoa"
+            "value": "Peru"
           }
         },
         "fr": {
@@ -5042,7 +5042,7 @@
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Irtira"
+            "value": "Annulla"
           }
         },
         "nl": {
@@ -5066,7 +5066,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Anulați"
+            "value": "Infirmați"
           }
         },
         "ru": {
@@ -5154,7 +5154,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Style d’écriture : %@"
+            "value": "Style d’écriture : %@"
           }
         },
         "he": {
@@ -5404,7 +5404,7 @@
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Записую ваші слова"
+            "value": "Пишу ваші слова"
           }
         }
       }
@@ -5414,7 +5414,7 @@
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Тук се появяват скорошните ви диктовки. Вмъкват се с едно докосване."
+            "value": "Тук се появяват последните ви диктовки. Вмъкват се с едно докосване."
           }
         },
         "cs": {
@@ -5456,7 +5456,7 @@
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Uusimmat sanelusi näkyvät tässä. Lisää yhdellä painalluksella."
+            "value": "Viimeisimmät sanelusi näkyvät tässä. Lisää yhdellä painalluksella."
           }
         },
         "fr": {
@@ -5534,7 +5534,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Здесь появятся последние записи, вставка одним нажатием."
+            "value": "Здесь появятся последние диктовки, вставка одним нажатием."
           }
         },
         "sk": {
@@ -5558,7 +5558,7 @@
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Тут з’являться ваші останні диктування, вставлення одним натисканням."
+            "value": "Тут з’являються ваші останні диктування. Вставити їх можна одним натисканням."
           }
         }
       }
@@ -5610,7 +5610,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sinu tekstikatked ilmuvad siia."
+            "value": "Teie tekstikatked ilmuvad siia."
           }
         },
         "fi": {

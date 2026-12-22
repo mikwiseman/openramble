@@ -8,12 +8,25 @@
 // set a clip always gives the same result.
 #include "ore_kernels.h"
 
-#if ORE_X86
+#if ORE_X86 || ORE_WASM
 
 #include <smmintrin.h>
 #include <tmmintrin.h>
 
-#if defined(_MSC_VER)
+#if ORE_WASM
+// A browser's vectors are as wide as these, and Emscripten turns these
+// intrinsics into them. Only the product of unsigned and signed bytes has no
+// short form there, except where the browser has relaxed vectors: that
+// instruction gives one answer everywhere while the unsigned side stays below
+// 128, and here it is a 4-bit weight or the size of an 8-bit one.
+#include <wasm_simd128.h>
+#define ORE_SSE
+#if defined(__wasm_relaxed_simd__)
+#define _mm_maddubs_epi16(u, s) ((__m128i) wasm_i16x8_relaxed_dot_i8x16_i7x16((v128_t) (s), (v128_t) (u)))
+#endif
+// Emscripten converts one lane at a time. Rounding is to nearest even in both.
+#define _mm_cvtps_epi32(v) ((__m128i) wasm_i32x4_trunc_sat_f32x4(wasm_f32x4_nearest((v128_t) (v))))
+#elif defined(_MSC_VER)
 #define ORE_SSE
 #else
 #define ORE_SSE __attribute__((target("ssse3,sse4.1")))
@@ -930,4 +943,4 @@ const ore_kernels ore_kernels_sse = {
     gemv_f32_sse,   gemv_q80_sse,     gemv_q80_nvec_sse,
 };
 
-#endif  // ORE_X86
+#endif  // ORE_X86 || ORE_WASM

@@ -1,7 +1,7 @@
 import AppKit
-import CoreImage.CIFilterBuiltins
 import DictationCore
 import LocalASR
+import RambleDevices
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -55,7 +55,7 @@ struct SettingsView: View {
                 .tag(candidate)
             }
             .listStyle(.sidebar)
-            .navigationSplitViewColumnWidth(min: 156, ideal: 185, max: 240)
+            .navigationSplitViewColumnWidth(min: 184, ideal: 196, max: 240)
         } detail: {
             detail
                 .background { NeutralSurface() }
@@ -170,18 +170,6 @@ private struct GeneralSettings: View {
                     .accessibilityLabel(L10n.tr("Dictation panel"))
                     .accessibilityHint(L10n.tr("Places dictation feedback at the top, under the notch, or at the bottom of the active screen"))
                 }
-            }
-
-            appModesSection
-
-            BlockSection(L10n.tr("Sound")) {
-                toggleRow(
-                    L10n.tr("Keep headphones sounding good"),
-                    symbol: "airpodspro",
-                    hint: L10n.tr("With Bluetooth headphones, Ramble listens through the Mac’s own microphone or a wired one, so music keeps its full quality."),
-                    isOn: $state.protectBluetoothA2DP,
-                    default: SettingsDefaults.protectBluetoothA2DP
-                )
                 BlockDivider(inset: 54)
                 toggleRow(
                     L10n.tr("Pause music while dictating"),
@@ -192,58 +180,12 @@ private struct GeneralSettings: View {
                 )
                 BlockDivider(inset: 54)
                 toggleRow(
-                    L10n.tr("Whisper mode"),
-                    symbol: "waveform.path.ecg",
-                    hint: L10n.tr("Makes quiet speech louder. In a noisy room it changes nothing."),
-                    isOn: $state.whisperModeEnabled,
-                    default: SettingsDefaults.whisperModeEnabled
-                )
-            }
-
-            BlockSection(L10n.tr("Focus and code")) {
-                toggleRow(
-                    L10n.tr("Names from your project"),
-                    symbol: "chevron.left.forwardslash.chevron.right",
-                    hint: L10n.tr("In terminals and code editors, reads the project’s file names, branch, and notes so its names come out right. Held in memory, never saved."),
-                    isOn: $state.useRepoContext,
-                    default: SettingsDefaults.useRepoContext
-                )
-                BlockDivider(inset: 54)
-                toggleRow(
-                    L10n.tr("Spoken commands"),
-                    symbol: "terminal",
-                    hint: L10n.tr("In terminals and code editors, “dash dash dry run” becomes --dry-run."),
-                    isOn: $state.formatSpokenShellIdioms,
-                    default: SettingsDefaults.formatSpokenShellIdioms
-                )
-                BlockDivider(inset: 54)
-                toggleRow(
                     L10n.tr("Stay with the first app"),
                     symbol: "lock.rectangle",
                     hint: L10n.tr("Your words go to the app you started in, even if you click another window to read."),
                     isOn: $state.targetAppLockEnabled,
                     default: SettingsDefaults.targetAppLockEnabled
                 )
-            }
-
-            BlockSection(
-                L10n.tr("Translation"),
-                footer: state.offlineTranslator.availability.userMessage
-            ) {
-                BlockRow(
-                    title: L10n.tr("Translate into"),
-                    symbol: "globe",
-                    isChanged: state.translateTargetLanguage != SettingsDefaults.translateTargetLanguage,
-                    revert: { state.translateTargetLanguage = SettingsDefaults.translateTargetLanguage }
-                ) {
-                    Picker("", selection: $state.translateTargetLanguage) {
-                        ForEach(OfflineTranslationLanguage.supported) { language in
-                            Text(language.displayName).tag(language.code)
-                        }
-                    }
-                    .labelsHidden()
-                    .frame(width: 170)
-                }
             }
 
             BlockSection("Ramble", footer: PrivacySentence.text) {
@@ -291,158 +233,6 @@ private struct GeneralSettings: View {
                 )
             }
         }
-    }
-
-    // MARK: Tone & casing profiles
-
-    private static let builtInToneApps: [(bundleID: String, name: String)] = [
-        ("com.apple.mobilesms", "Messages"),
-        ("ru.keepcoder.telegram", "Telegram"),
-        ("net.whatsapp.whatsapp", "WhatsApp"),
-        ("com.twitter.twitter-mac", "X"),
-        ("com.tinyspeck.slackmacgap", "Slack"),
-        ("com.hnc.discord", "Discord"),
-        ("com.apple.mail", "Mail"),
-        ("com.apple.notes", "Notes"),
-        ("notion.id", "Notion"),
-        ("com.apple.terminal", "Terminal"),
-        ("com.mitchellh.ghostty", "Ghostty"),
-        ("dev.warp.warp-stable", "Warp"),
-        ("com.googlecode.iterm2", "iTerm2"),
-        ("com.todesktop.230313mzl4w4u92", "Cursor"),
-        ("com.microsoft.vscode", "VS Code"),
-        ("com.apple.dt.xcode", "Xcode"),
-    ]
-
-    private func toneLabel(_ profile: ToneProfile) -> String {
-        switch profile {
-        case .casual: return L10n.tr("Casual")
-        case .prose: return L10n.tr("Prose")
-        case .codeTerminal: return L10n.tr("Code")
-        case .literal: return L10n.tr("Literal")
-        }
-    }
-
-    private var appModesSection: some View {
-        let overrides = state.toneProfilePolicy.overrides
-        let sortedOverrides = overrides.sorted { $0.key < $1.key }
-        let runningApps = NSWorkspace.shared.runningApplications
-            .filter { $0.activationPolicy == .regular && $0.bundleIdentifier != nil && $0.bundleIdentifier != Bundle.main.bundleIdentifier }
-            .sorted { ($0.localizedName ?? "") < ($1.localizedName ?? "") }
-
-        return BlockSection(
-            L10n.tr("Style in each app"),
-            footer: L10n.tr("Chats get lowercase starts and no final period. Mail and notes get paragraphs and lists. Terminals and code editors get one plain line.")
-        ) {
-            BlockRow(
-                title: L10n.tr("Other apps"),
-                detail: L10n.tr("For apps without a style of their own."),
-                symbol: "textformat"
-            ) {
-                HStack(spacing: 8) {
-                    Picker("", selection: $state.defaultToneProfile) {
-                        ForEach(ToneProfile.allCases, id: \.self) { profile in
-                            Text(toneLabel(profile)).tag(profile)
-                        }
-                    }
-                    .labelsHidden()
-                    .frame(width: 144)
-
-                    RevertToDefault(
-                        isChanged: state.defaultToneProfile != SettingsDefaults.defaultToneProfile,
-                        revert: { state.defaultToneProfile = SettingsDefaults.defaultToneProfile }
-                    )
-                }
-            }
-
-            if !sortedOverrides.isEmpty {
-                ForEach(sortedOverrides, id: \.key) { entry in
-                    BlockDivider(inset: 54)
-                    BlockRow(
-                        title: Self.displayName(for: entry.key),
-                        symbol: "app"
-                    ) {
-                        HStack(spacing: 8) {
-                            Picker("", selection: Binding(
-                                get: { entry.value },
-                                set: { state.setAppToneProfile($0, for: entry.key) }
-                            )) {
-                                ForEach(ToneProfile.allCases, id: \.self) { profile in
-                                    Text(toneLabel(profile)).tag(profile)
-                                }
-                            }
-                            .labelsHidden()
-                            .frame(width: 144)
-
-                            Button {
-                                state.setAppToneProfile(nil, for: entry.key)
-                            } label: {
-                                ToolIcon(symbol: "xmark", size: 12)
-                                    .foregroundStyle(Bauspiel.Palette.grey)
-                            }
-                            .buttonStyle(.plain)
-                            .help(L10n.tr("Reset to automatic mode"))
-                            .accessibilityLabel(L10n.tr("Reset to automatic mode"))
-                        }
-                    }
-                }
-            }
-
-            BlockDivider(inset: 54)
-            BlockRow(
-                title: sortedOverrides.isEmpty ? L10n.tr("Automatic per app") : L10n.tr("Add app override"),
-                symbol: sortedOverrides.isEmpty ? "app.badge.checkmark" : "plus.app"
-            ) {
-                addAppModeMenu(runningApps: runningApps)
-            }
-        }
-    }
-
-    private func addAppModeMenu(runningApps: [NSRunningApplication]) -> some View {
-        Menu {
-            if !runningApps.isEmpty {
-                Section(L10n.tr("Open apps")) {
-                    ForEach(runningApps, id: \.processIdentifier) { app in
-                        if let bundleID = app.bundleIdentifier {
-                            let name = app.localizedName ?? bundleID
-                            Menu(name) {
-                                ForEach(ToneProfile.allCases, id: \.self) { profile in
-                                    Button(toneLabel(profile)) {
-                                        state.setAppToneProfile(profile, for: bundleID)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            Section(L10n.tr("Common apps")) {
-                ForEach(Self.builtInToneApps, id: \.bundleID) { item in
-                    Menu(item.name) {
-                        ForEach(ToneProfile.allCases, id: \.self) { profile in
-                            Button(toneLabel(profile)) {
-                                state.setAppToneProfile(profile, for: item.bundleID)
-                            }
-                        }
-                    }
-                }
-            }
-        } label: {
-            Text(L10n.tr("Add app…"))
-        }
-        .menuStyle(.borderlessButton)
-        .fixedSize()
-    }
-
-    private static func displayName(for bundleIdentifier: String) -> String {
-        if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleIdentifier) {
-            return FileManager.default.displayName(atPath: url.path)
-                .replacingOccurrences(of: ".app", with: "")
-        }
-        if let known = builtInToneApps.first(where: { $0.bundleID == bundleIdentifier.lowercased() }) {
-            return known.name
-        }
-        return bundleIdentifier
     }
 
     // MARK: The two hardware instrument cards
@@ -576,6 +366,7 @@ private struct GeneralSettings: View {
     ) -> some View {
         BlockRow(
             title: title,
+            detail: hint,
             symbol: symbol,
             isChanged: isOn.wrappedValue != defaultValue,
             revert: { isOn.wrappedValue = defaultValue }
@@ -584,7 +375,6 @@ private struct GeneralSettings: View {
                 .labelsHidden()
                 .toggleStyle(BlockSwitchStyle())
                 .accessibilityLabel(title)
-                .accessibilityHint(hint)
         }
     }
 }
@@ -597,18 +387,12 @@ private struct VoiceLockSettings: View {
     @State private var teachingFresh = false
     @State private var confirmsDelete = false
 
-    private var activeMicrophoneName: String {
-        AudioInputDevices.recordingName(of: state.preferredInputDeviceID)
-            ?? L10n.tr("System default")
-    }
-
     var body: some View {
-        let explanation = L10n.mac("Follows your voice and leaves out everyone else, even when they talk during your pauses.")
         BlockPage {
-            BlockSection {
+            BlockSection(footer: hasVoiceProfile ? Self.privacy : nil) {
                 BlockRow(
                     title: L10n.tr("Voice Lock"),
-                    detail: voiceLockStatusDetail ?? explanation,
+                    detail: status ?? L10n.mac("Follows your voice and leaves out everyone else, even when they talk during your pauses."),
                     symbol: "voice-lock",
                     isChanged: state.voiceLockEnabled != SettingsDefaults.voiceLockEnabled,
                     revert: { state.voiceLockEnabled = SettingsDefaults.voiceLockEnabled }
@@ -616,7 +400,12 @@ private struct VoiceLockSettings: View {
                     Toggle("", isOn: Binding(
                         get: { state.voiceLockEnabled },
                         set: { enabled in
-                            if state.writeOnlyMe(enabled) {
+                            // Another microphone is learned while the person
+                            // dictates. Only a voice nobody has taught yet
+                            // needs the page.
+                            if !enabled || state.knowsVoice {
+                                state.voiceLockEnabled = enabled
+                            } else {
                                 teachingFresh = false
                                 showsTeaching = true
                             }
@@ -625,7 +414,6 @@ private struct VoiceLockSettings: View {
                         .labelsHidden()
                         .toggleStyle(BlockSwitchStyle())
                         .accessibilityLabel(L10n.tr("Voice Lock"))
-                        .accessibilityHint(explanation)
                         .disabled(state.dictationState != .idle || (!state.isDiarizationModelAvailable && !state.voiceLockEnabled))
                 }
 
@@ -656,66 +444,38 @@ private struct VoiceLockSettings: View {
                         }
                     }
                 }
-            }
 
-            if state.isDiarizationModelAvailable, state.diarizationModelState.isReady {
-                BlockSection {
+                if hasVoiceProfile {
+                    BlockDivider(inset: 54)
                     BlockRow(
-                        title: activeMicrophoneLearned
-                            ? L10n.tr("Knows your voice")
-                            : activeMicrophoneName,
-                        detail: activeMicrophoneLearned
-                            ? L10n.tr("Learned on %@ · 12 of 12 s", activeMicrophoneName)
-                            : (state.voiceLockProfileForActiveDevice == nil && !state.voiceLockProfiles.isEmpty
-                                ? L10n.tr("Teach each microphone you use. Ramble tells you when it has not heard you on one yet.")
-                                : L10n.tr("Read the line aloud. It takes about 15 seconds, once, somewhere quiet.")),
-                        symbol: activeMicrophoneLearned ? "checkmark.circle" : "mic"
+                        title: state.knowsVoice ? L10n.tr("Knows your voice") : learning,
+                        symbol: state.knowsVoice ? "checkmark.circle" : "waveform"
                     ) {
-                        Button(
-                            activeMicrophoneLearned
-                                ? L10n.tr("Teach again")
-                                : L10n.tr("Teach")
-                        ) {
-                            teachingFresh = activeMicrophoneLearned
-                            showsTeaching = true
+                        HStack(spacing: 8) {
+                            Button(state.knowsVoice ? L10n.tr("Teach again") : L10n.tr("Teach")) {
+                                teachingFresh = state.knowsVoice
+                                showsTeaching = true
+                            }
+                            .buttonStyle(SoftButtonStyle())
+                            .disabled(!state.isDiarizationModelAvailable || !state.diarizationModelState.isReady)
+                            Button(L10n.tr("Delete"), role: .destructive) { confirmsDelete = true }
+                                .buttonStyle(QuietButtonStyle())
+                                .accessibilityLabel(L10n.tr("Delete voice profile"))
                         }
-                        .buttonStyle(SoftButtonStyle())
                     }
                 }
             }
-
-            if state.voiceLockProfile != nil || !state.voiceLockProfiles.isEmpty {
-                BlockSection(
-                    footer: L10n.tr("Your voice profile is about 1 KB and is saved only on this Mac. It is never uploaded.")
-                ) {
-                    BlockRow(
-                        title: L10n.tr("Delete voice profile"),
-                        symbol: "trash"
-                    ) {
-                        Button(L10n.tr("Delete voice profile"), role: .destructive) {
-                            confirmsDelete = true
-                        }
-                        .buttonStyle(QuietButtonStyle())
-                        .accessibilityLabel(L10n.tr("Delete voice profile"))
-                    }
+            .confirmationDialog(
+                L10n.tr("Delete your voice profile?"),
+                isPresented: $confirmsDelete,
+                titleVisibility: .visible
+            ) {
+                Button(L10n.tr("Delete"), role: .destructive) {
+                    state.resetVoiceLockProfile()
                 }
-                .confirmationDialog(
-                    L10n.tr("Delete your voice profile?"),
-                    isPresented: $confirmsDelete,
-                    titleVisibility: .visible
-                ) {
-                    Button(L10n.tr("Delete"), role: .destructive) {
-                        state.resetVoiceLockProfile()
-                    }
-                    Button(L10n.tr("Cancel"), role: .cancel) {}
-                } message: {
-                    Text(L10n.tr("Voice Lock turns off until you teach Ramble again."))
-                }
-            } else {
-                Text(L10n.tr("Your voice profile is about 1 KB and is saved only on this Mac. It is never uploaded."))
-                    .bauspiel(Bauspiel.Typography.meta)
-                    .foregroundStyle(Bauspiel.Palette.caption)
-                    .padding(.horizontal, 4)
+                Button(L10n.tr("Cancel"), role: .cancel) {}
+            } message: {
+                Text(L10n.tr("Voice Lock turns off until you teach Ramble again."))
             }
         }
         .sheet(isPresented: $showsTeaching) {
@@ -728,25 +488,27 @@ private struct VoiceLockSettings: View {
         }
     }
 
-    private var activeMicrophoneLearned: Bool {
-        state.voiceLockProfileForActiveDevice?.isReady == true
+    private static var privacy: String {
+        L10n.tr("Your voice profile is about 1 KB and is saved only on this Mac. It is never uploaded.")
     }
 
-    private var voiceLockStatusDetail: String? {
+    /// Something of the voice is saved, on any microphone, so it can be deleted.
+    private var hasVoiceProfile: Bool {
+        state.voiceLockProfile != nil || !state.voiceLockProfiles.isEmpty
+    }
+
+    /// What stands in the way of the switch doing what its line says.
+    private var status: String? {
         guard state.isDiarizationModelAvailable else { return L10n.tr("This Mac cannot run Voice Lock.") }
-        if case .downloading = state.diarizationModelState {
-            return L10n.tr("Getting Voice Lock ready…")
-        }
-        guard state.voiceLockEnabled, state.diarizationModelState.isReady else { return nil }
-        if state.isVoiceLockActiveForCurrentMicrophone {
-            return L10n.tr("On. Following your voice on %@.", activeMicrophoneName)
-        }
-        let activeProfile = state.voiceLockProfileForActiveDevice
-        if activeProfile == nil && !state.voiceLockProfiles.isEmpty {
-            return L10n.tr("Teach each microphone you use. Ramble tells you when it has not heard you on one yet.")
-        }
+        if case .downloading = state.diarizationModelState { return L10n.tr("Getting Voice Lock ready…") }
+        guard state.voiceLockEnabled, state.diarizationModelState.isReady, !hasVoiceProfile else { return nil }
+        return learning
+    }
+
+    /// How much of the voice is known, until all of it is.
+    private var learning: String {
         let required = VoiceLockGate.defaultRequiredEnrolledSeconds
-        let learned = min(required, activeProfile?.enrolledSeconds ?? 0)
+        let learned = min(required, state.voiceLockProfileForActiveDevice?.enrolledSeconds ?? 0)
         return L10n.mac("Learning your voice: %@ of %@ seconds.", String(Int(learned)), String(Int(required)))
     }
 }
@@ -777,6 +539,7 @@ private struct ShortcutsSettings: View {
                 BlockDivider(inset: 54)
                 BlockRow(
                     title: L10n.tr("Edit selected text"),
+                    detail: L10n.tr("Select text, press this shortcut, and say how to rewrite it on-device"),
                     symbol: "wand.and.stars",
                     isChanged: state.editSelectionShortcut != SettingsDefaults.editSelectionShortcut,
                     revert: { state.editSelectionShortcut = SettingsDefaults.editSelectionShortcut }
@@ -786,7 +549,6 @@ private struct ShortcutsSettings: View {
                         reserved: reservedShortcuts(except: \.editSelectionShortcut)
                     )
                 }
-                .accessibilityHint(L10n.tr("Select text, press this shortcut, and say how to rewrite it on-device"))
                 BlockDivider(inset: 54)
                 BlockRow(
                     title: L10n.tr("Record"),
@@ -816,6 +578,7 @@ private struct ShortcutsSettings: View {
                 BlockDivider(inset: 54)
                 BlockRow(
                     title: L10n.tr("Flag this moment"),
+                    detail: L10n.tr("Marks this moment in a dictation or a recording"),
                     symbol: "flag",
                     isChanged: state.momentFlagShortcut != SettingsDefaults.momentFlagShortcut,
                     revert: { state.momentFlagShortcut = SettingsDefaults.momentFlagShortcut }
@@ -825,7 +588,6 @@ private struct ShortcutsSettings: View {
                         reserved: reservedShortcuts(except: \.momentFlagShortcut)
                     )
                 }
-                .accessibilityHint(L10n.tr("Marks this moment in a dictation or a recording"))
                 BlockDivider(inset: 54)
                 HardwareTriggersRow(controller: state.hardwareTriggers)
             }
@@ -949,28 +711,39 @@ private struct HardwareTriggersRow: View {
     }
 }
 
+/// One row for the apps where "Send it" presses Return.
 private struct SendItSettingsSection: View {
     @ObservedObject var state: AppState
 
+    private var chosen: String {
+        let names = SendItTargetPolicy.defaultOptInAppCatalog
+            .filter { state.sendItPolicy.enabledBundleIdentifiers.contains($0.bundleIdentifier) }
+            .map(\.displayName)
+        switch names.count {
+        case 0: return L10n.tr("Off")
+        case 1, 2: return names.joined(separator: ", ")
+        default: return "\(names[0]) +\(names.count - 1)"
+        }
+    }
+
     var body: some View {
-        BlockSection(
-            L10n.tr("“Send it” in other apps"),
-            footer: L10n.tr("Terminals always send when you end with “Send it.” Turn on other apps here. In the middle of a sentence it stays ordinary text.")
-        ) {
-            ForEach(Array(SendItTargetPolicy.defaultOptInAppCatalog.enumerated()), id: \.element.id) { index, rule in
-                if index > 0 { BlockDivider(inset: 54) }
-                BlockRow(
-                    title: rule.displayName,
-                    symbol: "paperplane"
-                ) {
-                    Toggle("", isOn: Binding(
-                        get: { state.sendItPolicy.enabledBundleIdentifiers.contains(rule.bundleIdentifier) },
-                        set: { state.setSendItEnabled($0, forBundleIdentifier: rule.bundleIdentifier) }
-                    ))
-                    .labelsHidden()
-                    .toggleStyle(BlockSwitchStyle())
-                    .accessibilityLabel(L10n.tr("“Send it” in %@", rule.displayName))
+        BlockSection {
+            BlockRow(
+                title: L10n.tr("“Send it” in other apps"),
+                detail: L10n.tr("Terminals always send when you end with “Send it.” Turn on other apps here. In the middle of a sentence it stays ordinary text."),
+                symbol: "paperplane"
+            ) {
+                Menu(chosen) {
+                    ForEach(SendItTargetPolicy.defaultOptInAppCatalog) { rule in
+                        Toggle(rule.displayName, isOn: Binding(
+                            get: { state.sendItPolicy.enabledBundleIdentifiers.contains(rule.bundleIdentifier) },
+                            set: { state.setSendItEnabled($0, forBundleIdentifier: rule.bundleIdentifier) }
+                        ))
+                    }
                 }
+                .fixedSize()
+                .accessibilityLabel(L10n.tr("“Send it” in other apps"))
+                .accessibilityValue(chosen)
             }
         }
     }
@@ -1129,19 +902,21 @@ private struct PrivacySettings: View {
                     .labelsHidden()
                     .accessibilityLabel(L10n.tr("Keep dictations"))
                 }
-                BlockDivider(inset: 54)
-                BlockRow(
-                    title: L10n.tr("History keeps"),
-                    symbol: "tray.full"
-                ) {
-                    Picker(L10n.tr("Keep"), selection: $state.historyLimit) {
-                        Text(L10n.tr("All")).tag(DictationHistoryStore.keepAll)
-                        ForEach([5, 10, 20, 50], id: \.self) { count in
-                            Text(L10n.tr("Last %@", String(describing: count))).tag(count)
+                // A number set in an earlier version still counts, and can
+                // be lifted. Nobody is asked for one any more.
+                if state.historyLimit != DictationHistoryStore.keepAll {
+                    BlockDivider(inset: 54)
+                    BlockRow(
+                        title: L10n.tr("History keeps"),
+                        symbol: "tray.full"
+                    ) {
+                        Picker(L10n.tr("Keep"), selection: $state.historyLimit) {
+                            Text(L10n.tr("All")).tag(DictationHistoryStore.keepAll)
+                            Text(L10n.tr("Last %@", String(describing: state.historyLimit))).tag(state.historyLimit)
                         }
+                        .labelsHidden()
+                        .accessibilityLabel(L10n.tr("History keeps"))
                     }
-                    .labelsHidden()
-                    .accessibilityLabel(L10n.tr("History keeps"))
                 }
                 BlockDivider(inset: 54)
                 BlockRow(
@@ -1260,6 +1035,7 @@ private struct PrivacySettings: View {
                 BlockDivider(inset: 54)
                 BlockRow(
                     title: L10n.tr("Keep local diagnostics"),
+                    detail: L10n.tr("Keeps technical events for up to 7 days, limited to 5 MB. No speech or personal content. Turning this off clears the journal."),
                     symbol: "doc.text.magnifyingglass",
                     isChanged: state.detailedLogging != SettingsDefaults.detailedLogging,
                     revert: { state.detailedLogging = SettingsDefaults.detailedLogging }
@@ -1268,9 +1044,6 @@ private struct PrivacySettings: View {
                         .labelsHidden()
                         .toggleStyle(BlockSwitchStyle())
                         .accessibilityLabel(L10n.tr("Keep local diagnostics"))
-                        .accessibilityHint(
-                            L10n.tr("Keeps technical events for up to 7 days, limited to 5 MB. No speech or personal content. Turning this off clears the journal.")
-                        )
                 }
                 BlockDivider(inset: 16)
                 BlockCell {
@@ -1412,8 +1185,6 @@ private struct DictionarySettings: View {
     @State private var snippetExpansion = ""
     @State private var showImporter = false
     @State private var showExporter = false
-    @State private var showPhoneSync = false
-    @State private var syncLinkCopied = false
     @State private var exportDocument: DictionaryTransferFile?
     @Environment(\.colorScheme) private var colorScheme
 
@@ -1563,23 +1334,13 @@ private struct DictionarySettings: View {
                     .buttonStyle(QuietButtonStyle())
                     .disabled(state.replacements.isEmpty && state.snippets.isEmpty)
                     .accessibilityHint(L10n.tr("Saves all phrases and snippets to a file"))
-
-                    Button {
-                        syncLinkCopied = false
-                        showPhoneSync.toggle()
-                    } label: {
-                        Text(LabelCase.text(L10n.tr("Sync to iPhone"))).textCase(nil)
-                    }
-                    .buttonStyle(QuietButtonStyle())
-                    .disabled(state.replacements.isEmpty && state.snippets.isEmpty)
-                    .accessibilityHint(L10n.tr("Sync your words and snippets to iPhone without cloud storage"))
-                    .popover(isPresented: $showPhoneSync, arrowEdge: .bottom) {
-                        DictionarySyncPopover(
-                            state: state,
-                            syncLinkCopied: $syncLinkCopied
-                        )
-                    }
                 }
+            }
+
+            if let devices = state.devices {
+                DevicesCard(view: devices.view, isRefused: devices.isRefused, tell: devices.tell)
+                    // This Mac says its name to others only while the page is open.
+                    .onDisappear { devices.tell(.adding(false)) }
             }
 
             let snippetsTitle = state.snippets.isEmpty
@@ -1649,23 +1410,23 @@ private struct DictionarySettings: View {
             ) {
                 BlockRow(
                     title: L10n.tr("Learn from your edits"),
+                    detail: L10n.tr("Reads back the field it pasted into, to learn words you fix by hand"),
                     symbol: "pencil.and.outline"
                 ) {
                     Toggle("", isOn: $state.learnFromEdits)
                         .labelsHidden()
                         .toggleStyle(BlockSwitchStyle())
                         .accessibilityLabel(L10n.tr("Learn from your edits"))
-                        .accessibilityHint(L10n.tr("Reads back the field it pasted into, to learn words you fix by hand"))
                 }
                 BlockRow(
-                    title: L10n.tr("Use focused field context"),
+                    title: L10n.tr("Use the text already in the field"),
+                    detail: L10n.tr("Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation"),
                     symbol: "text.viewfinder"
                 ) {
                     Toggle("", isOn: $state.useFieldContext)
                         .labelsHidden()
                         .toggleStyle(BlockSwitchStyle())
-                        .accessibilityLabel(L10n.tr("Use focused field context"))
-                        .accessibilityHint(L10n.tr("Reads the active text field at dictation start to bias names and code terms for that take only"))
+                        .accessibilityLabel(L10n.tr("Use the text already in the field"))
                 }
             }
         }
@@ -1698,16 +1459,6 @@ private struct DictionarySettings: View {
                 state.reportDictionaryFileProblem(
                     L10n.tr("The dictionary couldn't be exported: %@", String(describing: error.localizedDescription))
                 )
-            }
-        }
-        .userActivity(
-            DictionarySyncLink.handoffActivityType,
-            isActive: !state.replacements.isEmpty || !state.snippets.isEmpty
-        ) { activity in
-            activity.title = L10n.tr("Ramble Dictionary")
-            activity.isEligibleForHandoff = true
-            if let payload = try? DictionarySyncLink.handoffPayload(state.replacements, snippets: state.snippets) {
-                activity.userInfo = ["bundle": payload]
             }
         }
     }
@@ -2032,102 +1783,6 @@ private struct DictionaryTransferFile: FileDocument, Transferable {
     }
 }
 
-/// Zero-cloud sync popover: QR code for instant iPhone camera scan, native
-/// AirDrop file sharing, and local Continuity Handoff hint.
-struct DictionarySyncPopover: View {
-    @ObservedObject var state: AppState
-    @Binding var syncLinkCopied: Bool
-
-    private var syncURL: URL? {
-        try? state.dictionarySyncURL()
-    }
-
-    private var qrImage: NSImage? {
-        guard let url = syncURL,
-              url.absoluteString.count <= DictionarySyncLink.recommendedQRMaxLength else {
-            return nil
-        }
-        return Self.makeQRCode(from: url.absoluteString)
-    }
-
-    var body: some View {
-        VStack(alignment: .center, spacing: 14) {
-            Text(L10n.tr("Sync to iPhone or another Mac"))
-                .bauspiel(Bauspiel.Typography.label, weight: .semibold)
-
-            if let qrImage {
-                Image(nsImage: qrImage)
-                    .interpolation(.none)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 176, height: 176)
-                    .padding(12)
-                    // A code reads only dark on light, in either theme.
-                    .background(Color.white, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.large, style: .continuous))
-
-                Text(L10n.tr("Scan with iPhone Camera to merge your words and snippets offline."))
-                    .font(.detail)
-                    .foregroundStyle(Bauspiel.Palette.grey)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-            } else {
-                Text(L10n.tr("Your dictionary is large for a QR code. Share the JSON file via AirDrop or open Ramble on a nearby iPhone via Handoff."))
-                    .font(.detail)
-                    .foregroundStyle(Bauspiel.Palette.grey)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            HStack(spacing: 10) {
-                if let data = try? state.exportedDictionary() {
-                    ShareLink(
-                        item: DictionaryTransferFile(data: data),
-                        preview: SharePreview(L10n.tr("Ramble Dictionary"))
-                    ) {
-                        ToolLabel(L10n.tr("Share…"), symbol: "square.and.arrow.up")
-                            .fixedSize(horizontal: true, vertical: false)
-                    }
-                    .buttonStyle(InkButtonStyle())
-                }
-
-                Button {
-                    if state.copyDictionarySyncLink() {
-                        syncLinkCopied = true
-                    }
-                } label: {
-                    ToolLabel(
-                        syncLinkCopied ? L10n.tr("Copied") : L10n.tr("Copy link"),
-                        symbol: "doc.on.doc",
-                        done: syncLinkCopied
-                    )
-                    .fixedSize(horizontal: true, vertical: false)
-                }
-                .buttonStyle(SoftButtonStyle())
-                .disabled(syncURL == nil)
-            }
-
-            Text(L10n.tr("Nearby iPhones signed into the same Apple Account can also pick this up through Handoff."))
-                .font(.small)
-                .foregroundStyle(Bauspiel.Palette.grey)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(20)
-        .frame(width: 304)
-    }
-
-    private static func makeQRCode(from string: String) -> NSImage? {
-        let filter = CIFilter.qrCodeGenerator()
-        filter.message = Data(string.utf8)
-        filter.correctionLevel = "M"
-        guard let output = filter.outputImage else { return nil }
-        let scaled = output.transformed(by: CGAffineTransform(scaleX: 8, y: 8))
-        let context = CIContext()
-        guard let cgImage = context.createCGImage(scaled, from: scaled.extent) else { return nil }
-        return NSImage(cgImage: cgImage, size: NSSize(width: scaled.extent.width, height: scaled.extent.height))
-    }
-}
-
 // MARK: - About
 
 private struct AboutView: View {
@@ -2137,7 +1792,6 @@ private struct AboutView: View {
     @State private var showDeleteConfirmation = false
     @State private var showHebrewRemovalConfirmation = false
     @State private var showsCredits = false
-    @State private var showsStats = false
     @State private var versionCopied = false
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -2290,17 +1944,6 @@ private struct AboutView: View {
 
             BlockSection(L10n.tr("Guide")) {
                 BlockRow(
-                    title: L10n.tr("Your numbers"),
-                    detail: L10n.tr("Your speaking speed, the time you saved, and a picture to share."),
-                    symbol: "chart.bar.xaxis"
-                ) {
-                    Button(L10n.tr("Show")) {
-                        showsStats = true
-                    }
-                    .buttonStyle(SoftButtonStyle())
-                }
-                BlockDivider(inset: 54)
-                BlockRow(
                     title: L10n.tr("How Ramble works"),
                     detail: L10n.tr("Shortcuts, voice commands, Clean-up, and meeting tools."),
                     symbol: "book.pages"
@@ -2394,8 +2037,5 @@ private struct AboutView: View {
             }
         }
         .task { await state.refreshModelState() }
-        .sheet(isPresented: $showsStats) {
-            BauspielStatsSheet(state: state)
-        }
     }
 }

@@ -11,8 +11,11 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import kotlin.math.abs
 
 /** The animation moves by the numbers that `design/motion/golden.mjs` wrote down. */
 class ReedsTest {
@@ -74,6 +77,35 @@ class ReedsTest {
                 }
             }
         }
+    }
+
+    private fun ReedField.goOn(seconds: Double, level: Double, phase: ReedField.Phase) =
+        repeat((seconds * 60).toInt()) { step(1.0 / 60, level, phase) }
+
+    private val ReedField.farthest get() = reeds.maxOf { abs(it.lean) }
+
+    @Test
+    fun aPageThatDoesNotRecordComesToRest() {
+        val field = ReedField.plant(400.0, 300.0, ReedField.Size.STAGE, 7)
+        field.goOn(2.0, 0.7, ReedField.Phase.LISTENING)
+        assertTrue(field.isMoving(ReedField.Phase.LISTENING))
+        assertTrue("the wind is still in the reeds", field.isMoving(ReedField.Phase.PAUSED))
+        field.goOn(4.0, 0.0, ReedField.Phase.PAUSED)
+        assertFalse(field.isMoving(ReedField.Phase.PAUSED))
+        assertTrue("a recording that goes on moves again", field.isMoving(ReedField.Phase.LISTENING))
+        field.goOn(2.0, 0.0, ReedField.Phase.WRITING)
+        assertFalse(field.isMoving(ReedField.Phase.WRITING))
+        field.goOn(2.0, 0.0, ReedField.Phase.RESTING)
+        assertFalse(field.isMoving(ReedField.Phase.RESTING))
+    }
+
+    @Test
+    fun aFieldOfAnotherSizeKeepsTheLeanOfItsReeds() {
+        val field = ReedField.plant(400.0, 300.0, ReedField.Size.STAGE, 7)
+        field.goOn(1.0, 0.8, ReedField.Phase.LISTENING)
+        val wider = ReedField.plant(700.0, 300.0, ReedField.Size.STAGE, 7).also { it.goesOnFrom(field) }
+        assertTrue(field.farthest > 0.4)
+        assertEquals(field.farthest, wider.farthest, 0.05)
     }
 
     private companion object {

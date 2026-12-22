@@ -104,6 +104,8 @@ internal fun HistoryList(
     flaggedOnly: Boolean,
     onToggleFlaggedOnly: () -> Unit,
     onOpenTake: (String) -> Unit,
+    /** On all devices of the person. */
+    totalWords: Long,
     onOpenStats: () -> Unit,
     state: LazyListState,
     bottomRoom: Dp,
@@ -115,7 +117,6 @@ internal fun HistoryList(
     var keyboardState by remember { mutableStateOf(readKeyboardState(context)) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { keyboardState = readKeyboardState(context) }
 
-    val words = dictation.statsStore.stats.collectAsState().value.totalWords
     val anyFlagged = remember(takes) { takes.any { !it.voiceLockSuppressed && it.hasFlags } }
     val listed = remember(takes, flaggedOnly, anyFlagged) {
         if (flaggedOnly && anyFlagged) TakeGrouping.filterFlagged(takes) else takes
@@ -193,9 +194,9 @@ internal fun HistoryList(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
-                        if (words > 0) {
+                        if (totalWords > 0) {
                             Text(
-                                text = wordCount(words),
+                                text = wordCount(totalWords),
                                 style = Bauspiel.Typography.note.textStyle(),
                                 color = palette.grey,
                                 maxLines = 1,

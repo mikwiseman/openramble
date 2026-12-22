@@ -44,10 +44,13 @@ final class InPlaceDictation {
     /// True while the engine weights are mapped and warmed up for instant follow-up takes.
     private(set) var isSessionWarm = false
     @ObservationIgnored private var windowSeconds: Int?
-    /// The voice's loudness, 0 to 1, twenty times a second, newest last.
-    private(set) var levels = InPlaceDictation.quiet
     /// The words of the take being spoken.
     private(set) var live: LiveWriting?
+    /// How loud the voice is now, 0 to 1, for the reeds.
+    var loudness: Double {
+        guard phase == .listening, let take else { return 0 }
+        return ReedField.loudness(decibels: Double(take.sink.decibels) + WebMicrophone.quieter)
+    }
     /// Counts the takes whose words arrived.
     private(set) var wordsArrived = 0
     /// The microphone went away in the middle of a take.
@@ -57,7 +60,6 @@ final class InPlaceDictation {
     static let shortestTake: TimeInterval = 0.5
     /// The engine's threads: the two fast cores, and room left for the page.
     static let threads = 2
-    private static let quiet = [Float](repeating: 0, count: Skyline.columns * Skyline.window)
 
     @ObservationIgnored private let microphone = WebMicrophone()
     @ObservationIgnored private let writer = Writer(
@@ -69,7 +71,6 @@ final class InPlaceDictation {
     @ObservationIgnored private var opening: Task<Void, any Error>?
     @ObservationIgnored private var idleMonitor: Task<Void, Never>?
     @ObservationIgnored private var take: Running?
-    @ObservationIgnored private var metering: Task<Void, Never>?
     @ObservationIgnored private var isAway = true
     /// The take was let go of while its microphone was still opening.
     @ObservationIgnored private var letGo = false
@@ -179,15 +180,17 @@ final class InPlaceDictation {
             return false
         }
         let writer = writer
+        let quiet = QuietTake()
         let live = LiveWriting(
             listen: { samples, shouldYield in
                 try await ready.value
-                return try await Stretches.hear(samples, maxSeconds: seconds, shouldYield: shouldYield) {
+                return try await Stretches.hear(
+                    quiet.raised(samples), maxSeconds: seconds, shouldYield: shouldYield
+                ) {
                     try await writer.hear($0, shouldYield: $1)
                 }
             },
-            polish: polish,
-            rule: LiveTake(parameters: .keyboard)
+            polish: polish
         )
         self.live = live
         take = Running(
@@ -195,7 +198,6 @@ final class InPlaceDictation {
             listening: Task { for await samples in heard { live.hear(samples) } }
         )
         phase = .listening
-        meter(sink)
         return true
     }
 
@@ -249,8 +251,6 @@ final class InPlaceDictation {
         guard phase == .listening, let take else { return .nothing(nil) }
         self.take = nil
         phase = .writing
-        metering?.cancel()
-        levels = Self.quiet
         await microphone.stop()
         let duration = TimeInterval(take.sink.close()) / TimeInterval(WaveFileWriter.sampleRate)
         let stoppedAt = ContinuousClock.now
@@ -391,20 +391,5 @@ final class InPlaceDictation {
         opening = nil
         isSessionWarm = false
         await writer.unload()
-    }
-
-    private func meter(_ sink: AudioSink) {
-        metering = Task { [weak self] in
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .milliseconds(50))
-                guard let self, !Task.isCancelled else { return }
-                var levels = levels
-                levels.removeFirst()
-                // Raised as the pause rule raises it, so the quiet page's
-                // skyline stands as tall as the app's.
-                levels.append(AudioSink.lifted(sink.level, by: LiveTake.Parameters.keyboard.lift))
-                self.levels = levels
-            }
-        }
     }
 }

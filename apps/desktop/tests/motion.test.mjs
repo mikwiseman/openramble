@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { golden } from "../../../design/motion/golden.mjs";
-import { MOTION, plant, step } from "../ui/reeds.js";
+import { isMoving, MOTION, plant, replant, step } from "../ui/reeds.js";
 
 const stage = () => plant({ width: 640, height: 320, seed: 7 });
 const farthest = (field) => Math.max(...field.reeds.map((reed) => Math.abs(reed.lean)));
@@ -43,4 +43,23 @@ test("the sun is up only while the microphone is open", () => {
   assert.equal(move(field, MOTION.settle + 0.05, 0, "writing").lying, 1);
   move(field, MOTION.rise + 0.05, 0, "resting");
   assert.deepEqual([field.grown, field.down], [0, 1], "and does not come up to leave");
+});
+
+test("a page that does not record comes to rest", () => {
+  const field = move(stage(), 2, 0.7);
+  assert.ok(isMoving(field, "listening"));
+  assert.ok(isMoving(field, "paused"), "the wind is still in the reeds");
+  move(field, 4, 0, "paused");
+  assert.ok(!isMoving(field, "paused"));
+  assert.ok(isMoving(field, "listening"), "a recording that goes on moves again");
+  assert.ok(isMoving(field, "writing"));
+  assert.ok(!isMoving(move(field, 2, 0, "writing"), "writing"));
+  assert.ok(!isMoving(move(field, 2, 0, "resting"), "resting"));
+});
+
+test("a field of another size keeps the moment, and its reeds keep their lean", () => {
+  const field = move(stage(), 1, 0.8);
+  const wider = replant(field, { width: 900, height: 320 });
+  assert.equal(wider.grown, field.grown);
+  assert.ok(farthest(field) > 0.4 && Math.abs(farthest(wider) - farthest(field)) < 0.05);
 });

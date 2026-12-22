@@ -39,7 +39,7 @@ final class RecordingsPlaceholderTests: XCTestCase {
 
     func testTheDefaultTitleIsTheDate() {
         let date = Date(timeIntervalSince1970: 1_756_900_000)
-        XCTAssertEqual(RecordingsPlaceholder.defaultTitle(for: date), date.formatted(date: .abbreviated, time: .shortened))
+        XCTAssertEqual(RecordingTime.moment(date), date.formatted(date: .abbreviated, time: .shortened))
     }
 
     func testEveryTranscriptStateHasAPlaceholder() {

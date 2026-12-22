@@ -16,7 +16,7 @@ struct RecordBar: View {
             EmptyView()
         case .starting, .stopping:
             HStack(spacing: 8) {
-                BrandMarkGlyph(size: 20, pose: state.meetingState == .stopping ? .writing : .preparing)
+                if state.meetingState == .stopping { WritingSign(size: 20) } else { BrandMarkGlyph(size: 20) }
                 LabelText(state.meetingState == .stopping ? L10n.tr("Saving") : L10n.tr("Starting"))
                     .foregroundStyle(Bauspiel.Palette.ink)
             }
@@ -65,7 +65,7 @@ struct RecordBar: View {
 
     private var meters: some View {
         LiveLevelMeters(
-            levels: state.liveLevels,
+            levels: { [state] in state.liveLevels },
             isPaused: paused,
             showsOthers: state.liveRecording?.isMeeting ?? false,
             othersDegraded: state.liveCaptureHealth.marksRecordingDegraded,

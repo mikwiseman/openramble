@@ -2,6 +2,7 @@ import CoreSpotlight
 import DictationCore
 import LocalASR
 import OpenRambleKit
+import RambleDevices
 import SwiftUI
 import UIKit
 
@@ -22,6 +23,7 @@ struct OpenRambleApp: App {
                     .environment(app.dictation)
                     .environment(app.dictation.store)
                     .environment(app.words)
+                    .environment(app.devices)
                 if scenePhase != .active || isSceneCaptured {
                     Bauspiel.Palette.page
                         .ignoresSafeArea()
@@ -48,11 +50,9 @@ struct OpenRambleApp: App {
                     }
                 }
                 // An audio, video, or dictionary file opened from Files, AirDrop,
-                // another app, QR camera link, or the Share Extension.
+                // another app, or the Share Extension.
                 .onOpenURL { url in
-                    if DictionarySyncLink.isDictionaryURL(url) {
-                        app.importDictionaryURL(url)
-                    } else if url.isFileURL {
+                    if url.isFileURL {
                         if url.pathExtension.lowercased() == "json", app.importDictionaryFileIfValid(url) {
                             return
                         }
@@ -68,10 +68,6 @@ struct OpenRambleApp: App {
                             Task { await app.dictation.importPendingSharedFiles() }
                         }
                     }
-                }
-                .onContinueUserActivity(DictionarySyncLink.handoffActivityType) { activity in
-                    guard let payload = activity.userInfo?["bundle"] as? Data else { return }
-                    app.importHandoffDictionary(payload)
                 }
                 .onContinueUserActivity(CSSearchableItemActionType) { activity in
                     guard let identifier = activity.userInfo?[CSSearchableItemActivityIdentifier] as? String,
@@ -92,6 +88,9 @@ final class AppModel {
     let diarization: DiarizationSetup
     let dictation: Dictation
     let words: WordBook
+    /// The person's other devices, with the same dictionary and numbers.
+    let devices: Devices
+    @ObservationIgnored private let deviceBook: DeviceBook
     @ObservationIgnored private var lifecycleObservers: [NSObjectProtocol] = []
 
     private init() {
@@ -132,6 +131,13 @@ final class AppModel {
         words = WordBook.standard()
         dictation.learn(words.entries, snippets: words.snippets)
         words.onChange = { [dictation] in dictation.learn($0, snippets: $1) }
+        deviceBook = DeviceBook(words: words, dictation: dictation)
+        devices = Devices(
+            fileURL: words.fileURL.deletingLastPathComponent().appending(path: "devices.json"),
+            name: UIDevice.current.name, kind: DeviceName.current.lowercased(), book: deviceBook
+        ) { try Nearby(tell: $0) }
+        words.onEdit = { [devices] in devices.touched() }
+        dictation.onCounted = { [devices] in devices.touched() }
         installLifecycleObservers()
         refreshComputePolicy()
         // Not tied to a view: an intent can launch the app with no window.
@@ -142,10 +148,8 @@ final class AppModel {
         setup.importFromLaunchArguments()
         #endif
         IntentBridge.install()
-        WatchIntakeReceiver.shared.start { [dictation] url, metadata in
-            _ = await dictation.importWatchClip(at: url, metadata: metadata)
-            try? FileManager.default.removeItem(at: url)
-        }
+        WatchInbox.shared.open(for: dictation)
+        WatchInbox.shared.activate()
     }
 
     private func installLifecycleObservers() {
@@ -155,6 +159,8 @@ final class AppModel {
                 MainActor.assumeIsolated {
                     self?.dictation.handleApplicationState(active: true)
                     self?.refreshComputePolicy()
+                    self?.words.readAgain()
+                    self?.devices.tell(.start)
                     // Right after launch the system may not list them all yet.
                     Task { await LiveActivityController.endLeftBehind() }
                 }
@@ -167,6 +173,9 @@ final class AppModel {
             center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated {
                     self?.dictation.handleBackgrounded()
+                    // Also while a dictation goes on: the network is open only
+                    // while Ramble is on the screen.
+                    self?.devices.tell(.stop)
                 }
             },
             center.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main) { [weak self] _ in
@@ -195,17 +204,6 @@ final class AppModel {
         )
     }
 
-    /// Imports a compact `openramble://dictionary?...` sync link (e.g. scanned via QR).
-    func importDictionaryURL(_ url: URL) {
-        do {
-            let bundle = try DictionarySyncLink.decode(url)
-            let result = words.merge(bundle: bundle)
-            dictation.showMessage(WordsView.summary(added: result.added, updated: result.updated))
-        } catch {
-            dictation.showMessage(error.localizedDescription)
-        }
-    }
-
     /// Imports an AirDropped or Files `.json` file if it is a valid OpenRamble dictionary.
     @discardableResult
     func importDictionaryFileIfValid(_ url: URL) -> Bool {
@@ -218,17 +216,6 @@ final class AppModel {
         let result = words.merge(bundle: bundle)
         dictation.showMessage(WordsView.summary(added: result.added, updated: result.updated))
         return true
-    }
-
-    /// Receives a dictionary + snippets bundle over Apple Continuity Handoff (zero cloud).
-    func importHandoffDictionary(_ payload: Data) {
-        do {
-            let bundle = try DictionarySyncLink.decodeHandoffPayload(payload)
-            let result = words.merge(bundle: bundle)
-            dictation.showMessage(WordsView.summary(added: result.added, updated: result.updated))
-        } catch {
-            dictation.showMessage(error.localizedDescription)
-        }
     }
 
     /// Waits a few seconds for the model to open, for an intent that arrived
@@ -267,6 +254,15 @@ final class AppModel {
 /// Receives what UIKit hands the app outside SwiftUI; the model download's
 /// background events are handled beside the download, in ModelDownload.swift.
 final class AppDelegate: NSObject, UIApplicationDelegate {
+    /// Started in the background for a dictation from the watch, the app has
+    /// no window that would open the model and the way to the watch.
+    func application(
+        _: UIApplication, didFinishLaunchingWithOptions _: [UIApplication.LaunchOptionsKey: Any]? = nil
+    ) -> Bool {
+        _ = AppModel.shared
+        return true
+    }
+
     /// Closed from the app switcher while it recorded: the recording is on
     /// disk and is written at the next launch, but the card must go now.
     func applicationWillTerminate(_ application: UIApplication) {

@@ -130,9 +130,9 @@ final class LocalizationTests: XCTestCase {
             let progress = L10n.mac("Learning your voice: %@ of %@ seconds.", "7", "12", language: language)
             XCTAssertTrue(progress.contains("7") && progress.contains("12"))
             XCTAssertFalse(progress.contains("Learning your voice"))
-            let instruction = L10n.mac("Click in a text field. Hold %@, speak, then let go.", "KEY", language: language)
+            let instruction = L10n.mac("Ready. Hold %@ and speak.", "KEY", language: language)
             XCTAssertTrue(instruction.contains("KEY"))
-            XCTAssertFalse(instruction.contains("Click in a text field"))
+            XCTAssertFalse(instruction.contains("and speak"))
         }
     }
 
@@ -144,12 +144,85 @@ final class LocalizationTests: XCTestCase {
         var root = URL(fileURLWithPath: #filePath)
         for _ in 0..<4 { root.deleteLastPathComponent() }
 
+        let (shared, macOnly) = try askedStrings(under: root)
+
+        for language in AppLanguage.allCases {
+            let catalog = try sharedKeys(in: language, under: root)
+            // The Mac's own words are written in English in the source.
+            let glossary = try strings("Glossary", in: language)
+            let missing = shared.filter { !catalog.contains($0) }
+                + macOnly.filter { !catalog.contains($0) && glossary[$0] == nil && language != .english }
+            XCTAssertEqual(missing.sorted(), [], "\(language) has no words for these")
+        }
+    }
+
+    /// The other way round: a string nobody asks for any more would still be
+    /// translated and shipped in every language, and shown to no one. When this
+    /// fails, take the string out of all the tables, or show it.
+    @MainActor
+    func testNoTableKeepsAStringNobodyAsksFor() throws {
+        var root = URL(fileURLWithPath: #filePath)
+        for _ in 0..<4 { root.deleteLastPathComponent() }
+
+        let (shared, macOnly) = try askedStrings(under: root)
+
+        for language in AppLanguage.allCases {
+            // `L10n.mac` looks in the glossary and then in the shared table;
+            // `L10n.tr` never looks in the glossary.
+            let unasked = try sharedKeys(in: language, under: root).subtracting(shared).subtracting(macOnly)
+            XCTAssertEqual(unasked.sorted(), [], "\(language): nobody asks for these")
+            let unaskedOnTheMac = Set(try strings("Glossary", in: language).keys).subtracting(macOnly)
+            XCTAssertEqual(unaskedOnTheMac.sorted(), [], "\(language): nobody asks for these on the Mac")
+        }
+    }
+
+    /// Two lines with one key are one string: the app reads either of them and
+    /// says nothing about the other. A merge of two branches leaves such a pair.
+    func testNoTableNamesAStringTwice() throws {
+        var root = URL(fileURLWithPath: #filePath)
+        for _ in 0..<4 { root.deleteLastPathComponent() }
+        let entry = try NSRegularExpression(pattern: #"^"((?:[^"\\]|\\.)*)"\s*="#, options: .anchorsMatchLines)
+        for table in [
+            "Packages/DictationCore/Sources/DictationCore/Resources/%@.lproj/Localizable.strings",
+            "apps/macos/OpenRamble/Resources/%@.lproj/Glossary.strings",
+        ] {
+            for language in AppLanguage.allCases {
+                let file = root.appending(path: String(format: table, language.rawValue))
+                let text = try String(contentsOf: file, encoding: .utf8)
+                let keys = entry.matches(in: text, range: NSRange(text.startIndex..., in: text))
+                    .compactMap { Range($0.range(at: 1), in: text).map { String(text[$0]) } }
+                XCTAssertFalse(keys.isEmpty, "\(language): \(file.lastPathComponent) was not read")
+                let twice = Dictionary(grouping: keys, by: { $0 }).filter { $0.value.count > 1 }.keys
+                XCTAssertEqual(twice.sorted(), [], "\(language): \(file.lastPathComponent)")
+            }
+        }
+    }
+
+    /// Every key of the shared table in one language.
+    private func sharedKeys(in language: AppLanguage, under root: URL) throws -> Set<String> {
+        let folder = root.appending(path: "Packages/DictationCore/Sources/DictationCore/Resources/\(language.rawValue).lproj")
+        // Strings with a count keep their forms in a file of their own.
+        return try Set(["Localizable.strings", "Localizable.stringsdict"].flatMap { file in
+            let data = try Data(contentsOf: folder.appending(path: file))
+            return try XCTUnwrap(PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any]).keys
+        })
+    }
+
+    /// The strings the source asks for: the shared ones, and the Mac's own.
+    /// Two lists are read while the app runs, not written inside the call: the
+    /// names of the keys, and the lines a person reads aloud for Voice Lock.
+    private func askedStrings(under root: URL) throws -> (shared: Set<String>, macOnly: Set<String>) {
         // A key that is a sign or a number, such as ⇥ or F5, is the same everywhere.
         let keyNames = KeyCombination.namedKeys.values.filter { $0.contains(where: \.isLowercase) }
         XCTAssertFalse(keyNames.isEmpty)
         var shared = Set(keyNames).union(VoiceLockTeachingView.readAloudLines)
         var macOnly: Set<String> = []
-        for folder in ["apps/macos/OpenRamble", "Packages/DictationCore/Sources", "Packages/LocalASR/Sources"] {
+        // Everything that is built with these tables: the Mac app and its
+        // command line, the drawings they share, the packages, the iPhone app.
+        for folder in [
+            "apps/macos/OpenRamble", "apps/macos/OpenRambleCLI", "apps/ios", "design",
+            "Packages/DictationCore/Sources", "Packages/LocalASR/Sources",
+        ] {
             for file in try swiftFiles(in: root.appendingPathComponent(folder)) {
                 let source = try String(contentsOf: file, encoding: .utf8)
                 for request in try Self.requestedStrings(in: source) {
@@ -166,23 +239,44 @@ final class LocalizationTests: XCTestCase {
             }
         }
         XCTAssertGreaterThan(shared.count, 1_000, "the source was not read")
+        return (shared, macOnly)
+    }
 
-        for language in AppLanguage.allCases {
-            let folder = "Packages/DictationCore/Sources/DictationCore/Resources/\(language.rawValue).lproj/Localizable.strings"
-            let data = try Data(contentsOf: root.appendingPathComponent(folder))
-            let catalog = try XCTUnwrap(
-                PropertyListSerialization.propertyList(from: data, format: nil) as? [String: String]
-            )
-            // The Mac's own words are written in English in the source.
-            let glossary = try strings("Glossary", in: language)
-            let missing = shared.filter { catalog[$0] == nil }
-                + macOnly.filter { catalog[$0] == nil && glossary[$0] == nil && language != .english }
-            XCTAssertEqual(missing.sorted(), [], "\(language) has no words for these")
+    /// "Open Settings → Privacy" must name a page that is there, by the name
+    /// it has in the sidebar, in every language.
+    func testDirectionsToSettingsNameAPageThatIsThere() throws {
+        var root = URL(fileURLWithPath: #filePath)
+        for _ in 0..<4 { root.deleteLastPathComponent() }
+        let asked = try askedStrings(under: root)
+        // The strings name the pages in English, and so must the sidebar here.
+        let original = L10n.shared.language
+        defer { L10n.shared.language = original }
+        L10n.shared.language = .english
+        let direction = try NSRegularExpression(pattern: #"(?<!System )Settings(?: →|,? under) (\p{Lu}[\p{L} ]*\p{L})"#)
+        let pages = SettingsView.Pane.allCases.map(\.title)
+        var checked = 0
+        for key in asked.shared.union(asked.macOnly) {
+            guard let match = direction.firstMatch(in: key, range: NSRange(key.startIndex..., in: key)),
+                  let range = Range(match.range(at: 1), in: key) else { continue }
+            let named = String(key[range])
+            guard let page = pages.first(where: { named.hasPrefix($0) }) else {
+                XCTFail("Settings has no page called \(named): \(key)")
+                continue
+            }
+            checked += 1
+            for language in AppLanguage.allCases where language != .english {
+                let words = asked.shared.contains(key) ? L10n.tr(key, language: language) : L10n.mac(key, language: language)
+                let title = L10n.tr(page, language: language)
+                XCTAssertTrue(words.contains(title), "\(language): “\(words)” does not say “\(title)”")
+            }
         }
+        XCTAssertGreaterThan(checked, 5)
     }
 
     private func swiftFiles(in folder: URL) throws -> [URL] {
-        let all = try XCTUnwrap(FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil))
+        // Build folders are hidden, and hold other people's sources.
+        let all = try XCTUnwrap(FileManager.default.enumerator(
+            at: folder, includingPropertiesForKeys: nil, options: .skipsHiddenFiles))
         return all.compactMap { $0 as? URL }.filter { $0.pathExtension == "swift" }
     }
 

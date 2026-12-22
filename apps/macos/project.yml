@@ -77,6 +77,9 @@ targets:
         buildPhase: resources
       - path: OpenRamble
       - path: ../../design/Neutral.swift
+      - path: ../../design/ReedsView.swift
+      - path: ../../design/DayField.swift
+      - path: ../../design/ShapedText.swift
       - path: ../../design/OnestCascade.swift
       - path: ../../design/fonts/Onest.ttf
         buildPhase: resources
@@ -89,16 +92,6 @@ targets:
       - path: ../../THIRD_PARTY_LICENSES.md
         buildPhase: resources
       - path: ../../Packages/LocalASR/Sources/LocalASR/Resources/model-manifest.json
-        buildPhase: resources
-      # Paper typography, made by design/fonts/make.py and registered
-      # by ATSApplicationFontsPath below; its licence travels with it.
-      - path: ../../design/fonts/GeologicaBauspiel-Bold.ttf
-        buildPhase: resources
-      - path: ../../design/fonts/GeologicaBauspiel-Light.ttf
-        buildPhase: resources
-      - path: ../../design/fonts/GeologicaBauspiel-Medium.ttf
-        buildPhase: resources
-      - path: ../../licenses/Geologica-OFL.txt
         buildPhase: resources
       - path: ../../plugins/openramble
         type: folder
@@ -120,6 +113,8 @@ targets:
         product: LocalASR
       - package: RambleCoreFFI
         product: RambleCore
+      - package: RambleCoreFFI
+        product: RambleDevices
       - package: Sparkle
         product: Sparkle
     settings:
@@ -171,7 +166,7 @@ targets:
         CFBundleURLTypes:
           - CFBundleURLName: is.waiwai.dictation.open
             CFBundleURLSchemes: [openramble]
-        NSUserActivityTypes: [is.waiwai.dictation.take, is.waiwai.dictation.dictionary]
+        NSUserActivityTypes: [is.waiwai.dictation.take]
         # System permission prompts also have Russian InfoPlist.strings.
         NSMicrophoneUsageDescription: >-
           Ramble uses the microphone to turn your speech into text.
@@ -188,6 +183,15 @@ targets:
         NSScreenCaptureUsageDescription: >-
           Ramble records the display you choose when you start a screen
           recording. The video stays on this Mac.
+        # Asked when the person adds a device in Settings, never before.
+        NSBonjourServices: [_ramble-sync._tcp]
+        NSLocalNetworkUsageDescription: >-
+          Ramble looks for your own devices, to keep your dictionary and your
+          numbers the same. Nothing goes over the internet.
+        # Asked when the first page of a recording is made, never before.
+        NSDownloadsFolderUsageDescription: >-
+          When you make a page of a recording, Ramble puts it in your
+          Downloads folder.
         NSHumanReadableCopyright: "© 2026 Mik Wiseman. MIT."
 
         # --- Updates (Sparkle) ---
@@ -230,11 +234,20 @@ targets:
       - path: OpenRamble/System/DictationHistoryStore.swift
       - path: OpenRamble/System/ReplacementsStore.swift
       - path: OpenRamble/System/SnippetsStore.swift
+      # `openramble meetings page` makes the page that the app makes.
+      - path: OpenRamble/System/MeetingStore.swift
+      - path: OpenRamble/System/MeetingAudioExporter.swift
+      - path: OpenRamble/System/RecordingPage.swift
+      - path: OpenRamble/UI/RecordingTime.swift
     dependencies:
       - package: DictationCore
         product: DictationCore
+      - package: DictationCore
+        product: DictationAudio
       - package: LocalASR
         product: LocalASR
+      - package: RambleCoreFFI
+        product: RambleCore
     settings:
       base:
         # OpenRamble and openramble collide on case-insensitive volumes.
@@ -266,6 +279,9 @@ targets:
     sources:
       - path: OpenRambleTests
       - path: ../../design/Neutral.swift
+      - path: ../../design/ReedsView.swift
+      - path: ../../design/DayField.swift
+      - path: ../../design/ShapedText.swift
       - path: ../../design/OnestCascade.swift
       - path: OpenRamble
         excludes:
@@ -298,6 +314,8 @@ targets:
         product: LocalASR
       - package: RambleCoreFFI
         product: RambleCore
+      - package: RambleCoreFFI
+        product: RambleDevices
       - package: Sparkle
         product: Sparkle
     settings:

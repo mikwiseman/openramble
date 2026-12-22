@@ -42,29 +42,6 @@ struct LiveTake: Sendable, Equatable {
         var longestWait: Duration = .seconds(60)
         /// Where a piece may end: the Mac's measured rule, unchanged.
         var pieces = SpeechSegmenter.Parameters()
-        /// How many times louder each stretch is heard than it was recorded.
-        /// The rule was measured on the app's microphone, which needs none.
-        var lift: Float = 1
-
-        /// The keyboard hears through a web page (`WebMicrophone`), whose
-        /// sound comes without the system's voice processing, reported about
-        /// 25 dB quieter than the app's. A voice the app hears near 0.2 then
-        /// arrives near 0.01, under the 0.02 the rule calls speech: the rule
-        /// found no breath to look at, and the words appeared only when the
-        /// take ended. Raised twelve times, 22 dB, the voice is speech again
-        /// and the room is still quiet. On a take lowered by 25 dB, anything
-        /// from eight to twenty times found the same breaths the app finds in
-        /// it. Only the rule hears the raised sound; the recording is kept as
-        /// it was heard.
-        static let keyboard = Parameters(lift: 12)
-
-        /// True Whisper Mode: lowers the quiet-speech VAD floor so 1am pillow
-        /// rambles trigger live previews and clean pause cuts without shouting.
-        static let whisper: Parameters = {
-            var pieces = SpeechSegmenter.Parameters()
-            pieces.speechPeak = WhisperCalibration.linear(fromDB: -54) // ~0.002 vs 0.02 standard
-            return Parameters(pieces: pieces, lift: 1)
-        }()
     }
 
     enum Step: Equatable, Sendable {
@@ -80,6 +57,9 @@ struct LiveTake: Sendable, Equatable {
     let parameters: Parameters
     private let sampleRate: Int
     private var segmenter: SpeechSegmenter
+    /// What counts as speech in this take: a whisper too, and a voice in the
+    /// keyboard, which arrives about 25 dB quieter than in the app.
+    private var voice: QuietVoice
     /// The length of the quiet now running, in samples.
     private var quiet = 0
     /// Whether anything was said since the last look, or the last piece.
@@ -92,6 +72,7 @@ struct LiveTake: Sendable, Equatable {
         self.parameters = parameters
         self.sampleRate = sampleRate
         segmenter = SpeechSegmenter(parameters: parameters.pieces, sampleRate: sampleRate)
+        voice = QuietVoice(ordinary: parameters.pieces.speechPeak, faintest: parameters.pieces.speechPeak / 10)
     }
 
     /// How much audio is waiting to be written.
@@ -104,7 +85,10 @@ struct LiveTake: Sendable, Equatable {
     /// the look happens as soon as it may, if the quiet still lasts.
     mutating func hear(peak: Float, count: Int, looks: Bool = true) -> Step? {
         guard !gaveUp else { return nil }
-        let peak = peak * parameters.lift
+        // Measured against the limit of this take, so that both rules below
+        // keep the one they were found with.
+        let limit = voice.limit(hearing: peak, for: Double(count) / Double(sampleRate))
+        let peak = peak * parameters.pieces.speechPeak / limit
         if let cut = segmenter.observe(peak: peak, count: count) {
             saidSinceLook = false
             return .keep(samples: cut)

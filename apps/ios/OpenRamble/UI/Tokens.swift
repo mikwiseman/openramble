@@ -154,8 +154,6 @@ enum Bauspiel {
         static let contrastEdge: CGFloat = 1
         /// The edge of the chosen segment.
         static let segmentEdge: CGFloat = 1
-        /// The ink slab under a quiet action's word.
-        static let quietUnderline: CGFloat = 2
         /// The capsule's edge when it is solid.
         static let capsuleEdge: CGFloat = 1.5
     }
@@ -171,11 +169,7 @@ enum Bauspiel {
         static let quietPadding: CGFloat = 8
         static let record: CGFloat = 84
         static let recordFace: CGFloat = 64
-        static let recordRim: CGFloat = 6
-        static let recordLift: CGFloat = 2
         static let stop: CGFloat = 72
-        static let stopRim: CGFloat = 5
-        static let stopRadius: CGFloat = 6
         static let iconBlock: CGFloat = 36
         static let icon: CGFloat = 20
         static let keyCap: CGFloat = 28
@@ -304,16 +298,8 @@ enum Bauspiel {
             static let capsuleOut: TimeInterval = 0.2
             static let doneIn: TimeInterval = 0.15
             static let settle: TimeInterval = 0.5
-            static let skylinePack: TimeInterval = 0.3
-            static let skylineHold: TimeInterval = 0.18
-            static let skylineStep: TimeInterval = 0.25
-            static let dotsLand: TimeInterval = 0.12
-            static let dotsStagger: TimeInterval = 0.06
-            static let dotsHop: TimeInterval = 0.3
-            static let dotsLoop: TimeInterval = 0.9
             static let dotsPulse: TimeInterval = 1
             static let crossFade: TimeInterval = 0.12
-            static let doneHold: TimeInterval = 1.5
             static let copiedHold: TimeInterval = 1
             static let stalled: TimeInterval = 10
         }
@@ -322,14 +308,8 @@ enum Bauspiel {
         static let flatTravel: CGFloat = 1
         /// The capsule moves this far as it leaves.
         static let capsuleTravel: CGFloat = 4
-        /// A writing dot drops this far as it lands.
-        static let dotsDrop: CGFloat = 4
-        /// And hops this high.
-        static let dotsHopHeight: CGFloat = 3
         /// The done sign arrives from this scale.
         static let doneScale: CGFloat = 0.8
-        /// Stop is the record block at 6/7.
-        static let stopScale: CGFloat = 0.857
         /// The dots' opacity at the bottom of a pulse.
         static let pulseLow: CGFloat = 0.4
     }

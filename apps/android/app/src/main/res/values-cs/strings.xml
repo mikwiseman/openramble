@@ -156,26 +156,22 @@
     <string name="words_heard_as">Slyšeno jako „%1$s“</string>
     <string name="words_snippet_phrase">„%1$s“</string>
     <string name="words_remove">Odstranit %1$s</string>
-    <string name="dictionary_nothing_new">Nic nového. Všechny fráze už ve slovníku máte.</string>
-    <plurals name="dictionary_added">
-        <item quantity="one">Přidána %1$d fráze.</item>
-        <item quantity="few">Přidány %1$d fráze.</item>
-        <item quantity="many">Přidáno %1$d fráze.</item>
-        <item quantity="other">Přidáno %1$d frází.</item>
-    </plurals>
-    <plurals name="dictionary_changed">
-        <item quantity="one">Změněna %1$d fráze.</item>
-        <item quantity="few">Změněny %1$d fráze.</item>
-        <item quantity="many">Změněno %1$d fráze.</item>
-        <item quantity="other">Změněno %1$d frází.</item>
-    </plurals>
-    <string name="dictionary_added_and_changed">Přidáno: %1$d. Změněno: %2$d.</string>
-    <string name="dictionary_not_a_dictionary">Tento soubor není slovník Ramble.</string>
-    <string name="dictionary_file_needs_newer">Tento soubor slovníku vyžaduje novější verzi Ramble (formát %1$d).</string>
-    <string name="dictionary_not_a_link">Toto není odkaz pro synchronizaci slovníku Ramble.</string>
-    <string name="dictionary_link_unreadable">Odkaz pro synchronizaci slovníku se nepodařilo přečíst.</string>
-    <string name="dictionary_link_needs_newer">Tento odkaz slovníku vyžaduje novější verzi Ramble (formát %1$d).</string>
-    <string name="dictionary_link_too_large">Odkaz pro synchronizaci slovníku je příliš velký.</string>
+
+    <string name="devices_title">Vaše zařízení</string>
+    <string name="devices_note">Slovník a vaše čísla jsou na všech stejné, přes vaši vlastní síť a bez internetu.</string>
+    <string name="devices_add">Přidat zařízení</string>
+    <string name="devices_looking">Na druhém zařízení otevřete Ramble a v nastavení také zvolte „%1$s“. Obě musí být ve stejné síti.</string>
+    <string name="devices_connect">Připojit</string>
+    <string name="devices_compare">Ukazuje %1$s stejné číslo?</string>
+    <string name="devices_same">Ano, stejné</string>
+    <string name="devices_different">Ne</string>
+    <string name="devices_waiting">Teď odpovězte na zařízení %1$s.</string>
+    <string name="devices_synced">Naposledy synchronizováno: %1$s</string>
+    <string name="devices_forget">Zapomenout</string>
+    <string name="devices_no_network">Ramble nevidí vaši síť. Připojte obě zařízení ke stejné Wi-Fi a zkuste to znovu.</string>
+    <string name="devices_differed">Čísla se neshodovala, proto se nic nesdílelo. Zkuste to znovu.</string>
+    <string name="devices_needs_update">Aktualizujte Ramble na obou zařízeních a zkuste to znovu.</string>
+    <string name="devices_lost">Spojení se přerušilo. Zkuste to znovu.</string>
 
     <!-- ===== The voice keyboard ===== -->
     <string name="ime_tap_to_speak">Klepněte a mluvte</string>

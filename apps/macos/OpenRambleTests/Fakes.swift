@@ -593,6 +593,8 @@ final class AppHarness {
     let meetingCapture = FakeMeetingCapture()
     let screenCapture = FakeScreenRecordingCapture()
     let announcer = FakeAnnouncer()
+    /// The pages the browser was asked to show.
+    var openedPages: [URL] = []
     /// How often the Settings pane for system audio was asked for.
     var systemAudioSettingsOpened = 0
     let inserter = FakeInserter()
@@ -746,6 +748,9 @@ final class AppHarness {
         // screen and Core Audio work; a test records what would be shown.
         state.stillRecordingPresenter = { [weak self] prompt in self?.stillRecordingPrompts.append(prompt) }
         state.otherMicrophoneProbe = { false }
+        // No page of a test reaches the tester's Downloads or browser.
+        state.pagesFolder = root
+        state.openPage = { [weak self] page in self?.openedPages.append(page) }
         return state
     }
 
@@ -819,7 +824,8 @@ final class AppHarness {
                 importRecognizer: importEngine,
                 focusedFieldReader: focusedField,
                 cleanupLegacyAgentStaging: cleanupLegacyAgentStaging,
-                makeMeetingCapture: { [meetingCapture] directory, _, includeSystemAudio, _, onSegment, _ in
+                makeMeetingCapture: { [meetingCapture] directory, _, includeSystemAudio, onLevels, onSegment, _ in
+                    meetingCapture.onLevels = onLevels
                     meetingCapture.prepare(directory: directory, includeSystemAudio: includeSystemAudio, onSegment: onSegment)
                     return meetingCapture
                 },
@@ -1358,6 +1364,8 @@ final class FakeMeetingCapture: MeetingCapturing, @unchecked Sendable {
     private(set) var directory: URL?
     private(set) var includeSystemAudio: Bool?
     private var onSegment: (@Sendable (MeetingSegmentRef) -> Void)?
+    /// Where the app wants to hear how loud both sides are.
+    var onLevels: (@Sendable (MeetingCapture.Levels) -> Void)?
     /// What `health(of: .system)` reports.
     var systemHealth = MeetingCapture.ChannelHealth.none
     /// What `health(of: .microphone)` reports. Default is a working mic so

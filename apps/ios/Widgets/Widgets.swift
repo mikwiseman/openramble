@@ -9,22 +9,27 @@ struct OpenRambleWidgets: WidgetBundle {
     var body: some Widget {
         DictationLiveActivity()
         DictateControl()
+        DictateWidget()
     }
 }
 
 private typealias Stage = DictationActivityAttributes.ContentState.Stage
 
+/// The take that is recorded now, for the control and the widget.
+///
+/// A card the app no longer keeps up to date belongs to an app that was
+/// closed: there is nothing to stop, so it does not count.
+private func runningTake() -> DictationActivityAttributes.ContentState? {
+    Activity<DictationActivityAttributes>.activities.lazy
+        .filter { $0.activityState == .active }
+        .map(\.content.state).first(where: \.stage.isRunning)
+}
+
 /// Control Center toggle bound to the dictation that is currently running.
 private struct DictateControlProvider: ControlValueProvider {
     var previewValue: Stage? { nil }
 
-    func currentValue() async throws -> Stage? {
-        // A card the app no longer keeps up to date belongs to an app that was
-        // closed: there is nothing to stop, so the control is off.
-        Activity<DictationActivityAttributes>.activities.lazy
-            .filter { $0.activityState == .active }
-            .map(\.content.state.stage).first(where: \.isRunning)
-    }
+    func currentValue() async throws -> Stage? { runningTake()?.stage }
 }
 
 struct DictateControl: ControlWidget {
@@ -50,12 +55,85 @@ struct DictateControl: ControlWidget {
     }
 }
 
+/// One button on the Home Screen and beside the map in the car: tap, speak,
+/// tap. It needs no look at the phone, so it is the whole of Ramble in CarPlay.
+struct DictateWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: DictationActivityAttributes.widgetKind, provider: DictateTimeline()) { entry in
+            DictateTile(take: entry.take)
+                .containerBackground(Bauspiel.Palette.card, for: .widget)
+        }
+        .configurationDisplayName("Dictate")
+        .description("Start or stop dictation on this device.")
+        // CarPlay shows the small size only.
+        .supportedFamilies([.systemSmall])
+    }
+}
+
+private struct DictateTimeline: TimelineProvider {
+    struct Entry: TimelineEntry {
+        let date: Date
+        let take: DictationActivityAttributes.ContentState?
+    }
+
+    func placeholder(in _: Context) -> Entry { Entry(date: .now, take: nil) }
+
+    func getSnapshot(in context: Context, completion: @escaping (Entry) -> Void) {
+        completion(Entry(date: .now, take: context.isPreview ? nil : runningTake()))
+    }
+
+    /// The app draws the tile again whenever a recording begins, waits or
+    /// ends. The second look is for an app that was closed in the middle.
+    func getTimeline(in _: Context, completion: @escaping (Timeline<Entry>) -> Void) {
+        let take = runningTake()
+        completion(Timeline(
+            entries: [Entry(date: .now, take: take)],
+            policy: take == nil ? .never : .after(.now.addingTimeInterval(DictationActivityAttributes.patience))
+        ))
+    }
+}
+
+/// The whole tile is one button with the sign the app's own record button
+/// carries: a red disc to start, a square to stop.
+private struct DictateTile: View {
+    let take: DictationActivityAttributes.ContentState?
+
+    var body: some View {
+        if take == nil {
+            Button(intent: DictateIntent()) { face }.buttonStyle(.plain)
+        } else {
+            Button(intent: StopDictationIntent()) { face }.buttonStyle(.plain)
+                .accessibilityLabel("Stop")
+        }
+    }
+
+    private var face: some View {
+        VStack(spacing: 12) {
+            RecordFace(recording: take != nil)
+                .frame(width: Bauspiel.Size.recordFace, height: Bauspiel.Size.recordFace)
+                .widgetAccentable()
+            Group {
+                if let take, take.stage == .listening {
+                    Elapsed(state: take).font(.headline.monospacedDigit()).multilineTextAlignment(.center)
+                } else {
+                    Text(take == nil ? "Dictate" : "Paused").typeset(Bauspiel.Typography.label)
+                }
+            }
+            .foregroundStyle(Bauspiel.Palette.ink)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .contentShape(.rect)
+    }
+}
+
 /// The take while it is recorded and written. The island says only three
 /// things, each with its sign: listening and paused, with the time, and writing.
 struct DictationLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: DictationActivityAttributes.self) { context in
-            LockScreenTake(state: context.state.seen(isStale: context.isStale))
+            TakeCard(state: context.state.seen(isStale: context.isStale))
         } dynamicIsland: { context in
             let state = context.state.seen(isStale: context.isStale)
             return DynamicIsland {
@@ -103,6 +181,8 @@ struct DictationLiveActivity: Widget {
                     .environment(\.colorScheme, .dark)
             }
         }
+        // The dashboard of a car and the Smart Stack of a watch.
+        .supplementalActivityFamilies([.small])
     }
 
     /// A state is a short label: lowercase, no ellipsis.
@@ -130,6 +210,44 @@ struct DictationLiveActivity: Widget {
         case .failed:
             return String(localized: "Open Ramble to try again.")
         }
+    }
+}
+
+private struct TakeCard: View {
+    let state: DictationActivityAttributes.ContentState
+    @Environment(\.activityFamily) private var family
+
+    var body: some View {
+        if family == .small { SmallTake(state: state) } else { LockScreenTake(state: state) }
+    }
+}
+
+/// In the car: the sign, the state and the time, read in one glance. Nothing
+/// to push, since CarPlay passes no touch on to a Live Activity, and no word
+/// that asks the driver to take the phone.
+private struct SmallTake: View {
+    let state: DictationActivityAttributes.ContentState
+
+    var body: some View {
+        HStack(spacing: 12) {
+            StageSign(stage: state.stage, size: 24)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(DictationLiveActivity.headline(state))
+                    .font(.headline)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.7)
+                if state.stage != .failed, state.stage != .interrupted {
+                    Elapsed(state: state)
+                        .font(.title2.monospacedDigit().weight(.semibold))
+                        .multilineTextAlignment(.leading)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .foregroundStyle(Bauspiel.Palette.ink)
+        .padding(.horizontal, 12)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .activityBackgroundTint(Bauspiel.Palette.card)
     }
 }
 

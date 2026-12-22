@@ -48,21 +48,4 @@ final class OverlayPlacementTests: XCTestCase {
         state.overlayPlacement = .bottom
         XCTAssertEqual(harness.defaults.string(forKey: "overlayPlacement"), "bottom")
     }
-
-    func testAppModeOverridesPersistAndApply() throws {
-        let harness = try AppHarness()
-        defer { harness.tearDown() }
-        let state = harness.makeState()
-        let terminal = TargetApplication(bundleIdentifier: "com.apple.Terminal", processIdentifier: 1, localizedName: "Terminal")
-        XCTAssertEqual(state.promptModePolicy.mode(for: terminal), .verbatim)
-
-        state.setAppMode(.prose, for: "com.apple.Terminal")
-        XCTAssertEqual(state.promptModePolicy.mode(for: terminal), .prose)
-
-        let relaunched = harness.makeState()
-        XCTAssertEqual(relaunched.promptModePolicy.mode(for: terminal), .prose)
-
-        relaunched.setAppMode(nil, for: "com.apple.Terminal")
-        XCTAssertEqual(relaunched.promptModePolicy.mode(for: terminal), .verbatim)
-    }
 }

@@ -122,6 +122,13 @@ struct OpenRambleShortcuts: AppShortcutsProvider {
             shortTitle: "Dictate",
             systemImageName: "waveform"
         )
+        // In the car there is no Stop to tap: the end is said, too.
+        AppShortcut(
+            intent: StopDictationIntent(),
+            phrases: ["Stop \(.applicationName)", "Finish dictation with \(.applicationName)"],
+            shortTitle: "Stop recording",
+            systemImageName: "stop.circle"
+        )
         AppShortcut(
             intent: AppendToLastTakeIntent(),
             phrases: ["Continue my last dictation in \(.applicationName)"],

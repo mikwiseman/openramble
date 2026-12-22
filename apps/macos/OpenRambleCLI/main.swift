@@ -1,12 +1,8 @@
 import AppKit
-import CoreImage
-import CoreImage.CIFilterBuiltins
 import Darwin
 import DictationCore
 import Foundation
-import ImageIO
 import LocalASR
-import UniformTypeIdentifiers
 
 func diagnostic(_ text: String) {
     FileHandle.standardError.write(Data((text + "\n").utf8))
@@ -21,6 +17,7 @@ Usage: openramble AUDIO_FILE [--format txt|json|srt|vtt]
        openramble listen [--timeout SEC] [--json]
        openramble meetings list [--json] [--limit N] [--completed-only]
        openramble meetings get <id|latest> [--format markdown|json|txt]
+       openramble meetings page <id|latest> [--notes notes.md] [--output page.html] [--without-sound]
        openramble meetings path <id|latest>
        openramble dictionary list [--json]
        openramble dictionary add <written> [--spoken <phrase>] [--no-inflect] [--no-phonetic] [--no-boost]
@@ -29,11 +26,10 @@ Usage: openramble AUDIO_FILE [--format txt|json|srt|vtt]
        openramble dictionary remove-snippet <trigger>
        openramble dictionary import <file.json | -> [--json]
        openramble dictionary export [file.json]
-       openramble dictionary link [--qr] [--qr-png PATH]
        openramble --check-model
 
 Uses the installed OpenRamble Voice model offline, even when the GUI is closed.
-With --hebrew it uses the optional Hebrew model from Settings → Setup.
+With --hebrew it uses the optional Hebrew model from Settings → About.
 The `last`, `history`, `listen`, `meetings`, and `dictionary` subcommands operate on local OpenRamble data offline.
 Results go to stdout or separate files in --output-dir; progress goes to stderr.
 Existing output files are never overwritten. One failed input does not stop others.
@@ -42,7 +38,7 @@ Long jobs yield while OpenRamble is dictating. Ctrl-C stops the job safely.
 Options:
   --format FORMAT        txt (default), json, srt or vtt (markdown/json/txt for meetings get)
   --output-dir DIRECTORY write separate transcripts here
-  --diarize              identify speakers offline (included with OpenRamble Voice in Settings → Setup)
+  --diarize              identify speakers offline (the speaker model comes with the speech model)
   --hebrew               the audio is in Hebrew: use the Hebrew model
   --model-dir DIRECTORY  use a prepared folder containing the GGUF model
   --check-model          check model availability without loading it
@@ -78,9 +74,16 @@ distributed notifications (no network sockets) and prints the finished take.
 let meetingsUsage = """
 Usage: openramble meetings list [--json] [--limit N] [--completed-only]
        openramble meetings get <id|latest> [--format markdown|json|txt]
+       openramble meetings page <id|latest> [--notes notes.md] [--output page.html] [--without-sound]
        openramble meetings path <id|latest>
 
 Reads local OpenRamble recordings directly from Application Support, completely offline.
+
+`page` makes one HTML file with the words and the sound, which opens in any browser
+without the internet, and prints its path. It goes to Downloads under the recording's
+name, beside what is there already; --output puts it exactly where you say, in place
+of what was there. The Markdown of --notes stands above the words, and a time in it,
+such as [12:31], plays the recording from there.
 """
 
 let dictionaryUsage = """
@@ -91,7 +94,6 @@ Usage: openramble dictionary list [--json]
        openramble dictionary remove-snippet <trigger>
        openramble dictionary import <file.json | -> [--json]
        openramble dictionary export [file.json]
-       openramble dictionary link [--qr] [--qr-png PATH]
 
 Reads and updates your local OpenRamble dictionary and voice snippets offline, and notifies the running Mac app to reload immediately.
 """
@@ -101,6 +103,7 @@ enum MeetingsCommand: Sendable {
     case list(json: Bool, limit: Int?, completedOnly: Bool)
     case get(query: String, format: MeetingOutputFormat)
     case path(query: String)
+    case page(query: String, notes: String?, output: String?, withSound: Bool)
 }
 
 enum MeetingOutputFormat: String, Sendable {
@@ -163,6 +166,36 @@ func parseMeetingsCommand(_ arguments: [String]) throws -> MeetingsCommand {
             throw CLIError(code: 64, message: "Specify a recording ID (or 'latest').\n\n\(meetingsUsage)")
         }
         return .get(query: query, format: format)
+    case "page":
+        var query: String?
+        var notes: String?
+        var output: String?
+        var withSound = true
+        while let arg = args.popFirst() {
+            switch arg {
+            case "--notes", "--output":
+                guard let path = args.popFirst(), !path.isEmpty else {
+                    throw CLIError(code: 64, message: "\(arg) requires a file")
+                }
+                if arg == "--notes" { notes = path } else { output = path }
+            case "--without-sound":
+                withSound = false
+            case "-h", "--help":
+                return .help
+            default:
+                guard !arg.hasPrefix("-") else {
+                    throw CLIError(code: 64, message: "Unknown option for meetings page: \(arg)")
+                }
+                guard query == nil else {
+                    throw CLIError(code: 64, message: "Unexpected extra argument: \(arg)")
+                }
+                query = arg
+            }
+        }
+        guard let query else {
+            throw CLIError(code: 64, message: "Specify a recording ID (or 'latest').\n\n\(meetingsUsage)")
+        }
+        return .page(query: query, notes: notes, output: output, withSound: withSound)
     case "path":
         var query: String?
         while let arg = args.popFirst() {
@@ -538,7 +571,7 @@ func runListen(_ command: ListenCommand) async throws -> Int32 {
         let wakeFlag = ListenNotificationFlag()
         let center = DistributedNotificationCenter.default()
         let observer = center.addObserver(
-            forName: Notification.Name(DictionarySyncLink.dictationCompletedNotificationName),
+            forName: Notification.Name(LocalNotice.dictationCompleted),
             object: nil,
             queue: nil
         ) { _ in
@@ -547,7 +580,7 @@ func runListen(_ command: ListenCommand) async throws -> Int32 {
         defer { center.removeObserver(observer) }
 
         center.postNotificationName(
-            Notification.Name(DictionarySyncLink.listenRequestNotificationName),
+            Notification.Name(LocalNotice.listenRequest),
             object: UUID().uuidString,
             userInfo: nil,
             deliverImmediately: true
@@ -646,6 +679,13 @@ func resolveMeeting(
     return first
 }
 
+/// A page speaks the language of the app, also when the command line runs from
+/// outside of it and has preferences of its own.
+func speakTheLanguageOfTheApp() {
+    let chosen = (try? resolveDictionaryDefaults())?.defaults.string(forKey: L10n.preferenceKey)
+    L10n.shared.followTheMacUntilChosen(preferredLanguages: (chosen.map { [$0] } ?? []) + Locale.preferredLanguages)
+}
+
 func runMeetings(_ command: MeetingsCommand) throws -> Int32 {
     if case .help = command {
         print(meetingsUsage)
@@ -715,6 +755,31 @@ func runMeetings(_ command: MeetingsCommand) throws -> Int32 {
         let dir = root.appending(path: target.id.uuidString, directoryHint: .isDirectory).path
         try FileHandle.standardOutput.write(contentsOf: Data((dir + "\n").utf8))
         return 0
+    case let .page(query, notes, output, withSound):
+        let target = try resolveMeeting(query: query, in: meetings, root: root)
+        guard target.transcriptionState != .live else {
+            throw CLIError(code: 75, message: "The words of this recording are still being written. Try again when they are done.")
+        }
+        let written = try notes.map { path in
+            guard let text = FileManager.default.contents(atPath: path).flatMap({ String(data: $0, encoding: .utf8) }) else {
+                throw CLIError(code: 66, message: "Could not read the notes in \(path).")
+            }
+            return text
+        }
+        speakTheLanguageOfTheApp()
+        do {
+            let page = try RecordingPage.make(
+                target,
+                from: MeetingStore(root: root),
+                notes: written,
+                withSound: withSound,
+                at: output.map { .file(URL(fileURLWithPath: $0)) } ?? .folder(.downloadsDirectory)
+            )
+            try FileHandle.standardOutput.write(contentsOf: Data((page.path + "\n").utf8))
+        } catch {
+            throw CLIError(code: 73, message: L10n.tr("The page was not made. %@", error.localizedDescription))
+        }
+        return 0
     }
 }
 
@@ -729,7 +794,6 @@ enum DictionaryCommand: Sendable {
     case removeSnippet(trigger: String)
     case `import`(source: String, json: Bool)
     case export(destination: String?)
-    case link(qr: Bool, qrPNG: String?)
 }
 
 func parseDictionaryCommand(_ arguments: [String]) throws -> DictionaryCommand {
@@ -889,22 +953,6 @@ func parseDictionaryCommand(_ arguments: [String]) throws -> DictionaryCommand {
             }
         }
         return .export(destination: destination)
-    case "link":
-        var qr = false
-        var qrPNG: String?
-        while let arg = args.popFirst() {
-            switch arg {
-            case "--qr": qr = true
-            case "--qr-png":
-                guard let path = args.popFirst(), !path.isEmpty else {
-                    throw CLIError(code: 64, message: "--qr-png requires a file path")
-                }
-                qrPNG = path
-            case "-h", "--help": return .help
-            default: throw CLIError(code: 64, message: "Unknown option for dictionary link: \(arg)")
-            }
-        }
-        return .link(qr: qr, qrPNG: qrPNG)
     default:
         throw CLIError(code: 64, message: "Unknown dictionary subcommand: \(sub)\n\n\(dictionaryUsage)")
     }
@@ -938,7 +986,7 @@ func resolveDictionaryDefaults() throws -> (suite: String, defaults: UserDefault
 
 func notifyDictionaryChanged(suite: String) {
     DistributedNotificationCenter.default().postNotificationName(
-        Notification.Name(DictionarySyncLink.changeNotificationName),
+        Notification.Name(LocalNotice.dictionaryChanged),
         object: suite,
         userInfo: nil,
         deliverImmediately: true
@@ -1098,118 +1146,6 @@ func runDictionary(_ command: DictionaryCommand) throws -> Int32 {
             try FileHandle.standardOutput.write(contentsOf: Data("\n".utf8))
         }
         return 0
-    case let .link(qr, qrPNG):
-        let url = try DictionarySyncLink.encode(loadedWords.replacements, snippets: loadedSnippets.snippets)
-        let text = url.absoluteString
-        if text.count > DictionarySyncLink.recommendedQRMaxLength {
-            diagnostic("Note: link is \(text.count) characters (large for a single QR code). Use AirDrop with `openramble dictionary export` if your camera cannot scan it.")
-        }
-        if let qrPNG {
-            try writeQRPNG(for: text, to: URL(fileURLWithPath: qrPNG))
-            diagnostic("Saved QR code: \(qrPNG)")
-        }
-        if qr {
-            let art = try renderTerminalQR(for: text)
-            try FileHandle.standardOutput.write(contentsOf: Data((art + "\n").utf8))
-        }
-        try FileHandle.standardOutput.write(contentsOf: Data((text + "\n").utf8))
-        return 0
-    }
-}
-
-func makeQRMatrix(for text: String) throws -> [[Bool]] {
-    let filter = CIFilter.qrCodeGenerator()
-    filter.message = Data(text.utf8)
-    filter.correctionLevel = "M"
-    guard let output = filter.outputImage else {
-        throw CLIError(code: 70, message: "Could not generate QR code.")
-    }
-    let width = Int(output.extent.width.rounded())
-    let height = Int(output.extent.height.rounded())
-    guard width > 0, height > 0 else {
-        throw CLIError(code: 70, message: "Generated QR code is empty.")
-    }
-    var pixels = [UInt8](repeating: 255, count: width * height)
-    let context = CIContext()
-    context.render(
-        output,
-        toBitmap: &pixels,
-        rowBytes: width,
-        bounds: output.extent,
-        format: .L8,
-        colorSpace: CGColorSpaceCreateDeviceGray()
-    )
-    var matrix: [[Bool]] = []
-    matrix.reserveCapacity(height)
-    for y in 0..<height {
-        var row: [Bool] = []
-        row.reserveCapacity(width)
-        for x in 0..<width {
-            row.append(pixels[y * width + x] < 128)
-        }
-        matrix.append(row)
-    }
-    return matrix
-}
-
-func renderTerminalQR(for text: String) throws -> String {
-    let core = try makeQRMatrix(for: text)
-    let quiet = 2
-    let size = core.count + quiet * 2
-    let padded: [[Bool]] = (0..<size).map { y in
-        (0..<size).map { x in
-            let cy = y - quiet
-            let cx = x - quiet
-            guard cy >= 0, cy < core.count, cx >= 0, cx < core[cy].count else { return false }
-            return core[cy][cx]
-        }
-    }
-    // Render black modules on a white background using Unicode half-blocks so
-    // both dark and light terminals scan reliably with any phone camera.
-    let prefix = "\u{1B}[30;47m"
-    let suffix = "\u{1B}[0m"
-    var lines: [String] = []
-    var y = 0
-    while y < size {
-        var line = prefix
-        for x in 0..<size {
-            let topDark = padded[y][x]
-            let bottomDark = (y + 1 < size) ? padded[y + 1][x] : false
-            switch (topDark, bottomDark) {
-            case (true, true): line.append("█")
-            case (true, false): line.append("▀")
-            case (false, true): line.append("▄")
-            case (false, false): line.append(" ")
-            }
-        }
-        line.append(suffix)
-        lines.append(line)
-        y += 2
-    }
-    return lines.joined(separator: "\n")
-}
-
-func writeQRPNG(for text: String, to destination: URL) throws {
-    let filter = CIFilter.qrCodeGenerator()
-    filter.message = Data(text.utf8)
-    filter.correctionLevel = "M"
-    guard let output = filter.outputImage else {
-        throw CLIError(code: 70, message: "Could not generate QR code.")
-    }
-    let quiet: CGFloat = 4
-    let scale: CGFloat = 10
-    let paddedExtent = output.extent.insetBy(dx: -quiet, dy: -quiet)
-    let white = CIImage(color: CIColor.white).cropped(to: paddedExtent)
-    let composited = output.composited(over: white)
-    let scaled = composited.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
-    let context = CIContext()
-    guard let cgImage = context.createCGImage(scaled, from: scaled.extent),
-          let sink = CGImageDestinationCreateWithURL(destination as CFURL, UTType.png.identifier as CFString, 1, nil) else {
-        throw CLIError(code: 70, message: "Could not write QR PNG to \(destination.path).")
-    }
-    CGImageDestinationAddImage(sink, cgImage, nil)
-    guard CGImageDestinationFinalize(sink) else {
-        throw CLIError(code: 70, message: "Could not finalize QR PNG at \(destination.path).")
     }
 }
 
@@ -1282,7 +1218,7 @@ func resolveEngineDirectory(explicit: String?, hebrew: Bool) async throws -> URL
         let manifest = try ModelManifest.bundledHebrew()
         let layout = try ModelInstallLayout(manifest: manifest, root: root)
         guard await ModelStore(manifest: manifest, layout: layout).inspectInstalledState().isReady else {
-            throw CLIError(code: 69, message: "Hebrew is not installed. Open OpenRamble and download it in Settings → Setup → More languages.")
+            throw CLIError(code: 69, message: "Hebrew is not installed. Open Ramble and download it in Settings → About → More languages.")
         }
         return layout.engineDirectory
     }
@@ -1335,7 +1271,7 @@ func run(_ options: Options) async throws -> Int32 {
         guard await ModelStore(manifest: manifest, layout: layout).inspectInstalledState().isReady else {
             throw CLIError(
                 code: 69,
-                message: "Speaker identification is not installed yet. Open OpenRamble and finish OpenRamble Voice setup in Settings → Setup."
+                message: "Speaker identification is not installed yet. Open Ramble and finish the speech model download in Settings → About."
             )
         }
         diarizationDirectory = layout.engineDirectory

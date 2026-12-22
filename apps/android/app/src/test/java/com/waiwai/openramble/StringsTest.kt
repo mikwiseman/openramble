@@ -97,7 +97,7 @@ class StringsTest {
     fun noScreenHasWordsWrittenIntoItsCode() {
         val names = setOf(
             // The licences are legal texts under their own names, and the brand line is drawn like a logo.
-            "OpenRamble (MIT)", "Third-party notices", "Onest Font (SIL OFL 1.1)", "Geologica Font (SIL OFL 1.1)",
+            "OpenRamble (MIT)", "Third-party notices", "Onest Font (SIL OFL 1.1)",
             "OpenRamble Dictionary.json", "OPENRAMBLE // BAUSPIEL",
             // The name of an animation, seen only in developer tools.
             "Record shape",

@@ -2,3 +2,5 @@
 "NSAudioCaptureUsageDescription" = "Ramble snima zvuk koji vaš Mac reproducira kako bi u transkriptu bili i vaši sugovornici sa sastanka. Snimka ostaje na ovom Macu i nikad se nikamo ne šalje.";
 "NSCameraUsageDescription" = "Ramble koristi kameru samo kad uključite kružić kamere za snimanje zaslona. Video ostaje na ovom Macu.";
 "NSScreenCaptureUsageDescription" = "Ramble snima zaslon koji odaberete kad pokrenete snimanje zaslona. Video ostaje na ovom Macu.";
+"NSLocalNetworkUsageDescription" = "Ramble traži vaše uređaje kako bi rječnik i brojke na svima bili isti. Ništa ne ide preko interneta.";
+"NSDownloadsFolderUsageDescription" = "Kad izradite stranicu od snimke, Ramble je sprema u vašu mapu Preuzimanja.";

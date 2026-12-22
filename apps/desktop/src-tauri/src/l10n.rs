@@ -611,12 +611,14 @@ mod tests {
     /// was left behind.
     const SPELLED_ALIKE: &[(&str, &str)] = &[
         ("appearance.system", "da de sv"),
+        ("devices.different", "es it"),
         ("guide", "da fr sv"),
         (
             "key.paste",
             "bg cs da el es et fi fr he hr hu it lt lv mt nl pl pt ro ru sk sl sv uk",
         ),
         ("meetings.stop", "da"),
+        ("page.pause", "da de fr"),
         ("quote", "it mt nl pt"),
         ("shape.email", "el it mt"),
         ("shape.original", "da de es fr pt ro sv"),

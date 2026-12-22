@@ -158,28 +158,22 @@
     <string name="words_heard_as">Tinstema\' bħala “%1$s”</string>
     <string name="words_snippet_phrase">“%1$s”</string>
     <string name="words_remove">Neħħi %1$s</string>
-    <string name="dictionary_nothing_new">Xejn ġdid. Kull frażi diġà tinsab fid-dizzjunarju tiegħek.</string>
-    <plurals name="dictionary_added">
-        <item quantity="one">%1$d frażi miżjuda.</item>
-        <item quantity="two">%1$d frażijiet miżjuda.</item>
-        <item quantity="few">%1$d frażijiet miżjuda.</item>
-        <item quantity="many">%1$d-il frażi miżjuda.</item>
-        <item quantity="other">%1$d frażi miżjuda.</item>
-    </plurals>
-    <plurals name="dictionary_changed">
-        <item quantity="one">%1$d frażi mibdula.</item>
-        <item quantity="two">%1$d frażijiet mibdula.</item>
-        <item quantity="few">%1$d frażijiet mibdula.</item>
-        <item quantity="many">%1$d-il frażi mibdula.</item>
-        <item quantity="other">%1$d frażi mibdula.</item>
-    </plurals>
-    <string name="dictionary_added_and_changed">Miżjuda: %1$d. Mibdula: %2$d.</string>
-    <string name="dictionary_not_a_dictionary">Dan il-fajl mhuwiex dizzjunarju ta\' Ramble.</string>
-    <string name="dictionary_file_needs_newer">Dan il-fajl tad-dizzjunarju jeħtieġ verżjoni aktar ġdida ta\' Ramble (format %1$d).</string>
-    <string name="dictionary_not_a_link">Dan mhuwiex link ta\' sinkronizzazzjoni tad-dizzjunarju ta\' Ramble.</string>
-    <string name="dictionary_link_unreadable">Il-link tas-sinkronizzazzjoni tad-dizzjunarju ma setax jinqara.</string>
-    <string name="dictionary_link_needs_newer">Dan il-link tad-dizzjunarju jeħtieġ verżjoni aktar ġdida ta\' Ramble (format %1$d).</string>
-    <string name="dictionary_link_too_large">Il-link tas-sinkronizzazzjoni tad-dizzjunarju kbir wisq.</string>
+
+    <string name="devices_title">L-apparati tiegħek</string>
+    <string name="devices_note">Id-dizzjunarju u n-numri tiegħek huma l-istess fuq kollha, minn fuq in-netwerk tiegħek u mingħajr internet.</string>
+    <string name="devices_add">Żid apparat</string>
+    <string name="devices_looking">Fuq l-apparat l-ieħor iftaħ Ramble u agħżel “%1$s” fl-Issettjar hemm ukoll. It-tnejn iridu jkunu fuq l-istess netwerk.</string>
+    <string name="devices_connect">Qabbad</string>
+    <string name="devices_compare">%1$s juri l-istess numru?</string>
+    <string name="devices_same">Iva, l-istess</string>
+    <string name="devices_different">Le</string>
+    <string name="devices_waiting">Issa wieġeb fuq %1$s.</string>
+    <string name="devices_synced">L-aħħar sinkronizzazzjoni: %1$s</string>
+    <string name="devices_forget">Insa</string>
+    <string name="devices_no_network">Ramble ma jistax jara n-netwerk tiegħek. Qabbad iż-żewġ apparati mal-istess Wi-Fi u erġa’ pprova.</string>
+    <string name="devices_differed">In-numri ma kinux l-istess, għalhekk ma nqasam xejn. Erġa’ pprova.</string>
+    <string name="devices_needs_update">Aġġorna Ramble fuq iż-żewġ apparati, imbagħad erġa’ pprova.</string>
+    <string name="devices_lost">Il-konnessjoni ntilfet. Erġa’ pprova.</string>
 
     <!-- ===== The voice keyboard ===== -->
     <string name="ime_tap_to_speak">Agħfas u tkellem</string>

@@ -2,3 +2,5 @@
 "NSAudioCaptureUsageDescription" = "Ramble tallentaa Macin toistaman äänen, jotta kokouksen muut osallistujat näkyvät tekstimuunnoksessa. Tallenne pysyy tällä Macilla, eikä sitä koskaan lähetetä minnekään.";
 "NSCameraUsageDescription" = "Ramble käyttää kameraa vain, kun laitat kamerakuplan päälle näytön tallennusta varten. Video pysyy tällä Macilla.";
 "NSScreenCaptureUsageDescription" = "Ramble tallentaa valitsemasi näytön, kun aloitat näytön tallennuksen. Video pysyy tällä Macilla.";
+"NSLocalNetworkUsageDescription" = "Ramble etsii omia laitteitasi, jotta sanakirja ja lukusi ovat samat kaikissa. Mitään ei kulje internetin kautta.";
+"NSDownloadsFolderUsageDescription" = "Kun teet tallenteesta sivun, Ramble laittaa sen Lataukset-kansioosi.";

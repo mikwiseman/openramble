@@ -97,23 +97,6 @@ struct RecordingDock: View {
                     }
                     .buttonStyle(.plain)
 
-                    Button {
-                        _ = dictation.dropMomentFlag()
-                    } label: {
-                        Label {
-                            Text(verbatim: MomentFlag.title(count: dictation.activeMomentFlags.count))
-                        } icon: {
-                            Image(systemName: "flag.fill")
-                        }
-                        .typeset(Bauspiel.Typography.smallLabel)
-                        .foregroundStyle(Bauspiel.Brand.dot)
-                        .padding(.horizontal, 14)
-                        .frame(minHeight: 36)
-                        .floatingGlassCapsule()
-                    }
-                    .buttonStyle(.plain)
-                    .sensoryFeedback(.impact(weight: .medium), trigger: dictation.flagDroppedCount)
-
                     if let openWalkMode {
                         Button(action: openWalkMode) {
                             Image(systemName: "figure.walk")
@@ -134,6 +117,9 @@ struct RecordingDock: View {
                             .disabled(!dictation.isRecording && !dictation.isPaused)
                     } else if let search {
                         GlassCircle(tool: "il-search", label: "Search", action: search)
+                    } else {
+                        // The button stays in the middle.
+                        Color.clear.frame(height: 1)
                     }
                 }
                 .frame(maxWidth: .infinity)
@@ -186,6 +172,7 @@ struct RecordingDock: View {
 struct RunningTime: View {
     @Environment(Dictation.self) private var dictation
     var tint: Color = Bauspiel.Palette.ink
+    var role = Self.role
 
     static let role = Bauspiel.Typography.Role(
         face: .label, size: 22, lineHeight: 28, tracking: 0, tabular: true, textStyle: .title2
@@ -200,18 +187,21 @@ struct RunningTime: View {
     var body: some View {
         if let interval = Self.interval(for: dictation) {
             Text(timerInterval: interval, countsDown: false)
-                .typeset(Self.role)
+                .typeset(role)
                 .foregroundStyle(tint)
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
                 .accessibilityLabel("Recording time")
+                .accessibilityValue(Text(timerInterval: interval, countsDown: false))
         } else if case let .paused(elapsed) = dictation.phase {
-            Text(Duration.seconds(max(0, Int(elapsed.rounded(.down)))).formatted(.time(pattern: .minuteSecond)))
-                .typeset(Self.role)
+            let stands = Duration.seconds(max(0, Int(elapsed.rounded(.down))))
+            Text(stands.formatted(.time(pattern: .minuteSecond)))
+                .typeset(role)
                 .foregroundStyle(tint.opacity(0.65))
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
                 .accessibilityLabel("Recording time")
+                .accessibilityValue(stands.formatted(.units(allowed: [.hours, .minutes, .seconds], width: .wide)))
         }
     }
 }

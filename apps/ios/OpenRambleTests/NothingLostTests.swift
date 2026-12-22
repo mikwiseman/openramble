@@ -315,14 +315,14 @@ final class NothingLostTests: XCTestCase {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
         let id = UUID().uuidString
-        for name in ["ghost-\(id).wav", "ramble-discard-\(id).wav", "openramble-teach-\(id).wav", "something else.wav"] {
-            try writeTone(to: folder.appending(path: name), seconds: 0.1)
+        for name in ["ghost-\(id).wav", "ramble-discard-\(id).wav", "openramble-teach-\(id).wav", "watch-\(id).aac", "something else.wav"] {
+            try Data([1, 2, 3]).write(to: folder.appending(path: name))
         }
         Dictation.removeLeftSound(in: folder)
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder.path), ["something else.wav"])
     }
 
-    // MARK: - Whisper Mode
+    // MARK: - A whisper
 
     func testSilenceIsNotAWhisper() throws {
         let file = URL.temporaryDirectory.appending(path: "whisper-\(UUID().uuidString).wav")
@@ -330,17 +330,18 @@ final class NothingLostTests: XCTestCase {
         let (_, continuation) = AsyncStream<[Float]>.makeStream()
         let sink = try AudioSink(url: file, continuation: continuation)
         defer { _ = sink.close() }
-        func hears(_ peak: Float, whispering: Bool) throws -> Bool {
+        var voice = Dictation.quietVoice()
+        func hears(_ peak: Float) throws -> Bool {
             try sink.receive((0..<16_000).map { peak * sin(Float($0) * 0.08) }, rate: 16_000)
-            return Dictation.hears(sink.decibels, whispering: whispering)
+            return Dictation.hears(sink.decibels, by: &voice)
         }
-        XCTAssertFalse(try hears(0, whispering: true))
-        XCTAssertFalse(try hears(0.0005, whispering: true), "the hiss of a microphone")
-        XCTAssertTrue(try hears(0.003, whispering: true), "a whisper")
-        XCTAssertFalse(try hears(0.003, whispering: false))
-        XCTAssertTrue(try hears(0.1, whispering: false))
+        XCTAssertFalse(try hears(0))
+        XCTAssertFalse(try hears(0.0005), "the hiss of a microphone")
+        XCTAssertTrue(try hears(0.003), "a whisper")
+        XCTAssertTrue(try hears(0.1))
+        XCTAssertFalse(try hears(0.003), "a sound far under an ordinary voice")
         sink.isPaused = true
-        XCTAssertFalse(Dictation.hears(sink.decibels, whispering: true))
+        XCTAssertFalse(Dictation.hears(sink.decibels, by: &voice))
     }
 
     // MARK: - The Lock Screen

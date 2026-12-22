@@ -3,6 +3,8 @@
 //! Only counters and calendar days are kept. No words, no file names, nothing
 //! that says who or what a dictation was about.
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 
 /// How fast people type on average, to say what speaking saved.
@@ -104,6 +106,28 @@ impl RambleStats {
                 },
             ),
         }
+    }
+
+    /// The counters of several devices as one.
+    pub fn together<'a>(devices: impl IntoIterator<Item = &'a RambleStats>) -> RambleStats {
+        let mut sum = RambleStats::default();
+        let mut days: BTreeMap<u32, DailyActivity> = BTreeMap::new();
+        for one in devices {
+            sum.total_words = sum.total_words.saturating_add(one.total_words);
+            sum.total_takes = sum.total_takes.saturating_add(one.total_takes);
+            sum.total_speaking_seconds += one.total_speaking_seconds;
+            for activity in &one.daily_activity {
+                let day = days.entry(activity.day).or_insert(DailyActivity {
+                    day: activity.day,
+                    words: 0,
+                    takes: 0,
+                });
+                day.words = day.words.saturating_add(activity.words);
+                day.takes = day.takes.saturating_add(activity.takes);
+            }
+        }
+        sum.daily_activity = days.into_values().collect();
+        sum
     }
 
     /// The page of numbers, opened on `today`.

@@ -154,24 +154,22 @@
     <string name="words_heard_as">נשמע כמו ״%1$s״</string>
     <string name="words_snippet_phrase">״%1$s״</string>
     <string name="words_remove">הסרת %1$s</string>
-    <string name="dictionary_nothing_new">אין שום דבר חדש. כל הביטויים כבר נמצאים במילון שלך.</string>
-    <plurals name="dictionary_added">
-        <item quantity="one">ביטויים שנוספו: %1$d.</item>
-        <item quantity="two">ביטויים שנוספו: %1$d.</item>
-        <item quantity="other">ביטויים שנוספו: %1$d.</item>
-    </plurals>
-    <plurals name="dictionary_changed">
-        <item quantity="one">ביטויים ששונו: %1$d.</item>
-        <item quantity="two">ביטויים ששונו: %1$d.</item>
-        <item quantity="other">ביטויים ששונו: %1$d.</item>
-    </plurals>
-    <string name="dictionary_added_and_changed">נוספו: %1$d. שונו: %2$d.</string>
-    <string name="dictionary_not_a_dictionary">הקובץ הזה אינו מילון Ramble.</string>
-    <string name="dictionary_file_needs_newer">לקובץ המילון הזה נדרשת גרסה חדשה יותר של Ramble (פורמט %1$d).</string>
-    <string name="dictionary_not_a_link">זה לא קישור סנכרון של מילון Ramble.</string>
-    <string name="dictionary_link_unreadable">לא ניתן היה לקרוא את קישור הסנכרון של המילון.</string>
-    <string name="dictionary_link_needs_newer">לקישור המילון הזה נדרשת גרסה חדשה יותר של Ramble (פורמט %1$d).</string>
-    <string name="dictionary_link_too_large">קישור הסנכרון של המילון גדול מדי.</string>
+
+    <string name="devices_title">המכשירים שלכם</string>
+    <string name="devices_note">המילון והמספרים שלכם זהים בכולם, דרך הרשת שלכם ובלי אינטרנט.</string>
+    <string name="devices_add">הוספת מכשיר</string>
+    <string name="devices_looking">במכשיר השני פתחו את Ramble ובחרו גם שם ״%1$s״ בהגדרות. שני המכשירים צריכים להיות באותה רשת.</string>
+    <string name="devices_connect">התחברות</string>
+    <string name="devices_compare">האם אותו מספר מופיע ב-%1$s?</string>
+    <string name="devices_same">כן, אותו מספר</string>
+    <string name="devices_different">לא</string>
+    <string name="devices_waiting">עכשיו ענו ב-%1$s.</string>
+    <string name="devices_synced">סנכרון אחרון: %1$s</string>
+    <string name="devices_forget">הסרת המכשיר</string>
+    <string name="devices_no_network">Ramble לא רואה את הרשת שלכם. חברו את שני המכשירים לאותה רשת Wi-Fi ונסו שוב.</string>
+    <string name="devices_differed">המספרים לא היו זהים, ולכן שום דבר לא שותף. נסו שוב.</string>
+    <string name="devices_needs_update">עדכנו את Ramble בשני המכשירים ונסו שוב.</string>
+    <string name="devices_lost">החיבור נותק. נסו שוב.</string>
 
     <!-- ===== The voice keyboard ===== -->
     <string name="ime_tap_to_speak">הקישו ודברו</string>

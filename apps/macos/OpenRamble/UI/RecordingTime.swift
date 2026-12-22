@@ -1,3 +1,4 @@
+import DictationCore
 import Foundation
 
 /// Durations and positions as the window shows them and as VoiceOver says
@@ -45,5 +46,24 @@ enum RecordingTime {
         let minutes = (total % 3_600) / 60
         if hours > 0 { return minutes > 0 ? L10n.tr("%@ h %@ min", String(describing: hours), String(describing: minutes)) : L10n.tr("%@ h", String(describing: hours)) }
         return L10n.tr("%@ min", String(describing: minutes))
+    }
+
+    /// What a recording is called: the person's own name for it, or when it was.
+    static func title(of recording: MeetingRecordingMetadata) -> String {
+        recording.title ?? moment(recording.startedAt)
+    }
+
+    /// The name of a recording that was given none.
+    static func moment(_ date: Date) -> String {
+        date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: L10n.shared.language.locale))
+    }
+
+    /// The line under the name: when it was, unless the name says so, and how
+    /// long it is.
+    static func line(for recording: MeetingRecordingMetadata) -> String {
+        let length = brief(recording.duration)
+        guard recording.title != nil else { return length }
+        return recording.startedAt.formatted(Date.FormatStyle(date: .long, time: .shortened, locale: L10n.shared.language.locale))
+            + " · " + length
     }
 }

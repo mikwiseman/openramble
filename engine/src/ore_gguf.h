@@ -23,6 +23,9 @@ typedef struct {
 // Opens and validates a file. Returns NULL on any failure; `err` (may be NULL)
 // receives a short static description.
 ore_gguf * ore_gguf_open(const char * path, const char ** err);
+// The same for a file that is already in memory. The bytes stay the caller's
+// and must stay in place, unchanged, until the file is closed.
+ore_gguf * ore_gguf_open_memory(const void * bytes, size_t size, const char ** err);
 void       ore_gguf_close(ore_gguf * g);
 
 // Tensor by exact name. Returns 0 when absent.

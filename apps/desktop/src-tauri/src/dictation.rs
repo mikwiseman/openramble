@@ -463,13 +463,23 @@ impl Dictation {
     /// `DictionaryTransfer` v1 envelope (`{"openRambleDictionary": 1, "replacements": [...]}`),
     /// so one exported dictionary file works across macOS, iPhone, Windows, and Linux.
     pub fn personal_terms(&self) -> Vec<ramble_text::dictionary::DictionaryReplacement> {
-        let Ok(bytes) = std::fs::read(self.dictionary_path()) else {
-            return Vec::new();
+        self.read_personal_terms().unwrap_or_default()
+    }
+
+    /// Nothing when there is a file and it cannot be read, which is not the
+    /// same as a dictionary without words.
+    pub fn read_personal_terms(
+        &self,
+    ) -> Option<Vec<ramble_text::dictionary::DictionaryReplacement>> {
+        let bytes = match std::fs::read(self.dictionary_path()) {
+            Ok(bytes) => bytes,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Some(Vec::new()),
+            Err(_) => return None,
         };
         if let Ok(entries) =
             serde_json::from_slice::<Vec<ramble_text::dictionary::DictionaryReplacement>>(&bytes)
         {
-            return entries;
+            return Some(entries);
         }
         #[derive(serde::Deserialize)]
         #[serde(rename_all = "camelCase")]
@@ -493,13 +503,10 @@ impl Dictation {
         fn default_portable_true() -> bool {
             true
         }
-        let Ok(envelope) = serde_json::from_slice::<PortableEnvelope>(&bytes) else {
-            return Vec::new();
-        };
-        if envelope.open_ramble_dictionary > 1 {
-            return Vec::new();
-        }
-        envelope
+        let envelope = serde_json::from_slice::<PortableEnvelope>(&bytes)
+            .ok()
+            .filter(|envelope| envelope.open_ramble_dictionary <= 1)?;
+        let entries = envelope
             .replacements
             .into_iter()
             .enumerate()
@@ -519,7 +526,8 @@ impl Dictation {
                 item.allows_phonetic_matching = entry.allows_phonetic_matching;
                 Some(item)
             })
-            .collect()
+            .collect();
+        Some(entries)
     }
 
     /// Store the person's replacements and put them into effect at once.
@@ -528,27 +536,34 @@ impl Dictation {
     /// with a shipped term simply wins: replacements layer, and the later rule
     /// rewrites what the earlier produced.
     pub fn set_personal_terms(&self, terms: Vec<(String, String)>) -> std::io::Result<()> {
+        use ramble_text::dictionary::DictionaryReplacement;
+        // The page edits two columns. What else is known about a word, from
+        // another device or a file, stays with it.
+        let known = self.personal_terms();
         let entries: Vec<_> = terms
             .into_iter()
             .enumerate()
             .map(|(index, (spoken, written))| {
-                ramble_text::dictionary::DictionaryReplacement::new(
-                    format!("personal-{index}"),
-                    spoken,
-                    written,
-                )
+                match known.iter().find(|entry| entry.spoken == spoken) {
+                    Some(entry) => DictionaryReplacement {
+                        written,
+                        ..entry.clone()
+                    },
+                    None => {
+                        DictionaryReplacement::new(format!("personal-{index}"), spoken, written)
+                    }
+                }
             })
             .collect();
+        self.set_personal_entries(&entries)
+    }
 
-        let path = self.dictionary_path();
-        if let Some(parent) = path.parent() {
-            std::fs::create_dir_all(parent)?;
-        }
-        std::fs::write(
-            &path,
-            serde_json::to_vec(&entries).map_err(std::io::Error::other)?,
-        )?;
-
+    /// Store the dictionary as it is and put it into effect at once.
+    pub fn set_personal_entries(
+        &self,
+        entries: &[ramble_text::dictionary::DictionaryReplacement],
+    ) -> std::io::Result<()> {
+        crate::roadmap::write_private_json(&self.dictionary_path(), &entries)?;
         self.reload_pipeline();
         Ok(())
     }
@@ -1420,7 +1435,7 @@ impl Dictation {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     /// The 0.58.0 checkpoint picks up other speakers during pauses. Keep
@@ -1591,7 +1606,7 @@ mod tests {
         assert_eq!(unkept.waiting(), None);
     }
 
-    fn dictation_keeping_history_in(history: PathBuf, root: &Path) -> Dictation {
+    pub(crate) fn dictation_keeping_history_in(history: PathBuf, root: &Path) -> Dictation {
         Dictation {
             machine: Mutex::new(SessionMachine::new()),
             capture: Mutex::new(None),

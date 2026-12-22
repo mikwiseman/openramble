@@ -1,10 +1,5 @@
-//! The boundary the Swift app will call across.
-//!
-//! Nothing consumes this yet. It exists now because the cost of discovering that
-//! a core API cannot cross an FFI boundary is proportional to how much has been
-//! built on top of it — finding out during the macOS migration would mean
-//! reshaping types that three platforms already depend on. Compiling this from
-//! day one turns that into a build error on the commit that causes it.
+//! The boundary the Swift apps call across: the Mac for its text pipeline, and
+//! the Mac and the iPhone for the person's other devices.
 //!
 //! The types here deliberately mirror the core's rather than re-exporting them.
 //! That is not duplication for its own sake: it keeps the published surface an
@@ -142,6 +137,35 @@ pub fn should_continue(
     task_cancelled: bool,
 ) -> bool {
     session::should_continue(state.into(), cancellation_requested, task_cancelled)
+}
+
+/// A recording as one HTML file: `before`, then the sound in base64 when the
+/// page carries it, then `after`.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct FfiPage {
+    pub before: String,
+    pub after: String,
+}
+
+/// The page of a recording. `recording` is the JSON of `ramble_page::Recording`;
+/// nothing comes back when it is not that.
+#[uniffi::export]
+pub fn recording_page(recording: String) -> Option<FfiPage> {
+    let recording = serde_json::from_str(&recording).ok()?;
+    let ramble_page::Page { before, after } = ramble_page::render(&recording);
+    Some(FfiPage { before, after })
+}
+
+/// How loud a recording was, tenth of a second by tenth, from its `peaks.bin`.
+#[uniffi::export]
+pub fn recording_loudness(peaks: Vec<u8>) -> Vec<u8> {
+    ramble_page::loudness(&peaks)
+}
+
+/// The name of the page's file, which every system takes.
+#[uniffi::export]
+pub fn page_file_name(title: String) -> String {
+    ramble_page::file_name(&title)
 }
 
 #[uniffi::export]
@@ -308,6 +332,39 @@ pub fn inspect_model(manifest_json: String, root: String) -> Result<FfiModelRepo
     })
 }
 
+// MARK: - Devices
+
+/// The person's other devices: [`ramble_sync::Circle`], spoken to in JSON, as
+/// Android speaks to it. Swift tells it what happened and carries out what
+/// comes back. Nothing here opens anything.
+#[derive(uniffi::Object)]
+pub struct FfiDevices {
+    circle: Mutex<ramble_sync::Circle>,
+}
+
+#[uniffi::export]
+impl FfiDevices {
+    /// A book that cannot be read is an empty one: the person adds the device
+    /// again.
+    #[uniffi::constructor]
+    pub fn new(book: String, name: String, kind: String) -> Self {
+        let book = serde_json::from_str(&book).unwrap_or_default();
+        Self {
+            circle: Mutex::new(ramble_sync::Circle::new(book, &name, &kind)),
+        }
+    }
+
+    pub fn tell(&self, event: String, here: String) -> Result<String, FfiError> {
+        let mut circle = self.circle.lock().unwrap_or_else(|e| e.into_inner());
+        circle
+            .tell(&event, &here, &mut |bytes| {
+                getrandom::fill(bytes).expect("the system always has randomness");
+            })
+            // Never what was in it: a word of the person could be.
+            .map_err(|_| FfiError::Devices)
+    }
+}
+
 // MARK: - History
 
 /// One remembered dictation.
@@ -340,6 +397,8 @@ pub fn load_history(directory: String) -> Vec<FfiHistoryEntry> {
 pub enum FfiError {
     #[error("{0}")]
     Manifest(String),
+    #[error("the devices were told something they cannot read")]
+    Devices,
 }
 
 // MARK: - Text
@@ -689,6 +748,18 @@ pub fn process_text_with_acoustic_and_tone(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_recording_becomes_a_page_on_the_mac() {
+        let page = recording_page(
+            r#"{"title":"Call","seconds":2,"lines":[{"text":"Hello"}],"sound":"audio/mp4"}"#.into(),
+        )
+        .expect("a page");
+        assert!(page.before.contains(">Hello</p>") && page.before.ends_with("\"audio/mp4\">"));
+        assert!(page.after.starts_with("</script>") && page.after.ends_with("</html>\n"));
+        assert_eq!(recording_page("not a recording".into()), None);
+        assert_eq!(page_file_name("Call 14:00".into()), "Call 14.00.html");
+    }
 
     #[test]
     fn the_boundary_carries_the_same_answers_as_the_core() {

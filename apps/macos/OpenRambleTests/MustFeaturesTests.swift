@@ -5,36 +5,35 @@ import XCTest
 
 @MainActor
 final class MustFeaturesTests: XCTestCase {
-    func testToneProfileOverridesAndFallbackPersistOnAppState() throws {
+    /// Every app gets its style by itself. What an earlier version stored
+    /// about single apps stays where it is and is not read.
+    func testEachAppGetsItsStyleWithoutASetting() async throws {
         let harness = try AppHarness()
         defer { harness.tearDown() }
+        harness.defaults.set(["com.apple.mail": "casual"], forKey: "appToneOverrides")
+        harness.defaults.set("prose", forKey: "defaultToneProfile")
+        try harness.installModelMarker()
         let state = harness.makeState()
+        await state.refreshModelState()
 
-        XCTAssertEqual(state.defaultToneProfile, .codeTerminal)
-        state.defaultToneProfile = .prose
-        state.setAppToneProfile(.casual, for: "com.apple.Mail")
-        state.setAppToneProfile(.literal, for: "com.apple.Terminal")
-
-        let relaunched = harness.makeState()
-        XCTAssertEqual(relaunched.defaultToneProfile, .prose)
-        XCTAssertEqual(
-            relaunched.toneProfilePolicy.profile(for: TargetApplication(bundleIdentifier: "com.apple.mail", processIdentifier: 1, localizedName: "Mail")),
-            .casual
-        )
-        XCTAssertEqual(
-            relaunched.toneProfilePolicy.profile(for: TargetApplication(bundleIdentifier: "com.apple.Terminal", processIdentifier: 2, localizedName: "Terminal")),
-            .literal
-        )
-        XCTAssertEqual(
-            relaunched.toneProfilePolicy.profile(for: TargetApplication(bundleIdentifier: "com.example.unknown", processIdentifier: 3, localizedName: "Mystery")),
-            .prose
-        )
-
-        relaunched.setAppToneProfile(nil, for: "com.apple.Mail")
-        XCTAssertEqual(
-            relaunched.toneProfilePolicy.profile(for: TargetApplication(bundleIdentifier: "com.apple.mail", processIdentifier: 1, localizedName: "Mail")),
-            .prose
-        )
+        func written(_ bundleID: String, _ words: String) async throws -> String {
+            harness.inserter.frontmost = TargetApplication(bundleIdentifier: bundleID, processIdentifier: 7, localizedName: "App")
+            harness.transcription.text = words
+            harness.monitor.onPress?()
+            for _ in 0..<30 { await Task.yield() }
+            harness.monitor.onRelease?()
+            for _ in 0..<400 where state.dictationState != .idle { try await Task.sleep(for: .milliseconds(5)) }
+            let last = await harness.inserter.insertedTexts.last
+            return try XCTUnwrap(last)
+        }
+        let chat = try await written("ru.keepcoder.Telegram", "Sounds good.")
+        XCTAssertEqual(chat, "Sounds good")
+        let mail = try await written("com.apple.mail", "Sounds good.")
+        XCTAssertEqual(mail, "Sounds good.")
+        let terminal = try await written("com.apple.Terminal", "Run git push force with lease dash dash dry run.")
+        XCTAssertTrue(terminal.contains("--force-with-lease"), "got: \(terminal)")
+        XCTAssertTrue(terminal.contains("--dry-run"), "got: \(terminal)")
+        XCTAssertNotNil(harness.defaults.dictionary(forKey: "appToneOverrides"), "nothing a person chose is deleted")
     }
 
     func testHistoryEntryDecodesLegacyWithoutWordsAndPersistsWordTimestamps() throws {
@@ -186,9 +185,6 @@ final class MustFeaturesTests: XCTestCase {
         let harness = try AppHarness()
         defer { harness.tearDown() }
         let state = harness.makeState()
-        state.setAppToneProfile(.casual, for: "ru.keepcoder.Telegram")
-        state.setAppToneProfile(.prose, for: "com.apple.mail")
-        state.setAppToneProfile(.codeTerminal, for: "com.mitchellh.ghostty")
         let settingsView = SettingsView(state: state)
             .frame(width: 720, height: 1120)
         try renderSnapshot(settingsView, width: 720, height: 1120, to: dir.appending(path: "mac-tone-settings.png"))

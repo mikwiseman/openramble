@@ -152,22 +152,22 @@
     <string name="words_heard_as">Kuullaan ”%1$s”</string>
     <string name="words_snippet_phrase">”%1$s”</string>
     <string name="words_remove">Poista %1$s</string>
-    <string name="dictionary_nothing_new">Ei mitään uutta. Kaikki sanat ovat jo sanastossasi.</string>
-    <plurals name="dictionary_added">
-        <item quantity="one">%1$d sana lisätty.</item>
-        <item quantity="other">%1$d sanaa lisätty.</item>
-    </plurals>
-    <plurals name="dictionary_changed">
-        <item quantity="one">%1$d sana muutettu.</item>
-        <item quantity="other">%1$d sanaa muutettu.</item>
-    </plurals>
-    <string name="dictionary_added_and_changed">Lisätty: %1$d. Muutettu: %2$d.</string>
-    <string name="dictionary_not_a_dictionary">Tämä tiedosto ei ole Ramble-sanasto.</string>
-    <string name="dictionary_file_needs_newer">Tämä sanastotiedosto vaatii Ramblen uudemman version (muoto %1$d).</string>
-    <string name="dictionary_not_a_link">Tämä ei ole Ramble-sanaston synkronointilinkki.</string>
-    <string name="dictionary_link_unreadable">Sanaston synkronointilinkkiä ei voitu lukea.</string>
-    <string name="dictionary_link_needs_newer">Tämä sanastolinkki vaatii Ramblen uudemman version (muoto %1$d).</string>
-    <string name="dictionary_link_too_large">Sanaston synkronointilinkki on liian suuri.</string>
+
+    <string name="devices_title">Laitteesi</string>
+    <string name="devices_note">Sanakirja ja lukusi ovat samat kaikissa, oman verkkosi kautta ja ilman internetiä.</string>
+    <string name="devices_add">Lisää laite</string>
+    <string name="devices_looking">Avaa Ramble toisella laitteella ja valitse sielläkin asetuksista ”%1$s”. Molempien on oltava samassa verkossa.</string>
+    <string name="devices_connect">Yhdistä</string>
+    <string name="devices_compare">Näkyykö laitteessa %1$s sama numero?</string>
+    <string name="devices_same">Kyllä, sama</string>
+    <string name="devices_different">Ei</string>
+    <string name="devices_waiting">Vastaa nyt laitteessa %1$s.</string>
+    <string name="devices_synced">Synkronoitu viimeksi: %1$s</string>
+    <string name="devices_forget">Unohda</string>
+    <string name="devices_no_network">Ramble ei näe verkkoasi. Yhdistä molemmat laitteet samaan Wi-Fi-verkkoon ja yritä uudelleen.</string>
+    <string name="devices_differed">Numerot eivät olleet samat, joten mitään ei jaettu. Yritä uudelleen.</string>
+    <string name="devices_needs_update">Päivitä Ramble molemmissa laitteissa ja yritä uudelleen.</string>
+    <string name="devices_lost">Yhteys katkesi. Yritä uudelleen.</string>
 
     <!-- ===== The voice keyboard ===== -->
     <string name="ime_tap_to_speak">Napauta ja puhu</string>

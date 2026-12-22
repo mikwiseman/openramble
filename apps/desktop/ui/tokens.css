@@ -101,7 +101,6 @@
   --line-selection-bar: 3px;
   --line-contrast-edge: 1px;
   --line-segment-edge: 1px;
-  --line-quiet-underline: 2px;
   --line-capsule-edge: 1.5px;
 
   /* faces */
@@ -147,11 +146,7 @@
   --size-button-gap: 8px;
   --size-quiet-padding: 6px;
   --size-record: 32px;
-  --size-record-rim: 2px;
-  --size-record-lift: 1px;
   --size-stop: 28px;
-  --size-stop-rim: 2px;
-  --size-stop-radius: 3px;
   --size-icon-block: 32px;
   --size-icon: 16px;
   --size-key-cap: 24px;
@@ -187,24 +182,13 @@
   --capsule-out: 200ms;
   --done-in: 150ms;
   --settle: 500ms;
-  --skyline-pack: 300ms;
-  --skyline-hold: 180ms;
-  --skyline-step: 250ms;
-  --dots-land: 120ms;
-  --dots-stagger: 60ms;
-  --dots-hop: 300ms;
-  --dots-loop: 900ms;
   --dots-pulse: 1000ms;
   --cross-fade: 120ms;
-  --done-hold: 1500ms;
   --copied-hold: 1000ms;
   --stalled: 10000ms;
   --flat-travel: 1px;
   --capsule-travel: 4px;
-  --dots-drop: 4px;
-  --dots-hop-height: 3px;
   --done-scale: 0.8;
-  --stop-scale: 0.857;
   --pulse-low: 0.4;
 }
 

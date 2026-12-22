@@ -156,26 +156,22 @@
     <string name="words_heard_as">Girdima kaip „%1$s“</string>
     <string name="words_snippet_phrase">„%1$s“</string>
     <string name="words_remove">Pašalinti: %1$s</string>
-    <string name="dictionary_nothing_new">Nieko naujo. Visos frazės jau yra jūsų žodyne.</string>
-    <plurals name="dictionary_added">
-        <item quantity="one">Pridėta %1$d frazė.</item>
-        <item quantity="few">Pridėtos %1$d frazės.</item>
-        <item quantity="many">Pridėta %1$d frazės.</item>
-        <item quantity="other">Pridėta %1$d frazių.</item>
-    </plurals>
-    <plurals name="dictionary_changed">
-        <item quantity="one">Pakeista %1$d frazė.</item>
-        <item quantity="few">Pakeistos %1$d frazės.</item>
-        <item quantity="many">Pakeista %1$d frazės.</item>
-        <item quantity="other">Pakeista %1$d frazių.</item>
-    </plurals>
-    <string name="dictionary_added_and_changed">Pridėta: %1$d. Pakeista: %2$d.</string>
-    <string name="dictionary_not_a_dictionary">Šis failas nėra Ramble žodynas.</string>
-    <string name="dictionary_file_needs_newer">Šiam žodyno failui reikia naujesnės Ramble versijos (formatas %1$d).</string>
-    <string name="dictionary_not_a_link">Tai nėra Ramble žodyno sinchronizavimo nuoroda.</string>
-    <string name="dictionary_link_unreadable">Nepavyko perskaityti žodyno sinchronizavimo nuorodos.</string>
-    <string name="dictionary_link_needs_newer">Šiai žodyno nuorodai reikia naujesnės Ramble versijos (formatas %1$d).</string>
-    <string name="dictionary_link_too_large">Žodyno sinchronizavimo nuoroda per ilga.</string>
+
+    <string name="devices_title">Jūsų įrenginiai</string>
+    <string name="devices_note">Žodynas ir jūsų skaičiai visuose vienodi, per jūsų pačių tinklą ir be interneto.</string>
+    <string name="devices_add">Pridėti įrenginį</string>
+    <string name="devices_looking">Kitame įrenginyje atidarykite Ramble ir nustatymuose taip pat pasirinkite „%1$s“. Abu turi būti tame pačiame tinkle.</string>
+    <string name="devices_connect">Prisijungti</string>
+    <string name="devices_compare">Ar %1$s rodo tą patį skaičių?</string>
+    <string name="devices_same">Taip, tą patį</string>
+    <string name="devices_different">Ne</string>
+    <string name="devices_waiting">Dabar atsakykite įrenginyje %1$s.</string>
+    <string name="devices_synced">Paskutinį kartą sinchronizuota: %1$s</string>
+    <string name="devices_forget">Pamiršti</string>
+    <string name="devices_no_network">Ramble nemato jūsų tinklo. Prijunkite abu įrenginius prie to paties „Wi-Fi“ ir bandykite dar kartą.</string>
+    <string name="devices_differed">Skaičiai nesutapo, todėl niekas nebuvo bendrinama. Bandykite dar kartą.</string>
+    <string name="devices_needs_update">Atnaujinkite Ramble abiejuose įrenginiuose ir bandykite dar kartą.</string>
+    <string name="devices_lost">Ryšys nutrūko. Bandykite dar kartą.</string>
 
     <!-- ===== The voice keyboard ===== -->
     <string name="ime_tap_to_speak">Bakstelėkite ir kalbėkite</string>

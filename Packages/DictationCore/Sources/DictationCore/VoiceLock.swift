@@ -1307,6 +1307,12 @@ public struct VoiceLockProfileStore: Sendable {
         try writeArchive(Archive(version: 2, profiles: current, lastUpdatedKey: key))
     }
 
+    /// The voice as just taught. Every other one goes in the same write.
+    public func replaceAll(with profile: VoiceLockProfile) throws {
+        let key = Self.deviceKey(for: profile.enrolledDeviceUID)
+        try writeArchive(Archive(version: 2, profiles: [key: profile], lastUpdatedKey: key))
+    }
+
     public func clear(deviceUID: String?) throws {
         var current = loadAll()
         guard current.removeValue(forKey: Self.deviceKey(for: deviceUID)) != nil else { return }
@@ -1321,18 +1327,11 @@ public struct VoiceLockProfileStore: Sendable {
     private func writeArchive(_ archive: Archive) throws {
         let folder = fileURL.deletingLastPathComponent()
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        var folderURL = folder
-        var values = URLResourceValues()
-        values.isExcludedFromBackup = true
-        try? folderURL.setResourceValues(values)
 
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        let data = try encoder.encode(archive)
-        try data.write(to: fileURL, options: .atomic)
-        var file = fileURL
-        try? file.setResourceValues(values)
+        try LocalFile.writeOutOfBackup(encoder.encode(archive), to: fileURL)
     }
 
     public func clear() throws {

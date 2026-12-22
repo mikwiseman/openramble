@@ -24,38 +24,57 @@ receive text in the active application.
 
 ## Network boundary
 
-The shipping app has exactly two network areas:
+The shipping app has exactly three network areas:
 
 1. Explicit model downloads through `LocalASR/ModelDownloading.swift`.
 2. Sparkle update checks and downloads through `SparkleUpdater.swift`.
    Scheduled checks are enabled by default and can be disabled in Settings;
    downloading and installing an update always requires a click.
+3. The person's own devices on the local network, through
+   `Packages/RambleCoreFFI/Sources/RambleDevices/Nearby.swift`. It opens
+   nothing before the person adds a device, and calls and answers only local
+   addresses. What may be said there is decided by `core/ramble-sync`, which
+   has no network access; see `docs/sync.md`.
 
-The desktop app (Windows, Linux) has one:
+The desktop app (Windows, Linux) has two:
 
-3. Explicit model downloads through
-   `apps/desktop/src-tauri/src/adapters/download.rs`.
+4. Explicit model downloads through
+   `apps/desktop/src-tauri/src/adapters/download.rs`, and the person's own
+   devices through `adapters/nearby.rs` beside it, with the same rules.
 
-The iPhone app (`apps/ios`) has one:
+The iPhone app (`apps/ios`) has two:
 
-4. The explicit model download through
-   `apps/ios/OpenRamble/System/ModelDownload.swift`, a background transfer.
+5. The explicit model download through
+   `apps/ios/OpenRamble/System/ModelDownload.swift`, a background transfer,
+   and the person's own devices through the same `Nearby.swift` as the Mac,
+   only while the app is on the screen.
    Its widget extension and the `OpenRambleKit` package have none. Its
    keyboard has none either: `apps/ios/Keyboard/WebMicrophone.swift` is the
    one file that may name a web view, the only microphone iOS gives a
    keyboard, and the gate holds it to a built-in page that loads nothing.
+   The watch app (`apps/ios/Watch`, `WatchWidgets`) has none: recordings go to
+   the iPhone and words come back through WatchConnectivity, which only
+   `Watch/WatchLink.swift` and `OpenRamble/System/WatchInbox.swift` may name.
 
 The Linux server has one, inbound only:
 
-5. `apps/cli/src/listen.rs`. ffmpeg is spawned only from
+6. `apps/cli/src/listen.rs`. ffmpeg is spawned only from
    `apps/cli/src/decode.rs` with a file-only protocol whitelist.
 
-The Android app (`apps/android`) has one:
+The Android app (`apps/android`) has two:
 
-6. The explicit model download through
-   `apps/android/app/src/main/java/com/waiwai/openramble/system/ModelDownload.kt`.
-   Its voice keyboard IME, widget, Quick Settings tile, audio decoder, and
-   native library (`apps/android/native`) have none.
+7. The explicit model download through
+   `apps/android/app/src/main/java/com/waiwai/openramble/system/ModelDownload.kt`,
+   and the person's own devices on the local network through `Nearby.kt` beside
+   it, with the same rules and only while the app is on the screen. Its voice
+   keyboard IME, widget, Quick Settings tile, audio decoder, and native library
+   (`apps/android/native`) have none.
+
+The browser version (`web/ramble`) has one:
+
+8. The explicit model download through `web/ramble/model.js`. Everything else
+   the page loads is its own file, and the policy in `web/ramble/index.html`
+   makes the browser refuse any other address.
 
 No other shipping code may access the network. The complete denied API list is
 maintained in `scripts/check-network-surface.sh` and enforced by CI — by
@@ -93,6 +112,15 @@ the public privacy description in `README.md` if this boundary ever changes.
   `./scripts/test-android.sh` builds and tests it;
   `./scripts/build-android-release.sh` produces the signed `.aab` for Google
   Play, and `scripts/play-publish.py` uploads via the Play Developer API.
+- `web/ramble` is Ramble in a browser tab: plain files, no framework and no
+  bundler. `engine/` compiled by Emscripten recognizes, `core/ramble-web` cuts
+  the sound and cleans the text, both in `worker.js`, off the thread that
+  draws. The look, the reeds and most words are the desktop app's own files,
+  which `lay.mjs` puts beside the page's. The model is the iPhone's, kept in
+  the browser's private storage. `./scripts/build-web.sh` builds
+  `web/ramble/dist`, and `web/ramble/tests/page.test.mjs` walks through it in
+  Chromium with the real model; `tests/any-browser.html` does it in whatever
+  browser opens it. A server has to send COOP and COEP headers.
 - Meeting recording lives at the application layer and stays out of `core/`:
   macOS uses Core Audio process taps (`MeetingCapture`, `MeetingStore`, the
   Recordings window), and Windows/Linux use WASAPI loopback (`cpal` 0.18) and
@@ -119,7 +147,9 @@ No package depends on the application layer.
   shares: `ramble-core` (session machine, policies, gesture), `ramble-text`
   (pipeline, dictionary), `ramble-model` (installs), `ramble-audio`,
   `ramble-engine` (the only crate touching the recognition engine),
-  `ramble-history`, and `ramble-ffi` (the Swift boundary).
+  `ramble-history`, `ramble-sync` (one dictionary and one set of numbers for a
+  person's devices), `ramble-page` (a recording as one HTML file that asks
+  nothing of the internet), and `ramble-ffi` (the Swift boundary).
 - `ramble-core` and `ramble-text` perform no I/O whatsoever: no files, no
   devices, no network, no clock of their own. Time arrives as a parameter and
   effects leave as values. `SessionMachine` is the whole dictation flow in that
@@ -127,10 +157,12 @@ No package depends on the application layer.
   desktop runner decides nothing itself.
 - `apps/cli` is the Linux tool and transcription server on ramble-engine;
   unix-only; it keeps only unnamed temporary files.
-- `apps/desktop` is the Tauri app for Windows and Linux. Its network use is one
-  module and the gate checks it by filename.
+- `apps/desktop` is the Tauri app for Windows and Linux. Its network use is two
+  modules and the gate checks them by filename.
 - `scripts/build-ffi.sh` produces `Packages/RambleCoreFFI`, a Swift package whose
-  implementation is Rust. Its output is generated, never committed.
+  implementation is Rust. Its output is generated, never committed. The Mac runs
+  its text pipeline through it; the Mac and the iPhone reach the person's other
+  devices through its target `RambleDevices`, so the protocol exists once.
 - One recognizer everywhere: OpenRamble's own engine in `engine/`. Apple
   silicon Macs run its native Metal backend (`engine/src/ore_metal.m`, zero-copy
   mmap weights, fused simdgroup_matrix FastConformer encoder, GPU joint.enc);

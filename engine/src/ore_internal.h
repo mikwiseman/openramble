@@ -354,7 +354,8 @@ int ore_piece_is_unknown(const struct ore_model * m, int id);
 // True when the piece opens a new word.
 int ore_piece_starts_word(const struct ore_model * m, int id);
 
-struct ore_model * ore_model_open_internal(const char * path, const char ** err);
+// `path`, or when it is NULL the `size` bytes of a file already in memory.
+struct ore_model * ore_model_open_internal(const char * path, const void * bytes, size_t size, const char ** err);
 void               ore_model_close_internal(struct ore_model * m);
 int                ore_vocab_classify_scripts(ore_vocab * v);
 

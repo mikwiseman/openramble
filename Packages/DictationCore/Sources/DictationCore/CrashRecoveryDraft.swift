@@ -175,17 +175,10 @@ public struct CrashRecoveryDraftStore: Sendable {
         }
         let folder = indexURL.deletingLastPathComponent()
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        var folderURL = folder
-        var values = URLResourceValues()
-        values.isExcludedFromBackup = true
-        try? folderURL.setResourceValues(values)
 
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        let data = try encoder.encode(drafts)
-        try data.write(to: indexURL, options: .atomic)
-        var file = indexURL
-        try? file.setResourceValues(values)
+        try LocalFile.writeOutOfBackup(encoder.encode(drafts), to: indexURL)
     }
 }

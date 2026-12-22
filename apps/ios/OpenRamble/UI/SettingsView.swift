@@ -1,5 +1,6 @@
 import DictationCore
 import OpenRambleKit
+import RambleDevices
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -13,6 +14,7 @@ struct SettingsView: View {
     @Environment(ModelSetup.self) private var setup
     @Environment(DiarizationSetup.self) private var diarization
     @Environment(WordBook.self) private var words
+    @Environment(Devices.self) private var devices
     @Environment(\.dismiss) private var dismiss
     @State private var confirmsRemoval = false
     @State private var confirmsVoiceReset = false
@@ -31,7 +33,7 @@ struct SettingsView: View {
                     Toggle(isOn: Binding(
                         get: { dictation.voiceLockEnabled },
                         set: { enabled in
-                            if enabled && (!diarization.isReady || dictation.voiceLockProfileForActiveDevice?.isReady != true) {
+                            if enabled && (!diarization.isReady || !dictation.knowsVoice) {
                                 voiceLockTeachingFresh = false
                                 showsVoiceLockTeaching = true
                             } else {
@@ -57,25 +59,11 @@ struct SettingsView: View {
                     if !diarization.isReady {
                         if dictation.voiceLockEnabled { speakers }
                     } else {
-                        LabeledContent {
-                            Text(verbatim: dictation.activeMicrophoneDisplayName)
-                                .typeset(Bauspiel.Typography.note)
-                                .foregroundStyle(Bauspiel.Palette.grey)
-                        } label: {
-                            row(
-                                verbatim: voiceLockStateHeadline,
-                                tool: dictation.voiceLockProfileForActiveDevice?.isReady == true ? "il-check" : "il-microphone"
-                            )
-                        }
-
                         Button {
-                            voiceLockTeachingFresh = dictation.voiceLockProfileForActiveDevice?.isReady == true
+                            voiceLockTeachingFresh = dictation.knowsVoice
                             showsVoiceLockTeaching = true
                         } label: {
-                            row(
-                                dictation.voiceLockProfileForActiveDevice?.isReady == true ? "Teach again" : "Teach",
-                                tool: "il-voice"
-                            )
+                            row(dictation.knowsVoice ? "Teach again" : "Teach", tool: "il-voice")
                         }
                     }
 
@@ -97,25 +85,12 @@ struct SettingsView: View {
 
                 // Dictation
                 Section {
-                    Toggle(isOn: $dictation.copiesEachTake) {
-                        row("Copy each dictation", tool: "il-copy")
-                    }
-                    .tint(Self.switchOn)
+                    switchRow("Copy each dictation", tool: "il-copy", isOn: $dictation.copiesEachTake)
 
-                    Toggle(isOn: $dictation.showWordsWhileTalking) {
-                        Label {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Show words while I talk")
-                                Text("This dictation’s words, as you say them.")
-                                    .typeset(Bauspiel.Typography.note)
-                                    .foregroundStyle(Bauspiel.Palette.grey)
-                            }
-                        } icon: {
-                            icon("il-words")
-                                .foregroundStyle(Bauspiel.Palette.ink)
-                        }
-                    }
-                    .tint(Self.switchOn)
+                    switchRow(
+                        "Show words while I talk", note: "This dictation’s words, as you say them.",
+                        tool: "il-text", isOn: $dictation.showWordsWhileTalking
+                    )
 
                     NavigationLink {
                         WordsView()
@@ -135,90 +110,48 @@ struct SettingsView: View {
                         }
                     }
 
+                    NavigationLink {
+                        DevicesPage()
+                    } label: {
+                        LabeledContent {
+                            let count = devices.view.devices.count
+                            Group { if count == 0 { Text("None yet") } else { Text(count, format: .number) } }
+                                .monospacedDigit()
+                        } label: {
+                            row("Your devices", tool: "il-device")
+                        }
+                    }
+
                     Button { Self.openSettings() } label: {
                         leaving(row("Ramble keyboard", tool: "il-key"))
                     }
 
-                    Toggle(isOn: $dictation.showRecentDictationsOnKeyboard) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Show recent dictations on the keyboard")
-                            Text("Anyone who sees your keyboard sees them.")
-                                .typeset(Bauspiel.Typography.note)
-                                .foregroundStyle(Bauspiel.Palette.grey)
-                        }
-                    }
-                    .tint(Self.switchOn)
+                    switchRow(
+                        "Show recent dictations on the keyboard", note: "Anyone who sees your keyboard sees them.",
+                        tool: "il-history", isOn: $dictation.showRecentDictationsOnKeyboard
+                    )
 
-                    Toggle(isOn: $dictation.preferBuiltInMicOverAirPods) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Prefer the \(DeviceName.current) microphone over AirPods")
-                            Text("Music in AirPods keeps its full sound.")
-                                .typeset(Bauspiel.Typography.note)
-                                .foregroundStyle(Bauspiel.Palette.grey)
-                        }
-                    }
-                    .tint(Self.switchOn)
+                    switchRow(
+                        "Prefer the \(DeviceName.current) microphone over AirPods", note: "Music in AirPods keeps its full sound.",
+                        tool: "il-microphone", isOn: $dictation.preferBuiltInMicOverAirPods
+                    )
 
-                    Toggle(isOn: $dictation.duckBackgroundAudio) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Lower other audio")
-                            Text("Music and podcasts get quieter, then come back.")
-                                .typeset(Bauspiel.Typography.note)
-                                .foregroundStyle(Bauspiel.Palette.grey)
-                        }
-                    }
-                    .tint(Self.switchOn)
-
-                    Toggle(isOn: $dictation.whisperModeEnabled) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Whisper Mode")
-                            Text("For when you have to speak very quietly.")
-                                .typeset(Bauspiel.Typography.note)
-                                .foregroundStyle(Bauspiel.Palette.grey)
-                        }
-                    }
-                    .tint(Self.switchOn)
+                    switchRow(
+                        "Lower other audio", note: "Music and podcasts get quieter, then come back.",
+                        tool: "il-sound", isOn: $dictation.duckBackgroundAudio
+                    )
                 } header: {
                     header("Dictation")
                 } footer: {
                     note("Copies it when it is ready. The clipboard stays on this \(DeviceName.current).")
                 }
 
-                // Numbers, counted on this device
-                Section {
-                    BauspielStatsSectionCard(
-                        snapshot: dictation.statsSnapshot,
-                        onShare: {
-                            if let pngURL = BauspielStatsCardRenderer.stageSharePNG(snapshot: dictation.statsSnapshot) {
-                                ShareSheetPresenter.present(items: [pngURL])
-                            }
-                        },
-                        onReset: {
-                            dictation.resetStats()
-                        }
-                    )
-                } header: {
-                    header("Your numbers")
-                } footer: {
-                    note("Only numbers are kept here, never your words. Time saved is an estimate, with typing at 53 words a minute.")
-                }
-
                 // Privacy
                 Section {
-                    Toggle(isOn: $dictation.coverHistoryText) {
-                        Label {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Cover text in History")
-                                Text("Text stays covered until you ask for it.")
-                                    .typeset(Bauspiel.Typography.note)
-                                    .foregroundStyle(Bauspiel.Palette.grey)
-                            }
-                        } icon: {
-                            icon("il-eye-off")
-                                .foregroundStyle(Bauspiel.Palette.ink)
-                        }
-                    }
-                    .tint(Self.switchOn)
+                    switchRow(
+                        "Cover text in History", note: "Text stays covered until you ask for it.",
+                        tool: "il-eye-off", isOn: $dictation.coverHistoryText
+                    )
 
                     Picker(selection: $dictation.keepDictations) {
                         ForEach(Dictation.KeepDictations.allCases) { option in
@@ -228,10 +161,7 @@ struct SettingsView: View {
                         row("Keep dictations", tool: "il-history")
                     }
 
-                    Toggle(isOn: $dictation.spotlightIndexingEnabled) {
-                        row("Show dictations in Spotlight", tool: "il-search")
-                    }
-                    .tint(Self.switchOn)
+                    switchRow("Show dictations in Spotlight", tool: "il-search", isOn: $dictation.spotlightIndexingEnabled)
 
                     Button {
                         if let file = dictation.dictationsAsMarkdown() {
@@ -313,10 +243,10 @@ struct SettingsView: View {
                     }
 
                     Link(destination: URL(string: "https://github.com/mikwiseman/openramble#privacy")!) {
-                        leaving(Text("Privacy Policy"))
+                        leaving(row("Privacy Policy", tool: "il-lock"))
                     }
                     Link(destination: URL(string: "https://github.com/mikwiseman/openramble")!) {
-                        leaving(Text("Source on GitHub"))
+                        leaving(row("Source on GitHub", tool: "il-file"))
                     }
                 } header: {
                     header("About")
@@ -459,32 +389,11 @@ struct SettingsView: View {
         }
     }
 
-    private var voiceLockStateHeadline: String {
-        if dictation.isVoiceLockActiveForCurrentMicrophone {
-            return String(localized: "Following your voice")
-        }
-        if dictation.voiceLockProfileForActiveDevice?.isReady == true {
-            return String(localized: "Microphone")
-        }
-        if dictation.voiceLockProfileForActiveDevice == nil, !dictation.voiceLockProfiles.isEmpty {
-            return String(localized: "Teach Ramble your voice.")
-        }
-        if dictation.voiceLockEnabled {
-            let learned = Int(min(
-                VoiceLockGate.defaultRequiredEnrolledSeconds,
-                dictation.voiceLockProfileForActiveDevice?.enrolledSeconds ?? 0
-            ).rounded(.down))
-            return String(localized: "Learning your voice: \(learned) of 12 seconds.")
-        }
-        return String(localized: "Teach Ramble your voice.")
-    }
-
     private var voiceLockFooter: String? {
         if case .downloading = diarization.phase { return String(localized: "Getting Voice Lock ready…") }
-        if diarization.isReady, dictation.voiceLockProfileForActiveDevice == nil, !dictation.voiceLockProfiles.isEmpty {
-            return String(localized: "Teach each microphone you use. Ramble tells you when it has not heard you on one yet.")
-        }
-        return nil
+        guard diarization.isReady, dictation.voiceLockEnabled, !dictation.knowsVoice else { return nil }
+        let learned = Int((dictation.voiceLockProfileForActiveDevice?.enrolledSeconds ?? 0).rounded(.down))
+        return String(localized: "Learning your voice: \(learned) of 12 seconds.")
     }
 
     private static func modelVersion(from name: String) -> String {
@@ -494,12 +403,28 @@ struct SettingsView: View {
         return "v4"
     }
 
-    private func row(_ title: LocalizedStringKey, tool: String) -> some View {
-        row(Text(title), tool: tool)
+    private func switchRow(
+        _ title: LocalizedStringKey, note: LocalizedStringKey? = nil, tool: String, isOn: Binding<Bool>
+    ) -> some View {
+        Toggle(isOn: isOn) {
+            Label {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                    if let note {
+                        Text(note)
+                            .typeset(Bauspiel.Typography.note)
+                            .foregroundStyle(Bauspiel.Palette.grey)
+                    }
+                }
+            } icon: {
+                icon(tool).foregroundStyle(Bauspiel.Palette.ink)
+            }
+        }
+        .tint(Self.switchOn)
     }
 
-    private func row(verbatim title: String, tool: String) -> some View {
-        row(Text(verbatim: title), tool: tool)
+    private func row(_ title: LocalizedStringKey, tool: String) -> some View {
+        row(Text(title), tool: tool)
     }
 
     private func row(_ title: Text, tool: String) -> some View {
@@ -561,7 +486,7 @@ struct SettingsView: View {
     })
 
     /// Settings, at this app's own page: its Language, and the keyboards.
-    private static func openSettings() {
+    static func openSettings() {
         if let url = URL(string: UIApplication.openSettingsURLString) {
             UIApplication.shared.open(url)
         }

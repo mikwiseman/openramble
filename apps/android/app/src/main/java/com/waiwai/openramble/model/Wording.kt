@@ -56,31 +56,6 @@ object Wording {
         ShapeRecipe.POST -> R.string.shape_post
     }
 
-    /** What an import of a dictionary file or link changed. */
-    fun dictionarySummary(resources: Resources, result: DictionaryMergeResult): String = when {
-        result.added == 0 && result.updated == 0 -> resources.getString(R.string.dictionary_nothing_new)
-        result.updated == 0 ->
-            resources.getQuantityString(R.plurals.dictionary_added, result.added, result.added)
-        result.added == 0 ->
-            resources.getQuantityString(R.plurals.dictionary_changed, result.updated, result.updated)
-        else -> resources.getString(R.string.dictionary_added_and_changed, result.added, result.updated)
-    }
-
-    /** Why a dictionary file or link was not taken; [otherwise] words a failure the dictionary did not name. */
-    fun dictionaryProblem(resources: Resources, error: Throwable, @StringRes otherwise: Int): String {
-        val problem = error as? DictionaryException ?: return resources.getString(otherwise)
-        return when (problem.problem) {
-            DictionaryProblem.NOT_A_DICTIONARY -> resources.getString(R.string.dictionary_not_a_dictionary)
-            DictionaryProblem.FILE_NEEDS_NEWER_APP ->
-                resources.getString(R.string.dictionary_file_needs_newer, problem.format)
-            DictionaryProblem.NOT_A_SYNC_LINK -> resources.getString(R.string.dictionary_not_a_link)
-            DictionaryProblem.LINK_UNREADABLE -> resources.getString(R.string.dictionary_link_unreadable)
-            DictionaryProblem.LINK_NEEDS_NEWER_APP ->
-                resources.getString(R.string.dictionary_link_needs_newer, problem.format)
-            DictionaryProblem.LINK_TOO_LARGE -> resources.getString(R.string.dictionary_link_too_large)
-        }
-    }
-
     /** How long the download still takes, from [DownloadPace.minutesLeft]. */
     fun minutesLeft(resources: Resources, minutes: Int): String =
         if (minutes <= 0) {
@@ -110,6 +85,12 @@ object Wording {
     private fun day(context: Context, day: LocalDate, skeleton: String): String =
         DateFormat.getInstanceForSkeleton(skeleton, AppLanguage.locale(context))
             .format(Date.from(day.atStartOfDay(ZoneId.systemDefault()).toInstant()))
+
+    /** "Dec 3, 14:05", with the clock as the person set it, 12 or 24 hours. */
+    fun moment(context: Context, atMs: Long): String {
+        val time = if (android.text.format.DateFormat.is24HourFormat(context)) "Hm" else "hm"
+        return DateFormat.getInstanceForSkeleton(DateFormat.ABBR_MONTH_DAY + time, AppLanguage.locale(context)).format(Date(atMs))
+    }
 
     /** "87,290". */
     fun number(context: Context, value: Long): String = NumberFormat.getIntegerInstance(AppLanguage.locale(context)).format(value)

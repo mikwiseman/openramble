@@ -18,6 +18,7 @@ struct RecordingsWindow: View {
     @State private var search = RecallSearch(pause: .milliseconds(120))
     @State private var isSearchPresented = false
     @State private var isChoosingFiles = false
+    @State private var showsNumbers = false
     @State private var isDropTargeted = false
     @State private var copiedToolbarItem = false
     @Environment(\.accessibilityReduceMotion) private var still
@@ -83,8 +84,6 @@ struct RecordingsWindow: View {
                 HStack {
                     Button { isChoosingFiles = true } label: { ToolIcon(symbol: "folder") }
                         .help(L10n.tr("Import audio or video…"))
-                    Button { state.showsStatsSheet = true } label: { ToolIcon(symbol: "chart.bar.xaxis") }
-                        .help(L10n.tr("Your numbers"))
                     Spacer()
                     LibraryRecorder(state: state)
                     Spacer()
@@ -166,7 +165,7 @@ struct RecordingsWindow: View {
         .navigationTitle(L10n.mac("History"))
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
-                voiceLock
+                whoIsHeard
                 Menu {
                     Button {
                         state.startRecording()
@@ -313,6 +312,8 @@ struct RecordingsWindow: View {
                 }
             }
         }
+        // Added last, so it stands first.
+        .modifier(TitleWithWords(words: state.allNumbers.totalWords) { showsNumbers = true })
         .onChange(of: selection) { _, id in
             if id.count != 1 || id.first != player.loadedID { player.pause() }
             openWhereItWasSaid()
@@ -325,9 +326,7 @@ struct RecordingsWindow: View {
             VoiceLockTeachingView(state: state, fresh: false, onSkip: { state.showsHistoryVoiceTeaching = false },
                                   onCompleted: { state.showsHistoryVoiceTeaching = false })
         }
-        .sheet(isPresented: $state.showsStatsSheet) {
-            BauspielStatsSheet(state: state)
-        }
+        .sheet(isPresented: $showsNumbers) { NumbersSheet(stats: state.allNumbers) }
         .fileImporter(
             isPresented: $isChoosingFiles,
             allowedContentTypes: [.audio, .movie, .audiovisualContent],
@@ -435,26 +434,17 @@ struct RecordingsWindow: View {
         return state.recordings.contains { $0.id == id }
     }
 
-    private var voiceLock: some View {
-        let action = VoiceLockShortcut(
-            enabled: state.voiceLockEnabled, modelReady: state.diarizationModelState.isReady,
-            profileReady: state.voiceLockProfileForActiveDevice?.isReady == true
-        )
-        let active = state.isVoiceLockActiveForCurrentMicrophone
-        let value = active ? L10n.tr("Voice Lock is on.") :
-            (state.voiceLockEnabled ? L10n.tr("Learning your voice") : L10n.tr("Voice Lock off"))
+    /// Who is heard, in words. A click changes it, or teaches the voice first.
+    private var whoIsHeard: some View {
+        let onlyMe = state.isVoiceLockActiveForCurrentMicrophone
         return Button {
-            switch action {
-            case .turnOff: state.voiceLockEnabled = false
-            case .turnOn: state.voiceLockEnabled = true
-            case .teach: state.showsHistoryVoiceTeaching = true
-            }
+            state.showsHistoryVoiceTeaching = state.writeOnlyMe(!onlyMe)
         } label: {
-            Image(systemName: active ? "lock.fill" : (state.voiceLockEnabled ? "lock" : "lock.open"))
+            Text(onlyMe ? L10n.mac("Only me") : L10n.mac("Everyone here"))
         }
-        .help(action == .teach ? L10n.tr("Teach Ramble your voice.") : value)
+        .help(L10n.mac("Follows your voice and leaves out everyone else, even when they talk during your pauses."))
         .accessibilityLabel(L10n.tr("Voice Lock"))
-        .accessibilityValue(value)
+        .accessibilityValue(onlyMe ? L10n.mac("Only me") : L10n.mac("Everyone here"))
         .accessibilityIdentifier("voice-lock")
         .disabled(state.dictationState != .idle || (!state.isDiarizationModelAvailable && !state.voiceLockEnabled))
     }
@@ -776,5 +766,52 @@ private struct LibraryRecorder: View {
                 state.releaseRecorder(at: now)
             }
             .help(label)
+    }
+}
+
+/// "History" and, quietly beside it, how much was dictated altogether: the way
+/// to the days it was said on.
+private struct TitleWithWords: ViewModifier {
+    let words: Int
+    let open: () -> Void
+
+    func body(content: Content) -> some View {
+        if words == 0 {
+            content
+        } else if #available(macOS 26.0, *) {
+            content.toolbar(removing: .title).toolbar {
+                ToolbarItem(placement: .navigation) { title }.sharedBackgroundVisibility(.hidden)
+                // The title kept the buttons at the far end.
+                ToolbarSpacer(.flexible, placement: .primaryAction)
+            }
+        } else if #available(macOS 15.0, *) {
+            content.toolbar(removing: .title).toolbar {
+                ToolbarItem(placement: .navigation) { title }
+                ToolbarItem(placement: .primaryAction) { Spacer() }
+            }
+        } else {
+            content.toolbar { ToolbarItem(placement: .principal) { count } }
+        }
+    }
+
+    private var title: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Text(L10n.mac("History"))
+                .font(.system(size: 15, weight: .bold))
+                .accessibilityAddTraits(.isHeader)
+            count
+        }
+        .fixedSize()
+        .padding(.horizontal, 8)
+    }
+
+    private var count: some View {
+        Button(L10n.tr("%lld words", words), action: open)
+            .buttonStyle(.plain)
+            .font(.system(size: 12))
+            .monospacedDigit()
+            .foregroundStyle(Bauspiel.Palette.secondary)
+            .help(L10n.tr("Your numbers"))
+            .accessibilityIdentifier("open-numbers")
     }
 }

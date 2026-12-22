@@ -532,6 +532,12 @@
       .limits li { display: flex; gap: calc(2 * var(--grid)); align-items: flex-start; font: var(--t-body); }
       .limits .ic { margin-top: 1px; color: var(--grey); }
 
+      /* ---------- your devices: the digits both screens show ---------- */
+      .digits { font: var(--t-display); letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
+      #devices-list { display: grid; }
+      #devices :is(bdi, .digits) { justify-self: start; } /* a name in Latin letters stays on its side in Hebrew */
+      :is(#devices-compare, #devices-list .settings-row) { border-top: 1px solid var(--divider); }
+
       /* ---------- your terms ---------- */
       .terms { width: 100%; overflow-wrap: anywhere; border-collapse: collapse; }
       .terms th { text-align: start; padding: 0 var(--size-row-padding-horizontal) calc(2 * var(--grid)); }
@@ -559,7 +565,7 @@
       .history > li > .t-meta { grid-column: 1; grid-row: 1; white-space: nowrap; }
       .history .said { grid-column: 1 / -1; font: var(--t-words-s); overflow-wrap: anywhere; white-space: pre-wrap; -webkit-user-select: text; user-select: text; cursor: pointer; }
       .history .acts {
-        grid-column: 2; grid-row: 1; display: flex; gap: calc(2 * var(--grid)); min-height: 28px;
+        grid-column: 2; grid-row: 1; align-self: start; display: flex; gap: calc(2 * var(--grid)); min-height: 28px;
         opacity: 0; pointer-events: none; transition: opacity var(--quick);
       }
       .history > li:is(:hover, :focus-within, .is-open) .acts { opacity: 1; pointer-events: auto; }
@@ -879,7 +885,7 @@
       .numbers-count strong { font: 400 3.5rem/4rem var(--text); letter-spacing: -0.02em; color: var(--ink); margin-inline-end: 4px; }
       .numbers-field { margin-top: calc(4 * var(--grid)); cursor: crosshair; touch-action: pan-y; border-radius: 12px; }
       .numbers-field:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
-      .numbers-field canvas { display: block; width: 100%; height: 168px; scale: var(--toward) 1; color: CanvasText; }
+      .numbers-field canvas { display: block; width: calc(100% + 40px); margin-inline: -20px; height: 168px; scale: var(--toward) 1; color: CanvasText; }
       .numbers-span { display: flex; justify-content: space-between; margin: 8px 0 0; font: var(--t-meta); color: var(--secondary); }
       .numbers-facts {
         display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(4 * var(--grid));
@@ -1320,6 +1326,25 @@
                   <tbody id="terms"></tbody>
                 </table>
               </div>
+              <div class="settings-card" id="devices">
+                <div class="settings-row">
+                  <span class="settings-row-text">
+                    <b class="t-label" data-label="devices.title"></b>
+                    <span class="t-note" id="devices-note"></span>
+                  </span>
+                  <button type="button" class="btn content" id="add-device"></button>
+                </div>
+                <div class="settings-card-body" id="devices-compare" role="group" aria-live="polite" hidden>
+                  <span class="t-label" id="devices-question"></span>
+                  <output class="digits" id="devices-digits" dir="ltr"></output>
+                  <div class="line" id="devices-answers">
+                    <button type="button" class="btn ink" id="devices-same" data-label="devices.same"></button>
+                    <button type="button" class="btn content" id="devices-different" data-label="devices.different"></button>
+                  </div>
+                </div>
+                <div id="devices-list"></div>
+              </div>
+              <p class="state" id="devices-problem" role="status" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
             </section>
 
             <!-- 4. History -->
@@ -1566,6 +1591,7 @@
       import { grow } from "./field.js";
       import { openNumbers } from "./numbers.js";
       import { shapedLines } from "./shape.mjs";
+      import { devicesCard } from "./devices.js";
 
       const refreshGlassLenses = watchGlass(document);
       let platformSurface = { os: "linux", win11: false, transparencyEnabled: false, solidSurfaces: false };
@@ -1597,6 +1623,11 @@
 
       const el = (id) => document.getElementById(id);
       const show = (node, visible) => node.toggleAttribute("hidden", !visible);
+      const devices = devicesCard(el("devices"), el("devices-problem"), invoke);
+      /** This computer says its name to others only while the card is open. */
+      function stopAddingDevice() {
+        if (devices.isAdding) invoke("set_adding_device", { adding: false });
+      }
       const linux = document.documentElement.classList.contains("is-linux");
       const still = matchMedia("(prefers-reduced-motion: reduce)");
       show(el("linux-clipboard-privacy"), linux);
@@ -1664,6 +1695,8 @@
       let meetingStatus = { state: "idle", activeId: null, elapsedSeconds: 0, systemAudioActive: false, transcribingCount: 0 };
       let meetingStartedAtMs = 0;
       let meetingProblem = null;
+      /** The recording a page was last made of, and why it could not be. */
+      let pageNews = null;
       let openMeetingId = null;
       let openMeetingTranscript = null;
       let showCleaned = true;
@@ -1809,6 +1842,7 @@
         if ((currentMode === "teach" || (currentMode === "onboarding" && step === "voice")) && mode !== "teach") {
           stopVoiceLockTeaching();
         }
+        if (mode !== "settings") stopAddingDevice();
         currentMode = mode;
         const isOnboarding = mode === "onboarding";
         document.body.classList.toggle("is-onboarding", isOnboarding);
@@ -2149,6 +2183,7 @@
         document.querySelectorAll("[data-settings-panel]").forEach((panel) => {
           panel.hidden = panel.dataset.settingsPanel !== currentSettingsTab;
         });
+        if (currentSettingsTab !== "dictionary") stopAddingDevice();
         el("content-scroll").scrollTop = 0;
       }
       document.querySelectorAll("[data-settings-tab]").forEach((tab) => {
@@ -2235,7 +2270,7 @@
           const seconds = Math.floor((elapsed + (live ? performance.now() - started : 0)) / 1000);
           const clock = Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
           el("record-status").textContent = recordPhase === "working" ? "…" : recordPhase === "idle" ? say.label("nav.dictate") :
-            (paused ? "Ⅱ " : say.label(continuing ? "history.continue" : "meetings.recording") + " · ") + clock;
+            say.label(paused ? "take.paused" : continuing ? "history.continue" : "meetings.recording") + " · " + clock;
           // A moment is worth marking once a recording is long enough to lose it in.
           el("take-flag").hidden = !(live || paused) || seconds < 60;
           if (live) {
@@ -2990,6 +3025,7 @@
         paintWindowTake();
         resetHistoryCover();
         stopVoiceLockTeaching();
+        stopAddingDevice();
         if (say) {
           refreshHistory();
           refreshMeetings();
@@ -3061,7 +3097,7 @@
         const body = el("terms");
         body.replaceChildren();
         show(el("terms-card"), rows.length > 0);
-        for (const [index, row] of rows.entries()) {
+        for (const row of rows) {
           const tr = document.createElement("tr");
           // A person's own words read in their own direction (<bdi>), and
           // stay in their column.
@@ -3077,8 +3113,9 @@
           const actions = document.createElement("td");
           const remove = toolButton("delete", say.say("terms.remove"));
           remove.addEventListener("click", async () => {
-            const kept = rows.filter((_, position) => position !== index);
-            await invoke("set_dictionary", { rows: kept });
+            // Another device may have brought a word since this list was drawn.
+            const now = await invoke("dictionary");
+            await invoke("set_dictionary", { rows: now.filter((one) => one.spoken !== row.spoken) });
             refreshTerms();
           });
           actions.appendChild(remove);
@@ -3087,6 +3124,16 @@
         }
       }
 
+      // ---------- your devices ----------
+      async function refreshDevices() {
+        devices.paint(await invoke("devices"), say);
+      }
+      listen("devices-changed", () => {
+        if (!say) return;
+        refreshDevices();
+        refreshTerms();
+        paintNumbers();
+      });
       // add can be pushed once both sides are written
       const termReady = () => el("term-spoken").value.trim() && el("term-written").value.trim();
       el("open-add-term").addEventListener("click", () => {
@@ -3225,6 +3272,7 @@
         head.className = "meeting-head";
         head.setAttribute("aria-expanded", String(isOpen));
         head.addEventListener("click", async () => {
+          pageNews = null;
           if (openMeetingId === row.id) {
             openMeetingId = null;
             openMeetingTranscript = null;
@@ -3303,6 +3351,24 @@
           }, copiedHold());
         });
 
+        const page = toolButton("share", say.say("page.make"));
+        // An open recording has room for the words.
+        if (isOpen) {
+          page.className = "btn content";
+          page.append(say.label("page.make"));
+        }
+        page.addEventListener("click", async () => {
+          page.disabled = true;
+          try {
+            const day = say.day(new Date(begun(row) * 1000), "long"), rest = [say.time(begun(row)), say.minutes(row.duration / 60)].join(" · ");
+            await invoke("make_recording_page", { id: row.id, title: row.title || day, when: row.title ? `${day}, ${rest}` : rest });
+            pageNews = { id: row.id };
+          } catch (problem) {
+            pageNews = { id: row.id, problem };
+          }
+          refreshMeetings();
+        });
+
         const remove = toolButton("delete", say.say("meetings.delete"));
         remove.addEventListener("click", async () => {
           try {
@@ -3320,8 +3386,17 @@
 
         const actions = document.createElement("span");
         actions.className = "acts";
-        actions.append(copy, remove);
+        actions.append(copy, page, remove);
         item.append(head, actions);
+        if (pageNews?.id === row.id) {
+          const news = document.createElement("p"), sign = document.createElement("i");
+          news.className = "state";
+          news.setAttribute("role", "status");
+          sign.className = `sg ${pageNews.problem ? "need" : "done"}`;
+          sign.setAttribute("aria-hidden", "true");
+          news.append(sign, pageNews.problem ? line(pageNews.problem) : say.say("page.saved"));
+          item.append(news);
+        }
 
         if (isOpen && openMeetingTranscript) {
           const panel = document.createElement("div");
@@ -3784,6 +3859,7 @@
         renderExamples();
         syncModelUI();
         refreshTerms();
+        refreshDevices();
         renderHistoryList();
         if (!el("view-history").hidden) refreshMeetings();
       }

@@ -23,7 +23,7 @@ The apps do not read this folder. They read `design/`:
 - `design/tokens.json` with `scripts/generate-tokens.py`: colours, radii, sizes and timings
 - `design/icons/make.py`: the signs and tools, written into every app
 - `design/marks/make.py`: the app icons and the menu bar and tray pictures
-- `design/fonts/`: the Geologica cuts
+- `research/voice-2026-11/publish/cards/fonts/`: the Geologica cuts, which the apps used until Onest
 
 `design/icons/make.py` is newer than `v2/icons/make.py`. Thirteen tools were
 drawn again and the small sizes got their own drawings (see

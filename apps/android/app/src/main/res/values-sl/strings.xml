@@ -156,26 +156,22 @@
     <string name="words_heard_as">Slišano kot „%1$s“</string>
     <string name="words_snippet_phrase">„%1$s“</string>
     <string name="words_remove">Odstrani: %1$s</string>
-    <string name="dictionary_nothing_new">Nič novega. Vse fraze so že v vašem slovarju.</string>
-    <plurals name="dictionary_added">
-        <item quantity="one">Dodana je %1$d fraza.</item>
-        <item quantity="two">Dodani sta %1$d frazi.</item>
-        <item quantity="few">Dodane so %1$d fraze.</item>
-        <item quantity="other">Dodanih je %1$d fraz.</item>
-    </plurals>
-    <plurals name="dictionary_changed">
-        <item quantity="one">Spremenjena je %1$d fraza.</item>
-        <item quantity="two">Spremenjeni sta %1$d frazi.</item>
-        <item quantity="few">Spremenjene so %1$d fraze.</item>
-        <item quantity="other">Spremenjenih je %1$d fraz.</item>
-    </plurals>
-    <string name="dictionary_added_and_changed">Dodano: %1$d. Spremenjeno: %2$d.</string>
-    <string name="dictionary_not_a_dictionary">Ta datoteka ni slovar Ramble.</string>
-    <string name="dictionary_file_needs_newer">Ta datoteka slovarja potrebuje novejšo različico Ramble (oblika %1$d).</string>
-    <string name="dictionary_not_a_link">To ni povezava za sinhronizacijo slovarja Ramble.</string>
-    <string name="dictionary_link_unreadable">Povezave za sinhronizacijo slovarja ni bilo mogoče prebrati.</string>
-    <string name="dictionary_link_needs_newer">Ta povezava slovarja potrebuje novejšo različico Ramble (oblika %1$d).</string>
-    <string name="dictionary_link_too_large">Povezava za sinhronizacijo slovarja je prevelika.</string>
+
+    <string name="devices_title">Vaše naprave</string>
+    <string name="devices_note">Slovar in vaše številke so na vseh enaki, prek vašega omrežja in brez interneta.</string>
+    <string name="devices_add">Dodaj napravo</string>
+    <string name="devices_looking">Na drugi napravi odprite Ramble in tudi tam v nastavitvah izberite „%1$s“. Obe morata biti v istem omrežju.</string>
+    <string name="devices_connect">Poveži</string>
+    <string name="devices_compare">Ali %1$s kaže isto število?</string>
+    <string name="devices_same">Da, isto</string>
+    <string name="devices_different">Ne</string>
+    <string name="devices_waiting">Zdaj odgovorite na napravi %1$s.</string>
+    <string name="devices_synced">Zadnja sinhronizacija: %1$s</string>
+    <string name="devices_forget">Pozabi</string>
+    <string name="devices_no_network">Ramble ne vidi vašega omrežja. Povežite obe napravi v isti Wi-Fi in poskusite znova.</string>
+    <string name="devices_differed">Števili nista bili enaki, zato ni bilo nič deljeno. Poskusite znova.</string>
+    <string name="devices_needs_update">Posodobite Ramble na obeh napravah in poskusite znova.</string>
+    <string name="devices_lost">Povezava je bila prekinjena. Poskusite znova.</string>
 
     <!-- ===== The voice keyboard ===== -->
     <string name="ime_tap_to_speak">Tapnite in govorite</string>

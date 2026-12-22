@@ -8,6 +8,12 @@ import Foundation
 /// It never carries the words themselves: the Lock Screen is visible to anyone
 /// holding the phone. It says that the words were written and copied.
 public struct DictationActivityAttributes: ActivityAttributes {
+    /// How long the card is believed without hearing from the app. The app
+    /// says it is still recording far more often than this.
+    public static let patience: TimeInterval = 120
+    /// The tile on the Home Screen and in the car that shows the same take.
+    public static let widgetKind = "is.waiwai.dictation.start"
+
     public struct ContentState: Codable, Hashable, Sendable {
         public enum Stage: String, Codable, Hashable, Sendable {
             case listening

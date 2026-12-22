@@ -1,0 +1,167 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "NSMicrophoneUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble слуша, докато диктувате. Записът отива само на вашия iPhone, който изписва думите."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble poslouchá, zatímco diktujete. Nahrávka jde jen do vašeho iPhonu, který zapíše slova."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble lytter, mens du dikterer. Optagelsen går kun til din iPhone, som skriver ordene."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble hört zu, während du diktierst. Die Aufnahme geht nur an dein iPhone, das daraus Text macht."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Το Ramble ακούει όσο υπαγορεύετε. Η εγγραφή πηγαίνει μόνο στο iPhone σας, που γράφει τις λέξεις."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble listens while you dictate. The recording goes only to your iPhone, which writes the words."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble escucha mientras dictas. La grabación se envía solo a tu iPhone, que la convierte en texto."
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble kuulab dikteerimise ajal. Salvestis läheb ainult teie iPhone'i, mis kirjutab sõnad üles."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble kuuntelee sanellessasi. Tallenne siirtyy vain iPhoneesi, joka kirjoittaa sanat."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble écoute pendant que vous dictez. L’enregistrement est envoyé uniquement à votre iPhone, qui le transcrit."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בזמן הכתבה, Ramble מקשיב. ההקלטה עוברת רק ל‑iPhone שלך, והוא כותב את המילים."
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble sluša dok diktirate. Snimka odlazi samo na vaš iPhone, koji zapisuje riječi."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A Ramble diktálás közben figyel. A felvétel csak az Ön iPhone-jára kerül, amely leírja a szavakat."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble ascolta mentre detti. La registrazione va solo al tuo iPhone, che scrive le parole."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble klausosi jums diktuojant. Įrašas keliauja tik į jūsų iPhone, kuris užrašo žodžius."
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble klausās, kamēr diktējat. Ieraksts nonāk tikai jūsu iPhone, kas uzraksta vārdus."
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble jisma’ waqt li tiddetta. Ir-reġistrazzjoni tmur biss fuq l-iPhone tiegħek, li jikteb il-kliem."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble luistert terwijl je dicteert. De opname gaat alleen naar je iPhone, die de woorden opschrijft."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble słucha, gdy dyktujesz. Nagranie trafia tylko na Twojego iPhone’a, który zapisuje słowa."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Ramble ouve enquanto você dita. A gravação vai apenas para o seu iPhone, que escreve as palavras."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble ascultă în timp ce dictați. Înregistrarea ajunge doar pe iPhone-ul dvs., care scrie cuvintele."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble слушает, пока вы диктуете. Запись уходит только на ваш iPhone, и он пишет слова."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble počúva, kým diktujete. Nahrávka ide iba do vášho iPhonu, ktorý zapíše slová."
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble posluša med narekovanjem. Posnetek gre samo v vaš iPhone, ki zapiše besede."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble lyssnar medan du dikterar. Inspelningen går bara till din iPhone, som skriver orden."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble слухає, поки ви диктуєте. Запис іде лише на ваш iPhone, і він пише слова."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

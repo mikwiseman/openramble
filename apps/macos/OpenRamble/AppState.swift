@@ -5,6 +5,7 @@ import DictationAudio
 import DictationCore
 import Foundation
 import LocalASR
+import RambleDevices
 import SwiftUI
 import os
 
@@ -65,7 +66,6 @@ public struct AppEnvironment {
     public var mediaTransportDriver: any MediaTransportDriving
     /// Active-only Spacebar interceptor while hands-free dictation is running.
     public var spacebarPauseInterceptor: any SpacebarPauseIntercepting
-    /// Minimal caret-anchored cursor landing indicator.
     /// Resolves an A2DP-safe non-Bluetooth input device when Bluetooth audio protection is on.
     public var protectedInputDevice: @Sendable (AudioRoutingPolicy) -> AudioDeviceID?
     /// Strictly on-device Apple Foundation Models service for Edit Mode & summaries.
@@ -737,27 +737,26 @@ public final class AppState: ObservableObject {
         activeInputDeviceUID(preferredInputDeviceID)
     }
 
-    /// The Voice Lock profile for the active microphone, if one has been learned.
+    /// What has been taught on the active microphone, if anything.
     public var voiceLockProfileForActiveDevice: VoiceLockProfile? {
         voiceLockProfiles[VoiceLockProfileStore.deviceKey(for: activeVoiceLockDeviceUID)]
     }
 
-    /// True only when Voice Lock has a finished profile for the active microphone.
+    /// True when Voice Lock is on, the speaker model is here, and the voice is
+    /// known: taught once, it counts on every microphone.
     public var isVoiceLockActiveForCurrentMicrophone: Bool {
-        guard voiceLockEnabled,
-              diarizationModelState.isReady,
-              let profile = voiceLockProfileForActiveDevice else {
-            return false
-        }
-        return profile.isReady(requiredSeconds: voiceLockGate.requiredEnrolledSeconds)
+        voiceLockEnabled && diarizationModelState.isReady && knowsVoice
     }
+
+    /// Whether the person has taught Ramble their voice.
+    var knowsVoice: Bool { voiceLockProfiles.values.contains { $0.isReady } }
 
     @Published var showsHistoryVoiceTeaching = false
 
-    /// Only promise speaker filtering when this microphone is ready.
+    /// Only promise speaker filtering when the voice is known.
     /// Otherwise the caller presents teaching in its own window.
     func writeOnlyMe(_ onlyMe: Bool) -> Bool {
-        if onlyMe && (!diarizationModelState.isReady || voiceLockProfileForActiveDevice?.isReady != true) {
+        if onlyMe && (!diarizationModelState.isReady || !knowsVoice) {
             return true
         }
         voiceLockEnabled = onlyMe
@@ -994,6 +993,11 @@ public final class AppState: ObservableObject {
     private let stillRecordingBanner = StillRecordingBanner()
     /// Tests replace the capsule so it never reaches the tester's screen.
     var stillRecordingPresenter: ((StillRecordingPrompt?) -> Void)?
+    /// The recording a page is made of, and how far the page is.
+    @Published var recordingPage: (id: UUID, step: RecordingPageStep)?
+    /// Where pages go and what shows them. Tests keep both to themselves.
+    var pagesFolder = URL.downloadsDirectory
+    var openPage: @MainActor (URL) -> Void = { NSWorkspace.shared.open($0) }
     /// Whether another app is taking microphone input. Tests replace it.
     var otherMicrophoneProbe: @Sendable () -> Bool = { AudioInputDevices.isAnotherProcessUsingMicrophone() }
 
@@ -1316,46 +1320,11 @@ public final class AppState: ObservableObject {
     @Published public var isRamblePaused = false
     @Published public var pendingRecoveryDrafts: [CrashRecoveryDraft] = []
 
-    @Published public var protectBluetoothA2DP: Bool {
-        didSet {
-            guard oldValue != protectBluetoothA2DP else { return }
-            defaults.set(protectBluetoothA2DP, forKey: RoadmapKeys.protectBluetoothA2DP)
-        }
-    }
     @Published public var autoPauseMedia: Bool {
         didSet {
             guard oldValue != autoPauseMedia else { return }
             defaults.set(autoPauseMedia, forKey: RoadmapKeys.autoPauseMedia)
             mediaPlaybackController.setEnabled(autoPauseMedia)
-        }
-    }
-    @Published public var preRollEnabled: Bool {
-        didSet {
-            guard oldValue != preRollEnabled else { return }
-            defaults.set(preRollEnabled, forKey: RoadmapKeys.preRollEnabled)
-            preRollCoordinator.isEnabled = preRollEnabled
-        }
-    }
-    @Published public var whisperModeEnabled: Bool {
-        didSet {
-            guard oldValue != whisperModeEnabled else { return }
-            defaults.set(whisperModeEnabled, forKey: RoadmapKeys.whisperModeEnabled)
-            (overlay as? any OverlayModePresenting)?.setWhisperMode(whisperModeEnabled)
-        }
-    }
-    @Published public var lastWhisperReport: WhisperProcessingReport?
-
-    @Published public var useRepoContext: Bool {
-        didSet {
-            guard oldValue != useRepoContext else { return }
-            defaults.set(useRepoContext, forKey: RoadmapKeys.useRepoContext)
-            if !useRepoContext { clearRepoContext() }
-        }
-    }
-    @Published public var formatSpokenShellIdioms: Bool {
-        didSet {
-            guard oldValue != formatSpokenShellIdioms else { return }
-            defaults.set(formatSpokenShellIdioms, forKey: RoadmapKeys.formatSpokenShellIdioms)
         }
     }
     @Published public var activeRepoContext: RepoContextSnapshot?
@@ -1407,6 +1376,8 @@ public final class AppState: ObservableObject {
     @Published public internal(set) var shapeProblem: ShapeProblem?
 
     @Published public var rambleStats = RambleStatsSnapshot()
+    /// The person's other devices, with the same dictionary and numbers.
+    @Published private(set) var devices: Devices?
     @Published public var momentFlagsByItemID: [UUID: MomentFlagTimeline] = [:]
 
     @Published public var momentFlagShortcut: KeyCombination? {
@@ -1416,14 +1387,12 @@ public final class AppState: ObservableObject {
             applyMomentFlagShortcut()
         }
     }
-    @Published public var showsStatsSheet = false
 
     public let rollingRamblePolicy = RollingRamblePolicy()
     public let hardwareTriggers: HardwareTriggerController
     let rambleRecall = RambleRecall()
     public var offlineTranslator: any OfflineTranslating = SystemOfflineTranslator()
 
-    let preRollCoordinator = PreRollAudioCoordinator()
     let mediaPlaybackController: MediaPlaybackController
     let spacebarPauseInterceptor: any SpacebarPauseIntercepting
     let protectedInputDevice: @Sendable (AudioRoutingPolicy) -> AudioDeviceID?
@@ -1503,58 +1472,6 @@ public final class AppState: ObservableObject {
     /// Recording or dictation ID opened from a macOS Spotlight result.
     @Published public var pendingSpotlightItemID: UUID?
 
-    /// Per-app formatting mode overrides keyed by lowercased bundle identifier.
-    @Published public private(set) var appModeOverrides: [String: PromptMode]
-
-    /// Per-app deterministic tone & casing overrides keyed by lowercased bundle identifier.
-    @Published public private(set) var appToneOverrides: [String: ToneProfile]
-
-    /// Global fallback tone profile for unrecognized apps.
-    @Published public var defaultToneProfile: ToneProfile {
-        didSet { defaults.set(defaultToneProfile.rawValue, forKey: Keys.defaultToneProfile) }
-    }
-
-    /// Resolved policy governing Verbatim vs Prose per active application.
-    public var promptModePolicy: PromptModePolicy {
-        PromptModePolicy(overrides: appModeOverrides)
-    }
-
-    /// Resolved tone/casing policy: explicit tone overrides → legacy mode overrides → category defaults → fallback.
-    public var toneProfilePolicy: ToneProfilePolicy {
-        var merged = appModeOverrides.mapValues(ToneProfile.fromLegacy)
-        for (bundleID, profile) in appToneOverrides {
-            merged[bundleID] = profile
-        }
-        return ToneProfilePolicy(overrides: merged, fallback: defaultToneProfile)
-    }
-
-    /// Sets or removes a custom formatting mode override for an app bundle ID.
-    public func setAppMode(_ mode: PromptMode?, for bundleIdentifier: String) {
-        let key = bundleIdentifier.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        guard !key.isEmpty else { return }
-        if let mode {
-            appModeOverrides[key] = mode
-        } else {
-            appModeOverrides.removeValue(forKey: key)
-        }
-        defaults.set(appModeOverrides.mapValues(\.rawValue), forKey: Keys.appModeOverrides)
-    }
-
-    /// Sets or removes a deterministic tone & casing override for an app bundle ID.
-    public func setAppToneProfile(_ profile: ToneProfile?, for bundleIdentifier: String) {
-        let key = bundleIdentifier.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        guard !key.isEmpty else { return }
-        if let profile {
-            appToneOverrides[key] = profile
-            appModeOverrides[key] = profile.promptMode
-        } else {
-            appToneOverrides.removeValue(forKey: key)
-            appModeOverrides.removeValue(forKey: key)
-        }
-        defaults.set(appToneOverrides.mapValues(\.rawValue), forKey: Keys.appToneOverrides)
-        defaults.set(appModeOverrides.mapValues(\.rawValue), forKey: Keys.appModeOverrides)
-    }
-
     /// Replacement dictionary. Changes only through the methods below: direct write bypassed
     /// would check that the dictionary can be saved at all.
     @Published public private(set) var replacements: [DictionaryReplacement] {
@@ -1622,9 +1539,6 @@ public final class AppState: ObservableObject {
         static let detectCalls = "detectCalls"
         static let spotlightIndexingEnabled = "spotlightIndexingEnabled"
         static let voiceLockEnabled = "voiceLockEnabled"
-        static let appModeOverrides = "appModeOverrides"
-        static let appToneOverrides = "appToneOverrides"
-        static let defaultToneProfile = "defaultToneProfile"
         static let replacements = "replacements"
         static let snippets = "voiceSnippets"
         static let seenVoiceUpgradeModelID = "seenVoiceUpgradeModelID"
@@ -1903,18 +1817,6 @@ public final class AppState: ObservableObject {
             driver: environment.mediaTransportDriver,
             isEnabled: storedAutoPause
         )
-        protectBluetoothA2DP = environment.defaults.object(forKey: RoadmapKeys.protectBluetoothA2DP) as? Bool
-            ?? SettingsDefaults.protectBluetoothA2DP
-        let storedPreRoll = environment.defaults.object(forKey: RoadmapKeys.preRollEnabled) as? Bool
-            ?? SettingsDefaults.preRollEnabled
-        preRollEnabled = storedPreRoll
-        preRollCoordinator.isEnabled = storedPreRoll
-        whisperModeEnabled = environment.defaults.object(forKey: RoadmapKeys.whisperModeEnabled) as? Bool
-            ?? SettingsDefaults.whisperModeEnabled
-        useRepoContext = environment.defaults.object(forKey: RoadmapKeys.useRepoContext) as? Bool
-            ?? SettingsDefaults.useRepoContext
-        formatSpokenShellIdioms = environment.defaults.object(forKey: RoadmapKeys.formatSpokenShellIdioms) as? Bool
-            ?? SettingsDefaults.formatSpokenShellIdioms
         targetAppLockEnabled = environment.defaults.object(forKey: RoadmapKeys.targetAppLockEnabled) as? Bool
             ?? SettingsDefaults.targetAppLockEnabled
         translateTargetLanguage = environment.defaults.string(forKey: RoadmapKeys.translateTargetLanguage)
@@ -2042,31 +1944,6 @@ public final class AppState: ObservableObject {
             ?? SettingsDefaults.spotlightIndexingEnabled
         voiceLockEnabled = environment.defaults.object(forKey: Keys.voiceLockEnabled) as? Bool
             ?? SettingsDefaults.voiceLockEnabled
-        if let rawOverrides = environment.defaults.dictionary(forKey: Keys.appModeOverrides) as? [String: String] {
-            var parsed: [String: PromptMode] = [:]
-            for (bundleID, modeRaw) in rawOverrides {
-                if let mode = PromptMode(rawValue: modeRaw) {
-                    parsed[bundleID.lowercased()] = mode
-                }
-            }
-            appModeOverrides = parsed
-        } else {
-            appModeOverrides = [:]
-        }
-        if let rawToneOverrides = environment.defaults.dictionary(forKey: Keys.appToneOverrides) as? [String: String] {
-            var parsed: [String: ToneProfile] = [:]
-            for (bundleID, toneRaw) in rawToneOverrides {
-                if let profile = ToneProfile(rawValue: toneRaw) {
-                    parsed[bundleID.lowercased()] = profile
-                }
-            }
-            appToneOverrides = parsed
-        } else {
-            appToneOverrides = [:]
-        }
-        defaultToneProfile = ToneProfile(
-            rawValue: environment.defaults.string(forKey: Keys.defaultToneProfile) ?? ""
-        ) ?? SettingsDefaults.defaultToneProfile
         let loaded = replacementsStore.load()
         replacements = loaded.replacements
         dictionaryProblem = loaded.problem
@@ -2075,7 +1952,6 @@ public final class AppState: ObservableObject {
         snippetsProblem = loadedSnippets.problem
 
         (overlay as? any OverlayPlacementConfiguring)?.placement = overlayPlacement
-        (overlay as? any OverlayModePresenting)?.setWhisperMode(whisperModeEnabled)
         syncTargetRoutingBox()
 
         EngineNotes.isDetailed = detailedLogging
@@ -2194,10 +2070,8 @@ public final class AppState: ObservableObject {
                     if let explicit = explicitUID.flatMap(inputDevice) {
                         return explicit
                     }
-                    let protectA2DP = defaults.object(forKey: RoadmapKeys.protectBluetoothA2DP) as? Bool
-                        ?? SettingsDefaults.protectBluetoothA2DP
                     return protectedInputDevice(AudioRoutingPolicy(
-                        protectBluetoothA2DP: protectA2DP,
+                        protectBluetoothA2DP: true,
                         preferExternalMicOverBuiltIn: true,
                         pinnedInputDeviceID: explicitUID
                     ))
@@ -2287,6 +2161,10 @@ public final class AppState: ObservableObject {
             rambleStatsStore = statsStore
             rambleStats = statsStore.load()
 
+            devices = startDevices(
+                fileURL: try paths.support().appending(path: "devices.json", directoryHint: .notDirectory)
+            )
+
             momentFlagsFileURL = try paths.support()
                 .appending(path: "moment-flags.json", directoryHint: .notDirectory)
             loadMomentFlags()
@@ -2317,17 +2195,13 @@ public final class AppState: ObservableObject {
             let hasSpeechAfter: (@Sendable (Int, [Float]) async throws -> Bool?)?
             let scoreSpan: AcousticSpanScorer?
 
+            let quietTake = QuietTake()
             if let transcriber {
                 transcribeSamples = { [weak self] samples in
-                    let preparedSamples: [Float]
-                    if let self {
-                        preparedSamples = await MainActor.run { self.preprocessAudioForRecognition(samples) }
-                    } else {
-                        preparedSamples = samples
-                    }
+                    // Voice Lock knows the voice as the microphone hears it.
                     let speakerCond: SpeakerConditioning?
                     if transcriber.hasSpeakerConditioning, let self {
-                        speakerCond = await self.prepareSpeakerConditioningForCurrentTake(samples: preparedSamples)
+                        speakerCond = await self.prepareSpeakerConditioningForCurrentTake(samples: samples)
                     } else {
                         speakerCond = nil
                     }
@@ -2339,7 +2213,7 @@ public final class AppState: ObservableObject {
                     // hops separately before we choose a scheduling fix.
                     let handedOver = ContinuousClock.now
                     let result = try await transcriber.transcribeTimed(
-                        samples: preparedSamples,
+                        samples: quietTake.raised(samples),
                         speakerConditioning: speakerCond,
                         shouldYield: { false }
                     )
@@ -2447,6 +2321,7 @@ public final class AppState: ObservableObject {
             }
             controller.onStateChange = { [weak self] state in
                 if state == .preparing {
+                    quietTake.begin()
                     self?.beginVoiceLockCapture()
                     self?.lockOriginTargetIfNeeded(self?.targetApplicationSnapshot())
                     self?.mediaPlaybackController.handleDictationStarted()
@@ -2479,7 +2354,6 @@ public final class AppState: ObservableObject {
                     self?.clearLockedOriginTarget()
                     self?.mediaPlaybackController.handleDictationEnded()
                     self?.spacebarPauseInterceptor.setActive(false)
-                    self?.preRollCoordinator.clear()
                     self?.continuingHistoryEntryID = nil
                     if self?.modelSwitchPending == true {
                         Task { await self?.refreshModelState() }
@@ -2647,7 +2521,7 @@ public final class AppState: ObservableObject {
                         voiceLockDeviceKey: leftOutByLock ? microphone : nil
                     )
                     if joined {
-                        self.recordRambleStats(text: text, audioSeconds: duration, wasNoisyVoiceLockRescue: leftOutByLock)
+                        self.countDictation(text: text, audioSeconds: duration)
                         return true
                     }
                     // It could not be joined, so it is kept as a take of its own.
@@ -2677,11 +2551,7 @@ public final class AppState: ObservableObject {
                         DictationHistoryStore.wavDurationSeconds(at: audio) ?? 0,
                         self.controller?.lastTakeWords.last?.end ?? 0
                     )
-                    self.recordRambleStats(
-                        text: text,
-                        audioSeconds: duration,
-                        wasNoisyVoiceLockRescue: leftOutByLock
-                    )
+                    self.countDictation(text: text, audioSeconds: duration)
                 }
                 // Counted, never described: a take kept with no words, once
                 // History really holds it.
@@ -3045,7 +2915,7 @@ public final class AppState: ObservableObject {
                 indexDictationInSpotlight(newest)
                 if let distributed = keyboardNotifications as? DistributedNotificationCenter {
                     distributed.postNotificationName(
-                        Notification.Name(DictionarySyncLink.dictationCompletedNotificationName),
+                        Notification.Name(LocalNotice.dictationCompleted),
                         object: newest.id.uuidString,
                         userInfo: nil,
                         deliverImmediately: true
@@ -3574,7 +3444,7 @@ public final class AppState: ObservableObject {
         // The words were shaped for the app they were dictated into; the app
         // in front now may be a terminal, which never gets a paragraph break.
         // History keeps them as they were, for a paste into a prose app.
-        let text = ParagraphBreaks.fit(words, to: promptModePolicy.mode(for: target))
+        let text = ParagraphBreaks.fit(words, to: PromptModePolicy().mode(for: target))
         let wereWaiting = isLastTake && waitingWords != nil
         let neverLanded = isLastTake && recoveredText != nil
         isRecoveryOperationActive = true
@@ -3670,12 +3540,12 @@ public final class AppState: ObservableObject {
         }
         // When `openramble dictionary` updates UserDefaults from a terminal or
         // AI plugin, reload immediately so live dictation picks up new terms.
-        observe(keyboardNotifications, Notification.Name(DictionarySyncLink.changeNotificationName)) { state in
+        observe(keyboardNotifications, Notification.Name(LocalNotice.dictionaryChanged)) { state in
             state.reloadDictionaryFromStore()
         }
         // Local `openramble listen` starts a hands-free take over Darwin
         // DistributedNotificationCenter (zero sockets).
-        observe(keyboardNotifications, Notification.Name(DictionarySyncLink.listenRequestNotificationName)) { state in
+        observe(keyboardNotifications, Notification.Name(LocalNotice.listenRequest)) { state in
             state.handleRemoteListenRequest()
         }
     }
@@ -5143,16 +5013,11 @@ public final class AppState: ObservableObject {
         importer.add(files, language: language)
     }
 
-    /// Files or `openramble://` links opened from Finder, AirDrop, or another app.
-    /// OpenRamble dictionary links and JSON bundles merge directly into the
-    /// dictionary; audio and video files wait until the Library window takes them.
+    /// Files opened from Finder, AirDrop, or another app. A dictionary file
+    /// merges directly into the dictionary; audio and video files wait until the Library window takes them.
     func receiveOpenedFiles(_ files: [URL]) {
         var seen = Set(pendingOpenedFiles.map(\.standardizedFileURL))
         for url in files {
-            if DictionarySyncLink.isDictionaryURL(url) {
-                importDictionaryURL(url)
-                continue
-            }
             guard url.isFileURL else { continue }
             if url.pathExtension.lowercased() == "json",
                let data = try? LocalFile.read(url),
@@ -5535,7 +5400,7 @@ public final class AppState: ObservableObject {
             speakers: !metadata.isImported,
             speakerNames: metadata.speakerNames
         )
-        let title = metadata.title ?? RecordingsPlaceholder.defaultTitle(for: metadata.startedAt)
+        let title = RecordingTime.title(of: metadata)
         SpotlightIndexer.indexRecording(
             id: metadata.id,
             title: title,
@@ -5628,7 +5493,7 @@ public final class AppState: ObservableObject {
         let recording = recordings.first { $0.id == id } ?? liveRecording
         return MeetingExportNaming.fileName(
             recording?.title ?? "",
-            fallback: RecordingsPlaceholder.defaultTitle(for: recording?.startedAt ?? Date())
+            fallback: RecordingTime.moment(recording?.startedAt ?? Date())
         )
     }
 
@@ -5644,7 +5509,7 @@ public final class AppState: ObservableObject {
         ].joined(separator: " · ")
         return MeetingTranscriptFormatter.markdown(
             utterances,
-            title: recording.title ?? RecordingsPlaceholder.defaultTitle(for: recording.startedAt),
+            title: RecordingTime.title(of: recording),
             subtitle: subtitle,
             note: RecordingsPlaceholder.degradedNote(for: recording),
             speakers: !recording.isImported,
@@ -5906,7 +5771,7 @@ public final class AppState: ObservableObject {
     /// so local AI bridges or automations can react immediately without polling.
     private func notifyRecordingCompleted(_ id: UUID) {
         meetingStore?.markCompleted(id)
-        let name = Notification.Name(DictionarySyncLink.recordingCompletedNotificationName)
+        let name = Notification.Name(LocalNotice.recordingCompleted)
         if let distributed = keyboardNotifications as? DistributedNotificationCenter {
             distributed.postNotificationName(name, object: id.uuidString, userInfo: nil, deliverImmediately: true)
         } else {
@@ -6933,7 +6798,7 @@ public final class AppState: ObservableObject {
         guard diarizationModelState.isReady, let modelDir = diarizationModelDirectory else {
             notify(DictationNotice(
                 kind: .info,
-                message: L10n.tr("Finish downloading the speech model in Settings → Setup first (14 MB speaker model).")
+                message: L10n.tr("Finish downloading the speech model in Settings → About first (14 MB speaker model).")
             ))
             return
         }
@@ -7069,6 +6934,8 @@ public final class AppState: ObservableObject {
     /// Actively teaches Voice Lock on the active microphone without requiring
     /// the speech model. Captures 16 kHz mono audio, evaluates ~3.5 s chunks,
     /// reports acoustic rejection reasons, and turns Voice Lock on at 12 s.
+    /// `fresh` replaces a voice that is known, and only once the new one is
+    /// complete: closing the page in the middle loses nothing.
     public func startVoiceLockTeaching(fresh: Bool = false) {
         stopVoiceLockTeaching()
         voiceLockTeachingTask = Task { @MainActor [weak self] in
@@ -7090,16 +6957,16 @@ public final class AppState: ObservableObject {
                 return
             }
 
-            let deviceUID = self.activeInputDeviceUID(self.preferredInputDeviceID)
-            let key = VoiceLockProfileStore.deviceKey(for: deviceUID)
-            if fresh {
-                try? self.voiceLockStore?.clear(deviceUID: deviceUID)
-                self.voiceLockProfiles.removeValue(forKey: key)
-                self.voiceLockProfile = self.voiceLockStore?.load()
+            if !fresh, self.knowsVoice, self.diarizationModelState.isReady {
+                self.voiceLockEnabled = true
+                self.voiceLockTeachingState = .completed
+                return
             }
+            let deviceUID = self.activeInputDeviceUID(self.preferredInputDeviceID)
+            var taught = fresh ? nil : self.voiceLockProfiles[VoiceLockProfileStore.deviceKey(for: deviceUID)]
 
             let required = self.voiceLockGate.requiredEnrolledSeconds
-            var enrolled = self.voiceLockProfiles[key]?.enrolledSeconds ?? 0
+            var enrolled = taught?.enrolledSeconds ?? 0
             var promptIndex = 0
             var feedback: VoiceLockTeachingFeedback?
 
@@ -7180,22 +7047,20 @@ public final class AppState: ObservableObject {
                 }
                 guard !Task.isCancelled else { break }
 
-                let existing = self.voiceLockProfiles[key]
                 switch gate.enrollChecked(
-                    profile: existing,
+                    profile: taught,
                     embedding: embedding,
                     stats: stats,
                     activeDeviceUID: deviceUID
                 ) {
                 case let .success(updated):
-                    if (try? self.voiceLockStore?.save(updated)) != nil {
-                        self.voiceLockProfiles[key] = updated
-                        self.voiceLockProfile = updated
-                    }
+                    let ready = updated.isReady(requiredSeconds: required)
+                    if ready || !fresh { self.saveVoice(updated) }
+                    taught = updated
                     enrolled = updated.enrolledSeconds
                     feedback = nil
                     promptIndex = (promptIndex + 1) % 4
-                    if updated.isReady(requiredSeconds: required) {
+                    if ready {
                         self.voiceLockEnabled = true
                         self.voiceLockTeachingState = .completed
                         return
@@ -7212,8 +7077,22 @@ public final class AppState: ObservableObject {
         }
     }
 
+    /// A voice that is taught to the end is the only one. Until then its
+    /// beginning is kept beside whatever else there is.
+    private func saveVoice(_ profile: VoiceLockProfile) {
+        let key = VoiceLockProfileStore.deviceKey(for: profile.enrolledDeviceUID)
+        if profile.isReady(requiredSeconds: voiceLockGate.requiredEnrolledSeconds) {
+            try? voiceLockStore?.replaceAll(with: profile)
+            voiceLockProfiles = [key: profile]
+        } else {
+            try? voiceLockStore?.save(profile)
+            voiceLockProfiles[key] = profile
+        }
+        voiceLockProfile = profile
+    }
+
     private var requiresSpeakerMatch: Bool {
-        voiceLockEnabled && voiceLockProfiles.values.contains { $0.isReady }
+        voiceLockEnabled && knowsVoice
     }
 
     private func beginVoiceLockCapture() {
@@ -7282,55 +7161,38 @@ public final class AppState: ObservableObject {
         }
 
         let deviceUID = activeInputDeviceUID(preferredInputDeviceID)
-        let key = VoiceLockProfileStore.deviceKey(for: deviceUID)
-        let currentProfile = voiceLockProfiles[key]
-        let hadOtherDeviceProfile = currentProfile == nil && !voiceLockProfiles.isEmpty
         let gate = voiceLockGate
 
         let stats = await Task.detached(priority: .userInitiated) {
             VoiceLockGate.analyzeAudio(samples: audio)
         }.value
 
-        let failOpenReason: VoiceLockKeepReason? = if hadOtherDeviceProfile {
-            .microphoneChanged
-        } else {
-            gate.precheckFailOpen(
-                stats: stats,
-                activeDeviceUID: deviceUID,
-                profile: currentProfile
-            )
-        }
-        if let failOpenReason {
-            // The first clean recordings can train an opted-in profile.
-            // A different microphone needs explicit teaching after enrollment.
-            if requiresSpeakerMatch { return .suppressAll(score: 0) }
+        guard let profile = VoiceLockReference.choose(
+            from: voiceLockProfiles, key: VoiceLockProfileStore.deviceKey(for: deviceUID),
+            requiredSeconds: gate.requiredEnrolledSeconds
+        ) else {
+            // No voice is known yet: the first clean takes teach it.
             if voiceLockEnabled, let generation, generation == voiceLockResetGeneration,
-               (failOpenReason == .profileNotReady || failOpenReason == .microphoneChanged),
                gate.isCleanEnrollmentCandidate(stats: stats) {
                 scheduleBackgroundVoiceLockEnrollment(
-                    audio: audio,
-                    stats: stats,
-                    deviceUID: deviceUID,
-                    modelDirectory: modelDir,
-                    generation: generation
+                    audio: audio, stats: stats, deviceUID: deviceUID, modelDirectory: modelDir, generation: generation
                 )
             }
-            return .passThrough(failOpenReason)
-        }
-
-        guard let currentProfile else {
             return .passThrough(.profileNotReady)
         }
+        // The voice is compared on the terms of the microphone that taught it.
+        if gate.precheckFailOpen(
+            stats: stats, activeDeviceUID: profile.enrolledDeviceUID, profile: profile
+        ) != nil { return .suppressAll(score: 0) }
         return await speakerDecision(
-            words: words, audio: audio, stats: stats,
-            deviceUID: deviceUID, profile: currentProfile, modelDirectory: modelDir
+            words: words, audio: audio, stats: stats, profile: profile, modelDirectory: modelDir
         )
     }
 
     /// The words of a take taken up again from History that may be shown.
     ///
     /// Voice Lock left words out of this take, and its recording still holds
-    /// them. It is checked against the voice taught on the microphone it was
+    /// them. It is checked against the voice known for the microphone it was
     /// recorded on, whatever the switch says now. A check that cannot run
     /// allows nothing, as in a live take.
     private func wordsAllowed(
@@ -7338,19 +7200,20 @@ public final class AppState: ObservableObject {
     ) async -> (text: String, words: [ASRResult.Word]) {
         guard let key = entry.voiceLockDeviceKey else { return (result.text, result.words) }
         let gate = voiceLockGate
-        guard let profile = voiceLockProfiles[key], diarizationModelState.isReady,
+        guard let profile = VoiceLockReference.choose(
+            from: voiceLockProfiles, key: key, requiredSeconds: gate.requiredEnrolledSeconds
+        ), diarizationModelState.isReady,
               let modelDirectory = diarizationModelDirectory,
               let samples = try? await AudioFileReader().samplesOnDiskQueue(from: audio), !samples.isEmpty
         else { return ("", []) }
         let stats = await Task.detached(priority: .userInitiated) {
             VoiceLockGate.analyzeAudio(samples: samples)
         }.value
-        let deviceUID = profile.enrolledDeviceUID
-        guard gate.precheckFailOpen(stats: stats, activeDeviceUID: deviceUID, profile: profile) == nil
-        else { return ("", []) }
+        guard gate.precheckFailOpen(
+            stats: stats, activeDeviceUID: profile.enrolledDeviceUID, profile: profile
+        ) == nil else { return ("", []) }
         switch await speakerDecision(
-            words: result.words, audio: samples, stats: stats,
-            deviceUID: deviceUID, profile: profile, modelDirectory: modelDirectory
+            words: result.words, audio: samples, stats: stats, profile: profile, modelDirectory: modelDirectory
         ) {
         case .passThrough(.speakerMatched):
             return (result.text, result.words)
@@ -7364,22 +7227,20 @@ public final class AppState: ObservableObject {
         }
     }
 
-    /// Whose voice the words are in, by the enrolled profile.
+    /// Whose voice the words are in.
     private func speakerDecision(
         words: [ASRResult.Word],
         audio: [Float],
         stats: VoiceLockAudioStats,
-        deviceUID: String?,
-        profile currentProfile: VoiceLockProfile,
+        profile known: VoiceLockProfile,
         modelDirectory modelDir: URL
     ) async -> VoiceLockWordFilterResult {
         let gate = voiceLockGate
         let diarizer = speakerDiarizer
-        let enrolledEmbedding = currentProfile.embedding
         if !words.isEmpty,
            let scanned = await diarizer.voiceScan(
                samples: audio,
-               against: enrolledEmbedding,
+               against: known.embedding,
                modelDirectory: modelDir
            ) {
             let timedWords = words.map {
@@ -7391,8 +7252,8 @@ public final class AppState: ObservableObject {
             return gate.viterbiFilterWords(
                 enabled: true,
                 stats: stats,
-                activeDeviceUID: deviceUID,
-                profile: currentProfile,
+                activeDeviceUID: known.enrolledDeviceUID,
+                profile: known,
                 words: timedWords,
                 wholeSimilarity: scanned.wholeSimilarity,
                 stepSimilarities: scanned.stepSimilarities
@@ -7401,15 +7262,15 @@ public final class AppState: ObservableObject {
 
         let similarity = await diarizer.voiceSimilarity(
             samples: audio,
-            against: enrolledEmbedding,
+            against: known.embedding,
             modelDirectory: modelDir
         )
         switch gate.evaluate(
             stats: stats,
             wholeSimilarity: similarity?.whole,
             maxSubWindowSimilarity: similarity?.maxSubWindow,
-            activeDeviceUID: deviceUID,
-            profile: currentProfile
+            activeDeviceUID: known.enrolledDeviceUID,
+            profile: known
         ) {
         case let .keep(reason):
             return .passThrough(reason)
@@ -7439,21 +7300,15 @@ public final class AppState: ObservableObject {
             guard !Task.isCancelled, let embedding else { return }
             await MainActor.run { [weak self] in
                 guard let self,
-                      self.voiceLockEnabled,
-                      self.voiceLockResetGeneration == generation,
-                      let store = self.voiceLockStore else { return }
-                let key = VoiceLockProfileStore.deviceKey(for: deviceUID)
-                let existing = self.voiceLockProfiles[key]
+                      self.voiceLockEnabled, !self.knowsVoice,
+                      self.voiceLockResetGeneration == generation else { return }
                 guard let updated = gate.enroll(
-                    profile: existing,
+                    profile: self.voiceLockProfiles[VoiceLockProfileStore.deviceKey(for: deviceUID)],
                     embedding: embedding,
                     stats: stats,
                     activeDeviceUID: deviceUID
                 ) else { return }
-                if (try? store.save(updated)) != nil {
-                    self.voiceLockProfiles[key] = updated
-                    self.voiceLockProfile = updated
-                }
+                self.saveVoice(updated)
             }
         }
     }
@@ -7880,30 +7735,18 @@ public final class AppState: ObservableObject {
         spokenCorrections: Bool = true
     ) -> any TextProcessing {
         let category = PromptModePolicy.category(for: target)
-        let resolvedProfile = toneProfilePolicy.profile(for: target)
-        let mode = resolvedProfile.promptMode
-        let hasExplicitOverride = target?.bundleIdentifier.map { id in
-            let key = id.lowercased()
-            return appToneOverrides[key] != nil || appModeOverrides[key] != nil
-        } ?? false
-        let hasCustomFallback = defaultToneProfile != SettingsDefaults.defaultToneProfile
-        let builtInCategoryTone = target != nil ? ToneProfile.defaultProfile(for: category) : nil
-        let effectiveToneProfile: ToneProfile?
-        if hasExplicitOverride || hasCustomFallback {
-            effectiveToneProfile = resolvedProfile
-        } else if let builtIn = builtInCategoryTone, builtIn != .codeTerminal {
-            effectiveToneProfile = builtIn
-        } else {
-            effectiveToneProfile = nil
-        }
+        // Chats, mail and notes are written the way people write there. Code
+        // and unknown apps get the words with no style of their own.
+        let style = target == nil ? nil : ToneProfile.defaultProfile(for: category)
+        let toneProfile = style == .codeTerminal ? nil : style
         let contextCategory = PromptModePolicy.contextCategory(for: target)
         return makePipeline(
             for: category,
             target: target,
-            mode: mode,
+            mode: ToneProfilePolicy().profile(for: target).promptMode,
             contextCategory: contextCategory,
             spokenCorrections: spokenCorrections,
-            toneProfile: effectiveToneProfile
+            toneProfile: toneProfile
         )
     }
 
@@ -7956,8 +7799,6 @@ public final class AppState: ObservableObject {
             category: category,
             toneProfile: toneProfile,
             repoSnapshot: activeRepoContext,
-            useRepoContext: useRepoContext,
-            formatShellIdioms: formatSpokenShellIdioms,
             sendItPolicy: sendItPolicy
         )
     }
@@ -8101,6 +7942,7 @@ public final class AppState: ObservableObject {
                 return
             }
             snippets = updated
+            devices?.touched()
             return
         }
         notify(DictationNotice(kind: .warning, message: problem.message))
@@ -8133,53 +7975,6 @@ public final class AppState: ObservableObject {
         applyDictionaryBundle(bundle)
     }
 
-    /// Decodes and merges a compact `openramble://dictionary?...` sync link.
-    public func importDictionaryURL(_ url: URL) {
-        guard dictionaryProblem == nil else {
-            notify(DictationNotice(kind: .warning, message: dictionaryProblem?.message ?? ""))
-            return
-        }
-        let bundle: DictionaryTransfer.BundleContent
-        do {
-            bundle = try DictionarySyncLink.decode(url)
-        } catch {
-            notify(
-                DictationNotice(
-                    kind: .failure,
-                    message: (error as? LocalizedError)?.errorDescription
-                        ?? L10n.tr("The dictionary sync link couldn't be read."),
-                    reason: .dictionary
-                )
-            )
-            return
-        }
-        applyDictionaryBundle(bundle)
-    }
-
-    /// Receives a dictionary + snippets bundle over Apple Continuity Handoff
-    /// (local Bluetooth LE / peer-to-peer Wi-Fi, zero cloud).
-    public func receiveHandoffDictionary(_ data: Data) {
-        guard dictionaryProblem == nil else {
-            notify(DictationNotice(kind: .warning, message: dictionaryProblem?.message ?? ""))
-            return
-        }
-        let bundle: DictionaryTransfer.BundleContent
-        do {
-            bundle = try DictionarySyncLink.decodeHandoffPayload(data)
-        } catch {
-            notify(
-                DictationNotice(
-                    kind: .failure,
-                    message: (error as? LocalizedError)?.errorDescription
-                        ?? L10n.tr("The dictionary sync link couldn't be read."),
-                    reason: .dictionary
-                )
-            )
-            return
-        }
-        applyDictionaryBundle(bundle)
-    }
-
     /// Reloads replacements and voice snippets from `UserDefaults` when an
     /// external local tool (`openramble dictionary`) modifies them.
     public func reloadDictionaryFromStore() {
@@ -8187,27 +7982,13 @@ public final class AppState: ObservableObject {
         dictionaryProblem = loadedWords.problem
         if loadedWords.problem == nil, loadedWords.replacements != replacements {
             replacements = loadedWords.replacements
+            devices?.touched()
         }
         let loadedSnippets = snippetsStore.load()
         snippetsProblem = loadedSnippets.problem
         if loadedSnippets.problem == nil, loadedSnippets.snippets != snippets {
             snippets = loadedSnippets.snippets
-        }
-    }
-
-    /// Produces a compact zero-cloud sync link for iPhone or another Mac.
-    public func dictionarySyncURL() throws -> URL {
-        try DictionarySyncLink.encode(replacements, snippets: snippets)
-    }
-
-    /// Copies a dictionary sync link to this Mac's clipboard only.
-    public func copyDictionarySyncLink() -> Bool {
-        guard let url = try? dictionarySyncURL() else { return false }
-        do {
-            try copyText(url.absoluteString)
-            return true
-        } catch {
-            return false
+            devices?.touched()
         }
     }
 
@@ -8266,6 +8047,18 @@ public final class AppState: ObservableObject {
         updateReplacements(updated)
     }
 
+    /// The words and snippets that all of the person's devices know now take the
+    /// place of those here. A dictionary that could not be read stays as it is.
+    public func write(words: [DictionaryReplacement], snippets shared: [VoiceSnippet]?) throws {
+        struct Locked: Error {}
+        guard dictionaryProblem == nil, shared == nil || snippetsProblem == nil else { throw Locked() }
+        try replacementsStore.save(words)
+        replacements = words
+        guard let shared else { return }
+        try snippetsStore.save(shared)
+        snippets = shared
+    }
+
     private func updateReplacements(_ updated: [DictionaryReplacement]) {
         guard let problem = dictionaryProblem else {
             do {
@@ -8284,6 +8077,7 @@ public final class AppState: ObservableObject {
                 return
             }
             replacements = updated
+            devices?.touched()
             return
         }
 
