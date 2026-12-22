@@ -38,8 +38,9 @@ for the check.
    misspells, say it in an English sentence, and confirm it is written as
    taught; delete the entry and confirm the same sentence reads as before.
 7. Double-press the hotkey to start hands-free recording, then press once to
-   stop. While it records, the panel is the same size as when the key is held
-   and shows no words, unless "Show words while I talk" is on. Set the dictation key to Right Option or Fn first and confirm no
+   stop. While it records, the panel shows the clock and, beside it, the cap of
+   the key that ends the take. It shows no words unless "Show words while I
+   talk" is on. Set the dictation key to Right Option or Fn first and confirm no
    panel names Right Command anywhere. Confirm Escape and a conflicting
    shortcut cancel without inserting text.
    Hold the hotkey and press C right away (a shortcut such as ⌘C): nothing is
@@ -53,7 +54,7 @@ for the check.
    names the microphone and History gains nothing. Restore the volume, hold
    the key and tap the desk once without speaking: the panel says the
    recording is in History, and History shows "Nothing recognized" with Play,
-   the ↻ button ("Recognize this recording again") and Delete, and no Copy.
+   "Transcribe again" and Delete, and no Copy.
 8. Switch focus during transcription and verify insertion returns to the field
    where dictation began. Cover rich text, a multiline field, an empty field, a
    secure field, and a destination that rejects paste.
@@ -88,7 +89,8 @@ for the check.
     ordinary successful audio. The app must not transcribe retained voice in the
     background. Inject a delete-intent storage failure and confirm automatic
     recovery fails closed: ambiguous WAVs remain byte-for-byte untouched and
-    the idle menu persistently offers `Recovery is off: show files…` rather than importing or deleting them.
+    the idle menu persistently offers `Recovery is off: show files…` rather than
+    importing or deleting them.
 11. Enable correction learning, correct an inserted term in the same field, and
     verify the learned replacement. Disable the setting and confirm the field is
     no longer re-read. Add and delete a personal replacement using keyboard and
@@ -126,6 +128,8 @@ for the check.
     you on the left and the other side on the right, that a degraded recording
     says so inside the Markdown, and that cancelling a long export leaves no
     file behind. Share… opens the system's share menu with the transcript.
+    Choose Make a page: one HTML file appears in Downloads and opens in the
+    browser. With Wi-Fi off it still shows the words and plays the sound.
 19. Force-quit during a recording. Confirm the next launch repairs the file,
     publishes it as recovered, plays it, and transcribes the untranscribed tail.
     Repeat with Command-Q and confirm the dialog and a sealed, playable file.
@@ -134,7 +138,7 @@ for the check.
     Hebrew. Download it, cancel and resume once, and confirm dictation in
     another language keeps working meanwhile. Confirm the row then reads
     "Hebrew is downloaded", says to add the Hebrew keyboard, and that Keyboard
-    Settings… opens the Keyboard pane of System Settings. Add the Hebrew
+    settings… opens the Keyboard pane of System Settings. Add the Hebrew
     keyboard there and confirm the row changes to "Hebrew is ready" without a
     relaunch. With the model installed, run `openramble <a Hebrew file>
     --hebrew` and confirm Hebrew text.
@@ -157,7 +161,8 @@ for the check.
     Settings… and Quit Ramble. After a dictation that could not be pasted it
     also has "Paste last dictation" with ⌃⌘V in the shortcut column: a click
     pastes it into the app in front, and with Option held it reads "Copy last
-    dictation". History, Settings… and Quit Ramble show no shortcut, and ⌘, and ⌘Q still work with the History window in front.
+    dictation". History, Settings… and Quit Ramble show no shortcut, and ⌘,
+    and ⌘Q still work with the History window in front.
     In Xcode or a browser, press ⌃⌘R: a recording starts and the app in front
     does nothing. Press ⌃⇧⌘R: the recording stops. Press ⌃⇧⌘R again: the
     History window opens on the screen recording choices, and Return starts. With
@@ -170,6 +175,12 @@ for the check.
     during a recording and confirm neither changes language halfway. Remove
     Hebrew and confirm it asks first and that other dictation still works.
     Remove the Hebrew keyboard afterwards.
+23. Your devices. In Settings → Dictionary, choose Add a device here and on a
+    second device in the same network. Confirm both show the same six digits
+    and that answering No on one shares nothing. Pair them, add a word on one
+    and find it on the other within a few seconds. Switch Wi-Fi off on one, add
+    a word on both, switch it on again: both have both words. Choose Forget and
+    confirm the next word stays where it was added.
 
 Do not attach recordings or dictated text to bug reports. Record only the app
 version, macOS version, hardware, step number, and observed behavior.
