@@ -23,7 +23,7 @@ This is real output, from the models of the first round. The sentences are made 
 
 There are two nets, one for English and one for Russian. Each began as a public one that had already read a lot of text (ELECTRA small, rubert-tiny2). The corrections are invented: a program takes a sentence, puts a wrong word or a false start into it and a "no, wait" behind it, and so knows which words have to go. The sentences come from MASSIVE, FLEURS and Disfl-QA, all CC BY 4.0; Disfl-QA also brings corrections that people wrote. No recording or text of a user was used.
 
-The first English net, which made the examples above, had also read DisfluencySpeech. The second round does without it.
+The first English net, which made the examples above, had also read DisfluencySpeech. The second round did without it, and so must the one that ships, unless its licence allows it.
 
 ## How it runs
 
@@ -63,6 +63,34 @@ echo "Send it to Anna, no, to Peter." | target/release/crossing-out en.net --cle
 
 ## Results
 
-| | Ramble 0.66 | This |
-| --- | --- | --- |
-| RESULTS HERE | | |
+The test: 100 made-up sentences with a correction and 100 without, in each language. Another language
+model wrote them without having seen the lessons, and nothing was trained on them. Right means every word
+right.
+
+| | English, Ramble 0.66 | English, this | Russian, Ramble 0.66 | Russian, this |
+| --- | --- | --- | --- | --- |
+| Typed, with a correction | 25 of 100 | 83 of 100 | 17 of 100 | 65 of 100 |
+| Typed, nothing to correct | not measured | 100 of 100 | not measured | 96 of 100 |
+| Spoken and heard, with a correction | 22 of 97 | 74 of 97 | 6 of 94 | 53 of 94 |
+| Spoken and heard, nothing to correct | not measured | 99 of 100 | not measured | 95 of 100 |
+
+"Spoken and heard" is the honest one: computer voices (Piper, two for each language) read the same
+sentences, Ramble's recognizer wrote them down, and the net had to work with what it heard. Nine
+sentences are left out, because nobody can tell which of the heard words were taken back. Two of the 96 were put right by a
+rule that was added after seeing them: a word between quotes is meant.
+
+On 100 much harder sentences, with every odd way to correct oneself, the first nets got 14 of 50 right in
+English and 5 of 50 in Russian. Mostly they left the sentence as it was.
+
+**A second round** learned from more invented corrections. In English it finds more, 93 of 100 typed and 83
+of 97 spoken, but it also takes words out of sentences that were meant as said, 6 of 100 typed ("Check
+[the oven], the cake should be ready by now"). A word that is missing is worse than a correction that is
+left in, so the numbers above are from the first round. In Russian the second round changed nothing that
+shows: 65 of 100 typed, 48 of 94 spoken.
+
+## What it needs
+
+- **Real rambling.** Invented corrections are cleaner than real ones. A few hours of people who think
+  aloud, with the words marked that they took back, would teach more than any number of invented ones.
+- **A larger net for Russian**, if that is not enough. The one here has three layers.
+- **A try on dictations** of the people who use it, before anybody else gets it.
