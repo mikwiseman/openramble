@@ -66,6 +66,13 @@ pub fn heard_only_silence(samples: &[f32]) -> bool {
     !samples.iter().any(|sample| sample.abs() >= floor)
 }
 
+/// Whether a sound that nobody has recognized yet can hold no word at all: a
+/// dead microphone. The quietest voice that is raised for the recognizer is
+/// well above this, at 70 dB under full scale.
+pub fn heard_nothing(samples: &[f32]) -> bool {
+    samples.iter().all(|sample| sample.abs() < 0.0003)
+}
+
 /// Why a take did not start.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Refusal {
@@ -99,6 +106,13 @@ mod tests {
         assert!(heard_only_silence(&[0.0, 0.0019, -0.0199]));
         assert!(!heard_only_silence(&[0.0, -0.03]));
         assert!(!heard_only_silence(&[0.02]));
+    }
+
+    /// Before recognition a whisper far from the microphone is no silence.
+    #[test]
+    fn only_a_dead_microphone_has_nothing_to_recognize() {
+        assert!(heard_nothing(&[0.0, 0.0001, -0.0002]));
+        assert!(!heard_nothing(&[0.0, -0.002]));
     }
 
     /// The outcomes are what the runner reports; the decisions behind them live

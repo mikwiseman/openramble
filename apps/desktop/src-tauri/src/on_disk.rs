@@ -13,7 +13,7 @@
 //! file is bare 16-bit sound with its rate in its name: nothing in it has to be
 //! mended after a crash.
 
-use ramble_history::ReferenceDate;
+use ramble_history::{kept, ReferenceDate};
 use std::fs::{self, File};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
@@ -51,11 +51,14 @@ impl TakeFolder {
         let mut takes: Vec<TakeFiles> = Vec::new();
         let mut names: Vec<String> = self.names().collect();
         names.sort();
+        let mut notes = Vec::new();
         for name in names {
             let Some((id, _)) = part_of(&name) else {
                 if name.ends_with(".wav") {
                     // A copy on its way into History.
-                    let _ = fs::remove_file(self.0.join(name));
+                    let _ = kept::remove(&self.0.join(name));
+                } else if name.ends_with(TRIED) {
+                    notes.push(name);
                 }
                 continue;
             };
@@ -67,6 +70,11 @@ impl TakeFolder {
                     take.parts.push(part);
                     takes.push(take);
                 }
+            }
+        }
+        for name in notes {
+            if !takes.iter().any(|take| take.note() == self.0.join(&name)) {
+                let _ = kept::remove(&self.0.join(name));
             }
         }
         takes
@@ -93,7 +101,7 @@ impl TakeFolder {
     }
 
     pub fn unmark(&self, id: &str) {
-        let _ = fs::remove_file(self.marked(id));
+        let _ = kept::remove(&self.marked(id));
     }
 
     /// Forget the marks of dictations that are no longer in History.
@@ -117,6 +125,9 @@ impl TakeFolder {
     }
 }
 
+/// What the name of the note ends with that a dictation was tried again.
+const TRIED: &str = ".tried";
+
 /// The files of one dictation. Dropping it leaves them where they are, for the
 /// next start to find: only [`TakeFiles::remove`] takes them away.
 pub struct TakeFiles {
@@ -127,6 +138,31 @@ pub struct TakeFiles {
 }
 
 impl TakeFiles {
+    /// The dictation has this name in History too, so that the next start sees
+    /// what is written already, wherever a crash comes.
+    pub fn id(&self) -> &str {
+        &self.id
+    }
+
+    /// Whether recognizing it again was begun and never came to an end: its
+    /// sound ends the app itself.
+    pub fn is_tried(&self) -> bool {
+        self.note().exists()
+    }
+
+    /// Note that it is being tried, or that the app has outlived it.
+    pub fn note_trying(&self, is_trying: bool) {
+        let _ = if is_trying {
+            File::create(self.note()).map(drop)
+        } else {
+            kept::remove(&self.note())
+        };
+    }
+
+    fn note(&self) -> PathBuf {
+        self.folder.join(format!("{}{TRIED}", self.id))
+    }
+
     /// The microphone opened. `None` when the disk refuses the file: the
     /// dictation goes on in memory.
     pub fn open(&mut self, rate: u32) -> Option<Sink> {
@@ -176,12 +212,13 @@ impl TakeFiles {
     }
 
     /// The words are written, or nobody wants them.
+    ///
+    /// On Windows a scanner can hold a file for a moment, so this is patient:
+    /// one that stayed would bring the dictation back at the next start.
     pub fn remove(self) {
-        for part in &self.parts {
-            if let Err(error) = fs::remove_file(part) {
-                if error.kind() != io::ErrorKind::NotFound {
-                    eprintln!("The sound of a finished dictation could not be deleted: {error}");
-                }
+        for file in self.parts.iter().chain([&self.note()]) {
+            if let Err(error) = kept::remove(file) {
+                eprintln!("The sound of a finished dictation could not be deleted: {error}");
             }
         }
     }
