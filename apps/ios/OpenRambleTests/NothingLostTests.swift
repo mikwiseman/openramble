@@ -187,6 +187,28 @@ final class NothingLostTests: XCTestCase {
         XCTAssertEqual(rig.store.take(old.id)?.text.contains("one more thing"), true)
     }
 
+    func testWhatWasAddedTodayDoesNotGoWithTheAgeOfItsDictation() async throws {
+        let rig = await Rig(autoCopy: { _ in })
+        defer { rig.clean() }
+        let app = rig.dictation
+        app.watchesQuietWhileRecording = false
+        let take = Take(
+            recordedAt: .now.addingTimeInterval(-86_000), duration: 2, text: "The plan", state: .written,
+            audioFileName: "plan.wav"
+        )
+        try writeTone(to: rig.store.audioFolder.appending(path: "plan.wav"), seconds: 2)
+        rig.store.insert(take)
+        app.keepDictations = .twentyFourHours
+        await rig.engine.say("and a change to it")
+        await app.continueRecording(take.id)
+        await app.finish()
+
+        app.applyRetention(now: .now.addingTimeInterval(3_600))
+        XCTAssertEqual(rig.store.take(take.id)?.text.contains("change to it"), true)
+        app.applyRetention(now: .now.addingTimeInterval(90_000))
+        XCTAssertNil(rig.store.take(take.id), "and then its day is over")
+    }
+
     // MARK: - Export
 
     func testAllDictationsLeaveAsOneFileInTheOrderTheyWereSaid() async throws {

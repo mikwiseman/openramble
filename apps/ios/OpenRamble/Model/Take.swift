@@ -147,6 +147,12 @@ struct Take: Codable, Identifiable, Equatable, Sendable {
         )
     }
 
+    /// From when "Keep dictations" counts: what was added to a dictation
+    /// stays as long as a dictation of its own would.
+    var agesFrom: Date {
+        max(countsFrom ?? recordedAt, lastAppendedAt ?? recordedAt)
+    }
+
     /// Latest activity timestamp used by `RollingRamblePolicy` (45-min window).
     var rollingUpdatedAt: Date {
         if let lastAppendedAt { return lastAppendedAt }

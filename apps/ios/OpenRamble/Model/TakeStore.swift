@@ -160,7 +160,7 @@ final class TakeStore {
     func prune(olderThan maxAge: TimeInterval, now: Date = .now) -> Set<Take.ID> {
         let cutoff = now.addingTimeInterval(-maxAge)
         let expired = takes.filter {
-            $0.state != .writing && $0.pendingContinuation == nil && ($0.countsFrom ?? $0.recordedAt) < cutoff
+            $0.state != .writing && $0.pendingContinuation == nil && $0.agesFrom < cutoff
         }
         guard !expired.isEmpty else { return [] }
         let expiredIDs = Set(expired.map(\.id))
