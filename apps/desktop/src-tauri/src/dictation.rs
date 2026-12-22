@@ -7,6 +7,7 @@
 use crate::adapters::capture::{Capture, CaptureError};
 use crate::adapters::inject::{self, InjectError, Target};
 use crate::adapters::media::MediaPauseController;
+use crate::adapters::player::Sound;
 use crate::on_disk::{TakeFiles, TakeFolder};
 use crate::roadmap::RoadmapService;
 use crate::session::{heard_only_silence, Outcome, Refusal};
@@ -1441,6 +1442,36 @@ impl Dictation {
         self.retry_failed_with(id, |samples| self.write_down(samples, None))
     }
 
+    /// The sound of a dictation, wherever it is.
+    pub fn sound(&self, id: &str) -> Result<Sound, String> {
+        if let Some((samples, rate)) = self.held.sound(id) {
+            return Ok(Sound::held(samples, rate));
+        }
+        let rows = self.history.load();
+        let row = rows.iter().find(|row| row.id == id);
+        let file = row
+            .and_then(|row| self.history.audio_path(row))
+            .ok_or("The recording is gone.")?;
+        Sound::open(&file).map_err(|error| error.to_string())
+    }
+
+    /// Write the `index`-th word of a dictation as `written`, and say what
+    /// stood there.
+    pub fn fix_word(&self, id: &str, index: usize, written: &str) -> Result<String, String> {
+        let mut rows = self.held.list().into_iter().chain(self.history.load());
+        let row = rows
+            .find(|row| row.id == id)
+            .ok_or("The dictation is gone.")?;
+        let (text, heard) =
+            ramble_text::word_fix::rewrite(&row.text, index, written).ok_or("The word is gone.")?;
+        if !self.held.write(id, &text, row.voice_lock_suppressed) {
+            self.history
+                .replace_text(id, &text, row.voice_lock_suppressed)
+                .map_err(|error| error.to_string())?;
+        }
+        Ok(heard)
+    }
+
     fn retry_failed_with(
         &self,
         id: &str,
@@ -2255,6 +2286,50 @@ pub(crate) mod tests {
         let again = dictation.retry_failed_with(&row.id, |_| panic!("it has its words"));
         assert_eq!(again, Ok(true));
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// A word is put right where the dictation is, in History or in memory,
+    /// and both can be heard. Nothing else about it changes.
+    #[test]
+    fn one_word_is_put_right_wherever_the_dictation_is() {
+        use crate::preferences::Retention;
+
+        for never in [false, true] {
+            let root = fresh_root("word-fix");
+            let dictation = dictation_keeping_history_in(root.join("History"), &root);
+            let samples = vec![0.2_f32; 16_000];
+            if never {
+                let keep = |p: &mut crate::preferences::Preferences| {
+                    p.keep_dictations = Retention::Never;
+                };
+                dictation.preferences().update(keep).unwrap();
+                let sound = (samples.as_slice(), 16_000);
+                dictation.hold(Stamp::now(), "Ask Sentri, now.", true, sound, &mut None);
+            } else {
+                dictation.remember("Ask Sentri, now.", &samples).unwrap();
+            }
+            let row = || {
+                let mut rows = dictation.held().list();
+                rows.extend(dictation.history().load());
+                assert_eq!(rows.len(), 1);
+                rows.remove(0)
+            };
+            let before = row();
+            let fixed = dictation.fix_word(&before.id, 1, "Sentry");
+            assert_eq!(fixed, Ok("Sentri".into()));
+            let after = row();
+            assert_eq!(after.text, "Ask Sentry, now.");
+            assert_eq!(after.voice_lock_suppressed, never);
+            assert_eq!(after.date, before.date);
+            assert_eq!(dictation.sound(&after.id).unwrap().seconds(), 1.0);
+
+            assert!(dictation.fix_word(&after.id, 9, "Sentry").is_err());
+            assert!(dictation.fix_word("gone", 1, "Sentry").is_err());
+            assert!(dictation.sound("gone").is_err());
+            assert_eq!(row(), after);
+            assert_eq!(root.join("History/history.json").exists(), !never);
+            let _ = std::fs::remove_dir_all(&root);
+        }
     }
 
     /// Where the person chose that nothing is kept, or the disk refuses, the

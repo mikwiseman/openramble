@@ -267,6 +267,8 @@
   "teach.tooQuiet": "Hieman kovempaa tai lähempänä mikrofonia.",
   "terms.add": "Lisää",
   "terms.addWord": "Lisää sana",
+  "terms.always": "Kirjoita aina näin",
+  "terms.fixWord": "Korjaa tämä sana klikkaamalla",
   "terms.heard": "Kuullaan",
   "terms.heardExample": "sentti",
   "terms.note": "Korjaa sana, jonka Ramble kuulee väärin: mitä se kuuli ja miten se kirjoitetaan.",

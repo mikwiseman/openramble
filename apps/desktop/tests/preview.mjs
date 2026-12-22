@@ -372,7 +372,7 @@ function standIn(languages, tables, manifestTotalBytes) {
       refused("error.play", "no speakers");
       clearInterval(playing);
       let at = from;
-      const { duration } = meetings.find((one) => one.id === id);
+      const { duration } = meetings.find((one) => one.id === id) ?? { duration: 14 };
       const tell = (more) => {
         window.__preview.sounds = more?.playing ?? true;
         emit("recording-plays", { id, at, level: 0.4 + 0.3 * Math.sin(at * 9), playing: true, ended: false, ...more });
@@ -384,6 +384,23 @@ function standIn(languages, tables, manifestTotalBytes) {
         tell({ playing: false, ended: true });
       }, 50);
       stopped = () => tell({ playing: false });
+    },
+    play_dictation: ({ id, from, share }) => {
+      window.__preview.played = { id, from, share };
+      return answers.play_recording({ id, from: share === null ? from : Math.max(0, share * 14 - 1) });
+    },
+    is_ordinary_word: ({ word }) => word.length <= 4 || ["meet", "wednesday", "bring", "contract", "встретимся"].includes(word.toLowerCase()),
+    fix_word: ({ id, index, written, always }) => {
+      refused("error.meeting", "Access is denied. (os error 5)");
+      const row = history.find((one) => one.id === id);
+      let at = -1;
+      row.text = row.text.replace(/\S+/g, (token) => {
+        at += 1;
+        if (at !== index) return token;
+        const [, before, heard, after] = token.match(/^([^\p{L}\p{N}]*)(.*?)([^\p{L}\p{N}]*)$/su);
+        if (always) terms = [...terms.filter((one) => one.spoken !== heard), { spoken: heard, written }];
+        return before + written + after;
+      });
     },
     pause_recording: () => {
       clearInterval(playing);
@@ -504,7 +521,7 @@ function standIn(languages, tables, manifestTotalBytes) {
       };
     },
     library_level: voice,
-    dictation_history: () => history.map((row) => ({ ...row, continueUntil: continueUntil(row) })),
+    dictation_history: () => history.map((row) => ({ hasAudio: true, ...row, continueUntil: continueUntil(row) })),
     // `&failed=again` still hears nothing.
     retry_dictation: async ({ id }) => {
       await new Promise((done) => setTimeout(done, 300));

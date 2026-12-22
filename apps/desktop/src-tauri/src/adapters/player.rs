@@ -1,4 +1,4 @@
-//! Plays a recording through this computer's speakers.
+//! Plays a recording, or a dictation, through this computer's speakers.
 //!
 //! Here and not in the page: the web view on Linux needs a media framework that
 //! many computers do not have, and the page's own policy allows no sound. The
@@ -48,20 +48,18 @@ const LEAVE: u8 = 2;
 pub struct Player(Mutex<Option<(String, Arc<AtomicU8>)>>);
 
 impl Player {
-    /// Play `file` from `from` seconds, instead of whatever plays now. `tell`
-    /// hears where it is until it ends or is stopped.
+    /// Play `sound` instead of whatever plays now. `tell` hears where it is
+    /// until it ends or is stopped.
     pub fn play(
         &self,
         id: &str,
-        file: &Path,
-        from: f64,
+        sound: Sound,
         tell: impl Fn(Playing) + Send + 'static,
     ) -> Result<(), String> {
         let mut now = self.now();
         if let Some((_, order)) = now.take() {
             order.store(LEAVE, Ordering::SeqCst);
         }
-        let sound = Sound::open(file, from).map_err(|error| error.to_string())?;
         let order = Arc::new(AtomicU8::new(GO_ON));
         let (opened, open) = mpsc::channel();
         let (of, ordered) = (id.to_owned(), Arc::clone(&order));
@@ -274,21 +272,29 @@ fn output<T: SizedSample + FromSample<f32>>(
     )
 }
 
-/// A recording on disk, read piece by piece as one voice: 16-bit PCM, where one
-/// voice on the left and one on the right is how it was recorded and not how
-/// anyone wants to hear it.
-struct Sound {
-    file: BufReader<File>,
-    channels: usize,
+/// What is played, read piece by piece as one voice.
+pub struct Sound {
+    source: Source,
     rate: u32,
     frame: u64,
     frames: u64,
 }
 
+enum Source {
+    /// A recording on disk: 16-bit PCM, where one voice on the left and one on
+    /// the right is how it was recorded and not how anyone wants to hear it.
+    File {
+        file: BufReader<File>,
+        channels: usize,
+    },
+    /// A dictation that is only in memory, and is not written down to be heard.
+    Held(Arc<Vec<f32>>),
+}
+
 const HEADER: u64 = 44;
 
 impl Sound {
-    fn open(path: &Path, from: f64) -> io::Result<Self> {
+    pub fn open(path: &Path) -> io::Result<Self> {
         let file = File::open(path)?;
         let length = file.metadata()?.len();
         let mut file = BufReader::new(file);
@@ -301,17 +307,36 @@ impl Sound {
         if !is_ours || channels == 0 || rate == 0 {
             return Err(io::Error::other("not a recording of ours"));
         }
-        let frames = length.saturating_sub(HEADER) / (channels as u64 * 2);
-        // NaN and anything before the beginning are the beginning.
-        let frame = ((from.max(0.0) * f64::from(rate)) as u64).min(frames);
-        file.seek(SeekFrom::Start(HEADER + frame * channels as u64 * 2))?;
         Ok(Sound {
-            file,
-            channels,
+            source: Source::File { file, channels },
             rate,
-            frame,
-            frames,
+            frame: 0,
+            frames: length.saturating_sub(HEADER) / (channels as u64 * 2),
         })
+    }
+
+    pub fn held(samples: Arc<Vec<f32>>, rate: u32) -> Self {
+        Sound {
+            frames: samples.len() as u64,
+            source: Source::Held(samples),
+            rate: rate.max(1),
+            frame: 0,
+        }
+    }
+
+    /// The same sound from a moment on, in seconds. NaN and anything before the
+    /// beginning are the beginning.
+    pub fn from(mut self, seconds: f64) -> io::Result<Self> {
+        self.frame = ((seconds.max(0.0) * f64::from(self.rate)) as u64).min(self.frames);
+        if let Source::File { file, channels } = &mut self.source {
+            file.seek(SeekFrom::Start(HEADER + self.frame * *channels as u64 * 2))?;
+        }
+        Ok(self)
+    }
+
+    /// How long it is.
+    pub fn seconds(&self) -> f64 {
+        self.frames as f64 / f64::from(self.rate)
     }
 
     /// Where the next piece begins, in seconds.
@@ -322,11 +347,19 @@ impl Sound {
     /// The next `frames`, or fewer at the end.
     fn read(&mut self, frames: usize) -> io::Result<Vec<f32>> {
         let frames = (frames as u64).min(self.frames - self.frame);
-        let mut bytes = vec![0_u8; frames as usize * self.channels * 2];
-        self.file.read_exact(&mut bytes)?;
+        let begin = self.frame as usize;
+        let (file, channels) = match &mut self.source {
+            Source::File { file, channels } => (file, *channels),
+            Source::Held(samples) => {
+                self.frame += frames;
+                return Ok(samples[begin..self.frame as usize].to_vec());
+            }
+        };
+        let mut bytes = vec![0_u8; frames as usize * channels * 2];
+        file.read_exact(&mut bytes)?;
         self.frame += frames;
         Ok(bytes
-            .chunks_exact(self.channels * 2)
+            .chunks_exact(channels * 2)
             .map(|frame| {
                 let voices = frame.chunks_exact(2);
                 let sum: f32 = voices
@@ -414,22 +447,44 @@ mod tests {
     fn a_recording_is_read_as_one_voice_from_any_moment() {
         let frames: Vec<[i16; 2]> = (0..1_000).map(|at| [at, 8_192]).collect();
         let path = recording("read", &frames);
-        let mut sound = Sound::open(&path, 0.5).unwrap();
-        assert_eq!(sound.at(), 0.5);
+        let from = |at| Sound::open(&path).unwrap().from(at).unwrap();
+        let mut sound = from(0.5);
+        assert_eq!((sound.at(), sound.seconds()), (0.5, 1.0));
         let piece = sound.read(100).unwrap();
         assert_eq!(piece.len(), 100);
         assert_eq!(piece[0], (500.0 + 8_192.0) / 32_768.0);
         assert_eq!(sound.read(10_000).unwrap().len(), 400, "the rest of it");
         assert!(sound.read(100).unwrap().is_empty(), "and then nothing");
-        for (from, at) in [(-3.0, 0.0), (f64::NAN, 0.0), (99.0, 1.0)] {
-            assert_eq!(Sound::open(&path, from).unwrap().at(), at);
+        for (asked, at) in [(-3.0, 0.0), (f64::NAN, 0.0), (99.0, 1.0)] {
+            assert_eq!(from(asked).at(), at);
         }
         std::fs::write(
             &path,
             b"not a recording, whatever its name says, not at all",
         )
         .unwrap();
-        assert!(Sound::open(&path, 0.0).is_err());
+        assert!(Sound::open(&path).is_err());
+        let _ = std::fs::remove_file(path);
+    }
+
+    /// A dictation in History is a file that `write_wav` made, and one that is
+    /// kept nowhere is played from memory. Both sound the same.
+    #[test]
+    fn a_dictation_is_read_from_its_file_or_from_memory() {
+        let samples: Vec<f32> = (0..1_600)
+            .map(|at| (at as f32 * 0.05).sin() / 2.0)
+            .collect();
+        let path = recording("dictation", &[]);
+        ramble_audio::write_wav(&path, &samples, 16_000).unwrap();
+        let held = Sound::held(Arc::new(samples), 16_000);
+        for sound in [Sound::open(&path).unwrap(), held] {
+            assert_eq!(sound.seconds(), 0.1);
+            let mut sound = sound.from(0.05).unwrap();
+            let first = sound.read(400).unwrap();
+            assert!((first[0] - (800.0_f32 * 0.05).sin() / 2.0).abs() < 1e-3);
+            assert_eq!(sound.read(9_000).unwrap().len(), 400);
+            assert!(sound.read(1).unwrap().is_empty());
+        }
         let _ = std::fs::remove_file(path);
     }
 

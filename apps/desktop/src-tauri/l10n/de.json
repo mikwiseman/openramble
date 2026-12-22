@@ -267,6 +267,8 @@
   "teach.tooQuiet": "Etwas lauter oder näher ans Mikrofon.",
   "terms.add": "Hinzufügen",
   "terms.addWord": "Wort hinzufügen",
+  "terms.always": "Immer so schreiben",
+  "terms.fixWord": "Klicke, um dieses Wort zu korrigieren",
   "terms.heard": "Erkannt als",
   "terms.heardExample": "Center",
   "terms.note": "Korrigiere ein Wort, das Ramble falsch versteht: was es gehört hat und wie es geschrieben wird.",

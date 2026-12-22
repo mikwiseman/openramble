@@ -268,6 +268,8 @@
   "teach.tooQuiet": "Un poco más alto o más cerca del micrófono.",
   "terms.add": "Añadir",
   "terms.addWord": "Añadir palabra",
+  "terms.always": "Escribirlo siempre así",
+  "terms.fixWord": "Haz clic para corregir esta palabra",
   "terms.heard": "Se oye como",
   "terms.heardExample": "centro",
   "terms.note": "Corrige una palabra que Ramble escribe mal: lo que oyó y cómo escribirla.",

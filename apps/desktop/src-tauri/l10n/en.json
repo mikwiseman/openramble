@@ -277,6 +277,8 @@
   "teach.tooQuiet": "A little louder, or closer to the microphone.",
   "terms.add": "Add",
   "terms.addWord": "Add word",
+  "terms.always": "Always write it this way",
+  "terms.fixWord": "Click to fix this word",
   "terms.heard": "Heard as",
   "terms.heardExample": "century",
   "terms.note": "Fix a word Ramble gets wrong: what it heard, then how to write it.",

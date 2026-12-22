@@ -277,6 +277,8 @@
   "teach.tooQuiet": "Feedback when a Voice Lock teaching sample is too quiet.",
   "terms.add": "Button: add the replacement.",
   "terms.addWord": "Button in Dictionary settings that opens the inline add-word fields.",
+  "terms.always": "Switch under a word that is being put right in History: write it this way in every later dictation too. The same words as on the Mac.",
+  "terms.fixWord": "Tooltip over the words of a dictation in History: a click on a word puts it right.",
   "terms.heard": "Column title and field name: what the recognizer hears.",
   "terms.heardExample": "Grey example in the empty field: how the recognizer might mishear the product name Sentry in your language.",
   "terms.note": "Under the title Your terms.",

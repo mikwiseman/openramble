@@ -267,6 +267,8 @@
   "teach.tooQuiet": "Lidt højere, eller tættere på mikrofonen.",
   "terms.add": "Tilføj",
   "terms.addWord": "Tilføj ord",
+  "terms.always": "Skriv det altid sådan",
+  "terms.fixWord": "Klik for at rette dette ord",
   "terms.heard": "Høres som",
   "terms.heardExample": "center",
   "terms.note": "Ret et ord, som Ramble skriver forkert: hvad den hørte, og hvordan det skal skrives.",

@@ -9,6 +9,7 @@ Commas are back in spoken English, nothing you say is lost, and your devices kno
 - "Make a page" turns a recording into one file in Downloads, with the words and the sound. It opens in any browser, also without the internet. An hour is about 16 MB, and most mail stops at 20 to 25 MB. Ramble does not send it anywhere, you do.
 - Press the dictation key twice to talk hands-free. Press it once more to finish.
 - Play a recording in Ramble, from any word: click the word, or the reeds.
+- Play a dictation in History. Click a word that came out wrong, and write it right. Ramble can write it that way from then on.
 - Every recording gets its words. If you quit too early, or the speech model was not there yet, Ramble writes them down at the next start. If that fails, the recording says so, keeps its sound and can be tried again.
 - More hesitations go. "I th think" becomes "I think".
 - Letters that sometimes went missing are written now: the Greek ς, the Russian ё, and the apostrophe in French.
@@ -23,3 +24,4 @@ Repaired:
 - A paused recording says "Paused", and its reeds come to rest.
 - Delete asks a second time in the same button. Long words and narrow windows no longer push buttons out of place.
 - Settings, About has a link to new versions. Ramble still does not look for them by itself.
+- The switch "Show words while I talk" is gone from Settings. It did nothing.
