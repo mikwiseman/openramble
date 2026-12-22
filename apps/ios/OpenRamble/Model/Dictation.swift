@@ -422,7 +422,7 @@ final class Dictation {
     static let shortestTake: TimeInterval = 0.5
 
     /// What the person has chosen in Settings, as it is saved.
-    private struct SavedChoices {
+    @MainActor private struct SavedChoices {
         let copiesEachTake, voiceLockEnabled, showRecentDictationsOnKeyboard, coverHistoryText: Bool
         let showWordsWhileTalking, preferBuiltInMicOverAirPods, duckBackgroundAudio, spotlightIndexingEnabled: Bool
         let keepDictations: KeepDictations

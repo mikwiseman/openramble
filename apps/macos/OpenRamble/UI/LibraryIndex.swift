@@ -101,6 +101,10 @@ extension WaitingWords {
         return L10n.tr("To stop this, turn off Secure Keyboard Entry in %@'s menu.", holder)
     }
 
-    /// The apps whose menu has Secure Keyboard Entry, by the name macOS shows.
-    private static let terminals: Set<String> = ["Terminal", "Терминал", "iTerm2", "iTerm"]
+    /// The apps whose menu has Secure Keyboard Entry, by the name macOS shows
+    /// in each of its languages.
+    private static let terminals: Set<String> = [
+        "Terminal", "Terminale", "Terminál", "Pääte", "Терминал", "Термінал", "Τερματικό", "המסוף",
+        "الوحدة الطرفية", "टर्मिनल", "เทอร์มินัล", "ターミナル", "터미널", "终端", "終端機", "iTerm2", "iTerm",
+    ]
 }
