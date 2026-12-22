@@ -265,7 +265,7 @@
 "Opens the folder holding the kept audio" = "Otvara mapu sa sačuvanim zvukom";
 "Opens the folder with downloaded models and any recordings kept after a failure" = "Otvara mapu s preuzetim modelima i snimkama sačuvanima nakon pogreške";
 "Others" = "Sugovornici";
-"OpenRamble Voice v5, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY 4.0." = "OpenRamble Voice v5, dorađen na temelju modela Parakeet Ultra © Moondream i Parakeet TDT 0.6B v3 © NVIDIA, licenca CC BY 4.0.";
+"OpenRamble Voice v5, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY-SA 4.0." = "OpenRamble Voice v5, dorađen na temelju modela Parakeet Ultra © Moondream i Parakeet TDT 0.6B v3 © NVIDIA, licenca CC BY-SA 4.0.";
 "Pause" = "Pauziraj";
 "Pause Recording" = "Pauziraj snimanje";
 "Pause recording" = "Pauziraj snimanje";

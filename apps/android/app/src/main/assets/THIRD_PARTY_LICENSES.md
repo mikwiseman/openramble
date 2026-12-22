@@ -9,7 +9,9 @@ OpenRamble distributes or downloads the following third-party components.
 Fine-tuned by WaiWai, LLC from Moondream's Parakeet Ultra, a post-trained
 version of NVIDIA's Parakeet TDT 0.6B v3, expanded to a 42-layer encoder with
 in-encoder target-speaker conditioning (`TS-FastConformer`).
-Weights are published under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+Weights are published under
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) (CC BY 4.0
+until 22 December 2026), because some of the training data below is share-alike.
 We distribute model weights only and do not distribute or republish any
 training audio, including Golos and Dusha audio.
 
@@ -23,18 +25,27 @@ training audio, including Golos and Dusha audio.
 
 Training data sources and licenses:
 
-- Speech corpora: YODAS, YODAS2, and YODAS-Granary (CC BY 3.0 / 4.0), Mozilla
-  Common Voice 22 (CC0 1.0), LibriHeavy (CC BY 4.0), VoxPopuli (CC0 1.0),
-  People's Speech (CC BY 4.0 subset only), NOTSOFAR-1 v1.5 (CC BY 4.0),
-  `thelarryproject/scotus` (US Public Domain), Russian LibriSpeech OpenSLR 96
-  (RuLS, US Public Domain), SOVA RuDevices (CC BY 4.0), Sber Golos (Public
-  license with attribution and conditions reserved,
-  https://github.com/salute-developers/golos/blob/master/license/en_us.pdf;
-  weights only, zero Golos audio redistributed), and Sber Dusha (Public license
-  with attribution and conditions reserved,
-  https://github.com/salute-developers/golos/tree/master/dusha and
-  https://github.com/salute-developers/golos/blob/master/license/en_us.pdf;
-  weights only, zero Dusha audio redistributed).
+We cut the recordings into short pieces, mixed some of them with noise and
+other voices, corrected some of the transcripts, and trained the weights on the
+result. The datasets come as is, without warranties, and their creators do not
+endorse OpenRamble.
+
+- Golos (share-alike): Nikolay Karpov, Alexander Denisenko and Fedor Minkin,
+  Salute Developers, https://github.com/salute-developers/golos/tree/master/golos,
+  https://github.com/salute-developers/golos/blob/master/license/en_us.pdf
+- Dusha (share-alike): Artem Sokolov, Fedor Minkin, Nikita Savushkin, Nikolay
+  Karpov, Oleg Kutuzov and Vladimir Kondratenko, Salute Developers,
+  https://github.com/salute-developers/golos/tree/master/dusha,
+  https://github.com/salute-developers/golos/blob/master/license/en_us.pdf
+- CHiME-6 (CC BY-SA 4.0): Jon Barker, Shinji Watanabe, Emmanuel Vincent, Jan
+  Trmal and the CHiME-6 organizers, https://www.openslr.org/150/
+- Other speech corpora: YODAS2 and YODAS-Granary (recordings published under
+  CC BY 3.0, collected by ESPnet), Mozilla Common Voice 22 (CC0 1.0),
+  LibriSpeech, Google FLEURS, AMI Meeting Corpus, NOTSOFAR-1, VOiCES, SOVA
+  RuDevices and `thelarryproject/scotus` (all CC BY 4.0), Russian LibriSpeech
+  OpenSLR 96 (US Public Domain), People's Speech (CC BY subset only), EgoCom
+  (copyright Facebook, Inc. and its affiliates, license in
+  https://github.com/facebookresearch/EgoCom-Dataset)
 - Noise, music, and room corpora: OpenSLR 28 `pointsource_noises` and
   `simulated_rirs` (Apache 2.0), BUT ReverbDB (CC BY 4.0), RealMAN (CC BY 4.0),
   CHiME-3 background noise (CC BY 4.0), SONYC-UST (CC BY 4.0), FSD50K (CC0 and
@@ -54,7 +65,9 @@ The default model on all platforms is Voice 5.1, labeled v5 in the file names.
 Fine-tuned by WaiWai, LLC from Moondream's Parakeet Ultra, a post-trained
 version of NVIDIA's Parakeet TDT 0.6B v3, with in-encoder target-speaker
 conditioning (`TS-FastConformer`).
-Weights are published under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+Weights are published under
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) (CC BY 4.0
+until 22 December 2026), because some of the training data below is share-alike.
 We distribute model weights only and do not distribute or republish any
 training audio, including Golos audio.
 
@@ -67,12 +80,22 @@ training audio, including Golos audio.
 
 Training data sources and licenses:
 
-- Speech corpora: YODAS, YODAS2, and YODAS-Granary (CC BY 3.0 / 4.0), Mozilla
-  Common Voice 22 (CC0 1.0), LibriHeavy (CC BY 4.0), VoxPopuli (CC0 1.0),
-  `thelarryproject/scotus` (US Public Domain), SOVA RuDevices (CC BY 4.0), and
-  Sber Golos (Public license with attribution and conditions reserved,
-  https://github.com/salute-developers/golos/blob/master/license/en_us.pdf;
-  weights only, zero Golos audio redistributed).
+We cut the recordings into short pieces, mixed some of them with noise and
+other voices, corrected some of the transcripts, and trained the weights on the
+result. The datasets come as is, without warranties, and their creators do not
+endorse OpenRamble.
+
+- Golos (share-alike): Nikolay Karpov, Alexander Denisenko and Fedor Minkin,
+  Salute Developers, https://github.com/salute-developers/golos/tree/master/golos,
+  https://github.com/salute-developers/golos/blob/master/license/en_us.pdf
+- CHiME-6 (CC BY-SA 4.0): Jon Barker, Shinji Watanabe, Emmanuel Vincent, Jan
+  Trmal and the CHiME-6 organizers, https://www.openslr.org/150/
+- Other speech corpora: YODAS2 and YODAS-Granary (recordings published under
+  CC BY 3.0, collected by ESPnet), Mozilla Common Voice 22 (CC0 1.0),
+  LibriSpeech, Google FLEURS, AMI Meeting Corpus, NOTSOFAR-1, VOiCES, SOVA
+  RuDevices and `thelarryproject/scotus` (all CC BY 4.0), Russian LibriSpeech
+  OpenSLR 96 (US Public Domain), EgoCom (copyright Facebook, Inc. and its
+  affiliates, license in https://github.com/facebookresearch/EgoCom-Dataset)
 - Noise and room corpora: OpenSLR 28 (Apache 2.0), BUT ReverbDB (CC BY 4.0),
   RealMAN (CC BY 4.0), CHiME-3 background noise (CC BY 4.0), SONYC-UST (CC BY 4.0), FSD50K
   (CC0 and CC BY subset only), and MUSAN (CC BY 4.0 speech, noise, and
@@ -248,7 +271,7 @@ and the Linux server) recognize speech with OpenRamble's own engine in
 The DMG includes the complete license texts as `ore-NOTICE.txt` and
 `Sparkle-LICENSE.txt`.
 
-The CC BY 4.0 text for the model weights is included as
+The CC BY 4.0 text for the base models is included as
 `Parakeet-CC-BY-4.0.txt`.
 
 ## Data bundled with the applications

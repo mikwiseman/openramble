@@ -265,7 +265,7 @@
 "Opens the folder holding the kept audio" = "Atidaro aplanką su išsaugotu garsu";
 "Opens the folder with downloaded models and any recordings kept after a failure" = "Atidaro aplanką su atsisiųstais modeliais ir po trikties išsaugotais įrašais";
 "Others" = "Pašnekovai";
-"OpenRamble Voice v5, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY 4.0." = "OpenRamble Voice v5 sukurtas papildomai apmokius Parakeet Ultra © Moondream ir Parakeet TDT 0.6B v3 © NVIDIA; licencija CC BY 4.0.";
+"OpenRamble Voice v5, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY-SA 4.0." = "OpenRamble Voice v5 sukurtas papildomai apmokius Parakeet Ultra © Moondream ir Parakeet TDT 0.6B v3 © NVIDIA; licencija CC BY-SA 4.0.";
 "Pause" = "Pristabdyti";
 "Pause Recording" = "Pristabdyti įrašymą";
 "Pause recording" = "Pristabdyti įrašymą";
