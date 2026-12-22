@@ -5,7 +5,7 @@
     teach run              collect, check, ask the teacher, write lessons
     teach run --dry-run    the same without a rented machine
     teach judge            independent texts for the test-only takes, made on this Mac by the judges of config.json
-    teach import FOLDER    texts the same teacher already wrote for these takes elsewhere become lessons (--dry-run only counts)
+    teach import FOLDER    texts the teachers of config.json already wrote for these takes elsewhere become lessons (--dry-run only counts)
     teach setup            the folders, the program's own copy and the daily job (written, not loaded)
 
 Everything private stays in ~/.openramble/teach. Prints counts, never words and never names of files.
@@ -42,7 +42,7 @@ KINDS = (".wav", ".m4a", ".mp3")
 TOGETHER = "Together"
 SEALED = "(version 1)(allow default)(deny network*)"        # for models on this Mac: they hear private sound, so they get no network
 DEFAULTS = {"history": "~/Library/Application Support/OpenRamble/History", "folder": "~/Documents/Ramble teaching",
-            "old_lists": "~/.openramble/voice6/own", "voice_model": "", "voice_check": str(HOME / "bin/voice_check"),
+            "old_lists": "~/.openramble/voice6/own", "voice_model": "", "voice_check": str(HOME / "bin/voice_check"), "elsewhere": "",
             "limits": {"run": 2.0, "month": 30.0}, "server": {}, "teachers": {}, "judges": {}}
 LANG = {"en": "English", "ru": "Russian", "?": "language not known yet"}
 
@@ -74,13 +74,14 @@ def settings():
             if not own.get(k):
                 raise machine.Stop(f"this is not the usual home, so config.json must name its own {k}")
     c = {**DEFAULTS, **own}
-    for k in ("history", "folder", "old_lists", "voice_model", "voice_check"):
+    for k in ("history", "folder", "old_lists", "voice_model", "voice_check", "elsewhere"):
         c[k] = Path(c[k]).expanduser() if c[k] else None
     people = {p["code"]: p for p in load("people.json", [])}
     if sum(bool(p.get("owner")) for p in people.values()) != 1:
         raise machine.Stop("people.json must name exactly one owner of this Mac")
     try:
         [(rules.teacher(lang, c), rules.judge(lang, c)) for lang in ("ru", "en")]
+        rules.one_run(c)
     except (ValueError, TypeError, AttributeError) as e:
         raise machine.Stop(f"config.json: {e}") from None
     return c, people
@@ -154,9 +155,18 @@ def sound(c, key, take):
     return c["history"] / take["file"] if take["from"] == "history" else HOME / "sound" / f"{key}.wav"
 
 
+def elsewhere(path):
+    """Names of files whose texts are already written elsewhere: the last word of every line. A list that is named and cannot be read stops
+    everything, or its takes would be paid for again."""
+    try:
+        return {Path(line.split("\t")[-1]).name for line in path.read_text(encoding="utf-8").splitlines() if line} if path else set()
+    except (OSError, ValueError) as e:
+        raise machine.Stop(f"the list of texts written elsewhere could not be read ({type(e).__name__})") from None
+
+
 def collect(c, people, state):
     """Brings the state up to date with History and the folders. Returns what could not be read."""
-    takes, unread = state["takes"], Counter()
+    takes, unread, waits = state["takes"], Counter(), elsewhere(c["elsewhere"])
     owner = next(k for k, p in people.items() if p.get("owner"))
     found, blind = history(c["history"], owner), set()
     try:
@@ -182,6 +192,8 @@ def collect(c, people, state):
     joint = {k: {**t, "person": TOGETHER} for k, t in takes.items() if not t["person"]}
     for k, half in rules.assign(joint, {k: t["half"] for k, t in joint.items() if t.get("half")}).items():
         takes[k].update(list="together", half=half)
+    for t in takes.values():
+        t["elsewhere"] = t["from"] != "folder" and t["file"] in waits
     state["old_lists_read"] = True
     return unread, len(gone)
 
@@ -348,6 +360,16 @@ def pack(c, people, state, keys, to, most_minutes):
     return rows, whole
 
 
+def for_small(c, state, rows, to):
+    """What the small teachers need: who writes which language, their weights, and the language of every piece as far as Ramble's text tells it.
+    They know no word list, so that stays here."""
+    (to / "names.json").unlink()
+    who = {lang: t["name"] for lang, t in ((lang, rules.teacher(lang, c)) for lang in ("ru", "en")) if t.get("small")}
+    lang = {k: "" if t["lang"] == "?" else side(t) for k, t in ((r["take"], state["takes"][r["take"]]) for r in rows)}
+    (to / "small.json").write_text(json.dumps({"teachers": who, "weights": {n: c["server"]["small"]["weights"][n] for n in who.values()},
+                                               "lang": {r["id"]: lang[r["take"]] for r in rows}}))
+
+
 def names():
     """The owner's word list from Ramble's settings. None if there is none, and none in a trial: the list is private too."""
     app = os.environ.get("TEACH_DEFAULTS") or ("is.waiwai.dictation" if HOME == USUAL else "")
@@ -364,7 +386,7 @@ def names():
 
 
 def lessons(rows, texts, terms, teacher, version, day):
-    """Believed texts become lessons. Returns them and the count of dropped pieces by reason."""
+    """Believed texts become lessons. Returns them and the count of dropped pieces by reason. A text may say itself which teacher wrote it."""
     out, drops = [], Counter()
     for r in rows:
         t = texts.get(r["id"])
@@ -380,8 +402,9 @@ def lessons(rows, texts, terms, teacher, version, day):
             clean = ""
             drops["clean text not used (it changed words)"] += 1
         text, clean = (rules.with_names(a, t.get(b) or "", terms) for a, b in ((spoken, "spoken_named"), (clean, "clean_named")))
-        out.append({**r, "lang": rules.language(text), "text": rules.to_alphabet(text), "clean": rules.to_alphabet(clean), "label_teachers": [teacher],
-                    "teacher_model": teacher, "teacher_version": version, "date": day})
+        by = t.get("by") or teacher
+        out.append({**r, "lang": rules.language(text), "text": rules.to_alphabet(text), "clean": rules.to_alphabet(clean), "label_teachers": [by],
+                    "teacher_model": by, "teacher_version": version[by] if isinstance(version, dict) else version, "date": day})
     return out, drops
 
 
@@ -471,21 +494,23 @@ def keep_lessons(state, rows, made, texts, day):
 
 
 def bring_in(c, people, state, folder, dry):
-    """Texts the same teacher wrote for the same takes elsewhere become lessons, so nobody pays for them twice. `folder` holds takes.jsonl
-    (id, half, duration), learn-cut.jsonl (id, offset, duration), key.tsv (id, name of the file) and label/nemotron-learn.jsonl (id, text)."""
+    """Texts our teachers wrote for the same takes elsewhere become lessons, so nobody pays for them twice. `folder` holds takes.jsonl (id, half,
+    duration), learn-cut.jsonl (id, offset, duration), key.tsv (id, name of the file) and label/<family of the teacher>-learn.jsonl (id, text)."""
     unread, today = refresh(c, people, state), date.today()
     try:
         read = lambda name: [json.loads(line) for line in (folder / name).read_text(encoding="utf-8").splitlines() if line]
-        label = (folder / "label/nemotron-learn.jsonl").read_bytes()
-        texts = {r["id"]: {"spoken": r["text"]} for r in map(json.loads, label.decode().splitlines())}
+        who = {lang: rules.teacher(lang, c) for lang in ("ru", "en")}
+        label = {t["name"]: (folder / f"label/{rules.stem(t['name'])}-learn.jsonl").read_bytes() for t in who.values() if t["place"] == "server"}
+        wrote = {name: {r["id"]: {"spoken": r["text"], "by": name} for r in map(json.loads, raw.decode().splitlines())} for name, raw in label.items()}
         theirs = {r["id"]: r for r in read("takes.jsonl")}
         files = {i: Path(f).name for i, f in (line.split("\t")[:2] for line in (folder / "key.tsv").read_text(encoding="utf-8").splitlines() if line)}
         cut = [(r["id"], re.sub(r"_c\d+$", "", r["id"]), float(r["offset"]), float(r["duration"])) for r in read("learn-cut.jsonl")]
-        if set(texts) - {i for i, *_ in cut} or any(theirs[base]["half"] != "learn" for _, base, *_ in cut):
+        if {i for ts in wrote.values() for i in ts} - {i for i, *_ in cut} or any(theirs[base]["half"] != "learn" for _, base, *_ in cut):
             raise machine.Stop("the texts and the pieces do not belong together, or a test take is among them; nothing was taken in")
         ours = {t["file"]: k for k, t in state["takes"].items() if t["from"] == "history"}
         old_test = {f for f, lst in old_lists(c["old_lists"]).items() if lst == "test"}
-        free, rows, left, seen = set(rules.to_send(state["takes"], people, set(), today)), [], Counter(), {}
+        free = set(rules.to_send({k: {**t, "elsewhere": False} for k, t in state["takes"].items()}, people, set(), today))
+        texts, rows, left, seen = {}, [], Counter(), {}
         for i, base, a, long in cut:
             k = ours.get(files[base])
             t = state["takes"].get(k)
@@ -493,7 +518,7 @@ def bring_in(c, people, state, folder, dry):
                 raise machine.Stop("a test-only take is among the texts; nothing was taken in")
             if not t or k not in free:
                 left["deleted in Ramble" if not t else "taught already" if t.get("lesson") else "must stay as it is"] += 1
-            elif rules.teacher(side(t), c)["place"] != "server":
+            elif who[side(t)]["place"] != "server":
                 left["another teacher writes this language"] += 1
             elif abs(t["seconds"] - theirs[base]["duration"]) > .1 or a < 0 or not 0 < long <= 20.1 or a + long > t["seconds"] + .1:
                 raise machine.Stop("a piece does not fit its take; nothing was taken in")
@@ -501,11 +526,12 @@ def bring_in(c, people, state, folder, dry):
                 n = seen[k] = seen.get(k, -1) + 1
                 ident = f"{t['person']}-{hashlib.sha256(k.encode()).hexdigest()[:10]}_c{n}"
                 rows.append({"id": ident, "person": t["person"], "half": "learn", "audio_path": str(sound(c, k, t)), "offset": round(a, 3), "duration": round(long, 3),
-                             "seconds": round(long, 3), "take": k, "was": i})
+                             "seconds": round(long, 3), "take": k})
+                if i in wrote[who[side(t)]["name"]]:
+                    texts[ident] = wrote[who[side(t)]["name"]][i]
     except (OSError, ValueError, KeyError, TypeError) as e:
         raise machine.Stop(f"the texts could not be read ({type(e).__name__}); nothing was taken in") from None
-    rows, texts = [{k: v for k, v in r.items() if k != "was"} for r in rows], {r["id"]: texts[r["was"]] for r in rows if r["was"] in texts}
-    made, drops = lessons(rows, texts, [], c["server"].get("teacher") or "nemotron", "import-" + hashlib.sha256(label).hexdigest()[:12], today.isoformat())
+    made, drops = lessons(rows, texts, [], "", {name: "import-" + hashlib.sha256(raw).hexdigest()[:12] for name, raw in label.items()}, today.isoformat())
     if not dry:
         keep_lessons(state, rows, made, texts, today.isoformat())
         save("state.json", state)
@@ -564,12 +590,17 @@ def status(c, people, state, unread):
     if used:
         say(f"Together: {len(used)} recordings ({minutes(state['takes'][k] for k in used):.1f} min). Used are the parts where one person speaks, "
             f"{minutes(state['takes'][k] for k in parts_of(state['takes'], used)):.1f} min. The rest stays on this Mac")
+    n = [t for t in takes if rules.place(t) == "elsewhere"]
+    if n:
+        say(f"Waiting, their texts are already written elsewhere: {len(n)} takes ({minutes(n):.1f} min). They are not sent again")
     for w, words in (("too short", "too short to tell whose voice it is"), ("left out", "left out on 22 December")):
         n = [t for t in takes if rules.place(t) == w]
         if n:
             say(f"Staying on this Mac: {len(n)} takes ({minutes(n):.1f} min), {words}")
     for what, n in dict(unread).items():
         say(f"Not read: {n} {what}")
+    ru, en = (f"{t['name'].split('/')[-1] or 'not named yet'} on {'the server' if t['place'] == 'server' else 'this Mac'}" for t in (rules.teacher(lang, c) for lang in ("ru", "en")))
+    say(f"Teacher: {ru}" if ru == en else f"Teachers: Russian {ru}, English {en}")
     book = load("money.json", [])
     say(f"Money: ${rules.month(book, today):.2f} of ${c['limits']['month']:.2f} this month, runs so far: {len(book)}"
         + (f"; the disk of the stopped machine is about ${machine.disk(c['server']):.2f} a month more" if book else ""))
@@ -588,7 +619,7 @@ def run(c, people, state, dry):
     groups = {}
     for k in rules.to_send(state["takes"], people, never, today):
         t = rules.teacher(side(state["takes"][k]), c)
-        groups.setdefault((t["place"], t["name"]), (t, []))[1].append(k)
+        groups.setdefault((t["place"], "small" if t.get("small") else t["name"]), (t, []))[1].append(k)
     if not any(place == "server" for place, _ in groups) and any(rules.teacher(lang, c)["place"] == "server" for lang in ("ru", "en")):
         groups["server", ""] = {"place": "server"}, []
     for _, (t, keys) in sorted(groups.items(), key=lambda g: g[0]):      # this Mac first, it costs nothing
@@ -605,12 +636,15 @@ def teach(c, people, state, keys, teacher, dry, today):
     if ready < rules.MIN_MINUTES:
         return
     if not dry and not here:
-        machine.ready(c["server"])
+        server = machine.small(c["server"]) if teacher.get("small") else c["server"]
+        machine.ready(server)
     HOME.joinpath("tmp").mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=HOME / "tmp") as d:
         to = Path(d) / "pack"
         rows, whole = pack(c, people, state, keys, to, c["server"].get("most_minutes", 120))
-        terms = json.loads((to / "names.json").read_text(encoding="utf-8"))
+        terms = [] if teacher.get("small") else json.loads((to / "names.json").read_text(encoding="utf-8"))
+        if teacher.get("small"):
+            for_small(c, state, rows, to)
         say(f"Packed: {len(rows)} pieces, {sum(r['seconds'] for r in rows) / 60:.1f} min, {sum(f.stat().st_size for f in to.rglob('*.wav')) / 1e6:.0f} MB, {len(terms)} names in the word list")
         for k in whole:
             state["takes"][k]["dropped"] = today.isoformat()        # half a minute of speech with no pause to cut in
@@ -630,7 +664,7 @@ def teach(c, people, state, keys, teacher, dry, today):
             return
         book = load("money.json", [])
         subprocess.Popen(["/usr/bin/caffeinate", "-i", "-w", str(os.getpid())])      # the Mac stays awake until this program ends
-        texts, version = machine.texts(c["server"], c["limits"], to, book, lambda: save("money.json", book), today, say)
+        texts, version = machine.texts(server, c["limits"], to, book, lambda: save("money.json", book), today, say)
         made, drops = lessons(rows, texts, terms, c["server"]["teacher"], version, today.isoformat())
         keep_lessons(state, rows, made, texts, today.isoformat())
         save("state.json", state)
@@ -654,7 +688,7 @@ def setup(c, people):
     app = HOME / "app"
     if HERE != app:
         app.mkdir(parents=True, exist_ok=True)
-        for f in ("teach.py", "rules.py", "machine.py", "server/run.sh", "server/ask.py", "judges/gigaam.py"):
+        for f in ("teach.py", "rules.py", "machine.py", "server/run.sh", "server/ask.py", "server/small.py", "judges/gigaam.py"):
             (app / f).parent.mkdir(exist_ok=True)
             shutil.copyfile(HERE / f, app / f)
     save("teach", f'#!/bin/sh\nexec /usr/bin/python3 "{app}/teach.py" "$@"\n')

@@ -6,7 +6,7 @@ Turns new dictations into lessons for our model. Once a day, on the Mac of the p
     teach run              collect, check, ask the teacher, write lessons
     teach run --dry-run    everything except the rented machine
     teach judge            independent texts for the test-only takes, made on this Mac
-    teach import FOLDER    texts the same teacher already wrote for these takes elsewhere become lessons (--dry-run only counts)
+    teach import FOLDER    texts the teachers already wrote for these takes elsewhere become lessons (--dry-run only counts)
     teach setup            folders, the program's own copy, the daily job (written, not loaded)
 
 **What it does.** Reads Ramble's History (never writes there) and one folder per person, `~/Documents/Ramble teaching/<Name>`. Puts whole
@@ -25,23 +25,39 @@ one of the people heard lacks a paper, the whole recording stays. The check know
 the folder with the name, a minute in all. It is asked again when a new voice becomes known.
 
 **Texts from elsewhere.** `teach import` wants `takes.jsonl` (id, half, duration), `learn-cut.jsonl` (id, offset, duration), `key.tsv` (id,
-file) and `label/nemotron-learn.jsonl` (id, text). They pass the same doors and the same checks as a normal run, and their takes count as
-taught. A test-only take or a piece that does not fit its take stops the whole import, and nothing is taken in.
+file) and `label/<family>-learn.jsonl` (id, text) of the teacher of each language, the family being `nemotron`, `gigaam` or `cohere`. They pass
+the same doors and the same checks as a normal run, and their takes count as taught. A test-only take or a piece that does not fit its take
+stops the whole import, and nothing is taken in. Until then the takes can wait: `"elsewhere": "<key.tsv>"` names a list whose takes no run
+sends. `status` counts them on a line of their own. A list that is named and cannot be read stops everything.
 
-**Teachers.** One teacher on the server writes both languages (`server.teacher`). A language can have its own on this Mac:
+**Teachers.** One large teacher on the server writes both languages (`server.teacher`, `server.weights`, `server.env`). Two small ones can take
+its place, and this line is the switch:
+
+    "teachers": {"ru": {"name": "GigaAM-v4"}, "en": {"name": "cohere-transcribe-2.0"}}
+
+They need their places once, a star standing for the version. Card, limits, timer and deletion stay the same:
+
+    "server": {..., "small": {"env": "<python environment>", "weights": {"GigaAM-v4": "<folder>/*", "cohere-transcribe-2.0": "<folder>/*"}}}
+
+`server/small.py` starts both in one run and serves nobody. Cohere writes the text as spoken and the clean one. GigaAM writes one text, so its
+lessons have no clean one. Neither knows a word list, so that stays on the Mac. A language can also have a teacher on this Mac:
 
     "teachers": {"ru": {"name": "GigaAM-v4", "place": "mac", "run": ["<python>", "<app>/judges/gigaam.py", "<model folder>"]}}
 
-A take goes by the text Ramble wrote for it: Latin letters alone are English; Russian letters, both alphabets or no text yet are Russian,
-because a model that writes Russian also writes English and not the other way round. The server starts one teacher only.
+A take goes by the text Ramble wrote for it: Latin letters alone are English; Russian letters or both alphabets are Russian, because GigaAM
+also writes English and Cohere no Russian. A take without a text (a recording from a folder) goes to the Russian teacher, and again to the
+English one if it comes back in Latin letters alone.
 
 **Judges** write independent texts for the test-only takes, always on this Mac, so no such take leaves it and a score is possible:
 
     "judges": {"ru": {"name": "...", "run": [...]}, "en": {"name": "...", "run": ["<apple-transcribe>", "run", "en-US"]}}
 
 `run` is any program that takes a list of WAV files (at most 20 seconds each) as its last argument and prints a line
-`{"n" or "file", "text"}` for each. Models on this Mac run without a network. A judge that is also the teacher of its language is refused.
-`judges/gigaam.py` runs GigaAM v4; Apple's own recognizer is `research/voice-2026-11/teachers/apple/main.swift`.
+`{"n" or "file", "text"}` for each. Models on this Mac run without a network. A judge is never the teacher of its language. A language can name several in a list, and
+the first that is not the teacher is taken, so a new teacher needs no other change.
+`judges/gigaam.py` runs GigaAM v4 (10 minutes of speech in 13 seconds with 2 GB of memory on an M4 Pro). Apple's own recognizer needs no
+download: `research/voice-2026-11/teachers/apple/main.swift` for English, the same program with `DictationTranscriber` for Russian. On 10 public
+minutes of each language they had 5.9 (GigaAM, Russian), 5.6 (Apple, English) and 18.2 (Apple, Russian) wrong words of 100.
 
 **Rules**, each a small function in `rules.py` with its tests:
 

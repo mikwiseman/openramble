@@ -5,6 +5,7 @@ starts, whatever happens to this Mac. Addresses, ids and keys come from ~/.openr
 """
 import hashlib
 import json
+import re
 import shutil
 import subprocess
 import tempfile
@@ -27,6 +28,15 @@ def ready(s):
     lacks = [k for k in NEEDED if not s.get(k)]
     if lacks:
         raise Stop("the server part is not set up yet, config.json lacks: " + ", ".join(lacks))
+
+
+def small(s):
+    """The settings of a run with the small teachers. Their names and weights lie in the pack, see server/small.py."""
+    own = s.get("small") or {}
+    lacks = [f"small.{k}" for k in ("env", "weights") if not own.get(k)] + [f"small.weights of {n}" for n, w in (own.get("weights") or {}).items() if not w]
+    if lacks:
+        raise Stop("the server part is not set up yet, config.json lacks: " + ", ".join(lacks))
+    return {**s, **own, "weights": "small", "teacher": "small"}
 
 
 def describe(s, m):
@@ -146,7 +156,8 @@ def work(s, m, pack, known, until, say, sleep=time.sleep):
         say("Sent. The teacher is starting")
         done = ssh(s, address, known, f"bash {THERE}/run.sh {s['weights']} {s['env']} {' '.join(s.get('mounts', ['/mnt/shared']))}", left() - 240)
         if done.returncode:
-            raise Stop(f"the teacher did not finish (step {done.returncode}, see server/run.sh)")
+            fault = re.search(rb"^(a fault: \w+ in [\w.]+, line \d+)$", done.stdout or b"", re.M)      # nothing else that a machine says is shown
+            raise Stop(f"the teacher did not finish (step {done.returncode}, see server/run.sh)" + (f": {fault[1].decode()}" if fault else ""))
         got = ssh(s, address, known, f"cat {THERE}/texts.jsonl && sha256sum < {THERE}/texts.jsonl | cut -c1-64", 120).stdout.decode("utf-8", "replace")
         body, _, check = got.rstrip("\n").rpartition("\n")
         if hashlib.sha256((body + "\n").encode()).hexdigest() != check:
@@ -155,15 +166,15 @@ def work(s, m, pack, known, until, say, sleep=time.sleep):
         return {r["id"]: r for r in rows[1:]}, rows[0]["version"]
     finally:
         # [v]llm finds the teacher's server, but not this command itself: that would stop it before it deletes anything
-        gone = ssh(s, address, known, f"pkill -f '[v]llm serve'; sleep 1; rm -rf {THERE}; test ! -e {THERE} && echo gone", 60).stdout.strip() == b"gone"
+        gone = ssh(s, address, known, f"pkill -f '[v]llm serve'; pkill -f '[t]each/small.py'; sleep 1; rm -rf {THERE}; test ! -e {THERE} && echo gone", 60).stdout.strip() == b"gone"
         say("Sound and texts on the machine: deleted, checked" if gone else "Sound and texts on the machine: not confirmed deleted; they were only in its memory, which switching off clears")
 
 
 def texts(s, limits, pack, book, keep, today, say, sleep=time.sleep):
     """Tries the machines in the order of config.json (the cheapest first), within the limits. Writes the money book before spending."""
     ready(s)
-    for f in ("run.sh", "ask.py"):
-        shutil.copyfile(HERE / "server" / f, pack / f)
+    for f in ("server/run.sh", *(("server/small.py", "rules.py") if (pack / "small.json").exists() else ("server/ask.py",))):
+        shutil.copyfile(HERE / f, pack / Path(f).name)
     files = sorted(p for p in pack.rglob("*") if p.is_file())
     (pack / "SHA256SUMS").write_text("".join(f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.relative_to(pack)}\n" for p in files))
     allowed, why = s.get("minutes", 45), []

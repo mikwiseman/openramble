@@ -45,8 +45,8 @@ def may_leave(verdict, person, today):
 
 
 def to_send(takes, people, never, today):
-    """The takes that go to the teacher: on the teaching list, not taught yet, not on a test list, and allowed to leave."""
-    return [k for k, t in takes.items() if t.get("list") == "teach" and k not in never and not t.get("lesson") and not t.get("dropped")
+    """The takes that go to the teacher: on the teaching list, not taught yet, no text written elsewhere, not on a test list, and allowed to leave."""
+    return [k for k, t in takes.items() if t.get("list") == "teach" and k not in never and not t.get("lesson") and not t.get("dropped") and not t.get("elsewhere")
             and may_leave(t.get("verdict"), people.get(t.get("person")), today)[0] and not held(t, people, today)]
 
 
@@ -173,7 +173,7 @@ def place(take):
         return "not checked"
     if take["list"] != "teach":
         return take["list"]
-    return "taught" if take.get("lesson") else "dropped" if take.get("dropped") else "waiting"
+    return "taught" if take.get("lesson") else "dropped" if take.get("dropped") else "elsewhere" if take.get("elsewhere") else "waiting"
 
 
 # --- words --------------------------------------------------------------------------------------------------------------
@@ -294,32 +294,51 @@ def halves(a, b, ps, least=2):
 # --- teachers and judges -----------------------------------------------------------------------------------------------
 
 
+SMALL = {"gigaam": ("ru", "en"), "cohere": ("en",)}     # the small teachers server/small.py knows, and the languages they may teach
+
+
+def stem(name):
+    """Which family a teacher is of. Files of texts from elsewhere are named by it."""
+    return next((s for s in SMALL if name.lower().split("/")[-1].startswith(s)), "nemotron")
+
+
 def teacher(lang, settings):
-    """Who writes the lessons of a language, and where: {"name", "place": "server" or "mac", "run"}. The one on the server, unless
-    config.json names another for this language under "teachers"."""
-    server = (settings.get("server") or {}).get("teacher") or ""
+    """Who writes the lessons of a language, and where: {"name", "place": "server" or "mac", "run", "small"}. The large one on the server,
+    unless config.json names another for this language under "teachers"."""
+    s = settings.get("server") or {}
+    server, small = s.get("teacher") or "", (s.get("small") or {}).get("weights") or {}
     t = {"name": server, "place": "server", **(settings.get("teachers") or {}).get(lang, {})}
     if t["place"] not in ("server", "mac"):
         raise ValueError(f"the place of the {lang} teacher must be server or mac")
     if t["place"] == "mac" and not (t["name"] and t.get("run")):
         raise ValueError(f"the {lang} teacher on this Mac needs a name and a program to run")
     if t["place"] == "server" and t["name"] != server:
-        raise ValueError(f"the server has one teacher, and the {lang} one is another")
+        if t["name"] not in small:
+            raise ValueError(f"the server has no teacher of the name given for {lang}")
+        if lang not in SMALL.get(stem(t["name"]), ()):
+            raise ValueError(f"{t['name']} cannot teach {lang}")
+        t["small"] = True
     return t
+
+
+def one_run(settings):
+    """One run a day starts either the large teacher or the small ones. Raises when the two languages want both."""
+    if len({t.get("small", False) for t in (teacher(lang, settings) for lang in ("ru", "en")) if t["place"] == "server"}) > 1:
+        raise ValueError("one run starts the large teacher or the small ones, so on the server both languages need the same kind")
 
 
 def judge(lang, settings):
     """The independent model for the test-only takes of a language, always on this Mac: {"name", "run"}. None if config.json has none under
-    "judges". It may never be the teacher of that language."""
-    j = (settings.get("judges") or {}).get(lang)
-    if not j:
-        return None
-    if not (j.get("name") and j.get("run")):
+    "judges". It may never be the teacher of that language: of several judges the first that is not the teacher is taken."""
+    js = (settings.get("judges") or {}).get(lang) or []
+    js = js if isinstance(js, list) else [js]
+    if not all(j.get("name") and j.get("run") for j in js):
         raise ValueError(f"the {lang} judge needs a name and a program to run")
     same = lambda name: re.sub(r"[^a-z0-9.]+", "", name.lower().split("/")[-1])
-    if same(j["name"]) == same(teacher(lang, settings)["name"]):
+    free = [j for j in js if same(j["name"]) != same(teacher(lang, settings)["name"])]
+    if js and not free:
         raise ValueError(f"the {lang} judge is also the {lang} teacher")
-    return j
+    return free[0] if js else None
 
 
 # --- money and scores ---------------------------------------------------------------------------------------------------

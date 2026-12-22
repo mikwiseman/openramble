@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# On the rented machine, from memory: starts the teacher, asks it for the texts, stops it.   run.sh WEIGHTS ENV PLACE...
+# On the rented machine, from memory: starts the teacher, asks it for the texts, stops it.   run.sh WEIGHTS|small ENV PLACE...
+# With "small" the small teachers of small.json write the texts, in a program that serves nobody.
 # PLACE is where the shared disk belongs, by every name the teacher's environment knows it under. It is mounted for reading only.
 # Leaves with a number that says which step failed. Everything it writes lies beside it in memory, the server's log too.
 set -uo pipefail
@@ -9,9 +10,14 @@ for place in "${@:3}"; do
   mountpoint -q "$place" && continue
   if [ "$place" = "$first" ]; then sudo mount -t virtiofs -o ro shared "$place" || exit 11; else sudo mount --bind "$first" "$place" || exit 11; fi
 done
+export TMPDIR=$D/tmp PYTHONDONTWRITEBYTECODE=1 HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 HF_HUB_DISABLE_TELEMETRY=1 HF_MODULES_CACHE=$D/tmp/modules
+if [ "$W" = small ]; then
+  [ -x "$V/bin/python" ] || exit 13
+  "$V/bin/python" "$D/small.py" "$D" 2> "$D/server.log"; exit
+fi
 [ -s "$W/config.json" ] || exit 12
 [ -x "$V/bin/vllm" ] || exit 13
-export TMPDIR=$D/tmp PYTHONDONTWRITEBYTECODE=1 HF_HUB_OFFLINE=1 VLLM_NO_USAGE_STATS=1 DO_NOT_TRACK=1       # nothing is reported to anyone
+export VLLM_NO_USAGE_STATS=1 DO_NOT_TRACK=1       # nothing is reported to anyone
 export VLLM_PLUGINS=nemo_speechlm FLASHINFER_WORKSPACE_BASE=$HOME PATH=/usr/local/cuda/bin:$V/bin:$PATH     # the built kernels stay on the machine's disk
 "$V/bin/vllm" serve "$W" --served-model-name teacher --host 127.0.0.1 --port "$P" --trust-remote-code --dtype bfloat16 --kv-cache-dtype auto \
   --gpu-memory-utilization 0.9 --max-model-len 8192 --max-num-batched-tokens 4096 --max-num-seqs 16 --enable-chunked-prefill \

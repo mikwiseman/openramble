@@ -43,6 +43,10 @@ class MayLeaveTheMac(unittest.TestCase):
         t = {"person": "P1", "list": "teach", "verdict": SOLO}
         self.assertEqual(R.to_send({"a": dict(t, lesson="2027-01-01"), "b": dict(t, dropped="empty"), "c": t}, PEOPLE, set(), TODAY), ["c"])
 
+    def test_a_take_whose_text_is_written_elsewhere_is_not_sent(self):
+        t = {"person": "P1", "list": "teach", "verdict": SOLO, "elsewhere": True}
+        self.assertEqual(R.to_send({"a": dict(t, elsewhere=False), "b": t}, PEOPLE, set(), TODAY), ["a"])
+
 
 class Permission(unittest.TestCase):
     def test_both_dates_are_needed(self):
@@ -141,7 +145,9 @@ class Place(unittest.TestCase):
                            ("taught", {"list": "teach", "verdict": "solo", "lesson": "x"}), ("dropped", {"list": "teach", "verdict": "solo", "dropped": "empty"}),
                            ("second voice", {"list": "test", "verdict": "other voice"}), ("second voice", {"list": "together", "verdict": None}),
                            ("too short", {"list": "test", "verdict": "short"}), ("not checked", {"list": "teach", "verdict": "check failed"}),
-                           ("not checked", {"list": "teach"}), ("left out", {"list": "left out", "verdict": "solo"})):
+                           ("not checked", {"list": "teach"}), ("left out", {"list": "left out", "verdict": "solo"}),
+                           ("elsewhere", {"list": "teach", "verdict": "solo", "elsewhere": True}), ("taught", {"list": "teach", "verdict": "solo", "elsewhere": True, "lesson": "x"}),
+                           ("test", {"list": "test", "verdict": "solo", "elsewhere": True})):
             self.assertEqual(R.place(take), want, take)
 
 
@@ -303,11 +309,43 @@ class TeacherAndJudge(unittest.TestCase):
         with self.assertRaises(ValueError):
             R.judge("ru", {**self.BASE, "judges": {"ru": {"name": "a"}}})
 
+    SMALL = {"server": {"teacher": "maker/Big-1", "small": {"env": "/e", "weights": {"GigaAM-v4": "/g", "cohere-transcribe-2.0": "/c"}}}}
+
+    def test_small_teachers_on_the_server_one_for_each_language(self):
+        self.assertEqual(R.teacher("ru", self.SMALL)["name"], "maker/Big-1", "without the line \"teachers\" nothing changes")
+        c = {**self.SMALL, "teachers": {"ru": {"name": "GigaAM-v4"}, "en": {"name": "cohere-transcribe-2.0"}}}
+        self.assertEqual([R.teacher(lang, c) for lang in ("ru", "en")],
+                         [{"name": "GigaAM-v4", "place": "server", "small": True}, {"name": "cohere-transcribe-2.0", "place": "server", "small": True}])
+        R.one_run(c)
+
+    def test_small_teachers_that_cannot_work_are_refused(self):
+        both = lambda ru, en: {**self.SMALL, "teachers": {"ru": {"name": ru}, "en": {"name": en}}}
+        for c in (both("cohere-transcribe-2.0", "cohere-transcribe-2.0"),       # writes no Russian
+                  both("GigaAM-v5", "cohere-transcribe-2.0")):                  # no weights are named
+            with self.assertRaises(ValueError):
+                R.teacher("ru", c)
+        with self.assertRaises(ValueError):         # one run starts one kind
+            R.one_run({**self.SMALL, "teachers": {"ru": {"name": "GigaAM-v4"}}})
+        with self.assertRaises(ValueError):         # nobody here knows how to start it
+            R.teacher("en", {"server": {"teacher": "a", "small": {"weights": {"Other": "/o"}}}, "teachers": {"en": {"name": "Other"}}})
+
+    def test_whose_file_of_texts(self):
+        for name, stem in (("GigaAM-v4", "gigaam"), ("lab/cohere-transcribe-2.0", "cohere"), ("maker/Big-1", "nemotron")):
+            self.assertEqual(R.stem(name), stem)
+
     def test_a_judge_is_never_the_teacher_of_its_language(self):
         c = {**self.BASE, "teachers": {"ru": {"name": "lab/Small-2", "place": "mac", "run": ["x"]}}, "judges": {k: {"name": "small 2", "run": ["x"]} for k in ("ru", "en")}}
         with self.assertRaises(ValueError):
             R.judge("ru", c)
         self.assertEqual(R.judge("en", c)["name"], "small 2")
+
+    def test_of_several_judges_the_first_that_is_not_the_teacher(self):
+        two = [{"name": "GigaAM-v4", "run": ["g"]}, {"name": "Apple", "run": ["a"]}]
+        self.assertEqual(R.judge("ru", {**self.SMALL, "judges": {"ru": two}})["name"], "GigaAM-v4")
+        small = {**self.SMALL, "teachers": {"ru": {"name": "GigaAM-v4"}, "en": {"name": "cohere-transcribe-2.0"}}}
+        self.assertEqual(R.judge("ru", {**small, "judges": {"ru": two}})["name"], "Apple")
+        with self.assertRaises(ValueError):
+            R.judge("ru", {**small, "judges": {"ru": two[:1]}})
 
     def test_both_alphabets_and_no_text_go_to_the_russian_side(self):
         for text, side in (("Fine, thank you.", "en"), ("Всё хорошо", "ru"), ("Открой Settings", "ru"), ("open the файл now please", "ru"), ("", "ru"), (None, "ru"), ("12 34", "ru")):

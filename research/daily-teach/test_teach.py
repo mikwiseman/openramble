@@ -27,6 +27,7 @@ import teach
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE / "server"))
 import ask  # noqa: E402
+import small  # noqa: E402
 
 AFTER = rules.TEST_UNTIL + 3600
 SECRET = "zanzibar"         # stands for a dictated word: it must never be printed
@@ -64,10 +65,24 @@ if a[2] == "stop":
 SSH = '''#!/bin/bash
 cmd="${@: -1}"; cmd="${cmd//\\/dev\\/shm\\/teach/$FAR}"; echo "$cmd" >> "$FAR.log"
 case "$cmd" in
+  *"run.sh small "*) [ -z "$BROKEN" ] || exit 14; /usr/bin/python3 "$BIN/small" "$FAR" ;;
   bash*) [ -z "$BROKEN" ] || exit 14; /usr/bin/python3 "$FAR/ask.py" "$FAR" "$WEIGHTS" "$URL" ;;
   *pkill*) PATH="$BIN:$PATH" bash -c "$cmd" | { [ -z "$DIRTY" ] || exec > /dev/null; cat; } ;;
   *) PATH="$BIN:$PATH" bash -c "$cmd" ;;
 esac
+'''
+# The real small.py with pretend models. One hears Russian where the sound is Russian and English in Latin letters, the other one knows English alone.
+SMALL = '''import json, sys
+from pathlib import Path
+d = Path(sys.argv[1]); sys.path.insert(0, str(d)); sys.dont_write_bytecode = True
+import small
+class Pretend:
+    def __init__(self, name, folder): self.name = name; open(str(d) + ".models", "a").write(name + " " + folder + "\\n")
+    def hear(self, sounds, lang):
+        open(str(d) + ".heard", "a").write(f"{self.name} {lang} {len(sounds)}\\n")
+        if self.name.startswith("cohere"): return [{"spoken": "So, um, fine.", "clean": "So, fine."} for _ in sounds]
+        return [{"spoken": "Это хорошо." if lang == "ru" else "It is fine."} for _ in sounds]
+sys.exit(small.main(d, Pretend))
 '''
 # Like the real one, it also stops the shell that called it, if the pattern is found in that shell's own command.
 PKILL = '#!/bin/bash\nif ps -o command= -p $PPID | grep -q -- "$2"; then kill -9 $PPID; fi\n'
@@ -124,7 +139,7 @@ class Whole(unittest.TestCase):
         self.addCleanup(setattr, rules, "MIN_MINUTES", rules.MIN_MINUTES)
         rules.MIN_MINUTES = 4       # half an hour of made-up sound in every test would take long
         (self.d / "bin").mkdir()
-        for name, text in (("voice", VOICE), ("cloud", CLOUD), ("ssh", SSH), ("sha256sum", SHASUM), ("pkill", PKILL), ("cloud-init", FIRST), ("systemctl", TIMER)):
+        for name, text in (("voice", VOICE), ("cloud", CLOUD), ("small", SMALL), ("ssh", SSH), ("sha256sum", SHASUM), ("pkill", PKILL), ("cloud-init", FIRST), ("systemctl", TIMER)):
             (self.d / "bin" / name).write_text(text)
             (self.d / "bin" / name).chmod(stat.S_IRWXU)
         (self.d / "weights").mkdir()
@@ -478,6 +493,110 @@ class Whole(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("the ru judge is also the ru teacher", out)
 
+    # --- small teachers on the server
+
+    def small(self, **more):
+        w = {"GigaAM-v4": "/g/*", "cohere-transcribe-2.0": "/c/*"}
+        return dict(self.config, server=dict(self.config["server"], small={"env": "/small-env", "weights": w}), teachers={"ru": {"name": "GigaAM-v4"}, "en": {"name": "cohere-transcribe-2.0"}}, **more)
+
+    def test_two_small_teachers_write_in_one_run(self):
+        self.hour()
+        for n, r in enumerate(self.records):
+            r["text"] = "Привет, open it" if n % 2 else "hello"
+        self.history()
+        for who in ("Friend", "Owner"):     # recordings from a folder: nobody knows their language yet
+            sound(self.d / f"Teaching/{who}/a.wav", 60.5)
+        os.utime(self.d / "Teaching/Owner/a.wav", (next(a for a in range(AFTER + 10**6, AFTER + 2 * 10**6, 5000) if not rules.chosen_for_test("P1", a)),) * 2)
+        teach.save("config.json", self.small())
+        self.assertIn("Teachers: Russian GigaAM-v4 on the server, English cohere-transcribe-2.0 on the server", self.teach("status")[1])
+        code, out = self.teach("run")
+        self.assertEqual(code, 0, out)
+        sides, got = {k: t["side"] for k, t in self.state().items() if t["list"] == "teach" and t["from"] == "history"}, self.lessons()
+        self.assertEqual(set(sides.values()), {"ru", "en"})
+        for r in got:
+            who, text, clean = ("GigaAM-v4", "Это хорошо.", "") if sides.get(r["take"]) == "ru" else ("cohere-transcribe-2.0", "So, um, fine.", "So, fine.")
+            self.assertEqual((r["teacher_model"], r["label_teachers"], r["text"], r["clean"]), (who, [who], text, clean), r["take"])
+        self.assertEqual({r["take"] for r in got} - set(sides), {k for k, t in self.state().items() if t["from"] == "folder" and t["person"] == "P1"})
+        self.assertEqual(len({r["teacher_version"] for r in got}), 2)
+        self.assertEqual((self.d / "far.models").read_text().split(), ["GigaAM-v4", "/g/*", "cohere-transcribe-2.0", "/c/*"], "each is loaded once")
+        self.assertEqual(self.server.asked, [], "the big teacher was asked")
+        log = (self.d / "far.log").read_text()
+        self.assertIn("run.sh small /small-env /mnt/shared", log)
+        self.assertFalse((self.d / "far").exists())
+        self.assertIn("deleted, checked", out)
+        self.assertEqual(len([r for r in teach.load("money.json", []) if r["minutes"]]), 1)
+        self.assertEqual(self.cloud()["machine"]["status"]["state"], "STOPPED")
+
+    def test_the_small_teachers_get_the_sound_its_language_and_no_word_list(self):
+        self.hour()
+        teach.save("config.json", self.small())
+        seen = {}
+        real = machine.work
+        with unittest.mock.patch.object(machine, "work", lambda s, m, pack, *a: seen.update({p.name: p.read_text() if p.suffix != ".wav" else "" for p in pack.rglob("*") if p.is_file()}) or real(s, m, pack, *a)):
+            self.assertEqual(self.teach("run")[0], 0)
+        self.assertNotIn("names.json", seen)
+        d = json.loads(seen["small.json"])
+        self.assertEqual(set(d), {"teachers", "weights", "lang"})
+        self.assertEqual(d["teachers"], {"ru": "GigaAM-v4", "en": "cohere-transcribe-2.0"})
+        self.assertEqual(set(d["lang"].values()), {"en"})
+        self.assertFalse(any(f"T{n}" in x or SECRET in x for x in seen.values() for n in range(6)))
+
+    def test_small_teachers_without_their_places_say_so(self):
+        self.hour()
+        for lacks in ({"env": ""}, {"weights": {"GigaAM-v4": "/g/*", "cohere-transcribe-2.0": ""}}):
+            c = self.small()
+            c["server"]["small"].update(lacks)
+            teach.save("config.json", c)
+            code, out = self.teach("run")
+            self.assertEqual((code, "not set up yet" in out), (1, True), out)
+        self.assertEqual(self.cloud()["asked"], [])
+
+    def test_small_teachers_that_break_leave_nothing_behind(self):
+        self.hour()
+        teach.save("config.json", self.small())
+        (self.d / "bin/small").write_text(SMALL.replace("def hear(self, sounds, lang):", f"def hear(self, sounds, lang):\n        raise KeyError('{SECRET}')"))
+        code, out = self.teach("run")
+        self.assertEqual(code, 1)
+        self.assertIn("did not finish (step 16", out)
+        self.assertRegex(out, r"a fault: KeyError in small, line \d+")
+        self.assertFalse((self.d / "far").exists())
+        self.assertEqual(self.lessons(), [])
+
+    # --- texts that wait elsewhere
+
+    def test_takes_with_texts_elsewhere_wait_and_are_shown(self):
+        self.hour()
+        teach.save("config.json", dict(self.config, elsewhere=str(self.d / "waits.tsv")))
+        code, out = self.teach("run")
+        self.assertEqual((code, self.cloud()["asked"]), (1, []))
+        self.assertIn("the list of texts written elsewhere could not be read", out)
+        (self.d / "waits.tsv").write_text("M-0\t/some/where/History/T0.wav\nM-1\tT1.wav\n")
+        _, out = self.teach("status")
+        self.assertIn("Waiting, their texts are already written elsewhere: 2 takes (2.0 min)", out)
+        self.assertRegex(out, r"Owner, English +4\.0 +0\.0 +0\.0 +1\.0")
+        rules.MIN_MINUTES = 3
+        self.assertEqual(self.teach("run")[0], 0)
+        self.assertEqual({r["take"] for r in self.lessons()}, {"T2", "T3", "T4", "T5"})
+        self.assertIn("written elsewhere: 2 takes", self.teach("status")[1])
+        self.assertIn("Taken in: 8 pieces of 2 takes", self.teach("import", self.elsewhere())[1])
+        out = self.teach("status")[1]
+        self.assertNotIn("written elsewhere", out)
+        self.assertRegex(out, r"Owner, English +0\.0 +6\.0 ")
+
+    def test_an_import_takes_the_texts_of_the_teacher_of_each_language(self):
+        self.hour()
+        next(r for r in self.records if r["id"] == "T0")["text"] = "Привет"
+        self.history()
+        teach.save("config.json", self.small())
+        f = Path(self.elsewhere())
+        self.assertIn("could not be read", self.teach("import", str(f))[1], "texts of another teacher do not count")
+        for stem, text in (("gigaam", "Это другое."), ("cohere", "This is another.")):
+            (f / f"label/{stem}-learn.jsonl").write_text("".join(json.dumps({"id": f"M-{n}_c{i}", "text": text}) + "\n" for n in (0, 1) for i in range(5)))
+        code, out = self.teach("import", str(f))
+        self.assertIn("Taken in: 10 pieces of 2 takes", out)
+        self.assertEqual({(r["take"], r["teacher_model"], r["text"]) for r in self.lessons()},
+                         {("T0", "GigaAM-v4", "Это другое."), ("T1", "cohere-transcribe-2.0", "This is another.")})
+
     def test_an_import_leaves_out_a_language_with_another_teacher(self):
         self.hour()
         teach.save("config.json", dict(self.config, teachers={"en": dict(self.model("small"), place="mac")}))
@@ -700,6 +819,39 @@ class Whole(unittest.TestCase):
         self.assertIn("'--host', '127.0.0.1'", (far / "server.log").read_text())
         with socket.socket() as s:
             self.assertNotEqual(s.connect_ex(("127.0.0.1", port)), 0, "the teacher is still on")
+
+    def test_the_script_on_the_machine_with_the_small_teachers(self):
+        env, far, pretend = self.d / "env/bin", self.d / "far", self.d / "pretend"
+        for p in (env, far, pretend):
+            p.mkdir(parents=True)
+        (env / "python").write_text('#!/bin/sh\necho "$@ $HF_HUB_OFFLINE $HF_MODULES_CACHE"; echo "a word" >&2; exit $LEAVES\n')
+        (pretend / "sudo").write_text("#!/bin/sh\n")
+        (pretend / "mountpoint").write_text("#!/bin/sh\nexit 1\n")
+        for f in (env / "python", pretend / "sudo", pretend / "mountpoint"):
+            f.chmod(0o700)
+        shutil.copy(HERE / "server/run.sh", far / "run.sh")
+        run = lambda env_dir, leaves=0: subprocess.run(["/bin/bash", str(far / "run.sh"), "small", str(env_dir), "/one"], capture_output=True, text=True,
+                                                       env={**os.environ, "LEAVES": str(leaves), "PATH": f"{pretend}:{os.environ['PATH']}"})
+        self.assertEqual(run(self.d / "nothing").returncode, 13)
+        r = run(self.d / "env")
+        there = str(far.resolve()) if str(far.resolve()) in r.stdout else str(far)
+        self.assertEqual((r.returncode, r.stdout, r.stderr), (0, f"{there}/small.py {there} 1 {there}/tmp/modules\n", ""))
+        self.assertEqual(run(self.d / "env", 12).returncode, 12)
+
+    def test_places_of_the_weights_with_a_star(self):
+        for n, name in enumerate(("old", "new", "empty")):
+            (self.d / "hub" / name).mkdir(parents=True)
+            if name != "empty":
+                (self.d / "hub" / name / "config.json").write_text("{}")
+            os.utime(self.d / "hub" / name, (n * 1000 + 1000,) * 2)
+        self.assertEqual(small.folder(str(self.d / "hub/*")), str(self.d / "hub/new"))
+        self.assertIsNone(small.folder(str(self.d / "nothing/*")))
+
+    def test_batches_hold_every_piece_once_and_few_seconds(self):
+        ps = [{"id": str(i), "seconds": s} for i, s in enumerate([20, 3, 7.5, 19, 2, 11] * 40)]
+        plan = small.batches(ps)
+        self.assertEqual(sorted(p["id"] for b in plan for p in b), sorted(p["id"] for p in ps))
+        self.assertTrue(all(len(b) * max(p["seconds"] for p in b) <= small.SECONDS for b in plan))
 
     def test_the_questions_to_the_teacher(self):
         self.assertEqual(set(ask.questions([])), {"spoken", "clean"})
