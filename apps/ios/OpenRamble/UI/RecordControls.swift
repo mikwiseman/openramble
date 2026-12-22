@@ -133,6 +133,7 @@ struct RecordingDock: View {
                 }
                 .foregroundStyle(Bauspiel.Palette.secondary)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
                 .frame(minHeight: 24)
                 // Clear of the words under the two round buttons.
                 .padding(.top, 4)
