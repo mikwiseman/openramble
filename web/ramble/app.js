@@ -83,6 +83,8 @@ function ask(job, details = {}, piece) {
 function answered({ data }) {
   if (data.what === "received") return received(data);
   const waiting = asked.get(data.id);
+  // The last word of a desk that was let go.
+  if (!waiting) return;
   if (data.what === "piece") return waiting.piece?.(data.part);
   asked.delete(data.id);
   if (data.what === "done") waiting.done(data.answer);
@@ -120,6 +122,8 @@ async function bring() {
   try {
     await ask("bring", { model });
     stage = "ready";
+    // What could not be written before is written now.
+    for (const again of el("failed").querySelectorAll("button")) again.click();
   } catch (error) {
     stop(error);
     // Any other trouble is the desk's own, and it would have it again.
@@ -149,7 +153,9 @@ function stop({ kind }) {
  */
 async function get() {
   const now = await facts({ cache: "no-cache" }).catch(() => ({ build }));
-  if (now.build !== build && !takes.size && !el("failed").children.length) location.reload();
+  // A second press, or a recording that was tried again, was quicker.
+  if (stage !== "away" && stage !== "stopped") return;
+  if (now.build !== build && !unwritten()) location.reload();
   else bring();
 }
 addEventListener("online", () => { if (offline) bring(); });
@@ -166,6 +172,8 @@ let wish = "";
 let asking = false;
 /** Sound whose words are still to come. */
 const takes = new Set();
+/** There is sound that would be lost with the page. */
+const unwritten = () => phase === "live" || phase === "stopping" || takes.size > 0 || el("failed").children.length > 0;
 
 async function begin() {
   if (phase !== "idle") return;
@@ -221,7 +229,11 @@ async function write(take) {
   paint();
   try {
     const { sound, rate, dictated } = take;
-    const text = await ask("hear", { sound, rate, dictated }, (part) => { take.part = part; paint(); });
+    const text = await ask("hear", { sound, rate, dictated }, (part) => {
+      // After the last piece the words are here in a moment.
+      if (part < 1) take.part = part;
+      paint();
+    });
     takes.delete(take);
     if (text) put(text);
     paint();
@@ -250,13 +262,21 @@ function keepForAnotherTry(take) {
   el("failed").append(row);
 }
 
+/** Writes the words of one file after another. A long one takes seconds to read, and that is seen too. */
 async function open(files) {
   for (const file of files) {
+    const take = { dictated: false };
+    takes.add(take);
+    paint();
     try {
-      write({ ...(await read(file)), dictated: false });
+      Object.assign(take, await read(file));
     } catch {
+      takes.delete(take);
+      paint();
       note(say.say("web.unreadable"));
+      continue;
     }
+    await write(take);
   }
 }
 
@@ -282,12 +302,14 @@ function keep() {
   }
 }
 
+/** Adds words at the end. Whoever is writing in the middle stays there. */
 function put(text) {
-  const before = paper.value.trimEnd();
-  paper.value = before ? `${before}\n\n${text}` : text;
+  const typing = document.activeElement === paper;
+  const end = (typing ? paper.value : paper.value.trimEnd()).length;
+  paper.setRangeText(end ? `\n\n${text}` : text, end, paper.value.length, typing ? "preserve" : "end");
   changed();
   el("heard").textContent = text;
-  scrollTo(0, document.body.scrollHeight);
+  if (!typing) scrollTo(0, document.body.scrollHeight);
 }
 
 function changed() {
@@ -302,7 +324,7 @@ async function shape(recipe) {
   plain ??= paper.value;
   const from = plain;
   const shaped = recipe ? await ask("shape", { words: from, recipe: RECIPES.indexOf(recipe) }).catch(() => null) : from;
-  // The words were changed by hand meanwhile.
+  // New words came meanwhile, or somebody changed these.
   if (plain !== from) return;
   paper.value = shaped ?? from;
   if (!recipe || shaped === null) plain = null;
@@ -416,9 +438,9 @@ function paint() {
     : "";
 
   // The field is the whole page while it writes. When that takes long, the
-  // words that are here already come back.
+  // words that are here already come back, and nobody who writes there loses them.
   const [first] = takes;
-  const writing = Boolean(first) && stage === "ready" && !(written && first.part && first.part < 1);
+  const writing = Boolean(first) && stage === "ready" && !(written && (first.part || document.activeElement === paper));
   document.body.classList.toggle("busy", phase !== "idle" || writing);
   document.body.classList.toggle("written", written);
   record.dataset.phase = phase === "live" || phase === "starting" ? "live" : "idle";
@@ -571,7 +593,7 @@ addEventListener("pagehide", () => {
   while (!Atomics.load(left, 0) && performance.now() < end);
 });
 addEventListener("pageshow", ({ persisted }) => { if (persisted && desk) location.reload(); });
-addEventListener("beforeunload", (event) => { if (phase === "live" || takes.size || el("failed").children.length) event.preventDefault(); });
+addEventListener("beforeunload", (event) => { if (unwritten()) event.preventDefault(); });
 
 // ---- the beginning ---------------------------------------------------------------
 
