@@ -1,116 +1,72 @@
 import DictationCore
 import SwiftUI
 
-/// Eyes-free OLED-black pocket Walk Mode for capturing long thoughts while
-/// walking or running without looking at the screen:
-/// three giant blocks: Pause or Resume, Flag (with a heavy tap), Done.
+/// Recording without looking: a black page and three blocks, each as wide as
+/// the screen and always in the same place, so that a thumb finds them in a
+/// pocket or on a run. Each answers with a tap of its own on the hand.
 struct WalkModeView: View {
     @Environment(Dictation.self) private var dictation
     @Environment(\.dismiss) private var dismiss
 
+    private static let time = Bauspiel.Typography.Role(
+        face: .label, size: 56, lineHeight: 64, tracking: 0, tabular: true, textStyle: .largeTitle
+    )
+
     var body: some View {
-        ZStack {
-            Color.black.ignoresSafeArea()
-
-            VStack(spacing: 16) {
-                header
-                    .padding(.top, 12)
-
-                VStack(spacing: 14) {
-                    // Block 1: Pause
-                    walkBlock(
-                        title: dictation.isPaused ? String(localized: "Resume") : String(localized: "Pause"),
-                        subtitle: dictation.isPaused ? String(localized: "Paused") : nil,
-                        icon: dictation.isPaused ? "mic.fill" : "mic.slash.fill",
-                        fill: dictation.isPaused ? Color(red: 0.90, green: 0.68, blue: 0.19) : Color.white.opacity(0.12),
-                        foreground: dictation.isPaused ? .black : .white
-                    ) {
-                        dictation.togglePauseRecording()
-                    }
-
-                    // Block 2: Moment Flag
-                    walkBlock(
-                        title: MomentFlag.title(count: dictation.activeMomentFlags.count),
-                        subtitle: String(localized: "Mark this moment"),
-                        icon: "flag.fill",
-                        fill: Bauspiel.Brand.dot,
-                        foreground: .white
-                    ) {
-                        _ = dictation.dropMomentFlag()
-                    }
-                    .sensoryFeedback(.impact(weight: .heavy), trigger: dictation.flagDroppedCount)
-
-                    // Block 3: Done
-                    walkBlock(
-                        title: String(localized: "Done"),
-                        subtitle: String(localized: "Stops listening and writes your words."),
-                        icon: "checkmark",
-                        fill: Color.white.opacity(0.92),
-                        foreground: .black
-                    ) {
-                        Task {
-                            await dictation.finish()
-                            dismiss()
-                        }
-                    }
-                }
-                .padding(.horizontal, 16)
-                .padding(.bottom, 16)
+        VStack(spacing: 12) {
+            header.padding(.vertical, 12)
+            block(
+                Text(dictation.isPaused ? "Resume" : "Pause"), symbol: dictation.isPaused ? "mic" : "pause",
+                leads: dictation.isPaused, action: { dictation.togglePauseRecording() }
+            )
+            .sensoryFeedback(.impact(weight: .medium), trigger: dictation.isPaused)
+            block(Text(verbatim: MomentFlag.title(count: dictation.activeMomentFlags.count)), symbol: "flag", leads: false) {
+                _ = dictation.dropMomentFlag()
             }
+            .accessibilityHint("Mark this moment")
+            .sensoryFeedback(.impact(weight: .heavy), trigger: dictation.flagDroppedCount)
+            block(Text("Done"), symbol: "checkmark", leads: !dictation.isPaused) {
+                Task {
+                    await dictation.finish()
+                    dismiss()
+                }
+            }
+            .accessibilityHint("Stops listening and writes your words.")
         }
+        .padding(16)
+        .background(Color.black.ignoresSafeArea())
         .preferredColorScheme(.dark)
         .statusBarHidden()
-        .onChange(of: dictation.phase) { _, phase in
-            if phase == .idle {
-                dismiss()
-            }
-        }
+        .onChange(of: dictation.phase) { _, phase in if phase == .idle { dismiss() } }
     }
 
+    /// The red light burns only while the microphone is open.
     private var header: some View {
-        HStack {
+        VStack(spacing: 0) {
+            RunningTime(role: Self.time)
             HStack(spacing: 8) {
-                Circle()
-                    .fill(dictation.isPaused ? Color.yellow : Bauspiel.Brand.dot)
-                    .frame(width: 8, height: 8)
-                Text("Walk Mode")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.white.opacity(0.65))
+                if !dictation.isPaused { Circle().fill(Bauspiel.Brand.dot).frame(width: 8, height: 8) }
+                Text(dictation.isPaused ? "Paused" : "Listening").typeset(Bauspiel.Typography.label)
             }
-            Spacer()
-            RunningTime(tint: .white)
+            .foregroundStyle(Bauspiel.Palette.secondary)
         }
-        .padding(.horizontal, 22)
+        .accessibilityElement(children: .combine)
     }
 
-    private func walkBlock(
-        title: String,
-        subtitle: String?,
-        icon: String,
-        fill: Color,
-        foreground: Color,
-        action: @escaping () -> Void
+    /// `leads` marks the one thing to do next: it is light on the black page.
+    private func block(
+        _ title: Text, symbol: String, leads: Bool, action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            VStack(spacing: 8) {
-                Image(systemName: icon)
-                    .font(.system(size: 32, weight: .semibold))
-                Text(title)
-                    .typeset(Bauspiel.Typography.title)
-                if let subtitle {
-                    Text(subtitle)
-                        .typeset(Bauspiel.Typography.note)
-                        .multilineTextAlignment(.center)
-                        .opacity(0.75)
-                }
+            VStack(spacing: 12) {
+                Image(systemName: symbol).font(.system(size: 34, weight: .medium)).accessibilityHidden(true)
+                title.typeset(Bauspiel.Typography.title).multilineTextAlignment(.center)
             }
-            .foregroundStyle(foreground)
+            .foregroundStyle(leads ? Bauspiel.Palette.onInk : Bauspiel.Palette.ink)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(fill, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-            .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .background(leads ? Bauspiel.Palette.ink : Bauspiel.Palette.soft, in: .rect(cornerRadius: 28))
+            .contentShape(.rect(cornerRadius: 28))
         }
         .buttonStyle(CapturePress())
-        .accessibilityLabel(title)
-        .accessibilityHint(subtitle ?? "")
     }
 }

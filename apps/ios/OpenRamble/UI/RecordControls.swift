@@ -172,6 +172,7 @@ struct RecordingDock: View {
 struct RunningTime: View {
     @Environment(Dictation.self) private var dictation
     var tint: Color = Bauspiel.Palette.ink
+    var role = Self.role
 
     static let role = Bauspiel.Typography.Role(
         face: .label, size: 22, lineHeight: 28, tracking: 0, tabular: true, textStyle: .title2
@@ -186,14 +187,14 @@ struct RunningTime: View {
     var body: some View {
         if let interval = Self.interval(for: dictation) {
             Text(timerInterval: interval, countsDown: false)
-                .typeset(Self.role)
+                .typeset(role)
                 .foregroundStyle(tint)
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
                 .accessibilityLabel("Recording time")
         } else if case let .paused(elapsed) = dictation.phase {
             Text(Duration.seconds(max(0, Int(elapsed.rounded(.down)))).formatted(.time(pattern: .minuteSecond)))
-                .typeset(Self.role)
+                .typeset(role)
                 .foregroundStyle(tint.opacity(0.65))
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
