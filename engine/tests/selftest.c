@@ -1585,6 +1585,8 @@ typedef struct {
     struct ore_session s;
     float              frames[MK_MAX * MK_STEP][MK_J];
     int                n;
+    uint32_t           lens[MK_NT];
+    uint8_t            types[MK_NT];
 } marks_case;
 
 static void marks_say(marks_case * c, const int * ids, int n) {
@@ -1618,6 +1620,45 @@ static const char * marks_text(marks_case * c) {
 #define MARKS_ARE(want, what) \
     CHECK(strcmp(marks_text(&c), want) == 0, "marks: %s: \"%s\"", what, marks_text(&c))
 
+// A network whose tokens are `pieces`, the last one blank.
+static void marks_model(marks_case * c, const char ** pieces, int unk) {
+    enum { H = 4 };
+    static float zeros[MK_J * MK_J], eye[MK_J * MK_J];
+    memset(c, 0, sizeof *c);
+    for (int i = 0; i < MK_NT; ++i) {
+        c->lens[i]  = (uint32_t) strlen(pieces[i]);
+        c->types[i] = i == MK_BLANK ? 3 : i == unk ? 2 : 1;
+    }
+    for (int i = 0; i < MK_J; ++i) eye[i * MK_J + i] = 1.0f;
+    c->m.pred_hidden = H;
+    c->m.pred_layers = 1;
+    c->m.joint_hidden = c->m.joint_n = MK_J;
+    c->m.n_token_cls = c->m.vocab.n_tokens = MK_NT;
+    c->m.blank_id        = MK_BLANK;
+    c->m.n_dur           = MK_ND;
+    c->m.max_symbols     = 10;
+    c->m.vocab.piece     = pieces;
+    c->m.vocab.piece_len = c->lens;
+    c->m.vocab.type      = c->types;
+    c->m.vocab.unk_id    = -1;
+    for (int i = 0; i < MK_ND; ++i) c->m.durations[i] = i;
+    c->m.embed.f32 = c->m.lstm_wx[0].f32 = c->m.lstm_wh[0].f32 = c->m.pred_w.f32 = zeros;
+    c->m.lstm_b = c->m.pred_b = c->m.out_b = zeros;
+    c->m.out_w.f32 = eye;
+    c->s.m         = &c->m;
+    c->s.k         = &ore_kernels_generic;
+    c->s.n_threads = c->s.beam_width = 1;
+}
+
+static void marks_free(marks_case * c) {
+    ore_dec * d      = &c->s.dec;
+    ore_buf * bufs[] = { &d->pred_proj, &d->state, &d->logits, &d->probs, &d->boosted, &d->gates, &d->recur, &d->act, &d->x };
+    for (size_t i = 0; i < sizeof(bufs) / sizeof(bufs[0]); ++i) ore_free(bufs[i]->p);
+    ore_boost_free(d->boost);
+    free(d->raw);
+    free(d->pm_slot);
+}
+
 static void test_marks(void) {
     enum { COMMA, STOP, ASK, I_, BIG_I, THINK, THE, AND, OF, BIG_O, F, KIT, BIG_KIT, IS, X, DAS, IST, M, K_, KI_, UNK, T_, DON, LONG };
     static const char * pieces[MK_NT] = {
@@ -1627,35 +1668,8 @@ static void test_marks(void) {
         "'m",                 "\xE2\x96\x81k",   "\xE2\x96\x81ki",  "<unk>",             "t",
         "\xE2\x96\x81" "don", "abcdefghijabcdefghijabcdefghijabcdefghij", "<blank>",
     };
-    enum { H = 4 };
-    uint32_t     lens[MK_NT];
-    uint8_t      types[MK_NT];
-    static float zeros[MK_J * MK_J], eye[MK_J * MK_J];
-    for (int i = 0; i < MK_NT; ++i) {
-        lens[i]  = (uint32_t) strlen(pieces[i]);
-        types[i] = i == MK_BLANK ? 3 : i == UNK ? 2 : 1;
-    }
-    for (int i = 0; i < MK_J; ++i) eye[i * MK_J + i] = 1.0f;
     static marks_case c;
-    memset(&c, 0, sizeof c);
-    c.m.pred_hidden = H;
-    c.m.pred_layers = 1;
-    c.m.joint_hidden = c.m.joint_n = MK_J;
-    c.m.n_token_cls = c.m.vocab.n_tokens = MK_NT;
-    c.m.blank_id        = MK_BLANK;
-    c.m.n_dur           = MK_ND;
-    c.m.max_symbols     = 10;
-    c.m.vocab.piece     = pieces;
-    c.m.vocab.piece_len = lens;
-    c.m.vocab.type      = types;
-    c.m.vocab.unk_id    = -1;
-    for (int i = 0; i < MK_ND; ++i) c.m.durations[i] = i;
-    c.m.embed.f32 = c.m.lstm_wx[0].f32 = c.m.lstm_wh[0].f32 = c.m.pred_w.f32 = zeros;
-    c.m.lstm_b = c.m.pred_b = c.m.out_b = zeros;
-    c.m.out_w.f32 = eye;
-    c.s.m         = &c.m;
-    c.s.k         = &ore_kernels_generic;
-    c.s.n_threads = c.s.beam_width = 1;
+    marks_model(&c, pieces, UNK);
 
     // A comma three nats behind silence, a full stop one and a half behind.
     const int bare[13] = { AND, I_, THINK, THE, KIT, IS, OF, THE, KIT, AND, THE, KIT, IS };
@@ -1794,16 +1808,55 @@ static void test_marks(void) {
     free(c.s.dec.pm_slot);
     c.s.dec.pm_slot = NULL;
     pieces[COMMA]   = "\xE2\x96\x81,";
-    lens[COMMA]     = 4;
+    c.lens[COMMA]   = 4;
     ore_restore_marks(&c.s, 1);
     MARKS_ARE(" and i think the kit is of the kit and the kit is", "no comma to write");
+    marks_free(&c);
+}
 
-    ore_dec * d      = &c.s.dec;
-    ore_buf * bufs[] = { &d->pred_proj, &d->state, &d->logits, &d->probs, &d->boosted, &d->gates, &d->recur, &d->act, &d->x };
-    for (size_t i = 0; i < sizeof(bufs) / sizeof(bufs[0]); ++i) ore_free(bufs[i]->p);
-    ore_boost_free(d->boost);
-    free(d->raw);
-    free(d->pm_slot);
+// Russian goes the same way, with letters of two bytes.
+static void test_marks_russian(void) {
+    enum { COMMA, STOP, ASK, SHOW, ME, BILL, WHICH, I_, NOT, KNOW, YES, BIG_D, A, ANNA, WELL, DOES, AND, SMALL_I, KIT, DASH, YI };
+    static const char * pieces[MK_NT] = {
+        ",",      ".",      "?",     "\xE2\x96\x81" "покажи", "\xE2\x96\x81" "мне",  "\xE2\x96\x81" "платеж", "\xE2\x96\x81" "который", "\xE2\x96\x81" "я",
+        "\xE2\x96\x81" "не",    "\xE2\x96\x81" "знаю",  "\xE2\x96\x81" "да",   "\xE2\x96\x81" "Д",      "а",     "\xE2\x96\x81" "Анна",   "\xE2\x96\x81" "добре",   "\xE2\x96\x81" "прави",
+        "\xE2\x96\x81" "и",     "\xE2\x96\x81" "i",     "\xE2\x96\x81" "kit",  "\xE2\x96\x81" "—",      "\xE2\x96\x81" "їх",   "\xE2\x96\x81" "о",      "о",        "<unk>",
+        "<blank>",
+    };
+    static marks_case c;
+    marks_model(&c, pieces, 23);
+
+    const int bare[10] = { SHOW, ME, BILL, WHICH, I_, NOT, KNOW, YES, I_, KNOW };
+    marks_say(&c, bare, 10);
+    marks_near(&c, 2, COMMA, 7.0f);
+    marks_near(&c, 6, STOP, 8.5f);
+    marks_near(&c, 9, STOP, 9.0f);
+    ore_restore_marks(&c.s, 0);
+    MARKS_ARE(" покажи мне платеж, который я не знаю. Да я знаю.", "Russian");
+    const int before = c.s.dec.n_raw;
+    ore_restore_marks(&c.s, 0);
+    CHECK(c.s.dec.n_raw == before, "marks: a second pass changed the Russian text");
+
+    // A name keeps its letter, a dash parts like a mark, and "i" is no pronoun.
+    const int name[8] = { SHOW, ME, DASH, ANNA, I_, NOT, KNOW, SMALL_I };
+    marks_say(&c, name, 8);
+    marks_near(&c, 3, COMMA, 7.0f);
+    marks_near(&c, 7, STOP, 9.0f);
+    ore_restore_marks(&c.s, 1);
+    MARKS_ARE(" покажи мне — Анна, я не знаю i.", "a name and a dash");
+
+    // Bulgarian and Ukrainian share most letters, and stay as they are.
+    const int bulgarian[7] = { WELL, YES, DOES, AND, YES, NOT, DOES };
+    marks_say(&c, bulgarian, 7);
+    marks_near(&c, 6, STOP, 9.5f);
+    ore_restore_marks(&c.s, 1);
+    MARKS_ARE(" добре да прави и да не прави", "Bulgarian");
+    const int ukrainian[7] = { I_, NOT, KNOW, YI, ME, NOT, KNOW };
+    marks_say(&c, ukrainian, 7);
+    marks_near(&c, 6, STOP, 9.5f);
+    ore_restore_marks(&c.s, 1);
+    MARKS_ARE(" я не знаю їх мне не знаю", "Ukrainian");
+    marks_free(&c);
 }
 
 static void test_vad_api(void) {
@@ -4060,6 +4113,7 @@ int main(int argc, char ** argv) {
     test_boost_beam_and_span_score();
     test_beam_and_trie_fixes();
     test_marks();
+    test_marks_russian();
     test_vad_api();
     test_speaker();
     test_ts_fastconformer(scratch);
