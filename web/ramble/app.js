@@ -440,7 +440,7 @@ try {
 }
 if (phone) {
   stage = "phone";
-} else if (!crossOriginIsolated || !navigator.storage?.getDirectory || !WebAssembly.validate(new Uint8Array(SIMD))) {
+} else if (!crossOriginIsolated || !globalThis.SharedArrayBuffer || !navigator.storage?.getDirectory || !WebAssembly.validate(new Uint8Array(SIMD))) {
   stage = "old";
 } else {
   desk = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
