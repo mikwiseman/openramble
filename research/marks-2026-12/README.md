@@ -1,7 +1,7 @@
-# Marks for English that comes without any (22 Dec 2026)
+# Marks for text that comes without any (22 Dec 2026)
 
-Voice 5 often writes hesitating English without a comma, a full stop or a capital "I". Read English,
-Russian and the other languages keep their marks. A model that writes them itself is the real answer;
+Voice 5 often writes hesitating English without a comma, a full stop or a capital "I", and one Russian
+request in ten. Read English, read Russian and the other languages keep their marks. A model that writes them itself is the real answer;
 until then the engine puts them back, in `ore_restore_marks` at the end of `engine/src/ore_decoder.c`.
 
 The model still hears where a mark belongs: there it is the second choice, a few nats behind writing
@@ -15,7 +15,7 @@ nothing. So the settled words are read to the model once more, over the encoder 
   time, so word times stay as they are.
 - **Checked letter by letter.** If the result differs from the first pass in anything but added marks
   and enlarged letters, the first pass stays.
-- **When it runs.** The text is English and ends in 5 or more words without a mark. Only that stretch
+- **When it runs.** The text is English or Russian (below) and ends in 5 or more words without a mark. Only that stretch
   is changed. Read text ends with a full stop, and so does the text of a model that writes its own
   marks, so for both the pass is off.
 - **English** means two different common English words, or one short form such as "i'm", no letter
@@ -159,3 +159,35 @@ diff /tmp/ore/without.tsv /tmp/ore/with.tsv
 
 `$WAVS` holds 16 kHz mono WAV files, `$MODEL` is the `.gguf`. Each run ends with its encoder and decoder
 time.
+
+## Russian
+
+The same pass reads Russian since 23 December. Only three things are different: letters of two bytes, the
+words by which a text counts as Russian, and a full stop that is lifted by 3 nats, not by 2.
+
+**Real requests.** The 539 Russian ones of MInDS-14, people who speak to a bank in their own words. Of the
+first 501, 46 have five words or more and no mark at the end, one of them English. The settings were
+chosen on 25. The numbers are from 19 others. The marks were written by hand, by one reader, before the
+result was seen. Precision / recall / F1 in percent.
+
+| 19 held-out requests | No mark at all | Sentence ends | Commas | Capitals |
+|---|---|---|---|---|
+| Before | 16 | 100/12/21 | 100/21/35 | 100/27/42 |
+| With the pass | 5 | 100/62/76 | 75/79/77 | 91/67/77 |
+
+"Моя карта не работает я не знаю почему" becomes "Моя карта не работает, я не знаю, почему."
+
+**Computer voices.** Two Piper voices read 200 made-up sentences. 136 come without a mark at the end, far
+more than from people. On the half that did not choose the settings: sentence ends 71/59/65, commas
+75/65/70.
+
+- **Words:** the same words in the same order everywhere, as in English.
+- **English:** 100 clips, text and tokens byte for byte as before.
+- **Other languages:** Voice 5 knows two more with these letters. 0 of 960 Bulgarian and Ukrainian FLEURS
+  sentences pass for Russian, and 0 of 2,008 stretches of eight words from them.
+- **A text counts as Russian** when one word in twelve is one that Bulgarian and Ukrainian lack, or has
+  "ы", "э" or "ё". 478 of the 512 requests with five words or more do.
+- **A take that stops in the middle** often gets a full stop, and this is the weak side. Of 193 clips of
+  the computer voices, cut at their longest pause, the model itself ends 90 with a mark. Of the 82 others
+  that are long enough the pass ends 52. Many of these cuts are at the end of a thought, so not every one
+  is wrong, but it is far more than in English (one in seven).

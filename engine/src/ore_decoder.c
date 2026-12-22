@@ -2611,22 +2611,24 @@ int ore_decode_onset_rescue(struct ore_session * s, const float * enc, int T, fl
 
 // ---- marks for words that came without any --------------------------------------
 //
-// In hesitating English the model can write a whole take without a comma, a
-// full stop or a capital. It still hears where they belong: at such a place the
-// mark is the second choice, a few nats behind writing nothing. So the settled
-// words are read to the model once more, and between two words a mark needs a
-// little less than usual to win. The words are given, not guessed again, which
-// is why this pass can add marks and capitals and nothing else.
+// In hesitating English and in quick Russian the model can write a whole take
+// without a comma, a full stop or a capital. It still hears where they belong:
+// at such a place the mark is the second choice, a few nats behind writing
+// nothing. So the settled words are read to the model once more, and between two
+// words a mark needs a little less than usual to win. The words are given, not
+// guessed again, which is why this pass can add marks and capitals and nothing
+// else.
 //
-// It runs only on English that ends in five or more words without a mark. Read
+// It runs only on a text that ends in five or more words without a mark. Read
 // text ends with a full stop, so it rarely gets here, and neither does a model
 // that writes its own marks. A take left in the middle of a sentence gets a
 // wrong full stop no more often than the model writes one itself. The numbers
 // come from research/marks-2026-12.
 
 #define ORE_BARE_WORDS 5
-#define ORE_COMMA_LIFT 4.0f  // nats
-#define ORE_STOP_LIFT  2.0f
+#define ORE_COMMA_LIFT        4.0f  // nats
+#define ORE_STOP_LIFT         2.0f
+#define ORE_STOP_LIFT_RUSSIAN 3.0f
 
 typedef struct {
     int     first, end;  // its tokens
@@ -2639,6 +2641,7 @@ typedef struct {
 static int is_mark(char c) { return c == '.' || c == ',' || c == '?' || c == '!' || c == ':' || c == ';'; }
 static int is_lower(char c) { return c >= 'a' && c <= 'z'; }
 static int is_ascii_alnum(char c) { return is_lower(c) || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9'); }
+static int is_russian(uint32_t cp) { return (cp >= 0x0410u && cp <= 0x044Fu) || cp == 0x0401u || cp == 0x0451u; }
 
 // Words that English is full of. The short forms, which no other language has,
 // come first and are enough alone. A few of the others are words elsewhere too,
@@ -2661,6 +2664,24 @@ static int english_word(const char * w) {
     return -1;
 }
 
+// Words that Russian is full of and that the model's other two languages with
+// these letters, Bulgarian and Ukrainian, do not have, so one is enough. Neither
+// do they have the letters "ы", "э" and "ё". Left out because Serbian has them
+// too: "или", "они", "где", "могу".
+static int russian_word(const char * w) {
+    static const char * const k_words[] = {
+        "что", "чтобы", "это", "мне", "меня", "если", "только", "нет", "есть", "его", "ее", "еще", "когда",
+        "нужно", "надо", "можно", "сейчас", "очень", "тоже", "к", "ко", "кто", "сегодня", "спасибо", "привет",
+        "давай", "тебя", "пожалуйста", "хочу", "хотел", "хотела", "почему", "сколько", "моей", "моего", "себя",
+        "ничего", "сделать", "конечно", "теперь", "здесь", "здравствуйте",
+    };
+    if (strstr(w, "ы") || strstr(w, "э") || strstr(w, "ё")) return 1;
+    for (size_t i = 0; i < sizeof(k_words) / sizeof(k_words[0]); ++i) {
+        if (strcmp(w, k_words[i]) == 0) return 1;
+    }
+    return 0;
+}
+
 // Where "i" is a letter and not the speaker, as EnglishPronoun.swift has it.
 static int names_a_letter(const char * w) {
     static const char * const k_words[] = { "variable", "index", "letter", "counter", "column",   "row",
@@ -2679,13 +2700,13 @@ static int follows_a_letter(const char * w) {
     return 0;
 }
 
-// Splits raw tokens into words. Returns their count, or 0 when the text is not
-// English or does not end in a stretch without marks, which begins at
-// `*first_bare`.
+// Splits raw tokens into words. Returns their count, or 0 when the text is
+// neither English nor Russian or does not end in a stretch without marks, which
+// begins at `*first_bare`.
 static int find_bare_words(const struct ore_session * s, const ore_raw_token * raw, int n_raw, mark_word * words,
-                           int * first_bare) {
+                           int * first_bare, int * russian_text) {
     const struct ore_model * m = s->m;
-    int                      n = 0, english = 0, different = 0;
+    int                      n = 0, english = 0, different = 0, russian = 0, cyrillic = 0;
     uint8_t                  met[128] = { 0 };
     char                     before[128] = { 0 };  // the last word, in small letters
     for (int i = 0; i < n_raw;) {
@@ -2693,7 +2714,7 @@ static int find_bare_words(const struct ore_session * s, const ore_raw_token * r
         size_t len = 0;
         int    j   = i;
         do {
-            // Longer than any word of plain English: an address or a slip.
+            // Longer than any plain word: an address or a slip.
             if (len + (size_t) m->vocab.piece_len[raw[j].id] + 8 > sizeof(buf)) return 0;
             len += ore_raw_text(m, raw, n_raw, j++, buf + len);
         } while (j < n_raw && !ore_piece_starts_word(m, raw[j].id));
@@ -2702,16 +2723,18 @@ static int find_bare_words(const struct ore_session * s, const ore_raw_token * r
         while (*word == ' ') ++word;
         len -= (size_t) (word - buf);
 
-        int alnum = 0, capital = 0;
+        int      alnum = 0, capital = 0;
+        uint32_t last = 0;
         for (size_t k = 0; k < len;) {
-            uint32_t     cp = 0;
-            const size_t l  = dec_utf8_cp(word + k, len - k, &cp);
+            uint32_t cp = 0;
+            k += dec_utf8_cp(word + k, len - k, &cp);
             // Letters of other alphabets and accented ones. Quotes, dashes and
             // currency signs lie between the two ranges.
-            if ((cp >= 0xC0u && cp < 0x2000u) || cp >= 0x2E80u) return 0;
-            alnum += cp < 0x80u && is_ascii_alnum((char) cp);
-            capital += cp >= 'A' && cp <= 'Z';
-            k += l;
+            if (!is_russian(cp) && ((cp >= 0xC0u && cp < 0x2000u) || cp >= 0x2E80u)) return 0;
+            cyrillic |= is_russian(cp);
+            alnum += is_russian(cp) || (cp < 0x80u && is_ascii_alnum((char) cp));
+            capital += cp != cp_to_lower(cp);
+            last = cp;
         }
         if (!alnum) {
             // A dash on its own parts the words around it as a mark does.
@@ -2724,7 +2747,7 @@ static int find_bare_words(const struct ore_session * s, const ore_raw_token * r
         }
         mark_word * w = &words[n++];
         *w            = (mark_word) { i, j, 0, 0, 0, 0 };
-        w->marked     = is_mark(word[len - 1]) || word[len - 1] == '-' || (word[len - 1] & 0x80);
+        w->marked     = is_mark(word[len - 1]) || word[len - 1] == '-' || (last >= 0x80u && !is_russian(last));
         w->fixed      = capital > 0;
         w->is_i       = word[0] == 'i' && (word[1] == '\'' || !is_ascii_alnum(word[1]));
         while (len > 0 && is_mark(word[len - 1])) word[--len] = 0;
@@ -2738,6 +2761,7 @@ static int find_bare_words(const struct ore_session * s, const ore_raw_token * r
         }
         w->letter = len != 1 || !is_lower(word[0]) || w->is_i ? 0 : word[0] == 'a' ? 2 : 1;
         memcpy(before, word, len + 1);
+        russian += russian_word(word);
         const int common = english_word(word);
         if (common >= 0) {
             ++english;
@@ -2746,11 +2770,13 @@ static int find_bare_words(const struct ore_session * s, const ore_raw_token * r
         }
         i = j;
     }
-    if (different < 2 || english * 12 < n) return 0;
+    if (cyrillic ? russian == 0 || russian * 12 < n : different < 2 || english * 12 < n) return 0;
+    for (int i = 0; cyrillic && i < n; ++i) words[i].is_i = 0;
     int bare = n;
     while (bare > 0 && !words[bare - 1].marked) --bare;
     if (n - bare < ORE_BARE_WORDS) return 0;
-    *first_bare = bare;
+    *first_bare   = bare;
+    *russian_text = cyrillic;
 
     // Taught words keep the spelling the person gave them.
     const struct ore_trie * bo = s->dec.boost;
@@ -2777,8 +2803,11 @@ static int capital_pieces(const struct ore_model * m, const piece_map * pm, int 
     const size_t n = m->vocab.piece_len[id];
     if (n <= k_marker_len || n > sizeof(buf) || !ore_piece_starts_word(m, id)) return 0;
     memcpy(buf, m->vocab.piece[id], n);
-    if (!is_lower(buf[k_marker_len])) return 0;
-    buf[k_marker_len] = (char) (buf[k_marker_len] - 'a' + 'A');
+    uint32_t cp = 0;
+    dec_utf8_cp(buf + k_marker_len, n - k_marker_len, &cp);
+    // A large letter takes as many bytes as the small one.
+    if (!(cp < 0x80u || is_russian(cp)) || cp_to_upper(cp) == cp) return 0;
+    enc_utf8_cp(cp_to_upper(cp), buf + k_marker_len);
     int count = 0;
     for (size_t i = 0; i < n; ++count) {
         size_t l     = n - i;
@@ -2846,8 +2875,10 @@ static int only_marks_differ(const struct ore_model * m, const ore_raw_token * a
             ib = 0;
         }
         if (ia == la || ib == lb) return ia == la && ib == lb;
-        const char ca = ta[ia++], cb = tb[ib++];
-        if (ca != cb && !(is_lower(ca) && cb == (char) (ca - 'a' + 'A'))) return 0;
+        uint32_t ca = 0, cb = 0;
+        ia += dec_utf8_cp(ta + ia, la - ia, &ca);
+        ib += dec_utf8_cp(tb + ib, lb - ib, &cb);
+        if (ca != cb && cp_to_upper(ca) != cb) return 0;
     }
 }
 
@@ -2862,8 +2893,8 @@ void ore_restore_marks(struct ore_session * s, int opens_text) {
     // Room for a mark after every token and eight pieces for its capital.
     ore_raw_token * out = NULL;
     piece_map       pm;
-    int             bare = 0;
-    const int       n    = words ? find_bare_words(s, d->raw, n_raw, words, &bare) : 0;
+    int             bare = 0, russian = 0;
+    const int       n    = words ? find_bare_words(s, d->raw, n_raw, words, &bare, &russian) : 0;
     if (!n || !ensure_piece_map(s, &pm) || !ensure_decode_buffers(s)) goto done;
     const int marks[3] = { piece_map_find(m, &pm, ",", 1), piece_map_find(m, &pm, ".", 1),
                            piece_map_find(m, &pm, "?", 1) };
@@ -2871,9 +2902,10 @@ void ore_restore_marks(struct ore_session * s, int opens_text) {
     out = (ore_raw_token *) malloc(sizeof(*out) * (size_t) n_raw * 9);
     if (!out) goto done;
 
-    const size_t hc     = (size_t) 2 * m->pred_layers * m->pred_hidden;
-    float *      cur    = d->state.p, *nxt = cur + hc;
-    float *      logits = d->logits.p;
+    const float  stop_lift = russian ? ORE_STOP_LIFT_RUSSIAN : ORE_STOP_LIFT;
+    const size_t hc        = (size_t) 2 * m->pred_layers * m->pred_hidden;
+    float *      cur       = d->state.p, *nxt = cur + hc;
+    float *      logits    = d->logits.p;
     int          n_out = 0, fed = 0, stopped = 0;
     while (n_out < words[bare].first) {
         out[n_out] = d->raw[n_out];
@@ -2922,7 +2954,7 @@ void ore_restore_marks(struct ore_session * s, int opens_text) {
             if (next >= 0 && logits[next] > rest) rest = logits[next];
             // Nothing follows the last word, so no comma does either.
             const int   stop       = logits[marks[2]] > logits[marks[1]] ? marks[2] : marks[1];
-            const float stop_lead  = spelled ? -1.f : logits[stop] + ORE_STOP_LIFT - rest;
+            const float stop_lead  = spelled ? -1.f : logits[stop] + stop_lift - rest;
             const float comma_lead = next < 0 ? -1.f : logits[marks[0]] + ORE_COMMA_LIFT - rest;
             if (stop_lead > 0.f || comma_lead > 0.f) {
                 stopped = stop_lead >= comma_lead;
