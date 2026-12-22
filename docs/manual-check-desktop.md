@@ -50,25 +50,31 @@ for the check.
     stopped on the way out, so this is the check for that.
 11. Dictate into a password field and confirm the text does not appear in the
     system clipboard history afterwards.
+12. In Settings, Dictionary, choose Add a device here and on a second device in
+    the same network. Confirm both show the same six digits. Pair them, add a
+    word on one and find it on the other within a few seconds. Choose Forget
+    and confirm the next word stays where it was added.
+13. Make a page from a recording. One HTML file appears in Downloads. With the
+    network off it still opens, shows the words and plays the sound.
 
 ## Windows
 
-12. Confirm the app does not open a console window at launch.
-13. Open Clipboard History (Win+V) after a dictation and confirm the dictated
+14. Confirm the app does not open a console window at launch.
+15. Open Clipboard History (Win+V) after a dictation and confirm the dictated
     text is absent. Then confirm it has not appeared on another device signed
     into the same Microsoft account — this is the promise the exclusion formats
     exist to keep, and it is the one that matters most.
-14. Install over an existing version and confirm the model is not downloaded
+16. Install over an existing version and confirm the model is not downloaded
     again.
-15. Note the SmartScreen warning shown for an unsigned build and confirm the
+17. Note the SmartScreen warning shown for an unsigned build and confirm the
     documented path past it still works.
 
 ## Linux
 
-16. Check X11 and Wayland separately; they are different code paths and one
+18. Check X11 and Wayland separately; they are different code paths and one
     passing says nothing about the other.
-17. On Wayland, confirm that whatever cannot work is stated in the settings
+19. On Wayland, confirm that whatever cannot work is stated in the settings
     window rather than failing silently. A dictation tool that quietly does
     nothing is worse than one that says it cannot.
-18. Launch the AppImage on Ubuntu 22.04, the build baseline for the Linux
+20. Launch the AppImage on Ubuntu 22.04, the build baseline for the Linux
     packages. The AppImage needs the glibc version it was built against.

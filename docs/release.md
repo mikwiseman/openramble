@@ -1,6 +1,11 @@
-# Release process
+# Mac release process
 
-OpenRamble releases are Developer ID signed, notarized by Apple, stapled,
+The Windows and Linux packages are built by the Desktop Release workflow and
+published with `scripts/publish-desktop.sh`. Android uses
+`scripts/build-android-release.sh` and `scripts/play-publish.py`, the iPhone app
+`scripts/upload-ios.sh`. This page is about the Mac.
+
+Mac releases are Developer ID signed, notarized by Apple, stapled,
 checked by Gatekeeper, signed for Sparkle with the permanent EdDSA key, uploaded
 to GitHub Releases, and listed in the GitHub Pages appcast.
 
@@ -8,7 +13,6 @@ to GitHub Releases, and listed in the GitHub Pages appcast.
 
 - Repository: `mikwiseman/openramble`
 - Bundle identifier: `is.waiwai.dictation`
-- Private ASR worker signature identifier: `is.waiwai.dictation.asr-worker`
 - Sparkle feed: `https://mikwiseman.github.io/openramble/appcast.xml`
 - Download page: `https://ramble.is/` — the product's main landing. It
   pins the version, the build number and the DMG link, so every release must
@@ -63,8 +67,8 @@ The release script requires:
 - English release notes at `docs/release-notes/<version>.md`;
 - an installed recognition model for both offline runtime checks;
   `WAI_MODELS_ROOT` is honoured by them, so keep a release-only copy
-  (`~/.openramble/release-models`, installed with `asr-bench install` and
-  `install-vocab` under that root) and export it for the release. A machine
+  (`~/.openramble/release-models`, installed with `asr-bench install` under
+  that root) and export it for the release. A machine
   wiped for a from-scratch install test can then still cut a release, and the
   release never depends on the tester's own installation;
 - a valid Developer ID identity and App Store Connect notarization key;
@@ -111,9 +115,8 @@ the exit code of its last command, so a refusal to build reads as a release
 that worked — which is exactly how a release goes missing.
 
 The script runs package and application tests, checks the shipping network
-surface and the worker control plane, performs two in-process offline runtime
-checks, and always creates a fresh universal arm64/x86_64 archive and DMG from the checked-out
-SHA. It rechecks that HEAD and tracked inputs stayed unchanged before the
+surface, performs two offline runtime checks, and always creates a fresh
+universal arm64/x86_64 archive and DMG from the checked-out SHA. It rechecks that HEAD and tracked inputs stayed unchanged before the
 archive and again after exact-DMG verification. Reusing an earlier artifact is
 deliberately unsupported.
 
@@ -123,22 +126,19 @@ permanent bundle identifier, Release configuration, archive layout, and DMG
 name. It is structural coverage only; it cannot substitute for Developer ID,
 notarization, Gatekeeper, or the release-time offline-recognition gate.
 
-The build signs nested Sparkle components and the private ASR worker from the
+The build signs nested Sparkle components and the command-line tool from the
 inside out, submits the DMG for notarization, staples the ticket, and verifies
 Gatekeeper acceptance. It then mounts that exact read-only DMG and verifies the
 app name, production bundle identifier, version, build, feed URL, permanent
 public key, minimum macOS version, signatures, entitlements, architectures,
-resources, and private worker identifier. Finally, the packaged worker loads
-the installed model, warms inference, and recognizes a synthetic fixture while
-an OS sandbox denies all network access. Only after those checks does the
-script sign the same DMG with Sparkle EdDSA and update `docs/appcast.xml`.
+and resources. Finally, the packaged command-line tool loads the installed model
+and recognizes a synthetic fixture while an OS sandbox denies all network
+access. Only after those checks does the script sign the same DMG with Sparkle EdDSA and update `docs/appcast.xml`.
 
-The current worker links the complete `LocalASR` product, so its binary still
-contains CFNetwork/URLSession downloader code even though the private worker
-protocol exposes no download or install request. The smoke test reports that
-fact explicitly. Do not describe this binary as transport-free: the enforced
-release guarantee is successful packaged recognition under the OS network
-deny. Removing the symbols requires splitting a runtime-only LocalASR product.
+The command-line tool links the complete `LocalASR` product, so its binary
+contains the model downloader although it offers no command that downloads.
+Do not describe this binary as transport-free: what a release proves is that
+the packaged tool recognizes speech while the OS denies it the network.
 
 ## Symbols
 
@@ -155,7 +155,7 @@ See [support reports](diagnostics.md) for symbolication and privacy limits.
 Upload the exact verified image and use the matching English notes:
 
 ```bash
-VERSION=0.7.0
+VERSION=0.65.0
 gh release create "v$VERSION" \
   "artifacts/dmg/OpenRamble-$VERSION.dmg" \
   "$HOME/.openramble/release-symbols/OpenRamble-$VERSION-symbols.zip" \
@@ -179,10 +179,21 @@ feed must exactly match the uploaded DMG.
 2. `spctl --assess --type install --verbose=2` accepts the DMG.
 3. The app inside the mounted image has the expected bundle identifier,
    version, build, update URL, and public key.
-4. `Contents/MacOS/openramble-asr-worker` has its fixed signature identifier
-   and recognizes the synthetic fixture with `network*` denied by the OS; no
-   test fixture or MCP executable is present in the application.
+4. The packaged command-line tool recognizes the synthetic fixture with
+   `network*` denied by the OS. No test fixture and no part of the retired
+   recognition worker is in the application.
 5. The main landing at `https://ramble.is/` shows this version and build
    and downloads the same DMG.
 6. An older installed build can discover and install the update through
    Sparkle.
+
+## Model files
+
+Each app names one exact revision of its model in a committed manifest, with
+the size and the SHA-256 of every file. `scripts/generate-model-manifest.py`
+writes it. A new model needs a new manifest, updated credits in
+`THIRD_PARTY_LICENSES.md`, the package tests, the offline checks and a written
+comparison with the model before it.
+
+The GitHub releases named `models-…` are the second place the apps download a
+model from. Never delete them when old application releases are cleaned up.

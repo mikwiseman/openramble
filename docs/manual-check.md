@@ -38,10 +38,9 @@ for the check.
    misspells, say it in an English sentence, and confirm it is written as
    taught; delete the entry and confirm the same sentence reads as before.
 7. Double-press the hotkey to start hands-free recording, then press once to
-   stop. While it records, the panel is the same size as when the key is held
-   and shows only a red lock, the meter and the clock: no key cap and no
-   words. Set the dictation key to Right Option or Fn first and confirm no
-   panel names Right Command anywhere. Confirm Escape and a conflicting
+   stop. While it records, the panel shows the cap of the key that ends the
+   take beside the clock. Set the dictation key to Right Option or Fn first and
+   confirm no panel names Right Command anywhere. Confirm Escape and a conflicting
    shortcut cancel without inserting text.
    Hold the hotkey and press C right away (a shortcut such as ⌘C): nothing is
    inserted. In an empty TextEdit document, hold it, speak for a second or
@@ -54,7 +53,7 @@ for the check.
    names the microphone and History gains nothing. Restore the volume, hold
    the key and tap the desk once without speaking: the panel says the
    recording is in History, and History shows "Nothing recognized" with Play,
-   the ↻ button ("Recognize this recording again") and Delete, and no Copy.
+   "Transcribe again" and Delete, and no Copy.
 8. Switch focus during transcription and verify insertion returns to the field
    where dictation began. Cover rich text, a multiline field, an empty field, a
    secure field, and a destination that rejects paste.
@@ -71,7 +70,7 @@ for the check.
    Click into a text field and tap the dictation key: the words land and the
    panel says "Pasted into …" once. Repeat, and hold the key instead: a new
    take starts and the waiting words are in History. Repeat, and choose Later:
-   the panel says "Kept in History. ⌃⌘V pastes it.", and ⌃⌘V pastes it.
+   the panel says "Saved", and ⌃⌘V pastes it.
    With Terminal's Secure Keyboard Entry on, dictate into Terminal and into
    another app: the words paste as usual, and ⌃⌘V pastes the last take. Still
    protected, dictate with no text field focused: the panel names Terminal, a
@@ -91,8 +90,8 @@ for the check.
     ordinary successful audio. The app must not transcribe retained voice in the
     background. Inject a delete-intent storage failure and confirm automatic
     recovery fails closed: ambiguous WAVs remain byte-for-byte untouched and
-    the idle menu persistently offers `Recording Support Files — Recovery
-    Disabled…` rather than importing or deleting them.
+    the idle menu persistently offers `Recovery is off: show files…` rather than
+    importing or deleting them.
 11. Enable correction learning, correct an inserted term in the same field, and
     verify the learned replacement. Disable the setting and confirm the field is
     no longer re-read. Add and delete a personal replacement using keyboard and
@@ -129,17 +128,18 @@ for the check.
     names come from the recording's title, that the m4a plays in QuickTime with
     you on the left and the other side on the right, that a degraded recording
     says so inside the Markdown, and that cancelling a long export leaves no
-    file behind. There is no Share — copy and save are the ways a recording
-    leaves the app.
+    file behind. Choose Make a page: one HTML file appears in Downloads and
+    opens in the browser. With Wi-Fi off it still shows the words and plays the
+    sound.
 19. Force-quit during a recording. Confirm the next launch repairs the file,
     publishes it as recovered, plays it, and transcribes the untranscribed tail.
     Repeat with Command-Q and confirm the dialog and a sealed, playable file.
-20. Hebrew. On a Mac without a Hebrew keyboard, confirm Settings → Setup shows
+20. Hebrew. On a Mac without a Hebrew keyboard, confirm Settings → About shows
     the Hebrew row under More languages and first-run setup shows nothing about
     Hebrew. Download it, cancel and resume once, and confirm dictation in
     another language keeps working meanwhile. Confirm the row then reads
     "Hebrew is downloaded", says to add the Hebrew keyboard, and that Keyboard
-    Settings… opens the Keyboard pane of System Settings. Add the Hebrew
+    settings… opens the Keyboard pane of System Settings. Add the Hebrew
     keyboard there and confirm the row changes to "Hebrew is ready" without a
     relaunch. With the model installed, run `openramble <a Hebrew file>
     --hebrew` and confirm Hebrew text.
@@ -162,13 +162,13 @@ for the check.
     first with ⌃⌘V in the shortcut column. Click the second: it is pasted into
     the app in front. Hold Option with the menu open: each of the three reads
     Copy, and clicking one copies it. Delete one of them in History and
-    confirm it leaves the menu. History, Settings… and Quit OpenRamble show
+    confirm it leaves the menu. History, Settings… and Quit Ramble show
     no shortcut, and ⌘, and ⌘Q still work with the History window in front.
     In Xcode or a browser, press ⌃⌘R: a recording starts and the app in front
     does nothing. Press ⌃⇧⌘R: the recording stops. Press ⌃⇧⌘R again: the
     History window opens on the screen recording choices, and Return starts. With
     Terminal's Secure Keyboard Entry on, confirm ⌃⌘R still starts and stops a
-    recording. In Settings → General, set Record screen to the chord Record
+    recording. In Settings → Shortcuts, set Record screen to the chord Record
     uses and confirm it is refused by name; clear it and confirm the menu row
     shows no shortcut. With the keyboard on Hebrew, dictate a Hebrew sentence
     and confirm Hebrew text lands right to left; switch to an English keyboard
@@ -176,6 +176,12 @@ for the check.
     during a recording and confirm neither changes language halfway. Remove
     Hebrew and confirm it asks first and that other dictation still works.
     Remove the Hebrew keyboard afterwards.
+23. Your devices. In Settings → Dictionary, choose Add a device here and on a
+    second device in the same network. Confirm both show the same six digits
+    and that answering No on one shares nothing. Pair them, add a word on one
+    and find it on the other within a few seconds. Switch Wi-Fi off on one, add
+    a word on both, switch it on again: both have both words. Choose Forget and
+    confirm the next word stays where it was added.
 
 Do not attach recordings or dictated text to bug reports. Record only the app
 version, macOS version, hardware, step number, and observed behavior.
