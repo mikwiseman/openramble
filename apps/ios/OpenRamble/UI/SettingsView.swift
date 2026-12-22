@@ -87,7 +87,11 @@ struct SettingsView: View {
 
                 // Dictation
                 Section {
-                    switchRow("Copy each dictation", tool: "il-copy", isOn: $dictation.copiesEachTake)
+                    switchRow(
+                        "Copy each dictation",
+                        note: "Copies it when it is ready. The clipboard stays on this \(DeviceName.current).",
+                        tool: "il-copy", isOn: $dictation.copiesEachTake
+                    )
 
                     switchRow(
                         "Show words while I talk", note: "This dictation’s words, as you say them.",
@@ -144,8 +148,6 @@ struct SettingsView: View {
                     )
                 } header: {
                     header("Dictation")
-                } footer: {
-                    note("Copies it when it is ready. The clipboard stays on this \(DeviceName.current).")
                 }
 
                 // Privacy
@@ -373,6 +375,7 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 12) {
                     ProgressBlocks(fraction: total > 0 ? Double(received) / Double(total) : 0)
+                        .accessibilityLabel("Voice Lock")
                     Spacer(minLength: 0)
                     Button("Cancel") { diarization.cancel() }
                         .buttonStyle(.quiet)
