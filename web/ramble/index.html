@@ -39,17 +39,25 @@
     <canvas id="meadow" aria-hidden="true"></canvas>
     <canvas id="field" aria-hidden="true"></canvas>
     <header>
-      <span class="name"><img src="mark.svg" alt="" width="20" height="20" />Ramble</span>
-      <a class="btn soft" id="get-app" href="https://ramble.is" data-label="web.app"></a>
+      <a class="name home" href="https://ramble.is/">
+        <!-- mark.svg, in the colour of the words beside it. -->
+        <svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M1 3.5H4.5V5.5C5.6 3.3 7.4 2 9.5 2V6.5C6.4 6.5 5 8 5 11V14H1Z" /><circle cx="13" cy="4.25" r="1.75" /></svg>
+        Ramble
+      </a>
+      <a class="btn soft home" id="get-app" href="https://ramble.is/" data-label="web.app"></a>
     </header>
 
     <main>
+      <!-- For a browser without scripts, and for a page that lost one on the way. -->
+      <p id="lost">Ramble did not start. Reload the page, or <a href="https://ramble.is/">get the app</a>.</p>
+
       <section id="hello">
         <h1 id="headline"></h1>
         <p id="lead"></p>
         <div id="doors">
           <button type="button" class="btn" id="download" data-label="voice.download" hidden></button>
           <button type="button" class="btn soft" id="again" data-label="voice.retry" hidden></button>
+          <a class="btn home" id="the-app" href="https://ramble.is/" data-label="web.app" hidden></a>
           <a class="btn" id="app-store" href="https://apps.apple.com/app/openramble/id6841435208" hidden>App Store</a>
           <a class="btn" id="google-play" href="https://play.google.com/store/apps/details?id=is.waiwai.dictation" hidden>Google Play</a>
         </div>

@@ -16,13 +16,19 @@ const RELAXED = WebAssembly.validate(
   ]),
 );
 
-/** Half of the logical processors, and all of them where there are only a few. */
+/**
+ * One thread for each real processor, eight at the most. Where a browser counts
+ * more than four, two of them are mostly one, but not on a Mac: there each is
+ * real, and eight threads take two thirds of the time of four.
+ */
 const cores = navigator.hardwareConcurrency || 4;
-const THREADS = cores <= 4 ? cores : Math.min(8, Math.ceil(cores / 2));
+const THREADS = Math.min(8, cores <= 4 || /^Mac/.test(navigator.platform) ? cores : Math.ceil(cores / 2));
 
 let desk = null;
 let opened = null;
+/** The engine's program with its threads, and where the model lies in its memory. */
 let engine = null;
+let place = 0;
 
 /** Lays bytes on the desk for the next call. */
 function give(data) {
@@ -46,21 +52,33 @@ function openDesk() {
   return opened;
 }
 
-/** Puts the model into the engine's memory and starts its threads. */
-async function openEngine(file) {
-  const program = new URL(RELAXED ? "./engine-relaxed.js" : "./engine.js", import.meta.url).href;
-  const { default: start } = await import(program);
-  // Its threads are held by the page's policy too: see `work` in app.js.
-  const thread = new Blob([`import ${JSON.stringify(program)};`], { type: "text/javascript" });
-  const made = await start({ threads: THREADS, mainScriptUrlOrBlob: URL.createObjectURL(thread) });
-  const place = made._ramble_room(file.size);
-  if (!place) throw new Error("out of memory");
-  for (let at = 0; at < file.size; at += PIECE) {
-    const part = new Uint8Array(await file.slice(at, at + PIECE).arrayBuffer());
-    new Uint8Array(made.wasmMemory.buffer, place, file.size).set(part, at);
+const memory = () => Object.assign(new Error("out of memory"), { kind: "memory" });
+
+/** Starts the engine's program and its threads, once, and gives the place for the model in its memory. */
+async function room(size) {
+  if (!engine) {
+    const program = new URL(RELAXED ? "./engine-relaxed.js" : "./engine.js", import.meta.url).href;
+    const { default: start } = await import(program);
+    // Its threads are held by the page's policy too: see `work` in app.js.
+    const thread = new Blob([`import ${JSON.stringify(program)};`], { type: "text/javascript" });
+    // A browser without 640 MB to give says so in words of its own.
+    const made = await start({ threads: THREADS, mainScriptUrlOrBlob: URL.createObjectURL(thread) }).catch((error) => {
+      throw error instanceof RangeError || /memory/i.test(error.message) ? memory() : error;
+    });
+    place = made._ramble_room(size);
+    engine = made;
   }
-  if (!made._ramble_open(place, file.size, THREADS)) throw new Error(made.UTF8ToString(made._ramble_problem()));
-  engine = made;
+  if (!place) throw memory();
+  return new Uint8Array(engine.wasmMemory.buffer, place, size);
+}
+
+/** Has the engine open the model, which is copied from `file` or lies in its place already. */
+async function openEngine(file, size) {
+  const bytes = await room(size);
+  for (let at = 0; file && at < size; at += PIECE) bytes.set(new Uint8Array(await file.slice(at, at + PIECE).arrayBuffer()), at);
+  if (engine._ramble_open(place, size, THREADS)) return;
+  const problem = engine.UTF8ToString(engine._ramble_problem());
+  throw problem === "out of memory" ? memory() : new Error(problem);
 }
 
 /** The words in one channel of sound, a piece at a time. */
@@ -71,9 +89,9 @@ function hear({ id, sound, rate, dictated }) {
   for (let at = 0; at < pieces; at += 1) {
     const samples = taken(desk.ramble_piece(at));
     const count = samples.byteLength / 4;
-    const place = engine._ramble_samples(count);
-    if (!place) throw new Error("out of memory");
-    new Uint8Array(engine.wasmMemory.buffer, place, samples.byteLength).set(samples);
+    const ears = engine._ramble_samples(count);
+    if (!ears) throw memory();
+    new Uint8Array(engine.wasmMemory.buffer, ears, samples.byteLength).set(samples);
     const words = engine._ramble_hear(count);
     if (!words) throw new Error(engine.UTF8ToString(engine._ramble_problem()));
     heard.push(engine.UTF8ToString(words).trim());
@@ -87,8 +105,8 @@ const jobs = {
   /** Has the model here, from this browser or from its server, and the engine ready. */
   async bring({ model }) {
     await openDesk();
-    const file = await bring(model, sums, (received, waiting) => postMessage({ what: "received", received, waiting }));
-    await openEngine(file).catch((error) => { throw Object.assign(error, { kind: "engine" }); });
+    const told = (received, waiting) => postMessage({ what: "received", received, waiting });
+    await openEngine(await bring(model, sums, told, () => room(model.size)), model.size);
   },
   hear,
   async shape({ words, recipe }) {
@@ -97,6 +115,13 @@ const jobs = {
     return said(desk.ramble_shape(recipe));
   },
 };
+
+/** Ends the threads and lets the engine's memory go: the page is being left, and waits for `left`. */
+function leave({ left }) {
+  engine?.PThread.terminateAllThreads();
+  engine = null;
+  Atomics.store(left, 0, 1);
+}
 
 async function work(data) {
   try {
@@ -110,6 +135,7 @@ async function work(data) {
 // while the model is on its way wait for it. A shape needs no engine.
 let last = Promise.resolve();
 addEventListener("message", ({ data }) => {
-  if (data.job === "shape") work(data);
+  if (data.job === "leave") leave(data);
+  else if (data.job === "shape") work(data);
   else last = last.then(() => work(data));
 });

@@ -5,7 +5,7 @@
 import { grow } from "./field.js";
 import { words } from "./l10n.mjs";
 import { listen, read } from "./microphone.js";
-import { begun } from "./model.js";
+import { begun, keeps } from "./model.js";
 
 const el = (id) => document.getElementById(id);
 const paper = el("paper");
@@ -16,15 +16,20 @@ const KEEP = "ramble-text";
 const TAP = 400;
 const RECIPES = ["bullets", "actionItems", "spec", "email", "post"];
 
-const { languages, right, model } = await (await fetch(new URL("./page.json", import.meta.url))).json();
+const facts = async (how) => (await fetch(new URL("./page.json", import.meta.url), how)).json();
+const { languages, right, model, build } = await facts();
 const say = words(await language());
 /** How much of the model has come. */
 let come = await begun(model);
+/** This window has a place for files. */
+const lasting = await keeps();
 document.documentElement.lang = say.language;
 document.documentElement.dir = say.direction;
 say.paint(document);
+document.title = say.say("web.title");
+document.querySelector("meta[name=description]").content = say.say("web.private");
 // The site has a page in each of these languages, and the English one at its root.
-if (say.language !== "en") el("get-app").href += say.language;
+if (say.language !== "en") for (const link of document.querySelectorAll(".home")) link.href += say.language;
 
 async function language() {
   const wanted = [new URLSearchParams(location.search).get("lang"), ...navigator.languages].filter(Boolean);
@@ -50,7 +55,19 @@ function work() {
   const script = new Blob([`import ${JSON.stringify(new URL("./worker.js", import.meta.url))};`], { type: "text/javascript" });
   const worker = new Worker(URL.createObjectURL(script), { type: "module" });
   worker.onmessage = answered;
+  // Its file did not come, or something in it went wrong for good.
+  worker.onerror = worker.onmessageerror = () => { if (worker === desk) lose(); };
   return worker;
+}
+
+/** Lets the desk go with everything that is open on it. The next question starts another. */
+function lose() {
+  desk?.terminate();
+  desk = null;
+  const open = [...asked.values()];
+  asked.clear();
+  if (stage === "ready") stop(new Error("the desk is gone"));
+  for (const { failed } of open) failed(new Error("the desk is gone"));
 }
 
 /** Asks worker.js for something and waits for the answer. */
@@ -104,18 +121,36 @@ async function bring() {
     await ask("bring", { model });
     stage = "ready";
   } catch (error) {
-    // The model is here, and this computer has no room or no way to run it.
-    stage = error.kind === "engine" ? "old" : "stopped";
-    offline = error.kind === "connection";
-    trouble =
-      error.kind === "engine" ? ""
-      : error.kind === "full" ? say.say("web.full", { size: say.size(model.size) })
-      : error.kind === "connection" ? say.say("voice.stalled")
-      : error.kind === "damaged" ? say.say("voice.damaged", { reason: "SHA-256" })
-      : say.say("download.failed", { detail: error.message });
-    // The words that were already said wait on, and are asked for again.
+    stop(error);
+    // Any other trouble is the desk's own, and it would have it again.
+    if (!["connection", "busy", "damaged", "full"].includes(error.kind)) lose();
   }
   paint();
+}
+
+/** Says why there is no model. Words that were already said wait on, and are asked for again. */
+function stop({ kind }) {
+  stage = "stopped";
+  offline = kind === "connection";
+  trouble =
+    kind === "connection" ? say.say("web.unreached")
+    : kind === "busy" ? say.say("web.busy")
+    : kind === "damaged" ? say.say("web.damaged")
+    : kind === "full" ? say.say("web.full", { size: say.size(model.size) })
+    : kind === "memory" ? say.say("web.memory")
+    : say.say("web.broken");
+  paint();
+}
+
+/**
+ * Asks for the model when a person wants it, which may be long after the page
+ * was opened. The site can have a new page by then, and an old page does not
+ * know a new engine: the page starts again, unless sound would be lost.
+ */
+async function get() {
+  const now = await facts({ cache: "no-cache" }).catch(() => ({ build }));
+  if (now.build !== build && !takes.size && !el("failed").children.length) location.reload();
+  else bring();
 }
 addEventListener("online", () => { if (offline) bring(); });
 
@@ -208,6 +243,7 @@ function keepForAnotherTry(take) {
   again.textContent = say.label("voice.retry");
   again.onclick = () => {
     row.remove();
+    if (stage === "stopped") bring();
     write(take);
   };
   row.append(text, again);
@@ -265,15 +301,23 @@ function changed() {
 async function shape(recipe) {
   plain ??= paper.value;
   const from = plain;
-  paper.value = recipe ? await ask("shape", { words: from, recipe: RECIPES.indexOf(recipe) }) : from;
-  if (!recipe) plain = null;
+  const shaped = recipe ? await ask("shape", { words: from, recipe: RECIPES.indexOf(recipe) }).catch(() => null) : from;
+  // The words were changed by hand meanwhile.
+  if (plain !== from) return;
+  paper.value = shaped ?? from;
+  if (!recipe || shaped === null) plain = null;
+  if (shaped === null) {
+    pick.value = "";
+    note(say.say("web.broken"));
+  }
   keep();
   paint();
 }
 
 // Another tab has written, or cleared: both show the same words.
 addEventListener("storage", (event) => {
-  if (event.key !== KEEP) return;
+  // No key: everything of this site was cleared.
+  if (event.key !== null && event.key !== KEEP) return;
   paper.value = event.newValue ?? "";
   plain = null;
   el("shape").value = "";
@@ -287,6 +331,7 @@ function fit() {
   paper.style.height = "auto";
   paper.style.height = `${paper.scrollHeight}px`;
 }
+addEventListener("resize", () => { if (paper.value) fit(); });
 
 // ---- what is seen ---------------------------------------------------------------
 
@@ -354,15 +399,17 @@ function paint() {
   } else {
     headline.textContent = say.say(stage === "old" ? "web.old" : "welcome.gesture");
   }
-  el("lead").textContent = stage === "old" ? trouble : say.say(stage === "phone" ? "web.phone" : "web.private");
+  el("lead").textContent = stage === "old" ? "" : say.say(stage === "phone" ? "web.phone" : "web.private");
   show(el("download"), stage === "away");
   show(el("again"), stage === "stopped");
+  show(el("the-app"), stage === "old");
+  show(el("get-app"), stage !== "old" && stage !== "phone");
   show(el("app-store"), stage === "phone" && !/Android/.test(navigator.userAgent));
   show(el("google-play"), stage === "phone" && /Android/.test(navigator.userAgent));
   show(el("choose"), stage === "ready" && !cleared);
   show(el("undo"), !written && Boolean(cleared));
   el("small").textContent =
-    stage === "away" ? say.say("web.model", { size: say.size(model.size) })
+    stage === "away" ? say.say(lasting ? "web.model" : "web.storage", { size: say.size(model.size) })
     : stage === "coming" && come >= model.size ? say.label("try.almostReady")
     : stage === "coming" ? say.say(waiting ? "voice.stalledProgress" : "web.coming", { progress: say.progress(come, model.size) })
     : stage === "stopped" ? trouble
@@ -375,7 +422,8 @@ function paint() {
   document.body.classList.toggle("busy", phase !== "idle" || writing);
   document.body.classList.toggle("written", written);
   record.dataset.phase = phase === "live" || phase === "starting" ? "live" : "idle";
-  show(record, talks);
+  // What is being said goes on, whatever happens to the desk.
+  show(record, talks || phase !== "idle");
   record.setAttribute("aria-label", say.label(phase === "live" || phase === "starting" ? "meetings.stop" : "nav.dictate"));
   field.phase(phase === "live" ? "listening" : writing ? "writing" : "resting");
   // A picture that nobody sees does not move.
@@ -386,19 +434,20 @@ function paint() {
 
 // ---- hands ----------------------------------------------------------------------
 
-function down() {
+// By the clock of the hand: the page may be busy when it hears of it.
+function down({ timeStamp }) {
   if (record.hidden) return;
   if (phase === "idle") {
-    press = performance.now();
+    press = timeStamp;
     begin();
   } else {
     press = 0;
     finish();
   }
 }
-function up() {
+function up({ timeStamp }) {
   if (!press) return;
-  const held = performance.now() - press;
+  const held = timeStamp - press;
   press = 0;
   if (held >= TAP) finish();
 }
@@ -406,13 +455,13 @@ function up() {
 record.addEventListener("pointerdown", (event) => {
   if (!event.isPrimary || event.button !== 0) return;
   record.setPointerCapture(event.pointerId);
-  down();
+  down(event);
 });
 for (const event of ["pointerup", "pointercancel"]) record.addEventListener(event, up);
 // A screen reader presses without a pointer.
 record.addEventListener("click", (event) => {
   if (event.detail === 0 && event.pointerType !== "mouse") {
-    down();
+    down(event);
     press = 0;
   }
 });
@@ -444,22 +493,22 @@ addEventListener("keydown", (event) => {
   if (event.key === "Escape") paper.blur();
   if (event.code !== "Space" || event.ctrlKey || event.altKey || event.metaKey || types(event.target)) return;
   event.preventDefault();
-  if (!event.repeat) down();
+  if (!event.repeat) down(event);
 });
 addEventListener("keyup", (event) => {
   if (event.code !== "Space" || types(event.target)) return;
   event.preventDefault();
-  up();
+  up(event);
 });
 // The key is let go in another window: nobody would hear of it.
 addEventListener("blur", up);
 
 el("download").onclick = () => {
   // So that the browser does not drop the model when the disk gets full.
-  navigator.storage.persist?.().catch(() => {});
-  bring();
+  if (lasting) navigator.storage.persist?.().catch(() => {});
+  get();
 };
-el("again").onclick = bring;
+el("again").onclick = get;
 el("choose").onclick = () => el("file").click();
 el("file").onchange = ({ target }) => {
   open([...target.files]);
@@ -511,6 +560,17 @@ pick.onchange = () => {
   if (clicked) pick.blur();
 };
 
+// Safari keeps the memory of a page whose engine still has its threads: 530 MB
+// for every reload. The desk ends them if it is given a moment, which it is not
+// once this handler returns. A page that comes back from its history starts again.
+addEventListener("pagehide", () => {
+  if (!desk) return;
+  const left = new Int32Array(new SharedArrayBuffer(4));
+  const end = performance.now() + 100;
+  desk.postMessage({ job: "leave", left });
+  while (!Atomics.load(left, 0) && performance.now() < end);
+});
+addEventListener("pageshow", ({ persisted }) => { if (persisted && desk) location.reload(); });
 addEventListener("beforeunload", (event) => { if (phase === "live" || takes.size || el("failed").children.length) event.preventDefault(); });
 
 // ---- the beginning ---------------------------------------------------------------
@@ -525,12 +585,8 @@ try {
 }
 if (phone) {
   stage = "phone";
-} else if (!crossOriginIsolated || !globalThis.SharedArrayBuffer || !navigator.storage?.getDirectory || !WebAssembly.validate(new Uint8Array(SIMD))) {
+} else if (!crossOriginIsolated || !globalThis.SharedArrayBuffer || !WebAssembly.validate(new Uint8Array(SIMD))) {
   stage = "old";
-} else if (!(await navigator.storage.getDirectory().catch(() => null))) {
-  // Firefox keeps no files for a private window.
-  stage = "old";
-  trouble = say.say("web.storage");
 } else if (come) {
   // The model is here. Or a part of it is, and the rest was asked for.
   bring();
