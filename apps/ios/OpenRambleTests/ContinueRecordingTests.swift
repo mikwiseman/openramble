@@ -317,7 +317,7 @@ final class ContinueRecordingTests: XCTestCase {
         }
 
         let whole = try XCTUnwrap(rig.store.take(base.id))
-        XCTAssertEqual(whole.text, "First part, corrected.\n\nsecond part")
+        XCTAssertEqual(whole.text, "First part, corrected.\n\nSecond part")
         XCTAssertNil(whole.pendingContinuation)
         XCTAssertGreaterThan(whole.duration, base.duration)
         XCTAssertEqual(whole.momentFlags?.count, 1, "a flag set in the addition comes back with it")
