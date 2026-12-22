@@ -16,6 +16,12 @@ public struct DictationActivityAttributes: ActivityAttributes {
             case writing
             case written
             case failed
+            /// The app was closed while it recorded or wrote. Never sent: a
+            /// closed app sends nothing. `seen(isStale:)` works it out.
+            case interrupted
+
+            /// Recording, or paused and waiting to go on: there is a take to stop.
+            public var isRunning: Bool { self == .listening || self == .paused }
         }
 
         public var stage: Stage
@@ -34,6 +40,14 @@ public struct DictationActivityAttributes: ActivityAttributes {
             self.duration = duration
             self.wordCount = wordCount
             self.copied = copied
+        }
+
+        /// What the card may still say. While it records or writes, the app
+        /// says so again and again; when it has gone quiet for longer than it
+        /// ever does, it is not running, and the card stops saying it listens.
+        public func seen(isStale: Bool) -> ContentState {
+            guard isStale, stage.isRunning || stage == .writing else { return self }
+            return ContentState(stage: .interrupted, startedAt: startedAt, copied: false)
         }
     }
 

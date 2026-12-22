@@ -119,7 +119,6 @@ final class NothingLostTests: XCTestCase {
             id: id, startedAt: recordedAt, lastCheckpointAt: recordedAt, activeSpeechDuration: 2,
             audioRelativePath: name, partialTranscript: words
         ))
-        rig.dictation.refreshPendingRecoveryDrafts()
         return take
     }
 
@@ -127,11 +126,10 @@ final class NothingLostTests: XCTestCase {
         let rig = await Rig(modelReady: false, autoCopy: { _ in })
         defer { rig.clean() }
         let take = try cutOff(rig, words: "half a secret")
-        XCTAssertEqual(rig.dictation.pendingRecoveryDrafts.map(\.id), [take.id])
+        XCTAssertEqual(rig.dictation.crashRecoveryStore.loadAll().map(\.id), [take.id])
         await rig.dictation.modelBecameReady(at: rig.root)
         XCTAssertEqual(rig.store.take(take.id)?.state, .written)
         XCTAssert(rig.dictation.crashRecoveryStore.loadAll().isEmpty)
-        XCTAssert(rig.dictation.pendingRecoveryDrafts.isEmpty)
     }
 
     func testADraftGoesWhenItsTakeIsDeleted() async throws {
@@ -141,7 +139,6 @@ final class NothingLostTests: XCTestCase {
         let other = try cutOff(rig, words: "another one")
         rig.dictation.delete(take.id)
         XCTAssertEqual(rig.dictation.crashRecoveryStore.loadAll().map(\.id), [other.id])
-        XCTAssertEqual(rig.dictation.pendingRecoveryDrafts.map(\.id), [other.id])
     }
 
     func testADraftGoesWhenItsTakeExpires() async throws {

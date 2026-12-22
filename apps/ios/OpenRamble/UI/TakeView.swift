@@ -85,6 +85,11 @@ struct TakeView: View {
                 text = written
                 align()
             }
+            // Continued from outside, by the control or a shortcut: what is
+            // being said now is under whatever was open here.
+            .onChange(of: continuing) { _, live in
+                if live { closeWhatCoversTheTake() }
+            }
             .onChange(of: take.duration) { _, _ in
                 guard !editing else { return }
                 align()
@@ -182,6 +187,15 @@ struct TakeView: View {
                     .foregroundStyle(Bauspiel.Palette.ink)
                 Spacer(minLength: 0)
             }
+        } else if !continuing, dictation.wasInterrupted(take.id), take.pendingContinuation == nil || !dictation.isModelOpen {
+            bannerRow {
+                SignView(sign: .needsYou, size: 16)
+                Text("Interrupted dictation")
+                    .typeset(Bauspiel.Typography.note)
+                    .foregroundStyle(Bauspiel.Palette.ink)
+                Spacer(minLength: 8)
+                closeButton { dictation.dismissInterrupted(take.id) }
+            }
         } else if !continuing, !writingContinuation, take.pendingContinuation != nil {
             bannerRow {
                 SignView(sign: .needsYou, size: 16)
@@ -247,6 +261,15 @@ struct TakeView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Close")
+    }
+
+    private func closeWhatCoversTheTake() {
+        shareItem = nil
+        fixingWord = nil
+        activeSummary = nil
+        blendedNotesMarkdown = nil
+        confirmsDelete = false
+        confirmsWritingAgain = false
     }
 
     @ToolbarContentBuilder private func toolbar(_ take: Take, continuing: Bool) -> some ToolbarContent {
