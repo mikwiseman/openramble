@@ -85,6 +85,7 @@
 /* Content softens as it passes under floating glass. One per edge. Never a solid bar or a divider. */
 .scroll-edge-top {
   position: sticky; left: 0; right: 0; top: 0; height: 24px; pointer-events: none;
+  margin-bottom: calc(-12 * var(--grid)); /* a veil over the page's top edge, not a row of its own */
   background: linear-gradient(180deg, var(--page) 38%, transparent);
   -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px);
   -webkit-mask: linear-gradient(180deg, #000 62%, transparent); mask: linear-gradient(180deg, #000 62%, transparent);

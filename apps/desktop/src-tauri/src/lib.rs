@@ -201,7 +201,6 @@ pub fn run() {
             commands::set_cover_history,
             commands::set_keep_dictations,
             commands::set_show_words_while_talking,
-            commands::set_notify_when_voice_left_out,
             commands::platform_surface,
             commands::set_solid_surfaces,
             commands::copy_last_dictation,

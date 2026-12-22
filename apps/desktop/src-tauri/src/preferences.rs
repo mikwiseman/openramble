@@ -67,10 +67,6 @@ impl ToneProfileChoice {
     }
 }
 
-fn default_true() -> bool {
-    true
-}
-
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Preferences {
@@ -80,8 +76,6 @@ pub struct Preferences {
     pub keep_dictations: Retention,
     #[serde(default)]
     pub show_words_while_talking: bool,
-    #[serde(default = "default_true")]
-    pub notify_when_voice_left_out: bool,
     #[serde(default)]
     pub solid_surfaces: bool,
     #[serde(default)]
@@ -105,7 +99,6 @@ impl Default for Preferences {
             cover_history: false,
             keep_dictations: Retention::Forever,
             show_words_while_talking: false,
-            notify_when_voice_left_out: true,
             solid_surfaces: false,
             tone_profile: ToneProfileChoice::Auto,
             tone_app_overrides: BTreeMap::new(),
@@ -168,7 +161,6 @@ mod tests {
         assert!(!prefs.cover_history);
         assert_eq!(prefs.keep_dictations, Retention::Forever);
         assert!(!prefs.show_words_while_talking);
-        assert!(prefs.notify_when_voice_left_out);
         assert_eq!(prefs.tone_profile, ToneProfileChoice::Auto);
         assert!(prefs.tone_app_overrides.is_empty());
         assert!(!prefs.whisper_mode);
@@ -189,7 +181,6 @@ mod tests {
         assert!(parsed.cover_history);
         assert_eq!(parsed.keep_dictations, Retention::Days7);
         assert!(parsed.show_words_while_talking);
-        assert!(!parsed.notify_when_voice_left_out);
         assert!(parsed.solid_surfaces);
         assert_eq!(parsed.tone_profile, ToneProfileChoice::Auto);
         assert!(!parsed.whisper_mode);
@@ -243,6 +234,7 @@ mod tests {
         let from_0_64: Preferences = serde_json::from_str(
             r#"{
                 "keepDictations": "30d",
+                "notifyWhenVoiceLeftOut": false,
                 "ghostMode": true,
                 "vaultDir": "/home/anna/Notes",
                 "vaultMode": "dailyVoiceLog",

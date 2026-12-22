@@ -71,7 +71,6 @@
       /* The label and clock reserve the same slot. A long take never shifts
          the meter when Listening gives way to the timer. */
       .word, .clock { grid-area: 1 / 2; justify-self: center; }
-      #type-anyway { white-space: nowrap; }
       .caps.has-time .word, .caps:not(.has-time) .clock { visibility: hidden; }
       .word { font: var(--t-label); letter-spacing: var(--t-label-tracking); }
       .clock { direction: ltr; font: var(--t-time); letter-spacing: var(--t-time-tracking); font-variant-numeric: tabular-nums; min-width: 2.6em; }
@@ -189,7 +188,6 @@
         <i class="sg need" id="need" aria-hidden="true" hidden></i>
         <span class="word" id="word"></span>
         <span class="clock" id="clock" aria-hidden="true"></span>
-        <button type="button" class="btn soft" id="type-anyway" hidden></button>
       </div>
 
       <!-- words that wait -->
@@ -264,7 +262,7 @@
 
       // ---------- drawing ----------
       function only(...shown) {
-        for (const id of ["sky", "dots", "done", "need", "word", "clock", "type-anyway"]) el(id).toggleAttribute("hidden", !shown.includes(id));
+        for (const id of ["sky", "dots", "done", "need", "word", "clock"]) el(id).toggleAttribute("hidden", !shown.includes(id));
       }
 
       // ---------- saying ----------
@@ -283,7 +281,6 @@
       function sayEnding({ ending }) {
         const word = say.label(`take.${ending}`, { shortcut: say.say("key.paste") });
         el("word").textContent = word;
-        el("type-anyway").textContent = say.label("take.typeAnyway");
         el("caps").setAttribute("aria-label", word);
       }
 
@@ -329,13 +326,11 @@
         mark = next;
       }
 
-      const needs = new Set(["noMicrophone", "microphonePermission", "voiceLocked", "failed", "vaultMissed"]);
+      const needs = new Set(["noMicrophone", "microphonePermission", "voiceLocked", "failed"]);
       function drawEnding({ ending }) {
         mark = "";
         rest();
-        if (ending === "voiceLocked") {
-          only("need", "word", "type-anyway");
-        } else if (ending === "nothingToInsert") {
+        if (ending === "nothingToInsert") {
           // Nothing was done and nothing is wrong: no sign says that.
           only("word");
         } else {
@@ -477,7 +472,6 @@
 
       el("act").addEventListener("click", () => invoke("take_block_act"));
       el("later").addEventListener("click", () => invoke("take_block_later"));
-      el("type-anyway").addEventListener("click", () => invoke("take_block_type_anyway"));
       el("show-waiting").addEventListener("click", () => {
         waitingShown = !waitingShown;
         if (!waitingShown) waitingExpanded = false;

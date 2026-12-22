@@ -154,11 +154,6 @@
         border-start-start-radius: 8px;
         border-end-start-radius: 8px;
       }
-      :root.is-win11:not(.solid) body.is-stage .content-scroll {
-        background:
-          radial-gradient(ellipse 56% 42% at 50% 100%, var(--aura) 0%, transparent 72%),
-          var(--page);
-      }
       body.is-onboarding .content-scroll {
         overflow: visible;
         padding: 0;
@@ -212,10 +207,6 @@
       .vl-chip[data-state="learning"] .vl-sign {
         color: var(--ink);
         --icon: url(icons/ic-voice-lock-16.svg);
-      }
-      .vl-chip[data-state="new-mic"] .vl-sign {
-        color: var(--grey);
-        --icon: url(icons/ic-voice-lock-open-16.svg);
       }
       .eye-btn[aria-pressed="true"] .il-eye { --icon: url(icons/il-eye-off.svg); }
       .teach {
@@ -327,25 +318,6 @@
         align-items: center;
         min-height: 44px;
       }
-      .last-chip {
-        display: inline-flex;
-        align-items: center;
-        gap: calc(3 * var(--grid));
-        height: 40px;
-        padding-inline: 16px 6px;
-        border-radius: 999px;
-        font: var(--t-note);
-        color: var(--ink);
-      }
-      .last-chip .btn {
-        min-height: 28px;
-        height: 28px;
-        padding-inline: 14px;
-        font: var(--t-label-s);
-        border-radius: 999px;
-        box-shadow: none;
-      }
-      .last-chip .btn:hover { background: var(--soft-2); }
 
       /* ---------- history view ---------- */
       .history-bar {
@@ -355,9 +327,9 @@
         display: flex;
         align-items: center;
         gap: 8px;
-        flex-wrap: wrap;
         padding-block: 4px 12px;
       }
+      .history-bar .btn { flex: none; }
       .history-bar .search-wrap {
         border-radius: 999px;
         height: 36px;
@@ -393,7 +365,11 @@
         position: relative;
         display: inline-flex;
         align-items: center;
+        flex: 0 1 170px;
+        min-width: 130px;
+        transition: flex-basis var(--quick);
       }
+      .search-wrap:has(input:is(:focus, :not(:placeholder-shown))) { flex-basis: 250px; }
       .search-wrap .ic {
         position: absolute;
         inset-inline-start: 11px;
@@ -401,7 +377,7 @@
         pointer-events: none;
       }
       .search-field {
-        width: 170px;
+        width: 100%;
         height: 36px;
         border-radius: 999px;
         padding-inline: 32px 12px;
@@ -411,6 +387,10 @@
       .search-field:focus {
         background: transparent;
         box-shadow: none;
+      }
+      .search-field::-webkit-search-cancel-button {
+        appearance: none; width: 16px; height: 16px; margin-inline-start: 8px; cursor: pointer;
+        background: var(--grey); -webkit-mask: url(icons/ic-close-16.svg) center / contain no-repeat;
       }
       .btn.glass { color: var(--ink); }
       .eye-btn {
@@ -525,13 +505,14 @@
         justify-content: space-between;
         gap: calc(3 * var(--grid));
       }
+      .folder-row .btn { flex: none; white-space: nowrap; }
       .folder-path {
         font: 0.8125rem ui-monospace, "Cascadia Mono", "DejaVu Sans Mono", monospace;
         color: var(--grey);
         overflow-wrap: anywhere;
       }
       .vl-card-icon { width: 22px; height: 22px; color: var(--ink); flex: none; }
-      .terms-card { padding: 4px 16px 8px; }
+      .terms-card { padding: 14px 18px 8px; }
       .terms-head-row { display: flex; align-items: center; justify-content: space-between; gap: calc(3 * var(--grid)); }
       .terms-head-row .btn { flex: 0 0 auto; max-width: 50%; }
       .terms tbody tr .ibtn { opacity: 0; pointer-events: none; transition: opacity var(--quick); }
@@ -575,16 +556,17 @@
       /* ---------- history: plain text at rest, a soft block under the pointer ---------- */
       .history { list-style: none; padding: 0; display: grid; gap: 2px; margin-inline: 0; }
       .history li {
-        display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px calc(3 * var(--grid)); align-items: start;
-        padding: calc(3.5 * var(--grid)) var(--size-row-padding-horizontal); border-radius: var(--r);
+        display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px calc(3 * var(--grid)); align-items: center;
+        padding: calc(2 * var(--grid)) var(--size-row-padding-horizontal) calc(3.5 * var(--grid)); border-radius: var(--r);
       }
       .history li:is(:hover, :focus-within) { background: var(--soft); }
       .history li:focus-visible { outline: var(--line-focus-ring) solid var(--ink); outline-offset: var(--line-focus-gap); }
       /* on the soft row its tools turn page, as an icon block on any soft block does */
       .history li:is(:hover, :focus-within) .ibtn:not(:hover, :active) { background: var(--page); }
-      .history .said { grid-column: 1; font: var(--t-words-s); overflow-wrap: anywhere; white-space: pre-wrap; -webkit-user-select: text; user-select: text; cursor: pointer; }
+      .history li > .t-meta { grid-column: 1; grid-row: 1; white-space: nowrap; }
+      .history .said { grid-column: 1 / -1; font: var(--t-words-s); overflow-wrap: anywhere; white-space: pre-wrap; -webkit-user-select: text; user-select: text; cursor: pointer; }
       .history .acts {
-        grid-column: 2; grid-row: 1 / span 2; display: flex; gap: calc(2 * var(--grid)); margin-top: -4px;
+        grid-column: 2; grid-row: 1; display: flex; gap: calc(2 * var(--grid));
         opacity: 0; pointer-events: none; transition: opacity var(--quick);
       }
       .history li:is(:hover, :focus-within) .acts { opacity: 1; pointer-events: auto; }
@@ -616,6 +598,8 @@
       }
       .utterances { list-style: none; padding: 0; display: grid; gap: calc(2 * var(--grid)); max-height: 280px; overflow-y: auto; }
       .utterances li { display: grid; gap: 2px; }
+      .utterances li.is-found { background: var(--page); border-radius: var(--r); padding: calc(2 * var(--grid)) calc(3 * var(--grid)); margin-inline: calc(-1 * var(--grid)); }
+      .group > ul:empty { display: none; }
       .utterance-head { display: flex; align-items: baseline; gap: calc(2 * var(--grid)); }
       .utterance-speaker.is-you { color: var(--ink); }
       .utterance-text { font: var(--t-words-s); overflow-wrap: anywhere; white-space: pre-wrap; -webkit-user-select: text; user-select: text; }
@@ -833,13 +817,16 @@
       }
       @media (max-width: 720px) {
         .settings-shell { grid-template-columns: minmax(0, 1fr); gap: calc(4 * var(--grid)); }
-        .settings-nav { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-        .settings-tab { padding-inline: 4px; text-align: center; overflow-wrap: anywhere; }
+        .settings-nav { display: flex; flex-wrap: wrap; }
       }
       @media (max-width: 620px) {
         body.is-onboarding { padding-inline: calc(5 * var(--grid)); }
         .content-scroll { padding-inline: calc(5 * var(--grid)); }
-        .search-field { width: 130px; }
+        .history-bar { flex-wrap: wrap; }
+        /* too narrow for both: the tools take the date's place while they are shown */
+        .history li .acts { grid-column: 1 / -1; justify-self: end; }
+        .history li:is(:hover, :focus-within) > .t-meta { opacity: 0; }
+        .history li .acts select { min-width: 112px; }
         .guide { grid-template-columns: 1fr; }
         .teach-split { grid-template-columns: 1fr; }
         .foot-row { grid-template-columns: auto 1fr; }
@@ -876,17 +863,15 @@
       .stage-center:has(#recent:not([hidden])) .lead { display:none; }
       .recent-heading, .take-controls { display:flex; align-items:center; justify-content:space-between; gap:16px }
       .recent-heading button, .recent-take { color: var(--ink); font: var(--t-title); background:none; border:none; text-align:start; padding:0; cursor:pointer }
-      .recent-heading #stage-cover { color:var(--caption); font:var(--t-note); padding:10px }
-      .recent-take { display:grid; width:100%; padding-block:16px; gap:5px; font:var(--t-label); border-bottom:1px solid var(--divider) }
-      .recent-take:last-child { border:0 }
+      .recent-heading #stage-cover { color:var(--caption); font:var(--t-note); padding:10px 0 }
+      .recent-row { display:flex; align-items:center; gap:12px; border-bottom:1px solid var(--divider) }
+      .recent-row:last-child { border:0 }
+      .recent-take { display:grid; flex:1; min-width:0; padding-block:16px; gap:5px; font:var(--t-label) }
       .recent-take small, #record-status { font:var(--t-meta); color:var(--caption); font-variant-numeric:tabular-nums }
       .recent-take span { overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow-wrap:anywhere }
       .recent-take .concealed { width:65%; height:9px; background:var(--soft-3); border-radius:6px; margin-block:6px }
-      #meeting-start::before, #meeting-stop::before {
-        content:""; background:var(--brand-dot); width:14px; height:14px; border-radius:50%; flex:none;
-      }
-      #meeting-stop::before { border-radius:3px; width:12px; height:12px; }
-      .stage-foot .last-chip { font:var(--t-meta); color:var(--caption) }
+      .rec-dot { background:var(--brand-dot); width:10px; height:10px; border-radius:50%; flex:none; }
+      .rec-dot.is-stop { border-radius:3px; }
       .stage-foot { flex-direction:column; gap:10px; position:sticky; bottom:0; background:linear-gradient(transparent,var(--page) 40%); padding:16px 0 }
       .take-controls { justify-content:center; position:relative; width:100% }
       .take-controls .btn { position:absolute; inset-inline-start:calc(50% + 62px) }
@@ -913,75 +898,21 @@
         #recent { animation:arrive .24s ease-out both }
         @keyframes arrive { from { opacity:0; transform:translateY(5px) } }
       }
-      @media (max-height:730px) { .recent-take:nth-child(n+3) { display:none } .stage { gap:8px } }
+      @media (max-height:730px) { .recent-row:nth-child(n+3) { display:none } .stage { gap:8px } }
 
-      /* ---------- roadmap controls: Bauspiel restraint ---------- */
-      .stage-pills { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-      .mode-chip {
-        appearance: none; border: 0; margin: 0; height: 32px; padding: 0 12px;
-        border-radius: 999px; color: var(--ink); background: var(--soft);
-        display: inline-flex; align-items: center; gap: 6px;
-        font: var(--t-label-s); cursor: pointer;
-        transition: background-color var(--quick), color var(--quick);
-      }
-      .mode-chip:hover { background: var(--soft-2); }
-      .mode-chip[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); }
-      .mode-chip:focus-visible { outline: var(--line-focus-ring) solid var(--ink); outline-offset: var(--line-focus-gap); }
-      .stage-tone-pick select { min-width: 102px; height: 32px; min-height: 32px; border-radius: 999px; font: var(--t-label-s); padding-block: 0; }
+      /* ---------- a dictation's own controls ---------- */
       .take-controls #take-flag { inset-inline-start: auto; inset-inline-end: calc(50% + 148px); }
-
-      /* Ask My Rambles bar & citations */
-      .recall-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-      .recall-bar .field { flex: 1 1 220px; height: 36px; border-radius: 999px; padding-inline: 14px; }
-      .recall-results {
-        display: grid; gap: calc(2.5 * var(--grid));
-        padding: calc(3.5 * var(--grid)) calc(4 * var(--grid));
-        border-radius: 12px; background: var(--card); box-shadow: inset 0 0 0 1px var(--divider);
-      }
-      .recall-answer { font: var(--t-words-s); color: var(--ink); white-space: pre-wrap; }
-      .recall-citations { display: flex; flex-wrap: wrap; gap: 6px; }
-      .cite-chip {
-        appearance: none; border: 0; margin: 0; padding: 4px 10px; border-radius: 999px;
-        background: var(--soft); color: var(--ink); font: var(--t-meta); cursor: pointer;
-        display: inline-flex; align-items: center; gap: 6px; max-width: 100%;
-        transition: background-color var(--quick);
-      }
-      .cite-chip:hover { background: var(--soft-2); }
-      .cite-chip b { font-variant-numeric: tabular-nums; color: var(--ink); }
-      .cite-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 34ch; color: var(--secondary); }
-
-      /* Two-Layer Shape It pills, Rolling Continue, Moment Flags */
-      .shape-row { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 6px; }
-      .shape-pill {
-        appearance: none; border: 0; margin: 0; padding: 3px 9px; border-radius: 999px;
-        background: var(--soft); color: var(--secondary); font: var(--t-meta); cursor: pointer;
-        transition: background-color var(--quick), color var(--quick);
-      }
-      .shape-pill:hover { background: var(--soft-2); color: var(--ink); }
-      .shape-pill[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); }
       .flag-chips { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
       .flag-chip {
         display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px;
         border-radius: 999px; background: var(--soft); color: var(--secondary);
         font: var(--t-meta); font-variant-numeric: tabular-nums;
       }
-      .continue-box {
-        grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; margin-top: 6px;
-      }
-      .continue-box .field { flex: 1; height: 32px; }
-      .history .state, .history .continue-note { grid-column: 1 / -1; margin: 6px 0 0; }
+      .history .state { grid-column: 1 / -1; margin: 6px 0 0; }
       .history li.is-highlighted { box-shadow: inset 3px 0 0 var(--ink); background: var(--soft); }
-      .item-mini-btn {
-        appearance: none; border: 0; margin: 0; height: 28px; padding: 0 9px; border-radius: 999px;
-        background: var(--soft); color: var(--ink); font: var(--t-meta); cursor: pointer;
-        transition: background-color var(--quick);
-      }
-      .item-mini-btn:hover { background: var(--soft-2); }
-      .history li:is(:hover, :focus-within) .item-mini-btn:not(:hover) { background: var(--page); }
-
-      /* Vault & Continuity inputs in Settings */
-      .path-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-      .path-row .field { flex: 1 1 100%; height: 32px; }
+      .history .acts .btn, .history .acts select { height: 28px; min-height: 28px; font: var(--t-label-s); }
+      .history .acts select { padding-block: 0; }
+      .history li:is(:hover, :focus-within) .acts :is(.btn, select):not(:hover) { background: var(--page); }
 
       /* Your Numbers Bauspiel SVG modal */
       .stats-backdrop {
@@ -1045,18 +976,10 @@
           <!-- The Stage: clean opening surface, never shows dictated words -->
           <div id="view-stage" class="stage" hidden>
             <div class="stage-top">
-              <div class="stage-pills">
-                <button type="button" class="vl-chip glass" id="stage-voice-lock" data-state="off">
-                  <span class="ic vl-sign" aria-hidden="true"></span>
-                  <span id="stage-voice-lock-label"></span>
-                </button>
-                <button type="button" class="mode-chip" id="stage-ghost-chip" aria-pressed="false" data-label="ghost.chip"></button>
-                <button type="button" class="mode-chip" id="stage-whisper-chip" aria-pressed="false" data-label="whisper.chip"></button>
-                <span class="pick stage-tone-pick">
-                  <select id="stage-tone-select" data-say-aria-label="tone.title"></select>
-                </span>
-                <button type="button" class="mode-chip" id="stage-stats-btn" data-label="stats.title"></button>
-              </div>
+              <button type="button" class="vl-chip glass" id="stage-voice-lock" data-state="off">
+                <span class="ic vl-sign" aria-hidden="true"></span>
+                <span id="stage-voice-lock-label"></span>
+              </button>
               <span class="stage-mic" id="stage-mic" hidden></span>
             </div>
             <div class="stage-center">
@@ -1091,10 +1014,6 @@
                   <button type="button" class="btn soft" id="window-take-copy" data-label="history.copy"></button>
                 </div>
               </div>
-              <div class="last-chip" id="stage-last-chip" hidden>
-                <span id="stage-last-label"></span>
-                <button type="button" class="btn soft on-glass" id="stage-last-copy" data-label="history.copy"></button>
-              </div>
             </div>
           </div>
 
@@ -1111,26 +1030,17 @@
                 <span class="ic il-eye" aria-hidden="true"></span>
                 <span id="toggle-history-cover-label"></span>
               </button>
-              <button type="button" class="btn prom" id="meeting-start"><span data-label="meetings.start"></span></button>
+              <button type="button" class="btn prom" id="meeting-start"><i class="rec-dot" aria-hidden="true"></i><span data-label="meetings.start"></span></button>
               <div class="meeting-live" id="meeting-live" hidden>
                 <span class="sky is-live" aria-hidden="true"><i></i><i></i><i></i></span>
                 <b class="t-label" data-label="meetings.recording"></b>
                 <span class="t-meta" id="meeting-timer">00:00</span>
-                <button type="button" class="btn soft" id="meeting-stop" data-label="meetings.stop"></button>
+                <button type="button" class="btn soft" id="meeting-stop"><i class="rec-dot is-stop" aria-hidden="true"></i><span data-label="meetings.stop"></span></button>
               </div>
               <div class="meeting-live" id="meeting-working" hidden>
                 <span class="dots3" aria-hidden="true"></span>
                 <b class="t-label" data-label="meetings.transcribing"></b>
               </div>
-            </div>
-            <div class="recall-bar">
-              <input type="search" class="field" id="recall-query" data-say-placeholder="recall.placeholder" data-say-aria-label="recall.placeholder" />
-              <button type="button" class="btn content" id="recall-ask" data-label="recall.ask"></button>
-              <button type="button" class="btn quiet" id="recall-clear" data-label="try.clear" hidden></button>
-            </div>
-            <div class="recall-results" id="recall-results" hidden>
-              <p class="recall-answer" id="recall-answer" dir="auto"></p>
-              <div class="recall-citations" id="recall-citations"></div>
             </div>
             <p class="t-note" id="history-note"></p>
             <p class="state" id="meeting-problem" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
@@ -1139,10 +1049,15 @@
               <ul id="meetings-list" class="meetings"></ul>
             </section>
             <div class="history-empty-box" id="history-empty" hidden>
-              <b class="t-head" data-label="history.emptyTitle"></b>
+              <b class="t-head" id="history-empty-title"></b>
               <p class="t-note" id="history-empty-detail"></p>
             </div>
             <ul id="history" class="history"></ul>
+            <section class="group" id="history-similar-group" hidden>
+              <h2 class="t-head" data-label="history.similar"></h2>
+              <ul id="similar-meetings" class="meetings"></ul>
+              <ul id="similar" class="history"></ul>
+            </section>
           </div>
 
       <!-- First run: three screens (Welcome, Your voice, Try it) -->
@@ -1399,22 +1314,6 @@
                   </span>
                   <input type="checkbox" class="tog" id="media-auto-pause" />
                 </label>
-                <div class="settings-row">
-                  <div class="settings-row-text">
-                    <b class="t-label" data-label="dictating.rollingWindow"></b>
-                    <span class="t-note" data-say="dictating.rollingWindowNote"></span>
-                  </div>
-                  <div class="settings-row-end">
-                    <span class="pick content">
-                      <select id="rolling-window" data-say-aria-label="dictating.rollingWindow">
-                        <option value="15"></option>
-                        <option value="30"></option>
-                        <option value="45"></option>
-                        <option value="60"></option>
-                      </select>
-                    </span>
-                  </div>
-                </div>
               </div>
 
               <div class="settings-card">
@@ -1461,13 +1360,6 @@
                     <button type="button" class="btn content" id="voice-lock-download" data-label="voice.download" hidden></button>
                   </div>
                 </div>
-                <label class="settings-row is-switch">
-                  <span class="settings-row-text">
-                    <b class="t-label" data-label="voiceLock.notify"></b>
-                    <span class="t-note" data-say="voiceLock.notifyNote"></span>
-                  </span>
-                  <input type="checkbox" class="tog" id="notify-voice-left-out" />
-                </label>
               </div>
               <p class="state" id="voice-lock-problem" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
 
@@ -1530,13 +1422,6 @@
               <div class="settings-card" id="privacy-section">
                 <label class="settings-row is-switch">
                   <span class="settings-row-text">
-                    <b class="t-label" data-label="ghost.title"></b>
-                    <span class="t-note" data-say="ghost.note"></span>
-                  </span>
-                  <input type="checkbox" class="tog" id="ghost-mode" />
-                </label>
-                <label class="settings-row is-switch">
-                  <span class="settings-row-text">
                     <b class="t-label" data-label="privacy.coverHistory"></b>
                     <span class="t-note" data-say="privacy.coverHistoryNote"></span>
                   </span>
@@ -1555,36 +1440,6 @@
                 </label>
               </div>
               <p class="state" id="preferences-problem" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
-
-              <div class="settings-card">
-                <div class="settings-card-body">
-                  <div class="settings-row-text">
-                    <b class="t-label" data-label="vault.title"></b>
-                    <span class="t-note" data-say="vault.note"></span>
-                  </div>
-                  <div class="path-row">
-                    <input class="field" id="vault-dir" data-say-placeholder="vault.folderPlaceholder" data-say-aria-label="vault.title" />
-                    <span class="pick content"><select id="vault-mode" data-say-aria-label="vault.title"></select></span>
-                    <button type="button" class="btn content" id="vault-save" data-label="vault.save"></button>
-                  </div>
-                  <p class="state" id="vault-problem" hidden><i class="sg need" aria-hidden="true"></i><span></span></p>
-                </div>
-              </div>
-
-              <div class="settings-card">
-                <div class="settings-card-body">
-                  <div class="settings-row-text">
-                    <b class="t-label" data-label="pack.title"></b>
-                    <span class="t-note" data-say="pack.note"></span>
-                  </div>
-                  <div class="path-row">
-                    <input class="field" id="pack-path" data-say-placeholder="pack.pathPlaceholder" data-say-aria-label="pack.title" />
-                    <button type="button" class="btn content" id="pack-export" data-label="pack.export"></button>
-                    <button type="button" class="btn content" id="pack-import" data-label="pack.import"></button>
-                  </div>
-                  <p class="t-meta" id="pack-status" hidden></p>
-                </div>
-              </div>
 
               <div class="settings-card" id="history-actions">
                 <button type="button" class="settings-danger-btn" id="clear-history">
@@ -1681,10 +1536,6 @@
             <div class="item">
               <h3 data-label="guide.noisyPerMic"></h3>
               <p data-say="guide.noisyPerMicText"></p>
-            </div>
-            <div class="item">
-              <h3 data-label="guide.noisyNotified"></h3>
-              <p data-say="guide.noisyNotifiedText"></p>
             </div>
           </div>
 
@@ -1923,14 +1774,9 @@
         coverHistory: false,
         keepDictations: "forever",
         showWordsWhileTalking: false,
-        notifyWhenVoiceLeftOut: true,
         solidSurfaces: false,
         toneProfile: "auto",
         whisperMode: false,
-        ghostMode: false,
-        vaultDir: null,
-        vaultMode: "oneFilePerTake",
-        rollingWindowMinutes: 45,
         mediaAutoPause: false,
       };
       let preferencesProblem = null;
@@ -1938,14 +1784,11 @@
       let historyRows = [];
       let historyQuery = "";
       let highlightedHistoryId = null;
-      let continuingEntryId = null;
-      // What is typed into a Continue box, by dictation. The list is drawn
-      // again after every take and meeting, so the box cannot hold it.
-      const continueDrafts = new Map();
+      // The dictation that what is recorded here goes on with.
+      let continuing = null;
       let continueTimer = null;
-      let historyProblem = null;
-      let vaultProblem = null;
-      let vaultSaveProblem = null;
+      // What the search found, or nothing while there is no search.
+      let found = null;
       // What a take recorded in this window left to say: its words, when
       // History has not kept them and this is the only place they are.
       let windowTake = null;
@@ -2053,6 +1896,7 @@
         openMeetingTranscript = null;
         el("history-search").value = "";
         historyQuery = "";
+        found = null;
       }
 
       function mountTeach(intoId, inOnboarding) {
@@ -2093,7 +1937,6 @@
         } else if (mode === "settings") {
           refreshVoiceLock();
           paintPreferences();
-          refreshVaultProblem();
         } else if (mode === "guide") {
           mountGuide("standalone-guide-host");
         } else if (mode === "teach") {
@@ -2423,7 +2266,7 @@
       el("open-guide").addEventListener("click", () => showMode("guide"));
       el("guide-back").addEventListener("click", () => showMode("settings"));
       el("stage-voice-lock").addEventListener("click", () => {
-        if (!voiceLockStatus.enabled && (!voiceLockStatus.modelReady || !voiceLockStatus.profileReady)) {
+        if (!voiceLockStatus.modelReady || (!voiceLockStatus.profileReady && (!voiceLockStatus.enabled || voiceLockStatus.hasOtherMicProfile))) {
           openVoiceLockTeaching("stage", false);
           return;
         }
@@ -2475,13 +2318,14 @@
         recordButton.disabled = recordPhase === "working" || !(modelReport.ready || modelReport.previousReady);
         recordButton.setAttribute("aria-label", say.label(live ? "meetings.stop" : "nav.dictate"));
         el("take-done").hidden = el("take-discard").hidden = !paused;
-        el("take-flag").hidden = !(live || paused);
         clearInterval(meter);
         const tick = () => {
           const seconds = Math.floor((elapsed + (live ? performance.now() - started : 0)) / 1000);
           const clock = Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
           el("record-status").textContent = recordPhase === "working" ? "…" : recordPhase === "idle" ? say.label("nav.dictate") :
-            (paused ? "Ⅱ " : say.label("meetings.recording") + " · ") + clock;
+            (paused ? "Ⅱ " : say.label(continuing ? "history.continue" : "meetings.recording") + " · ") + clock;
+          // A moment is worth marking once a recording is long enough to lose it in.
+          el("take-flag").hidden = !(live || paused) || seconds < 60;
           if (live) {
             if (seconds >= 600) { queueMicrotask(() => recordAction("finish")); return; }
             invoke("library_level").then(level => recordButton.style.setProperty("--power", level)).catch(() => {});
@@ -2493,8 +2337,8 @@
       function paintWindowTake() {
         const words = windowTake?.unkept || "";
         const note = windowTake?.nothingToInsert ? "take.nothingToInsert"
-          : words && windowTake.voiceLocked ? "take.voiceLocked"
-          : windowTake?.vaultMissed ? "take.vaultMissed" : "";
+          : windowTake?.voiceLocked ? "take.voiceLocked"
+          : windowTake?.keptApart ? "history.keptApart" : "";
         const covered = preferences.coverHistory && !windowTakeShown;
         show(el("window-take"), Boolean(words || note));
         el("window-take-note").textContent = note && say.say(note);
@@ -2529,21 +2373,27 @@
         recordPhase = action === "start" ? "live" : action === "pause" ? "paused" : "working";
         updateRecorder();
         chain = chain.then(async () => {
-          const taken = await invoke("library_record", { action });
+          const taken = await invoke("library_record", { action, continuing: continuing?.id ?? null });
           if (action === "finish") {
             windowTake = taken;
             windowTakeShown = false;
             paintWindowTake();
-            refreshVaultProblem();
           }
           if (action === "finish" || action === "discard") {
+            const returns = continuing && action === "finish" && !taken.nothingToInsert && !taken.voiceLocked;
             elapsed = 0;
             recordPhase = "idle";
+            continuing = null;
             updateRecorder();
             await refreshHistory();
+            if (returns && currentMode === "stage") {
+              highlightedHistoryId = historyRows[0]?.id;
+              showMode("history");
+            }
           }
         }).catch(error => {
           recordPhase = before === "idle" ? "idle" : "paused";
+          if (recordPhase === "idle") continuing = null;
           updateRecorder();
           el("record-status").textContent = line(error);
         });
@@ -2591,7 +2441,11 @@
           words.dir = "auto";
           button.append(time, words);
           button.onclick = () => showMode("history");
-          return button;
+          const item = document.createElement("div");
+          item.className = "recent-row";
+          item.append(button);
+          if (!row.voiceLockSuppressed) item.append(copyButton(() => row.text));
+          return item;
         }));
         if (recordPhase === "idle") updateRecorder();
         paintWindowTake();
@@ -2600,22 +2454,15 @@
       function paintStage() {
         if (!say) return;
         paintRecent();
-        const vlChip = el("stage-voice-lock");
-        const vlLabel = el("stage-voice-lock-label");
-        vlChip.setAttribute("aria-pressed", String(Boolean(voiceLockStatus.enabled)));
-        if (voiceLockStatus.enabled && voiceLockStatus.modelReady && voiceLockStatus.profileReady) {
-          vlChip.dataset.state = "on";
-          vlLabel.textContent = say.label("stage.voiceLockOn");
-        } else if (voiceLockStatus.hasOtherMicProfile && !voiceLockStatus.profileReady) {
-          vlChip.dataset.state = "new-mic";
-          vlLabel.textContent = say.label(voiceLockStatus.enabled ? "voiceLock.teach" : "stage.voiceLockNewMic");
-        } else if (voiceLockStatus.enabled && voiceLockStatus.modelReady) {
-          vlChip.dataset.state = "learning";
-          vlLabel.textContent = say.label("stage.voiceLockLearning");
-        } else {
-          vlChip.dataset.state = "off";
-          vlLabel.textContent = say.label("stage.voiceLockOff");
-        }
+        // Whose words are written, in words.
+        const onlyMe = voiceLockStatus.enabled && voiceLockStatus.modelReady && voiceLockStatus.profileReady;
+        const learning = voiceLockStatus.enabled && voiceLockStatus.modelReady && !voiceLockStatus.hasOtherMicProfile && !onlyMe;
+        const heard = say.label(onlyMe ? "stage.onlyMe" : learning ? "stage.voiceLockLearning" : "stage.everyone");
+        const chip = el("stage-voice-lock");
+        chip.setAttribute("aria-pressed", String(onlyMe));
+        chip.setAttribute("aria-label", `${say.label("voiceLock.toggle")}: ${heard}`);
+        chip.dataset.state = onlyMe ? "on" : learning ? "learning" : "off";
+        el("stage-voice-lock-label").textContent = heard;
 
         const micNode = el("stage-mic");
         if (micName) {
@@ -2667,14 +2514,6 @@
           statusRow.hidden = true;
         }
 
-        const latest = historyRows.find((row) => !row.voiceLockSuppressed && row.text && row.text.trim().length > 0);
-        const nowSec = Date.now() / 1000;
-        // One Copy at a time: words nothing has kept come before the last row.
-        const recent = latest && nowSec - latest.at < 86_400 && !windowTake?.unkept;
-        show(el("stage-last-chip"), Boolean(recent));
-        if (recent) {
-          el("stage-last-label").textContent = say.say("stage.lastDictation", { time: relativeAge(latest.at) });
-        }
       }
 
       async function refreshStage() {
@@ -2691,66 +2530,27 @@
       el("stage-status-action").addEventListener("click", () => {
         if (stageStatusActionFn) stageStatusActionFn();
       });
-      el("stage-last-copy").addEventListener("click", async () => {
-        const btn = el("stage-last-copy");
-        try {
-          const copied = await invoke("copy_last_dictation");
-          if (!copied) return;
-        } catch {
-          return;
-        }
-        btn.textContent = say.label("history.copied");
-        setTimeout(() => {
-          btn.textContent = say.label("history.copy");
-        }, copiedHold());
-      });
-
       // ---------- privacy & dictation preferences ----------
       const KEEP_CHOICES = ["forever", "30d", "7d", "24h", "never"];
       const TONE_CHOICES = ["auto", "casual", "prose", "code", "literal"];
-      const VAULT_MODES = ["oneFilePerTake", "dailyVoiceLog"];
       function paintPreferences() {
         if (!say) return;
         el("cover-history").checked = Boolean(preferences.coverHistory);
         el("history-kept").hidden = !preferences.coverHistory;
         el("show-words-while-talking").checked = Boolean(preferences.showWordsWhileTalking);
-        el("notify-voice-left-out").checked = preferences.notifyWhenVoiceLeftOut !== false;
         el("solid-surfaces").checked = Boolean(preferences.solidSurfaces);
-        el("ghost-mode").checked = Boolean(preferences.ghostMode);
         el("whisper-mode").checked = Boolean(preferences.whisperMode);
         el("media-auto-pause").checked = Boolean(preferences.mediaAutoPause);
-        el("stage-ghost-chip").setAttribute("aria-pressed", String(Boolean(preferences.ghostMode)));
-        el("stage-whisper-chip").setAttribute("aria-pressed", String(Boolean(preferences.whisperMode)));
-        for (const selectId of ["settings-tone-profile", "stage-tone-select"]) {
-          const sel = el(selectId);
-          sel.replaceChildren(
-            ...TONE_CHOICES.map((id) => {
-              const opt = document.createElement("option");
-              opt.value = id;
-              opt.textContent = say.label(`tone.${id}`);
-              return opt;
-            }),
-          );
-          sel.value = TONE_CHOICES.includes(preferences.toneProfile) ? preferences.toneProfile : "auto";
-        }
-        for (const opt of el("rolling-window").options) opt.textContent = say.minutes(Number(opt.value));
-        el("rolling-window").value = String(preferences.rollingWindowMinutes || 45);
-        // A folder that could not be saved stays as typed, to be corrected.
-        if (document.activeElement !== el("vault-dir") && !vaultSaveProblem) {
-          el("vault-dir").value = preferences.vaultDir || "";
-        }
-        const vaultSel = el("vault-mode");
-        const typedMode = vaultSaveProblem && vaultSel.value;
-        vaultSel.replaceChildren(
-          ...VAULT_MODES.map((id) => {
+        const style = el("settings-tone-profile");
+        style.replaceChildren(
+          ...TONE_CHOICES.map((id) => {
             const opt = document.createElement("option");
             opt.value = id;
-            opt.textContent = say.label(`vault.mode.${id}`);
+            opt.textContent = say.label(`tone.${id}`);
             return opt;
           }),
         );
-        vaultSel.value = typedMode || (VAULT_MODES.includes(preferences.vaultMode) ? preferences.vaultMode : "oneFilePerTake");
-        paintVaultProblem();
+        style.value = TONE_CHOICES.includes(preferences.toneProfile) ? preferences.toneProfile : "auto";
         syncSurfaceClasses();
         const keep = el("keep-dictations");
         keep.replaceChildren(
@@ -2764,27 +2564,6 @@
         keep.value = KEEP_CHOICES.includes(preferences.keepDictations) ? preferences.keepDictations : "forever";
         el("preferences-problem").querySelector("span").textContent = line(preferencesProblem);
         show(el("preferences-problem"), Boolean(preferencesProblem));
-      }
-      // Most notes are written with no window open, so what went wrong with
-      // the last one is asked for rather than caught.
-      function paintVaultProblem() {
-        const problem = vaultSaveProblem || vaultProblem;
-        el("vault-problem").querySelector("span").textContent = line(problem);
-        show(el("vault-problem"), Boolean(problem));
-      }
-      async function refreshVaultProblem() {
-        vaultProblem = await invoke("vault_problem").catch(() => vaultProblem);
-        if (say) paintVaultProblem();
-      }
-      async function updateGhostMode(enabled) {
-        try {
-          preferences = await invoke("set_ghost_mode", { enabled: Boolean(enabled) });
-          preferencesProblem = null;
-        } catch (error) {
-          preferencesProblem = error;
-        }
-        paintPreferences();
-        renderHistoryList();
       }
       async function updateWhisperMode(enabled) {
         try {
@@ -2804,12 +2583,8 @@
         }
         paintPreferences();
       }
-      el("ghost-mode").addEventListener("change", (event) => updateGhostMode(event.target.checked));
-      el("stage-ghost-chip").addEventListener("click", () => updateGhostMode(!preferences.ghostMode));
       el("whisper-mode").addEventListener("change", (event) => updateWhisperMode(event.target.checked));
-      el("stage-whisper-chip").addEventListener("click", () => updateWhisperMode(!preferences.whisperMode));
       el("settings-tone-profile").addEventListener("change", (event) => updateToneProfile(event.target.value));
-      el("stage-tone-select").addEventListener("change", (event) => updateToneProfile(event.target.value));
       el("media-auto-pause").addEventListener("change", async (event) => {
         try {
           preferences = await invoke("set_media_auto_pause", { enabled: event.target.checked });
@@ -2819,60 +2594,6 @@
         }
         paintPreferences();
       });
-      el("rolling-window").addEventListener("change", async (event) => {
-        try {
-          preferences = await invoke("set_rolling_window_minutes", { minutes: Number(event.target.value) || 45 });
-          preferencesProblem = null;
-        } catch (error) {
-          preferencesProblem = error;
-        }
-        paintPreferences();
-        refreshHistory();
-      });
-      el("vault-save").addEventListener("click", async () => {
-        const btn = el("vault-save");
-        const vaultDir = el("vault-dir").value.trim() || null;
-        const vaultMode = el("vault-mode").value;
-        try {
-          preferences = await invoke("set_vault_settings", { vaultDir, vaultMode });
-          vaultProblem = vaultSaveProblem = null;
-          btn.textContent = say.label("vault.saved");
-          setTimeout(() => (btn.textContent = say.label("vault.save")), copiedHold());
-        } catch (error) {
-          vaultSaveProblem = error;
-        }
-        paintPreferences();
-        renderHistoryList();
-      });
-      el("pack-export").addEventListener("click", async () => {
-        const path = el("pack-path").value.trim();
-        if (!path) return;
-        try {
-          const res = await invoke("export_continuity_pack", { path });
-          preferencesProblem = null;
-          el("pack-status").textContent = say.say("pack.exported", { takes: String(res.takesCount), terms: String(res.wordbookCount) });
-          show(el("pack-status"), true);
-        } catch (error) {
-          preferencesProblem = error;
-        }
-        paintPreferences();
-      });
-      el("pack-import").addEventListener("click", async () => {
-        const path = el("pack-path").value.trim();
-        if (!path) return;
-        try {
-          const res = await invoke("import_continuity_pack", { path });
-          preferencesProblem = null;
-          el("pack-status").textContent = say.say("pack.imported", { takes: String(res.addedTakes), terms: String(res.addedWordbook) });
-          show(el("pack-status"), true);
-          refreshHistory();
-          refreshTerms();
-        } catch (error) {
-          preferencesProblem = error;
-        }
-        paintPreferences();
-      });
-
       // ---------- Your Numbers Bauspiel SVG modal ----------
       async function openStatsModal() {
         try {
@@ -2901,7 +2622,6 @@
       function closeStatsModal() {
         show(el("stats-modal"), false);
       }
-      el("stage-stats-btn").addEventListener("click", openStatsModal);
       el("about-stats-btn").addEventListener("click", openStatsModal);
       el("stats-close").addEventListener("click", closeStatsModal);
       el("stats-modal").addEventListener("click", (event) => {
@@ -2966,17 +2686,6 @@
         }
         paintPreferences();
       });
-      el("notify-voice-left-out").addEventListener("change", async (event) => {
-        const enabled = event.target.checked;
-        try {
-          preferences = await invoke("set_notify_when_voice_left_out", { enabled });
-          preferencesProblem = null;
-        } catch (error) {
-          preferencesProblem = error;
-        }
-        paintPreferences();
-      });
-
       // ---------- the voice model, in settings and in the first run ----------
       function syncModelUI() {
         const detailText = modelReport.ready ? say.say("voice.ready") : line(modelReport.detail);
@@ -3321,7 +3030,7 @@
           const learned = Math.floor(Math.min(required, voiceLockStatus.enrolledSeconds || 0));
           detail = say.say("voiceLock.learning", { learned: String(learned) });
         } else {
-          detail = say.say("stage.voiceLockOff");
+          detail = say.say("stage.everyone");
         }
         el("voice-lock-detail").textContent = detail;
         const canTeach = Boolean(voiceLockStatus.modelReady && !speakerDownloading);
@@ -3395,7 +3104,6 @@
       });
       listen("history-changed", () => {
         if (say) refreshHistory();
-        refreshVaultProblem();
       });
       listen("voice-lock-changed", ({ payload }) => {
         speakerDownloading = false;
@@ -3425,7 +3133,6 @@
         resetHistoryCover();
         el("content-scroll").scrollTop = 0;
         scrollTo(0, 0);
-        refreshVaultProblem();
         if (say) {
           refreshHistory();
           refreshMeetings();
@@ -3623,161 +3330,176 @@
           }
         }
         show(el("meetings-empty"), rows.length === 0);
-        const query = historyQuery.trim().toLowerCase();
-        const visibleMeetings = query
-          ? rows.filter((r) => (r.title || "").toLowerCase().includes(query) || (r.preview || "").toLowerCase().includes(query))
-          : rows;
-        show(el("history-meetings-group"), visibleMeetings.length > 0);
-        const list = el("meetings-list");
-        list.replaceChildren();
-        for (const row of visibleMeetings) {
-          const item = document.createElement("li");
-          item.tabIndex = 0;
-          const isOpen = openMeetingId === row.id;
-          item.classList.toggle("is-open", isOpen);
+        meetingRows = rows;
+        paintMeetings();
+      }
 
-          const head = document.createElement("button");
-          head.type = "button";
-          head.className = "meeting-head";
-          head.setAttribute("aria-expanded", String(isOpen));
-          head.addEventListener("click", async () => {
+      let meetingRows = [];
+      const hitsIn = (hits, rows) => hits.map((hit) => [rows.find((row) => row.id === hit.id), hit]).filter(([row]) => row);
+
+      function paintMeetings() {
+        const exact = found ? hitsIn(found.exact, meetingRows) : meetingRows.map((row) => [row, null]);
+        const similar = found ? hitsIn(found.related, meetingRows) : [];
+        el("meetings-list").replaceChildren(...exact.map(meetingItem));
+        el("similar-meetings").replaceChildren(...similar.map(meetingItem));
+        show(el("history-meetings-group"), exact.length > 0);
+        paintSearchState();
+      }
+
+      /** One recording. `hit` is the place in it that the search found. */
+      function meetingItem([row, hit]) {
+        const item = document.createElement("li");
+        item.tabIndex = 0;
+        const isOpen = openMeetingId === row.id;
+        item.classList.toggle("is-open", isOpen);
+
+        const head = document.createElement("button");
+        head.type = "button";
+        head.className = "meeting-head";
+        head.setAttribute("aria-expanded", String(isOpen));
+        head.addEventListener("click", async () => {
+          if (openMeetingId === row.id) {
+            openMeetingId = null;
+            openMeetingTranscript = null;
+          } else {
+            openMeetingId = row.id;
+            try {
+              openMeetingTranscript = await invoke("get_meeting_transcript", { id: row.id });
+            } catch (error) {
+              meetingProblem = error;
+              openMeetingTranscript = null;
+            }
+          }
+          refreshMeetings();
+        });
+
+        const title = document.createElement("span");
+        title.className = "t-words-s";
+        title.dir = "auto";
+        title.textContent = row.title || say.when(row.startedAtUnix);
+
+        const meta = document.createElement("span");
+        meta.className = "meeting-meta t-meta";
+        const people = document.createElement("span");
+        people.className = "ic il-meeting";
+        people.setAttribute("aria-hidden", "true");
+        const note = meetingStateNote(row);
+        const metaText = document.createElement("span");
+        metaText.textContent = note ? `${formatDuration(row.duration)} · ${note}` : formatDuration(row.duration);
+        meta.append(people, metaText);
+        head.append(title, meta);
+
+        const excerpt = hit?.snippet || row.preview;
+        if (!isOpen && excerpt) {
+          if (!preferences.coverHistory || historyShowAll) {
+            const preview = document.createElement("span");
+            preview.className = "meeting-preview";
+            preview.dir = "auto";
+            preview.textContent = excerpt;
+            head.appendChild(preview);
+          } else {
+            const bars = document.createElement("span");
+            bars.className = "cover-bars";
+            bars.setAttribute("aria-hidden", "true");
+            const b1 = document.createElement("i");
+            b1.style.width = "64%";
+            bars.appendChild(b1);
+            head.appendChild(bars);
+          }
+        }
+
+        const copy = toolButton("copy", say.say("meetings.copy"));
+        const done = document.createElement("i");
+        done.className = "sg done";
+        done.setAttribute("aria-hidden", "true");
+        copy.appendChild(done);
+        copy.addEventListener("click", async () => {
+          try {
+            const view =
+              openMeetingId === row.id && openMeetingTranscript
+                ? openMeetingTranscript
+                : await invoke("get_meeting_transcript", { id: row.id });
+            const text = formatMeetingCopyText(view);
+            if (!text) return;
+            await invoke("copy_history_text", { text });
+          } catch {
+            return;
+          }
+          copy.classList.add("is-done");
+          copy.setAttribute("aria-label", say.say("history.copied"));
+          setTimeout(() => {
+            copy.classList.remove("is-done");
+            copy.setAttribute("aria-label", say.say("meetings.copy"));
+          }, copiedHold());
+        });
+
+        const remove = toolButton("delete", say.say("meetings.delete"));
+        remove.addEventListener("click", async () => {
+          try {
+            await invoke("delete_meeting", { id: row.id });
+            meetingProblem = null;
             if (openMeetingId === row.id) {
               openMeetingId = null;
               openMeetingTranscript = null;
-            } else {
-              openMeetingId = row.id;
-              try {
-                openMeetingTranscript = await invoke("get_meeting_transcript", { id: row.id });
-              } catch (error) {
-                meetingProblem = error;
-                openMeetingTranscript = null;
-              }
             }
-            refreshMeetings();
-          });
-
-          const title = document.createElement("span");
-          title.className = "t-words-s";
-          title.dir = "auto";
-          title.textContent = row.title || say.when(row.startedAtUnix);
-
-          const meta = document.createElement("span");
-          meta.className = "meeting-meta t-meta";
-          const people = document.createElement("span");
-          people.className = "ic il-meeting";
-          people.setAttribute("aria-hidden", "true");
-          const note = meetingStateNote(row);
-          const metaText = document.createElement("span");
-          metaText.textContent = note ? `${formatDuration(row.duration)} · ${note}` : formatDuration(row.duration);
-          meta.append(people, metaText);
-          head.append(title, meta);
-
-          if (!isOpen && row.preview) {
-            if (!preferences.coverHistory || historyShowAll) {
-              const preview = document.createElement("span");
-              preview.className = "meeting-preview";
-              preview.dir = "auto";
-              preview.textContent = row.preview;
-              head.appendChild(preview);
-            } else {
-              const bars = document.createElement("span");
-              bars.className = "cover-bars";
-              bars.setAttribute("aria-hidden", "true");
-              const b1 = document.createElement("i");
-              b1.style.width = "64%";
-              bars.appendChild(b1);
-              head.appendChild(bars);
-            }
+          } catch (error) {
+            meetingProblem = error;
           }
+          refreshMeetings();
+        });
 
-          const copy = toolButton("copy", say.say("meetings.copy"));
-          const done = document.createElement("i");
-          done.className = "sg done";
-          done.setAttribute("aria-hidden", "true");
-          copy.appendChild(done);
-          copy.addEventListener("click", async () => {
-            try {
-              const view =
-                openMeetingId === row.id && openMeetingTranscript
-                  ? openMeetingTranscript
-                  : await invoke("get_meeting_transcript", { id: row.id });
-              const text = formatMeetingCopyText(view);
-              if (!text) return;
-              await invoke("copy_history_text", { text });
-            } catch {
-              return;
-            }
-            copy.classList.add("is-done");
-            copy.setAttribute("aria-label", say.say("history.copied"));
-            setTimeout(() => {
-              copy.classList.remove("is-done");
-              copy.setAttribute("aria-label", say.say("meetings.copy"));
-            }, copiedHold());
-          });
+        const actions = document.createElement("span");
+        actions.className = "acts";
+        actions.append(copy, remove);
+        item.append(head, actions);
 
-          const remove = toolButton("delete", say.say("meetings.delete"));
-          remove.addEventListener("click", async () => {
-            try {
-              await invoke("delete_meeting", { id: row.id });
-              meetingProblem = null;
-              if (openMeetingId === row.id) {
-                openMeetingId = null;
-                openMeetingTranscript = null;
+        if (isOpen && openMeetingTranscript) {
+          const panel = document.createElement("div");
+          panel.className = "meeting-transcript";
+          const utterances = (openMeetingTranscript.utterances || []).filter((u) => (u.text || "").trim().length > 0);
+          if (utterances.length === 0) {
+            const empty = document.createElement("p");
+            empty.className = "t-note";
+            empty.textContent =
+              row.transcriptionState === "live"
+                ? say.label("meetings.transcribing")
+                : row.transcriptionState === "waitingForModel"
+                  ? say.say("meetings.waitingForModel")
+                  : say.say("meetings.noTranscript");
+            panel.appendChild(empty);
+          } else {
+            const ul = document.createElement("ul");
+            ul.className = "utterances";
+            for (const utt of utterances) {
+              const li = document.createElement("li");
+              const from = Math.round(utt.start * 1000);
+              if (hit && hit.startMs != null && from <= hit.startMs && hit.startMs < Math.round(utt.end * 1000)) {
+                li.className = "is-found";
+                requestAnimationFrame(() => li.scrollIntoView({ block: "center" }));
               }
-            } catch (error) {
-              meetingProblem = error;
+              const uhead = document.createElement("div");
+              uhead.className = "utterance-head";
+              const speaker = document.createElement("span");
+              const isYou = utt.channel !== "system";
+              speaker.className = "t-cap utterance-speaker" + (isYou ? " is-you" : "");
+              speaker.textContent = say.say(isYou ? "meetings.you" : "meetings.them");
+              const ts = document.createElement("span");
+              ts.className = "t-meta";
+              ts.textContent = formatDuration(utt.start);
+              uhead.append(speaker, ts);
+              const text = document.createElement("p");
+              text.className = "utterance-text";
+              text.dir = "auto";
+              text.textContent = utt.text;
+              li.append(uhead, text);
+              ul.appendChild(li);
             }
-            refreshMeetings();
-          });
-
-          const actions = document.createElement("span");
-          actions.className = "acts";
-          actions.append(copy, remove);
-          item.append(head, actions);
-
-          if (isOpen && openMeetingTranscript) {
-            const panel = document.createElement("div");
-            panel.className = "meeting-transcript";
-            const utterances = (openMeetingTranscript.utterances || []).filter((u) => (u.text || "").trim().length > 0);
-            if (utterances.length === 0) {
-              const empty = document.createElement("p");
-              empty.className = "t-note";
-              empty.textContent =
-                row.transcriptionState === "live"
-                  ? say.label("meetings.transcribing")
-                  : row.transcriptionState === "waitingForModel"
-                    ? say.say("meetings.waitingForModel")
-                    : say.say("meetings.noTranscript");
-              panel.appendChild(empty);
-            } else {
-              const ul = document.createElement("ul");
-              ul.className = "utterances";
-              for (const utt of utterances) {
-                const li = document.createElement("li");
-                const uhead = document.createElement("div");
-                uhead.className = "utterance-head";
-                const speaker = document.createElement("span");
-                const isYou = utt.channel !== "system";
-                speaker.className = "t-cap utterance-speaker" + (isYou ? " is-you" : "");
-                speaker.textContent = say.say(isYou ? "meetings.you" : "meetings.them");
-                const ts = document.createElement("span");
-                ts.className = "t-meta";
-                ts.textContent = formatDuration(utt.start);
-                uhead.append(speaker, ts);
-                const text = document.createElement("p");
-                text.className = "utterance-text";
-                text.dir = "auto";
-                text.textContent = utt.text;
-                li.append(uhead, text);
-                ul.appendChild(li);
-              }
-              panel.appendChild(ul);
-            }
-            item.appendChild(panel);
+            panel.appendChild(ul);
           }
-
-          list.appendChild(item);
+          item.appendChild(panel);
         }
+
+        return item;
       }
 
       el("meeting-start").addEventListener("click", async () => {
@@ -3805,7 +3527,6 @@
       listen("meetings-changed", () => {
         if (say && !el("view-history").hidden) refreshMeetings();
         else if (say) refreshMeetingStatus();
-        refreshVaultProblem();
       });
 
       // ---------- history ----------
@@ -3835,9 +3556,21 @@
 
       el("history-search").addEventListener("input", (event) => {
         historyQuery = event.target.value;
-        renderHistoryList();
-        refreshMeetings();
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(search, 120);
       });
+      // One search over dictations and whole recordings: what holds every
+      // word first, and what resembles it after, under its own heading.
+      let searchTimer = null;
+      async function search() {
+        const query = historyQuery.trim();
+        const answer = query ? await invoke("search_everything", { query }) : null;
+        if (query !== historyQuery.trim()) return;
+        found = answer;
+        highlightedHistoryId = null;
+        renderHistoryList();
+        paintMeetings();
+      }
 
       document.addEventListener("visibilitychange", () => {
         if (document.hidden && (historyShowAll || revealedHistoryIds.size > 0 || openMeetingId)) {
@@ -3849,74 +3582,13 @@
 
       async function refreshHistory() {
         historyRows = await invoke("dictation_history");
-        renderHistoryList();
+        if (historyQuery.trim()) await search();
+        else renderHistoryList();
         paintStage();
       }
 
-      // ---------- Ask My Rambles (local hybrid recall) ----------
-      async function runRecallQuery() {
-        const query = el("recall-query").value.trim();
-        if (!query) {
-          show(el("recall-results"), false);
-          show(el("recall-clear"), false);
-          return;
-        }
-        try {
-          const res = await invoke("ask_my_rambles", { query, limit: 6 });
-          show(el("recall-clear"), true);
-          show(el("recall-results"), true);
-          const citations = res.citations || [];
-          el("recall-answer").textContent = res.answer || say.say("recall.empty");
-          const list = el("recall-citations");
-          list.replaceChildren();
-          for (const cite of citations) {
-            const chip = document.createElement("button");
-            chip.type = "button";
-            chip.className = "cite-chip";
-            const ts = document.createElement("b");
-            ts.textContent = cite.timestamp_label || "[00:00]";
-            const snip = document.createElement("span");
-            snip.dir = "auto";
-            snip.textContent = cite.snippet || cite.document_title || "";
-            chip.append(ts, snip);
-            chip.addEventListener("click", async () => {
-              if (historyRows.some((row) => row.id === cite.document_id)) {
-                highlightedHistoryId = cite.document_id;
-                revealedHistoryIds.add(cite.document_id);
-                renderHistoryList();
-              } else {
-                openMeetingId = cite.document_id;
-                try {
-                  openMeetingTranscript = await invoke("get_meeting_transcript", { id: cite.document_id });
-                } catch {}
-                refreshMeetings();
-              }
-            });
-            list.appendChild(chip);
-          }
-        } catch {}
-      }
-      el("recall-ask").addEventListener("click", runRecallQuery);
-      el("recall-query").addEventListener("keydown", (event) => {
-        if (event.key === "Enter") runRecallQuery();
-      });
-      el("recall-clear").addEventListener("click", () => {
-        el("recall-query").value = "";
-        highlightedHistoryId = null;
-        show(el("recall-results"), false);
-        show(el("recall-clear"), false);
-        renderHistoryList();
-      });
-
-      const SHAPE_RECIPES = [
-        ["original", "original"],
-        ["bullets", "bullets"],
-        ["actionItems", "action_items"],
-        ["email", "email"],
-        ["spec", "spec"],
-        ["shorten", "shorten"],
-        ["post", "post"],
-      ];
+      // What a dictation's text can be turned into. The dictation keeps its own.
+      const SHAPES = { bullets: "bullets", action_items: "actionItems", email: "email", spec: "spec", post: "post" };
 
       function formatFlagOffset(ms) {
         const total = Math.floor(Math.max(0, ms || 0) / 1000);
@@ -3925,285 +3597,194 @@
         return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
       }
 
+      /** Copies what `text` gives when it is pressed, and says so. */
+      function copyButton(text) {
+        const copy = toolButton("copy", say.say("history.copy"));
+        const done = document.createElement("i");
+        done.className = "sg done";
+        done.setAttribute("aria-hidden", "true");
+        copy.appendChild(done);
+        copy.addEventListener("click", async () => {
+          try {
+            await invoke("copy_history_text", { text: text() });
+          } catch {
+            return;
+          }
+          copy.classList.add("is-done");
+          copy.setAttribute("aria-label", say.say("history.copied"));
+          setTimeout(() => {
+            copy.classList.remove("is-done");
+            copy.setAttribute("aria-label", say.say("history.copy"));
+          }, copiedHold());
+        });
+        return copy;
+      }
+
+      function shapePicker(row) {
+        const picker = document.createElement("span");
+        picker.className = "pick content";
+        const select = document.createElement("select");
+        select.setAttribute("aria-label", say.label("shape.title"));
+        const shaped = shapedByEntryId.get(row.id);
+        const option = (value, label) => {
+          const one = document.createElement("option");
+          one.value = value;
+          one.textContent = say.label(label);
+          return one;
+        };
+        // Closed, it names what it does, then the shape the text is in.
+        const title = option("", "shape.title");
+        title.hidden = true;
+        select.append(title);
+        if (shaped) select.append(option("original", "shape.original"));
+        for (const [recipe, name] of Object.entries(SHAPES)) select.append(option(recipe, `shape.${name}`));
+        select.value = shaped?.recipe ?? "";
+        select.addEventListener("change", async () => {
+          const recipe = select.value;
+          if (recipe === "original") shapedByEntryId.delete(row.id);
+          else {
+            try {
+              shapedByEntryId.set(row.id, { recipe, text: await invoke("shape_ramble", { text: row.text, recipe }) });
+            } catch {}
+          }
+          renderHistoryList();
+        });
+        picker.append(select);
+        return picker;
+      }
+
+      function historyItem(row) {
+        const item = document.createElement("li");
+        item.tabIndex = 0;
+        item.dataset.id = row.id;
+        if (highlightedHistoryId === row.id) item.classList.add("is-highlighted");
+        const suppressed = Boolean(row.voiceLockSuppressed);
+        const revealed = (!suppressed && (!preferences.coverHistory || historyShowAll)) || revealedHistoryIds.has(row.id);
+        const text = shapedByEntryId.get(row.id)?.text ?? row.text;
+
+        const when = document.createElement("span");
+        when.className = "t-meta";
+        when.textContent = say.when(row.at);
+        if (suppressed) {
+          const tag = document.createElement("span");
+          tag.className = "voice-lock-tag";
+          tag.textContent = say.label("history.anotherVoice");
+          when.appendChild(tag);
+        }
+
+        let body;
+        if (revealed) {
+          // textContent, never innerHTML: these are dictated words.
+          body = document.createElement("p");
+          body.className = "said";
+          body.dir = "auto";
+          body.textContent = text;
+          body.addEventListener("click", () => {
+            if (!preferences.coverHistory && !suppressed) return;
+            revealedHistoryIds.delete(row.id);
+            renderHistoryList();
+          });
+        } else {
+          body = document.createElement("div");
+          body.className = "cover-bars";
+          body.setAttribute("role", "button");
+          body.setAttribute("tabindex", "0");
+          body.setAttribute("aria-label", say.label("history.showText"));
+          const firstWidth = Math.min(92, Math.max(36, Math.round(row.text.length * 1.1)));
+          const secondWidth = Math.min(76, Math.max(22, Math.round(firstWidth * 0.62)));
+          for (const width of [firstWidth, secondWidth]) {
+            const bar = document.createElement("i");
+            bar.style.width = `${width}%`;
+            body.append(bar);
+          }
+          const reveal = () => {
+            revealedHistoryIds.add(row.id);
+            renderHistoryList();
+          };
+          body.addEventListener("click", reveal);
+          body.addEventListener("keydown", (event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              reveal();
+            }
+          });
+        }
+
+        const removeEntry = async () => {
+          revealedHistoryIds.delete(row.id);
+          shapedByEntryId.delete(row.id);
+          await invoke("delete_history_entry", { id: row.id });
+          refreshHistory();
+          refreshTerms();
+        };
+        const remove = toolButton("delete", say.say("history.delete"));
+        remove.addEventListener("click", removeEntry);
+        item.addEventListener("keydown", (event) => {
+          if ((event.key === "Delete" || event.key === "Backspace") && event.target === item) {
+            event.preventDefault();
+            removeEntry();
+          }
+        });
+
+        const actions = document.createElement("span");
+        actions.className = "acts";
+        if (!suppressed && row.continueUntil > Date.now() / 1000 && recordPhase === "idle") {
+          const more = document.createElement("button");
+          more.type = "button";
+          more.className = "btn content";
+          more.textContent = say.label("history.continue");
+          more.addEventListener("click", () => {
+            continuing = row;
+            showMode("stage");
+            recordAction("start");
+          });
+          actions.append(more);
+        }
+        if (revealed && !suppressed) actions.append(shapePicker(row));
+        actions.append(copyButton(() => text), remove);
+        item.append(when, actions, body);
+
+        const flags = revealed && !suppressed ? row.flags || [] : [];
+        if (flags.length > 0) {
+          const flagRow = document.createElement("div");
+          flagRow.className = "flag-chips";
+          for (const flag of flags) {
+            const chip = document.createElement("span");
+            chip.className = "flag-chip";
+            chip.textContent = flag.label ? `${formatFlagOffset(flag.offset_ms)} ${flag.label}` : formatFlagOffset(flag.offset_ms);
+            flagRow.appendChild(chip);
+          }
+          item.appendChild(flagRow);
+        }
+        return item;
+      }
+
       function renderHistoryList() {
         if (!say) return;
-        const query = historyQuery.trim().toLowerCase();
-        const rows = query ? historyRows.filter((row) => (row.text || "").toLowerCase().includes(query)) : historyRows;
-        el("history-empty").hidden = rows.length > 0;
+        const focused = document.activeElement?.closest?.(".history li")?.dataset.id;
+        const rows = found ? hitsIn(found.exact, historyRows).map(([row]) => row) : historyRows;
+        const similar = found ? hitsIn(found.related, historyRows).map(([row]) => row) : [];
+        el("history").replaceChildren(...rows.map(historyItem));
+        el("similar").replaceChildren(...similar.map(historyItem));
         el("history-actions").hidden = historyRows.length === 0;
         el("history-confirm").hidden = true;
         syncHistoryCoverButton(historyRows.length > 0);
-        const now = Date.now() / 1000;
-        const typing = document.activeElement?.closest?.(".continue-box") ? document.activeElement : null;
-        const caret = typing?.matches("input") && [typing.selectionStart, typing.selectionEnd, typing.selectionDirection];
-        el("history").replaceChildren();
-        for (const row of rows) {
-          const item = document.createElement("li");
-          item.tabIndex = 0;
-          if (highlightedHistoryId === row.id) item.classList.add("is-highlighted");
-          const suppressed = Boolean(row.voiceLockSuppressed);
-          const revealed = (!suppressed && (!preferences.coverHistory || historyShowAll)) || revealedHistoryIds.has(row.id);
-          const shapedState = shapedByEntryId.get(row.id);
-          const activeText = shapedState ? shapedState.text : row.text;
-
-          const when = document.createElement("span");
-          when.className = "t-meta";
-          when.textContent = say.when(row.at);
-          if (suppressed) {
-            const tag = document.createElement("span");
-            tag.className = "voice-lock-tag";
-            tag.textContent = say.label("history.anotherVoice");
-            when.appendChild(tag);
-          }
-
-          let body;
-          if (revealed) {
-            // textContent, never innerHTML: these are dictated words.
-            const said = document.createElement("p");
-            said.className = "said";
-            said.dir = "auto";
-            said.textContent = activeText;
-            said.addEventListener("click", () => {
-              if (!preferences.coverHistory && !suppressed) return;
-              revealedHistoryIds.delete(row.id);
-              renderHistoryList();
-            });
-            body = said;
-          } else {
-            const bars = document.createElement("div");
-            bars.className = "cover-bars";
-            bars.setAttribute("role", "button");
-            bars.setAttribute("tabindex", "0");
-            bars.setAttribute("aria-label", say.label("history.showText"));
-            const firstWidth = Math.min(92, Math.max(36, Math.round(row.text.length * 1.1)));
-            const secondWidth = Math.min(76, Math.max(22, Math.round(firstWidth * 0.62)));
-            const b1 = document.createElement("i");
-            b1.style.width = `${firstWidth}%`;
-            const b2 = document.createElement("i");
-            b2.style.width = `${secondWidth}%`;
-            bars.append(b1, b2);
-            const reveal = () => {
-              revealedHistoryIds.add(row.id);
-              renderHistoryList();
-            };
-            bars.addEventListener("click", reveal);
-            bars.addEventListener("keydown", (event) => {
-              if (event.key === "Enter" || event.key === " ") {
-                event.preventDefault();
-                reveal();
-              }
-            });
-            body = bars;
-          }
-
-          const copy = toolButton("copy", say.say("history.copy"));
-          const done = document.createElement("i");
-          done.className = "sg done";
-          done.setAttribute("aria-hidden", "true");
-          copy.appendChild(done);
-          copy.addEventListener("click", async () => {
-            try {
-              await invoke("copy_history_text", { text: activeText });
-            } catch {
-              return;
-            }
-            copy.classList.add("is-done");
-            copy.setAttribute("aria-label", say.say("history.copied"));
-            setTimeout(() => {
-              copy.classList.remove("is-done");
-              copy.setAttribute("aria-label", say.say("history.copy"));
-            }, copiedHold());
-          });
-
-          // Past the window there is nothing to offer, but a box that holds
-          // words stays: typed text is not thrown away by a clock.
-          const canContinue = !suppressed && !preferences.ghostMode && row.continueUntil > now;
-          const continuing = continuingEntryId === row.id && (canContinue || Boolean(continueDrafts.get(row.id)));
-          const continueBtn = document.createElement("button");
-          continueBtn.type = "button";
-          continueBtn.className = "item-mini-btn";
-          continueBtn.textContent = say.label("history.continue");
-          continueBtn.addEventListener("click", () => {
-            continuingEntryId = continuing ? null : row.id;
-            if (!continuing) revealedHistoryIds.add(row.id);
-            historyProblem = null;
-            renderHistoryList();
-          });
-
-          const flagBtn = document.createElement("button");
-          flagBtn.type = "button";
-          flagBtn.className = "item-mini-btn";
-          flagBtn.textContent = say.label("history.flag");
-          flagBtn.addEventListener("click", async () => {
-            try {
-              await invoke("add_moment_flag", { entryId: row.id, offsetMs: 0, label: null });
-              flagBtn.textContent = say.label("history.flagAdded");
-              setTimeout(() => refreshHistory(), 350);
-            } catch {}
-          });
-
-          const removeEntry = async () => {
-            revealedHistoryIds.delete(row.id);
-            shapedByEntryId.delete(row.id);
-            continueDrafts.delete(row.id);
-            await invoke("delete_history_entry", { id: row.id });
-            refreshHistory();
-            refreshTerms();
-          };
-          const remove = toolButton("delete", say.say("history.delete"));
-          remove.addEventListener("click", removeEntry);
-          item.addEventListener("keydown", (event) => {
-            if ((event.key === "Delete" || event.key === "Backspace") && event.target === item) {
-              event.preventDefault();
-              removeEntry();
-            }
-          });
-
-          const actions = document.createElement("span");
-          actions.className = "acts";
-          if (canContinue || continuing) actions.append(continueBtn);
-          actions.append(flagBtn);
-          if (preferences.vaultDir && !preferences.ghostMode) {
-            const vaultBtn = document.createElement("button");
-            vaultBtn.type = "button";
-            vaultBtn.className = "item-mini-btn";
-            vaultBtn.textContent = say.label("history.exportVault");
-            vaultBtn.addEventListener("click", async () => {
-              try {
-                const note = await invoke("export_markdown_vault_entry", { entryId: row.id, vaultDir: null, vaultMode: null });
-                if (historyProblem) {
-                  historyProblem = null;
-                  renderHistoryList();
-                }
-                if (!note || !vaultBtn.isConnected) return;
-                vaultBtn.textContent = say.label("vault.saved");
-                setTimeout(() => (vaultBtn.textContent = say.label("history.exportVault")), copiedHold());
-              } catch (error) {
-                historyProblem = { id: row.id, error };
-                renderHistoryList();
-              }
-            });
-            actions.appendChild(vaultBtn);
-          }
-          actions.append(copy, remove);
-          item.append(when, actions, body);
-
-          if (revealed && !suppressed) {
-            const shapeRow = document.createElement("div");
-            shapeRow.className = "shape-row";
-            const activeKey = shapedState ? shapedState.key : "original";
-            for (const [labelKey, recipeId] of SHAPE_RECIPES) {
-              const pill = document.createElement("button");
-              pill.type = "button";
-              pill.className = "shape-pill";
-              pill.setAttribute("aria-pressed", String(activeKey === labelKey));
-              pill.textContent = say.label(`shape.${labelKey}`);
-              pill.addEventListener("click", async () => {
-                if (labelKey === "original") {
-                  shapedByEntryId.delete(row.id);
-                  renderHistoryList();
-                  return;
-                }
-                try {
-                  const res = await invoke("shape_ramble", { text: row.text, recipe: recipeId });
-                  shapedByEntryId.set(row.id, { key: labelKey, text: res.shaped });
-                  renderHistoryList();
-                } catch {}
-              });
-              shapeRow.appendChild(pill);
-            }
-            item.appendChild(shapeRow);
-
-            const flags = row.flags || [];
-            if (flags.length > 0) {
-              const flagRow = document.createElement("div");
-              flagRow.className = "flag-chips";
-              for (const flag of flags) {
-                const chip = document.createElement("span");
-                chip.className = "flag-chip";
-                chip.textContent = flag.label
-                  ? `[${formatFlagOffset(flag.offset_ms)}] ${flag.label}`
-                  : `[${formatFlagOffset(flag.offset_ms)}]`;
-                flagRow.appendChild(chip);
-              }
-              item.appendChild(flagRow);
-            }
-
-            if (continuing) {
-              const box = document.createElement("div");
-              box.className = "continue-box";
-              const input = document.createElement("input");
-              input.className = "field";
-              input.placeholder = say.say("history.continuePlaceholder");
-              input.setAttribute("aria-label", say.say("history.continuePlaceholder"));
-              input.value = continueDrafts.get(row.id) || "";
-              input.addEventListener("input", () => continueDrafts.set(row.id, input.value));
-              const submit = document.createElement("button");
-              submit.type = "button";
-              submit.className = "btn content";
-              submit.textContent = say.label("terms.add");
-              submit.disabled = preferences.ghostMode;
-              const sendContinuation = async () => {
-                const seg = input.value.trim();
-                if (!seg || submit.disabled) return;
-                submit.disabled = true;
-                try {
-                  await invoke("continue_rolling_ramble", {
-                    entryId: row.id,
-                    segmentText: seg,
-                    durationSecs: 10,
-                  });
-                  historyProblem = null;
-                  continuingEntryId = null;
-                  continueDrafts.delete(row.id);
-                  shapedByEntryId.delete(row.id);
-                  refreshHistory();
-                } catch (error) {
-                  historyProblem = { id: row.id, error };
-                  renderHistoryList();
-                }
-              };
-              submit.addEventListener("click", sendContinuation);
-              input.addEventListener("keydown", (event) => {
-                if (event.key === "Enter") sendContinuation();
-              });
-              box.append(input, submit);
-              item.appendChild(box);
-              if (preferences.ghostMode) {
-                const why = document.createElement("p");
-                why.className = "t-note continue-note";
-                why.textContent = say.say("ghost.note");
-                item.appendChild(why);
-              }
-            }
-          }
-
-          if (historyProblem?.id === row.id) {
-            const problem = document.createElement("p");
-            problem.className = "state";
-            problem.setAttribute("role", "alert");
-            const sign = document.createElement("i");
-            sign.className = "sg need";
-            sign.setAttribute("aria-hidden", "true");
-            const words = document.createElement("span");
-            words.textContent = line(historyProblem.error);
-            problem.append(sign, words);
-            item.appendChild(problem);
-          }
-
-          el("history").appendChild(item);
-        }
-        if (caret) {
-          const input = el("history").querySelector(".continue-box input");
-          input?.focus({ preventScroll: true });
-          input?.setSelectionRange(...caret);
-        } else if (typing) {
-          el("history").querySelector(".continue-box button")?.focus({ preventScroll: true });
-        }
+        paintSearchState();
+        if (focused) document.querySelector(`.history li[data-id="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
         // Continue leaves a row the moment its window closes.
         clearTimeout(continueTimer);
+        const now = Date.now() / 1000;
         const next = Math.min(...historyRows.map((row) => row.continueUntil).filter((until) => until > now));
         if (Number.isFinite(next)) continueTimer = setTimeout(renderHistoryList, Math.min(next - now, 3600) * 1000 + 50);
+      }
+
+      /** What the page says when a list has nothing in it. */
+      function paintSearchState() {
+        const shown = (id) => el(id).childElementCount > 0;
+        show(el("history-similar-group"), shown("similar") || shown("similar-meetings"));
+        el("history-empty").hidden = shown("history") || (found && (shown("meetings-list") || shown("similar") || shown("similar-meetings")));
+        el("history-empty-title").textContent = say.label(found ? "history.nothingFound" : "history.emptyTitle");
+        show(el("history-empty-detail"), !found);
       }
 
       // Deleting everything asks once, in place: it cannot be undone.
@@ -4218,7 +3799,6 @@
       });
       el("clear-history-no").addEventListener("click", () => confirmClear(false));
       el("clear-history-yes").addEventListener("click", async () => {
-        continueDrafts.clear();
         await invoke("clear_history");
         refreshHistory();
         refreshTerms();

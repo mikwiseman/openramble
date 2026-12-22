@@ -127,7 +127,7 @@ pub fn microphone_name() -> Option<String> {
 
 #[tauri::command]
 pub fn preferences(dictation: State<'_, Arc<Dictation>>) -> Preferences {
-    dictation.preferences().get().into()
+    dictation.preferences().get()
 }
 
 #[tauri::command]
@@ -153,7 +153,7 @@ pub fn set_keep_dictations(
         .map_err(|error| action_error("error.settings", &error))?;
     let _ = dictation.apply_retention();
     let _ = app.emit("history-changed", ());
-    Ok(prefs.into())
+    Ok(prefs)
 }
 
 #[tauri::command]
@@ -164,17 +164,6 @@ pub fn set_show_words_while_talking(
     dictation
         .preferences()
         .update(|p| p.show_words_while_talking = enabled)
-        .map_err(|error| action_error("error.settings", &error))
-}
-
-#[tauri::command]
-pub fn set_notify_when_voice_left_out(
-    dictation: State<'_, Arc<Dictation>>,
-    enabled: bool,
-) -> Result<Preferences, Line> {
-    dictation
-        .preferences()
-        .update(|p| p.notify_when_voice_left_out = enabled)
         .map_err(|error| action_error("error.settings", &error))
 }
 
@@ -221,7 +210,7 @@ pub fn set_solid_surfaces(
         let theme = main.theme().ok();
         crate::apply_surface(&main, theme, prefs.solid_surfaces);
     }
-    Ok(prefs.into())
+    Ok(prefs)
 }
 
 #[tauri::command]
