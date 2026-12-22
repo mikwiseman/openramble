@@ -171,6 +171,17 @@
     <string name="devices_differed">Οι αριθμοί δεν ήταν ίδιοι, γι’ αυτό δεν μοιράστηκε τίποτα. Δοκιμάστε ξανά.</string>
     <string name="devices_needs_update">Ενημερώστε το Ramble και στις δύο συσκευές και δοκιμάστε ξανά.</string>
     <string name="devices_lost">Η σύνδεση χάθηκε. Δοκιμάστε ξανά.</string>
+    <string name="take_write_on">Να γραφτεί στη συσκευή %1$s</string>
+    <string name="sent_sending">Αποστολή στη συσκευή %1$s</string>
+    <string name="sent_asks">Τώρα επιτρέψτε το στη συσκευή %1$s.</string>
+    <string name="sent_written">Γράφτηκε στη συσκευή %1$s.</string>
+    <string name="sent_waits">Τα λόγια σας περιμένουν στην οθόνη της συσκευής %1$s.</string>
+    <string name="sent_refused">Η συσκευή %1$s δεν επιτρέπει σε αυτό το τηλέφωνο να γράφει εκεί. Μπορείτε να το αλλάξετε στις ρυθμίσεις της.</string>
+    <string name="sent_busy">Η συσκευή %1$s είναι απασχολημένη. Δοκιμάστε ξανά σε λίγο.</string>
+    <string name="sent_not_reached">Δεν υπάρχει σύνδεση με τη συσκευή %1$s. Δεν στάλθηκε τίποτα.</string>
+    <string name="sent_no_answer">Η συσκευή %1$s δεν απάντησε. Κοιτάξτε εκεί πριν το στείλετε ξανά.</string>
+    <string name="sent_old">Ενημερώστε πρώτα το Ramble στη συσκευή %1$s.</string>
+    <string name="sent_too_long">Το κείμενο είναι πολύ μεγάλο για τη συσκευή %1$s. Στείλτε το τμηματικά.</string>
 
     <!-- ===== The voice keyboard ===== -->
     <string name="ime_tap_to_speak">Πατήστε και μιλήστε</string>

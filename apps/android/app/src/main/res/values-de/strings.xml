@@ -171,6 +171,17 @@
     <string name="devices_differed">Die Zahlen waren nicht gleich, deshalb wurde nichts geteilt. Versuche es noch einmal.</string>
     <string name="devices_needs_update">Aktualisiere Ramble auf beiden Geräten und versuche es dann noch einmal.</string>
     <string name="devices_lost">Die Verbindung ist abgebrochen. Versuche es noch einmal.</string>
+    <string name="take_write_on">Auf %1$s schreiben</string>
+    <string name="sent_sending">Wird an %1$s gesendet</string>
+    <string name="sent_asks">Erlaube es jetzt auf %1$s.</string>
+    <string name="sent_written">Auf %1$s geschrieben.</string>
+    <string name="sent_waits">Deine Worte warten auf dem Bildschirm von %1$s.</string>
+    <string name="sent_refused">Dieses Smartphone darf auf %1$s nicht schreiben. Du kannst das dort in den Einstellungen ändern.</string>
+    <string name="sent_busy">%1$s ist gerade beschäftigt. Versuche es gleich noch einmal.</string>
+    <string name="sent_not_reached">%1$s ist nicht erreichbar. Es wurde nichts gesendet.</string>
+    <string name="sent_no_answer">Keine Antwort von %1$s. Sieh dort nach, bevor du es noch einmal sendest.</string>
+    <string name="sent_old">Aktualisiere zuerst Ramble auf %1$s.</string>
+    <string name="sent_too_long">Der Text ist zu lang für %1$s. Sende ihn in Teilen.</string>
 
     <!-- ===== The voice keyboard ===== -->
     <string name="ime_tap_to_speak">Tippen und sprechen</string>

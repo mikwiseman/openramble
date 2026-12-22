@@ -41,7 +41,6 @@ It has not been tried with a real phone, or on Windows.
 - **Without a tap:** a mode in which every dictation goes to the computer, for walking around. Today it is one tap for each.
 - **Keyboard and widget** of the phone do not send. Only the page of a dictation does.
 - **Paragraphs:** a list arrives as one paragraph. Line breaks could stay where the program in front is surely no terminal.
-- **Languages:** the texts are in English only. The tests that ask for all 26 languages fail on this branch, on purpose.
 
 ## What would have to change with it
 

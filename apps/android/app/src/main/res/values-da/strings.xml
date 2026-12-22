@@ -171,6 +171,17 @@
     <string name="devices_differed">Tallene var ikke ens, så intet blev delt. Prøv igen.</string>
     <string name="devices_needs_update">Opdater Ramble på begge enheder, og prøv igen.</string>
     <string name="devices_lost">Forbindelsen blev afbrudt. Prøv igen.</string>
+    <string name="take_write_on">Skriv på %1$s</string>
+    <string name="sent_sending">Sender til %1$s</string>
+    <string name="sent_asks">Tillad det nu på %1$s.</string>
+    <string name="sent_written">Skrevet på %1$s.</string>
+    <string name="sent_waits">Dine ord venter på skærmen på %1$s.</string>
+    <string name="sent_refused">Denne telefon må ikke skrive på %1$s. Du kan ændre det i indstillingerne der.</string>
+    <string name="sent_busy">%1$s er optaget lige nu. Prøv igen om lidt.</string>
+    <string name="sent_not_reached">Der er ikke forbindelse til %1$s. Intet blev sendt.</string>
+    <string name="sent_no_answer">Intet svar fra %1$s. Kig der, før du sender det igen.</string>
+    <string name="sent_old">Opdater først Ramble på %1$s.</string>
+    <string name="sent_too_long">Teksten er for lang til %1$s. Send den i flere dele.</string>
 
     <!-- ===== The voice keyboard ===== -->
     <string name="ime_tap_to_speak">Tryk og tal</string>

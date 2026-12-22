@@ -173,6 +173,17 @@
     <string name="devices_differed">Numerele nu au fost aceleași, așa că nu s-a partajat nimic. Încercați din nou.</string>
     <string name="devices_needs_update">Actualizați Ramble pe ambele dispozitive, apoi încercați din nou.</string>
     <string name="devices_lost">Conexiunea s-a pierdut. Încercați din nou.</string>
+    <string name="take_write_on">Scrieți pe %1$s</string>
+    <string name="sent_sending">Se trimite către %1$s</string>
+    <string name="sent_asks">Acum permiteți pe %1$s.</string>
+    <string name="sent_written">S-a scris pe %1$s.</string>
+    <string name="sent_waits">Cuvintele dvs. așteaptă pe ecranul dispozitivului %1$s.</string>
+    <string name="sent_refused">Dispozitivul %1$s nu permite acestui telefon să scrie acolo. Puteți schimba asta în setările lui.</string>
+    <string name="sent_busy">Dispozitivul %1$s este ocupat acum. Încercați din nou puțin mai târziu.</string>
+    <string name="sent_not_reached">Nu s-a putut stabili legătura cu %1$s. Nu s-a trimis nimic.</string>
+    <string name="sent_no_answer">Niciun răspuns de la %1$s. Verificați acolo înainte de a trimite din nou.</string>
+    <string name="sent_old">Mai întâi actualizați Ramble pe %1$s.</string>
+    <string name="sent_too_long">Textul este prea lung pentru %1$s. Trimiteți-l în mai multe părți.</string>
 
     <!-- ===== The voice keyboard ===== -->
     <string name="ime_tap_to_speak">Atingeți și vorbiți</string>

@@ -171,6 +171,17 @@
     <string name="devices_differed">Numren stämde inte överens, så inget delades. Försök igen.</string>
     <string name="devices_needs_update">Uppdatera Ramble på båda enheterna och försök igen.</string>
     <string name="devices_lost">Anslutningen bröts. Försök igen.</string>
+    <string name="take_write_on">Skriv på %1$s</string>
+    <string name="sent_sending">Skickar till %1$s</string>
+    <string name="sent_asks">Tillåt det nu på %1$s.</string>
+    <string name="sent_written">Skrivet på %1$s.</string>
+    <string name="sent_waits">Dina ord väntar på skärmen på %1$s.</string>
+    <string name="sent_refused">Den här telefonen får inte skriva på %1$s. Du kan ändra det i inställningarna där.</string>
+    <string name="sent_busy">%1$s håller på med något annat just nu. Försök igen om en stund.</string>
+    <string name="sent_not_reached">%1$s gick inte att nå. Inget skickades.</string>
+    <string name="sent_no_answer">Inget svar från %1$s. Titta där innan du skickar igen.</string>
+    <string name="sent_old">Uppdatera Ramble på %1$s först.</string>
+    <string name="sent_too_long">Texten är för lång för %1$s. Skicka den i delar.</string>
 
     <!-- ===== The voice keyboard ===== -->
     <string name="ime_tap_to_speak">Tryck och prata</string>

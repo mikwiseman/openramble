@@ -171,6 +171,17 @@
     <string name="devices_differed">Числата не съвпаднаха, затова нищо не беше споделено. Опитайте отново.</string>
     <string name="devices_needs_update">Актуализирайте Ramble и на двете устройства, после опитайте отново.</string>
     <string name="devices_lost">Връзката прекъсна. Опитайте отново.</string>
+    <string name="take_write_on">Напиши на %1$s</string>
+    <string name="sent_sending">Изпращане към %1$s</string>
+    <string name="sent_asks">Сега го разрешете на %1$s.</string>
+    <string name="sent_written">Написано на %1$s.</string>
+    <string name="sent_waits">Думите ви чакат на екрана на %1$s.</string>
+    <string name="sent_refused">Устройството %1$s не позволява на този телефон да пише там. Можете да промените това в настройките му.</string>
+    <string name="sent_busy">Устройството %1$s е заето в момента. Опитайте отново след малко.</string>
+    <string name="sent_not_reached">Няма връзка с %1$s. Нищо не е изпратено.</string>
+    <string name="sent_no_answer">Няма отговор от %1$s. Проверете там, преди да изпратите отново.</string>
+    <string name="sent_old">Първо актуализирайте Ramble на %1$s.</string>
+    <string name="sent_too_long">Текстът е твърде дълъг за %1$s. Изпратете го на части.</string>
 
     <!-- ===== The voice keyboard ===== -->
     <string name="ime_tap_to_speak">Докоснете и говорете</string>

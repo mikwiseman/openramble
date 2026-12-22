@@ -171,6 +171,17 @@
     <string name="devices_differed">Os números não eram iguais, por isso nada foi compartilhado. Tente novamente.</string>
     <string name="devices_needs_update">Atualize o Ramble nos dois dispositivos e tente novamente.</string>
     <string name="devices_lost">A conexão foi perdida. Tente novamente.</string>
+    <string name="take_write_on">Escrever em %1$s</string>
+    <string name="sent_sending">Enviando para %1$s</string>
+    <string name="sent_asks">Agora permita em %1$s.</string>
+    <string name="sent_written">Escrito em %1$s.</string>
+    <string name="sent_waits">Suas palavras estão esperando na tela de %1$s.</string>
+    <string name="sent_refused">O dispositivo %1$s não permite que este celular escreva lá. Você pode mudar isso nas configurações dele.</string>
+    <string name="sent_busy">O dispositivo %1$s está ocupado. Tente novamente em instantes.</string>
+    <string name="sent_not_reached">Não foi possível conectar a %1$s. Nada foi enviado.</string>
+    <string name="sent_no_answer">Sem resposta de %1$s. Dê uma olhada lá antes de enviar de novo.</string>
+    <string name="sent_old">Primeiro, atualize o Ramble em %1$s.</string>
+    <string name="sent_too_long">O texto é longo demais para %1$s. Envie em partes.</string>
 
     <!-- ===== The voice keyboard ===== -->
     <string name="ime_tap_to_speak">Toque e fale</string>

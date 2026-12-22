@@ -171,6 +171,17 @@
     <string name="devices_differed">Arvud ei olnud samad, seega ei jagatud midagi. Proovige uuesti.</string>
     <string name="devices_needs_update">Värskendage Ramble mõlemas seadmes ja proovige uuesti.</string>
     <string name="devices_lost">Ühendus katkes. Proovige uuesti.</string>
+    <string name="take_write_on">Kirjuta seadmesse %1$s</string>
+    <string name="sent_sending">Saatmine seadmesse %1$s</string>
+    <string name="sent_asks">Nüüd lubage see seadmes %1$s.</string>
+    <string name="sent_written">Kirjutatud seadmesse %1$s.</string>
+    <string name="sent_waits">Teie sõnad ootavad seadme %1$s ekraanil.</string>
+    <string name="sent_refused">Seade %1$s ei luba sellel telefonil sinna kirjutada. Saate seda seal seadetes muuta.</string>
+    <string name="sent_busy">Seade %1$s on praegu hõivatud. Proovige hetke pärast uuesti.</string>
+    <string name="sent_not_reached">Seadmega %1$s ei saadud ühendust. Midagi ei saadetud.</string>
+    <string name="sent_no_answer">Seade %1$s ei vastanud. Enne uuesti saatmist vaadake, kas tekst on seal.</string>
+    <string name="sent_old">Värskendage esmalt Ramble seadmes %1$s.</string>
+    <string name="sent_too_long">Tekst on seadme %1$s jaoks liiga pikk. Saatke see osade kaupa.</string>
 
     <!-- ===== The voice keyboard ===== -->
     <string name="ime_tap_to_speak">Puudutage ja rääkige</string>
