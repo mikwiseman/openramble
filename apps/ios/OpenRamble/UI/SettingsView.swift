@@ -19,6 +19,8 @@ struct SettingsView: View {
     @State private var confirmsRemoval = false
     @State private var confirmsVoiceReset = false
     @State private var confirmsDeleteAll = false
+    /// A shorter time to keep dictations, until the person agrees to what it deletes.
+    @State private var askedKeeping: Dictation.KeepDictations?
     @State private var showsVoiceLockTeaching = false
     @State private var voiceLockTeachingFresh = false
     @State private var showsGuide = false
@@ -85,7 +87,11 @@ struct SettingsView: View {
 
                 // Dictation
                 Section {
-                    switchRow("Copy each dictation", tool: "il-copy", isOn: $dictation.copiesEachTake)
+                    switchRow(
+                        "Copy each dictation",
+                        note: "Copies it when it is ready. The clipboard stays on this \(DeviceName.current).",
+                        tool: "il-copy", isOn: $dictation.copiesEachTake
+                    )
 
                     switchRow(
                         "Show words while I talk", note: "This dictation’s words, as you say them.",
@@ -142,8 +148,6 @@ struct SettingsView: View {
                     )
                 } header: {
                     header("Dictation")
-                } footer: {
-                    note("Copies it when it is ready. The clipboard stays on this \(DeviceName.current).")
                 }
 
                 // Privacy
@@ -153,12 +157,23 @@ struct SettingsView: View {
                         tool: "il-eye-off", isOn: $dictation.coverHistoryText
                     )
 
-                    Picker(selection: $dictation.keepDictations) {
+                    Picker(selection: keeping) {
                         ForEach(Dictation.KeepDictations.allCases) { option in
                             Text(option.title).tag(option)
                         }
                     } label: {
                         row("Keep dictations", tool: "il-history")
+                    }
+                    .confirmationDialog(
+                        askedKeeping == .never ? "Delete all dictations?" : "Delete older dictations?",
+                        isPresented: Binding(get: { askedKeeping != nil }, set: { if !$0 { askedKeeping = nil } }),
+                        titleVisibility: .visible, presenting: askedKeeping
+                    ) { choice in
+                        Button(choice == .never ? "Delete all" : "Delete", role: .destructive) {
+                            dictation.keepDictations = choice
+                        }
+                    } message: { _ in
+                        Text("This cannot be undone.")
                     }
 
                     switchRow("Show dictations in Spotlight", tool: "il-search", isOn: $dictation.spotlightIndexingEnabled)
@@ -242,7 +257,7 @@ struct SettingsView: View {
                         row("How Ramble works", tool: "il-info")
                     }
 
-                    Link(destination: URL(string: "https://github.com/mikwiseman/openramble#privacy")!) {
+                    Link(destination: URL(string: "https://github.com/mikwiseman/openramble/blob/main/docs/privacy.md")!) {
                         leaving(row("Privacy Policy", tool: "il-lock"))
                     }
                     Link(destination: URL(string: "https://github.com/mikwiseman/openramble")!) {
@@ -276,7 +291,7 @@ struct SettingsView: View {
                 }
                 if showsCloseButton {
                     ToolbarItem(placement: .confirmationAction) {
-                        Button { dismiss() } label: { Label("Done", image: "ic-check") }
+                        Button { dismiss() } label: { Label("Done", image: "il-check") }
                     }
                 }
             }
@@ -360,6 +375,7 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 12) {
                     ProgressBlocks(fraction: total > 0 ? Double(received) / Double(total) : 0)
+                        .accessibilityLabel("Voice Lock")
                     Spacer(minLength: 0)
                     Button("Cancel") { diarization.cancel() }
                         .buttonStyle(.quiet)
@@ -386,6 +402,14 @@ struct SettingsView: View {
                     }
                 }
             }
+        }
+    }
+
+    private var keeping: Binding<Dictation.KeepDictations> {
+        Binding {
+            askedKeeping ?? dictation.keepDictations
+        } set: { choice in
+            if dictation.deletesDictations(keeping: choice) { askedKeeping = choice } else { dictation.keepDictations = choice }
         }
     }
 

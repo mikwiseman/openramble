@@ -144,6 +144,7 @@ final class DictationTests: XCTestCase {
         defer { rig.clean() }
 
         await rig.dictation.start()
+        XCTAssertNotNil(rig.dictation.dropMomentFlag())
         rig.dictation.discard()
 
         XCTAssertFalse(rig.dictation.isRecording)
@@ -159,6 +160,7 @@ final class DictationTests: XCTestCase {
         }
         XCTAssertEqual(rig.store.takes.count, 1)
         XCTAssertEqual(rig.store.takes.last?.state, .written)
+        XCTAssertEqual(rig.store.takes.last?.momentFlags?.count, 1, "its flags come back too")
 
         // After the hold expires, the audio is deleted and Undo does nothing.
         rig.dictation.discardHoldDuration = .milliseconds(40)

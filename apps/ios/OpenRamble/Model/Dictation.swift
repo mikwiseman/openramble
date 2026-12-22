@@ -487,6 +487,14 @@ final class Dictation {
         markShown()
     }
 
+    /// Whether this choice deletes dictations that are here now.
+    func deletesDictations(keeping choice: KeepDictations, now: Date = .now) -> Bool {
+        guard choice != keepDictations, let maxAge = choice.maxAgeSeconds else { return false }
+        return store.takes.contains {
+            $0.state != .writing && $0.id != current?.id && ($0.countsFrom ?? $0.recordedAt) < now.addingTimeInterval(-maxAge)
+        }
+    }
+
     func applyRetention(now: Date = .now) {
         if keepDictations == .never {
             let completed = store.takes.filter {
@@ -1284,6 +1292,7 @@ final class Dictation {
         let since = now.addingTimeInterval(-max(0, updated.duration))
         phase = .recording(since: since)
         clearStageResult()
+        finalizePendingDiscard()
         notice = nil
         cardTake = id
         liveActivity?.listening(since: since)
@@ -1406,6 +1415,8 @@ final class Dictation {
 
     private struct PendingDiscard {
         let take: Take
+        /// The addition this was, when it was spoken onto the end of `take`.
+        let addition: Take.PendingContinuation?
         let heldAudioURL: URL
         let originalAudioName: String
         let deviceUID: String?
@@ -1416,14 +1427,16 @@ final class Dictation {
     /// How long a discarded recording is held behind Undo before deleting.
     var discardHoldDuration: Duration = .seconds(5)
 
-    /// Stops recording and throws the take away, holding non-continuation audio
-    /// behind Undo for five seconds before permanent deletion.
+    /// Stops recording and throws away what was just said: a dictation, or an
+    /// addition to one. Its sound is held behind Undo for five seconds before
+    /// it is deleted for good.
     func discard() {
         guard (isRecording || isPaused), let take = current else { return }
         clearHoldHint()
         press = PressRule()
         recorder.setPaused(false)
         _ = pauseState.cancel(at: .now)
+        let flags = activeMomentFlags
         activeMomentFlags = []
         continuationBaseDuration = 0
         let isContinuation = continuingID == take.id
@@ -1436,37 +1449,36 @@ final class Dictation {
         phase = .idle
         liveActivity?.cancel()
         try? crashRecoveryStore.remove(id: take.id)
-        if isContinuation {
-            recorder.discard()
-            clearPendingContinuation(for: take.id, removeFile: true)
-            takeDeviceUIDs.removeValue(forKey: take.id)
-            return
-        }
         finalizePendingDiscard()
         let duration = recorder.stop()
         let deviceUID = takeDeviceUIDs.removeValue(forKey: take.id)
-        let originalURL = store.audioURL(for: take)
-        let audioName = take.audioFileName
-        var heldURL: URL?
-        if let originalURL, FileManager.default.fileExists(atPath: originalURL.path),
-           audioName != nil, duration >= Self.shortestTake {
-            let tempURL = FileManager.default.temporaryDirectory
+        let addition = isContinuation ? store.take(take.id)?.pendingContinuation : nil
+        let audioName = isContinuation ? addition?.audioFileName : take.audioFileName
+        var held: PendingDiscard?
+        if let audioName, duration >= Self.shortestTake {
+            let heldURL = FileManager.default.temporaryDirectory
                 .appending(path: "\(Self.discardedSoundPrefix)\(UUID().uuidString).wav")
-            if (try? FileManager.default.moveItem(at: originalURL, to: tempURL)) != nil {
-                heldURL = tempURL
+            if (try? FileManager.default.moveItem(at: store.audioFolder.appending(path: audioName), to: heldURL)) != nil {
+                var heldTake = take
+                heldTake.duration = duration
+                heldTake.state = .writing
+                heldTake.momentFlags = flags.isEmpty ? nil : flags
+                held = PendingDiscard(
+                    take: heldTake,
+                    addition: addition,
+                    heldAudioURL: heldURL,
+                    originalAudioName: audioName,
+                    deviceUID: deviceUID
+                )
             }
         }
-        store.delete(take.id)
-        if let heldURL, let audioName {
-            var heldTake = take
-            heldTake.duration = duration
-            heldTake.state = .writing
-            pendingDiscard = PendingDiscard(
-                take: heldTake,
-                heldAudioURL: heldURL,
-                originalAudioName: audioName,
-                deviceUID: deviceUID
-            )
+        if isContinuation {
+            clearPendingContinuation(for: take.id, removeFile: true)
+        } else {
+            store.delete(take.id)
+        }
+        if let held {
+            pendingDiscard = held
             show(.discardUndo, for: 5.0)
             let wait = discardHoldDuration
             discardHoldTask = Task { [weak self] in
@@ -1484,19 +1496,37 @@ final class Dictation {
         discardHoldTask?.cancel()
         discardHoldTask = nil
         dismissNotice()
+        // An addition goes back onto its dictation, if that is still there.
+        var restored = held.take
+        if var addition = held.addition {
+            guard let base = store.take(held.take.id), base.pendingContinuation == nil else {
+                try? FileManager.default.removeItem(at: held.heldAudioURL)
+                return
+            }
+            restored = base
+            addition.baseText = base.text
+            addition.baseDuration = base.duration
+            restored.pendingContinuation = addition
+            pendingFlagsByTake[base.id] = held.take.momentFlags
+        } else {
+            restored.audioFileName = held.originalAudioName
+        }
         let dest = store.audioFolder.appending(path: held.originalAudioName)
-        guard FileManager.default.fileExists(atPath: held.heldAudioURL.path),
-              (try? FileManager.default.moveItem(at: held.heldAudioURL, to: dest)) != nil else {
+        guard (try? FileManager.default.moveItem(at: held.heldAudioURL, to: dest)) != nil else {
             try? FileManager.default.removeItem(at: held.heldAudioURL)
             return
         }
-        var restored = held.take
-        restored.audioFileName = held.originalAudioName
-        store.insert(restored)
+        if held.addition == nil { store.insert(restored) } else { store.update(restored) }
         if let uid = held.deviceUID {
             takeDeviceUIDs[restored.id] = uid
         }
-        Task { await write(restored.id, since: .now) }
+        Task {
+            if held.addition == nil {
+                await write(restored.id, since: .now)
+            } else {
+                await finishContinuation(restored.id)
+            }
+        }
     }
 
     func finalizePendingDiscard() {

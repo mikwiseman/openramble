@@ -81,42 +81,22 @@ struct RecordingDock: View {
         VStack(spacing: 10) {
             NoticeView()
             if active && (dictation.isRecording || dictation.isPaused) {
-                HStack(spacing: 10) {
-                    Button {
-                        dictation.togglePauseRecording()
-                    } label: {
-                        Label(
-                            dictation.isPaused ? "Resume" : "Pause",
-                            systemImage: dictation.isPaused ? "play.fill" : "pause.fill"
-                        )
-                        .typeset(Bauspiel.Typography.smallLabel)
-                        .foregroundStyle(Bauspiel.Palette.ink)
-                        .padding(.horizontal, 14)
-                        .frame(minHeight: 36)
-                        .floatingGlassCapsule()
-                    }
-                    .buttonStyle(.plain)
-
-                    if let openWalkMode {
-                        Button(action: openWalkMode) {
-                            Image(systemName: "figure.walk")
-                                .font(.subheadline.weight(.medium))
-                                .foregroundStyle(Bauspiel.Palette.ink)
-                                .frame(width: 36, height: 36)
-                                .floatingGlassCapsule()
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Walk Mode")
-                    }
+                // Side by side, and one above the other at the largest text.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 10) { whileRecording }
+                    VStack(spacing: 10) { whileRecording }
                 }
             }
             HStack(spacing: 12) {
                 Group {
                     if active {
-                        GlassCircle(tool: "il-delete", label: dictation.continuingID == nil ? "Discard" : "Discard New Part", action: dictation.discard)
+                        GlassCircle(
+                            tool: "il-delete", label: dictation.continuingID == nil ? "Discard" : "Discard New Part",
+                            caption: compact ? nil : "Discard", action: dictation.discard
+                        )
                             .disabled(!dictation.isRecording && !dictation.isPaused)
                     } else if let search {
-                        GlassCircle(tool: "il-search", label: "Search", action: search)
+                        GlassCircle(tool: "il-search", label: "Search", caption: compact ? nil : "Search", action: search)
                     } else {
                         // The button stays in the middle.
                         Color.clear.frame(height: 1)
@@ -129,14 +109,9 @@ struct RecordingDock: View {
                         RunningTime()
                             .multilineTextAlignment(.center)
                     } else if dictation.heldTake != nil {
-                        Button { dictation.endHoldSession() } label: {
-                            Image(systemName: "checkmark").frame(width: 52, height: 52)
-                        }
-                        .buttonStyle(.plain)
-                        .floatingGlassCapsule()
-                        .accessibilityLabel("Done")
+                        GlassCircle(tool: "il-check", label: "Done", caption: compact ? nil : "Done", action: dictation.endHoldSession)
                     } else if let openFile {
-                        GlassCircle(tool: "il-folder", label: "Add audio or video", action: openFile)
+                        GlassCircle(tool: "il-folder", label: "Add audio or video", caption: compact ? nil : "File", action: openFile)
                     }
                 }
                 .frame(maxWidth: .infinity)
@@ -165,9 +140,28 @@ struct RecordingDock: View {
         .padding(.horizontal, 12)
         .padding(.vertical, compact ? 4 : 12)
         .frame(maxWidth: .infinity)
+    }
 
+    @ViewBuilder private var whileRecording: some View {
+        capsule(dictation.isPaused ? "Resume" : "Pause", symbol: dictation.isPaused ? "play.fill" : "pause.fill") {
+            dictation.togglePauseRecording()
+        }
+        if let openWalkMode { capsule("Walk Mode", symbol: "figure.walk", action: openWalkMode) }
+    }
+
+    private func capsule(_ title: LocalizedStringKey, symbol: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: symbol)
+                .typeset(Bauspiel.Typography.smallLabel)
+                .foregroundStyle(Bauspiel.Palette.ink)
+                .padding(.horizontal, 16)
+                .frame(minHeight: Bauspiel.Size.target)
+                .floatingGlassCapsule()
+        }
+        .buttonStyle(.plain)
     }
 }
+
 /// The time a take has run, in the label face with its figures in columns.
 struct RunningTime: View {
     @Environment(Dictation.self) private var dictation
@@ -195,7 +189,7 @@ struct RunningTime: View {
                 .accessibilityValue(Text(timerInterval: interval, countsDown: false))
         } else if case let .paused(elapsed) = dictation.phase {
             let stands = Duration.seconds(max(0, Int(elapsed.rounded(.down))))
-            Text(stands.formatted(.time(pattern: .minuteSecond)))
+            Text(verbatim: elapsed.counted)
                 .typeset(role)
                 .foregroundStyle(tint.opacity(0.65))
                 .lineLimit(1)

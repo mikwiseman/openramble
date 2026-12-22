@@ -25,9 +25,19 @@ struct OpenRambleApp: App {
                     .environment(app.words)
                     .environment(app.devices)
                 if scenePhase != .active || isSceneCaptured {
-                    Bauspiel.Palette.page
-                        .ignoresSafeArea()
-                        .accessibilityHidden(true)
+                    ZStack {
+                        Bauspiel.Palette.page.ignoresSafeArea()
+                        // An empty page looks broken. In the app switcher it is
+                        // only a picture, and says nothing.
+                        if scenePhase == .active {
+                            Text("Hidden while the screen is recorded or shared.")
+                                .typeset(Bauspiel.Typography.body)
+                                .foregroundStyle(Bauspiel.Palette.secondary)
+                                .multilineTextAlignment(.center)
+                                .padding(32)
+                        }
+                    }
+                    .accessibilityHidden(scenePhase != .active)
                 }
             }
             .preferredColorScheme(appearance.scheme)

@@ -150,7 +150,11 @@ final class NothingLostTests: XCTestCase {
         old.text = "A year old."
         rig.store.update(old)
         let fresh = try cutOff(rig, words: "just now")
+        // Settings asks before a choice that deletes something.
+        XCTAssertTrue(rig.dictation.deletesDictations(keeping: .thirtyDays))
+        XCTAssertFalse(rig.dictation.deletesDictations(keeping: .forever))
         rig.dictation.keepDictations = .thirtyDays
+        XCTAssertFalse(rig.dictation.deletesDictations(keeping: .sevenDays), "the other one is not a day old")
         XCTAssertNil(rig.store.take(old.id))
         XCTAssertEqual(rig.dictation.crashRecoveryStore.loadAll().map(\.id), [fresh.id])
 
