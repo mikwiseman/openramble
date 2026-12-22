@@ -1399,7 +1399,12 @@ public final class AppState: ObservableObject {
         }
     }
     @Published public var translatedTexts: [UUID: String] = [:]
-    @Published public var translationStatusMessage: String?
+    /// Why a dictation was not shaped or translated. It belongs to that one.
+    public struct ShapeProblem: Equatable, Sendable {
+        public let entryID: UUID
+        public let message: String
+    }
+    @Published public internal(set) var shapeProblem: ShapeProblem?
 
     @Published public var rambleStats = RambleStatsSnapshot()
     @Published public var momentFlagsByItemID: [UUID: MomentFlagTimeline] = [:]

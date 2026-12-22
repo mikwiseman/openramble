@@ -1449,11 +1449,9 @@
 "Email" = "Email";
 "Post" = "Post";
 "Shorten" = "Qassar";
-"Rewrite this dictation" = "Erġa' ikteb din id-dettatura";
 "Translation (%@)" = "Traduzzjoni (%@)";
 "Add to this dictation by speaking" = "Żid ma' din id-dettatura billi titkellem";
 "Translate" = "Ittraduċi";
-"Translate on this Mac" = "Ittraduċi fuq dan il-Mac";
 "Whisper" = "Tfesfis";
 "Restore an unfinished dictation" = "Irkupra dettatura mhux mitmuma";
 "Continue the last dictation" = "Kompli l-aħħar dettatura";
@@ -1525,3 +1523,5 @@
 "Couldn’t save the file" = "Il-fajl ma setax jiġi ssejvjat";
 "Connect your AI app below. Then ask it to find something you said, to learn the names you use, or to publish a recording as a page. Nothing is published unless you ask." = "Qabbad l-app AI tiegħek hawn taħt. Imbagħad itlobha ssib xi ħaġa li għidt, titgħallem l-ismijiet li tuża jew tippubblika reġistrazzjoni bħala paġna. Xejn ma jiġi ppubblikat jekk ma titlobx.";
 "Similar" = "Jixxiebħu";
+"Shape" = "Agħti forma";
+"Couldn’t shape this dictation. Your words are unchanged." = "Ma stajniex nagħtu forma lil din id-dettatura. Kliemek ma nbidilx.";

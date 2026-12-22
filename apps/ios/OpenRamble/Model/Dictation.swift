@@ -1021,8 +1021,13 @@ final class Dictation {
         let shaped = await RambleShaper.shape(take.text, recipe: recipe, intelligence: intelligence)
         // Deleted, continued or edited meanwhile: this shape is of other words.
         guard var latest = store.take(id), latest.text == take.text else { return shaped }
+        // Not every recipe works without a language model, and a model may
+        // fail. The page then keeps what it showed.
+        guard let words = shaped.shaped, words != take.text else {
+            return ShapedRamble(original: take.text)
+        }
         // `latest.text` stays strictly untouched Clean Verbatim.
-        latest.shapedText = shaped.shaped
+        latest.shapedText = words
         latest.shapeRecipeID = recipe.recipeID
         store.update(latest)
         return shaped

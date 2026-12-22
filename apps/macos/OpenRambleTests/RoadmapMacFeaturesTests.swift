@@ -473,6 +473,25 @@ final class RoadmapMacFeaturesTests: XCTestCase {
         XCTAssertEqual(detected.cleanedText, "Buy milk and eggs, call Alex")
     }
 
+    /// Making a text shorter takes a language model. Without one the page must
+    /// not show the original under the name of a recipe.
+    func testAShapeThatNeededAModelAndFailedSaysSo() async {
+        let state = harness.makeState()
+        let entry = HistoryEntry(date: Date(), text: "We ship on Friday, and Anna writes the notes.", audioFileName: nil)
+        await state.shapeHistoryEntryAsync(entry, recipe: .bullets)
+        let bullets = state.shapedRambles[entry.id]
+        XCTAssertNotNil(bullets?.shaped)
+        XCTAssertNil(state.shapeProblem)
+
+        await state.shapeHistoryEntryAsync(entry, recipe: .shorten)
+        XCTAssertEqual(state.shapeProblem?.entryID, entry.id)
+        XCTAssertEqual(state.shapedRambles[entry.id], bullets, "what was on the page stays")
+
+        await state.shapeHistoryEntryAsync(entry, recipe: nil)
+        XCTAssertNil(state.shapeProblem)
+        XCTAssertEqual(state.activeText(for: entry), entry.text)
+    }
+
     /// Drafts hold the same words as History, so the same setting speaks for them.
     func testDraftsLiveNoLongerThanTheTakesTheyWouldHaveBecome() throws {
         let state = harness.makeState()
@@ -614,12 +633,13 @@ final class RoadmapMacFeaturesTests: XCTestCase {
         let entry = HistoryEntry(date: Date(), text: "Привет мир", audioFileName: nil)
         await state.translateHistoryEntryAsync(entry, to: "en")
         XCTAssertEqual(state.translatedTexts[entry.id], "[en] Привет мир")
-        XCTAssertNil(state.translationStatusMessage)
+        XCTAssertNil(state.shapeProblem)
 
         // Unavailable OS / language pack surfaces clean offline message
         translator.availability = .languagePackRequired
         await state.translateHistoryEntryAsync(entry, to: "es")
-        XCTAssertNotNil(state.translationStatusMessage)
+        XCTAssertEqual(state.shapeProblem?.entryID, entry.id, "said on that dictation, not on every one")
+        XCTAssertEqual(state.shapeProblem?.message, OfflineTranslationAvailability.languagePackRequired.userMessage)
     }
 
     // MARK: - 13. #20 Local Ramble Telemetry & Shareable Bauspiel Stats Card

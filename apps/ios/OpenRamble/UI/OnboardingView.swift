@@ -476,7 +476,7 @@ enum IOSFeatureGuideTopic: String, CaseIterable, Identifiable, Sendable {
         case .dictation: return String(localized: "Dictation")
         case .everywhere: return String(localized: "Any app")
         case .playbackAndNotes: return String(localized: "Voice notes")
-        case .rewriteAndMac: return String(localized: "Reword and Mac")
+        case .rewriteAndMac: return String(localized: "Dictionary and Mac")
         case .privacy: return String(localized: "Privacy")
         }
     }
@@ -696,14 +696,10 @@ struct IOSFeatureGuideContent: View {
 
     private var rewriteAndMacCards: some View {
         VStack(alignment: .leading, spacing: 32) {
-            IOSGuideCard(title: "Reword") {
+            IOSGuideCard(title: "Shape") {
                 IOSGuideRow(
-                    title: "Reword or summarize any dictation",
-                    detail: "On iOS 26 with Apple Intelligence, open a dictation and choose Reword to clean up, turn into bullet points, draft a short email, translate, or summarize into decisions and action items."
-                )
-                IOSGuideRow(
-                    title: "Restore with one tap",
-                    detail: "Rewording runs strictly on this \(DeviceName.current) with zero cloud requests, and you can restore your original spoken words with one tap."
+                    title: "Shape any dictation",
+                    detail: "Turn a dictation into a list, tasks, an email or another language on this \(DeviceName.current). Your own words are one tap away."
                 )
             }
 

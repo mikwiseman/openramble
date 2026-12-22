@@ -1449,11 +1449,9 @@
 "Email" = "E-mail";
 "Post" = "Bericht";
 "Shorten" = "Kort in";
-"Rewrite this dictation" = "Herschrijf dit dictaat";
 "Translation (%@)" = "Vertaling (%@)";
 "Add to this dictation by speaking" = "Vul dit dictaat sprekend aan";
 "Translate" = "Vertaal";
-"Translate on this Mac" = "Vertaal op deze Mac";
 "Whisper" = "Fluisteren";
 "Restore an unfinished dictation" = "Herstel een onvoltooid dictaat";
 "Continue the last dictation" = "Ga verder met het laatste dictaat";
@@ -1525,3 +1523,5 @@
 "Couldn’t save the file" = "Het bestand kon niet worden bewaard";
 "Connect your AI app below. Then ask it to find something you said, to learn the names you use, or to publish a recording as a page. Nothing is published unless you ask." = "Verbind hieronder je AI-app. Vraag die daarna om iets terug te vinden dat je zei, de namen te leren die je gebruikt of een opname als pagina te publiceren. Er wordt niets gepubliceerd als je er niet om vraagt.";
 "Similar" = "Vergelijkbaar";
+"Shape" = "Omvormen";
+"Couldn’t shape this dictation. Your words are unchanged." = "Kon dit dictaat niet omvormen. Je woorden zijn ongewijzigd.";

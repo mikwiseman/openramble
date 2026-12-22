@@ -1449,11 +1449,9 @@
 "Email" = "Email";
 "Post" = "Ανάρτηση";
 "Shorten" = "Συντόμευση";
-"Rewrite this dictation" = "Αναδιατύπωση αυτής της υπαγόρευσης";
 "Translation (%@)" = "Μετάφραση (%@)";
 "Add to this dictation by speaking" = "Συμπλήρωση αυτής της υπαγόρευσης με ομιλία";
 "Translate" = "Μετάφραση";
-"Translate on this Mac" = "Μετάφραση σε αυτό το Mac";
 "Whisper" = "Ψίθυρος";
 "Restore an unfinished dictation" = "Επαναφορά ημιτελούς υπαγόρευσης";
 "Continue the last dictation" = "Συνέχεια της τελευταίας υπαγόρευσης";
@@ -1525,3 +1523,5 @@
 "Couldn’t save the file" = "Δεν ήταν δυνατή η αποθήκευση του αρχείου";
 "Connect your AI app below. Then ask it to find something you said, to learn the names you use, or to publish a recording as a page. Nothing is published unless you ask." = "Συνδέστε την εφαρμογή ΤΝ παρακάτω. Έπειτα ζητήστε της να βρει κάτι που είπατε, να μάθει τα ονόματα που χρησιμοποιείτε ή να δημοσιεύσει μια εγγραφή ως σελίδα. Τίποτα δεν δημοσιεύεται αν δεν το ζητήσετε.";
 "Similar" = "Παρόμοια";
+"Shape" = "Μορφοποίηση";
+"Couldn’t shape this dictation. Your words are unchanged." = "Δεν ήταν δυνατή η μορφοποίηση αυτής της υπαγόρευσης. Τα λόγια σας δεν άλλαξαν.";

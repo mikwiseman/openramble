@@ -351,6 +351,26 @@ final class RoadmapiOSFeaturesTests: XCTestCase {
         XCTAssertNil(reverted.shapeRecipeID)
     }
 
+    /// Making a text shorter takes a language model. Without one the dictation
+    /// must stay as it was, not show the original under the name of a recipe.
+    func testAShapeThatNeededAModelAndFailedChangesNothing() async throws {
+        let rig = await Rig(autoCopy: { _ in })
+        defer { rig.clean() }
+        let take = Take(duration: 4, text: "We ship on Friday, and Anna writes the notes.", state: .written)
+        rig.store.insert(take)
+
+        let untouched = await rig.dictation.shapeTake(take.id, recipe: .shorten, intelligence: nil)
+        XCTAssertNil(untouched?.shaped, "nil is what makes the page say it failed")
+        XCTAssertNil(rig.store.take(take.id)?.shapedText)
+        XCTAssertNil(rig.store.take(take.id)?.shapeRecipeID)
+
+        _ = await rig.dictation.shapeTake(take.id, recipe: .bullets, intelligence: nil)
+        let bullets = try XCTUnwrap(rig.store.take(take.id)?.shapedText)
+        _ = await rig.dictation.shapeTake(take.id, recipe: .shorten, intelligence: nil)
+        XCTAssertEqual(rig.store.take(take.id)?.shapedText, bullets, "what was on the page stays")
+        XCTAssertEqual(rig.store.take(take.id)?.shapeRecipeID, ShapeRecipe.bullets.recipeID)
+    }
+
     /// Notes are not written any more. The ones there are must survive every
     /// save of the take they belong to.
     func testNotesOfAnEarlierVersionAreKept() throws {

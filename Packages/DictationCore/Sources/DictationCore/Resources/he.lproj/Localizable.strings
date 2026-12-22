@@ -1449,11 +1449,9 @@
 "Email" = "אימייל";
 "Post" = "פוסט";
 "Shorten" = "קיצור";
-"Rewrite this dictation" = "ניסוח מחדש של ההכתבה";
 "Translation (%@)" = "תרגום (%@)";
 "Add to this dictation by speaking" = "הוספה להכתבה הזו בדיבור";
 "Translate" = "תרגום";
-"Translate on this Mac" = "תרגום ב-Mac הזה";
 "Whisper" = "לחישה";
 "Restore an unfinished dictation" = "שחזור הכתבה שלא הושלמה";
 "Continue the last dictation" = "המשך ההכתבה האחרונה";
@@ -1525,3 +1523,5 @@
 "Couldn’t save the file" = "לא ניתן היה לשמור את הקובץ";
 "Connect your AI app below. Then ask it to find something you said, to learn the names you use, or to publish a recording as a page. Nothing is published unless you ask." = "חברו את יישום ה-AI שלכם למטה. אחר כך בקשו ממנו למצוא משהו שאמרתם, ללמוד את השמות שבהם אתם משתמשים או לפרסם הקלטה כדף. שום דבר לא מתפרסם בלי שתבקשו.";
 "Similar" = "דומים";
+"Shape" = "עיצוב";
+"Couldn’t shape this dictation. Your words are unchanged." = "לא ניתן היה לעצב את ההכתבה הזו. המילים שלך לא השתנו.";

@@ -1449,11 +1449,9 @@
 "Email" = "Лист";
 "Post" = "Допис";
 "Shorten" = "Коротше";
-"Rewrite this dictation" = "Переписати це диктування";
 "Translation (%@)" = "Переклад (%@)";
 "Add to this dictation by speaking" = "Договорити це диктування голосом";
 "Translate" = "Перекласти";
-"Translate on this Mac" = "Перекласти на цьому Mac";
 "Whisper" = "Шепіт";
 "Restore an unfinished dictation" = "Відновити незавершене диктування";
 "Continue the last dictation" = "Продовжити останнє диктування";
@@ -1525,3 +1523,5 @@
 "Couldn’t save the file" = "Не вдалося зберегти файл";
 "Connect your AI app below. Then ask it to find something you said, to learn the names you use, or to publish a recording as a page. Nothing is published unless you ask." = "Підключіть програму ШІ нижче. Потім попросіть її знайти сказане вами, вивчити ваші імена й назви або опублікувати запис сторінкою. Без вашого прохання нічого не публікується.";
 "Similar" = "Схожі";
+"Shape" = "Оформити";
+"Couldn’t shape this dictation. Your words are unchanged." = "Не вдалося оформити цю диктовку. Ваші слова не змінилися.";

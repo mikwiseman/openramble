@@ -1449,11 +1449,9 @@
 "Email" = "E-pasts";
 "Post" = "Ieraksts tīklā";
 "Shorten" = "Saīsināt";
-"Rewrite this dictation" = "Pārveidot šo diktātu";
 "Translation (%@)" = "Tulkojums (%@)";
 "Add to this dictation by speaking" = "Papildināt šo diktātu runājot";
 "Translate" = "Tulkot";
-"Translate on this Mac" = "Tulkot šajā Mac";
 "Whisper" = "Čuksti";
 "Restore an unfinished dictation" = "Atjaunot nepabeigtu diktātu";
 "Continue the last dictation" = "Turpināt pēdējo diktātu";
@@ -1525,3 +1523,5 @@
 "Couldn’t save the file" = "Neizdevās saglabāt failu";
 "Connect your AI app below. Then ask it to find something you said, to learn the names you use, or to publish a recording as a page. Nothing is published unless you ask." = "Tālāk savienojiet savu MI lietotni. Pēc tam palūdziet tai atrast kaut ko, ko teicāt, iemācīties jūsu lietotos vārdus vai publicēt ierakstu kā lapu. Bez jūsu lūguma nekas netiek publicēts.";
 "Similar" = "Līdzīgi";
+"Shape" = "Pārveidot";
+"Couldn’t shape this dictation. Your words are unchanged." = "Neizdevās pārveidot šo diktējumu. Jūsu vārdi nav mainīti.";

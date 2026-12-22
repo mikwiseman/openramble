@@ -1449,11 +1449,9 @@
 "Email" = "E-mail";
 "Post" = "Bejegyzés";
 "Shorten" = "Rövidítés";
-"Rewrite this dictation" = "A diktálás átfogalmazása";
 "Translation (%@)" = "Fordítás (%@)";
 "Add to this dictation by speaking" = "A diktálás kiegészítése beszéddel";
 "Translate" = "Fordítás";
-"Translate on this Mac" = "Fordítás ezen a Macen";
 "Whisper" = "Suttogás";
 "Restore an unfinished dictation" = "Befejezetlen diktálás visszaállítása";
 "Continue the last dictation" = "Az utolsó diktálás folytatása";
@@ -1525,3 +1523,5 @@
 "Couldn’t save the file" = "A fájlt nem sikerült menteni";
 "Connect your AI app below. Then ask it to find something you said, to learn the names you use, or to publish a recording as a page. Nothing is published unless you ask." = "Csatlakoztassa lent az MI-alkalmazását. Ezután kérje meg, hogy keressen meg valamit, amit mondott, tanulja meg az Ön által használt neveket, vagy tegyen közzé egy felvételt oldalként. Kérés nélkül semmi sem kerül közzétételre.";
 "Similar" = "Hasonlók";
+"Shape" = "Átalakítás";
+"Couldn’t shape this dictation. Your words are unchanged." = "Ezt a diktálást nem sikerült átalakítani. A szavai változatlanok.";

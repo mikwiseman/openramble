@@ -1449,11 +1449,9 @@
 "Email" = "Correo";
 "Post" = "Publicación";
 "Shorten" = "Acortar";
-"Rewrite this dictation" = "Reescribir este dictado";
 "Translation (%@)" = "Traducción (%@)";
 "Add to this dictation by speaking" = "Añadir a este dictado hablando";
 "Translate" = "Traducir";
-"Translate on this Mac" = "Traducir en este Mac";
 "Whisper" = "Susurro";
 "Restore an unfinished dictation" = "Recuperar un dictado sin terminar";
 "Continue the last dictation" = "Continuar el último dictado";
@@ -1525,3 +1523,5 @@
 "Couldn’t save the file" = "No se pudo guardar el archivo";
 "Connect your AI app below. Then ask it to find something you said, to learn the names you use, or to publish a recording as a page. Nothing is published unless you ask." = "Conecta tu app de IA abajo. Luego pídele que encuentre algo que dijiste, que aprenda los nombres que usas o que publique una grabación como página. No se publica nada si no lo pides.";
 "Similar" = "Parecidos";
+"Shape" = "Dar forma";
+"Couldn’t shape this dictation. Your words are unchanged." = "No se pudo dar forma a este dictado. Tus palabras no han cambiado.";

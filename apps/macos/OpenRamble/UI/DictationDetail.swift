@@ -71,17 +71,20 @@ struct DictationDetail: View {
                     )
                 }
 
-                if !entry.text.isEmpty {
-                    shapeRecipeBar
+                if let problem = state.shapeProblem, problem.entryID == entry.id {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        StateGlyphView(glyph: .attention, size: 16)
+                            .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 3 }
+                        Text(problem.message)
+                            .bauspiel(Bauspiel.Typography.note)
+                            .foregroundStyle(Bauspiel.Palette.ink)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .accessibilityElement(children: .combine)
                 }
 
                 if let translated = state.translatedTexts[entry.id], !translated.isEmpty {
                     translatedCard(translated)
-                } else if let status = state.translationStatusMessage, !status.isEmpty {
-                    Text(status)
-                        .bauspiel(Bauspiel.Typography.note)
-                        .foregroundStyle(Bauspiel.Palette.grey)
-                        .fixedSize(horizontal: false, vertical: true)
                 }
 
                 BlockDivider(inset: 0)
@@ -119,50 +122,37 @@ struct DictationDetail: View {
         )
     }
 
-    private static var recipeChips: [(title: String, recipe: ShapeRecipe?)] {
-        [
-            (L10n.tr("Original"), nil),
-            (L10n.tr("Bullets"), .bullets),
-            (L10n.tr("Tasks"), .actionItems),
-            (L10n.tr("Spec"), .spec),
-            (L10n.tr("Email"), .email),
-            (L10n.tr("Post"), .post),
-            (L10n.tr("Shorten"), .shorten),
-        ]
-    }
-
-    private var shapeRecipeBar: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 6) {
-                ForEach(Self.recipeChips, id: \.recipe) { chip in
-                    let isSelected = activeRecipe == chip.recipe
-                    Button {
-                        state.shapeHistoryEntry(entry, recipe: chip.recipe)
-                    } label: {
-                        Text(chip.title)
-                            .bauspiel(Bauspiel.Typography.meta, weight: isSelected ? .semibold : .medium)
-                            .foregroundStyle(isSelected ? Bauspiel.Palette.onInk : Bauspiel.Palette.ink)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 5)
-                            .background(
-                                isSelected ? Bauspiel.Palette.ink : Bauspiel.Palette.soft,
-                                in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous)
-                            )
+    /// Every way to change how a dictation reads. The words as they were said
+    /// stay underneath and are one click away.
+    private var shapeMenu: some View {
+        Menu {
+            if activeRecipe != nil {
+                Button(L10n.tr("Original")) { state.shapeHistoryEntry(entry, recipe: nil) }
+                Divider()
+            }
+            ForEach(ShapeRecipe.offered(withLanguageModel: state.isOnDeviceIntelligenceAvailable), id: \.recipeID) { recipe in
+                Button(recipe.title) { state.shapeHistoryEntry(entry, recipe: recipe) }
+            }
+            Divider()
+            Menu(L10n.tr("Translate")) {
+                ForEach(OfflineTranslationLanguage.supported) { language in
+                    Button(language.displayName) {
+                        state.translateTargetLanguage = language.code
+                        triggerOfflineTranslation()
                     }
-                    .buttonStyle(.plain)
-                    .disabled(state.shapingEntryID == entry.id)
-                    .accessibilityAddTraits(isSelected ? .isSelected : [])
-                }
-
-                if state.shapingEntryID == entry.id {
-                    ProgressView()
-                        .controlSize(.small)
-                        .padding(.leading, 4)
                 }
             }
+        } label: {
+            ToolLabel(activeRecipe?.title ?? L10n.tr("Shape"), symbol: "text.alignleft")
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(L10n.tr("Rewrite this dictation"))
+        .menuStyle(.button)
+        .buttonStyle(SoftButtonStyle())
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .disabled(state.shapingEntryID != nil)
+        .overlay {
+            if state.shapingEntryID == entry.id { ProgressView().controlSize(.small) }
+        }
     }
 
     private func translatedCard(_ translated: String) -> some View {
@@ -213,29 +203,7 @@ struct DictationDetail: View {
                 .help(L10n.tr("Add to this dictation by speaking"))
             }
 
-            if !entry.text.isEmpty {
-                Menu {
-                    ForEach(OfflineTranslationLanguage.supported) { language in
-                        Button {
-                            state.translateTargetLanguage = language.code
-                            triggerOfflineTranslation()
-                        } label: {
-                            if state.translateTargetLanguage == language.code {
-                                Label(language.displayName, systemImage: "checkmark")
-                            } else {
-                                Text(language.displayName)
-                            }
-                        }
-                    }
-                } label: {
-                    ToolLabel(L10n.tr("Translate"), symbol: "translate")
-                } primaryAction: {
-                    triggerOfflineTranslation()
-                }
-                .menuStyle(.borderlessButton)
-                .fixedSize()
-                .help(L10n.tr("Translate on this Mac"))
-            }
+            if !entry.text.isEmpty { shapeMenu }
 
             keepButton
         }
@@ -317,6 +285,20 @@ struct DictationDetail: View {
         .help(detail)
         .accessibilityLabel(entry.isKept ? L10n.tr("Pinned. Unpin") : L10n.tr("Pin this dictation"))
         .accessibilityHint(detail)
+    }
+}
+
+private extension ShapeRecipe {
+    var title: String {
+        switch self {
+        case .bullets: L10n.tr("Bullets")
+        case .actionItems: L10n.tr("Tasks")
+        case .spec: L10n.tr("Spec")
+        case .email: L10n.tr("Email")
+        case .post: L10n.tr("Post")
+        case .shorten: L10n.tr("Shorten")
+        case .custom: L10n.tr("Shape")
+        }
     }
 }
 

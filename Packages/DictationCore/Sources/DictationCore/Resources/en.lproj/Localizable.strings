@@ -1449,11 +1449,9 @@
 "Email" = "Email";
 "Post" = "Post";
 "Shorten" = "Shorten";
-"Rewrite this dictation" = "Rewrite this dictation";
 "Translation (%@)" = "Translation (%@)";
 "Add to this dictation by speaking" = "Add to this dictation by speaking";
 "Translate" = "Translate";
-"Translate on this Mac" = "Translate on this Mac";
 "Whisper" = "Whisper";
 "Restore an unfinished dictation" = "Restore an unfinished dictation";
 "Continue the last dictation" = "Continue the last dictation";
@@ -1525,3 +1523,5 @@
 "Couldn’t save the file" = "Couldn’t save the file";
 "Connect your AI app below. Then ask it to find something you said, to learn the names you use, or to publish a recording as a page. Nothing is published unless you ask." = "Connect your AI app below. Then ask it to find something you said, to learn the names you use, or to publish a recording as a page. Nothing is published unless you ask.";
 "Similar" = "Similar";
+"Shape" = "Shape";
+"Couldn’t shape this dictation. Your words are unchanged." = "Couldn’t shape this dictation. Your words are unchanged.";

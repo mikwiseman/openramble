@@ -1449,11 +1449,9 @@
 "Email" = "Имейл";
 "Post" = "Публикация";
 "Shorten" = "По-кратко";
-"Rewrite this dictation" = "Преработване на тази диктовка";
 "Translation (%@)" = "Превод (%@)";
 "Add to this dictation by speaking" = "Допълване на тази диктовка с глас";
 "Translate" = "Превод";
-"Translate on this Mac" = "Превод на този Mac";
 "Whisper" = "Шепот";
 "Restore an unfinished dictation" = "Възстановяване на незавършена диктовка";
 "Continue the last dictation" = "Продължаване на последната диктовка";
@@ -1525,3 +1523,5 @@
 "Couldn’t save the file" = "Файлът не можа да бъде запазен";
 "Connect your AI app below. Then ask it to find something you said, to learn the names you use, or to publish a recording as a page. Nothing is published unless you ask." = "Свържете ИИ приложението си по-долу. После го помолете да намери нещо, което сте казали, да научи имената, които използвате, или да публикува запис като страница. Нищо не се публикува, ако не го поискате.";
 "Similar" = "Подобни";
+"Shape" = "Оформи";
+"Couldn’t shape this dictation. Your words are unchanged." = "Диктовката не можа да бъде оформена. Думите ви са непроменени.";
