@@ -249,12 +249,34 @@ function rgba([red, green, blue], alpha) {
   return `rgba(${red},${green},${blue},${alpha.toFixed(3)})`;
 }
 
+/** Where a reed stands now, from its foot over its belly to its tip, and how dark it is. */
+export function pose(field, reed) {
+  const { height, rows, reeds, size } = field;
+  const row = rows[reed.depth];
+  // The field grows outward from the middle, where the sun comes up, and the
+  // days grow as they came: the first one first.
+  const grown = ease(clamp(size === "days" ? field.grown * 1.8 - reed.across * 0.8 : field.grown * 1.7 - Math.abs(reed.across - 0.5) * 1.4, 0, 1));
+  // Each reed lies down in its turn, first to last, as writing does.
+  const lying = ease(clamp(field.lying * 1.6 - reed.turn * 0.6, 0, 1));
+  const { place } = reed;
+  const lean = mix(reed.lean + (size === "days" ? (1 - grown) * 0.6 : 0), Math.PI / 2, lying);
+  const long = mix(reed.length * grown, place.length, lying);
+  const foot = [mix(reed.x, place.x, lying), mix(height * (size === "stage" ? 1.01 : size === "days" ? 0.995 : 0.97), place.y, lying)];
+  const low = mix(lean, lean * 0.22, 1 - lying);
+  const tip = [foot[0] + Math.sin(lean) * long, foot[1] - Math.cos(lean) * long];
+  const belly = [foot[0] + Math.sin(low) * long * 0.56, foot[1] - Math.cos(low) * long * 0.56];
+  // A leaning reed turns its face to the light, so a gust is a bright wave.
+  const light = reed === reeds[field.chosen] || reed.across <= field.played ? 1 : (size === "days" ? 0.4 : 0.46) + 0.54 * clamp(Math.abs(reed.lean) * 1.6, 0, 1);
+  const ink = mix(row.ink * light * mix(1, 0.6, field.down) * grown, 0.1, lying);
+  return { grown, lying, foot, belly, tip, ink };
+}
+
 /** Steps of ink between nothing and full: finer than an eye can tell. */
 const SHADES = 48;
 
 /** Paints the field. `paint` holds ink, sun and sunHigh as [red, green, blue]; `sun` null draws none. */
 export function draw(context, field, paint) {
-  const { width, height, rows, reeds, size } = field;
+  const { width, height, reeds, size } = field;
   const stage = size === "stage";
   context.clearRect(0, 0, width, height);
   if (stage && paint.sun) sun(context, field, paint);
@@ -270,27 +292,10 @@ export function draw(context, field, paint) {
     shades = new Map();
   };
   for (const reed of reeds) {
-    const row = rows[reed.depth];
     if (reed.depth !== depth) { fill(); depth = reed.depth; }
-    // The field grows outward from the middle, where the sun comes up, and the
-    // days grow as they came: the first one first.
-    const grown = ease(clamp(size === "days" ? field.grown * 1.8 - reed.across * 0.8 : field.grown * 1.7 - Math.abs(reed.across - 0.5) * 1.4, 0, 1));
-    if (grown <= 0) continue;
-    // Each reed lies down in its turn, first to last, as writing does.
-    const lying = ease(clamp(field.lying * 1.6 - reed.turn * 0.6, 0, 1));
-    const { place } = reed;
-    const lean = mix(reed.lean + (size === "days" ? (1 - grown) * 0.6 : 0), Math.PI / 2, lying);
-    const bend = 1 - lying;
-    const long = mix(reed.length * grown, place.length, lying);
-    const foot = [mix(reed.x, place.x, lying), mix(height * (stage ? 1.01 : size === "days" ? 0.995 : 0.97), place.y, lying)];
-    const low = mix(lean, lean * 0.22, bend);
-    const tip = [foot[0] + Math.sin(lean) * long, foot[1] - Math.cos(lean) * long];
-    const belly = [foot[0] + Math.sin(low) * long * 0.56, foot[1] - Math.cos(low) * long * 0.56];
-    // A leaning reed turns its face to the light, so a gust is a bright wave.
-    const light = reed === reeds[field.chosen] || reed.across <= field.played ? 1 : (size === "days" ? 0.4 : 0.46) + 0.54 * clamp(Math.abs(reed.lean) * 1.6, 0, 1);
-    const ink = mix(row.ink * light * mix(1, 0.6, field.down) * grown, 0.1, lying);
+    const { grown, lying, foot, belly, tip, ink } = pose(field, reed);
     const shade = Math.round(ink * SHADES);
-    if (shade === 0) continue;
+    if (grown <= 0 || shade === 0) continue;
     let path = shades.get(shade);
     if (!path) shades.set(shade, (path = new Path2D()));
     blade(path, foot, belly, tip, mix(reed.width, stage ? 5 : 3, lying), mix(0.3, 1, lying));
