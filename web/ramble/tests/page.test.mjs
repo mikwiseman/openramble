@@ -102,6 +102,15 @@ test("a first visit asks before it downloads anything", async () => {
   assert.equal(await page.textContent("#small"), "The speech model is 489 MB, downloaded once and kept in this browser. No account.");
   assert.equal(await page.isVisible("#record"), false);
   assert.deepEqual(outside, []);
+  // On a phone that lies on its side the words end above the reeds, whose
+  // highest one takes 84 % of their picture.
+  await page.setViewportSize({ width: 844, height: 390 });
+  const room = await page.evaluate(() => {
+    const reeds = document.getElementById("meadow").getBoundingClientRect();
+    return reeds.bottom - reeds.height * 0.84 - document.getElementById("small").getBoundingClientRect().bottom;
+  });
+  assert.ok(room >= 0, `the words lie ${-room} px deep in the reeds`);
+  await page.setViewportSize({ width: 1200, height: 800 });
 });
 
 test("a browser that keeps memory from threads says so and downloads nothing", async () => {
@@ -594,6 +603,12 @@ test("every language has room in a wide window and in a narrow one", async () =>
       await page.waitForFunction((language) => document.documentElement.lang === language, language);
       const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       assert.ok(wide <= 0, `${language} is ${wide} px too wide at ${width}`);
+      const [back, away] = await page.evaluate(() => ["restore", "clear"].map((id) => {
+        const button = document.getElementById(id);
+        button.hidden = false;
+        return button.getBoundingClientRect().top;
+      }));
+      assert.equal(back, away, `Undo and Clear stand apart in ${language} at ${width}`);
     }
   }
 });
