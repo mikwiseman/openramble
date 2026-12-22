@@ -357,7 +357,10 @@ final class Dictation {
 
     /// Strictly local crash-recovery draft index for interrupted rambles.
     let crashRecoveryStore: CrashRecoveryDraftStore
-    private(set) var pendingRecoveryDrafts: [CrashRecoveryDraft] = []
+    /// Dictations the app was closed in the middle of, found at launch.
+    private var interrupted: Set<Take.ID> = []
+    /// The newest of them, for Home to open once.
+    var interruptedToOpen: Take.ID?
 
     /// Strictly numeric local dictation stats store (zero words ever stored).
     let statsStore: RambleStatsStore
@@ -507,7 +510,7 @@ final class Dictation {
             }
         }
         applyRetention()
-        refreshPendingRecoveryDrafts()
+        takeUpInterrupted()
         store.onChange = { [weak self] in self?.takesChanged() }
         if spotlightIndexingEnabled { spotlight.rebuild(takesForSpotlight) }
     }
@@ -546,7 +549,6 @@ final class Dictation {
             let completed = store.takes.filter { $0.state != .writing && $0.id != current?.id }
             for take in completed { store.delete(take.id) }
             try? crashRecoveryStore.removeAll()
-            refreshPendingRecoveryDrafts()
             syncKeyboardSnapshot()
             return
         }
@@ -561,7 +563,6 @@ final class Dictation {
     private func prune(olderThan maxAge: TimeInterval, now: Date = .now) {
         for id in store.prune(olderThan: maxAge, now: now) { try? crashRecoveryStore.remove(id: id) }
         try? crashRecoveryStore.prune(olderThan: now.addingTimeInterval(-maxAge))
-        refreshPendingRecoveryDrafts()
     }
 
     func deleteAllTakes() {
@@ -572,7 +573,6 @@ final class Dictation {
         // Words of takes that were cut off wait here for a rescue, and copies
         // of older ones may still be inside the app: "Delete all" means them too.
         try? crashRecoveryStore.removeAll()
-        refreshPendingRecoveryDrafts()
         MarkdownVaultExporter.deleteOldVault(oldVault)
         spotlight.rebuild([])
         syncKeyboardSnapshot()
@@ -757,6 +757,18 @@ final class Dictation {
 
     /// The take being recorded, which the list does not show yet.
     var recordingID: Take.ID? { current?.id }
+
+    /// The page a dictation that is going on, or paused, is on.
+    enum LivePage: Equatable {
+        case recorder
+        /// The take that is being continued.
+        case take(Take.ID)
+    }
+
+    var livePage: LivePage? {
+        guard phase != .idle else { return nil }
+        return continuingID.map(LivePage.take) ?? .recorder
+    }
 
     /// Whether a specific take is currently being extended with live audio.
     func isRecordingContinuation(of id: Take.ID) -> Bool {
@@ -1127,57 +1139,50 @@ final class Dictation {
 
     // MARK: - Crash Recovery, Stats, Vault, Ghost Audit, Watch Intake
 
-    func refreshPendingRecoveryDrafts() {
-        let activeIDs = Set([current?.id].compactMap { $0 })
-        pendingRecoveryDrafts = crashRecoveryStore.pendingRecoveryDrafts(excludingActiveIDs: activeIDs)
+    /// Takes up what an earlier run of the app was recording when it was
+    /// closed. The sound is on disk; the words are written when the model
+    /// opens, and Home opens the newest of them.
+    private func takeUpInterrupted() {
+        for draft in crashRecoveryStore.pendingRecoveryDrafts() {
+            let id = draft.id
+            if let take = store.take(id) {
+                guard take.state == .writing || take.pendingContinuation != nil else {
+                    dismissCrashDraft(id)
+                    continue
+                }
+                if let sound = store.pendingAudioURL(for: take) ?? store.audioURL(for: take) {
+                    try? WaveFileWriter.mend(sound)
+                }
+            } else if let name = draft.audioRelativePath,
+                      FileManager.default.fileExists(atPath: store.audioFolder.appending(path: name).path) {
+                try? WaveFileWriter.mend(store.audioFolder.appending(path: name))
+                store.insert(Take(id: id, recordedAt: draft.startedAt, duration: 0, state: .writing, audioFileName: name))
+            } else if !draft.isEmpty, !draft.partialTranscript.isEmpty {
+                // The sound is gone; the words heard until then are not.
+                store.insert(Take(
+                    id: id, recordedAt: draft.startedAt, duration: draft.activeSpeechDuration,
+                    text: draft.partialTranscript, state: .written
+                ))
+                dismissCrashDraft(id)
+            } else {
+                dismissCrashDraft(id)
+                continue
+            }
+            interrupted.insert(id)
+        }
+        interruptedToOpen = store.takes.last { interrupted.contains($0.id) }?.id
     }
 
-    func recoverCrashDraft(_ id: UUID) async {
-        guard let draft = crashRecoveryStore.loadAll().first(where: { $0.id == id }) else {
-            refreshPendingRecoveryDrafts()
-            return
-        }
-        if let existing = store.take(id) {
-            if existing.state == .writing && isModelOpen {
-                await write(existing.id, copies: false)
-            }
-        } else if let audioName = draft.audioRelativePath,
-                  FileManager.default.fileExists(atPath: store.audioFolder.appending(path: audioName).path) {
-            try? WaveFileWriter.mend(store.audioFolder.appending(path: audioName))
-            let recovered = Take(
-                id: draft.id,
-                recordedAt: draft.startedAt,
-                duration: draft.activeSpeechDuration,
-                text: draft.partialTranscript,
-                state: isModelOpen ? .writing : (draft.partialTranscript.isEmpty ? .writing : .written),
-                audioFileName: audioName,
-                source: .microphone
-            )
-            store.insert(recovered)
-            if isModelOpen {
-                await write(recovered.id, copies: false)
-            }
-        } else if !draft.partialTranscript.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            let recovered = Take(
-                id: draft.id,
-                recordedAt: draft.startedAt,
-                duration: draft.activeSpeechDuration,
-                text: draft.partialTranscript,
-                state: .written,
-                audioFileName: nil,
-                source: .microphone
-            )
-            store.insert(recovered)
-        }
-        try? crashRecoveryStore.remove(id: id)
-        refreshPendingRecoveryDrafts()
-    }
+    /// Whether the app was closed while this was recorded, until the person
+    /// has read so.
+    func wasInterrupted(_ id: Take.ID) -> Bool { interrupted.contains(id) }
+
+    func dismissInterrupted(_ id: Take.ID) { interrupted.remove(id) }
 
     /// Drops what was saved in case the app was closed: the take is written,
     /// or the person does not want it.
     func dismissCrashDraft(_ id: UUID) {
         try? crashRecoveryStore.remove(id: id)
-        refreshPendingRecoveryDrafts()
     }
 
     func resetStats() {
@@ -1574,7 +1579,6 @@ final class Dictation {
         current = nil
         phase = .idle
         try? crashRecoveryStore.markCleanFinish(id: take.id)
-        refreshPendingRecoveryDrafts()
         guard segmentDuration >= Self.shortestTake else {
             live?.cancel()
             if isContinuation {
@@ -1749,7 +1753,6 @@ final class Dictation {
             return
         }
         try? crashRecoveryStore.remove(id: take.id)
-        refreshPendingRecoveryDrafts()
         if isContinuation {
             recorder.discard()
             clearPendingContinuation(for: take.id, removeFile: true)
@@ -2437,9 +2440,11 @@ final class Dictation {
     private func writeUnfinished() async {
         for take in store.unfinished where take.id != current?.id && take.id != continuingID && !writing.contains(take.id) {
             if take.pendingContinuation != nil {
-                await finishContinuation(take.id)
+                await finishContinuation(take.id, copies: !interrupted.contains(take.id))
             } else {
-                await write(take.id)
+                // What was said before the app was closed does not replace
+                // what is on the clipboard now.
+                await write(take.id, copies: !interrupted.contains(take.id))
             }
         }
     }
@@ -2740,6 +2745,9 @@ final class Dictation {
                 ticks += 1
                 if ticks % 200 == 0 {
                     self.saveCrashRecoveryCheckpoint()
+                }
+                if ticks % 600 == 0 {
+                    self.liveActivity?.stillGoing()
                 }
                 if ticks % 20 == 0, self.watchesQuietWhileRecording {
                     let seconds = (ContinuousClock.now - began) / .seconds(1)

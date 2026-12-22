@@ -72,12 +72,11 @@ final class RoadmapiOSFeaturesTests: XCTestCase {
             keyboardContainer: rig.group,
             autoCopy: { _ in }
         )
+        XCTAssertEqual(relaunched.interruptedToOpen, draftID)
         await relaunched.modelBecameReady(at: rig.root)
 
-        XCTAssertEqual(relaunched.pendingRecoveryDrafts.map(\.id), [draftID])
-
-        await relaunched.recoverCrashDraft(draftID)
-        XCTAssertTrue(relaunched.pendingRecoveryDrafts.isEmpty)
+        // Written by itself: nobody has to ask for it.
+        XCTAssertTrue(relaunched.crashRecoveryStore.loadAll().isEmpty)
         XCTAssertNotNil(rig.store.take(draftID))
         XCTAssertEqual(rig.store.take(draftID)?.state, .written)
     }
@@ -334,7 +333,7 @@ final class RoadmapiOSFeaturesTests: XCTestCase {
         let take = Take(duration: 12, text: verbatim, state: .written)
         rig.store.insert(take)
 
-        for recipe in ShapeRecipe.builtIn {
+        for recipe in ShapeRecipe.offered(withLanguageModel: false) {
             let shaped = await rig.dictation.shapeTake(take.id, recipe: recipe, intelligence: nil)
             XCTAssertNotNil(shaped)
             XCTAssertEqual(shaped?.original, verbatim, "Clean Verbatim original must never be overwritten")

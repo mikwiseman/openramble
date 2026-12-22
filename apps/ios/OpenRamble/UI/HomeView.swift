@@ -119,16 +119,22 @@ struct HomeView: View {
         .sensoryFeedback(trigger: dictation.isRecording) { _, recording in recording ? .start : .stop }
         .sensoryFeedback(.success, trigger: dictation.wordsArrived)
         .onChange(of: scenePhase) { _, phase in
-            if phase != .active {
+            if phase == .active {
+                showLive()
+            } else {
                 Task { await dictation.cancelPress() }
                 closeSearch()
                 if hidden { selectedTarget = nil; path = [] }
             }
         }
         .onChange(of: dictation.isRecording) { _, recording in
-            guard recording else { return }
-            closeSearch()
-            if dictation.continuingID == nil { selectedTarget = nil; path = [] }
+            if recording { showLive() }
+        }
+        .onChange(of: dictation.interruptedToOpen, initial: true) { _, id in
+            guard let id else { return }
+            dictation.interruptedToOpen = nil
+            // Covered text is opened by the person, never by itself.
+            if !active, !hidden { select(id) }
         }
         .onChange(of: dictation.pendingSpotlightTakeID, initial: true) { _, id in
             guard let id else { return }
@@ -146,6 +152,30 @@ struct HomeView: View {
     private func closeSearch() {
         query = ""
         searching = false
+    }
+
+    /// A dictation that is going on is what the app shows, wherever it was
+    /// started from: the Lock Screen, Control Center, the keyboard or Siri.
+    /// Walk Mode stays, since it shows the same dictation.
+    private func showLive() {
+        guard let page = dictation.livePage else { return }
+        closeSearch()
+        showsSettings = false
+        teachesVoice = false
+        choosesFile = false
+        shareItem = nil
+        switch page {
+        case .recorder:
+            path = []
+            selectedTarget = nil
+        case let .take(id):
+            let target = TakeNavigationTarget(id: id)
+            if wide {
+                if selectedID != id { selectedTarget = target }
+            } else if path.last?.id != id {
+                path = [target]
+            }
+        }
     }
 
     private func select(_ id: Take.ID, seekSeconds: TimeInterval? = nil) {
@@ -320,7 +350,7 @@ struct HomeView: View {
             } else {
                 SearchResults(query: query, select: { select($0) })
             }
-        } else if takes.isEmpty && dictation.pendingRecoveryDrafts.isEmpty {
+        } else if takes.isEmpty {
             if wide {
                 Text(flaggedOnly ? "No flagged dictations" : "No dictations yet").foregroundStyle(Bauspiel.Palette.secondary)
             } else if flaggedOnly {
@@ -349,32 +379,6 @@ struct HomeView: View {
                         .foregroundStyle(Bauspiel.Palette.ink)
                         .padding(12)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Bauspiel.Palette.soft, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
-                        .listRowSeparator(.hidden)
-                        .listRowBackground(Color.clear)
-                    }
-                    ForEach(dictation.pendingRecoveryDrafts) { draft in
-                        HStack(spacing: 10) {
-                            SignView(sign: .needsYou, size: 16)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Interrupted dictation")
-                                    .typeset(Bauspiel.Typography.smallLabel)
-                                    .foregroundStyle(Bauspiel.Palette.ink)
-                                Text(Take.length(draft.activeSpeechDuration))
-                                    .typeset(Bauspiel.Typography.meta)
-                                    .foregroundStyle(Bauspiel.Palette.grey)
-                            }
-                            Spacer(minLength: 4)
-                            Button("Recover") {
-                                Task { await dictation.recoverCrashDraft(draft.id) }
-                            }
-                            .buttonStyle(.quiet)
-                            Button("Dismiss") {
-                                dictation.dismissCrashDraft(draft.id)
-                            }
-                            .buttonStyle(.quiet)
-                        }
-                        .padding(12)
                         .background(Bauspiel.Palette.soft, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
                         .listRowSeparator(.hidden)
                         .listRowBackground(Color.clear)

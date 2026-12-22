@@ -14,17 +14,15 @@ struct OpenRambleWidgets: WidgetBundle {
 
 private typealias Stage = DictationActivityAttributes.ContentState.Stage
 
-private extension Stage {
-    /// Recording, or paused and waiting to go on: there is a take to stop.
-    var isRunning: Bool { self == .listening || self == .paused }
-}
-
 /// Control Center toggle bound to the dictation that is currently running.
 private struct DictateControlProvider: ControlValueProvider {
     var previewValue: Stage? { nil }
 
     func currentValue() async throws -> Stage? {
+        // A card the app no longer keeps up to date belongs to an app that was
+        // closed: there is nothing to stop, so the control is off.
         Activity<DictationActivityAttributes>.activities.lazy
+            .filter { $0.activityState == .active }
             .map(\.content.state.stage).first(where: \.isRunning)
     }
 }
@@ -57,18 +55,19 @@ struct DictateControl: ControlWidget {
 struct DictationLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: DictationActivityAttributes.self) { context in
-            LockScreenTake(state: context.state)
+            LockScreenTake(state: context.state.seen(isStale: context.isStale))
         } dynamicIsland: { context in
-            DynamicIsland {
+            let state = context.state.seen(isStale: context.isStale)
+            return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    StageSign(stage: context.state.stage, size: 20)
+                    StageSign(stage: state.stage, size: 20)
                         .foregroundStyle(.white)
                         .environment(\.colorScheme, .dark)
                         .frame(height: Bauspiel.Size.target)
                         .padding(.leading, 8)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    Elapsed(state: context.state)
+                    Elapsed(state: state)
                         .font(.body.monospacedDigit())
                         .foregroundStyle(.white)
                         .frame(height: Bauspiel.Size.target)
@@ -76,11 +75,11 @@ struct DictationLiveActivity: Widget {
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     HStack(spacing: 12) {
-                        Text(Self.headline(context.state))
+                        Text(Self.headline(state))
                             .font(.headline)
                             .foregroundStyle(.white)
                         Spacer(minLength: 0)
-                        if context.state.stage.isRunning {
+                        if state.stage.isRunning {
                             StopBlock()
                                 .environment(\.colorScheme, .dark)
                         }
@@ -88,11 +87,11 @@ struct DictationLiveActivity: Widget {
                     .padding(.horizontal, 8)
                 }
             } compactLeading: {
-                CompactSign(stage: context.state.stage)
+                CompactSign(stage: state.stage)
                     .environment(\.colorScheme, .dark)
             } compactTrailing: {
-                if context.state.stage.isRunning {
-                    Elapsed(state: context.state)
+                if state.stage.isRunning {
+                    Elapsed(state: state)
                         .font(.body.monospacedDigit())
                         .foregroundStyle(.white)
                         .lineLimit(1)
@@ -100,7 +99,7 @@ struct DictationLiveActivity: Widget {
                         .frame(maxWidth: 52)
                 }
             } minimal: {
-                CompactSign(stage: context.state.stage)
+                CompactSign(stage: state.stage)
                     .environment(\.colorScheme, .dark)
             }
         }
@@ -114,13 +113,14 @@ struct DictationLiveActivity: Widget {
         case .writing: String(localized: "Writing")
         case .written: String(localized: "Done")
         case .failed: String(localized: "Couldn’t write this dictation")
+        case .interrupted: String(localized: "Interrupted dictation")
         }
     }
 
     /// The small facts under the headline: the length, the words, copied.
     static func facts(_ state: DictationActivityAttributes.ContentState) -> String? {
         switch state.stage {
-        case .listening, .paused, .writing:
+        case .listening, .paused, .writing, .interrupted:
             return nil
         case .written:
             var parts: [String] = []
@@ -204,7 +204,7 @@ private struct StageSign: View {
                 Image(systemName: "pause.fill").resizable().scaledToFit().frame(height: size)
             case .writing: SignView(sign: .writing, size: size)
             case .written: SignView(sign: .done, size: size)
-            case .failed: SignView(sign: .needsYou, size: size)
+            case .failed, .interrupted: SignView(sign: .needsYou, size: size)
             }
         }
         .accessibilityElement()

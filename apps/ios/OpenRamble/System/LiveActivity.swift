@@ -12,7 +12,14 @@ import WidgetKit
 @MainActor
 final class LiveActivityController {
     typealias State = DictationActivityAttributes.ContentState
-    private var activityID: String?
+    /// How long the card is believed without hearing from the app. The app
+    /// says it is still recording far more often than this.
+    nonisolated static let patience: TimeInterval = 120
+    /// Every card this run of the app put up. Any other one was left by a run
+    /// that was closed before it could take its card down.
+    private static var started: Set<String> = []
+
+    private(set) var activityID: String?
     private var startedAt = Date.now
     /// The last thing said, whether or not this iPhone shows it.
     private(set) var state: State?
@@ -31,9 +38,42 @@ final class LiveActivityController {
         guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
         activityID = try? Activity.request(
             attributes: DictationActivityAttributes(),
-            content: ActivityContent(state: state, staleDate: nil)
+            content: Self.content(state)
         ).id
+        if let activityID { Self.started.insert(activityID) }
         Self.reloadControl()
+    }
+
+    /// The app is still here and still recording: the card stays believed.
+    func stillGoing() {
+        guard let state, state.stage.isRunning else { return }
+        update(state)
+    }
+
+    /// Takes down every card an earlier run of the app left up. It says the
+    /// app listens, its clock goes on, and its Stop has nothing to stop.
+    static func endLeftBehind() async {
+        await end(Activity<DictationActivityAttributes>.activities.map(\.id).filter { !started.contains($0) }).value
+    }
+
+    /// The app is being closed: its cards go with it. Waits, since nothing
+    /// that is still under way outlives this call.
+    static func endAllBeforeClosing() {
+        let done = DispatchSemaphore(value: 0)
+        let ending = end(Activity<DictationActivityAttributes>.activities.map(\.id))
+        Task.detached {
+            await ending.value
+            done.signal()
+        }
+        _ = done.wait(timeout: .now() + 2)
+    }
+
+    private static func end(_ ids: [String]) -> Task<Void, Never> {
+        Task.detached {
+            guard !ids.isEmpty else { return }
+            for id in ids { await find(id)?.end(nil, dismissalPolicy: .immediate) }
+            reloadControl()
+        }
     }
 
     func paused(duration: TimeInterval) {
@@ -61,7 +101,14 @@ final class LiveActivityController {
 
     private func update(_ state: State) {
         self.state = state
-        send { await $0.update(ActivityContent(state: state, staleDate: nil)) }
+        send { await $0.update(Self.content(state)) }
+    }
+
+    /// Only what needs the app to go on being true can go out of date. A
+    /// paused take waits as long as the person likes, with nothing to say.
+    private nonisolated static func content(_ state: State) -> ActivityContent<State> {
+        let ages = state.stage == .listening || state.stage == .writing
+        return ActivityContent(state: state, staleDate: ages ? .now.addingTimeInterval(patience) : nil)
     }
 
     private func end(_ state: State, after seconds: TimeInterval) {
