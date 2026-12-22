@@ -303,7 +303,7 @@
     <string name="moment_flag">Marca</string>
     <string name="flags_count">Marcas: %1$d</string>
     <string name="history_flagged">Com marca</string>
-    <string name="stats_title">Estatísticas</string>
+    <string name="stats_title">Seus números</string>
     <string name="take_parts">Partes: %1$d</string>
     <string name="shape_note">Seu texto original não muda.</string>
     <string name="shape_title">Dar forma</string>
@@ -312,26 +312,25 @@
     <string name="shape_email">E-mail</string>
     <string name="shape_spec">Especificação</string>
     <string name="shape_post">Post</string>
-    <string name="settings_whisper">Modo sussurro</string>
-    <string name="settings_whisper_note">Aumenta o volume da fala baixa.</string>
     <string name="settings_style">Estilo de escrita</string>
     <string name="tone_auto">Auto</string>
     <string name="tone_casual">Informal</string>
     <string name="tone_literal">Literal</string>
     <string name="tone_code">Código</string>
     <string name="ime_style">Estilo: %1$s</string>
-    <string name="stats_dictations">Ditados: %1$d</string>
     <string name="stats_speed">Palavras por minuto</string>
     <string name="stats_time_saved">Tempo economizado</string>
-    <string name="stats_days">Dias seguidos / recorde</string>
-    <string name="stats_rescues">Salvos do barulho</string>
-    <string name="stats_longest">Ditado mais longo</string>
+    <string name="stats_days">Dias seguidos</string>
     <string name="stats_note">Contado neste celular, sem suas palavras.</string>
-    <string name="stats_typing">Comparado a digitar %1$d palavras por minuto.</string>
+    <string name="stats_typing">Tempo economizado em relação a digitar %1$s palavras por minuto.</string>
     <string name="action_save">Salvar</string>
     <string name="state_paused">Em pausa</string>
     <string name="voice_note_title">Nota de voz</string>
     <string name="shape_action_items">Tarefas</string>
     <string name="tone_prose">Prosa</string>
-    <string name="stats_words">Palavras</string>
+    <plurals name="stats_words">
+        <item quantity="one">%1$s palavra</item>
+        <item quantity="many">%1$s de palavras</item>
+        <item quantity="other">%1$s palavras</item>
+    </plurals>
 </resources>

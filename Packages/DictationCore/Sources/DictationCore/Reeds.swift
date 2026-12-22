@@ -45,6 +45,8 @@ public struct ReedField {
         static let lean = 0.95
         /// Seconds for the field to grow.
         static let rise = 0.42
+        /// Seconds for the statistics to grow.
+        static let days = 1.1
         /// Seconds for the reeds to lie down as lines of text.
         static let settle = 0.8
         /// Seconds for the sun to go down when paused.
@@ -69,6 +71,9 @@ public struct ReedField {
     /// The loudness of the last second, newest first.
     private var heard = [Float](repeating: 0, count: 128)
 
+    /// In the statistics, the day that is read out: it stands in full ink.
+    public var chosen: Int?
+
     /// Nothing is above the ground, so nothing has to be drawn.
     public var isBare: Bool { grown == 0 }
 
@@ -90,7 +95,7 @@ public struct ReedField {
             Row(gap: 13, height: 0.8, width: 2.3, ink: 0.9, stiff: 42, ears: 0.22),
         ]
         case .capsule: [Row(gap: 5, height: 0.8, width: 2, ink: 0.92, stiff: 90)]
-        case .days: [Row(ink: 0.86, stiff: 60)]
+        case .days: [Row(ink: 0.95, stiff: 60)]
         }
     }
 }
@@ -152,7 +157,7 @@ extension ReedField {
 
     /// The statistics: one reed for each day, as tall as the words spoken that
     /// day. A day without words is only a short stub, and the best day carries
-    /// an ear.
+    /// an ear. No sound moves this field, only a hand (`brush`).
     public static func planted(days words: [Int], width: Double, height: Double, seed: UInt32 = 7) -> ReedField {
         var chance = Chance(seed: seed)
         let best = max(1, words.max() ?? 0)
@@ -167,7 +172,9 @@ extension ReedField {
                 ear: count == best, stiff: stiff, own: chance.next() * 6.28
             )
         }
-        return ReedField(width: width, height: height, size: .days, reeds: reeds)
+        var field = ReedField(width: width, height: height, size: .days, reeds: reeds)
+        field.chosen = reeds.indices.last
+        return field
     }
 
     /// The same moment on a field of another size: a window that is resized
@@ -232,10 +239,23 @@ extension ReedField {
         self.level = phase == .listening ? clamped(level) : 0
     }
 
+    /// A hand moves through the days at `x`, `speed` points a second: the reeds
+    /// there give way.
+    public mutating func brush(at x: Double, speed: Double) {
+        let push = min(3, max(-3, speed / width)) * 2.2
+        for index in reeds.indices {
+            let near = (reeds[index].x - x) / (width * 0.035)
+            reeds[index].speed = min(9, max(-9, reeds[index].speed + push * exp(-near * near)))
+        }
+    }
+
+    /// The days have grown and no reed moves: nothing more has to be drawn.
+    public var isStill: Bool { grown == 1 && reeds.allSatisfy { abs($0.speed) < 0.002 } }
+
     private mutating func tick(level loud: Double, phase: Phase) {
         let dt = Motion.tick
         time += dt
-        grown = toward(grown, phase == .resting ? 0 : 1, dt / Motion.rise)
+        grown = toward(grown, phase == .resting ? 0 : 1, dt / (size == .days ? Motion.days : Motion.rise))
         // At rest everything fades where it is: the sun does not come up to leave.
         if phase != .resting {
             down = toward(down, phase == .listening ? 0 : 1, dt / Motion.sink)
@@ -257,7 +277,9 @@ extension ReedField {
             let breath = sin(time * 1.15 + reed.across * 7 + Double(reed.depth)) * 0.045
                 + sin(time * 2.3 + reed.own) * 0.012
             let flutter = sin(time * 11 + reed.own) * 0.1 * gust
-            let goal = (tanh(gust * 1.35) * Motion.lean + flutter) * calm + breath * (0.35 + 0.65 * calm)
+            let goal = size == .days
+                ? sin(reed.own) * 0.06
+                : (tanh(gust * 1.35) * Motion.lean + flutter) * calm + breath * (0.35 + 0.65 * calm)
             // A light spring: it leans, swings back past straight, and settles.
             reeds[index].speed += ((goal - reed.lean) * reed.stiff - reed.speed * 7.2) * dt
             reeds[index].lean += reeds[index].speed * dt
@@ -292,30 +314,35 @@ extension ReedField {
         let misty = stage && lying < 1
         if misty { context.beginTransparencyLayer(auxiliaryInfo: nil) }
         if stage { drawSun(in: context, paint: paint) }
-        for reed in reeds { draw(reed, in: context, ink: paint.ink) }
+        for (index, reed) in reeds.enumerated() {
+            draw(reed, isChosen: index == chosen, in: context, ink: paint.ink)
+        }
         if misty {
             drawMist(in: context)
             context.endTransparencyLayer()
         }
     }
 
-    private func draw(_ reed: Reed, in context: CGContext, ink: CGColor) {
-        let stage = size == .stage
+    private func draw(_ reed: Reed, isChosen: Bool, in context: CGContext, ink: CGColor) {
+        let stage = size == .stage, days = size == .days
         let row = rows[reed.depth]
-        // The field grows outward from the middle, where the sun comes up.
-        let up = eased(clamped(grown * 1.7 - abs(reed.across - 0.5) * 1.4))
+        // The field grows outward from the middle, where the sun comes up, and
+        // the days grow as they came: the first one first.
+        let up = eased(clamped(
+            days ? grown * 1.8 - reed.across * 0.8 : grown * 1.7 - abs(reed.across - 0.5) * 1.4
+        ))
         guard up > 0 else { return }
         // Each reed lies down in its turn, first to last, as writing does.
         let flat = eased(clamped(lying * 1.6 - reed.turn * 0.6))
-        let lean = mix(reed.lean, .pi / 2, flat)
+        let lean = mix(reed.lean + (days ? (1 - up) * 0.6 : 0), .pi / 2, flat)
         let long = mix(reed.length * up, reed.place.length, flat)
-        let ground = height * (stage ? 1.01 : size == .days ? 0.995 : 0.97)
+        let ground = height * (stage ? 1.01 : days ? 0.995 : 0.97)
         let foot = CGPoint(x: mix(reed.x, reed.place.x, flat), y: mix(ground, reed.place.y, flat))
         let low = mix(lean, lean * 0.22, 1 - flat)
         let tip = CGPoint(x: foot.x + sin(lean) * long, y: foot.y - cos(lean) * long)
         let belly = CGPoint(x: foot.x + sin(low) * long * 0.56, y: foot.y - cos(low) * long * 0.56)
         // A leaning reed turns its face to the light, so a gust is a bright wave.
-        let light = 0.46 + 0.54 * clamped(abs(reed.lean) * 1.6)
+        let light = isChosen ? 1 : (days ? 0.4 : 0.46) + 0.54 * clamped(abs(reed.lean) * 1.6)
         let strength = mix(row.ink * light * mix(1, 0.6, down) * up, 0.1, flat)
         context.setFillColor(ink.copy(alpha: strength) ?? ink)
         blade(

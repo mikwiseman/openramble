@@ -25,6 +25,7 @@ export const MOTION = {
   wind: 0.62, // seconds a gust needs to cross the field
   lean: 0.95, // the furthest a reed bends, in radians
   rise: 0.42, // seconds for the field to grow
+  days: 1.1, // seconds for the statistics to grow
   settle: 0.8, // seconds for the reeds to lie down as lines of text
   sink: 0.5, // seconds for the sun to go down when paused
 };
@@ -37,7 +38,7 @@ const ROWS = {
     { gap: 13, height: 0.8, width: 2.3, ink: 0.9, stiff: 42, ears: 0.22 },
   ],
   capsule: [{ gap: 5, height: 0.8, width: 2, ink: 0.92, stiff: 90, ears: 0 }],
-  days: [{ ink: 0.86, stiff: 60 }],
+  days: [{ ink: 0.95, stiff: 60 }],
 };
 
 /** The lines of writing the reeds lie down as, each word as wide as a word is. */
@@ -96,6 +97,8 @@ export function plant({ width, height, size = "stage", seed = 7 }) {
 /**
  * The statistics: one reed for each day, as tall as the words spoken that day.
  * A day without words is only a short stub, and the best day carries an ear.
+ * No sound moves this field, only a hand (`brush`). `chosen` is the day that
+ * is read out: the last one, today, until a person picks another.
  */
 export function plantDays({ words, width, height, seed = 7 }) {
   const next = random(seed);
@@ -115,7 +118,16 @@ export function plantDays({ words, width, height, seed = 7 }) {
     turn: 0,
     place: { x: 0, y: 0, length: 0 },
   }));
-  return bare({ width, height, size: "days", reeds });
+  return { ...bare({ width, height, size: "days", reeds }), chosen: words.length - 1 };
+}
+
+/** A hand moves through the days at `x`, `speed` points a second: the reeds there give way. */
+export function brush(field, x, speed) {
+  const push = clamp(speed / field.width, -3, 3) * 2.2;
+  for (const reed of field.reeds) {
+    const near = (reed.x - x) / (field.width * 0.035);
+    reed.speed = clamp(reed.speed + push * Math.exp(-near * near), -9, 9);
+  }
 }
 
 /** A field before anything has grown. */
@@ -159,7 +171,7 @@ const toward = (value, goal, by) => (value < goal ? Math.min(goal, value + by) :
 function tick(field, level, phase) {
   const dt = MOTION.tick;
   field.time += dt;
-  field.grown = toward(field.grown, phase === "resting" ? 0 : 1, dt / MOTION.rise);
+  field.grown = toward(field.grown, phase === "resting" ? 0 : 1, dt / (field.size === "days" ? MOTION.days : MOTION.rise));
   // At rest everything fades where it is: the sun does not come up to leave.
   if (phase !== "resting") {
     field.down = toward(field.down, phase === "listening" ? 0 : 1, dt / MOTION.sink);
@@ -179,7 +191,7 @@ function tick(field, level, phase) {
     const breath = Math.sin(field.time * 1.15 + reed.across * 7 + reed.depth) * 0.045
       + Math.sin(field.time * 2.3 + reed.own) * 0.012;
     const flutter = Math.sin(field.time * 11 + reed.own) * 0.1 * gust;
-    const goal = (Math.tanh(gust * 1.35) * MOTION.lean + flutter) * calm + breath * (0.35 + 0.65 * calm);
+    const goal = field.size === "days" ? Math.sin(reed.own) * 0.06 : (Math.tanh(gust * 1.35) * MOTION.lean + flutter) * calm + breath * (0.35 + 0.65 * calm);
     // A light spring: it leans, swings back past straight, and settles.
     reed.speed += ((goal - reed.lean) * reed.stiff - reed.speed * 7.2) * dt;
     reed.lean += reed.speed * dt;
@@ -198,13 +210,14 @@ export function draw(context, field, paint) {
   if (stage) sun(context, field, paint);
   for (const reed of reeds) {
     const row = rows[reed.depth];
-    // The field grows outward from the middle, where the sun comes up.
-    const grown = ease(clamp(field.grown * 1.7 - Math.abs(reed.across - 0.5) * 1.4, 0, 1));
+    // The field grows outward from the middle, where the sun comes up, and the
+    // days grow as they came: the first one first.
+    const grown = ease(clamp(size === "days" ? field.grown * 1.8 - reed.across * 0.8 : field.grown * 1.7 - Math.abs(reed.across - 0.5) * 1.4, 0, 1));
     if (grown <= 0) continue;
     // Each reed lies down in its turn, first to last, as writing does.
     const lying = ease(clamp(field.lying * 1.6 - reed.turn * 0.6, 0, 1));
     const { place } = reed;
-    const lean = mix(reed.lean, Math.PI / 2, lying);
+    const lean = mix(reed.lean + (size === "days" ? (1 - grown) * 0.6 : 0), Math.PI / 2, lying);
     const bend = 1 - lying;
     const long = mix(reed.length * grown, place.length, lying);
     const foot = [mix(reed.x, place.x, lying), mix(height * (stage ? 1.01 : size === "days" ? 0.995 : 0.97), place.y, lying)];
@@ -212,7 +225,7 @@ export function draw(context, field, paint) {
     const tip = [foot[0] + Math.sin(lean) * long, foot[1] - Math.cos(lean) * long];
     const belly = [foot[0] + Math.sin(low) * long * 0.56, foot[1] - Math.cos(low) * long * 0.56];
     // A leaning reed turns its face to the light, so a gust is a bright wave.
-    const light = 0.46 + 0.54 * clamp(Math.abs(reed.lean) * 1.6, 0, 1);
+    const light = reed === reeds[field.chosen] ? 1 : (size === "days" ? 0.4 : 0.46) + 0.54 * clamp(Math.abs(reed.lean) * 1.6, 0, 1);
     const ink = mix(row.ink * light * mix(1, 0.6, field.down) * grown, 0.1, lying);
     const colour = rgba(paint.ink, ink);
     blade(context, foot, belly, tip, mix(reed.width, stage ? 5 : 3, lying), mix(0.3, 1, lying), colour);

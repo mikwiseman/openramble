@@ -10,7 +10,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { fill, formOf, labelCase, words } from "../ui/l10n.mjs";
+import { dayBefore, fill, formOf, labelCase, words } from "../ui/l10n.mjs";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const english = JSON.parse(read("../src-tauri/l10n/en.json"));
@@ -109,11 +109,29 @@ test("sizes are written in the language's own units", () => {
 });
 
 test("a time is written in the language's own units", () => {
+  assert.equal(plain(words(page("en", {})).minutes(0.5)), "30 sec");
   assert.equal(plain(words(page("en", {})).minutes(45.4)), "45 min");
   assert.equal(plain(words(page("en", {})).minutes(60)), "60 min");
   assert.equal(plain(words(page("en", {})).minutes(72)), "1.2 hr");
   assert.equal(plain(words(page("ru", russian)).minutes(45)), "45 мин");
   assert.equal(plain(words(page("ru", russian)).minutes(72)), "1,2 ч");
+});
+
+test("a day is named the way the language names it, today with its own word", () => {
+  const day = new Date(2026, 11, 3, 12);
+  assert.equal(words(page("en", {}, { locale: "en-US" })).day(day, "short"), "Dec 3");
+  assert.equal(words(page("en", {}, { locale: "en-US" })).day(day, "long"), "Thursday, December 3");
+  assert.equal(words(page("ru", russian)).day(day, "long"), "Четверг, 3 декабря");
+  assert.equal(words(page("en", {})).today(), "Today");
+  assert.equal(words(page("ru", russian)).today(), "Сегодня");
+});
+
+test("the days of the numbers go back over months and years", () => {
+  const written = (date) => [date.getFullYear(), date.getMonth() + 1, date.getDate()];
+  assert.deepEqual(written(dayBefore(20270101, 0)), [2027, 1, 1]);
+  assert.deepEqual(written(dayBefore(20270101, 1)), [2026, 12, 31]);
+  assert.deepEqual(written(dayBefore(20280301, 1)), [2028, 2, 29]);
+  assert.deepEqual(written(dayBefore(20261222, 83)), [2026, 9, 30]);
 });
 
 test("progress names the unit once when both figures share it", () => {
@@ -154,6 +172,8 @@ const ui = (ending) =>
     .map((name) => read(`../ui/${name}`))
     .join("\n");
 const pages = ui(".html");
+// A page and the scripts it loads: both name strings.
+const scripted = `${pages}\n${ui(".js")}`;
 // A path, not a URL: older Node versions cannot walk folders from a URL.
 const rust = readdirSync(fileURLToPath(new URL("../src-tauri/src/", import.meta.url)), { recursive: true })
   .filter((name) => name.endsWith(".rs"))
@@ -165,15 +185,15 @@ const groups = [...new Set(ids.filter((id) => id.includes(".")).map((id) => id.s
 test("every string a page names is in the table", () => {
   const named = new Set();
   // In the markup: data-say, data-label, data-say-title and the like.
-  for (const [, id] of pages.matchAll(/data-(?:say|label)(?:-[a-z-]+)?="([^"]+)"/g)) named.add(id);
+  for (const [, id] of scripted.matchAll(/data-(?:say|label)(?:-[a-z-]+)?="([^"]+)"/g)) named.add(id);
   // In the script: say.say("id"), say.label("id"), say.into(node, "id").
-  for (const [, id] of pages.matchAll(/say\.(?:say|label|count)\(\s*"([^"]+)"/g)) named.add(id);
-  for (const [, id] of pages.matchAll(/say\.into\([^,]+,\s*"([^"]+)"/g)) named.add(id);
+  for (const [, id] of scripted.matchAll(/say\.(?:say|label|count)\(\s*"([^"]+)"/g)) named.add(id);
+  for (const [, id] of scripted.matchAll(/say\.into\([^,]+,\s*"([^"]+)"/g)) named.add(id);
   // Anywhere: a quoted id of one of the table's groups, as in "wizard.sayFirst".
-  for (const [, id] of pages.matchAll(new RegExp(`"((?:${groups.join("|")})\\.[A-Za-z0-9.]+)"`, "g"))) named.add(id);
+  for (const [, id] of scripted.matchAll(new RegExp(`"((?:${groups.join("|")})\\.[A-Za-z0-9.]+)"`, "g"))) named.add(id);
 
   assert.ok(named.size > 100, `only ${named.size} ids found: the scan no longer reads the pages`);
-  const holes = [...named].filter((id) => !(id in english));
+  const holes = [...named].filter((id) => !(id in english) && !(`${id}#other` in english));
   assert.deepEqual(holes, []);
 });
 
@@ -201,10 +221,11 @@ test("every id built from a value has its strings", () => {
 });
 
 test("every string in the table is used by a page or by the app's own side", () => {
-  const sources = pages + ui(".mjs") + rust;
+  const sources = scripted + ui(".mjs") + rust;
   const builtFrom = [...sources.matchAll(/[`"]([A-Za-z.]+\.)(?:\$\{|\{\})/g)].map(([, prefix]) => prefix);
   const unused = ids.filter((id) => {
-    if (sources.includes(`"${id}"`)) return false;
+    // A counted string is named without the form its number asks for.
+    if (sources.includes(`"${id.split("#")[0]}"`)) return false;
     if (builtFrom.some((prefix) => id.startsWith(prefix))) return false;
     // The guide's samples are named without their `said.` and `typed.`.
     const sample = id.replace(/^(?:said|typed)\./, "");

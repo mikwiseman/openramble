@@ -303,7 +303,7 @@
     <string name="moment_flag">Markering</string>
     <string name="flags_count">Markeringar: %1$d</string>
     <string name="history_flagged">Markerade</string>
-    <string name="stats_title">Statistik</string>
+    <string name="stats_title">Dina siffror</string>
     <string name="take_parts">Delar: %1$d</string>
     <string name="shape_note">Din ursprungliga text ändras inte.</string>
     <string name="shape_title">Omforma</string>
@@ -312,26 +312,24 @@
     <string name="shape_email">E-post</string>
     <string name="shape_spec">Underlag</string>
     <string name="shape_post">Inlägg</string>
-    <string name="settings_whisper">Viskläge</string>
-    <string name="settings_whisper_note">Gör tyst tal högre.</string>
     <string name="settings_style">Skrivstil</string>
     <string name="tone_auto">Auto</string>
     <string name="tone_casual">Ledig</string>
     <string name="tone_literal">Ordagrann</string>
     <string name="tone_code">Kod</string>
     <string name="ime_style">Stil: %1$s</string>
-    <string name="stats_dictations">Dikteringar: %1$d</string>
     <string name="stats_speed">Ord per minut</string>
     <string name="stats_time_saved">Sparad tid</string>
-    <string name="stats_days">Dagar i rad / rekord</string>
-    <string name="stats_rescues">Räddade ur bruset</string>
-    <string name="stats_longest">Längsta diktering</string>
+    <string name="stats_days">Dagar i rad</string>
     <string name="stats_note">Räknas på den här telefonen, utan dina ord.</string>
-    <string name="stats_typing">Jämfört med att skriva %1$d ord i minuten.</string>
+    <string name="stats_typing">Sparad tid jämfört med att skriva %1$s ord i minuten på tangentbord.</string>
     <string name="action_save">Spara</string>
     <string name="state_paused">Pausad</string>
     <string name="voice_note_title">Röstanteckning</string>
     <string name="shape_action_items">Att göra</string>
     <string name="tone_prose">Prosa</string>
-    <string name="stats_words">Ord</string>
+    <plurals name="stats_words">
+        <item quantity="one">%1$s ord</item>
+        <item quantity="other">%1$s ord</item>
+    </plurals>
 </resources>

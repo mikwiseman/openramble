@@ -370,7 +370,7 @@
         min-height: 40px;
         padding-inline: 22px;
       }
-      .history-bar h1 { margin-inline-end: auto; }
+      .history-bar #open-numbers { margin-inline-end: auto; color: var(--secondary); }
       .search-wrap {
         position: relative;
         display: inline-flex;
@@ -924,33 +924,30 @@
       .history .acts select { padding-block: 0; }
       .history li:is(:hover, :focus-within) .acts :is(.btn, select):not(:hover) { background: var(--page); }
 
-      /* Your Numbers Bauspiel SVG modal */
-      .stats-backdrop {
-        position: fixed; inset: 0; z-index: 40;
-        background: color-mix(in srgb, var(--ink) 36%, transparent);
-        display: grid; place-items: center; padding: calc(5 * var(--grid));
+      /* The page of numbers: a reed for each day */
+      .numbers {
+        width: min(640px, 100% - 32px); max-height: calc(100vh - 32px);
+        margin: auto; padding: 0; border: 0; border-radius: 24px;
+        background: var(--page); color: var(--ink); box-shadow: 0 18px 48px #0004, 0 0 0 1px var(--divider);
       }
-      .stats-dialog {
-        width: min(680px, 100%); max-height: calc(100vh - 48px); overflow-y: auto;
-        background: var(--page); color: var(--ink); border-radius: 16px;
-        box-shadow: 0 18px 48px #0004, inset 0 0 0 1px var(--divider);
-        padding: calc(5 * var(--grid)); display: grid; gap: calc(4 * var(--grid));
+      .numbers-page { padding: calc(6 * var(--grid)); }
+      .numbers::backdrop { background: color-mix(in srgb, #000 40%, transparent); }
+      .numbers header { display: flex; align-items: center; justify-content: space-between; }
+      .numbers-count { margin: 0; font: var(--t-head); color: var(--secondary); }
+      .numbers-count strong { font: 400 3.5rem/4rem var(--text); letter-spacing: -0.02em; color: var(--ink); margin-inline-end: 4px; }
+      .numbers-field { margin-top: calc(4 * var(--grid)); cursor: crosshair; touch-action: pan-y; border-radius: 12px; }
+      .numbers-field:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+      .numbers-field canvas { display: block; width: 100%; height: 168px; scale: var(--toward) 1; color: CanvasText; }
+      .numbers-span { display: flex; justify-content: space-between; margin: 8px 0 0; font: var(--t-meta); color: var(--secondary); }
+      .numbers-facts {
+        display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(4 * var(--grid));
+        margin: calc(6 * var(--grid)) 0 0;
       }
-      .stats-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-      .stats-head .btn { flex: none; }
-      .stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-      .stats-cell {
-        padding: 10px 12px; border-radius: 10px; background: var(--card);
-        box-shadow: inset 0 0 0 1px var(--divider); display: grid; gap: 2px;
-      }
-      .stats-cell strong { font: var(--t-head); font-variant-numeric: tabular-nums; }
-      .stats-svg-frame {
-        border-radius: 12px; overflow: hidden; background: var(--card);
-        box-shadow: inset 0 0 0 1px var(--divider);
-      }
-      .stats-svg-frame img { display: block; width: 100%; height: auto; }
-      .stats-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
-      @media (max-width: 620px) { .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+      .numbers-facts div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+      .numbers-facts dd { margin: 0; font: var(--t-title); }
+      .numbers-facts dt { font: var(--t-note); color: var(--secondary); }
+      .numbers-note { margin: calc(5 * var(--grid)) 0 0; font: var(--t-meta); color: var(--secondary); }
+      @media (max-width: 480px) { .numbers-page { padding: calc(5 * var(--grid)); } .numbers-count strong { font-size: 2.75rem; } }
     </style>
   </head>
   <body>
@@ -1033,6 +1030,7 @@
             <div class="scroll-edge-top" aria-hidden="true"></div>
             <div class="history-bar">
               <h1 class="t-title" data-label="history.title"></h1>
+              <button type="button" class="btn quiet" id="open-numbers" hidden></button>
               <span class="search-wrap glass">
                 <span class="ic il-search" aria-hidden="true"></span>
                 <input type="search" class="field search-field" id="history-search" data-say-placeholder="history.search" data-say-aria-label="history.search" />
@@ -1311,13 +1309,6 @@
                     <span class="pick content"><select id="settings-tone-profile" data-say-aria-label="tone.title"></select></span>
                   </div>
                 </div>
-                <label class="settings-row is-switch">
-                  <span class="settings-row-text">
-                    <b class="t-label" data-label="whisper.title"></b>
-                    <span class="t-note" data-say="whisper.note"></span>
-                  </span>
-                  <input type="checkbox" class="tog" id="whisper-mode" />
-                </label>
                 <label class="settings-row is-switch" id="media-auto-pause-row" hidden>
                   <span class="settings-row-text">
                     <b class="t-label" data-label="dictating.mediaAutoPause"></b>
@@ -1505,10 +1496,6 @@
 
               <div class="settings-card">
                 <div class="settings-row">
-                  <span class="t-label" data-label="stats.title"></span>
-                  <button type="button" class="btn content" id="about-stats-btn" data-label="stats.title"></button>
-                </div>
-                <div class="settings-row">
                   <span class="t-label" data-label="guide.open"></span>
                   <button type="button" class="btn content" id="open-guide" data-label="guide"></button>
                 </div>
@@ -1651,36 +1638,31 @@
     </div>
     </div>
 
-    <!-- Your Numbers: Bauspiel SVG telemetry modal -->
-    <div class="stats-backdrop" id="stats-modal" role="dialog" aria-modal="true" aria-labelledby="stats-modal-title" hidden>
-      <div class="stats-dialog">
-        <div class="stats-head">
-          <div class="settings-row-text">
-            <h2 class="t-title" id="stats-modal-title" data-label="stats.title"></h2>
-            <p class="t-note" data-say="stats.note"></p>
-          </div>
-          <button type="button" class="btn quiet" id="stats-close" data-label="stats.close"></button>
-        </div>
-        <div class="stats-grid">
-          <div class="stats-cell"><span class="t-cap" data-label="stats.words"></span><strong id="stats-words-val">0</strong></div>
-          <div class="stats-cell"><span class="t-cap" data-label="stats.wpm"></span><strong id="stats-wpm-val">0</strong></div>
-          <div class="stats-cell"><span class="t-cap" data-label="stats.reclaimed"></span><strong id="stats-reclaimed-val">0</strong></div>
-          <div class="stats-cell"><span class="t-cap" data-label="stats.streak"></span><strong id="stats-streak-val">0</strong></div>
-        </div>
-        <div class="stats-svg-frame">
-          <img id="stats-svg-img" alt="" />
-        </div>
-        <div class="stats-actions">
-          <button type="button" class="btn content" id="stats-copy-svg" data-label="stats.copySvg"></button>
-        </div>
+    <!-- Your numbers: one reed for every day. -->
+    <dialog class="numbers" id="numbers" aria-labelledby="numbers-title">
+      <div class="numbers-page">
+        <header>
+          <h2 class="t-head" id="numbers-title" data-part="title" aria-live="off"></h2>
+          <form method="dialog"><button class="ibtn" data-say-aria-label="stats.close"><span class="ic il-close" aria-hidden="true"></span></button></form>
+        </header>
+        <p class="numbers-count" data-part="count"></p>
+        <div class="numbers-field" data-part="field" role="slider" tabindex="0" autofocus><canvas aria-hidden="true"></canvas></div>
+        <p class="numbers-span"><span data-part="from"></span><span data-part="today"></span></p>
+        <dl class="numbers-facts">
+          <div><dt data-label="stats.reclaimed"></dt><dd data-part="saved"></dd></div>
+          <div><dt data-label="stats.wpm"></dt><dd data-part="speed"></dd></div>
+          <div><dt data-label="stats.streak"></dt><dd data-part="row"></dd></div>
+        </dl>
+        <p class="numbers-note" data-part="note"></p>
       </div>
-    </div>
+    </dialog>
 
     <script type="module">
       import { words } from "./l10n.mjs";
       import * as first from "./onboarding.mjs";
       import { watchGlass, lens } from "./lens.js";
       import { grow } from "./field.js";
+      import { openNumbers } from "./numbers.js";
 
       const refreshGlassLenses = watchGlass(document);
       let platformSurface = { os: "linux", win11: false, transparencyEnabled: false, solidSurfaces: false };
@@ -1788,7 +1770,6 @@
         showWordsWhileTalking: false,
         solidSurfaces: false,
         toneProfile: "auto",
-        whisperMode: false,
         mediaAutoPause: false,
       };
       let preferencesProblem = null;
@@ -1806,7 +1787,6 @@
       let windowTake = null;
       let windowTakeShown = false;
       const shapedByEntryId = new Map();
-      let lastStatsSvg = "";
       let currentMode = "stage";
       let stageStatusActionFn = null;
 
@@ -2555,7 +2535,6 @@
         el("history-kept").hidden = !preferences.coverHistory;
         el("show-words-while-talking").checked = Boolean(preferences.showWordsWhileTalking);
         el("solid-surfaces").checked = Boolean(preferences.solidSurfaces);
-        el("whisper-mode").checked = Boolean(preferences.whisperMode);
         el("media-auto-pause").checked = Boolean(preferences.mediaAutoPause);
         const style = el("settings-tone-profile");
         style.replaceChildren(
@@ -2581,15 +2560,6 @@
         el("preferences-problem").querySelector("span").textContent = line(preferencesProblem);
         show(el("preferences-problem"), Boolean(preferencesProblem));
       }
-      async function updateWhisperMode(enabled) {
-        try {
-          preferences = await invoke("set_whisper_mode", { enabled: Boolean(enabled) });
-          preferencesProblem = null;
-        } catch (error) {
-          preferencesProblem = error;
-        }
-        paintPreferences();
-      }
       async function updateToneProfile(profile) {
         try {
           preferences = await invoke("set_tone_profile", { profile });
@@ -2599,7 +2569,6 @@
         }
         paintPreferences();
       }
-      el("whisper-mode").addEventListener("change", (event) => updateWhisperMode(event.target.checked));
       el("settings-tone-profile").addEventListener("change", (event) => updateToneProfile(event.target.value));
       el("media-auto-pause").addEventListener("change", async (event) => {
         try {
@@ -2610,50 +2579,16 @@
         }
         paintPreferences();
       });
-      // ---------- Your Numbers Bauspiel SVG modal ----------
-      async function openStatsModal() {
-        try {
-          const summary = await invoke("get_ramble_stats");
-          const rows = [
-            ["words", say.number(summary.totalWords ?? 0)],
-            ["wpm", say.number(Math.round(summary.averageWpm ?? 0))],
-            ["reclaimed", say.minutes(summary.minutesReclaimed ?? 0)],
-            ["streak", say.number(summary.currentStreakDays ?? 0)],
-          ];
-          for (const [name, value] of rows) el(`stats-${name}-val`).textContent = value;
-          // The picture is drawn from left to right, and "15 min" in Hebrew is not.
-          const written = (value) => (say.direction === "rtl" ? `\u2067${value}\u2069` : value);
-          lastStatsSvg = await invoke("export_bauspiel_stats_svg", {
-            width: 640,
-            height: 360,
-            title: say.label("stats.title"),
-            rows: rows.map(([name, value]) => [say.label(`stats.${name}`), written(value)]),
-          }) || "";
-          if (lastStatsSvg) {
-            el("stats-svg-img").src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(lastStatsSvg)}`;
-          }
-          show(el("stats-modal"), true);
-        } catch {}
+      // ---------- The page of numbers ----------
+      async function paintNumbers() {
+        const numbers = await invoke("numbers");
+        el("open-numbers").textContent = say.count("stats.words", numbers.words);
+        show(el("open-numbers"), numbers.words > 0);
+        return numbers;
       }
-      function closeStatsModal() {
-        show(el("stats-modal"), false);
-      }
-      el("about-stats-btn").addEventListener("click", openStatsModal);
-      el("stats-close").addEventListener("click", closeStatsModal);
-      el("stats-modal").addEventListener("click", (event) => {
-        if (event.target === el("stats-modal")) closeStatsModal();
-      });
-      window.addEventListener("keydown", (event) => {
-        if (event.key === "Escape" && !el("stats-modal").hidden) closeStatsModal();
-      });
-      el("stats-copy-svg").addEventListener("click", async () => {
-        if (!lastStatsSvg) return;
-        const btn = el("stats-copy-svg");
-        try {
-          await invoke("copy_history_text", { text: lastStatsSvg });
-          btn.textContent = say.label("history.copied");
-          setTimeout(() => (btn.textContent = say.label("stats.copySvg")), copiedHold());
-        } catch {}
+      el("open-numbers").addEventListener("click", async () => openNumbers(el("numbers"), await paintNumbers(), say));
+      el("numbers").addEventListener("click", (event) => {
+        if (event.target === el("numbers")) el("numbers").close();
       });
       el("solid-surfaces").addEventListener("change", async (event) => {
         try {
@@ -3614,6 +3549,7 @@
       });
 
       async function refreshHistory() {
+        paintNumbers().catch(() => {});
         historyRows = await invoke("dictation_history");
         if (historyQuery.trim()) await search();
         else renderHistoryList();

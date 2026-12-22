@@ -307,7 +307,7 @@
     <string name="moment_flag">סימון</string>
     <string name="flags_count">סימונים: %1$d</string>
     <string name="history_flagged">עם סימון</string>
-    <string name="stats_title">נתונים</string>
+    <string name="stats_title">המספרים שלך</string>
     <string name="take_parts">חלקים: %1$d</string>
     <string name="shape_note">הטקסט המקורי לא משתנה.</string>
     <string name="shape_title">עיצוב</string>
@@ -316,26 +316,25 @@
     <string name="shape_email">אימייל</string>
     <string name="shape_spec">מפרט</string>
     <string name="shape_post">פוסט</string>
-    <string name="settings_whisper">מצב לחישה</string>
-    <string name="settings_whisper_note">מגביר דיבור שקט.</string>
     <string name="settings_style">סגנון כתיבה</string>
     <string name="tone_auto">אוטומטי</string>
     <string name="tone_casual">יומיומי</string>
     <string name="tone_literal">מילולי</string>
     <string name="tone_code">קוד</string>
     <string name="ime_style">סגנון: %1$s</string>
-    <string name="stats_dictations">הכתבות: %1$d</string>
     <string name="stats_speed">מילים בדקה</string>
     <string name="stats_time_saved">זמן שנחסך</string>
-    <string name="stats_days">ימים ברצף / שיא</string>
-    <string name="stats_rescues">ניצלו מהרעש</string>
-    <string name="stats_longest">ההכתבה הארוכה ביותר</string>
+    <string name="stats_days">ימים ברצף</string>
     <string name="stats_note">נספר בטלפון הזה, בלי המילים שלכם.</string>
-    <string name="stats_typing">בהשוואה להקלדה של %1$d מילים בדקה.</string>
+    <string name="stats_typing">הזמן שנחסך הוא בהשוואה להקלדה של %1$s מילים בדקה.</string>
     <string name="action_save">שמירה</string>
     <string name="state_paused">מושהה</string>
     <string name="voice_note_title">פתק קולי</string>
     <string name="shape_action_items">משימות</string>
     <string name="tone_prose">טקסט מעוצב</string>
-    <string name="stats_words">מילים</string>
+    <plurals name="stats_words">
+        <item quantity="one">%1$s מילה</item>
+        <item quantity="two">%1$s מילים</item>
+        <item quantity="other">%1$s מילים</item>
+    </plurals>
 </resources>

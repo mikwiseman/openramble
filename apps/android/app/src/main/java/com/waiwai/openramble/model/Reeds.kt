@@ -3,6 +3,7 @@ package com.waiwai.openramble.model
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.exp
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
@@ -38,7 +39,7 @@ class ReedField private constructor(
         CAPSULE(listOf(Row(gap = 5.0, height = 0.8, width = 2.0, ink = 0.92, stiff = 90.0))),
 
         /** The statistics: one reed for each day. */
-        DAYS(listOf(Row(gap = 0.0, height = 0.0, width = 0.0, ink = 0.86, stiff = 60.0))),
+        DAYS(listOf(Row(gap = 0.0, height = 0.0, width = 0.0, ink = 0.95, stiff = 60.0))),
     }
 
     class Row(
@@ -93,6 +94,9 @@ class ReedField private constructor(
     var room = 0.0
         private set
     var level = 0.0
+
+    /** In the statistics, the day that is read out: it stands in full ink. */
+    var chosen = if (size == Size.DAYS) reeds.lastIndex else -1
     private var left = 0.0
 
     /** The loudness of the last second, newest first. */
@@ -120,7 +124,7 @@ class ReedField private constructor(
 
     private fun tick(loud: Double, phase: Phase) {
         time += TICK
-        grown = toward(grown, if (phase == Phase.RESTING) 0.0 else 1.0, TICK / RISE)
+        grown = toward(grown, if (phase == Phase.RESTING) 0.0 else 1.0, TICK / if (size == Size.DAYS) DAYS else RISE)
         // At rest everything fades where it is: the sun does not come up to leave.
         if (phase != Phase.RESTING) {
             down = toward(down, if (phase == Phase.LISTENING) 0.0 else 1.0, TICK / SINK)
@@ -139,12 +143,34 @@ class ReedField private constructor(
             val gust = loudness(reed.across * WIND + (2 - reed.depth) * 0.03)
             val breath = sin(time * 1.15 + reed.across * 7 + reed.depth) * 0.045 + sin(time * 2.3 + reed.own) * 0.012
             val flutter = sin(time * 11 + reed.own) * 0.1 * gust
-            val goal = (tanh(gust * 1.35) * LEAN + flutter) * calm + breath * (0.35 + 0.65 * calm)
+            val goal = if (size == Size.DAYS) {
+                sin(reed.own) * 0.06
+            } else {
+                (tanh(gust * 1.35) * LEAN + flutter) * calm + breath * (0.35 + 0.65 * calm)
+            }
             // A light spring: it leans, swings back past straight, and settles.
             reed.speed += ((goal - reed.lean) * reed.stiff - reed.speed * 7.2) * TICK
             reed.lean += reed.speed * TICK
         }
     }
+
+    /** A hand moves through the days at [x], [speed] points a second: the reeds there give way. */
+    fun brush(x: Double, speed: Double) {
+        val push = (speed / width).coerceIn(-3.0, 3.0) * 2.2
+        for (reed in reeds) {
+            val near = (reed.x - x) / (width * 0.035)
+            reed.speed = (reed.speed + push * exp(-near * near)).coerceIn(-9.0, 9.0)
+        }
+    }
+
+    /** For who asked the phone for no animations: the field is simply there. */
+    fun standAtOnce() {
+        grown = 1.0
+        reeds.forEach { it.lean = 0.0 }
+    }
+
+    /** Whether nothing moves any more. */
+    val still: Boolean get() = grown == 1.0 && reeds.all { abs(it.speed) < 0.002 }
 
     /** How loud it was [ago] seconds ago, between the two nearest samples. */
     private fun loudness(ago: Double): Double {
@@ -162,6 +188,9 @@ class ReedField private constructor(
 
         /** The furthest a reed bends, in radians. */
         private const val LEAN = 0.95
+
+        /** Seconds for the statistics to grow. */
+        private const val DAYS = 1.1
 
         /** Seconds for the field to grow, to lie down as writing, and for the sun to set. */
         private const val RISE = 0.42
@@ -233,10 +262,11 @@ class ReedField private constructor(
         /**
          * The statistics: one reed for each day, as tall as the words spoken that day.
          * A day without words is only a short stub, and the best day carries an ear.
+         * No sound moves this field, only a hand ([brush]).
          */
-        fun plantDays(words: List<Int>, width: Double, height: Double, seed: Int = 7): ReedField {
+        fun plantDays(words: List<Long>, width: Double, height: Double, seed: Int = 7): ReedField {
             val next = Chance(seed)
-            val best = max(1, words.maxOrNull() ?: 0)
+            val best = max(1L, words.maxOrNull() ?: 0L)
             val gap = width / words.size
             return ReedField(
                 width, height, Size.DAYS,
@@ -286,12 +316,15 @@ class ReedShape(
 
 /** Where [reed] is, or null while nothing of it has grown. */
 fun ReedField.shape(reed: ReedField.Reed): ReedShape? {
-    // The field grows outward from the middle, where the sun comes up.
-    val up = ReedField.ease((grown * 1.7 - abs(reed.across - 0.5) * 1.4).coerceIn(0.0, 1.0))
+    val days = size == ReedField.Size.DAYS
+    // The field grows outward from the middle, where the sun comes up. The
+    // days grow as they came: the first one first.
+    val grownHere = if (days) grown * 1.8 - reed.across * 0.8 else grown * 1.7 - abs(reed.across - 0.5) * 1.4
+    val up = ReedField.ease(grownHere.coerceIn(0.0, 1.0))
     if (up <= 0) return null
     // Each reed lies down in its turn, first to last, as writing does.
     val flat = ReedField.ease((lying * 1.6 - reed.turn * 0.6).coerceIn(0.0, 1.0))
-    val lean = ReedField.mix(reed.lean, PI / 2, flat)
+    val lean = ReedField.mix(reed.lean + if (days) (1 - up) * 0.6 else 0.0, PI / 2, flat)
     val low = ReedField.mix(lean, lean * 0.22, 1 - flat)
     val long = ReedField.mix(reed.length * up, reed.place.length, flat)
     val ground = height * when (size) {
@@ -302,7 +335,11 @@ fun ReedField.shape(reed: ReedField.Reed): ReedShape? {
     val x = ReedField.mix(reed.x, reed.place.x, flat)
     val y = ReedField.mix(ground, reed.place.y, flat)
     // A leaning reed turns its face to the light, so a gust is a bright wave.
-    val light = 0.46 + 0.54 * (abs(reed.lean) * 1.6).coerceIn(0.0, 1.0)
+    val light = if (reed === reeds.getOrNull(chosen)) {
+        1.0
+    } else {
+        (if (days) 0.4 else 0.46) + 0.54 * (abs(reed.lean) * 1.6).coerceIn(0.0, 1.0)
+    }
     val ink = size.rows[reed.depth].ink * light * ReedField.mix(1.0, 0.6, down) * up
     return ReedShape(
         footX = x,

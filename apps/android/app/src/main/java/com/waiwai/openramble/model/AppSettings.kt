@@ -38,7 +38,6 @@ data class SettingsState(
     val blockScreenshots: Boolean = false,
     val maxTakesLimit: Int = 0, // 0 = keep all
     val toneStyle: ToneStyle = ToneStyle.AUTO,
-    val whisperMode: Boolean = false,
 )
 
 class AppSettings(context: Context) {
@@ -66,7 +65,6 @@ class AppSettings(context: Context) {
         blockScreenshots = prefs.getBoolean(KEY_BLOCK_SCREENSHOTS, false),
         maxTakesLimit = prefs.getInt(KEY_MAX_TAKES, 0),
         toneStyle = ToneStyle.fromKey(prefs.getString(KEY_TONE_STYLE, null)),
-        whisperMode = prefs.getBoolean(KEY_WHISPER_MODE, false),
     )
 
     fun setOnboardingCompleted(done: Boolean) = update {
@@ -156,11 +154,6 @@ class AppSettings(context: Context) {
         it.copy(toneStyle = style)
     }
 
-    fun setWhisperMode(enabled: Boolean) = update {
-        prefs.edit().putBoolean(KEY_WHISPER_MODE, enabled).apply()
-        it.copy(whisperMode = enabled)
-    }
-
     private fun update(block: (SettingsState) -> SettingsState) {
         _state.value = block(_state.value)
     }
@@ -183,6 +176,5 @@ class AppSettings(context: Context) {
         private const val KEY_BLOCK_SCREENSHOTS = "block_screenshots"
         private const val KEY_MAX_TAKES = "max_takes_limit"
         private const val KEY_TONE_STYLE = "tone_style"
-        private const val KEY_WHISPER_MODE = "whisper_mode"
     }
 }

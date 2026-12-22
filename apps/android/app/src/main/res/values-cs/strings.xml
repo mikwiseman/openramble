@@ -311,7 +311,7 @@
     <string name="moment_flag">Značka</string>
     <string name="flags_count">Značky: %1$d</string>
     <string name="history_flagged">Se značkou</string>
-    <string name="stats_title">Statistiky</string>
+    <string name="stats_title">Vaše čísla</string>
     <string name="take_parts">Části: %1$d</string>
     <string name="shape_note">Původní text se nemění.</string>
     <string name="shape_title">Přetvořit</string>
@@ -320,26 +320,26 @@
     <string name="shape_email">E-mail</string>
     <string name="shape_spec">Zadání</string>
     <string name="shape_post">Příspěvek</string>
-    <string name="settings_whisper">Režim šeptání</string>
-    <string name="settings_whisper_note">Zesílí tichou řeč.</string>
     <string name="settings_style">Styl psaní</string>
     <string name="tone_auto">Auto</string>
     <string name="tone_casual">Neformální</string>
     <string name="tone_literal">Doslovný</string>
     <string name="tone_code">Kód</string>
     <string name="ime_style">Styl: %1$s</string>
-    <string name="stats_dictations">Diktování: %1$d</string>
     <string name="stats_speed">Slova za minutu</string>
     <string name="stats_time_saved">Ušetřený čas</string>
-    <string name="stats_days">Dny v řadě / rekord</string>
-    <string name="stats_rescues">Zachráněno z hluku</string>
-    <string name="stats_longest">Nejdelší diktování</string>
+    <string name="stats_days">Dny v řadě</string>
     <string name="stats_note">Počítá se v tomto telefonu, bez vašich slov.</string>
-    <string name="stats_typing">Ve srovnání s psaním rychlostí %1$d slov za minutu.</string>
+    <string name="stats_typing">Ušetřený čas je ve srovnání s psaním rychlostí %1$s slov za minutu.</string>
     <string name="action_save">Uložit</string>
     <string name="state_paused">Pozastaveno</string>
     <string name="voice_note_title">Hlasová poznámka</string>
     <string name="shape_action_items">Úkoly</string>
     <string name="tone_prose">Próza</string>
-    <string name="stats_words">Slova</string>
+    <plurals name="stats_words">
+        <item quantity="one">%1$s slovo</item>
+        <item quantity="few">%1$s slova</item>
+        <item quantity="many">%1$s slova</item>
+        <item quantity="other">%1$s slov</item>
+    </plurals>
 </resources>

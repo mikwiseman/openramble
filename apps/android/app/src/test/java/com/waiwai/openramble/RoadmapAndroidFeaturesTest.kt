@@ -21,13 +21,9 @@ import com.waiwai.openramble.model.TimedWord
 import com.waiwai.openramble.model.ToneProfileEngine
 import com.waiwai.openramble.model.ToneStyle
 import com.waiwai.openramble.model.WordBook
-import com.waiwai.openramble.system.AudioRecorder
 import com.waiwai.openramble.system.WavFile
-import com.waiwai.openramble.system.WhisperGain
-import com.waiwai.openramble.system.WhisperGainProcessor
 import kotlinx.coroutines.test.TestScope
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -35,9 +31,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
-import kotlin.math.abs
-import kotlin.math.sin
-import kotlin.math.sqrt
 
 class RoadmapAndroidFeaturesTest {
     @get:Rule
@@ -95,41 +88,6 @@ class RoadmapAndroidFeaturesTest {
         assertEquals(ToneStyle.PROSE, ToneStyle.CASUAL.nextPill())
         assertEquals(ToneStyle.LITERAL, ToneStyle.PROSE.nextPill())
         assertEquals(ToneStyle.AUTO, ToneStyle.LITERAL.nextPill())
-    }
-
-    // ---- #5 True Whisper Mode -----------------------------------------------
-
-    @Test
-    fun whisperGainLiftsQuietSpeechWithSoftLimitingAndLeavesSilenceOrNormalUntouched() {
-        val silence = FloatArray(1600) { 0f }
-        val quiet = FloatArray(1600) { i -> (sin(i * 0.15) * 0.004).toFloat() }
-        val normal = FloatArray(1600) { i -> (sin(i * 0.15) * 0.20).toFloat() }
-
-        // Disabled passes through untouched.
-        val disabled = WhisperGain.apply(quiet, enabled = false)
-        assertEquals(quiet[10], disabled[10], 1e-6f)
-
-        // Silence stays zero.
-        val silentOut = WhisperGain.apply(silence, enabled = true)
-        assertTrue(silentOut.all { it == 0f })
-
-        // Normal speech passes untouched (unity gain).
-        val normalOut = WhisperGain.apply(normal, enabled = true)
-        assertEquals(normal[10], normalOut[10], 1e-6f)
-
-        // Whispered speech gets noticeably amplified without clipping.
-        val boosted = WhisperGain.apply(quiet, enabled = true)
-        val inRms = rms(quiet)
-        val outRms = rms(boosted)
-        assertTrue("Expected boosted RMS ($outRms) > 3x input RMS ($inRms)", outRms > inRms * 3f)
-        assertTrue("Soft limiter must keep peaks inside [-1, 1]", boosted.all { it.isFinite() && abs(it) <= 1.0f })
-
-        // Streaming processor handles consecutive quiet frames smoothly with no NaN/clip.
-        val processor = WhisperGainProcessor()
-        val frame1 = processor.processFrame(quiet, enabled = true)
-        val frame2 = processor.processFrame(quiet, enabled = true)
-        assertTrue(rms(frame2) > inRms * 2f)
-        assertTrue(frame1.all { it.isFinite() && abs(it) <= 1.0f })
     }
 
     // ---- Continue --------------------------------------------------------------
@@ -282,39 +240,6 @@ class RoadmapAndroidFeaturesTest {
         assertEquals("he said it's what it was, he did", fix("he said it's what he was, he did", 4, "it").text)
     }
 
-    // ---- #20 Local Ramble Telemetry & Bauspiel Stats ------------------------
-
-    @Test
-    fun rambleStatsStoresStrictlyNumericMetricsAndComputesStreaks() {
-        val statsFile = File(tmp.root, "stats/ramble-stats.json")
-        val store = RambleStatsStore(statsFile)
-
-        // Normal takes across year boundary -> 3-day streak.
-        store.recordTake(159, 60.0, 20261230, noisyRescue = true, voiceLockRescue = false)
-        store.recordTake(106, 60.0, 20261231, noisyRescue = false, voiceLockRescue = true)
-        store.recordTake(265, 120.0, 20270101, noisyRescue = true, voiceLockRescue = true)
-
-        val s = store.stats.value
-        assertEquals(530L, s.totalWords)
-        assertEquals(3L, s.totalTakes)
-        assertEquals(132.5, s.averageWpm(), 1e-6)
-        assertEquals(2.5, s.speedMultiplierVsTyping(), 1e-6)
-        assertEquals(6.0, s.minutesReclaimed(), 1e-6)
-        assertEquals(4L, s.totalRescues())
-        assertEquals(3, s.currentStreakDays)
-        assertEquals(3, s.longestStreakDays)
-
-        // Reload from disk verifies persistence & zero words stored.
-        val reloaded = RambleStatsStore(statsFile)
-        assertEquals(530L, reloaded.stats.value.totalWords)
-        assertEquals(3, reloaded.stats.value.longestStreakDays)
-
-        val svg = s.renderBauspielSvg(640, 400, useNative = false)
-        assertTrue(svg.startsWith("<svg "))
-        assertTrue(svg.endsWith("</svg>"))
-        assertTrue(svg.contains("530"))
-    }
-
     // ---- #21 Moment Flags & Flagged Filter ----------------------------------
 
     @Test
@@ -369,18 +294,7 @@ class RoadmapAndroidFeaturesTest {
         assertEquals(SearchFound(), Search.find(takes.drop(1), "launch") { _, _ -> error("nothing to look in") })
     }
 
-    // ---- Polish Regression Tests (#5 Whisper, #7 Literal) ----
-
-    @Test
-    fun audioRecorderDoesNotApplyDuplicateWhisperGain() {
-        val hasWhisperProcessorField = AudioRecorder::class.java.declaredFields.any {
-            it.type == WhisperGainProcessor::class.java
-        }
-        assertFalse(
-            "AudioRecorder must record raw PCM cleanly without applying frame-level WhisperGain before DictationController",
-            hasWhisperProcessorField,
-        )
-    }
+    // ---- Polish Regression Tests (#7 Literal) ----
 
     @Test
     fun literalToneBypassesTextCleanupBeforePipelineRunsAndAutoResolvesHostPackage() {
@@ -438,22 +352,5 @@ class RoadmapAndroidFeaturesTest {
         }
         assertEquals("code_terminal", capturedConfig?.toneProfile)
         assertEquals(false, capturedConfig?.proseMode)
-
-        // 4. Single full-take WhisperGain calibration avoids double-gain distortion.
-        val whispered = FloatArray(1600) { i -> (sin(i * 0.15) * 0.004).toFloat() }
-        val once = WhisperGain.apply(whispered, enabled = true)
-        val twice = WhisperGain.apply(WhisperGainProcessor().processFrame(whispered, enabled = true), enabled = true)
-        assertTrue("Single calibration must lift RMS near target", rms(once) > rms(whispered) * 5f)
-        assertTrue(
-            "Single full-take calibration produces cleaner calibrated gain than frame+take double pass",
-            rms(once) != rms(twice),
-        )
-    }
-
-    private fun rms(samples: FloatArray): Float {
-        if (samples.isEmpty()) return 0f
-        var sum = 0.0
-        for (s in samples) sum += (s * s).toDouble()
-        return sqrt(sum / samples.size).toFloat()
     }
 }

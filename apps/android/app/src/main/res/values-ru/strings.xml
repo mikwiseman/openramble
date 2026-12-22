@@ -317,7 +317,7 @@
     <string name="moment_flag">Метка</string>
     <string name="flags_count">Метки: %1$d</string>
     <string name="history_flagged">С метками</string>
-    <string name="stats_title">Статистика</string>
+    <string name="stats_title">Ваши цифры</string>
     <string name="take_parts">Части: %1$d</string>
     <string name="shape_note">Исходный текст не меняется.</string>
     <string name="shape_title">Оформить</string>
@@ -326,26 +326,26 @@
     <string name="shape_email">Письмо</string>
     <string name="shape_spec">Задание</string>
     <string name="shape_post">Пост</string>
-    <string name="settings_whisper">Режим шёпота</string>
-    <string name="settings_whisper_note">Делает тихую речь громче.</string>
     <string name="settings_style">Стиль текста</string>
     <string name="tone_auto">Авто</string>
     <string name="tone_casual">Разговорный</string>
     <string name="tone_literal">Дословный</string>
     <string name="tone_code">Код</string>
     <string name="ime_style">Стиль: %1$s</string>
-    <string name="stats_dictations">Диктовки: %1$d</string>
     <string name="stats_speed">Слов в минуту</string>
     <string name="stats_time_saved">Сэкономлено времени</string>
-    <string name="stats_days">Дней подряд / рекорд</string>
-    <string name="stats_rescues">Спасено от шума</string>
-    <string name="stats_longest">Самая длинная диктовка</string>
+    <string name="stats_days">Дней подряд</string>
     <string name="stats_note">Считается на этом телефоне, без ваших слов.</string>
-    <string name="stats_typing">По сравнению с набором %1$d слов в минуту.</string>
+    <string name="stats_typing">Время сэкономлено по сравнению с набором со скоростью %1$s слова в минуту.</string>
     <string name="action_save">Сохранить</string>
     <string name="state_paused">Пауза</string>
     <string name="voice_note_title">Голосовая заметка</string>
     <string name="shape_action_items">Задачи</string>
     <string name="tone_prose">Проза</string>
-    <string name="stats_words">Слова</string>
+    <plurals name="stats_words">
+        <item quantity="one">%1$s слово</item>
+        <item quantity="few">%1$s слова</item>
+        <item quantity="many">%1$s слов</item>
+        <item quantity="other">%1$s слова</item>
+    </plurals>
 </resources>

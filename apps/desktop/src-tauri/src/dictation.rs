@@ -12,10 +12,12 @@ use crate::session::{Outcome, Refusal};
 use crate::stream::{finish_streamed, StreamedTake};
 use crate::take::{Ending, KeyJob, Waiting};
 use crate::voice_lock::VoiceLockService;
+use ramble_audio::quiet;
 use ramble_core::session::{Effect, Event, SessionMachine};
 use ramble_core::voice_lock::{TimedWord, VoiceLockFilterMode, VoiceLockWordFilterResult};
 use ramble_engine::{Engine, Recognized, SpeakerConditioning};
 use ramble_history::flags::MomentFlag;
+use ramble_history::stats::count_words;
 use ramble_history::HistoryStore;
 use ramble_model::{Manifest, ModelState, ModelStore};
 use ramble_text::pipeline::TextPipeline;
@@ -626,20 +628,17 @@ impl Dictation {
         let engine_ref = Arc::clone(&self.engine);
         let vocab_ref = Arc::clone(&self.vocabulary);
         let voice_lock_ref = Arc::clone(&self.voice_lock);
-        let prefs_ref = Arc::clone(&self.preferences);
         let mut started_stream: Option<StreamedTake> = None;
 
         match Capture::start_streaming(|sample_rate, device_uid| {
             let (stream, sink) = StreamedTake::start(move |segment| {
                 let resampled =
                     ramble_audio::resample(segment, sample_rate).map_err(|e| e.to_string())?;
-                let conditioned =
-                    crate::roadmap::apply_whisper_gain(&resampled, prefs_ref.get().whisper_mode);
                 Self::recognize_slot(
                     &engine_ref,
                     &vocab_ref,
                     &engine_dir,
-                    &conditioned,
+                    &resampled,
                     Some((&voice_lock_ref, device_uid.as_deref())),
                     false,
                 )
@@ -740,13 +739,11 @@ impl Dictation {
         // Try streamed pause-bounded segments first (only decoding the tail at
         // key-up). Any failure or unstreamed short take falls back cleanly to
         // whole-take recognition so words are never lost.
-        let whisper_mode = self.preferences.get().whisper_mode;
         let streamed_recognized = active_stream.and_then(|stream| {
             let outcome = stream.finish();
             finish_streamed(outcome, &raw_samples, rate, |tail| {
                 let resampled = ramble_audio::resample(tail, rate).map_err(|e| e.to_string())?;
-                let conditioned = crate::roadmap::apply_whisper_gain(&resampled, whisper_mode);
-                self.recognize_for_dictation(&conditioned, device_uid.as_deref(), false)
+                self.recognize_for_dictation(&resampled, device_uid.as_deref(), false)
                     .map(|(recognized, _)| recognized)
             })
             .ok()
@@ -754,7 +751,7 @@ impl Dictation {
         });
 
         let samples = match ramble_audio::resample(&raw_samples, rate) {
-            Ok(samples) => crate::roadmap::apply_whisper_gain(&samples, whisper_mode),
+            Ok(samples) => samples,
             Err(error) => return self.failed(error.to_string()),
         };
         let (recognized, used_streamed, review) = match streamed_recognized {
@@ -802,9 +799,7 @@ impl Dictation {
         flags: &[MomentFlag],
         continuing: Option<&Continuing>,
     ) -> Result<WindowTake, String> {
-        let conditioned =
-            crate::roadmap::apply_whisper_gain(samples, self.preferences.get().whisper_mode);
-        let (recognized, review) = self.recognize_for_dictation(&conditioned, device_uid, true)?;
+        let (recognized, review) = self.recognize_for_dictation(samples, device_uid, true)?;
         let route = if review {
             VoiceRoute::Review
         } else if recognized.used_speaker_conditioning {
@@ -821,15 +816,10 @@ impl Dictation {
                 end_ms: i64::from(w.end_ms),
             })
             .collect();
-        let (text, _, suppressed) = self.filter_speaker(
-            recognized.text,
-            timed_words,
-            route,
-            &conditioned,
-            device_uid,
-        );
+        let (text, _, suppressed) =
+            self.filter_speaker(recognized.text, timed_words, route, samples, device_uid);
         let words = self.pipeline_for_current_prefs(None).process(&text).text;
-        self.keep_window_take(&text, words, &conditioned, suppressed, flags, continuing)
+        self.keep_window_take(&text, words, samples, suppressed, flags, continuing)
             .map_err(|e| e.to_string())
     }
 
@@ -1216,12 +1206,10 @@ impl Dictation {
 
     /// Count the words said and the time it took, and nothing else about them.
     fn count(&self, words: &str, samples: &[f32], voice_locked: bool) {
-        let said = words.split_whitespace().count() as u64;
-        if said > 0 {
+        let said = count_words(words);
+        if said > 0 && !voice_locked {
             let seconds = samples.len() as f64 / f64::from(ramble_audio::ENGINE_SAMPLE_RATE);
-            let _ = self
-                .roadmap
-                .record_take_stats(said, seconds, false, voice_locked);
+            let _ = self.roadmap.count(said, seconds);
         }
     }
 
@@ -1334,9 +1322,14 @@ impl Dictation {
             fddt: (!p.fddt.is_empty()).then_some(p.fddt.as_slice()),
             fddt_steps: p.steps,
         });
-        let heard = loaded
-            .recognize_with_speaker_cond(samples, cond)
-            .map_err(|error| error.to_string())?;
+        // Only a dictation brings a voice to look for. In one, a quiet voice is
+        // raised for the engine alone: Voice Lock and History get the sound as
+        // the microphone heard it.
+        let heard = match voice_lock {
+            Some(_) => loaded.recognize_with_speaker_cond(&quiet::raised(samples), cond),
+            None => loaded.recognize_with_speaker_cond(samples, cond),
+        }
+        .map_err(|error| error.to_string())?;
         let review = check_pause
             && heard.used_speaker_conditioning
             && !heard.text.trim().is_empty()
@@ -1877,7 +1870,8 @@ mod tests {
         // It was deleted while the person spoke.
         assert!(go_on("gone", false).kept_apart);
         assert_eq!(dictation.history().load().len(), 3);
-        assert_eq!(dictation.roadmap().stats_summary().total_takes, 4);
+        // Its words are not the owner's numbers either.
+        assert_eq!(dictation.roadmap().numbers().words, 9);
         let _ = std::fs::remove_dir_all(&root);
     }
 
@@ -2303,8 +2297,7 @@ mod tests {
         let rows = dictation.history().load();
         assert_eq!(rows.len(), 1);
         assert_eq!(rows[0].text, "sounds good to me");
-        assert_eq!(dictation.roadmap().stats_summary().total_words, 4);
-        assert_eq!(dictation.roadmap().stats_summary().total_takes, 1);
+        assert_eq!(dictation.roadmap().numbers().words, 4);
 
         let _ = std::fs::remove_dir_all(&root);
     }

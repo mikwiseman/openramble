@@ -303,7 +303,7 @@
     <string name="moment_flag">Markering</string>
     <string name="flags_count">Markeringen: %1$d</string>
     <string name="history_flagged">Gemarkeerd</string>
-    <string name="stats_title">Statistieken</string>
+    <string name="stats_title">Jouw cijfers</string>
     <string name="take_parts">Delen: %1$d</string>
     <string name="shape_note">Je oorspronkelijke tekst verandert niet.</string>
     <string name="shape_title">Omvormen</string>
@@ -312,26 +312,24 @@
     <string name="shape_email">E-mail</string>
     <string name="shape_spec">Specificatie</string>
     <string name="shape_post">Bericht</string>
-    <string name="settings_whisper">Fluistermodus</string>
-    <string name="settings_whisper_note">Maakt zachte spraak luider.</string>
     <string name="settings_style">Schrijfstijl</string>
     <string name="tone_auto">Auto</string>
     <string name="tone_casual">Informeel</string>
     <string name="tone_literal">Letterlijk</string>
     <string name="tone_code">Code</string>
     <string name="ime_style">Stijl: %1$s</string>
-    <string name="stats_dictations">Dictaten: %1$d</string>
     <string name="stats_speed">Woorden per minuut</string>
     <string name="stats_time_saved">Tijd bespaard</string>
-    <string name="stats_days">Dagen op rij / record</string>
-    <string name="stats_rescues">Gered uit lawaai</string>
-    <string name="stats_longest">Langste dictaat</string>
+    <string name="stats_days">Dagen op rij</string>
     <string name="stats_note">Geteld op deze telefoon, zonder je woorden.</string>
-    <string name="stats_typing">Vergeleken met %1$d woorden per minuut typen.</string>
+    <string name="stats_typing">Tijd bespaard vergeleken met %1$s woorden per minuut typen.</string>
     <string name="action_save">Opslaan</string>
     <string name="state_paused">Gepauzeerd</string>
     <string name="voice_note_title">Spraaknotitie</string>
     <string name="shape_action_items">Actiepunten</string>
     <string name="tone_prose">Lopende tekst</string>
-    <string name="stats_words">Woorden</string>
+    <plurals name="stats_words">
+        <item quantity="one">%1$s woord</item>
+        <item quantity="other">%1$s woorden</item>
+    </plurals>
 </resources>

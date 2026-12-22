@@ -303,7 +303,7 @@
     <string name="moment_flag">Jelölés</string>
     <string name="flags_count">Jelölések: %1$d</string>
     <string name="history_flagged">Megjelölt</string>
-    <string name="stats_title">Statisztika</string>
+    <string name="stats_title">Az Ön számai</string>
     <string name="take_parts">Részek: %1$d</string>
     <string name="shape_note">Az eredeti szöveg nem változik.</string>
     <string name="shape_title">Átalakítás</string>
@@ -312,26 +312,24 @@
     <string name="shape_email">E-mail</string>
     <string name="shape_spec">Leírás</string>
     <string name="shape_post">Bejegyzés</string>
-    <string name="settings_whisper">Suttogó mód</string>
-    <string name="settings_whisper_note">Felerősíti a halk beszédet.</string>
     <string name="settings_style">Írásstílus</string>
     <string name="tone_auto">Auto</string>
     <string name="tone_casual">Laza</string>
     <string name="tone_literal">Szó szerinti</string>
     <string name="tone_code">Kód</string>
     <string name="ime_style">Stílus: %1$s</string>
-    <string name="stats_dictations">Diktálások: %1$d</string>
     <string name="stats_speed">Szó percenként</string>
     <string name="stats_time_saved">Megtakarított idő</string>
-    <string name="stats_days">Napok egymás után / rekord</string>
-    <string name="stats_rescues">A zajból megmentve</string>
-    <string name="stats_longest">Leghosszabb diktálás</string>
+    <string name="stats_days">Egymást követő napok</string>
     <string name="stats_note">Ezen a telefonon számolva, a szavai nélkül.</string>
-    <string name="stats_typing">Percenként %1$d szavas gépeléshez képest.</string>
+    <string name="stats_typing">A megtakarított idő percenként %1$s szó begépeléséhez képest.</string>
     <string name="action_save">Mentés</string>
     <string name="state_paused">Szüneteltetve</string>
     <string name="voice_note_title">Hangjegyzet</string>
     <string name="shape_action_items">Teendők</string>
     <string name="tone_prose">Folyószöveg</string>
-    <string name="stats_words">Szavak</string>
+    <plurals name="stats_words">
+        <item quantity="one">%1$s szó</item>
+        <item quantity="other">%1$s szó</item>
+    </plurals>
 </resources>

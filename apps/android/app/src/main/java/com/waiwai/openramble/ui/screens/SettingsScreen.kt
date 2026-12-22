@@ -86,7 +86,6 @@ fun SettingsScreen(
     onOpenVoiceLockTeaching: (Boolean) -> Unit,
     onReplayWalkthrough: () -> Unit,
     onOpenLicenses: () -> Unit,
-    onOpenStats: () -> Unit = {},
     onBack: () -> Unit,
 ) {
     val palette = BauspielPaletteCurrent
@@ -293,13 +292,6 @@ fun SettingsScreen(
                 checked = state.includeStarterDictionary,
                 onCheckedChange = { settings.setIncludeStarterDictionary(it) },
             )
-            // #5 True Whisper Mode toggle.
-            ToggleRow(
-                title = stringResource(R.string.settings_whisper),
-                note = stringResource(R.string.settings_whisper_note),
-                checked = state.whisperMode,
-                onCheckedChange = { settings.setWhisperMode(it) },
-            )
             // #13 Deterministic style default (also 1-tap toggleable on Voice Keyboard).
             ChoiceRow(
                 title = R.string.settings_style,
@@ -500,7 +492,6 @@ fun SettingsScreen(
                 trailing = AppLanguage.name(AppLanguage.current(context)),
                 onClick = onOpenLanguage,
             )
-            NavRow(title = stringResource(R.string.stats_title), onClick = onOpenStats)
             NavRow(title = stringResource(R.string.guide_title), onClick = onOpenGuide)
             NavRow(title = stringResource(R.string.settings_walkthrough), onClick = onReplayWalkthrough)
             NavRow(

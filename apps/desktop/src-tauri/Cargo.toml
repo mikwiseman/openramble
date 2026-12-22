@@ -25,6 +25,8 @@ ramble-recall = { path = "../../../core/ramble-recall" }
 ramble-text = { path = "../../../core/ramble-text" }
 
 arboard = "3"
+# The day where the person is: the numbers count words by the calendar day.
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
 cpal = "0.18"
 enigo = "0.6"
 rdev = "0.5"
@@ -39,8 +41,6 @@ tauri = { version = "2", features = ["tray-icon", "macos-private-api"] }
 tauri-plugin-autostart = "2"
 tauri-plugin-opener = "2"
 tauri-plugin-single-instance = "2"
-# The person's own clock: a note in the Markdown vault is filed under their day.
-time = { version = "0.3", default-features = false, features = ["std", "local-offset"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 gtk = "0.18"

@@ -9,11 +9,16 @@ import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.graphics.RadialGradient
 import android.graphics.Shader
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -24,8 +29,12 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.LayoutDirection
@@ -220,6 +229,90 @@ fun Reeds(phase: ReedField.Phase, level: Float, modifier: Modifier = Modifier) {
                     // Read here, so that every frame is drawn without composing the page again.
                     drawn
                     drawIntoCanvas { canvas -> motion.field?.let { painter.draw(canvas.nativeCanvas, it) } }
+                }
+            },
+    )
+}
+
+/**
+ * The statistics: one reed for every day in [words]. A finger that moves along
+ * reads the days out to [onDay], null when it lifts, and the reeds give way to it.
+ */
+@Composable
+fun DayField(words: List<Long>, day: Int?, onDay: (Int?) -> Unit, modifier: Modifier = Modifier) {
+    val palette = BauspielPaletteCurrent
+    val haptics = LocalHapticFeedback.current
+    val density = LocalDensity.current.density
+    val rightToLeft = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val read by rememberUpdatedState(onDay)
+    val moves = remember { ValueAnimator.areAnimatorsEnabled() }
+    var field by remember(words) { mutableStateOf<ReedField?>(null) }
+    var moving by remember(words) { mutableStateOf(true) }
+    var drawn by remember { mutableLongStateOf(0L) }
+
+    LaunchedEffect(field, moving) {
+        val reeds = field ?: return@LaunchedEffect
+        var last = 0L
+        while (moving) {
+            withFrameNanos { now ->
+                reeds.step(if (last == 0L) 0.0 else (now - last) / 1e9, 0.0, ReedField.Phase.LISTENING)
+                last = now
+                drawn = now
+            }
+            if (reeds.still) moving = false
+        }
+    }
+    Spacer(
+        modifier
+            .scale(scaleX = if (rightToLeft) -1f else 1f, scaleY = 1f)
+            .onSizeChanged {
+                val old = field
+                field = ReedField.plantDays(words, (it.width / density).toDouble(), (it.height / density).toDouble()).also { next ->
+                    old?.let(next::goesOnFrom)
+                    if (!moves) next.standAtOnce()
+                }
+            }
+            .pointerInput(words) {
+                var known: Int? = null
+                fun touch(change: PointerInputChange) {
+                    val x = change.position.x.coerceIn(0f, size.width - 1f)
+                    val passed = change.uptimeMillis - change.previousUptimeMillis
+                    if (moves && passed > 0) {
+                        val speed = (x - change.previousPosition.x) / density * 1000.0 / passed
+                        field?.brush((x / density).toDouble(), speed)
+                        moving = true
+                    }
+                    val now = (x / size.width * words.size).toInt()
+                    if (now != known) {
+                        if (known != null) haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+                        known = now
+                        read(now)
+                    }
+                }
+                awaitEachGesture {
+                    val down = awaitFirstDown()
+                    touch(down)
+                    val drag = awaitHorizontalTouchSlopOrCancellation(down.id) { change, _ ->
+                        change.consume()
+                        touch(change)
+                    }
+                    if (drag != null) {
+                        horizontalDrag(drag.id) {
+                            touch(it)
+                            it.consume()
+                        }
+                    }
+                    known = null
+                    read(null)
+                }
+            }
+            .drawWithCache {
+                val painter = reedPainter(palette, density)
+                onDrawBehind {
+                    drawn
+                    val reeds = field ?: return@onDrawBehind
+                    reeds.chosen = day ?: words.lastIndex
+                    drawIntoCanvas { canvas -> painter.draw(canvas.nativeCanvas, reeds) }
                 }
             },
     )

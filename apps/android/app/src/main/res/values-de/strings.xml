@@ -303,7 +303,7 @@
     <string name="moment_flag">Markierung</string>
     <string name="flags_count">Markierungen: %1$d</string>
     <string name="history_flagged">Markiert</string>
-    <string name="stats_title">Statistik</string>
+    <string name="stats_title">Deine Zahlen</string>
     <string name="take_parts">Teile: %1$d</string>
     <string name="shape_note">Dein Originaltext ändert sich nicht.</string>
     <string name="shape_title">Umformen</string>
@@ -312,26 +312,24 @@
     <string name="shape_email">E-Mail</string>
     <string name="shape_spec">Konzept</string>
     <string name="shape_post">Beitrag</string>
-    <string name="settings_whisper">Flüstermodus</string>
-    <string name="settings_whisper_note">Macht leise Sprache lauter.</string>
     <string name="settings_style">Schreibstil</string>
     <string name="tone_auto">Auto</string>
     <string name="tone_casual">Locker</string>
     <string name="tone_literal">Wörtlich</string>
     <string name="tone_code">Code</string>
     <string name="ime_style">Stil: %1$s</string>
-    <string name="stats_dictations">Diktate: %1$d</string>
     <string name="stats_speed">Wörter pro Minute</string>
     <string name="stats_time_saved">Gesparte Zeit</string>
-    <string name="stats_days">Tage in Folge / Rekord</string>
-    <string name="stats_rescues">Aus dem Lärm gerettet</string>
-    <string name="stats_longest">Längstes Diktat</string>
+    <string name="stats_days">Tage in Folge</string>
     <string name="stats_note">Auf diesem Smartphone gezählt, ohne deine Wörter.</string>
-    <string name="stats_typing">Verglichen mit Tippen bei %1$d Wörtern pro Minute.</string>
+    <string name="stats_typing">Gesparte Zeit im Vergleich zum Tippen mit %1$s Wörtern pro Minute.</string>
     <string name="action_save">Speichern</string>
     <string name="state_paused">Pausiert</string>
     <string name="voice_note_title">Sprachnotiz</string>
     <string name="shape_action_items">Aufgaben</string>
     <string name="tone_prose">Fließtext</string>
-    <string name="stats_words">Wörter</string>
+    <plurals name="stats_words">
+        <item quantity="one">%1$s Wort</item>
+        <item quantity="other">%1$s Wörter</item>
+    </plurals>
 </resources>

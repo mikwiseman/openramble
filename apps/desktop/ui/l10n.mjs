@@ -69,6 +69,11 @@ function usable(locale, language) {
   }
 }
 
+/** `days` before the day `YYYYMMDD`, at noon, so that no clock change moves it. */
+export function dayBefore(today, days) {
+  return new Date(Math.floor(today / 10000), (Math.floor(today / 100) % 100) - 1, (today % 100) - days, 12);
+}
+
 /** Everything a page says, for the table it was sent. */
 export function words(page) {
   const { strings, language, direction, languages } = page;
@@ -94,11 +99,13 @@ export function words(page) {
       : number(megabytes(bytes), { style: "unit", unit: "megabyte" });
   };
 
-  /** "45 min", "1.2 hr": the unit as the language writes it. */
-  const minutes = (value) =>
-    value > 60
+  /** "40 sec", "45 min", "1.2 hr": the unit as the language writes it. */
+  const minutes = (value) => {
+    if (value < 1) return number(Math.round(value * 60), { style: "unit", unit: "second" });
+    return value > 60
       ? number(value / 60, { style: "unit", unit: "hour", maximumFractionDigits: 1 })
       : number(Math.round(value), { style: "unit", unit: "minute" });
+  };
 
   return {
     language,
@@ -124,6 +131,23 @@ export function words(page) {
             : number(megabytes(received))
           : size(received);
       return say("voice.progress", { received: part, total: size(total) });
+    },
+
+    /** The day it is, as the language says it: "Today". */
+    today: () => {
+      const now = Intl.RelativeTimeFormat.supportedLocalesOf([locale]).length
+        ? new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(0, "day")
+        : new Intl.DateTimeFormat("sv").format(new Date());
+      return now.charAt(0).toLocaleUpperCase(locale) + now.slice(1);
+    },
+
+    /** A day: "Dec 3", or with `length` "long", "Thursday, December 3". */
+    day: (date, length) => {
+      // Numbers where the browser has no dates for the language, as in `when`.
+      if (!Intl.DateTimeFormat.supportedLocalesOf([locale]).length) return new Intl.DateTimeFormat("sv").format(date);
+      const parts = length === "long" ? { weekday: "long", day: "numeric", month: "long" } : { day: "numeric", month: "short" };
+      const said = new Intl.DateTimeFormat(locale, parts).format(date);
+      return said.charAt(0).toLocaleUpperCase(locale) + said.slice(1);
     },
 
     /**

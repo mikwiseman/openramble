@@ -3,11 +3,17 @@ package com.waiwai.openramble.model
 import android.content.Context
 import android.content.res.Resources
 import android.icu.text.DateFormat
+import android.icu.text.MeasureFormat
+import android.icu.text.NumberFormat
+import android.icu.util.Measure
+import android.icu.util.MeasureUnit
 import androidx.annotation.StringRes
 import com.waiwai.openramble.R
 import com.waiwai.openramble.system.AppLanguage
+import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Date
+import kotlin.math.roundToInt
 
 /**
  * Where the app's kinds become its words. Failures, day headings and counts
@@ -93,6 +99,31 @@ object Wording {
             val start = label.date.atStartOfDay(ZoneId.systemDefault()).toInstant()
             DateFormat.getInstanceForSkeleton(skeleton, AppLanguage.locale(context)).format(Date.from(start))
         }
+    }
+
+    /** "Dec 3". */
+    fun shortDay(context: Context, day: LocalDate): String = day(context, day, DateFormat.ABBR_MONTH_DAY)
+
+    /** "Thursday, December 3". */
+    fun longDay(context: Context, day: LocalDate): String = day(context, day, DateFormat.WEEKDAY + DateFormat.MONTH_DAY)
+
+    private fun day(context: Context, day: LocalDate, skeleton: String): String =
+        DateFormat.getInstanceForSkeleton(skeleton, AppLanguage.locale(context))
+            .format(Date.from(day.atStartOfDay(ZoneId.systemDefault()).toInstant()))
+
+    /** "87,290". */
+    fun number(context: Context, value: Long): String = NumberFormat.getIntegerInstance(AppLanguage.locale(context)).format(value)
+
+    /** So many minutes, in the unit that says it best: "40 sec", "12 min", "26.3 hr". */
+    fun span(context: Context, minutes: Double): String {
+        val locale = AppLanguage.locale(context)
+        val measure = when {
+            minutes < 1 -> Measure((minutes * 60).roundToInt(), MeasureUnit.SECOND)
+            minutes <= 60 -> Measure(minutes.roundToInt(), MeasureUnit.MINUTE)
+            else -> Measure(minutes / 60, MeasureUnit.HOUR)
+        }
+        val digits = NumberFormat.getInstance(locale).apply { maximumFractionDigits = 1 }
+        return MeasureFormat.getInstance(locale, MeasureFormat.FormatWidth.SHORT, digits).formatMeasures(measure)
     }
 
     /** When a take was made and how long it runs: the clock as the person set it, 12 or 24 hours. */
