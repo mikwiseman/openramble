@@ -23,20 +23,3 @@ private struct ContentSurfaceModifier<S: Shape>: ViewModifier {
             }
     }
 }
-
-extension View {
-    /// What stays above or below a list while it scrolls. On macOS 26 the rows
-    /// fade out under it; earlier it stands on `ground`, and the rows end at it.
-    @ViewBuilder
-    func edgeBar(
-        _ edge: VerticalEdge,
-        on ground: some ShapeStyle = .bar,
-        @ViewBuilder content: () -> some View
-    ) -> some View {
-        if #available(macOS 26.0, *) {
-            safeAreaBar(edge: edge, spacing: 0, content: content)
-        } else {
-            safeAreaInset(edge: edge, spacing: 0) { content().background(ground) }
-        }
-    }
-}

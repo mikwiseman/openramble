@@ -33,13 +33,23 @@ struct RecordingDetail: View {
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .edgeBar(.bottom, on: Bauspiel.Palette.page) {
+        .safeAreaInset(edge: .bottom, spacing: 0) {
             RecordingTransport(player: player, flags: state.momentFlags(for: recording.id)) {
                 _ = state.dropMomentFlag(at: player.currentTime, itemID: recording.id)
             }
                 .padding(.horizontal, 28)
                 .padding(.top, 8)
                 .padding(.bottom, 6)
+                // The words fade out behind it, and none shows below it.
+                .background {
+                    LinearGradient(
+                        stops: [
+                            .init(color: Bauspiel.Palette.page.opacity(0), location: 0),
+                            .init(color: Bauspiel.Palette.page, location: 0.5),
+                        ],
+                        startPoint: .top, endPoint: .bottom
+                    )
+                }
         }
         .onAppear(perform: load)
         .onChange(of: recording.id) { left, _ in
@@ -767,6 +777,9 @@ private struct AtWork: View {
             LabelText(title)
                 .foregroundStyle(Bauspiel.Palette.ink)
         }
+        // In one line with the buttons beside it.
+        .padding(.horizontal, Bauspiel.Size.quietPadding)
+        .frame(minHeight: Bauspiel.Size.control)
         .accessibilityElement(children: .combine)
     }
 }

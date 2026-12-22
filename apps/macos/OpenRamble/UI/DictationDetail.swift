@@ -86,9 +86,9 @@ struct DictationDetail: View {
 
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 12) {
-                        playback
+                        playback.fixedSize()
                         Spacer(minLength: 0)
-                        detailActions
+                        detailActions.fixedSize()
                     }
                     VStack(alignment: .leading, spacing: 12) {
                         playback

@@ -552,6 +552,19 @@ struct RecordingsWindow: View {
     }
 }
 
+private extension View {
+    /// What stays above or below the list while it scrolls. On macOS 26 the
+    /// rows fade out under it; earlier it stands on the sidebar's own ground.
+    @ViewBuilder
+    func edgeBar(_ edge: VerticalEdge, @ViewBuilder content: () -> some View) -> some View {
+        if #available(macOS 26.0, *) {
+            safeAreaBar(edge: edge, spacing: 0, content: content)
+        } else {
+            safeAreaInset(edge: edge, spacing: 0) { content().background(.bar) }
+        }
+    }
+}
+
 /// Calm inline recovery banner shown when an interrupted or canceled ramble draft exists.
 private struct CrashRecoveryDraftBanner: View {
     @ObservedObject var state: AppState
