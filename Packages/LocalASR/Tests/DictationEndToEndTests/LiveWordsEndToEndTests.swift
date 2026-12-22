@@ -84,7 +84,7 @@ final class LiveWordsEndToEndTests: XCTestCase {
         var take = Take()
         if showing {
             controller.liveWordsSource = {
-                .init(looks: .init(breath: nil, steady: .seconds(2), shortest: .seconds(1), longest: .seconds(600))) { samples in
+                .init(looks: .betweenPauses) { samples in
                     let result = try await transcriber.transcribeTimed(
                         samples: quietTake.raisedForALook(samples), speakerConditioning: nil, marks: false
                     )
