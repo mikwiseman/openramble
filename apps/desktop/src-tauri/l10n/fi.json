@@ -29,8 +29,6 @@
   "dictating.keyNote": "Pidä painettuna, puhu, päästä irti.",
   "dictating.mediaAutoPause": "Keskeytä musiikki ja video puhuessani",
   "dictating.mediaAutoPauseNote": "Toisto jatkuu, kun sanelu päättyy.",
-  "dictating.showWords": "Näytä sanat puhuessani",
-  "dictating.showWordsNote": "Tämän sanelun sanat sitä mukaa kun sanot ne.",
   "dictating.title": "Sanelu",
   "download.failed": "Lataus epäonnistui: {detail}. Tarkista yhteys ja yritä uudelleen.",
   "download.mismatch": "Ladattu puhemalli ei vastannut odotettua ({detail}). Mitään ei asennettu.",

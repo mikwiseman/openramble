@@ -29,8 +29,6 @@
   "dictating.keyNote": "Segure, fale e solte.",
   "dictating.mediaAutoPause": "Pausar música e vídeo enquanto falo",
   "dictating.mediaAutoPauseNote": "A reprodução continua quando o ditado termina.",
-  "dictating.showWords": "Mostrar palavras enquanto falo",
-  "dictating.showWordsNote": "As palavras deste ditado à medida que você fala.",
   "dictating.title": "Ditado",
   "download.failed": "O download falhou: {detail}. Verifique a conexão e tente novamente.",
   "download.mismatch": "O modelo de fala baixado não era o esperado ({detail}). Nada foi instalado.",

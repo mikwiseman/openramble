@@ -29,8 +29,6 @@
   "dictating.keyNote": "Żomm, tkellem, itlaq.",
   "dictating.mediaAutoPause": "Waqqaf il-mużika u l-vidjo waqt li nitkellem",
   "dictating.mediaAutoPauseNote": "Id-daqq ikompli meta tispiċċa d-dettatura.",
-  "dictating.showWords": "Uri l-kliem waqt li nitkellem",
-  "dictating.showWordsNote": "Il-kliem ta’ din id-dettatura hekk kif tgħidu.",
   "dictating.title": "Dettatura",
   "download.failed": "It-tniżżil falla: {detail}. Iċċekkja l-konnessjoni u erġa’ pprova.",
   "download.mismatch": "Il-mudell tad-diskors imniżżel ma qabilx ma’ dak mistenni ({detail}). Ma ġie installat xejn.",

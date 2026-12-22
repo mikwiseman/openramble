@@ -29,8 +29,6 @@
   "dictating.keyNote": "Hold nede, tal, slip.",
   "dictating.mediaAutoPause": "Sæt musik og video på pause, mens jeg taler",
   "dictating.mediaAutoPauseNote": "Afspilningen fortsætter, når dikteringen slutter.",
-  "dictating.showWords": "Vis ord, mens jeg taler",
-  "dictating.showWordsNote": "Ordene i denne diktering, mens du siger dem.",
   "dictating.title": "Diktering",
   "download.failed": "Overførslen mislykkedes: {detail}. Tjek forbindelsen, og prøv igen.",
   "download.mismatch": "Den hentede talemodel svarede ikke til det forventede ({detail}). Intet blev installeret.",

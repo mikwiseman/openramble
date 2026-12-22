@@ -29,8 +29,6 @@
   "dictating.keyNote": "Hoidke all, rääkige, laske lahti.",
   "dictating.mediaAutoPause": "Peata muusika ja video rääkimise ajaks",
   "dictating.mediaAutoPauseNote": "Taasesitus jätkub, kui dikteerimine lõpeb.",
-  "dictating.showWords": "Näita sõnu rääkimise ajal",
-  "dictating.showWordsNote": "Selle dikteerimise sõnad rääkimise hetkel.",
   "dictating.title": "Dikteerimine",
   "download.failed": "Allalaadimine ebaõnnestus: {detail}. Kontrollige ühendust ja proovige uuesti.",
   "download.mismatch": "Allalaaditud kõnemudel ei vastanud oodatule ({detail}). Midagi ei paigaldatud.",

@@ -29,8 +29,6 @@
   "dictating.keyNote": "Laikykite, kalbėkite, atleiskite.",
   "dictating.mediaAutoPause": "Pristabdyti muziką ir vaizdo įrašus, kol kalbu",
   "dictating.mediaAutoPauseNote": "Atkūrimas tęsiamas, kai diktavimas baigiasi.",
-  "dictating.showWords": "Rodyti žodžius kalbant",
-  "dictating.showWordsNote": "Šio diktavimo žodžiai, kol juos sakote.",
   "dictating.title": "Diktavimas",
   "download.failed": "Atsisiųsti nepavyko: {detail}. Patikrinkite ryšį ir bandykite dar kartą.",
   "download.mismatch": "Atsisiųstas kalbos modelis neatitiko to, ko tikėtasi ({detail}). Niekas neįdiegta.",

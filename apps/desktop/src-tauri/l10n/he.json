@@ -29,8 +29,6 @@
   "dictating.keyNote": "מחזיקים, מדברים, משחררים.",
   "dictating.mediaAutoPause": "השהיית מוזיקה ווידאו בזמן הדיבור",
   "dictating.mediaAutoPauseNote": "הניגון ממשיך כשההכתבה מסתיימת.",
-  "dictating.showWords": "הצגת מילים בזמן הדיבור",
-  "dictating.showWordsNote": "המילים של ההכתבה הזו, תוך כדי דיבור.",
   "dictating.title": "הכתבה",
   "download.failed": "ההורדה נכשלה: {detail}. יש לבדוק את החיבור ולנסות שוב.",
   "download.mismatch": "מודל הדיבור שהורד שונה ממה שהיה צפוי ({detail}). שום דבר לא הותקן.",

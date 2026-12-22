@@ -29,8 +29,6 @@
   "dictating.keyNote": "Tieni premuto, parla, rilascia.",
   "dictating.mediaAutoPause": "Metti in pausa musica e video mentre parlo",
   "dictating.mediaAutoPauseNote": "La riproduzione riprende quando la dettatura finisce.",
-  "dictating.showWords": "Mostra le parole mentre parlo",
-  "dictating.showWordsNote": "Le parole di questa dettatura mentre le pronunci.",
   "dictating.title": "Dettatura",
   "download.failed": "Download non riuscito: {detail}. Controlla la connessione e riprova.",
   "download.mismatch": "Il modello vocale scaricato non corrisponde a quello previsto ({detail}). Non è stato installato nulla.",

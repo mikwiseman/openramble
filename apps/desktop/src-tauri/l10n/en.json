@@ -33,8 +33,6 @@
   "dictating.keyNote": "Hold it, talk, let go.",
   "dictating.mediaAutoPause": "Pause music and video while I talk",
   "dictating.mediaAutoPauseNote": "Playback resumes when the dictation ends.",
-  "dictating.showWords": "Show words while I talk",
-  "dictating.showWordsNote": "This dictation’s words, as you say them.",
   "dictating.title": "Dictation",
   "download.failed": "Download failed: {detail}. Check your connection and try again.",
   "download.mismatch": "The downloaded speech model didn’t match what was expected ({detail}). Nothing was installed.",

@@ -29,8 +29,6 @@
   "dictating.keyNote": "Mantén pulsada, habla y suelta.",
   "dictating.mediaAutoPause": "Pausar música y vídeo mientras hablo",
   "dictating.mediaAutoPauseNote": "La reproducción sigue cuando termina el dictado.",
-  "dictating.showWords": "Mostrar palabras mientras hablo",
-  "dictating.showWordsNote": "Las palabras de este dictado a medida que las dices.",
   "dictating.title": "Dictado",
   "download.failed": "La descarga falló: {detail}. Comprueba tu conexión e inténtalo de nuevo.",
   "download.mismatch": "El modelo de voz descargado no es el esperado ({detail}). No se instaló nada.",

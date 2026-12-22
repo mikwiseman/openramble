@@ -187,17 +187,6 @@ pub fn set_keep_dictations(
     Ok(prefs)
 }
 
-#[tauri::command]
-pub fn set_show_words_while_talking(
-    dictation: State<'_, Arc<Dictation>>,
-    enabled: bool,
-) -> Result<Preferences, Line> {
-    dictation
-        .preferences()
-        .update(|p| p.show_words_while_talking = enabled)
-        .map_err(|error| action_error("error.settings", &error))
-}
-
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PlatformSurface {

@@ -1254,13 +1254,6 @@
               <div class="settings-card">
                 <label class="settings-row is-switch">
                   <span class="settings-row-text">
-                    <b class="t-label" data-label="dictating.showWords"></b>
-                    <span class="t-note" data-say="dictating.showWordsNote"></span>
-                  </span>
-                  <input type="checkbox" class="tog" id="show-words-while-talking" />
-                </label>
-                <label class="settings-row is-switch">
-                  <span class="settings-row-text">
                     <b class="t-label" data-sign-in></b>
                     <span class="t-note" id="login-note" data-say="startup.note"></span>
                   </span>
@@ -1798,7 +1791,6 @@
       let preferences = {
         coverHistory: false,
         keepDictations: "forever",
-        showWordsWhileTalking: false,
         solidSurfaces: false,
         toneProfile: "auto",
         mediaAutoPause: false,
@@ -2541,7 +2533,6 @@
       function paintPreferences() {
         if (!say) return;
         el("cover-history").checked = Boolean(preferences.coverHistory);
-        el("show-words-while-talking").checked = Boolean(preferences.showWordsWhileTalking);
         el("solid-surfaces").checked = Boolean(preferences.solidSurfaces);
         el("media-auto-pause").checked = Boolean(preferences.mediaAutoPause);
         const style = el("settings-tone-profile");
@@ -2635,16 +2626,6 @@
         }
         paintPreferences();
         refreshHistory();
-      });
-      el("show-words-while-talking").addEventListener("change", async (event) => {
-        const enabled = event.target.checked;
-        try {
-          preferences = await invoke("set_show_words_while_talking", { enabled });
-          preferencesProblem = null;
-        } catch (error) {
-          preferencesProblem = error;
-        }
-        paintPreferences();
       });
       // ---------- the voice model, in settings and in the first run ----------
       function syncModelUI() {

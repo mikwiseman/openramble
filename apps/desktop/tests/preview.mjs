@@ -162,7 +162,6 @@ function standIn(languages, tables, manifestTotalBytes) {
   let prefs = {
     coverHistory: false,
     keepDictations: asked.has("never") ? "never" : "forever",
-    showWordsWhileTalking: false,
     toneProfile: "auto",
     mediaAutoPause: false,
   };
@@ -415,10 +414,6 @@ function standIn(languages, tables, manifestTotalBytes) {
     set_keep_dictations: ({ retention }) => {
       prefs = { ...prefs, keepDictations: retention };
       if (retention === "never") history = [];
-      return { ...prefs };
-    },
-    set_show_words_while_talking: ({ enabled }) => {
-      prefs = { ...prefs, showWordsWhileTalking: Boolean(enabled) };
       return { ...prefs };
     },
     platform_surface: () => {

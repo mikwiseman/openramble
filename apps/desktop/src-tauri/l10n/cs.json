@@ -29,8 +29,6 @@
   "dictating.keyNote": "Podržte, mluvte, pusťte.",
   "dictating.mediaAutoPause": "Pozastavit hudbu a video, když mluvím",
   "dictating.mediaAutoPauseNote": "Přehrávání pokračuje, jakmile diktování skončí.",
-  "dictating.showWords": "Zobrazovat slova při mluvení",
-  "dictating.showWordsNote": "Slova tohoto diktování, jak je vyslovujete.",
   "dictating.title": "Diktování",
   "download.failed": "Stahování se nezdařilo: {detail}. Zkontrolujte připojení a zkuste to znovu.",
   "download.mismatch": "Stažený řečový model neodpovídá tomu, co se očekávalo ({detail}). Nic se nenainstalovalo.",

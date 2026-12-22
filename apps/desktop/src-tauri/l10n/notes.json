@@ -33,8 +33,6 @@
   "dictating.keyNote": "Short subtitle under Dictation key in Settings.",
   "dictating.mediaAutoPause": "Switch in Dictation settings: music and video stop while the person dictates.",
   "dictating.mediaAutoPauseNote": "Under Pause music and video while I talk.",
-  "dictating.showWords": "Switch label: show live words while dictating.",
-  "dictating.showWordsNote": "Subtitle under Show words while I talk.",
   "dictating.title": "Section title in settings.",
   "download.failed": "{detail} is a short technical reason in English.",
   "download.mismatch": "{detail} is a short technical reason in English.",

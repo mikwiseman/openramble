@@ -3,7 +3,6 @@
 //! Defaults follow the privacy-first rules:
 //! - History text is visible by default (`cover_history = false`).
 //! - Dictations are kept forever unless a shorter window or `Never` is chosen.
-//! - Live words while talking stay off by default on desktop (`show_words_while_talking = false`).
 //! - Every setting has a default, and a setting that is no longer read is ignored,
 //!   so a file from an older version always loads.
 
@@ -77,8 +76,6 @@ pub struct Preferences {
     #[serde(default)]
     pub keep_dictations: Retention,
     #[serde(default)]
-    pub show_words_while_talking: bool,
-    #[serde(default)]
     pub solid_surfaces: bool,
     #[serde(default)]
     pub tone_profile: ToneProfileChoice,
@@ -98,7 +95,6 @@ impl Default for Preferences {
         Self {
             cover_history: false,
             keep_dictations: Retention::Forever,
-            show_words_while_talking: false,
             solid_surfaces: false,
             tone_profile: ToneProfileChoice::Auto,
             tone_app_overrides: BTreeMap::new(),
@@ -144,11 +140,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn defaults_show_history_and_keep_live_words_off() {
+    fn defaults_show_history_and_keep_it() {
         let prefs = Preferences::default();
         assert!(!prefs.cover_history);
         assert_eq!(prefs.keep_dictations, Retention::Forever);
-        assert!(!prefs.show_words_while_talking);
         assert_eq!(prefs.tone_profile, ToneProfileChoice::Auto);
         assert!(prefs.tone_app_overrides.is_empty());
         assert!(prefs.moment_flag_hotkey.is_none());
@@ -168,7 +163,6 @@ mod tests {
         let parsed: Preferences = serde_json::from_str(legacy).unwrap();
         assert!(parsed.cover_history);
         assert_eq!(parsed.keep_dictations, Retention::Days7);
-        assert!(parsed.show_words_while_talking);
         assert!(parsed.solid_surfaces);
         assert_eq!(parsed.tone_profile, ToneProfileChoice::Auto);
         assert!(!parsed.media_auto_pause);
@@ -189,7 +183,6 @@ mod tests {
             .update(|p| {
                 p.cover_history = true;
                 p.keep_dictations = Retention::Days7;
-                p.show_words_while_talking = true;
                 p.tone_profile = ToneProfileChoice::Casual;
                 p.tone_app_overrides
                     .insert("alacritty".into(), ToneProfileChoice::Code);
@@ -201,7 +194,6 @@ mod tests {
         let got = reloaded.get();
         assert!(got.cover_history);
         assert_eq!(got.keep_dictations, Retention::Days7);
-        assert!(got.show_words_while_talking);
         assert_eq!(got.tone_profile, ToneProfileChoice::Casual);
         assert_eq!(
             got.tone_app_overrides.get("alacritty"),

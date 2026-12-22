@@ -33,8 +33,6 @@
   "dictating.keyNote": "Удерживайте, говорите, отпустите.",
   "dictating.mediaAutoPause": "Ставить музыку и видео на паузу, пока я говорю",
   "dictating.mediaAutoPauseNote": "Воспроизведение продолжится после диктовки.",
-  "dictating.showWords": "Показывать слова, пока я говорю",
-  "dictating.showWordsNote": "Слова этой диктовки, пока вы говорите.",
   "dictating.title": "Диктовка",
   "download.failed": "Не удалось загрузить: {detail}. Проверьте подключение и попробуйте ещё раз.",
   "download.mismatch": "Скачанная речевая модель не совпала с ожидаемой ({detail}). Ничего не установлено.",

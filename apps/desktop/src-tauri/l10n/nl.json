@@ -29,8 +29,6 @@
   "dictating.keyNote": "Houd ingedrukt, spreek, laat los.",
   "dictating.mediaAutoPause": "Muziek en video pauzeren terwijl ik praat",
   "dictating.mediaAutoPauseNote": "Het afspelen gaat verder als het dictaat klaar is.",
-  "dictating.showWords": "Woorden tonen terwijl ik praat",
-  "dictating.showWordsNote": "De woorden van dit dictaat terwijl je ze uitspreekt.",
   "dictating.title": "Dictaat",
   "download.failed": "Download mislukt: {detail}. Controleer je verbinding en probeer het opnieuw.",
   "download.mismatch": "Het gedownloade spraakmodel was niet wat werd verwacht ({detail}). Er is niets geïnstalleerd.",

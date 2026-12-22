@@ -29,8 +29,6 @@
   "dictating.keyNote": "Maintenez, parlez, relâchez.",
   "dictating.mediaAutoPause": "Mettre musique et vidéo en pause quand je parle",
   "dictating.mediaAutoPauseNote": "La lecture reprend à la fin de la dictée.",
-  "dictating.showWords": "Afficher les mots pendant que je parle",
-  "dictating.showWordsNote": "Les mots de cette dictée au fur et à mesure.",
   "dictating.title": "Dictée",
   "download.failed": "Échec du téléchargement : {detail}. Vérifiez votre connexion et réessayez.",
   "download.mismatch": "Le modèle vocal téléchargé ne correspond pas à ce qui était attendu ({detail}). Rien n’a été installé.",

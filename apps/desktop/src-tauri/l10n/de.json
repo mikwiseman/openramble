@@ -29,8 +29,6 @@
   "dictating.keyNote": "Halten, sprechen, loslassen.",
   "dictating.mediaAutoPause": "Medien beim Sprechen pausieren",
   "dictating.mediaAutoPauseNote": "Die Wiedergabe läuft nach dem Diktat weiter.",
-  "dictating.showWords": "Worte beim Sprechen zeigen",
-  "dictating.showWordsNote": "Die Worte dieses Diktats, während du sprichst.",
   "dictating.title": "Diktat",
   "download.failed": "Download fehlgeschlagen: {detail}. Prüfe deine Verbindung und versuche es erneut.",
   "download.mismatch": "Das heruntergeladene Sprachmodell war nicht das erwartete ({detail}). Es wurde nichts installiert.",

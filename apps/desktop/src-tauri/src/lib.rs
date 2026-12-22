@@ -222,7 +222,6 @@ pub fn run() {
             commands::preferences,
             commands::set_cover_history,
             commands::set_keep_dictations,
-            commands::set_show_words_while_talking,
             commands::platform_surface,
             commands::quit,
             commands::open_new_versions,

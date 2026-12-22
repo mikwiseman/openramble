@@ -29,8 +29,6 @@
   "dictating.keyNote": "Przytrzymaj, mów, puść.",
   "dictating.mediaAutoPause": "Wstrzymuj muzykę i wideo, gdy mówię",
   "dictating.mediaAutoPauseNote": "Odtwarzanie wraca po zakończeniu dyktowania.",
-  "dictating.showWords": "Pokazuj słowa podczas mówienia",
-  "dictating.showWordsNote": "Słowa tego dyktowania, gdy je wypowiadasz.",
   "dictating.title": "Dyktowanie",
   "download.failed": "Pobieranie nie powiodło się: {detail}. Sprawdź połączenie i spróbuj ponownie.",
   "download.mismatch": "Pobrany model mowy nie zgadza się z oczekiwanym ({detail}). Niczego nie zainstalowano.",
