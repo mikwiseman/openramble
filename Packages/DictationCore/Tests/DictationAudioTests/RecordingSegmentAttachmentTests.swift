@@ -171,6 +171,82 @@ final class RecordingSegmentAttachmentTests: XCTestCase {
         XCTAssertGreaterThan(secondSamples.count, firstSamples.count)
     }
 
+    /// What an event is, for comparing two takes.
+    private func trace(_ event: LiveSegmentEvent) -> String {
+        switch event {
+        case let .commit(samples): "piece of \(samples.count)"
+        case let .startSpeculative(samples, base): "pause at \(base + samples.count)"
+        case .cancelSpeculative: "speech again"
+        case let .look(samples, base): "look at \(base)+\(samples.count)"
+        }
+    }
+
+    private func take(looks: LiveLooks.Parameters?) -> (events: [String], consumed: Int) {
+        let events = CollectedEvents()
+        let attachment = RecordingSegmentAttachment(looks: looks)
+        attachment.setLiveSink { events.append($0) }
+        feed(attachment, 0.5, seconds: 13)
+        feed(attachment, 0, seconds: 0.5)
+        feed(attachment, 0.5, seconds: 5)
+        feed(attachment, 0, seconds: 1.5)
+        feed(attachment, 0.5, seconds: 3)
+        let consumed = attachment.drainConsumedSampleCount()
+        return (events.events.map(trace), consumed)
+    }
+
+    /// The take is cut and recognized at the same samples whether its words
+    /// are shown or not: this is why the text cannot differ.
+    func testLooksChangeNothingAboutTheTake() {
+        let plain = take(looks: nil)
+        let read = take(looks: .init(breath: nil, steady: .seconds(2)))
+        XCTAssertFalse(plain.events.contains { $0.hasPrefix("look") }, "nobody asked for looks")
+        XCTAssertGreaterThan(read.events.filter { $0.hasPrefix("look") }.count, 5)
+        XCTAssertEqual(read.events.filter { !$0.hasPrefix("look") }, plain.events)
+        XCTAssertEqual(read.consumed, plain.consumed)
+        XCTAssertGreaterThan(plain.consumed, 0, "the take has a piece")
+    }
+
+    func testALookHearsTheLastSecondsOnTheClockOfTheTake() {
+        let looks = take(looks: .init(breath: nil, steady: .seconds(2))).events.filter { $0.hasPrefix("look") }
+        XCTAssertEqual(looks.first, "look at 0+32768", "everything while there is little")
+        for look in looks {
+            let count = Int(look.split(separator: "+")[1]) ?? 0
+            XCTAssertLessThanOrEqual(count, RecordingSegmentAttachment.lookReach)
+        }
+        XCTAssertTrue(looks.contains { $0.hasSuffix("+160000") && !$0.hasPrefix("look at 0+") })
+    }
+
+    func testAWhisperIsLookedAtToo() {
+        let events = CollectedEvents()
+        let attachment = RecordingSegmentAttachment(looks: .init(breath: nil, steady: .seconds(2)))
+        attachment.setLiveSink { events.append($0) }
+        for _ in 0..<30 {
+            feed(attachment, 0.01, seconds: 0.4)
+            feed(attachment, 0.001, seconds: 0.3)
+        }
+        XCTAssertEqual(attachment.drainConsumedSampleCount(), 0, "and is cut nowhere, as before")
+        XCTAssertGreaterThan(events.events.map(trace).filter { $0.hasPrefix("look") }.count, 4)
+    }
+
+    /// What was recognized at a pause may be the answer the take ends with, and
+    /// the engine is then asked about the sound behind single words of it. A
+    /// look in between would make it answer about other sound.
+    func testNothingIsLookedAtWhileThePauseMayBeTheEnd() {
+        let events = CollectedEvents()
+        let attachment = RecordingSegmentAttachment(looks: .init(breath: nil, steady: .seconds(1)))
+        attachment.setLiveSink { events.append($0) }
+        feed(attachment, 0.1, seconds: 5)
+        feed(attachment, 0.001, seconds: 0.5)
+        // A rustle: a sound to somebody who speaks softly, and no speech to
+        // the rule that cuts the take.
+        feed(attachment, 0.015, seconds: 4)
+        feed(attachment, 0.1, seconds: 2)
+        _ = attachment.drainConsumedSampleCount()
+
+        let kinds = events.events.map { trace($0).prefix(4) }
+        XCTAssertEqual(kinds.drop { $0 != "paus" }.prefix(3), ["paus", "spee", "look"])
+    }
+
     func testUnshownSpeechBurstAtFreezeCancelsActiveSpeculativeDecode() {
         let events = CollectedEvents()
         let attachment = RecordingSegmentAttachment()

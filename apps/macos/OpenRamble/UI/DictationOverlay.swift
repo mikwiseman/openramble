@@ -949,14 +949,7 @@ struct OverlayView: View {
                     .padding(.horizontal, 16)
                     .accessibilityHidden(true)
 
-                LastLines(margin: 16) {
-                    Text(preview)
-                    Text(verbatim: "–\n–").hidden()
-                    Text(verbatim: "…").foregroundStyle(Bauspiel.Palette.grey).accessibilityHidden(true)
-                }
-                .bauspiel(Bauspiel.Typography.wordsSmall)
-                .foregroundStyle(Bauspiel.Palette.ink)
-                .clipped()
+                NewestWords(words: preview, margin: 16)
                     .padding(.top, 8)
                     .padding(.bottom, 12)
             }
@@ -1173,10 +1166,34 @@ extension DictationOverlay: RecordingFeedbackPresenting {
     }
 }
 
+/// The newest two lines of a take that is still being spoken. They run the way
+/// they are written, whatever the app itself speaks, so "…" stands where the
+/// first line begins: at the right in Hebrew.
+struct NewestWords: View {
+    let words: String
+    let margin: CGFloat
+
+    var body: some View {
+        LastLines(margin: margin) {
+            Text(words)
+            Text(verbatim: "–\n–").hidden()
+            // Small: at the size of the words it filled the margin and touched the edge.
+            Text(verbatim: "…")
+                .bauspiel(Bauspiel.Typography.smallLabel)
+                .foregroundStyle(Bauspiel.Palette.grey)
+                .accessibilityHidden(true)
+        }
+        .bauspiel(Bauspiel.Typography.wordsSmall)
+        .foregroundStyle(Bauspiel.Palette.ink)
+        .clipped()
+        .environment(\.layoutDirection, words.runsRightToLeft ? .rightToLeft : .leftToRight)
+    }
+}
+
 /// The end of a text that grows, as tall as the sample beside it: the newest
 /// words are always whole, and the lines above them move up and out. What is
-/// left out is said by "…" in the margin of the first line, so that no word
-/// moves to make room for it.
+/// left out is said by "…" in the margin of the first line, close to it like
+/// any mark of the text, so that no word moves to make room for it.
 struct LastLines: Layout {
     var margin: CGFloat = 0
 
@@ -1193,8 +1210,13 @@ struct LastLines: Layout {
         let leavesOut = subviews[0].sizeThatFits(words).height > bounds.height + 1
         subviews[0].place(at: CGPoint(x: bounds.minX + margin, y: bounds.maxY), anchor: .bottomLeading, proposal: words)
         subviews[1].place(at: bounds.origin, proposal: .unspecified)
+        let line = subviews[1].dimensions(in: .unspecified)[VerticalAlignment.firstTextBaseline]
+        let dots = subviews[2].dimensions(in: .unspecified)
         subviews[2].place(
-            at: CGPoint(x: bounds.minX + margin - 2, y: leavesOut ? bounds.minY : bounds.maxY + 100),
+            at: CGPoint(
+                x: bounds.minX + margin - 2,
+                y: leavesOut ? bounds.minY + line - dots[VerticalAlignment.firstTextBaseline] : bounds.maxY + 100
+            ),
             anchor: .topTrailing,
             proposal: .unspecified
         )
