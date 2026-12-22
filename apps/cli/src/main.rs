@@ -1,5 +1,5 @@
 //! `openramble` for Linux servers: transcribe audio files with the OpenRamble
-//! engine (Parakeet Ultra through transcribe.cpp) on the processor.
+//! engine (`engine/`) on the processor.
 //!
 //! The macOS tool lives in `apps/macos/OpenRambleCLI` and leans on LocalASR,
 //! which is Swift and Apple-only. This one does the same job on top of the
