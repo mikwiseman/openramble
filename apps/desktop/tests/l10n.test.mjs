@@ -108,6 +108,14 @@ test("sizes are written in the language's own units", () => {
   assert.equal(words(page("en", {})).size(0), "");
 });
 
+test("a time is written in the language's own units", () => {
+  assert.equal(plain(words(page("en", {})).minutes(45.4)), "45 min");
+  assert.equal(plain(words(page("en", {})).minutes(60)), "60 min");
+  assert.equal(plain(words(page("en", {})).minutes(72)), "1.2 hr");
+  assert.equal(plain(words(page("ru", russian)).minutes(45)), "45 мин");
+  assert.equal(plain(words(page("ru", russian)).minutes(72)), "1,2 ч");
+});
+
 test("progress names the unit once when both figures share it", () => {
   assert.equal(plain(words(page("en", {})).progress(211_000_000, 639_000_000)), "211 of 639 MB");
   assert.equal(plain(words(page("ru", russian)).progress(211_000_000, 639_000_000)), "211 из 639 МБ");
@@ -167,6 +175,16 @@ test("every string a page names is in the table", () => {
   assert.ok(named.size > 100, `only ${named.size} ids found: the scan no longer reads the pages`);
   const holes = [...named].filter((id) => !(id in english));
   assert.deepEqual(holes, []);
+});
+
+test("a page has no words of its own, only the app's name", () => {
+  const markup = pages.replace(/<(style|script)\b[\s\S]*?<\/\1>/g, "").replace(/<!--[\s\S]*?-->/g, "");
+  const texts = [...markup.matchAll(/>([^<]*)</g)].map(([, text]) => text.trim());
+  const heard = [...markup.matchAll(/\s(?:alt|title|placeholder|aria-label)="([^"]*)"/g)].map(([, text]) => text);
+  assert.ok(texts.length > 100, "the scan no longer reads the pages");
+  assert.deepEqual([...new Set([...texts, ...heard])].filter((text) => /\p{L}{2}/u.test(text)), ["Ramble"]);
+  // An error arrives as a sentence's id, and `line` says it.
+  assert.doesNotMatch(pages, /String\(error\)|error\.message/);
 });
 
 test("every id built from a value has its strings", () => {

@@ -15,6 +15,7 @@ use crate::voice_lock::VoiceLockService;
 use ramble_core::session::{Effect, Event, SessionMachine};
 use ramble_core::voice_lock::{TimedWord, VoiceLockFilterMode, VoiceLockWordFilterResult};
 use ramble_engine::{Engine, Recognized, SpeakerConditioning};
+use ramble_history::flags::MomentFlag;
 use ramble_history::HistoryStore;
 use ramble_model::{Manifest, ModelState, ModelStore};
 use ramble_text::pipeline::TextPipeline;
@@ -231,6 +232,8 @@ pub struct WindowTake {
     /// Voice Lock took it for somebody else's voice.
     pub voice_locked: bool,
     pub vault_missed: bool,
+    /// Nothing was heard, or cleanup took every word of it back.
+    pub nothing_to_insert: bool,
 }
 
 /// The running dictation service.
@@ -802,6 +805,7 @@ impl Dictation {
         &self,
         samples: &[f32],
         device_uid: Option<&str>,
+        flags: &[MomentFlag],
     ) -> Result<WindowTake, String> {
         let conditioned =
             crate::roadmap::apply_whisper_gain(samples, self.preferences.get().whisper_mode);
@@ -830,24 +834,38 @@ impl Dictation {
             device_uid,
         );
         let words = self.pipeline_for_current_prefs(None).process(&text).text;
-        self.keep_window_take(words, &conditioned, suppressed)
+        self.keep_window_take(&text, words, &conditioned, suppressed, flags)
             .map_err(|e| e.to_string())
     }
 
+    /// Keep what a recording in the window came to: `words`, or, when cleanup
+    /// took every one back, what was `heard`, as `keep_taken_back` does.
     fn keep_window_take(
         &self,
+        heard: &str,
         words: String,
         samples: &[f32],
         voice_locked: bool,
+        flags: &[MomentFlag],
     ) -> std::io::Result<WindowTake> {
         if words.trim().is_empty() {
-            return Ok(WindowTake::default());
+            let mut vault_missed = false;
+            if !heard.trim().is_empty() {
+                let kept = self.remember_marked(heard, samples, voice_locked, flags)?;
+                vault_missed = kept.vault_missed;
+            }
+            return Ok(WindowTake {
+                nothing_to_insert: true,
+                vault_missed,
+                ..WindowTake::default()
+            });
         }
-        let remembered = self.remember_marked(&words, samples, voice_locked)?;
+        let remembered = self.remember_marked(&words, samples, voice_locked, flags)?;
         Ok(WindowTake {
             unkept: (!remembered.kept).then_some(words),
             voice_locked,
             vault_missed: remembered.vault_missed,
+            nothing_to_insert: false,
         })
     }
 
@@ -950,7 +968,7 @@ impl Dictation {
         // zero bytes are written anywhere on disk and `kept` is false so the
         // waiting panel never falsely promises History holds the words.
         let Remembered { kept, vault_missed } = self
-            .remember_marked(&output.text, samples, suppressed_all)
+            .remember_marked(&output.text, samples, suppressed_all, &[])
             .unwrap_or(Remembered {
                 kept: false,
                 vault_missed: false,
@@ -1009,7 +1027,7 @@ impl Dictation {
         let decision = self.voice_lock.evaluate_take(samples, device_uid);
         let suppressed = !decision.should_keep();
         let kept = self
-            .remember_marked(&text, samples, suppressed)
+            .remember_marked(&text, samples, suppressed, &[])
             .is_ok_and(|remembered| remembered.kept);
 
         if suppressed {
@@ -1170,7 +1188,7 @@ impl Dictation {
     /// file at that moment would be worse than the missing row. Where nothing
     /// is inserted, History is the only copy, and a failure has to be said.
     fn remember(&self, text: &str, samples: &[f32]) -> std::io::Result<Remembered> {
-        self.remember_marked(text, samples, false)
+        self.remember_marked(text, samples, false, &[])
     }
 
     pub fn preferences(&self) -> &crate::preferences::PreferencesStore {
@@ -1227,6 +1245,7 @@ impl Dictation {
         text: &str,
         samples: &[f32],
         voice_lock_suppressed: bool,
+        flags: &[MomentFlag],
     ) -> std::io::Result<Remembered> {
         let prefs = self.preferences.get();
         let decision = crate::roadmap::ghost_persistence_decision(&prefs);
@@ -1234,7 +1253,6 @@ impl Dictation {
             // Ghost Mode: keep strictly in RAM for the duration of the take,
             // wipe immediately, and write zero bytes to disk.
             let _ = self.roadmap.ghost_buffer_capture_and_wipe(samples, text);
-            self.roadmap.clear_pending_flags();
             return Ok(Remembered {
                 kept: false,
                 vault_missed: false,
@@ -1274,7 +1292,6 @@ impl Dictation {
             .unwrap_or(0);
 
         let attached_flags = if retention.is_never() {
-            self.roadmap.clear_pending_flags();
             Vec::new()
         } else {
             // Only the time setting bounds the history: Forever keeps every take.
@@ -1301,7 +1318,7 @@ impl Dictation {
             }
             let _ = self.roadmap.forget_deleted(&self.history, &before);
             self.roadmap
-                .attach_pending_flags(&prefs, &id)
+                .attach_flags(&prefs, &id, flags.to_vec())
                 .unwrap_or_default()
         };
 
@@ -1789,7 +1806,7 @@ mod tests {
         let mut dictation = dictation_keeping_history_in(root.join("History"), &root);
 
         let window = dictation
-            .keep_window_take("Ship it Friday.".into(), &samples, false)
+            .keep_window_take("", "Ship it Friday.".into(), &samples, false, &[])
             .unwrap();
         assert_eq!(window.unkept, None, "History has it");
 
@@ -1806,7 +1823,7 @@ mod tests {
             );
             for voice_locked in [false, true] {
                 let window = dictation
-                    .keep_window_take("Ship it Friday.".into(), &samples, voice_locked)
+                    .keep_window_take("", "Ship it Friday.".into(), &samples, voice_locked, &[])
                     .unwrap();
                 assert_eq!(window.unkept.as_deref(), Some("Ship it Friday."));
                 assert_eq!(window.voice_locked, voice_locked);
@@ -1831,6 +1848,57 @@ mod tests {
             assert_eq!(dictation.type_suppressed_anyway(None), None);
             assert!(dictation.waiting().unwrap().kept_nowhere_else);
         }
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// A flag marks a moment of one recording. It goes where that recording
+    /// goes, and with one that came to nothing it goes nowhere.
+    #[test]
+    fn a_window_recordings_flags_are_only_ever_its_own() {
+        let root = fresh_root("window-flags");
+        let samples = [0.0_f32; 1_600];
+        let dictation = dictation_keeping_history_in(root.join("History"), &root);
+        let flags = [crate::roadmap::new_moment_flag(5_000, None)];
+        let newest = || dictation.history().load().remove(0);
+        let flagged = |id: &str| dictation.roadmap().get_moment_flags(id).len();
+
+        // Nothing was heard: nothing is kept, and that is said.
+        let silent = dictation
+            .keep_window_take(" ", String::new(), &samples, false, &flags)
+            .unwrap();
+        assert!(silent.nothing_to_insert && silent.unkept.is_none());
+        assert!(dictation.history().load().is_empty());
+
+        dictation.remember("Ship it Friday.", &samples).unwrap();
+        assert_eq!(flagged(&newest().id), 0, "a dictation took another's flags");
+
+        dictation
+            .keep_window_take("", "Bring the contract.".into(), &samples, false, &flags)
+            .unwrap();
+        assert_eq!(newest().text, "Bring the contract.");
+        assert_eq!(flagged(&newest().id), 1);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// Cleanup took every word back. As with the key, History keeps what was
+    /// heard, so a take-back nobody meant can be undone.
+    #[test]
+    fn a_window_recording_that_cleanup_empties_is_said_and_kept_as_heard() {
+        let root = fresh_root("window-emptied");
+        let samples = [0.0_f32; 1_600];
+        let dictation = dictation_keeping_history_in(root.join("History"), &root);
+        let heard = "Ship it Friday. Scratch that.";
+        let finish = || {
+            dictation
+                .keep_window_take(heard, String::new(), &samples, false, &[])
+                .unwrap()
+        };
+        assert!(finish().nothing_to_insert);
+        assert_eq!(dictation.history().load()[0].text, heard);
+
+        dictation.preferences().set_ghost_mode(true);
+        assert!(finish().nothing_to_insert);
+        assert_eq!(dictation.history().load().len(), 1);
         let _ = std::fs::remove_dir_all(&root);
     }
 
@@ -1902,9 +1970,7 @@ mod tests {
                 .unwrap();
         };
         for id in ["old", "older", "new", "a-meeting"] {
-            roadmap
-                .add_moment_flag(&prefs, Some(id), 5_000, None)
-                .unwrap();
+            roadmap.add_moment_flag(&prefs, id, 5_000, None).unwrap();
         }
         let flagged = |id: &str| !roadmap.get_moment_flags(id).is_empty();
 

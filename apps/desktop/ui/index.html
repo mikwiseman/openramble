@@ -996,6 +996,7 @@
         padding: calc(5 * var(--grid)); display: grid; gap: calc(4 * var(--grid));
       }
       .stats-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+      .stats-head .btn { flex: none; }
       .stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
       .stats-cell {
         padding: 10px 12px; border-radius: 10px; background: var(--card);
@@ -1125,7 +1126,7 @@
             <div class="recall-bar">
               <input type="search" class="field" id="recall-query" data-say-placeholder="recall.placeholder" data-say-aria-label="recall.placeholder" />
               <button type="button" class="btn content" id="recall-ask" data-label="recall.ask"></button>
-              <button type="button" class="btn quiet" id="recall-clear" data-label="recall.clear" hidden></button>
+              <button type="button" class="btn quiet" id="recall-clear" data-label="try.clear" hidden></button>
             </div>
             <div class="recall-results" id="recall-results" hidden>
               <p class="recall-answer" id="recall-answer" dir="auto"></p>
@@ -1406,10 +1407,10 @@
                   <div class="settings-row-end">
                     <span class="pick content">
                       <select id="rolling-window" data-say-aria-label="dictating.rollingWindow">
-                        <option value="15">15 min</option>
-                        <option value="30">30 min</option>
-                        <option value="45">45 min</option>
-                        <option value="60">60 min</option>
+                        <option value="15"></option>
+                        <option value="30"></option>
+                        <option value="45"></option>
+                        <option value="60"></option>
                       </select>
                     </span>
                   </div>
@@ -1801,11 +1802,11 @@
         <div class="stats-grid">
           <div class="stats-cell"><span class="t-cap" data-label="stats.words"></span><strong id="stats-words-val">0</strong></div>
           <div class="stats-cell"><span class="t-cap" data-label="stats.wpm"></span><strong id="stats-wpm-val">0</strong></div>
-          <div class="stats-cell"><span class="t-cap" data-label="stats.reclaimed"></span><strong id="stats-reclaimed-val">0m</strong></div>
-          <div class="stats-cell"><span class="t-cap" data-label="stats.streak"></span><strong id="stats-streak-val">0d</strong></div>
+          <div class="stats-cell"><span class="t-cap" data-label="stats.reclaimed"></span><strong id="stats-reclaimed-val">0</strong></div>
+          <div class="stats-cell"><span class="t-cap" data-label="stats.streak"></span><strong id="stats-streak-val">0</strong></div>
         </div>
         <div class="stats-svg-frame">
-          <img id="stats-svg-img" alt="OpenRamble Bauspiel telemetry card" />
+          <img id="stats-svg-img" alt="" />
         </div>
         <div class="stats-actions">
           <button type="button" class="btn content" id="stats-copy-svg" data-label="stats.copySvg"></button>
@@ -2462,8 +2463,7 @@
           if (mins < 60) return rtf.format(-mins, "minute");
           return rtf.format(-Math.round(mins / 60), "hour");
         } catch {
-          const mins = Math.max(1, Math.round(diffSec / 60));
-          return `${mins} min`;
+          return say.minutes(Math.max(1, Math.round(diffSec / 60)));
         }
       }
 
@@ -2492,7 +2492,9 @@
       }
       function paintWindowTake() {
         const words = windowTake?.unkept || "";
-        const note = words && windowTake.voiceLocked ? "take.voiceLocked" : windowTake?.vaultMissed ? "take.vaultMissed" : "";
+        const note = windowTake?.nothingToInsert ? "take.nothingToInsert"
+          : words && windowTake.voiceLocked ? "take.voiceLocked"
+          : windowTake?.vaultMissed ? "take.vaultMissed" : "";
         const covered = preferences.coverHistory && !windowTakeShown;
         show(el("window-take"), Boolean(words || note));
         el("window-take-note").textContent = note && say.say(note);
@@ -2543,7 +2545,7 @@
         }).catch(error => {
           recordPhase = before === "idle" ? "idle" : "paused";
           updateRecorder();
-          el("record-status").textContent = String(error);
+          el("record-status").textContent = line(error);
         });
       }
       recordButton.addEventListener("pointerdown", event => {
@@ -2731,6 +2733,7 @@
           );
           sel.value = TONE_CHOICES.includes(preferences.toneProfile) ? preferences.toneProfile : "auto";
         }
+        for (const opt of el("rolling-window").options) opt.textContent = say.minutes(Number(opt.value));
         el("rolling-window").value = String(preferences.rollingWindowMinutes || 45);
         // A folder that could not be saved stays as typed, to be corrected.
         if (document.activeElement !== el("vault-dir") && !vaultSaveProblem) {
@@ -2873,16 +2876,22 @@
       // ---------- Your Numbers Bauspiel SVG modal ----------
       async function openStatsModal() {
         try {
-          const [summary, svg] = await Promise.all([
-            invoke("get_ramble_stats"),
-            invoke("export_bauspiel_stats_svg", { width: 640, height: 360 }),
-          ]);
-          lastStatsSvg = svg || "";
-          el("stats-words-val").textContent = String(summary.totalWords ?? 0);
-          el("stats-wpm-val").textContent = String(Math.round(summary.averageWpm ?? 0));
-          const mins = summary.minutesReclaimed ?? 0;
-          el("stats-reclaimed-val").textContent = mins >= 60 ? `${(mins / 60).toFixed(1)}h` : `${Math.round(mins)}m`;
-          el("stats-streak-val").textContent = `${summary.currentStreakDays ?? 0}d`;
+          const summary = await invoke("get_ramble_stats");
+          const rows = [
+            ["words", say.number(summary.totalWords ?? 0)],
+            ["wpm", say.number(Math.round(summary.averageWpm ?? 0))],
+            ["reclaimed", say.minutes(summary.minutesReclaimed ?? 0)],
+            ["streak", say.number(summary.currentStreakDays ?? 0)],
+          ];
+          for (const [name, value] of rows) el(`stats-${name}-val`).textContent = value;
+          // The picture is drawn from left to right, and "15 min" in Hebrew is not.
+          const written = (value) => (say.direction === "rtl" ? `\u2067${value}\u2069` : value);
+          lastStatsSvg = await invoke("export_bauspiel_stats_svg", {
+            width: 640,
+            height: 360,
+            title: say.label("stats.title"),
+            rows: rows.map(([name, value]) => [say.label(`stats.${name}`), written(value)]),
+          }) || "";
           if (lastStatsSvg) {
             el("stats-svg-img").src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(lastStatsSvg)}`;
           }
@@ -4067,7 +4076,7 @@
                   renderHistoryList();
                 }
                 if (!note || !vaultBtn.isConnected) return;
-                vaultBtn.textContent = say.label("history.exported");
+                vaultBtn.textContent = say.label("vault.saved");
                 setTimeout(() => (vaultBtn.textContent = say.label("history.exportVault")), copiedHold());
               } catch (error) {
                 historyProblem = { id: row.id, error };
@@ -4132,7 +4141,7 @@
               const submit = document.createElement("button");
               submit.type = "button";
               submit.className = "btn content";
-              submit.textContent = say.label("history.append");
+              submit.textContent = say.label("terms.add");
               submit.disabled = preferences.ghostMode;
               const sendContinuation = async () => {
                 const seg = input.value.trim();

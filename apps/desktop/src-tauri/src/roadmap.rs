@@ -33,7 +33,7 @@ use ramble_history::markdown_vault::{
     resolve_vault_dir, VaultExporter, VaultMode, VaultTakeMetadata,
 };
 use ramble_history::rolling::{RollingError, RollingRamble, RollingSegment};
-use ramble_history::stats::RambleStats;
+use ramble_history::stats::{CardWords, RambleStats};
 use ramble_history::{HistoryEntry, HistoryStore, ReferenceDate};
 use ramble_recall::{
     DocumentKind, RecallDocument, RecallIndex, RecallQuery, RecallResponse, WordSpan,
@@ -888,12 +888,16 @@ impl From<String> for ContinueError {
     }
 }
 
+/// A Moment Flag set now, so many milliseconds into its recording.
+pub fn new_moment_flag(offset_ms: u64, label: Option<String>) -> MomentFlag {
+    MomentFlag::new(next_id("flag"), offset_ms, label, now_unix_ms())
+}
+
 /// Stateful desktop roadmap service coordinating Wave 1 stores cleanly.
 pub struct RoadmapService {
     root: PathBuf,
     stats: Mutex<RambleStats>,
     flags: Mutex<BTreeMap<String, Vec<MomentFlag>>>,
-    pending_flags: Mutex<Vec<MomentFlag>>,
     rolling: Mutex<BTreeMap<String, RollingRamble>>,
     ghost_buffer: Mutex<GhostSessionBuffer>,
     pause_tracker: Mutex<Option<RamblePauseTracker>>,
@@ -909,7 +913,6 @@ impl RoadmapService {
             root: support_root.to_path_buf(),
             stats: Mutex::new(stats),
             flags: Mutex::new(flags),
-            pending_flags: Mutex::new(Vec::new()),
             rolling: Mutex::new(rolling),
             ghost_buffer: Mutex::new(GhostSessionBuffer::new()),
             pause_tracker: Mutex::new(None),
@@ -955,47 +958,28 @@ impl RoadmapService {
         StatsSummary::from(&*guard)
     }
 
-    pub fn export_bauspiel_svg(&self, width: u32, height: u32) -> String {
+    pub fn export_bauspiel_svg(&self, width: u32, height: u32, words: &CardWords) -> String {
         let guard = self
             .stats
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
-        guard.render_bauspiel_svg(width, height)
+        guard.render_bauspiel_card(width, height, words)
     }
 
-    /// Add a timestamped Moment Flag.
+    /// Add a timestamped Moment Flag to an entry and persist it (unless Ghost
+    /// Mode is active, in which case zero bytes are written to disk).
     ///
-    /// When `entry_id` is `Some`, attaches and persists it to that entry (unless
-    /// Ghost Mode is active, in which case zero bytes are written to disk).
-    /// When `entry_id` is `None`, buffers in memory for the current live take.
+    /// A recording that is still running keeps its flags itself, so they end
+    /// with it: see `attach_flags`.
     pub fn add_moment_flag(
         &self,
         prefs: &Preferences,
-        entry_id: Option<&str>,
+        entry_id: &str,
         offset_ms: u64,
         label: Option<String>,
     ) -> std::io::Result<MomentFlag> {
-        let flag = MomentFlag::new(next_id("flag"), offset_ms, label, now_unix_ms());
-        let decision = ghost_persistence_decision(prefs);
-        if !decision.write_history {
-            return Ok(flag);
-        }
-        if let Some(id) = entry_id.map(str::trim).filter(|s| !s.is_empty()) {
-            let mut guard = self
-                .flags
-                .lock()
-                .unwrap_or_else(|poisoned| poisoned.into_inner());
-            let list = guard.entry(id.to_string()).or_default();
-            list.push(flag.clone());
-            *list = sorted_flags(list);
-            atomic_write_json(&self.root.join(FLAGS_FILE), &*guard)?;
-        } else {
-            let mut pending = self
-                .pending_flags
-                .lock()
-                .unwrap_or_else(|poisoned| poisoned.into_inner());
-            pending.push(flag.clone());
-        }
+        let flag = new_moment_flag(offset_ms, label);
+        self.attach_flags(prefs, entry_id, vec![flag.clone()])?;
         Ok(flag)
     }
 
@@ -1010,27 +994,14 @@ impl RoadmapService {
             .unwrap_or_default()
     }
 
-    pub fn clear_pending_flags(&self) {
-        self.pending_flags
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .clear();
-    }
-
-    /// Drain pending live-session Moment Flags and attach them to `entry_id`.
-    pub fn attach_pending_flags(
+    /// Keep `flags` with the entry `entry_id`, and return all it has now.
+    pub fn attach_flags(
         &self,
         prefs: &Preferences,
         entry_id: &str,
+        flags: Vec<MomentFlag>,
     ) -> std::io::Result<Vec<MomentFlag>> {
-        let drained: Vec<MomentFlag> = {
-            let mut pending = self
-                .pending_flags
-                .lock()
-                .unwrap_or_else(|poisoned| poisoned.into_inner());
-            std::mem::take(&mut *pending)
-        };
-        if drained.is_empty() || !ghost_persistence_decision(prefs).write_history {
+        if flags.is_empty() || !ghost_persistence_decision(prefs).write_history {
             return Ok(Vec::new());
         }
         let mut guard = self
@@ -1038,7 +1009,7 @@ impl RoadmapService {
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
         let list = guard.entry(entry_id.to_string()).or_default();
-        list.extend(drained);
+        list.extend(flags);
         let ordered = sorted_flags(list);
         *list = ordered.clone();
         atomic_write_json(&self.root.join(FLAGS_FILE), &*guard)?;
@@ -1115,16 +1086,9 @@ impl RoadmapService {
 
         let window_secs = rolling_window_secs(prefs);
         let existing_flags = self.get_moment_flags(&entry.id);
-        let pending_flags_preview: Vec<MomentFlag> = {
-            let pending = self
-                .pending_flags
-                .lock()
-                .unwrap_or_else(|poisoned| poisoned.into_inner());
-            pending.clone()
-        };
 
         // Validate window & build the updated ramble in memory BEFORE touching
-        // disk, history, pending flags, or existing audio.
+        // disk, history, or existing audio.
         let mut candidate = {
             let guard = self
                 .rolling
@@ -1152,7 +1116,7 @@ impl RoadmapService {
             },
             text: trimmed.to_string(),
             audio_file_name: None,
-            flags: pending_flags_preview,
+            flags: Vec::new(),
         };
         candidate
             .append_segment(next_seg, window_secs)
@@ -1195,23 +1159,14 @@ impl RoadmapService {
         // New entry + audio are durably stored; safely remove superseded row.
         let _ = history.delete(&entry.id);
 
-        // Migrate flags (and drain pending flags) onto the committed entry ID.
-        let drained_pending = {
-            let mut pending = self
-                .pending_flags
-                .lock()
-                .unwrap_or_else(|poisoned| poisoned.into_inner());
-            std::mem::take(&mut *pending)
-        };
+        // Migrate flags onto the committed entry ID.
         {
             let mut flags_guard = self
                 .flags
                 .lock()
                 .unwrap_or_else(|poisoned| poisoned.into_inner());
-            let mut combined = flags_guard.remove(&entry.id).unwrap_or_default();
-            combined.extend(drained_pending);
-            if !combined.is_empty() {
-                flags_guard.insert(updated_id.clone(), sorted_flags(&combined));
+            if let Some(flags) = flags_guard.remove(&entry.id) {
+                flags_guard.insert(updated_id.clone(), flags);
             }
             let _ = atomic_write_json(&self.root.join(FLAGS_FILE), &*flags_guard);
         }
@@ -1749,7 +1704,7 @@ mod tests {
         assert!(!vault_dir.exists());
 
         // Moment flags must not touch disk in Ghost Mode.
-        let _ = service.add_moment_flag(&prefs, Some("ghost-take"), 5_000, Some("Secret".into()));
+        let _ = service.add_moment_flag(&prefs, "ghost-take", 5_000, Some("Secret".into()));
         assert!(!root.join("moment-flags.json").exists());
 
         // RAM buffer must wipe completely.
@@ -1991,8 +1946,13 @@ mod tests {
         assert_eq!(summary.noisy_rescues, 1);
         assert_eq!(summary.voice_lock_rescues, 1);
 
-        let svg1 = service.export_bauspiel_svg(640, 400);
-        let svg2 = service.export_bauspiel_svg(640, 400);
+        let words = CardWords {
+            title: "Your numbers".into(),
+            rows: vec![("Words".into(), summary.total_words.to_string())],
+            ..CardWords::default()
+        };
+        let svg1 = service.export_bauspiel_svg(640, 400, &words);
+        let svg2 = service.export_bauspiel_svg(640, 400, &words);
         assert_eq!(svg1, svg2);
         assert!(svg1.starts_with("<svg "));
         assert!(svg1.ends_with("</svg>"));
@@ -2025,7 +1985,7 @@ mod tests {
                 "sync-1".into(),
             )
             .unwrap();
-        src.add_moment_flag(&prefs, Some("sync-1"), 7_500, Some("Sync point".into()))
+        src.add_moment_flag(&prefs, "sync-1", 7_500, Some("Sync point".into()))
             .unwrap();
         let terms = vec![DictionaryReplacement::new("t1", "опенрамбл", "OpenRamble")];
 
@@ -2256,12 +2216,7 @@ mod tests {
 
         // Deleting the take leaves none of its words or flags behind.
         service
-            .add_moment_flag(
-                &prefs,
-                Some(&continued.ramble_id),
-                1_000,
-                Some("Idea".into()),
-            )
+            .add_moment_flag(&prefs, &continued.ramble_id, 1_000, Some("Idea".into()))
             .unwrap();
         history.delete_all().unwrap();
         service
@@ -2302,7 +2257,7 @@ mod tests {
             )
             .unwrap();
         service
-            .add_moment_flag(&prefs, Some("roll-atomic"), 3_000, Some("Pin".into()))
+            .add_moment_flag(&prefs, "roll-atomic", 3_000, Some("Pin".into()))
             .unwrap();
 
         let original_entry = history.load().into_iter().next().unwrap();
@@ -2384,20 +2339,17 @@ mod tests {
     }
 
     #[test]
-    fn moment_flags_persist_sort_chronologically_and_attach_pending_flags() {
+    fn moment_flags_persist_and_sort_chronologically() {
         let root = temp_root("flags");
         let service = RoadmapService::open(&root);
         let prefs = Preferences::default();
 
-        // Drop pending flags during live session (no entry ID yet), then attach.
-        service
-            .add_moment_flag(&prefs, None, 45_000, Some("Decision".into()))
-            .unwrap();
-        service
-            .add_moment_flag(&prefs, None, 10_000, Some("Intro".into()))
-            .unwrap();
-
-        let attached = service.attach_pending_flags(&prefs, "take-77").unwrap();
+        // Set while it was recorded, and handed over once it has an entry.
+        let live = vec![
+            new_moment_flag(45_000, Some("Decision".into())),
+            new_moment_flag(10_000, Some("Intro".into())),
+        ];
+        let attached = service.attach_flags(&prefs, "take-77", live).unwrap();
         assert_eq!(attached.len(), 2);
         assert_eq!(attached[0].offset_ms, 10_000);
         assert_eq!(attached[1].offset_ms, 45_000);

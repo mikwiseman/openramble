@@ -120,12 +120,13 @@ pub fn run() {
         return;
     };
     let dictation = Arc::new(dictation);
+    // The language the app speaks: the person's choice, or the system's.
+    let words = l10n::Words::open(&root);
     let meetings = Arc::new(meetings::MeetingService::open(
         &root,
         Arc::clone(&dictation),
+        words.clone(),
     ));
-    // The language the app speaks: the person's choice, or the system's.
-    let words = l10n::Words::open(&root);
     let hotkey_store = Arc::new(HotkeyStore::open(&root));
 
     let for_setup = Arc::clone(&dictation);

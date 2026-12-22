@@ -16,6 +16,7 @@ pub mod transcribe;
 pub mod writer;
 
 use crate::dictation::Dictation;
+use crate::l10n::Words;
 use capture::{LiveMeetingCapture, MeetingCaptureError};
 use format::{
     format_plain_text, is_valid_uuid, new_uuid_v4, MeetingEndReason, MeetingGap,
@@ -79,20 +80,26 @@ struct ActiveSession {
     capture: LiveMeetingCapture,
 }
 
+fn speakers(words: &Words) -> [String; 2] {
+    ["meetings.you", "meetings.them"].map(|id| words.say(id, &[]))
+}
+
 /// Stateful desktop meeting recorder and library service.
 pub struct MeetingService {
     store: MeetingStore,
     dictation: Arc<Dictation>,
+    words: Words,
     active: Mutex<Option<ActiveSession>>,
     transcribing: Arc<Mutex<HashSet<String>>>,
 }
 
 impl MeetingService {
-    pub fn open(support_root: &Path, dictation: Arc<Dictation>) -> Self {
+    pub fn open(support_root: &Path, dictation: Arc<Dictation>, words: Words) -> Self {
         let root = default_recordings_root(support_root);
         Self {
             store: MeetingStore::new(root),
             dictation,
+            words,
             active: Mutex::new(None),
             transcribing: Arc::new(Mutex::new(HashSet::new())),
         }
@@ -100,6 +107,12 @@ impl MeetingService {
 
     pub fn store(&self) -> &MeetingStore {
         &self.store
+    }
+
+    /// What the two sides of a meeting are called: the person at this
+    /// computer, and everyone else.
+    pub fn speakers(&self) -> [String; 2] {
+        speakers(&self.words)
     }
 
     /// Recover any incomplete recordings left behind by an earlier crash.
@@ -268,6 +281,7 @@ impl MeetingService {
 
         let store = self.store.clone();
         let dictation = Arc::clone(&self.dictation);
+        let words = self.words.clone();
         let transcribing = Arc::clone(&self.transcribing);
 
         let _ = std::thread::Builder::new()
@@ -291,7 +305,8 @@ impl MeetingService {
                     if !prefs.ghost_mode {
                         if let (Some(meta), Some(tx)) = (store.metadata(&id), store.transcript(&id))
                         {
-                            let plain = format_plain_text(&tx.utterances, "You", "Them");
+                            let labels = speakers(&words);
+                            let plain = format_plain_text(&tx.utterances, &labels[0], &labels[1]);
                             if !plain.trim().is_empty() {
                                 let vault_meta =
                                     ramble_history::markdown_vault::VaultTakeMetadata {
@@ -302,7 +317,7 @@ impl MeetingService {
                                         mode: "meeting".into(),
                                         tags: vec!["meeting".into()],
                                         flags: dictation.roadmap().get_moment_flags(&meta.id),
-                                        speaker_labels: vec!["You".into(), "Them".into()],
+                                        speaker_labels: labels.to_vec(),
                                         audio_file_name: None,
                                     };
                                 // A failure is remembered there, for settings to show.
@@ -346,7 +361,8 @@ impl MeetingService {
             .metadata(id)
             .ok_or_else(|| "Recording not found.".to_string())?;
         let transcript = self.store.transcript(id).unwrap_or_default();
-        let plain_text = format_plain_text(&transcript.utterances, "You", "Them");
+        let [you, them] = self.speakers();
+        let plain_text = format_plain_text(&transcript.utterances, &you, &them);
         Ok(MeetingTranscriptView {
             started_at_unix: meta.started_at_unix(),
             id: meta.id,
@@ -425,6 +441,7 @@ mod tests {
         let service = MeetingService {
             store: MeetingStore::new(dir.join("Recordings")),
             dictation,
+            words: Words::with_system(&dir, vec!["en".into()]),
             active: Mutex::new(None),
             transcribing: Arc::new(Mutex::new(HashSet::new())),
         };
@@ -500,6 +517,11 @@ mod tests {
         assert_eq!(view.utterances.len(), 2);
         assert!(view.plain_text.contains("You: Testing You channel."));
         assert!(view.plain_text.contains("Them: Testing Them channel."));
+
+        // The names of the two sides follow the app's language.
+        service.words.choose("ru").unwrap();
+        let russian = service.get_transcript(&id).unwrap().plain_text;
+        assert!(russian.contains("Вы: Testing You channel."), "{russian}");
 
         // Invalid UUID must be rejected cleanly (no path traversal).
         assert!(service.get_transcript("../etc/passwd").is_err());

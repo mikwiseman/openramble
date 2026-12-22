@@ -94,6 +94,12 @@ export function words(page) {
       : number(megabytes(bytes), { style: "unit", unit: "megabyte" });
   };
 
+  /** "45 min", "1.2 hr": the unit as the language writes it. */
+  const minutes = (value) =>
+    value > 60
+      ? number(value / 60, { style: "unit", unit: "hour", maximumFractionDigits: 1 })
+      : number(Math.round(value), { style: "unit", unit: "minute" });
+
   return {
     language,
     locale,
@@ -101,7 +107,9 @@ export function words(page) {
     languages,
     say,
     label,
+    number,
     size,
+    minutes,
 
     /** A string whose form depends on `n`, with `{n}` as the number. */
     count: (id, n, values) => say(formOf(strings, id, n, language), { n: number(n), ...values }),

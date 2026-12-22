@@ -25,6 +25,9 @@
 //             &window=20             Continue's window closes in 20 seconds
 //             &never=1               a History that keeps nothing
 //             &othervoice=1          Voice Lock holds a take recorded here
+//             &emptied=1             clean-up takes back all of a take
+//                                    recorded here
+//             &othermic=1            another microphone since the pause
 //             &vaultmissed=1         the last note did not reach the vault
 //             &noplayerctl=1         a Linux that cannot pause its players
 //             &key=rightAlt          the dictation key: rightControl (default),
@@ -381,9 +384,16 @@ function standIn(languages, tables, manifestTotalBytes) {
     dictionary: () => terms.map((row) => ({ ...row })),
     set_dictionary: ({ rows }) => void (terms = rows),
     library_record: ({ action }) => {
+      if (action === "start" && asked.has("othermic")) throw { id: "record.otherMicrophone" };
       const kept = !prefs.ghostMode && prefs.keepDictations !== "never";
-      const words = action === "finish" && !kept;
-      return { unkept: words ? "Let’s meet on Wednesday at ten." : null, voiceLocked: words && asked.has("othervoice"), vaultMissed: false };
+      const nothingToInsert = action === "finish" && asked.has("emptied");
+      const words = action === "finish" && !kept && !nothingToInsert;
+      return {
+        unkept: words ? "Let’s meet on Wednesday at ten." : null,
+        voiceLocked: words && asked.has("othervoice"),
+        vaultMissed: false,
+        nothingToInsert,
+      };
     },
     library_level: () => 0.45,
     dictation_history: () => history.map((row) => ({ ...row, continueUntil: continueUntil(row) })),
@@ -459,8 +469,8 @@ function standIn(languages, tables, manifestTotalBytes) {
       currentStreakDays: 5,
       longestStreakDays: 12,
     }),
-    export_bauspiel_stats_svg: () =>
-      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360"><rect width="640" height="360" rx="16" fill="#F7F4EC"/><rect x="10" y="10" width="620" height="340" rx="10" fill="none" stroke="#141414" stroke-width="2"/><rect x="40" y="120" width="44" height="160" fill="#E03C28"/><rect x="96" y="80" width="44" height="200" fill="#1F56B8"/><rect x="152" y="150" width="44" height="130" fill="#F0B429"/><text x="40" y="54" font-family="system-ui" font-size="14" font-weight="700" fill="#141414">OPENRAMBLE // BAUSPIEL</text></svg>',
+    export_bauspiel_stats_svg: ({ title, rows }) =>
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360"><rect width="640" height="360" rx="16" fill="#F7F4EC"/><rect x="10" y="10" width="620" height="340" rx="10" fill="none" stroke="#141414" stroke-width="2"/><rect x="40" y="120" width="44" height="160" fill="#E03C28"/><rect x="96" y="80" width="44" height="200" fill="#1F56B8"/><rect x="152" y="150" width="44" height="130" fill="#F0B429"/><g font-family="system-ui" font-weight="700" fill="#141414"><text x="28" y="46" font-size="13" letter-spacing="2">${title}</text>${rows.map(([label, value], row) => `<text x="406" y="${69 + row * 52}" font-size="10" letter-spacing="1.5">${label}</text><text x="406" y="${88 + row * 52}" font-size="18">${value}</text>`).join("")}</g></svg>`,
     add_moment_flag: ({ entryId, offsetMs, label }) => {
       const flag = { id: `flag-${Date.now()}`, offset_ms: offsetMs || 0, label: label || null, created_at_ms: Date.now() };
       const row = history.find((h) => h.id === entryId);
