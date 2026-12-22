@@ -154,7 +154,8 @@ static int result_append_window(struct ore_session * s, double offset_ms, double
     const ore_dec *          d = &s->dec;
     // Every search and retry is over and these are the words that stay.
     const double t_marks = ore_now_ms();
-    ore_restore_marks(s, r->text_len == 0 || strchr(".?!", r->text[r->text_len - 1]) != NULL);
+    const char   before  = r->text_len > 0 ? r->text[r->text_len - 1] : '.';
+    ore_restore_marks(s, before == '.' || before == '?' || before == '!');
     s->t_decode += ore_now_ms() - t_marks;
     // One encoder frame is 8 mel hops.
     const double frame_ms = 1000.0 * 8.0 * (double) m->mel.hop_length / (double) m->mel.sample_rate;
