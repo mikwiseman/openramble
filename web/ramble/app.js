@@ -261,6 +261,8 @@ function keepForAnotherTry(take) {
 
 /** Writes the words of one file after another. A long one takes seconds to read, and that is seen too. */
 async function open(files) {
+  // What was said of the last file is not for these.
+  note("");
   for (const file of files) {
     const take = { dictated: false };
     takes.add(take);
@@ -279,9 +281,12 @@ async function open(files) {
 
 function meter() {
   if (phase !== "live") return;
-  field.level(ear.level());
+  const level = ear.level();
+  field.level(level);
   tell();
-  requestAnimationFrame(meter);
+  // While no voice is heard the reeds only breathe, and need no more than this.
+  if (level < 0.01) setTimeout(meter, 50);
+  else requestAnimationFrame(meter);
 }
 
 // ---- the sheet ------------------------------------------------------------------
@@ -582,18 +587,37 @@ pick.onchange = () => {
   if (clicked) pick.blur();
 };
 
-// Safari keeps the memory of a page whose engine still has its threads: 530 MB
-// for every reload. The desk ends them if it is given a moment, which it is not
-// once this handler returns. A page that comes back from its history starts again.
+// Safari can keep the engine's memory for every page that a tab has left, more
+// than 500 MB each time. So the desk goes while the page is still here, as soon
+// as it is being left, and ends the engine's threads first.
+function leave() {
+  const left = new Int32Array(new SharedArrayBuffer(4));
+  desk.postMessage({ job: "leave", left });
+  desk = null;
+  return left;
+}
+addEventListener("beforeunload", (event) => {
+  if (unwritten()) return event.preventDefault();
+  // A window that keeps no files has the model nowhere else.
+  if (!desk || stage !== "ready" || !lasting) return;
+  leave();
+  // Whoever stops the browser on its way stays here.
+  setTimeout(bring, 3000);
+});
+// What was still busy has this moment, and none once this handler returns.
 addEventListener("pagehide", () => {
   if (!desk) return;
-  const left = new Int32Array(new SharedArrayBuffer(4));
+  const left = leave();
   const end = performance.now() + 100;
-  desk.postMessage({ job: "leave", left });
   while (!Atomics.load(left, 0) && performance.now() < end);
 });
-addEventListener("pageshow", ({ persisted }) => { if (persisted && desk) location.reload(); });
-addEventListener("beforeunload", (event) => { if (unwritten()) event.preventDefault(); });
+// A page that comes back from its history starts again, but not without what was said.
+addEventListener("pageshow", ({ persisted }) => {
+  if (!persisted) return;
+  if (!unwritten()) return location.reload();
+  lose();
+  bring();
+});
 
 // ---- the beginning ---------------------------------------------------------------
 

@@ -131,11 +131,12 @@ const jobs = {
   },
 };
 
-/** Ends the threads and lets the engine's memory go: the page is being left, and waits for `left`. */
+/** Ends the threads, lets the engine's memory go and closes the desk: the page is being left. */
 function leave({ left }) {
   engine?.PThread.terminateAllThreads();
-  engine = null;
+  engine = desk = null;
   Atomics.store(left, 0, 1);
+  close();
 }
 
 async function work(data) {
