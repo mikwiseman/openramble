@@ -628,7 +628,7 @@
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tęsti naujausią diktavimą"
+            "value": "Tęsti paskutinį diktavimą"
           }
         },
         "lv": {
@@ -882,7 +882,7 @@
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Δεν ήταν δυνατή η εγγραφή αυτής της υπαγόρευσης"
+            "value": "Δεν ήταν δυνατό να γραφτεί αυτή η υπαγόρευση"
           }
         },
         "es": {
@@ -894,7 +894,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Seda dikteeringut ei saanud kirja panna"
+            "value": "Seda dikteerimist ei saanud kirja panna"
           }
         },
         "fi": {
@@ -942,7 +942,7 @@
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Neizdevās pierakstīt šo diktējumu"
+            "value": "Neizdevās pierakstīt šo diktātu"
           }
         },
         "mt": {
@@ -1552,7 +1552,7 @@
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tęsia naujausią diktavimą arba pradeda naują."
+            "value": "Tęsia paskutinį diktavimą arba pradeda naują."
           }
         },
         "lv": {
@@ -2434,7 +2434,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alustage või lõpetage selles seadmes dikteerimine."
+            "value": "Dikteerimise alustamine või lõpetamine selles seadmes."
           }
         },
         "fi": {
@@ -2618,7 +2618,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elindítja a hallgatást."
+            "value": "Figyelni kezd."
           }
         },
         "it": {
@@ -3081,7 +3081,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Leállítja a hallgatást, és leírja a szavait."
+            "value": "Abbahagyja a figyelést, és leírja a szavait."
           }
         },
         "it": {
@@ -3366,7 +3366,7 @@
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kirjoittuu"
+            "value": "Kirjoitetaan"
           }
         },
         "fr": {

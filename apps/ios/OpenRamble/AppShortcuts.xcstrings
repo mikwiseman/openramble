@@ -119,7 +119,7 @@
           "stringSet": {
             "state": "translated",
             "values": [
-              "Tęsti naujausią mano diktavimą su ${applicationName}"
+              "Tęsti paskutinį mano diktavimą su ${applicationName}"
             ]
           }
         },
@@ -1023,7 +1023,7 @@
           "stringSet": {
             "state": "translated",
             "values": [
-              "Garsą paversti tekstu su ${applicationName}"
+              "Paversti garsą tekstu su ${applicationName}"
             ]
           }
         },

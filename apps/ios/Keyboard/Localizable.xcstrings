@@ -492,7 +492,7 @@
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Δεν ήταν δυνατή η εγγραφή εδώ. Η υπαγόρευση αποθηκεύτηκε στο Ramble."
+            "value": "Δεν ήταν δυνατή η εισαγωγή κειμένου εδώ. Η υπαγόρευση αποθηκεύτηκε στο Ramble."
           }
         },
         "es": {
@@ -504,7 +504,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Siia ei saanud kirjutada. Dikteering on salvestatud Ramble’is."
+            "value": "Siia ei saanud kirjutada. Dikteerimine on salvestatud Ramble'isse."
           }
         },
         "fi": {
@@ -546,13 +546,13 @@
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Čia nepavyko įrašyti. Diktavimas išsaugotas Ramble."
+            "value": "Čia rašyti nepavyko. Diktavimas išsaugotas programoje Ramble."
           }
         },
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Šeit neizdevās ierakstīt. Diktējums saglabāts Ramble."
+            "value": "Šeit rakstīt neizdevās. Diktāts ir saglabāts lietotnē Ramble."
           }
         },
         "mt": {
@@ -1014,7 +1014,7 @@
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diktuoti vieną kartą be „Voice Lock“"
+            "value": "Diktuoti vieną kartą be Voice Lock"
           }
         },
         "lv": {
@@ -1126,7 +1126,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dikteeri Ramble’iga"
+            "value": "Dikteeri Ramble'iga"
           }
         },
         "fi": {
@@ -1588,7 +1588,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sisesta diktaat"
+            "value": "Sisesta dikteerimine"
           }
         },
         "fi": {
@@ -1630,7 +1630,7 @@
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Įterpti diktantą"
+            "value": "Įterpti diktavimą"
           }
         },
         "lv": {
@@ -2548,7 +2548,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nem észleltünk beszédet"
+            "value": "Nem hallható beszéd"
           }
         },
         "it": {
@@ -2720,7 +2720,7 @@
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Trūksta atminties. Užverkite kitas programas ir bandykite dar kartą."
+            "value": "Trūksta atminties. Uždarykite kitas programas ir bandykite dar kartą."
           }
         },
         "lv": {
@@ -3608,7 +3608,7 @@
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Näytä uusimmat sanelut"
+            "value": "Näytä viimeisimmät sanelut"
           }
         },
         "fr": {
@@ -3940,7 +3940,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elindítja a hallgatást."
+            "value": "Figyelni kezd."
           }
         },
         "it": {
@@ -4248,7 +4248,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Leállítja a hallgatást, és ide írja a szavait."
+            "value": "Abbahagyja a figyelést, és ide írja a szavait."
           }
         },
         "it": {
@@ -4402,7 +4402,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Leállítja a hallgatást, és leírja a szavait."
+            "value": "Abbahagyja a figyelést, és leírja a szavait."
           }
         },
         "it": {
@@ -4822,7 +4822,7 @@
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ενεργοποιήστε το Να επιτρέπεται πλήρης πρόσβαση για το Ramble στις Ρυθμίσεις iOS, στα Πληκτρολόγια."
+            "value": "Στις Ρυθμίσεις του iOS, στην ενότητα «Πληκτρολόγια», ενεργοποιήστε την επιλογή «Πλήρης πρόσβαση» για το Ramble."
           }
         },
         "es": {
@@ -4834,13 +4834,13 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lülitage Ramble’i jaoks sisse „Luba täielik juurdepääs“ iOS-i seadetes jaotises Klaviatuurid."
+            "value": "Lülitage rakenduses Settings jaotises „Keyboards“ Ramble'i jaoks sisse „Allow Full Access“."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Laita Salli täysi käyttö päälle Ramblelle iOS-asetusten Näppäimistöt-kohdassa."
+            "value": "Laita Ramblelle päälle ”Salli täysi käyttöoikeus” iOS:n asetusten Näppäimistöt-kohdassa."
           }
         },
         "fr": {
@@ -4864,7 +4864,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kapcsolja be a Teljes hozzáférés engedélyezését a Ramble számára az iOS Beállítások Billentyűzetek részében."
+            "value": "Az iOS Beállítások „Billentyűzetek” részében kapcsolja be a Ramble számára a „Teljes hozzáférés engedélyezése” lehetőséget."
           }
         },
         "it": {
@@ -4876,13 +4876,13 @@
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Įjunkite Leisti visišką prieigą programai Ramble „iOS“ nustatymuose, skiltyje Klaviatūros."
+            "value": "iOS nustatymuose, skiltyje „Klaviatūros“, programai Ramble įjunkite „Leisti visateisę prieigą“."
           }
         },
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ieslēdziet Atļaut pilnu piekļuvi lietotnei Ramble iOS iestatījumos sadaļā Tastatūras."
+            "value": "iOS iestatījumos sadaļā „Keyboards” lietotnei Ramble ieslēdziet „Allow Full Access”."
           }
         },
         "mt": {
@@ -4988,13 +4988,13 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tühista"
+            "value": "Võta tagasi"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kumoa"
+            "value": "Peru"
           }
         },
         "fr": {
@@ -5456,7 +5456,7 @@
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Uusimmat sanelusi näkyvät tässä. Lisää yhdellä painalluksella."
+            "value": "Viimeisimmät sanelusi näkyvät tässä. Lisää yhdellä painalluksella."
           }
         },
         "fr": {

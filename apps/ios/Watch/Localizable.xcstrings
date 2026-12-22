@@ -198,7 +198,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Saadetakse iPhone’i, kui see on läheduses."
+            "value": "Saadetakse iPhone'i, kui see on läheduses."
           }
         },
         "fi": {
@@ -240,7 +240,7 @@
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bus išsiųsta į „iPhone“, kai jis bus netoliese."
+            "value": "Bus išsiųsta į iPhone, kai jis bus netoliese."
           }
         },
         "lv": {
@@ -382,7 +382,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A Beállításokban kapcsolja be a Mikrofon kapcsolót."
+            "value": "A Beállításokban kapcsolja be a „Mikrofon” lehetőséget."
           }
         },
         "it": {
@@ -394,7 +394,7 @@
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nustatymuose įjunkite „Microphone“."
+            "value": "Nustatymuose įjunkite „Mikrofonas“."
           }
         },
         "lv": {
@@ -662,13 +662,13 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Selles helis pole sõnu kuulda."
+            "value": "Selles salvestises pole sõnu kuulda."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tässä äänitallenteessa ei kuulunut sanoja."
+            "value": "Tässä tallenteessa ei kuulunut sanoja."
           }
         },
         "fr": {
@@ -973,7 +973,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Salvestatud iPhone’i"
+            "value": "Salvestatud iPhone'i"
           }
         },
         "fi": {
@@ -1015,7 +1015,7 @@
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Išsaugota „iPhone“"
+            "value": "Išsaugota iPhone"
           }
         },
         "lv": {
@@ -1128,7 +1128,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Saadan iPhone’i"
+            "value": "Saadan iPhone'i"
           }
         },
         "fi": {
@@ -1170,7 +1170,7 @@
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Siunčiu į „iPhone“"
+            "value": "Siunčiu į iPhone"
           }
         },
         "lv": {
@@ -1598,7 +1598,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mikrofon on Ramble’i jaoks välja lülitatud."
+            "value": "Mikrofon on Ramble'i jaoks välja lülitatud."
           }
         },
         "fi": {
@@ -1754,7 +1754,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ootab iPhone’i: %lld"
+            "value": "Ootab iPhone'i: %lld"
           }
         },
         "fi": {
@@ -1796,7 +1796,7 @@
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Laukia „iPhone“: %lld"
+            "value": "Laukiama iPhone: %lld"
           }
         },
         "lv": {
@@ -1914,7 +1914,7 @@
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kirjoittuu"
+            "value": "Kirjoitetaan"
           }
         },
         "fr": {

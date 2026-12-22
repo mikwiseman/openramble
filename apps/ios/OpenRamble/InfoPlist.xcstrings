@@ -191,7 +191,7 @@
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Το Ramble αναζητά τις δικές σας συσκευές, ώστε το λεξικό και οι αριθμοί σας να είναι ίδιοι σε όλες. Τίποτα δεν περνά από το ίντερνετ."
+            "value": "Το Ramble αναζητά τις δικές σας συσκευές, ώστε το λεξικό και οι αριθμοί σας να είναι ίδιοι σε όλες. Τίποτα δεν περνά από το διαδίκτυο."
           }
         },
         "en": {
@@ -215,7 +215,7 @@
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble etsii omia laitteitasi, jotta sanakirja ja lukusi ovat samat kaikissa. Mitään ei kulje internetin kautta."
+            "value": "Ramble etsii omia laitteitasi, jotta sanasto ja lukusi ovat samat kaikissa. Mitään ei kulje internetin kautta."
           }
         },
         "fr": {
@@ -399,7 +399,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A Ramble diktálás közben figyel, és ezen az eszközön alakítja szöveggé a beszédét. A hang sosem kerül elküldésre."
+            "value": "A Ramble diktálás közben figyel, és ezen az eszközön alakítja szöveggé a beszédét. A hangot sosem küldi el sehová."
           }
         },
         "it": {

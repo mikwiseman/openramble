@@ -31,7 +31,7 @@
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Το Ramble ακούει όσο υπαγορεύετε. Η ηχογράφηση πηγαίνει μόνο στο iPhone σας, που γράφει τις λέξεις."
+            "value": "Το Ramble ακούει όσο υπαγορεύετε. Η εγγραφή πηγαίνει μόνο στο iPhone σας, που γράφει τις λέξεις."
           }
         },
         "en": {
@@ -49,13 +49,13 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble kuulab dikteerimise ajal. Salvestis läheb ainult teie iPhone’i, mis kirjutab sõnad üles."
+            "value": "Ramble kuulab dikteerimise ajal. Salvestis läheb ainult teie iPhone'i, mis kirjutab sõnad üles."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble kuuntelee sanellessasi. Äänite siirtyy vain iPhoneesi, joka kirjoittaa sanat."
+            "value": "Ramble kuuntelee sanellessasi. Tallenne siirtyy vain iPhoneesi, joka kirjoittaa sanat."
           }
         },
         "fr": {
@@ -91,7 +91,7 @@
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble klausosi jums diktuojant. Įrašas keliauja tik į jūsų „iPhone“, kuris užrašo žodžius."
+            "value": "Ramble klausosi jums diktuojant. Įrašas keliauja tik į jūsų iPhone, kuris užrašo žodžius."
           }
         },
         "lv": {

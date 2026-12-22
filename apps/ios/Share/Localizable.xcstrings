@@ -966,13 +966,13 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Selles helis pole sõnu kuulda."
+            "value": "Selles salvestises pole sõnu kuulda."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tässä äänitallenteessa ei kuulunut sanoja."
+            "value": "Tässä tallenteessa ei kuulunut sanoja."
           }
         },
         "fr": {
@@ -1120,7 +1120,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ava Ramble’is"
+            "value": "Ava Ramble'is"
           }
         },
         "fi": {
@@ -1162,7 +1162,7 @@
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atidaryti „Ramble“"
+            "value": "Atidaryti programoje Ramble"
           }
         },
         "lv": {
@@ -1274,7 +1274,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Avamine Ramble’is"
+            "value": "Avamine Ramble'is"
           }
         },
         "fi": {
@@ -1316,13 +1316,13 @@
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atidaroma Ramble"
+            "value": "Atidaroma programoje Ramble"
           }
         },
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atver Ramble"
+            "value": "Atver lietotnē Ramble"
           }
         },
         "mt": {
@@ -1784,7 +1784,7 @@
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Saglabāt Vēsturē"
+            "value": "Saglabāt vēsturē"
           }
         },
         "mt": {
@@ -2074,7 +2074,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elindítja a hallgatást."
+            "value": "Figyelni kezd."
           }
         },
         "it": {
@@ -2382,7 +2382,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Leállítja a hallgatást, és leírja a szavait."
+            "value": "Abbahagyja a figyelést, és leírja a szavait."
           }
         },
         "it": {
@@ -2506,13 +2506,13 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Selles seadmes (%@) pole piisavalt vaba ruumi."
+            "value": "Selles %@'is pole piisavalt vaba ruumi."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tällä laitteella (%@) ei ole tarpeeksi vapaata tilaa."
+            "value": "Tällä %@-laitteella ei ole tarpeeksi vapaata tilaa."
           }
         },
         "fr": {
@@ -2536,7 +2536,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nincs elég szabad hely ezen a(z) %@ eszközön."
+            "value": "Nincs elég szabad hely ezen az %@ eszközön."
           }
         },
         "it": {
@@ -2820,7 +2820,7 @@
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kirjoittuu"
+            "value": "Kirjoitetaan"
           }
         },
         "fr": {
@@ -2974,7 +2974,7 @@
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kirjoittuu · %@"
+            "value": "Kirjoitetaan · %@"
           }
         },
         "fr": {
