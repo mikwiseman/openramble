@@ -20,8 +20,11 @@ It helps most where words do not: a call of 43 minutes shows two lines of text, 
 | --- | --- |
 | At the end of the row | The tools come there under the pointer, and lines that end together cannot be compared. |
 | Under the words | Every row grows by 34 points. |
-| The page of one dictation | It looks good large, but there a tap on a word already plays from that word. Two controls for one thing. |
+| The page of one dictation, on phone, Windows and Linux | It looks good large, but there a tap on a word already plays from that word. Two controls for one thing. |
 | An opened recording | It has its field already. |
+| The Mac's list | It is a column of 248 to 390 points, so there is room for about 34 reeds. A minute and five minutes then look the same, and the list gets restless. |
+
+**On the Mac** the line takes the place of the thin rule between the words of a dictation and its buttons. Nothing is added there, and a touch on it plays from that place.
 
 ## The page of a year
 
@@ -41,14 +44,13 @@ The way in would be one button, "Save picture", on the page of numbers, once a m
 | Older dictations | Measured from their sound when first shown. Without sound there is no line, and the row looks as it does today. |
 | Recordings | Nothing new: `peaks.bin` has ten values a second. |
 | The wind of a day | One more number for each day in the statistics, and in what a person's devices tell each other. It cannot be made up for the past: days before the update stand straight. |
-| Mac, iPhone | `Line.swift` beside `Reeds.swift`, drawn in a `Canvas`; the numbers join `golden.json`. The rows are `DictationRow` and `RecordingRow` in `RecordingsList.swift`, and `CoveredHistoryRow` in the iPhone's `HomeView.swift`. The poster is saved through the system's save and share sheets. |
+| Mac, iPhone | `Line.swift` beside `Reeds.swift`, drawn in a `Canvas`; the numbers join `golden.json`. On the Mac it replaces the rule on the page of a dictation; on the iPhone the row is `CoveredHistoryRow` in `HomeView.swift`. The poster is saved through the system's save and share sheets. |
 | Android | `Line.kt` beside `Reeds.kt`, the row in the list, and the share sheet. |
 | Words | Two new ones in 26 languages: "Play from here" for a screen reader, and "Save picture". |
 | Right to left | The line is mirrored, as the player's field is. |
 
 ## Not solved
 
-- **The Mac's list is narrow.** The pictures show the list of Windows and Linux. On the Mac it is a column of 248 to 390 points whose first line already holds time, length and app, so there is room for perhaps 40 reeds, and a press on a row opens it. That row has to be drawn before anyone decides for the Mac.
 - **A quiet microphone.** The scale of the app is -50 dBFS for nothing and -15 for a close voice. In 33 of 80 public clips (FLEURS) almost everything lies in the lowest quarter, and their line would be a row of stubs. The living field has the same gap. The line should be measured against how loud this person usually is, so that a quiet microphone still draws and an angry voice still stands out.
 - **Short dictations look alike.** Under ten seconds there are too few reeds for a face of one's own.
 - **The far end of a long recording is an average.** In an hour one reed is 36 seconds, so a touch lands near a moment, not on it.
