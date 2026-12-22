@@ -24,10 +24,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,8 +37,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -52,9 +56,12 @@ import com.waiwai.openramble.model.FirstRunStep
 import com.waiwai.openramble.model.ModelPhase
 import com.waiwai.openramble.model.Trial
 import com.waiwai.openramble.model.TrialState
+import com.waiwai.openramble.model.Wording
+import com.waiwai.openramble.ui.components.Beside
 import com.waiwai.openramble.ui.components.IconBlock
 import com.waiwai.openramble.ui.components.InkButton
 import com.waiwai.openramble.ui.components.PAGE_WIDTH
+import com.waiwai.openramble.ui.components.ProgressBlocks
 import com.waiwai.openramble.ui.components.QuietButton
 import com.waiwai.openramble.ui.components.QuietReeds
 import com.waiwai.openramble.ui.components.RecordBlock
@@ -121,6 +128,8 @@ fun OnboardingScreen(
             container.modelSetup.download()
         }
     }
+
+    KeepScreenOn(modelPhase is ModelPhase.Downloading || modelPhase is ModelPhase.Verifying)
 
     if (showsGuide) {
         BackHandler { showsGuide = false }
@@ -191,6 +200,14 @@ fun OnboardingScreen(
     }
 }
 
+/** A phone held sideways, or large letters: the page is taller than the screen, and scrolls as a whole. */
+@Composable
+@ReadOnlyComposable
+private fun isLowPage(): Boolean {
+    val screen = LocalConfiguration.current
+    return screen.screenHeightDp / screen.fontScale < 480f
+}
+
 @Composable
 private fun WelcomeStep(
     modelPhase: ModelPhase,
@@ -199,22 +216,22 @@ private fun WelcomeStep(
     onRetryDownload: () -> Unit,
 ) {
     val palette = BauspielPaletteCurrent
+    val low = isLowPage()
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
             .fillMaxSize()
             .background(palette.page)
             .statusBarsPadding()
-            .navigationBarsPadding(),
+            .navigationBarsPadding()
+            .then(if (low) Modifier.verticalScroll(rememberScrollState()) else Modifier),
     ) {
         Column(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier
-                .weight(1f, fill = false)
                 .widthIn(max = PAGE_WIDTH)
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(start = 24.dp, end = 24.dp, top = 64.dp),
+                .padding(start = 24.dp, end = 24.dp, top = if (low) 32.dp else 64.dp),
         ) {
             Text(
                 text = stringResource(R.string.first_run_motto),
@@ -228,7 +245,7 @@ private fun WelcomeStep(
             )
         }
 
-        QuietReeds(Modifier.weight(1f).fillMaxWidth())
+        QuietReeds((if (low) Modifier.height(96.dp) else Modifier.weight(1f)).fillMaxWidth())
 
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -274,6 +291,8 @@ private fun TryItStep(
 ) {
     val palette = BauspielPaletteCurrent
     val modelReady = modelPhase is ModelPhase.Ready
+    val low = isLowPage()
+    val scroll = Modifier.verticalScroll(rememberScrollState())
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -282,6 +301,7 @@ private fun TryItStep(
             .background(palette.page)
             .statusBarsPadding()
             .navigationBarsPadding()
+            .then(if (low) scroll else Modifier)
             .padding(horizontal = pageEdge(20.dp)),
     ) {
         // Top bar: Back | Step 3 of 3
@@ -314,9 +334,8 @@ private fun TryItStep(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp),
             modifier = Modifier
-                .weight(1f)
+                .then(if (low) Modifier else Modifier.weight(1f).then(scroll))
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
                 .padding(top = 12.dp),
         ) {
             Text(
@@ -334,7 +353,9 @@ private fun TryItStep(
 
             Spacer(Modifier.height(8.dp))
 
-            if (!modelReady) {
+            if (modelPhase is ModelPhase.Failed || modelPhase is ModelPhase.Absent) {
+                // The line below says what is missing, and has the button for it.
+            } else if (!modelReady) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -352,12 +373,7 @@ private fun TryItStep(
                     )
                     if (modelPhase is ModelPhase.Downloading && modelPhase.total > 0L) {
                         val frac = (modelPhase.received.toFloat() / modelPhase.total.toFloat()).coerceIn(0f, 1f)
-                        LinearProgressIndicator(
-                            progress = { frac },
-                            color = palette.ink,
-                            trackColor = palette.soft2,
-                            modifier = Modifier.fillMaxWidth(0.75f),
-                        )
+                        ProgressBlocks(fraction = frac)
                     }
                 }
             } else {
@@ -389,6 +405,22 @@ private fun TryItStep(
                             )
                         }
                     }
+                }
+
+                val missed = when (trial.state) {
+                    TrialState.NOTHING_HEARD -> R.string.take_nothing_heard
+                    TrialState.NOT_WRITTEN -> R.string.failure_not_written
+                    TrialState.WRITING -> R.string.state_writing_now
+                    else -> null
+                }
+                if (missed != null) {
+                    Text(
+                        text = stringResource(missed),
+                        style = Bauspiel.Typography.body.textStyle(),
+                        color = palette.ink,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    )
                 }
 
                 Spacer(Modifier.height(4.dp))
@@ -450,16 +482,15 @@ private fun FirstRunDownloadLine(
             )
         }
         is ModelPhase.Failed -> {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            Beside(
+                words = {
+                    Text(
+                        text = stringResource(Wording.modelFailure(phase.reason)),
+                        style = Bauspiel.Typography.meta.textStyle(),
+                        color = palette.ink,
+                    )
+                },
             ) {
-                Text(
-                    text = stringResource(R.string.setup_failed_stopped),
-                    modifier = Modifier.weight(1f, fill = false),
-                    style = Bauspiel.Typography.meta.textStyle(),
-                    color = palette.ink,
-                )
                 SoftButton(
                     text = stringResource(R.string.action_try_again),
                     onClick = onRetry,
