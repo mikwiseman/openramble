@@ -54,7 +54,9 @@ struct VoiceLockTeachingView: View {
     private var isListening: Bool {
         // Without a microphone nothing listens: Start and the choice of a
         // microphone have to be there again.
-        if case let .listening(_, _, _, _, feedback) = state.voiceLockTeachingState { return feedback != .microphoneMissing }
+        if case let .listening(_, _, _, _, feedback) = state.voiceLockTeachingState {
+            return feedback != .microphoneMissing && feedback != .notSaved
+        }
         return false
     }
 
@@ -84,6 +86,8 @@ struct VoiceLockTeachingView: View {
                 return L10n.tr("Ramble cannot hear you. Check the microphone.")
             case .microphoneMissing:
                 return L10n.tr("Ramble cannot find a microphone.")
+            case .notSaved:
+                return L10n.tr("Your voice couldn't be saved on this Mac.")
             case nil:
                 return nil
             }

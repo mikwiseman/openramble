@@ -1089,3 +1089,7 @@
 "Voice Lock needs one more small download." = "Для Voice Lock потрібно викачати ще одну невелику модель.";
 "Marks this moment in a dictation or a recording." = "Позначає цей момент у диктуванні або записі.";
 "Words stay hidden while “%@” is on." = "Слова не показуються, доки ввімкнено «%@».";
+"Connected" = "Під’єднано";
+"Until it is here, dictations wait in History." = "До того диктування чекають в Історії.";
+"Your voice couldn't be saved on this Mac." = "Не вдалося зберегти ваш голос на цьому Mac.";
+"Voice Lock is unavailable. Check Voice Lock in Settings." = "Voice Lock недоступний. Перевірте його в Параметрах.";

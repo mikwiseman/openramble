@@ -221,6 +221,26 @@ final class RoadmapMacFeaturesTests: XCTestCase {
 
     // MARK: - 4. #6 Zero-Config Git Repo Context (@file + Spoken Shell Idioms)
 
+    /// Three switches left Settings after 0.65. Whoever had turned one off
+    /// keeps it off: the names in a project, above all, were not to be read.
+    func testASwitchThatLeftSettingsStaysOffForWhoeverTurnedItOff() async throws {
+        let repo = harness.root.appending(path: "Repo", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: repo.appending(path: ".git"), withIntermediateDirectories: true)
+        try Data().write(to: repo.appending(path: "KestrelRouter.swift"))
+        let terminal = TargetApplication(bundleIdentifier: "com.apple.Terminal", processIdentifier: 1, localizedName: "Terminal")
+        let state = harness.makeState()
+        await state.refreshRepoContext(for: terminal, workingDirectory: repo)?.value
+        XCTAssertNotNil(state.activeRepoContext)
+        XCTAssertTrue(state.audioRoutingPolicy.protectBluetoothA2DP)
+        XCTAssertTrue(state.makePipeline(for: terminal).run("git push dash dash force").output.text.contains("--force"))
+
+        for key in ["useRepoContext", "protectBluetoothA2DP", "formatSpokenShellIdioms"] { harness.defaults.set(false, forKey: key) }
+        await state.refreshRepoContext(for: terminal, workingDirectory: repo)?.value
+        XCTAssertNil(state.activeRepoContext)
+        XCTAssertFalse(state.audioRoutingPolicy.protectBluetoothA2DP)
+        XCTAssertFalse(state.makePipeline(for: terminal).run("git push dash dash force").output.text.contains("--force"))
+    }
+
     func testRepoContextScannerDynamicVocabAtFileAndShellIdioms() async throws {
         let repoDir = harness.root.appending(path: "sample-repo", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: repoDir.appending(path: ".git", directoryHint: .isDirectory), withIntermediateDirectories: true)

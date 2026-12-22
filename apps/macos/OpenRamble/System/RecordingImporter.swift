@@ -90,6 +90,9 @@ final class RecordingImporter {
     private struct Job: Equatable {
         let id: UUID
         let language: RecordingImportLanguage
+        /// There are words already, perhaps corrected by hand. They stay until
+        /// the new ones are all there.
+        var keepsOldWords = false
     }
 
     private let edges: Edges
@@ -155,7 +158,8 @@ final class RecordingImporter {
     /// Read a recording from its sound once more, from the start.
     func again(_ recording: MeetingRecordingMetadata) {
         guard edges.store.rawAudioURL(for: recording.id) != nil else { return }
-        enqueue(Job(id: recording.id, language: recording.importLanguage ?? .automatic))
+        let hasWords = edges.store.transcript(for: recording.id)?.utterances.isEmpty == false
+        enqueue(Job(id: recording.id, language: recording.importLanguage ?? .automatic, keepsOldWords: hasWords))
     }
 
     /// A model became ready, or stopped being: look at the queue again.
@@ -257,6 +261,7 @@ final class RecordingImporter {
         var closed: [MeetingUtterance] = []
         var done = 0
         var failuresInARow = 0
+        var isWhole = true
 
         for piece in pieces {
             await edges.arbiter.awaitDictationEnd()
@@ -272,29 +277,42 @@ final class RecordingImporter {
             } catch {
                 decoded = .init(channel: .microphone, start: start, end: end, text: "", isFailed: true)
                 failuresInARow += 1
+                isWhole = false
             }
             // The engine was unloaded under the decode, or the recording was
             // moved to the Trash while it ran: not this piece's failure.
             guard !isStopping, !cancelled.contains(job.id) else { return }
             closed += assembler.append(decoded)
             done += piece.count
-            let soFar = closed + (assembler.pending.map { [$0] } ?? [])
-            try? store.write(
-                MeetingTranscript(utterances: soFar, decodedFrames: [.microphone: piece.upperBound]),
-                for: job.id
-            )
-            onTranscript(job.id, soFar)
+            if !job.keepsOldWords {
+                let soFar = closed + (assembler.pending.map { [$0] } ?? [])
+                try? store.write(
+                    MeetingTranscript(utterances: soFar, decodedFrames: [.microphone: piece.upperBound]),
+                    for: job.id
+                )
+                onTranscript(job.id, soFar)
+            }
             activity.fraction = Double(done) / Double(total)
             if failuresInARow >= Self.failuresBeforeStop {
                 finish(job, as: .partial)
                 return
             }
         }
+        if job.keepsOldWords, !isWhole {
+            finish(job, as: .partial)
+            return
+        }
         closed += assembler.flush()
-        try? store.write(
-            MeetingTranscript(utterances: closed, decodedFrames: [.microphone: pieces.last?.upperBound ?? 0]),
-            for: job.id
-        )
+        do {
+            try store.write(
+                MeetingTranscript(utterances: closed, decodedFrames: [.microphone: pieces.last?.upperBound ?? 0]),
+                for: job.id
+            )
+        } catch {
+            // Not on the disk is not finished: the way to try again stays.
+            finish(job, as: .partial)
+            return
+        }
         onTranscript(job.id, closed)
         finish(job, as: .complete)
     }

@@ -1089,3 +1089,7 @@
 "Voice Lock needs one more small download." = "Voice Lock nécessite un autre petit téléchargement.";
 "Marks this moment in a dictation or a recording." = "Marque ce moment dans une dictée ou un enregistrement.";
 "Words stay hidden while “%@” is on." = "Les mots restent masqués tant que « %@ » est activé.";
+"Connected" = "Connecté";
+"Until it is here, dictations wait in History." = "D’ici là, les dictées attendent dans l’historique.";
+"Your voice couldn't be saved on this Mac." = "Impossible d’enregistrer votre voix sur ce Mac.";
+"Voice Lock is unavailable. Check Voice Lock in Settings." = "Voice Lock n’est pas disponible. Vérifiez-le dans Réglages.";

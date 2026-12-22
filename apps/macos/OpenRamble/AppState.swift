@@ -711,6 +711,8 @@ public final class AppState: ObservableObject {
         case anotherVoice
         case silence
         case microphoneMissing
+        /// The disk refused it, so nothing would be known after a restart.
+        case notSaved
     }
 
     /// Active Voice Lock teaching session state.
@@ -2099,7 +2101,7 @@ public final class AppState: ObservableObject {
                         return explicit
                     }
                     return protectedInputDevice(AudioRoutingPolicy(
-                        protectBluetoothA2DP: true,
+                        protectBluetoothA2DP: !RetiredSwitch.protectBluetoothA2DP.isOff(in: defaults),
                         preferExternalMicOverBuiltIn: true,
                         pinnedInputDeviceID: explicitUID
                     ))
@@ -2527,9 +2529,11 @@ public final class AppState: ObservableObject {
 
                 // With History off, a take of another voice has nowhere to
                 // stay and nobody to be told about it: it goes, as asked.
+                // Without its model the lock cannot say whose take it was, and
+                // the person was just told so: that one stays for recovery.
                 if leftOutByLock, text.isEmpty, self.historyRetention == .never {
                     self.continuingHistoryEntryID = nil
-                    return true
+                    return self.diarizationModelState.isReady
                 }
 
                 // Rolling Ramble: append onto the armed recent History take instead of creating a new one.
@@ -2607,9 +2611,12 @@ public final class AppState: ObservableObject {
                     words: words,
                     samplesProvider: samplesProvider
                 )
-                if self.requiresSpeakerMatch, case .passThrough(let reason) = decision,
-                   reason != .speakerMatched { return .suppressAll(score: 0) }
-                return decision
+                guard self.requiresSpeakerMatch, case .passThrough(let reason) = decision else { return decision }
+                switch reason {
+                case .speakerMatched: return decision
+                case .similarityUnavailable: return .unavailable
+                default: return .suppressAll(score: 0)
+                }
             }
             // The paste landed, but the person's own clipboard could not be put
             // back. The insertion still counts as one; losing what they had
@@ -3714,6 +3721,8 @@ public final class AppState: ObservableObject {
         spacebarPauseInterceptor.setActive(false)
         refreshPermissions()
         revalidateEngineAfterWake()
+        // A network that went away closed the door to the other devices.
+        devices?.tell(.start)
     }
 
     /// Whether an engine recycle is already underway — one wedge, one cure.
@@ -5762,7 +5771,7 @@ public final class AppState: ObservableObject {
                     case let .keepSubset(indices):
                         let words = indices.compactMap { result.words.indices.contains($0) ? result.words[$0].text : nil }
                         return pipeline.run(words.joined(separator: " ")).output.text
-                    case .suppressAll, .passThrough: return ""
+                    case .suppressAll, .passThrough, .unavailable: return ""
                     }
                 }
                 // The same dictionary and typography as dictation; the
@@ -7178,7 +7187,16 @@ public final class AppState: ObservableObject {
                 ) {
                 case let .success(updated):
                     let ready = updated.isReady(requiredSeconds: required)
-                    if ready || !fresh { self.saveVoice(updated) }
+                    if ready || !fresh, !self.saveVoice(updated) {
+                        self.voiceLockTeachingState = .listening(
+                            enrolledSeconds: enrolled,
+                            requiredSeconds: required,
+                            level: 0,
+                            promptIndex: promptIndex,
+                            feedback: .notSaved
+                        )
+                        return
+                    }
                     taught = updated
                     enrolled = updated.enrolledSeconds
                     feedback = nil
@@ -7201,17 +7219,24 @@ public final class AppState: ObservableObject {
     }
 
     /// A voice that is taught to the end is the only one. Until then its
-    /// beginning is kept beside whatever else there is.
-    private func saveVoice(_ profile: VoiceLockProfile) {
+    /// beginning is kept beside whatever else there is. What is not on the disk
+    /// is not known: it would be gone after a restart, with the lock still on.
+    @discardableResult
+    private func saveVoice(_ profile: VoiceLockProfile) -> Bool {
         let key = VoiceLockProfileStore.deviceKey(for: profile.enrolledDeviceUID)
-        if profile.isReady(requiredSeconds: voiceLockGate.requiredEnrolledSeconds) {
-            try? voiceLockStore?.replaceAll(with: profile)
-            voiceLockProfiles = [key: profile]
-        } else {
-            try? voiceLockStore?.save(profile)
-            voiceLockProfiles[key] = profile
+        do {
+            if profile.isReady(requiredSeconds: voiceLockGate.requiredEnrolledSeconds) {
+                try voiceLockStore?.replaceAll(with: profile)
+                voiceLockProfiles = [key: profile]
+            } else {
+                try voiceLockStore?.save(profile)
+                voiceLockProfiles[key] = profile
+            }
+        } catch {
+            return false
         }
         voiceLockProfile = profile
+        return true
     }
 
     private var requiresSpeakerMatch: Bool {
@@ -7348,7 +7373,7 @@ public final class AppState: ObservableObject {
         ) {
         case .passThrough(.speakerMatched):
             return (result.text, result.words)
-        case .passThrough, .suppressAll:
+        case .passThrough, .suppressAll, .unavailable:
             return ("", [])
         case let .keepSubset(indices):
             let words = indices.compactMap { result.words.indices.contains($0) ? result.words[$0] : nil }
@@ -7861,7 +7886,7 @@ public final class AppState: ObservableObject {
     /// "Send it."; an unknown app is treated as verbatim. Meetings have no app:
     /// verbatim, and nothing is ever pressed. A take recognized again from
     /// History uses the kind its take went to.
-    private func makePipeline(
+    func makePipeline(
         for target: TargetApplication?,
         spokenCorrections: Bool = true
     ) -> any TextProcessing {
@@ -7930,6 +7955,7 @@ public final class AppState: ObservableObject {
             category: category,
             toneProfile: toneProfile,
             repoSnapshot: activeRepoContext,
+            formatShellIdioms: !RetiredSwitch.formatSpokenShellIdioms.isOff(in: defaults),
             sendItPolicy: sendItPolicy
         )
     }

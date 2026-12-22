@@ -372,6 +372,30 @@ final class NothingLostTests: XCTestCase {
         XCTAssertEqual(card.state?.stage, .written)
     }
 
+    /// A dictation deleted while its words are being written once stayed on the
+    /// Lock Screen as "Writing" until the app was closed.
+    func testADeletedDictationLeavesTheLockScreen() async throws {
+        for deletesAll in [false, true] {
+            let card = LiveActivityController()
+            let rig = await Rig(liveActivity: card, autoCopy: { _ in })
+            defer { rig.clean() }
+            let app = rig.dictation
+            app.watchesQuietWhileRecording = false
+            await app.start()
+            let id = try XCTUnwrap(app.recordingID)
+            await rig.engine.hold()
+            let finishing = Task { await app.finish() }
+            for _ in 0 ..< 400 where !(await rig.engine.isHeld) { try await Task.sleep(for: .milliseconds(5)) }
+            XCTAssertEqual(card.state?.stage, .writing)
+            if deletesAll { app.deleteAllTakes() } else { app.delete(id) }
+            XCTAssertNil(card.state, "delete all: \(deletesAll)")
+            await rig.engine.letGo()
+            await finishing.value
+            XCTAssertNil(card.state, "delete all: \(deletesAll)")
+            XCTAssertNil(rig.store.take(id))
+        }
+    }
+
     /// The Lock Screen, the island, the tile and the control all read the
     /// card, so it must go on telling of the recording and of nothing else.
     func testWordsOfAnotherTakeLeaveTheRunningTakesCardAlone() async throws {

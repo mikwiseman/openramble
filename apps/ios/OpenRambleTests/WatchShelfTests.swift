@@ -21,6 +21,11 @@ final class WatchShelfTests: XCTestCase {
             XCTAssertNil(WatchClip(fileName: other), other)
         }
         XCTAssertNil(WatchClip(metadata: nil))
+        // What iPhone 1.10 reads: without these a clip that comes twice is
+        // two dictations there.
+        XCTAssertEqual(clip.metadata["clipID"] as? String, clip.id.uuidString)
+        XCTAssertEqual(clip.metadata["recordedAt"] as? TimeInterval, clip.recordedAt.timeIntervalSince1970)
+        XCTAssertTrue(PropertyListSerialization.propertyList(clip.metadata, isValidFor: .binary), "the system sends nothing else")
     }
 
     func testEveryRecordingWaitsUntilTheIPhoneHasIt() throws {

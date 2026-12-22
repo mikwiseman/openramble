@@ -367,10 +367,9 @@ private struct VoiceLockSettings: View {
                         get: { state.voiceLockEnabled },
                         set: { enabled in
                             // A voice taught once counts on every microphone.
-                            // Only one nobody has taught yet needs the page.
-                            if !enabled || state.knowsVoice {
-                                state.voiceLockEnabled = enabled
-                            } else {
+                            // One nobody has taught yet needs the page, and so
+                            // does the small model that compares voices.
+                            if state.writeOnlyMe(enabled) {
                                 teachingFresh = false
                                 showsTeaching = true
                             }
@@ -389,7 +388,9 @@ private struct VoiceLockSettings: View {
                     BlockDivider(inset: BlockDivider.words)
                     BlockRow(
                         title: speaker.title,
-                        detail: speaker.progressLabel ?? L10n.tr("Dictation keeps working without it."),
+                        detail: speaker.progressLabel ?? (state.knowsVoice
+                            ? L10n.tr("Until it is here, dictations wait in History.")
+                            : L10n.tr("Dictation keeps working without it.")),
                         symbol: "arrow.down.circle"
                     ) {
                         if let title = speaker.actionTitle, let action = speaker.actionRole {

@@ -403,6 +403,9 @@ public enum VoiceLockWordFilterResult: Sendable, Equatable {
     case passThrough(VoiceLockKeepReason)
     case suppressAll(score: Float)
     case keepSubset(keptIndices: [Int])
+    /// The voice could not be compared at all, so nothing may be written. That
+    /// is a fault and not somebody else talking, so the person is told.
+    case unavailable
 }
 
 /// Why an active teaching sample was not added to a Voice Lock profile.

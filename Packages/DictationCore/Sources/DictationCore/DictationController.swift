@@ -1130,7 +1130,8 @@ public final class DictationController {
         target: TargetApplication?,
         session: DictationSessionID,
         leftOutByLock: Bool = false,
-        hadWords: Bool = false
+        hadWords: Bool = false,
+        lockCouldNotCheck: Bool = false
     ) async {
         let microphone = takeMicrophone?()
         // An empty result is not an error: the person could remain silent, speak
@@ -1207,21 +1208,27 @@ public final class DictationController {
                 return
             }
             // Most often the lock was right, and another voice is not news.
-            if leftOutByLock, kept != false {
+            // A lock that could not check anybody is: without a word about it
+            // the person would talk into nothing, one take after another.
+            if leftOutByLock, !lockCouldNotCheck, kept != false {
                 await finishWithoutInsertion(session: session)
                 return
             }
+            let why = lockCouldNotCheck
+                ? L10n.tr("Voice Lock is unavailable. Check Voice Lock in Settings.")
+                : L10n.tr("Nothing was recognized, so nothing was inserted.")
             let message: String
             switch kept {
-            case true?:
+            case true? where !lockCouldNotCheck:
                 message = L10n.tr("Nothing was recognized. The recording is in History.")
             case false?:
-                message = L10n.tr("Nothing was recognized, so nothing was inserted.")
-                    + L10n.tr(" Your audio is saved, and Ramble will try again when it next opens.")
-            case nil:
-                message = L10n.tr("Nothing was recognized, so nothing was inserted.")
+                message = why + L10n.tr(" Your audio is saved, and Ramble will try again when it next opens.")
+            case true?, nil:
+                message = why
             }
-            notice = DictationNotice(kind: .info, message: message, wordsDidNotLand: true)
+            notice = DictationNotice(
+                kind: lockCouldNotCheck ? .warning : .info, message: message, wordsDidNotLand: true
+            )
         }
         await report(notice, session: session)
         await cleanup(session: session)
@@ -1972,6 +1979,7 @@ public final class DictationController {
         var effectiveText = recognized.text
         var effectiveWords = recognized.words
         var suppressedByVoiceLock = false
+        var lockCouldNotCheck = false
         // Heard through the person's own voice, the take may be missing words
         // nobody counted.
         var wordsLeftOut = recognized.usedSpeakerConditioning
@@ -2011,6 +2019,9 @@ public final class DictationController {
                 break
             case .suppressAll:
                 suppressedByVoiceLock = true
+            case .unavailable:
+                suppressedByVoiceLock = true
+                lockCouldNotCheck = true
             case let .keepSubset(keptIndices):
                 let keptWords = keptIndices.compactMap { idx in
                     idx >= 0 && idx < recognized.words.count ? recognized.words[idx] : nil
@@ -2039,7 +2050,7 @@ public final class DictationController {
             recognized.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) {
             await endWordlessTake(
                 recording, samples: bufferedSamples, target: insertionTarget, session: session,
-                leftOutByLock: true, hadWords: suppressedByVoiceLock
+                leftOutByLock: true, hadWords: suppressedByVoiceLock, lockCouldNotCheck: lockCouldNotCheck
             )
             return
         }

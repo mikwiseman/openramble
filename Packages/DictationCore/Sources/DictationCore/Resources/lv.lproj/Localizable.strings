@@ -1089,3 +1089,7 @@
 "Voice Lock needs one more small download." = "Voice Lock nepieciešama vēl viena neliela lejupielāde.";
 "Marks this moment in a dictation or a recording." = "Atzīmē šo brīdi diktātā vai ierakstā.";
 "Words stay hidden while “%@” is on." = "Vārdi paliek paslēpti, kamēr ir ieslēgts „%@”.";
+"Connected" = "Savienots";
+"Until it is here, dictations wait in History." = "Līdz tam diktāti gaida vēsturē.";
+"Your voice couldn't be saved on this Mac." = "Neizdevās saglabāt jūsu balsi šajā Mac datorā.";
+"Voice Lock is unavailable. Check Voice Lock in Settings." = "Voice Lock nav pieejams. Pārbaudiet to iestatījumos.";

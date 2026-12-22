@@ -714,6 +714,8 @@ private struct PageTool: View {
                     ToolLabel(L10n.tr("Make a page"), symbol: "square.and.arrow.up")
                 }
                 .buttonStyle(SoftButtonStyle())
+                // One page at a time: a press while another is made did nothing.
+                .disabled(state.recordingPage?.step == .making)
                 .help(L10n.tr("One file with the words and the sound. It opens in any browser."))
             case .making:
                 AtWork(L10n.tr("Making the page…"))

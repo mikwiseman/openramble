@@ -523,6 +523,15 @@ final class Dictation {
         clearStageResult()
         lastWritten = nil
         lastDictationSummary = nil
+        // One that is still being written goes with the others, and so does
+        // what the Lock Screen says about it.
+        for (id, work) in activeWrites {
+            work.cancel()
+            card(for: id)?.cancel()
+            progress[id] = nil
+            drafts[id] = nil
+        }
+        activeWrites.removeAll()
         store.deleteAll()
         // Words of takes that were cut off wait here for a rescue, and copies
         // of older ones may still be inside the app: "Delete all" means them too.
@@ -969,8 +978,14 @@ final class Dictation {
         let since = now.addingTimeInterval(-max(0, elapsed))
         phase = .recording(since: since)
         liveActivity?.listening(since: since)
+        // Whoever takes it up again is there: the wait for a voice starts anew.
+        quietWatch?.keepGoing(at: quietClock(at: now))
         saveCrashRecoveryCheckpoint(at: now)
     }
+
+    /// The seconds of sound this recording has, on which the quiet is measured
+    /// and the end is cut. A pause has none.
+    func quietClock(at now: Date = .now) -> TimeInterval { pauseState.activeSpeechDuration(asOf: now) }
 
     func togglePauseRecording(at now: Date = .now) {
         switch phase {
@@ -1542,6 +1557,7 @@ final class Dictation {
     func delete(_ id: Take.ID) {
         if stageResult?.id == id { clearStageResult() }
         if heldTakeID == id { endHoldSession() }
+        card(for: id)?.cancel()
         activeWrites[id]?.cancel()
         activeWrites[id] = nil
         backgroundPaused.remove(id)
@@ -2463,7 +2479,6 @@ final class Dictation {
         quietCut = nil
         quietLastLook = 0
         metering = Task { [weak self] in
-            let began = ContinuousClock.now
             var loudest: Float = -.infinity
             var voice = Self.quietVoice()
             var ticks = 0
@@ -2486,7 +2501,7 @@ final class Dictation {
                     self.saveCrashRecoveryCheckpoint()
                 }
                 if ticks % 20 == 0, self.watchesQuietWhileRecording {
-                    let seconds = (ContinuousClock.now - began) / .seconds(1)
+                    let seconds = self.quietClock()
                     let heard = Self.hears(loudest, by: &voice)
                     loudest = -.infinity
                     await self.observeQuiet(at: seconds, heard: heard)

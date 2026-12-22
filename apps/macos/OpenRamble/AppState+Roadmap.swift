@@ -231,7 +231,7 @@ extension AppState {
 
     public var audioRoutingPolicy: AudioRoutingPolicy {
         AudioRoutingPolicy(
-            protectBluetoothA2DP: true,
+            protectBluetoothA2DP: !RetiredSwitch.protectBluetoothA2DP.isOff(in: defaults),
             preferExternalMicOverBuiltIn: true,
             pinnedInputDeviceID: inputDeviceUID
         )
@@ -263,7 +263,8 @@ extension AppState {
         for target: TargetApplication?,
         workingDirectory: URL? = nil
     ) -> Task<Void, Never>? {
-        guard RepoContextResolver.isCodingTarget(target),
+        guard !RetiredSwitch.useRepoContext.isOff(in: defaults),
+              RepoContextResolver.isCodingTarget(target),
               let directory = workingDirectory ?? RepoContextResolver.focusedDocumentDirectory(for: target)
         else {
             clearRepoContext()
@@ -642,6 +643,14 @@ extension AppState {
         guard let historyStore else { return }
         history = historyStore.load()
     }
+}
+
+/// Switches that were in Settings up to 0.65. What they switched is now always
+/// on, except for a person who had turned it off: nobody asked them.
+enum RetiredSwitch: String {
+    case protectBluetoothA2DP, useRepoContext, formatSpokenShellIdioms
+
+    func isOff(in defaults: UserDefaults) -> Bool { defaults.object(forKey: rawValue) as? Bool == false }
 }
 
 enum RoadmapKeys {

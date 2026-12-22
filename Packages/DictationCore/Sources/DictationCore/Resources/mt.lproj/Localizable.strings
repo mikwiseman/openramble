@@ -1089,3 +1089,7 @@
 "Voice Lock needs one more small download." = "Voice Lock jeħtieġ tniżżil żgħir ieħor.";
 "Marks this moment in a dictation or a recording." = "Jimmarka dan il-mument f'dettatura jew reġistrazzjoni.";
 "Words stay hidden while “%@” is on." = "Il-kliem jibqa’ moħbi sakemm “%@” ikun mixgħul.";
+"Connected" = "Imqabbad";
+"Until it is here, dictations wait in History." = "Sa dakinhar id-dettaturi jistennew fl-Istorja.";
+"Your voice couldn't be saved on this Mac." = "Leħnek ma setax jiġi ssejvjat fuq dan il-Mac.";
+"Voice Lock is unavailable. Check Voice Lock in Settings." = "Voice Lock mhux disponibbli. Iċċekkjah fl-Issettjar.";

@@ -31,7 +31,11 @@ struct WatchClip: Equatable, Sendable, Identifiable {
     }
 
     /// What travels with the file: the system does not promise to keep its name.
-    var metadata: [String: String] { ["name": fileName] }
+    /// iPhone 1.10 reads only the last two, and knows a clip that comes twice
+    /// by its number: the watch may have a newer version than the phone.
+    var metadata: [String: Any] {
+        ["name": fileName, "clipID": id.uuidString, "recordedAt": recordedAt.timeIntervalSince1970]
+    }
 
     init?(metadata: [String: Any]?) {
         guard let name = metadata?["name"] as? String else { return nil }
