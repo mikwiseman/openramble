@@ -129,6 +129,7 @@ final class OverlayContentTests: XCTestCase {
 
     /// "Show words while I talk" once did nothing, silently, with Voice Lock
     /// on or History covered. The row names the setting in its way.
+    @MainActor
     func testTheSwitchForLiveWordsNamesWhatKeepsThemAway() throws {
         let harness = try AppHarness()
         defer { harness.tearDown() }
