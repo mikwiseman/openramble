@@ -528,6 +528,33 @@ final class AppStateIdleTests: XCTestCase {
         XCTAssertEqual(spy.prewarmCount, 1)
     }
 
+    /// A paused ramble has nothing to decode, however long the pause is.
+    func testAPausedRambleLetsTheGPUSleep() async throws {
+        let spy = SpyGPURecognizer()
+        harness.recognizer = spy
+        try harness.installModelMarker()
+        await capture.setDuration(1.0)
+        let state = harness.makeState()
+        state.gpuKeepAwakeInterval = .milliseconds(25)
+        await state.refreshModelState()
+        try await waitFor("engine ready") { state.isDictationReady }
+
+        monitor.onDoubleTap?()
+        try await waitFor("recording has started") { state.dictationState == .listening }
+        try await waitFor("wake pulses while listening") { spy.wakeCount >= 2 }
+
+        state.toggleRamblePause()
+        XCTAssertTrue(state.isRamblePaused)
+        let wakesAtPause = spy.wakeCount
+        try await Task.sleep(for: .milliseconds(150))
+        XCTAssertEqual(spy.wakeCount, wakesAtPause, "a paused ramble must not keep the GPU awake")
+
+        state.toggleRamblePause()
+        try await waitFor("wake pulses go on") { spy.wakeCount > wakesAtPause }
+        monitor.onEscape?()
+        try await waitFor("dictation cancelled") { state.dictationState == .idle }
+    }
+
     /// Cancelling a take with Escape stops the listening GPU keep-awake
     /// immediately without triggering key-up prewarm or idle wakes.
     func testGPUKeepAwakeStopsOnCancelWithZeroIdleActivity() async throws {

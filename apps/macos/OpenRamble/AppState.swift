@@ -581,7 +581,8 @@ public final class AppState: ObservableObject {
             while !Task.isCancelled {
                 try? await Task.sleep(for: interval)
                 guard !Task.isCancelled, let self, self.dictationState == .listening else { break }
-                self.transcriber?.wakeGPUImmediately()
+                // A ramble can stay paused for an hour, and nothing is decoded in it.
+                if !self.isRamblePaused { self.transcriber?.wakeGPUImmediately() }
             }
         }
     }
