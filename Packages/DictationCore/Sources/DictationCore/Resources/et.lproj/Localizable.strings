@@ -1037,7 +1037,7 @@
 "Press %@ to film your screen, with your camera in a corner if you like. Every word is written down too." = "Vajutage %@, et salvestada ekraan, soovi korral koos kaameraga nurgas. Ka iga sõna pannakse kirja.";
 "Drop any audio or video file into History. Click a word to hear that moment." = "Lohistage mis tahes heli- või videofail ajalukku. Klõpsake sõnal, et kuulata just seda kohta.";
 "Dictations and recordings are kept on this Mac. Search them all with %@, or paste your last words again with %@." = "Dikteerimised ja salvestised hoitakse selles Macis. Otsige neist kõigist kiirklahviga %@ või kleepige viimased sõnad uuesti kiirklahviga %@.";
-"One click lets Claude, Codex or Antigravity learn your names and publish finished recordings." = "Ühe klõpsuga saavad Claude, Codex või Antigravity teie nimed selgeks õppida ja valmis salvestisi avaldada.";
+"One click lets Claude, Codex or Antigravity learn your names and make a page from a recording when you ask." = "Ühe klõpsuga saavad Claude, Codex või Antigravity teie nimed selgeks õppida ja teha teie palvel salvestisest lehe.";
 "In a terminal, end with “send it” to press Return." = "In a terminal, end with “send it” to press Return.";
 "OpenRamble stays in your menu bar, at the top of the screen, and in the Dock." = "OpenRamble jääb menüüribale ekraani ülaservas ja Docki.";
 "OpenRamble stays in your menu bar, at the top of the screen." = "OpenRamble jääb menüüribale ekraani ülaservas.";
@@ -1096,7 +1096,7 @@
 "Paste last dictation" = "Kleebi viimane dikteerimine";
 "Copy last dictation" = "Kopeeri viimane dikteerimine";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Kleebib viimase dikteerimise esiplaanil olevasse rakendusse. Kopeerimiseks hoidke all Option.";
-" (Settings → About → Show support folder)." = " (Seaded → Teave → Näita tugikausta).";
+" (Settings → Privacy → Show support folder)." = " (Seaded → Privaatsus → Näita tugikausta).";
 " The recording couldn’t be kept." = " Salvestist ei õnnestunud säilitada.";
 " Your audio is saved, and Ramble will try again when it next opens." = " Teie heli on salvestatud ja Ramble proovib järgmisel avamisel uuesti.";
 "%@ is blocking paste" = "%@ blokeerib kleepimist";

@@ -1037,7 +1037,7 @@
 "Press %@ to film your screen, with your camera in a corner if you like. Every word is written down too." = "Paina %@, niin voit tallentaa näyttösi – halutessasi kamerasi näkyy nurkassa. Jokainen sana kirjoitetaan myös tekstiksi.";
 "Drop any audio or video file into History. Click a word to hear that moment." = "Pudota mikä tahansa ääni- tai videotiedosto historiaan. Klikkaa sanaa, niin kuulet sen kohdan.";
 "Dictations and recordings are kept on this Mac. Search them all with %@, or paste your last words again with %@." = "Sanelut ja tallenteet ovat tallessa tällä Macilla. Hae niistä kaikista painamalla %@ tai sijoita viimeisimmät sanasi uudelleen painamalla %@.";
-"One click lets Claude, Codex or Antigravity learn your names and publish finished recordings." = "Yhdellä klikkauksella Claude, Codex tai Antigravity oppii käyttämäsi nimet ja voi julkaista valmiit tallenteet.";
+"One click lets Claude, Codex or Antigravity learn your names and make a page from a recording when you ask." = "Yhdellä klikkauksella Claude, Codex tai Antigravity oppii käyttämäsi nimet ja tekee pyynnöstäsi tallenteesta sivun.";
 "In a terminal, end with “send it” to press Return." = "In a terminal, end with “send it” to press Return.";
 "OpenRamble stays in your menu bar, at the top of the screen, and in the Dock." = "OpenRamble pysyy valikkorivillä näytön yläreunassa ja Dockissa.";
 "OpenRamble stays in your menu bar, at the top of the screen." = "OpenRamble pysyy valikkorivillä näytön yläreunassa.";
@@ -1096,7 +1096,7 @@
 "Paste last dictation" = "Liitä viimeisin sanelu";
 "Copy last dictation" = "Kopioi viimeisin sanelu";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Liittää viimeisimmän sanelun etualan sovellukseen. Kopioi pitämällä Option-näppäintä pohjassa.";
-" (Settings → About → Show support folder)." = " (Asetukset → Tietoja → Näytä tukikansio).";
+" (Settings → Privacy → Show support folder)." = " (Asetukset → Tietosuoja → Näytä tukikansio).";
 " The recording couldn’t be kept." = " Ääntä ei voitu säilyttää.";
 " Your audio is saved, and Ramble will try again when it next opens." = " Äänesi on tallennettu, ja Ramble yrittää uudelleen seuraavalla avauskerralla.";
 "%@ is blocking paste" = "%@ estää liittämisen";

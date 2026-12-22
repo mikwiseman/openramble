@@ -1037,7 +1037,7 @@
 "Press %@ to film your screen, with your camera in a corner if you like. Every word is written down too." = "Натисніть %@, щоб записати екран, за бажанням — із камерою в кутку. Кожне слово теж записується текстом.";
 "Drop any audio or video file into History. Click a word to hear that moment." = "Перетягніть будь-який аудіо- чи відеофайл в Історію. Клацніть слово, щоб почути цей момент.";
 "Dictations and recordings are kept on this Mac. Search them all with %@, or paste your last words again with %@." = "Диктування й записи зберігаються на цьому Mac. Натисніть %@, щоб шукати серед них, або %@, щоб знову вставити останні слова.";
-"One click lets Claude, Codex or Antigravity learn your names and publish finished recordings." = "Одне клацання — і Claude, Codex чи Antigravity вивчать ваші імена та зможуть публікувати завершені записи.";
+"One click lets Claude, Codex or Antigravity learn your names and make a page from a recording when you ask." = "Одне клацання — і Claude, Codex чи Antigravity вивчать ваші імена та зроблять сторінку із запису, коли ви попросите.";
 "In a terminal, end with “send it” to press Return." = "In a terminal, end with “send it” to press Return.";
 "OpenRamble stays in your menu bar, at the top of the screen, and in the Dock." = "OpenRamble залишається в смузі меню вгорі екрана та в Dock.";
 "OpenRamble stays in your menu bar, at the top of the screen." = "OpenRamble залишається в смузі меню вгорі екрана.";
@@ -1096,7 +1096,7 @@
 "Paste last dictation" = "Вставити останнє диктування";
 "Copy last dictation" = "Скопіювати останнє диктування";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Вставляє останнє диктування в активну програму. Утримуйте Option, щоб скопіювати.";
-" (Settings → About → Show support folder)." = " (Параметри → Про програму → Показати папку підтримки).";
+" (Settings → Privacy → Show support folder)." = " (Параметри → Приватність → Показати папку підтримки).";
 " The recording couldn’t be kept." = " Не вдалося зберегти запис.";
 " Your audio is saved, and Ramble will try again when it next opens." = " Аудіо збережено, і Ramble спробує знову під час наступного запуску.";
 "%@ is blocking paste" = "%@ блокує вставлення";

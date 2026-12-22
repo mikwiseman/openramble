@@ -1037,7 +1037,7 @@
 "Press %@ to film your screen, with your camera in a corner if you like. Every word is written down too." = "Tryck på %@ för att filma skärmen, med kameran i ett hörn om du vill. Varje ord skrivs också ner.";
 "Drop any audio or video file into History. Click a word to hear that moment." = "Släpp valfri ljud- eller videofil i Historik. Klicka på ett ord för att höra just det ögonblicket.";
 "Dictations and recordings are kept on this Mac. Search them all with %@, or paste your last words again with %@." = "Dikteringar och inspelningar sparas på den här Macen. Sök bland alla med %@, eller klistra in dina senaste ord igen med %@.";
-"One click lets Claude, Codex or Antigravity learn your names and publish finished recordings." = "Med ett klick kan Claude, Codex eller Antigravity lära sig dina namn och publicera färdiga inspelningar.";
+"One click lets Claude, Codex or Antigravity learn your names and make a page from a recording when you ask." = "Med ett klick kan Claude, Codex eller Antigravity lära sig dina namn och göra en sida av en inspelning när du ber om det.";
 "In a terminal, end with “send it” to press Return." = "In a terminal, end with “send it” to press Return.";
 "OpenRamble stays in your menu bar, at the top of the screen, and in the Dock." = "OpenRamble finns kvar i menyraden, överst på skärmen, och i Dock.";
 "OpenRamble stays in your menu bar, at the top of the screen." = "OpenRamble finns kvar i menyraden, överst på skärmen.";
@@ -1096,7 +1096,7 @@
 "Paste last dictation" = "Klistra in senaste dikteringen";
 "Copy last dictation" = "Kopiera senaste dikteringen";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Klistrar in den senaste dikteringen i den aktiva appen. Håll Option nedtryckt för att kopiera.";
-" (Settings → About → Show support folder)." = " (Inställningar → Om → Visa supportmappen).";
+" (Settings → Privacy → Show support folder)." = " (Inställningar → Integritet → Visa supportmappen).";
 " The recording couldn’t be kept." = " Inspelningen kunde inte sparas.";
 " Your audio is saved, and Ramble will try again when it next opens." = " Ditt ljud är sparat och Ramble försöker igen nästa gång appen öppnas.";
 "%@ is blocking paste" = "%@ blockerar inklistring";

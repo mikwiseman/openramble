@@ -1037,7 +1037,7 @@
 "Press %@ to film your screen, with your camera in a corner if you like. Every word is written down too." = "Nospiediet %@, lai ierakstītu ekrānu, pēc izvēles ar kameru stūrī. Arī katrs vārds tiek pierakstīts.";
 "Drop any audio or video file into History. Click a word to hear that moment." = "Ievelciet vēsturē jebkuru audio vai video failu. Noklikšķiniet uz vārda, lai dzirdētu šo brīdi.";
 "Dictations and recordings are kept on this Mac. Search them all with %@, or paste your last words again with %@." = "Diktāti un ieraksti glabājas šajā Mac. Meklējiet tajos ar %@ vai vēlreiz ielīmējiet pēdējos vārdus ar %@.";
-"One click lets Claude, Codex or Antigravity learn your names and publish finished recordings." = "Ar vienu klikšķi Claude, Codex vai Antigravity var apgūt jūsu vārdus un publicēt pabeigtos ierakstus.";
+"One click lets Claude, Codex or Antigravity learn your names and make a page from a recording when you ask." = "Ar vienu klikšķi Claude, Codex vai Antigravity var apgūt jūsu vārdus un pēc jūsu lūguma izveidot lapu no ieraksta.";
 "In a terminal, end with “send it” to press Return." = "In a terminal, end with “send it” to press Return.";
 "OpenRamble stays in your menu bar, at the top of the screen, and in the Dock." = "OpenRamble paliek izvēļņu joslā ekrāna augšā un Dock joslā.";
 "OpenRamble stays in your menu bar, at the top of the screen." = "OpenRamble paliek izvēļņu joslā ekrāna augšā.";
@@ -1096,7 +1096,7 @@
 "Paste last dictation" = "Ielīmēt pēdējo diktēšanu";
 "Copy last dictation" = "Kopēt pēdējo diktēšanu";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Ielīmē pēdējo diktēšanu aktīvajā lietotnē. Turiet Option, lai kopētu.";
-" (Settings → About → Show support folder)." = " (Iestatījumi → Par lietotni → Rādīt atbalsta mapi).";
+" (Settings → Privacy → Show support folder)." = " (Iestatījumi → Privātums → Rādīt atbalsta mapi).";
 " The recording couldn’t be kept." = " Ierakstu neizdevās saglabāt.";
 " Your audio is saved, and Ramble will try again when it next opens." = " Jūsu audio ir saglabāts, un Ramble mēģinās vēlreiz nākamajā atvēršanas reizē.";
 "%@ is blocking paste" = "%@ bloķē ielīmēšanu";

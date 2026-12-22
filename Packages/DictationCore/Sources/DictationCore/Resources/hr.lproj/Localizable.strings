@@ -1037,7 +1037,7 @@
 "Press %@ to film your screen, with your camera in a corner if you like. Every word is written down too." = "Pritisnite %@ da biste snimili zaslon, po želji s kamerom u kutu. I svaka se riječ zapisuje.";
 "Drop any audio or video file into History. Click a word to hear that moment." = "Povucite bilo koju audio ili video datoteku u Povijest. Kliknite riječ da biste čuli taj trenutak.";
 "Dictations and recordings are kept on this Mac. Search them all with %@, or paste your last words again with %@." = "Diktati i snimke ostaju na ovom Macu. Sve ih pretražite kraticom %@ ili kraticom %@ ponovno zalijepite zadnje riječi.";
-"One click lets Claude, Codex or Antigravity learn your names and publish finished recordings." = "Jednim klikom Claude, Codex ili Antigravity mogu naučiti vaša imena i objavljivati dovršene snimke.";
+"One click lets Claude, Codex or Antigravity learn your names and make a page from a recording when you ask." = "Jednim klikom Claude, Codex ili Antigravity mogu naučiti vaša imena i na vaš zahtjev napraviti stranicu od snimke.";
 "In a terminal, end with “send it” to press Return." = "In a terminal, end with “send it” to press Return.";
 "OpenRamble stays in your menu bar, at the top of the screen, and in the Dock." = "OpenRamble ostaje u traci s izbornicima, na vrhu zaslona, i u Docku.";
 "OpenRamble stays in your menu bar, at the top of the screen." = "OpenRamble ostaje u traci s izbornicima, na vrhu zaslona.";
@@ -1096,7 +1096,7 @@
 "Paste last dictation" = "Zalijepi zadnje diktiranje";
 "Copy last dictation" = "Kopiraj zadnje diktiranje";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Lijepi zadnje diktiranje u aktivnu aplikaciju. Držite Option za kopiranje.";
-" (Settings → About → Show support folder)." = " (Postavke → O aplikaciji → Prikaži mapu podrške).";
+" (Settings → Privacy → Show support folder)." = " (Postavke → Privatnost → Prikaži mapu podrške).";
 " The recording couldn’t be kept." = " Snimku nije moguće sačuvati.";
 " Your audio is saved, and Ramble will try again when it next opens." = " Vaš zvuk je spremljen i Ramble će pokušati ponovno pri sljedećem otvaranju.";
 "%@ is blocking paste" = "%@ blokira lijepljenje";

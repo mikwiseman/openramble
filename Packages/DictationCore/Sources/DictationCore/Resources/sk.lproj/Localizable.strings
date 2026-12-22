@@ -1037,7 +1037,7 @@
 "Press %@ to film your screen, with your camera in a corner if you like. Every word is written down too." = "Stlačte %@ a nahrajte obrazovku, ak chcete, aj s kamerou v rohu. Každé slovo sa pritom zapíše.";
 "Drop any audio or video file into History. Click a word to hear that moment." = "Pretiahnite do Histórie ľubovoľný zvukový súbor alebo video. Kliknutím na slovo si vypočujete práve to miesto.";
 "Dictations and recordings are kept on this Mac. Search them all with %@, or paste your last words again with %@." = "Diktáty a nahrávky sa uchovávajú na tomto Macu. Skratkou %@ ich všetky prehľadáte, skratkou %@ znova vložíte svoje posledné slová.";
-"One click lets Claude, Codex or Antigravity learn your names and publish finished recordings." = "Stačí jedno kliknutie a Claude, Codex alebo Antigravity sa naučia vaše mená a môžu zverejňovať hotové nahrávky.";
+"One click lets Claude, Codex or Antigravity learn your names and make a page from a recording when you ask." = "Stačí jedno kliknutie a Claude, Codex alebo Antigravity sa naučia vaše mená a na požiadanie urobia z nahrávky stránku.";
 "In a terminal, end with “send it” to press Return." = "In a terminal, end with “send it” to press Return.";
 "OpenRamble stays in your menu bar, at the top of the screen, and in the Dock." = "OpenRamble zostáva v lište v hornej časti obrazovky a v Docku.";
 "OpenRamble stays in your menu bar, at the top of the screen." = "OpenRamble zostáva v lište v hornej časti obrazovky.";
@@ -1096,7 +1096,7 @@
 "Paste last dictation" = "Vložiť posledné diktovanie";
 "Copy last dictation" = "Kopírovať posledné diktovanie";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Vloží posledné diktovanie do aktívnej aplikácie. Podržaním Option ho skopírujete.";
-" (Settings → About → Show support folder)." = " (Nastavenia → O aplikácii → Zobraziť priečinok podpory).";
+" (Settings → Privacy → Show support folder)." = " (Nastavenia → Súkromie → Zobraziť priečinok podpory).";
 " The recording couldn’t be kept." = " Zvukový záznam sa nepodarilo uchovať.";
 " Your audio is saved, and Ramble will try again when it next opens." = " Zvuk je uložený a Ramble to skúsi znova pri ďalšom otvorení.";
 "%@ is blocking paste" = "%@ blokuje vkladanie";

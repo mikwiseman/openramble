@@ -1037,7 +1037,7 @@
 "Press %@ to film your screen, with your camera in a corner if you like. Every word is written down too." = "לוחצים על %@ כדי להקליט את המסך, ואם רוצים, עם המצלמה שלך בפינה. כל מילה שנאמרת גם נכתבת.";
 "Drop any audio or video file into History. Click a word to hear that moment." = "גוררים כל קובץ שמע או וידאו אל ההיסטוריה. לחיצה על מילה משמיעה את אותו רגע.";
 "Dictations and recordings are kept on this Mac. Search them all with %@, or paste your last words again with %@." = "ההכתבות וההקלטות נשמרות ב-Mac זה. אפשר לחפש בכולן עם %@, או להדביק שוב את המילים האחרונות עם %@.";
-"One click lets Claude, Codex or Antigravity learn your names and publish finished recordings." = "בלחיצה אחת Claude, Codex או Antigravity לומדים את השמות שלך ויכולים לפרסם הקלטות שהסתיימו.";
+"One click lets Claude, Codex or Antigravity learn your names and make a page from a recording when you ask." = "בלחיצה אחת Claude, Codex או Antigravity לומדים את השמות שלך ומכינים דף מהקלטה כשמבקשים.";
 "In a terminal, end with “send it” to press Return." = "In a terminal, end with “send it” to press Return.";
 "OpenRamble stays in your menu bar, at the top of the screen, and in the Dock." = "OpenRamble נשאר בשורת התפריטים, בראש המסך, וגם ב-Dock.";
 "OpenRamble stays in your menu bar, at the top of the screen." = "OpenRamble נשאר בשורת התפריטים, בראש המסך.";
@@ -1096,7 +1096,7 @@
 "Paste last dictation" = "הדבקת ההכתבה האחרונה";
 "Copy last dictation" = "העתקת ההכתבה האחרונה";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "מדביק את ההכתבה האחרונה באפליקציה הפעילה. החזק את Option כדי להעתיק במקום.";
-" (Settings → About → Show support folder)." = " (הגדרות → אודות → הצגת תיקיית התמיכה).";
+" (Settings → Privacy → Show support folder)." = " (הגדרות → פרטיות → הצגת תיקיית התמיכה).";
 " The recording couldn’t be kept." = " לא ניתן היה לשמור את ההקלטה.";
 " Your audio is saved, and Ramble will try again when it next opens." = " השמע שלך נשמר, ו-Ramble ינסה שוב בפתיחה הבאה.";
 "%@ is blocking paste" = "%@ חוסם הדבקה";

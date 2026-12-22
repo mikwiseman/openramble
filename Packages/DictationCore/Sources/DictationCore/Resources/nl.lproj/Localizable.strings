@@ -1037,7 +1037,7 @@
 "Press %@ to film your screen, with your camera in a corner if you like. Every word is written down too." = "Druk op %@ om je scherm te filmen, als je wilt met je camera in een hoek. Elk woord wordt ook opgeschreven.";
 "Drop any audio or video file into History. Click a word to hear that moment." = "Sleep een audio- of videobestand naar Geschiedenis. Klik op een woord om dat moment te horen.";
 "Dictations and recordings are kept on this Mac. Search them all with %@, or paste your last words again with %@." = "Dictaten en opnamen staan op deze Mac. Doorzoek ze allemaal met %@, of plak je laatste woorden opnieuw met %@.";
-"One click lets Claude, Codex or Antigravity learn your names and publish finished recordings." = "Met één klik leren Claude, Codex of Antigravity je namen en kunnen ze afgeronde opnamen publiceren.";
+"One click lets Claude, Codex or Antigravity learn your names and make a page from a recording when you ask." = "Met één klik leren Claude, Codex of Antigravity je namen en maken ze een pagina van een opname als je erom vraagt.";
 "In a terminal, end with “send it” to press Return." = "In a terminal, end with “send it” to press Return.";
 "OpenRamble stays in your menu bar, at the top of the screen, and in the Dock." = "OpenRamble blijft in je menubalk staan, boven aan het scherm, en in het Dock.";
 "OpenRamble stays in your menu bar, at the top of the screen." = "OpenRamble blijft in je menubalk staan, boven aan het scherm.";
@@ -1096,7 +1096,7 @@
 "Paste last dictation" = "Laatste dictaat plakken";
 "Copy last dictation" = "Laatste dictaat kopiëren";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Plakt het laatste dictaat in de voorste app. Houd Option ingedrukt om te kopiëren.";
-" (Settings → About → Show support folder)." = " (Instellingen → Info → Toon ondersteuningsmap).";
+" (Settings → Privacy → Show support folder)." = " (Instellingen → Privacy → Toon ondersteuningsmap).";
 " The recording couldn’t be kept." = " Kan de opname niet bewaren.";
 " Your audio is saved, and Ramble will try again when it next opens." = " Je audio is opgeslagen en Ramble probeert het bij de volgende keer openen opnieuw.";
 "%@ is blocking paste" = "%@ blokkeert plakken";

@@ -1037,7 +1037,7 @@
 "Press %@ to film your screen, with your camera in a corner if you like. Every word is written down too." = "Agħfas %@ biex tirreġistra l-iskrin, bil-kamera tiegħek f'rokna jekk trid. Kull kelma tinkiteb ukoll.";
 "Drop any audio or video file into History. Click a word to hear that moment." = "Itfa' kwalunkwe fajl tal-awdjo jew tal-vidjo fl-Istorja. Ikklikkja fuq kelma biex tisma' dak il-mument.";
 "Dictations and recordings are kept on this Mac. Search them all with %@, or paste your last words again with %@." = "Id-dettaturi u r-reġistrazzjonijiet jibqgħu fuq dan il-Mac. Agħfas %@ biex tfittex fihom kollha, jew %@ biex terġa' twaħħal l-aħħar kliem tiegħek.";
-"One click lets Claude, Codex or Antigravity learn your names and publish finished recordings." = "Bi klikk biss, Claude, Codex jew Antigravity jitgħallmu l-ismijiet tiegħek u jippubblikaw ir-reġistrazzjonijiet lesti.";
+"One click lets Claude, Codex or Antigravity learn your names and make a page from a recording when you ask." = "Bi klikk biss, Claude, Codex jew Antigravity jitgħallmu l-ismijiet tiegħek u jagħmlu paġna minn reġistrazzjoni meta titlobhom.";
 "In a terminal, end with “send it” to press Return." = "In a terminal, end with “send it” to press Return.";
 "OpenRamble stays in your menu bar, at the top of the screen, and in the Dock." = "OpenRamble jibqa' fil-bar tal-menu, fin-naħa ta' fuq tal-iskrin, u fid-Dock.";
 "OpenRamble stays in your menu bar, at the top of the screen." = "OpenRamble jibqa' fil-bar tal-menu, fin-naħa ta' fuq tal-iskrin.";
@@ -1096,7 +1096,7 @@
 "Paste last dictation" = "Waħħal l-aħħar dittatura";
 "Copy last dictation" = "Ikkopja l-aħħar dittatura";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Twaħħal l-aħħar dittatura fl-app attiva. Żomm Option biex tikkopjaha minflok.";
-" (Settings → About → Show support folder)." = " (Issettjar → Dwar → Uri l-folder tal-appoġġ).";
+" (Settings → Privacy → Show support folder)." = " (Issettjar → Privatezza → Uri l-folder tal-appoġġ).";
 " The recording couldn’t be kept." = " Ir-reġistrazzjoni ma setgħetx tinżamm.";
 " Your audio is saved, and Ramble will try again when it next opens." = " L-awdjo tiegħek huwa salvat, u Ramble jerġa’ jipprova meta jiftaħ li jmiss.";
 "%@ is blocking paste" = "%@ qed jimblokka t-twaħħil";

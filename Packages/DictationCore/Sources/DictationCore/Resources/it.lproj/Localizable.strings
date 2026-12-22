@@ -1037,7 +1037,7 @@
 "Press %@ to film your screen, with your camera in a corner if you like. Every word is written down too." = "Premi %@ per filmare lo schermo, se vuoi con la fotocamera in un angolo. Ogni parola viene anche trascritta.";
 "Drop any audio or video file into History. Click a word to hear that moment." = "Trascina qualsiasi file audio o video in Cronologia. Fai clic su una parola per ascoltare quel momento.";
 "Dictations and recordings are kept on this Mac. Search them all with %@, or paste your last words again with %@." = "Dettature e registrazioni restano su questo Mac. Cerca tra tutte con %@, o incolla di nuovo le ultime parole con %@.";
-"One click lets Claude, Codex or Antigravity learn your names and publish finished recordings." = "Con un clic, Claude, Codex o Antigravity possono imparare i tuoi nomi e pubblicare le registrazioni finite.";
+"One click lets Claude, Codex or Antigravity learn your names and make a page from a recording when you ask." = "Con un clic, Claude, Codex o Antigravity possono imparare i tuoi nomi e creare una pagina da una registrazione quando lo chiedi.";
 "In a terminal, end with “send it” to press Return." = "In a terminal, end with “send it” to press Return.";
 "OpenRamble stays in your menu bar, at the top of the screen, and in the Dock." = "OpenRamble resta nella barra dei menu, in alto sullo schermo, e nel Dock.";
 "OpenRamble stays in your menu bar, at the top of the screen." = "OpenRamble resta nella barra dei menu, in alto sullo schermo.";
@@ -1096,7 +1096,7 @@
 "Paste last dictation" = "Incolla ultima dettatura";
 "Copy last dictation" = "Copia ultima dettatura";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Incolla l’ultima dettatura nell’app attiva. Tieni premuto Opzione per copiarla.";
-" (Settings → About → Show support folder)." = " (Impostazioni → Info → Mostra cartella di supporto).";
+" (Settings → Privacy → Show support folder)." = " (Impostazioni → Privacy → Mostra cartella di supporto).";
 " The recording couldn’t be kept." = " Impossibile conservare l'audio.";
 " Your audio is saved, and Ramble will try again when it next opens." = " Il tuo audio è salvato e Ramble riproverà alla prossima apertura.";
 "%@ is blocking paste" = "%@ blocca l’incollaggio";

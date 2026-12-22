@@ -1037,7 +1037,7 @@
 "Press %@ to film your screen, with your camera in a corner if you like. Every word is written down too." = "Πατήστε %@ για να κάνετε εγγραφή της οθόνης σας, με την κάμερά σας σε μια γωνία αν θέλετε. Κάθε λέξη γράφεται και ως κείμενο.";
 "Drop any audio or video file into History. Click a word to hear that moment." = "Σύρετε οποιοδήποτε αρχείο ήχου ή βίντεο στο Ιστορικό. Κάντε κλικ σε μια λέξη για να ακούσετε εκείνη τη στιγμή.";
 "Dictations and recordings are kept on this Mac. Search them all with %@, or paste your last words again with %@." = "Οι υπαγορεύσεις και οι εγγραφές μένουν σε αυτό το Mac. Αναζητήστε σε όλες με %@ ή επικολλήστε ξανά τις τελευταίες λέξεις σας με %@.";
-"One click lets Claude, Codex or Antigravity learn your names and publish finished recordings." = "Με ένα κλικ, το Claude, το Codex ή το Antigravity μαθαίνει τα ονόματα που χρησιμοποιείτε και δημοσιεύει τις ολοκληρωμένες εγγραφές.";
+"One click lets Claude, Codex or Antigravity learn your names and make a page from a recording when you ask." = "Με ένα κλικ, το Claude, το Codex ή το Antigravity μαθαίνει τα ονόματα που χρησιμοποιείτε και φτιάχνει μια σελίδα από μια εγγραφή όταν το ζητήσετε.";
 "In a terminal, end with “send it” to press Return." = "In a terminal, end with “send it” to press Return.";
 "OpenRamble stays in your menu bar, at the top of the screen, and in the Dock." = "Το OpenRamble μένει στη γραμμή μενού, στο πάνω μέρος της οθόνης, και στο Dock.";
 "OpenRamble stays in your menu bar, at the top of the screen." = "Το OpenRamble μένει στη γραμμή μενού, στο πάνω μέρος της οθόνης.";
@@ -1096,7 +1096,7 @@
 "Paste last dictation" = "Επικόλληση τελευταίας υπαγόρευσης";
 "Copy last dictation" = "Αντιγραφή τελευταίας υπαγόρευσης";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Επικολλά την τελευταία υπαγόρευση στην ενεργή εφαρμογή. Κρατήστε πατημένο το Option για αντιγραφή.";
-" (Settings → About → Show support folder)." = " (Ρυθμίσεις → Πληροφορίες → Εμφάνιση φακέλου υποστήριξης).";
+" (Settings → Privacy → Show support folder)." = " (Ρυθμίσεις → Απόρρητο → Εμφάνιση φακέλου υποστήριξης).";
 " The recording couldn’t be kept." = " Δεν ήταν δυνατή η διατήρηση της εγγραφής.";
 " Your audio is saved, and Ramble will try again when it next opens." = " Ο ήχος σας αποθηκεύτηκε και το Ramble θα ξαναπροσπαθήσει την επόμενη φορά.";
 "%@ is blocking paste" = "Το %@ αποκλείει την επικόλληση";

@@ -370,7 +370,7 @@ enum OnboardingTourTopic: String, CaseIterable, Identifiable, Sendable {
             return L10n.tr("Dictations and recordings are kept on this Mac. Search them all with %@, or paste your last words again with %@.", "⌘K", shortcut, language: language)
         case .developers:
             // "Send it" is a spoken command, and those exist in English and Russian.
-            let connect = L10n.tr("One click lets Claude, Codex or Antigravity learn your names and publish finished recordings.", language: language)
+            let connect = L10n.tr("One click lets Claude, Codex or Antigravity learn your names and make a page from a recording when you ask.", language: language)
             guard OnboardingDemo.cleansUp(language) else { return connect }
             return L10n.tr("In a terminal, end with “send it” to press Return.", language: language) + " " + connect
         }
@@ -394,7 +394,6 @@ struct OnboardingTourKeys: Equatable, Sendable {
         let selected = language ?? L10n.shared.language
         let path = [
             L10n.tr("Settings", language: selected),
-            L10n.tr("General", language: selected),
             L10n.tr("Shortcuts", language: selected),
         ].joined(separator: selected.isRightToLeft ? " ← " : " → ")
         return L10n.mac("Set a shortcut in %@.", path, language: selected)

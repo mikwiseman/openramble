@@ -1037,7 +1037,7 @@
 "Press %@ to film your screen, with your camera in a corner if you like. Every word is written down too." = "Appuyez sur %@ pour filmer votre écran, avec votre caméra dans un coin si vous le souhaitez. Chaque mot est aussi mis par écrit.";
 "Drop any audio or video file into History. Click a word to hear that moment." = "Déposez n’importe quel fichier audio ou vidéo dans l’historique. Cliquez sur un mot pour écouter ce passage.";
 "Dictations and recordings are kept on this Mac. Search them all with %@, or paste your last words again with %@." = "Les dictées et les enregistrements sont conservés sur ce Mac. Recherchez parmi eux avec %@, ou collez à nouveau vos derniers mots avec %@.";
-"One click lets Claude, Codex or Antigravity learn your names and publish finished recordings." = "En un clic, Claude, Codex ou Antigravity peut apprendre vos noms et publier les enregistrements terminés.";
+"One click lets Claude, Codex or Antigravity learn your names and make a page from a recording when you ask." = "En un clic, Claude, Codex ou Antigravity peut apprendre vos noms et faire une page d’un enregistrement quand vous le demandez.";
 "In a terminal, end with “send it” to press Return." = "In a terminal, end with “send it” to press Return.";
 "OpenRamble stays in your menu bar, at the top of the screen, and in the Dock." = "OpenRamble reste dans la barre des menus, en haut de l’écran, et dans le Dock.";
 "OpenRamble stays in your menu bar, at the top of the screen." = "OpenRamble reste dans la barre des menus, en haut de l’écran.";
@@ -1096,7 +1096,7 @@
 "Paste last dictation" = "Coller la dernière dictée";
 "Copy last dictation" = "Copier la dernière dictée";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Colle la dernière dictée dans l’app active. Maintenez Option pour la copier.";
-" (Settings → About → Show support folder)." = " (Réglages → À propos → Afficher le dossier de l’app).";
+" (Settings → Privacy → Show support folder)." = " (Réglages → Confidentialité → Afficher le dossier de l’app).";
 " The recording couldn’t be kept." = " Impossible de conserver l’enregistrement.";
 " Your audio is saved, and Ramble will try again when it next opens." = " Votre audio est enregistré et Ramble réessaiera à la prochaine ouverture.";
 "%@ is blocking paste" = "%@ bloque le collage";

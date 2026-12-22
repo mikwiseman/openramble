@@ -1037,7 +1037,7 @@
 "Press %@ to film your screen, with your camera in a corner if you like. Every word is written down too." = "Paspauskite %@, kad nufilmuotumėte ekraną – jei norite, su kameros vaizdu kampe. Kiekvienas žodis taip pat užrašomas.";
 "Drop any audio or video file into History. Click a word to hear that moment." = "Nutempkite bet kurį garso ar vaizdo failą į istoriją. Spustelėkite žodį, kad išgirstumėte tą vietą.";
 "Dictations and recordings are kept on this Mac. Search them all with %@, or paste your last words again with %@." = "Diktavimai ir įrašai laikomi šiame Mac kompiuteryje. Ieškokite juose paspaudę %@ arba dar kartą įklijuokite paskutinius žodžius paspaudę %@.";
-"One click lets Claude, Codex or Antigravity learn your names and publish finished recordings." = "Vienu spustelėjimu Claude, Codex ar Antigravity išmoks jums svarbius vardus ir galės publikuoti baigtus įrašus.";
+"One click lets Claude, Codex or Antigravity learn your names and make a page from a recording when you ask." = "Vienu spustelėjimu Claude, Codex ar Antigravity išmoks jums svarbius vardus ir jūsų paprašyti iš įrašo padarys puslapį.";
 "In a terminal, end with “send it” to press Return." = "In a terminal, end with “send it” to press Return.";
 "OpenRamble stays in your menu bar, at the top of the screen, and in the Dock." = "OpenRamble lieka meniu juostoje ekrano viršuje ir Dock juostoje.";
 "OpenRamble stays in your menu bar, at the top of the screen." = "OpenRamble lieka meniu juostoje ekrano viršuje.";
@@ -1096,7 +1096,7 @@
 "Paste last dictation" = "Įklijuoti paskutinį diktavimą";
 "Copy last dictation" = "Kopijuoti paskutinį diktavimą";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Įklijuoja paskutinį diktavimą į aktyvią programą. Laikykite Option, kad nukopijuotumėte.";
-" (Settings → About → Show support folder)." = " (Nustatymai → Apie → Rodyti duomenų aplanką).";
+" (Settings → Privacy → Show support folder)." = " (Nustatymai → Privatumas → Rodyti duomenų aplanką).";
 " The recording couldn’t be kept." = " Įrašo išsaugoti nepavyko.";
 " Your audio is saved, and Ramble will try again when it next opens." = " Jūsų garsas išsaugotas, ir Ramble bandys dar kartą kitą kartą atidarius.";
 "%@ is blocking paste" = "%@ blokuoja įklijavimą";
