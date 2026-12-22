@@ -57,12 +57,11 @@ public protocol LivePreviewPresenting: AnyObject {
 }
 
 /// Optional status flags shown calmly inside the active dictation capsule:
-/// mid-take pause state, Whisper Mode badge, and Ghost Mode zero-trace badge.
+/// mid-take pause state and the Whisper Mode badge.
 @MainActor
 public protocol OverlayModePresenting: AnyObject {
     func setRamblePaused(_ paused: Bool)
     func setWhisperMode(_ enabled: Bool)
-    func setGhostMode(_ enabled: Bool)
 }
 
 /// A block that can hold words that could not land, and say how that ended.
@@ -185,11 +184,6 @@ public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, Ha
     @MainActor
     public func setWhisperMode(_ enabled: Bool) {
         model.setWhisperMode(enabled)
-    }
-
-    @MainActor
-    public func setGhostMode(_ enabled: Bool) {
-        model.setGhostMode(enabled)
     }
 
     nonisolated public func presentNotice(_ notice: DictationNotice) async {
@@ -465,8 +459,6 @@ final class OverlayModel: ObservableObject {
     @Published private(set) var isRamblePaused = false
     /// Subtle indicator when Whisper Mode is enabled.
     @Published private(set) var isWhisperMode = false
-    /// Subtle zero-trace indicator when Ghost Mode is enabled.
-    @Published private(set) var isGhostMode = false
 
     /// Words that could not land. The application owns them; the block only
     /// shows them.
@@ -514,8 +506,7 @@ final class OverlayModel: ObservableObject {
             livePreview: livePreview,
             key: key,
             isPaused: isRamblePaused,
-            isWhisperMode: isWhisperMode,
-            isGhostMode: isGhostMode
+            isWhisperMode: isWhisperMode
         )
     }
 
@@ -658,11 +649,6 @@ final class OverlayModel: ObservableObject {
     func setWhisperMode(_ enabled: Bool) {
         guard isWhisperMode != enabled else { return }
         isWhisperMode = enabled
-    }
-
-    func setGhostMode(_ enabled: Bool) {
-        guard isGhostMode != enabled else { return }
-        isGhostMode = enabled
     }
 
     /// Show dictation status.
@@ -973,9 +959,6 @@ struct OverlayView: View {
                 }
                 if content.isWhisperMode {
                     capsuleBadge(L10n.tr("Whisper"), symbol: "waveform.path.ecg")
-                }
-                if content.isGhostMode {
-                    capsuleBadge(L10n.tr("Ghost"), symbol: "eye.slash")
                 }
                 if content.showsKeyCap {
                     KeyCap(title: model.key.shortTitle, isPressed: model.isKeyDown)

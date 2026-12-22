@@ -93,8 +93,6 @@ struct OverlayContent: Equatable {
     var isPaused: Bool = false
     /// Subtle badge when Whisper Mode is active for low-voice speech.
     var isWhisperMode: Bool = false
-    /// Verified RAM-only zero-trace badge when Ghost Mode is active.
-    var isGhostMode: Bool = false
 
     /// Takes shorter than or equal to this show the sign and state alone;
     /// takes longer than this show the running `MM:SS` timer.
@@ -186,8 +184,7 @@ struct OverlayContent: Equatable {
         livePreview: String? = nil,
         key: DictationHotkey = SettingsDefaults.hotkey,
         isPaused: Bool = false,
-        isWhisperMode: Bool = false,
-        isGhostMode: Bool = false
+        isWhisperMode: Bool = false
     ) -> OverlayContent {
         // How the waiting ended is the last word on it.
         if let outcome {
@@ -257,8 +254,7 @@ struct OverlayContent: Equatable {
                     livePreview: visiblePreview,
                     elapsedTimer: timer,
                     isPaused: true,
-                    isWhisperMode: isWhisperMode,
-                    isGhostMode: isGhostMode
+                    isWhisperMode: isWhisperMode
                 )
             }
             if let handsFreeFinishKey {
@@ -277,8 +273,7 @@ struct OverlayContent: Equatable {
                     voice: .cue,
                     livePreview: visiblePreview,
                     elapsedTimer: timer,
-                    isWhisperMode: isWhisperMode,
-                    isGhostMode: isGhostMode
+                    isWhisperMode: isWhisperMode
                 )
             }
             return OverlayContent(
@@ -290,8 +285,7 @@ struct OverlayContent: Equatable {
                 voice: .cue,
                 livePreview: visiblePreview,
                 elapsedTimer: timer,
-                isWhisperMode: isWhisperMode,
-                isGhostMode: isGhostMode
+                isWhisperMode: isWhisperMode
             )
 
         case .transcribing:

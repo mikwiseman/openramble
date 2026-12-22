@@ -38,9 +38,6 @@ struct TakeView: View {
     @State private var previousBeforeRewrite: String?
     @State private var lastTransformWasSpeakers = false
     @State private var activeSummary: MeetingSummary?
-    @State private var blendedNotesMarkdown: String?
-    @State private var notesExpanded = false
-    @State private var newNoteDraft = ""
     @State private var showsTranslation = false
     @State private var fixingWord: WordFixSheetItem?
     @State private var intelligenceError: String?
@@ -126,12 +123,6 @@ struct TakeView: View {
             .animation(reduceMotion ? nil : Bauspiel.Motion.move, value: continuing)
             .sheet(item: $shareItem) { item in
                 TakeShareSheet(item: item)
-            }
-            .sheet(item: Binding(
-                get: { blendedNotesMarkdown.map { BlendedNotesSheetItem(markdown: $0) } },
-                set: { if $0 == nil { blendedNotesMarkdown = nil } }
-            )) { item in
-                BlendedNotesSheet(markdown: item.markdown)
             }
             .modifier(OfflineTranslationModifier(isPresented: $showsTranslation, text: activeDisplayText(for: take)))
             .sheet(item: Binding(
@@ -267,7 +258,6 @@ struct TakeView: View {
         shareItem = nil
         fixingWord = nil
         activeSummary = nil
-        blendedNotesMarkdown = nil
         confirmsDelete = false
         confirmsWritingAgain = false
     }
@@ -501,8 +491,7 @@ struct TakeView: View {
                                         .foregroundStyle(Bauspiel.Palette.ink)
                                         .inItsOwnDirection(shaped)
                                         .textSelection(.enabled)
-                                    remindersSection(for: take)
-                                    hybridNotesSection(for: take)
+                                    notesSection(for: take)
                                 }
                                 .frame(maxWidth: 680, alignment: .leading)
                                 .padding(.horizontal, Self.margin)
@@ -517,12 +506,7 @@ struct TakeView: View {
                                 // Before the take is played every word is in full ink.
                                 spoken: player.position.flatMap { position in timeline.map { $0.spoken(by: position) } },
                                 tappable: timeline != nil && store.audioURL(for: take) != nil,
-                                footer: {
-                                    VStack(alignment: .leading, spacing: 12) {
-                                        remindersSection(for: take)
-                                        hybridNotesSection(for: take)
-                                    }
-                                }
+                                footer: { notesSection(for: take) }
                             ) { word in
                                 openWordFix(word, for: take)
                             }
@@ -724,165 +708,39 @@ struct TakeView: View {
         .frame(maxWidth: 680)
     }
 
-    /// Detected spoken reminders ("Remind me to…") with 1-tap local Pin and Share.
+    /// Notes written by hand in an earlier version. They are read here, and
+    /// no longer written.
     @ViewBuilder
-    private func remindersSection(for take: Take) -> some View {
-        let detected = SpokenReminderExtractor.extract(from: take.text)
-        let pinned = take.pinnedReminders ?? []
-        let pinnedTitles = Set(pinned.map { $0.title.lowercased() })
-        let items: [SpokenReminder] = detected.map { item in
-            var copy = item
-            copy.isPinned = pinnedTitles.contains(item.title.lowercased())
-            return copy
-        }
-        if !items.isEmpty {
+    private func notesSection(for take: Take) -> some View {
+        if let notes = take.manualNotes, !notes.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
-                Text("Reminders")
+                Text("Notes")
                     .typeset(Bauspiel.Typography.meta)
                     .foregroundStyle(Bauspiel.Palette.grey)
-                ForEach(items) { reminder in
-                    HStack(spacing: 8) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(reminder.title)
-                                .typeset(Bauspiel.Typography.note)
-                                .foregroundStyle(Bauspiel.Palette.ink)
-                            if let hint = reminder.timeHint {
-                                Text(hint)
-                                    .typeset(Bauspiel.Typography.meta)
-                                    .foregroundStyle(Bauspiel.Palette.grey)
-                            }
-                        }
-                        Spacer(minLength: 4)
-                        Button {
-                            dictation.togglePinnedReminder(reminder, on: take.id)
-                        } label: {
-                            Label(reminder.isPinned ? "Pinned" : "Pin", systemImage: reminder.isPinned ? "pin.fill" : "pin")
+                ForEach(notes) { note in
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        if let offset = note.offsetSeconds {
+                            Text(verbatim: MomentFlag.formatTimestamp(offset))
                                 .typeset(Bauspiel.Typography.meta)
-                                .foregroundStyle(reminder.isPinned ? Bauspiel.Palette.onInk : Bauspiel.Palette.ink)
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 6)
-                                .background(reminder.isPinned ? Bauspiel.Palette.ink : Bauspiel.Palette.soft2, in: Capsule())
+                                .monospacedDigit()
+                                .foregroundStyle(Bauspiel.Palette.grey)
                         }
-                        .buttonStyle(.plain)
-
-                        Button {
-                            ShareSheetPresenter.shareSmartText(reminder.shareText)
-                        } label: {
-                            Image(systemName: "square.and.arrow.up")
-                                .font(.caption)
-                                .foregroundStyle(Bauspiel.Palette.ink)
-                                .frame(width: 30, height: 30)
-                                .background(Bauspiel.Palette.soft2, in: Circle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Share reminder")
+                        Text(note.text)
+                            .typeset(Bauspiel.Typography.note)
+                            .foregroundStyle(Bauspiel.Palette.ink)
+                            .textSelection(.enabled)
                     }
-                    .padding(10)
-                    .background(Bauspiel.Palette.soft, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.top, 12)
         }
     }
 
-    /// Collapsible In-Person Hybrid Meeting Notepad + 1-tap "Combine notes".
-    private func hybridNotesSection(for take: Take) -> some View {
-        let notes = take.manualNotes ?? []
-        let canBlend = !notes.isEmpty || take.hasFlags
-        return VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Button {
-                    withAnimation(reduceMotion ? nil : Bauspiel.Motion.quick) {
-                        notesExpanded.toggle()
-                    }
-                } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: notesExpanded ? "chevron.down" : "chevron.right")
-                            .font(.caption.weight(.semibold))
-                        Text(verbatim: ([String(localized: "Notes")] + (notes.isEmpty ? [] : [notes.count.formatted()])).dotted)
-                            .typeset(Bauspiel.Typography.smallLabel)
-                    }
-                    .foregroundStyle(Bauspiel.Palette.ink)
-                }
-                .buttonStyle(.plain)
-
-                Spacer(minLength: 8)
-
-                if canBlend {
-                    Button("Combine notes") {
-                        let blended = HybridTakeBlender.blend(take: take, timedWords: store.times(for: take.id))
-                        blendedNotesMarkdown = blended.markdown
-                    }
-                    .typeset(Bauspiel.Typography.smallLabel)
-                    .foregroundStyle(Bauspiel.Palette.onInk)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 6)
-                    .background(Bauspiel.Palette.ink, in: Capsule())
-                    .buttonStyle(.plain)
-                }
-            }
-
-            if notesExpanded {
-                HStack(spacing: 8) {
-                    TextField("Add a note…", text: $newNoteDraft)
-                        .typeset(Bauspiel.Typography.note)
-                        .submitLabel(.done)
-                        .onSubmit { commitNote(to: take) }
-                        .padding(.horizontal, 10)
-                        .frame(minHeight: 38)
-                        .background(Bauspiel.Palette.card, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-
-                    Button("Add") { commitNote(to: take) }
-                        .buttonStyle(.soft)
-                        .disabled(newNoteDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                }
-
-                ForEach(notes) { note in
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Text(verbatim: "• \(note.text)")
-                            .typeset(Bauspiel.Typography.note)
-                            .foregroundStyle(Bauspiel.Palette.ink)
-                        if let offset = note.offsetSeconds {
-                            Text(verbatim: MomentFlag.formatTimestamp(offset))
-                                .typeset(Bauspiel.Typography.meta)
-                                .foregroundStyle(Bauspiel.Palette.grey)
-                        }
-                        Spacer(minLength: 4)
-                        Button {
-                            dictation.removeManualNote(note.id, from: take.id)
-                        } label: {
-                            Image(systemName: "xmark")
-                                .font(.caption2)
-                                .foregroundStyle(Bauspiel.Palette.grey)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Delete")
-                    }
-                }
-            }
-        }
-        .padding(12)
-        .background(Bauspiel.Palette.soft, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
-        .padding(.top, 12)
-    }
-
-    private func commitNote(to take: Take) {
-        let trimmed = newNoteDraft.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
-        dictation.addManualNote(trimmed, at: player.position, to: take.id)
-        newNoteDraft = ""
-    }
-
     private func exportMarkdown(_ take: Take) {
-        if dictation.markdownVaultAutoExportEnabled, dictation.ghostModePolicy.allowsMarkdownVaultWrite {
-            _ = try? MarkdownVaultExporter.exportToConfiguredFolder(
-                take: take,
-                config: dictation.markdownVaultConfig,
-                ghostMode: dictation.ghostModePolicy
-            )
-        }
-        if let url = try? MarkdownVaultExporter.stageMarkdownShareFile(for: take, config: dictation.markdownVaultConfig) {
-            ShareSheetPresenter.present(items: [url])
+        let entry = take.markdownEntry
+        if let file = try? MarkdownShareFile.write(MarkdownExport.file([entry]), named: MarkdownExport.fileName(for: entry)) {
+            ShareSheetPresenter.present(items: [file])
         }
     }
 
@@ -1386,56 +1244,6 @@ final class AudioPlayer: NSObject, AVAudioPlayerDelegate {
 private struct SummarySheetItem: Identifiable {
     let id = UUID()
     let summary: MeetingSummary
-}
-
-private struct BlendedNotesSheetItem: Identifiable {
-    let id = UUID()
-    let markdown: String
-}
-
-private struct BlendedNotesSheet: View {
-    let markdown: String
-    @Environment(\.dismiss) private var dismiss
-    @State private var copied = false
-
-    var body: some View {
-        NavigationStack {
-            ScrollView {
-                Text(markdown)
-                    .typeset(Bauspiel.Typography.body)
-                    .foregroundStyle(Bauspiel.Palette.ink)
-                    .textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(TakeView.margin)
-            }
-            .navigationTitle("Combined notes")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .bottomBar) {
-                    Button {
-                        Clipboard.copy(markdown)
-                        copied = true
-                        Task {
-                            try? await Task.sleep(for: .seconds(1))
-                            copied = false
-                        }
-                    } label: {
-                        Text(copied ? "Copied" : "Copy")
-                    }
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    HStack(spacing: 12) {
-                        Button("Share") {
-                            ShareSheetPresenter.shareSmartText(markdown)
-                        }
-                        Button("Done") { dismiss() }
-                    }
-                }
-            }
-        }
-        .tint(Bauspiel.Palette.ink)
-        .presentationDetents([.medium, .large])
-    }
 }
 
 private struct OfflineTranslationModifier: ViewModifier {

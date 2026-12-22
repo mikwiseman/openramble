@@ -81,16 +81,6 @@ final class Dictation {
     private(set) var lastWritten: Take.ID?
     /// The most recently completed take shown alone on the Stage until dismissed or left.
     private(set) var stageResult: Take?
-    /// Whether the result on the stage was spoken in Ghost Mode.
-    private(set) var stageIsGhost = false
-    /// The sound of a Ghost Mode take whose words could not be written, kept
-    /// so it can be tried again. It lives exactly as long as that result does.
-    private var stageSound: HeldSound?
-    private struct HeldSound {
-        let url: URL
-        /// The microphone it was spoken into, for Voice Lock.
-        let deviceUID: String?
-    }
     /// Most recent non-suppressed dictation text & time, kept in memory so the Stage
     /// "Last dictation · Copy" chip works cleanly even when retention is Never.
     private(set) var lastDictationSummary: (recordedAt: Date, text: String)?
@@ -304,44 +294,6 @@ final class Dictation {
         }
     }
 
-    /// RAM-only Ghost Mode: writes zero bytes to TakeStore, Crash Recovery,
-    /// Markdown Vault, Spotlight, or Stats. Intentionally not persisted.
-    var ghostModeEnabled: Bool = false {
-        didSet {
-            if ghostModeEnabled {
-                persistedBytesInGhostSession = 0
-            }
-        }
-    }
-
-    var ghostModePolicy: GhostModePolicy {
-        GhostModePolicy(isEnabled: ghostModeEnabled)
-    }
-
-    /// Auto-export completed takes to a user-chosen local Markdown vault folder.
-    var markdownVaultAutoExportEnabled: Bool {
-        didSet { defaults.set(markdownVaultAutoExportEnabled, forKey: MarkdownVaultExporter.enabledKey) }
-    }
-
-    var markdownVaultLayout: MarkdownVaultLayout {
-        didSet { defaults.set(markdownVaultLayout.rawValue, forKey: MarkdownVaultExporter.layoutKey) }
-    }
-
-    var markdownVaultUseObsidianWikilinks: Bool {
-        didSet { defaults.set(markdownVaultUseObsidianWikilinks, forKey: MarkdownVaultExporter.wikilinksKey) }
-    }
-
-    /// The folder the person chose. Nil until then, and nothing is exported.
-    private(set) var markdownVaultFolderName: String?
-
-    var markdownVaultConfig: MarkdownVaultConfig {
-        MarkdownVaultConfig(
-            layout: markdownVaultLayout,
-            includeFrontmatter: true,
-            useObsidianWikilinks: markdownVaultUseObsidianWikilinks
-        )
-    }
-
     /// Pure pause/resume state machine tracking active speech duration.
     private(set) var pauseState = RamblePauseState()
     var pauseCount: Int { pauseState.pauseSpans.count }
@@ -377,9 +329,6 @@ final class Dictation {
     static let duckBackgroundAudioKey = "duckBackgroundAudio"
     static let whisperModeKey = "whisperModeEnabled"
 
-    private var activeGhostTake: Take?
-    private var activeGhostAudioURL: URL?
-    private var persistedBytesInGhostSession: Int = 0
     private var continuationBaseDuration: TimeInterval = 0
     private var pendingFlagsByTake: [Take.ID: [MomentFlag]] = [:]
 
@@ -456,7 +405,7 @@ final class Dictation {
         voiceLockStore: VoiceLockProfileStore? = nil,
         voiceLockBackend: VoiceLockBackend? = nil,
         spotlight: SpotlightShelf = SpotlightShelf(),
-        oldVault: URL = MarkdownVaultExporter.oldVault,
+        oldVault: URL = MarkdownShareFile.oldVault,
         autoCopy: @escaping @MainActor (String) -> Void = { Clipboard.copy($0) }
     ) {
         self.keyboardContainer = keyboardContainer
@@ -491,12 +440,6 @@ final class Dictation {
         preferBuiltInMicOverAirPods = defaults.object(forKey: Self.preferBuiltInMicKey) as? Bool ?? true
         duckBackgroundAudio = defaults.object(forKey: Self.duckBackgroundAudioKey) as? Bool ?? true
         whisperModeEnabled = defaults.bool(forKey: Self.whisperModeKey)
-        markdownVaultAutoExportEnabled = defaults.bool(forKey: MarkdownVaultExporter.enabledKey)
-        markdownVaultLayout = MarkdownVaultLayout(
-            rawValue: defaults.string(forKey: MarkdownVaultExporter.layoutKey) ?? ""
-        ) ?? .oneFilePerTake
-        markdownVaultUseObsidianWikilinks = defaults.bool(forKey: MarkdownVaultExporter.wikilinksKey)
-        markdownVaultFolderName = defaults.string(forKey: MarkdownVaultExporter.folderNameKey)
         voiceLockProfiles = resolvedStore.loadAll()
         voiceLockProfile = resolvedStore.load()
         spotlightIndexingEnabled = defaults.bool(forKey: Self.spotlightKey)
@@ -529,19 +472,7 @@ final class Dictation {
     }
 
     func clearStageResult() {
-        if let stageSound { try? FileManager.default.removeItem(at: stageSound.url) }
-        stageSound = nil
         stageResult = nil
-        stageIsGhost = false
-    }
-
-    /// Puts a result on the stage: words that are kept nowhere else, or the
-    /// reason there are none.
-    private func stage(_ take: Take, ghost: Bool, sound: HeldSound? = nil) {
-        clearStageResult()
-        stageResult = take
-        stageIsGhost = ghost
-        stageSound = sound
     }
 
     func applyRetention(now: Date = .now) {
@@ -573,7 +504,7 @@ final class Dictation {
         // Words of takes that were cut off wait here for a rescue, and copies
         // of older ones may still be inside the app: "Delete all" means them too.
         try? crashRecoveryStore.removeAll()
-        MarkdownVaultExporter.deleteOldVault(oldVault)
+        try? FileManager.default.removeItem(at: oldVault)
         spotlight.rebuild([])
         syncKeyboardSnapshot()
     }
@@ -782,7 +713,7 @@ final class Dictation {
 
     /// Whether new audio can be appended to this take right now.
     func canContinue(_ take: Take) -> Bool {
-        guard ghostModePolicy.allowsHistoryStoreWrite, phase == .idle, !writing.contains(take.id),
+        guard phase == .idle, !writing.contains(take.id),
               take.pendingContinuation == nil, take.voiceLockSuppressed != true, continuingID != take.id else {
             return false
         }
@@ -923,7 +854,7 @@ final class Dictation {
     private(set) var heldTakeID: Take.ID?
 
     var heldTake: Take? {
-        guard ghostModePolicy.allowsHistoryStoreWrite, let heldTakeID, let take = store.take(heldTakeID),
+        guard let heldTakeID, let take = store.take(heldTakeID),
               take.voiceLockSuppressed != true, keepDictations != .never else { return nil }
         return take
     }
@@ -1035,39 +966,6 @@ final class Dictation {
         store.update(take)
     }
 
-    /// Adds a manual hybrid-meeting note bullet to a saved take.
-    func addManualNote(_ text: String, at offset: TimeInterval? = nil, to takeID: Take.ID) {
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, var take = store.take(takeID) else { return }
-        var notes = take.manualNotes ?? []
-        notes.append(ManualNoteBullet(text: trimmed, offsetSeconds: offset))
-        take.manualNotes = notes
-        store.update(take)
-    }
-
-    func removeManualNote(_ noteID: UUID, from takeID: Take.ID) {
-        guard var take = store.take(takeID) else { return }
-        var notes = take.manualNotes ?? []
-        notes.removeAll { $0.id == noteID }
-        take.manualNotes = notes.isEmpty ? nil : notes
-        store.update(take)
-    }
-
-    /// Pins or unpins a detected spoken reminder on a saved take (local only).
-    func togglePinnedReminder(_ reminder: SpokenReminder, on takeID: Take.ID) {
-        guard var take = store.take(takeID) else { return }
-        var pinned = take.pinnedReminders ?? []
-        if let index = pinned.firstIndex(where: { $0.title.lowercased() == reminder.title.lowercased() }) {
-            pinned.remove(at: index)
-        } else {
-            var copy = reminder
-            copy.isPinned = true
-            pinned.append(copy)
-        }
-        take.pinnedReminders = pinned.isEmpty ? nil : pinned
-        store.update(take)
-    }
-
     // MARK: - Rolling Ramble (45-minute continuation window)
 
     func rollingChain(for take: Take) -> RollingRambleChain {
@@ -1137,7 +1035,7 @@ final class Dictation {
         store.update(take)
     }
 
-    // MARK: - Crash Recovery, Stats, Vault, Ghost Audit, Watch Intake
+    // MARK: - Crash recovery, statistics, export, watch clips
 
     /// Takes up what an earlier run of the app was recording when it was
     /// closed. The sound is on disk; the words are written when the model
@@ -1190,55 +1088,17 @@ final class Dictation {
         statsSnapshot = statsStore.load()
     }
 
-    func ghostPersistenceAudit() -> PersistenceAuditStatus {
-        ghostModePolicy.auditStatus(persistedBytesDuringSession: persistedBytesInGhostSession)
-    }
-
-    @discardableResult
-    func setMarkdownVaultFolder(_ url: URL) throws -> Bool {
-        try MarkdownVaultExporter.saveFolderBookmark(for: url, defaults: defaults)
-        markdownVaultFolderName = defaults.string(forKey: MarkdownVaultExporter.folderNameKey)
-        return MarkdownVaultExporter.moveOldVault(oldVault, to: url)
-    }
-
-    /// Whether there is a folder to export to: chosen, and still there.
-    var hasMarkdownVaultFolder: Bool {
-        MarkdownVaultExporter.resolveSavedFolder(defaults: defaults) != nil
-    }
-
-    @discardableResult
-    func exportAllTakesToMarkdownVault() -> Int {
-        guard ghostModePolicy.allowsMarkdownVaultWrite else { return 0 }
-        var exported = 0
-        for take in store.takes where take.hasWords && take.voiceLockSuppressed != true {
-            if (try? MarkdownVaultExporter.exportToConfiguredFolder(
-                take: take,
-                config: markdownVaultConfig,
-                ghostMode: ghostModePolicy,
-                defaults: defaults
-            )) != nil {
-                exported += 1
-            }
-        }
-        return exported
-    }
-
-    @discardableResult
-    func importVoiceLockProfile(_ profile: VoiceLockProfile) -> Bool {
-        let key = VoiceLockProfileStore.deviceKey(for: profile.enrolledDeviceUID)
-        guard voiceLockProfiles[key] == nil else { return false }
-        guard (try? voiceLockStore.save(profile)) != nil else { return false }
-        voiceLockProfiles[key] = profile
-        voiceLockProfile = profile
-        return true
+    /// Everything written here as one Markdown file, for the share sheet.
+    /// Nothing when there are no words to take along.
+    func dictationsAsMarkdown() -> URL? {
+        let entries = store.takes.filter { $0.hasWords && $0.voiceLockSuppressed != true }.map(\.markdownEntry)
+        guard !entries.isEmpty else { return nil }
+        return try? MarkdownShareFile.write(MarkdownExport.file(entries), named: MarkdownExport.fileNameForAll())
     }
 
     /// Imports an offline audio clip transferred from Apple Watch via WatchConnectivity.
     @discardableResult
     func importWatchClip(at fileURL: URL, metadata: WatchTransferMetadata) async -> Take? {
-        guard ghostModePolicy.allowsHistoryStoreWrite else {
-            return nil
-        }
         if let existing = store.take(metadata.clipID) {
             return existing
         }
@@ -1272,10 +1132,7 @@ final class Dictation {
     }
 
     private func saveCrashRecoveryCheckpoint(at now: Date = .now) {
-        guard ghostModePolicy.allowsCrashRecoveryDraftWrite,
-              keepDictations != .never,
-              let take = current,
-              activeGhostTake == nil else { return }
+        guard keepDictations != .never, let take = current else { return }
         let draft = CrashRecoveryDraft(
             id: take.id,
             rambleID: take.rambleID ?? take.id,
@@ -1287,7 +1144,7 @@ final class Dictation {
             partialTranscript: live?.text ?? "",
             status: .inProgress
         )
-        try? crashRecoveryStore.saveCheckpoint(draft, ghostMode: ghostModePolicy)
+        try? crashRecoveryStore.saveCheckpoint(draft)
     }
 
     private func recordStatsIfAllowed(for take: Take) {
@@ -1300,22 +1157,9 @@ final class Dictation {
             wasNoisyVoiceLockRescue: take.voiceLockPartialFiltered == true,
             recordedAt: take.recordedAt
         )
-        if let updated = try? statsStore.record(metrics, ghostMode: ghostModePolicy) {
+        if let updated = try? statsStore.record(metrics) {
             statsSnapshot = updated
         }
-    }
-
-    private func autoExportToMarkdownVaultIfEnabled(for take: Take) {
-        guard markdownVaultAutoExportEnabled,
-              ghostModePolicy.allowsMarkdownVaultWrite,
-              take.hasWords,
-              take.voiceLockSuppressed != true else { return }
-        _ = try? MarkdownVaultExporter.exportToConfiguredFolder(
-            take: take,
-            config: markdownVaultConfig,
-            ghostMode: ghostModePolicy,
-            defaults: defaults
-        )
     }
 
     func start() async {
@@ -1326,11 +1170,8 @@ final class Dictation {
         phase = .starting
         continuingID = nil
         endHoldSession()
-        let isGhost = ghostModeEnabled
         let draft = Take(duration: 0, state: .writing)
-        let url = isGhost
-            ? FileManager.default.temporaryDirectory.appending(path: "\(Self.ghostSoundPrefix)\(draft.id.uuidString).wav")
-            : store.newAudioURL(for: draft.id)
+        let url = store.newAudioURL(for: draft.id)
         let heard: AsyncStream<[Float]>
         do {
             recorder.setPaused(false)
@@ -1349,17 +1190,9 @@ final class Dictation {
         finalizePendingDiscard()
         activeMomentFlags = []
         continuationBaseDuration = 0
-        if isGhost {
-            activeGhostTake = take
-            activeGhostAudioURL = url
-            current = take
-        } else {
-            activeGhostTake = nil
-            activeGhostAudioURL = nil
-            take.audioFileName = url.lastPathComponent
-            store.insert(take)
-            current = take
-        }
+        take.audioFileName = url.lastPathComponent
+        store.insert(take)
+        current = take
         if let uid = recorder.activeInputDeviceUID {
             takeDeviceUIDs[take.id] = uid
         }
@@ -1411,15 +1244,13 @@ final class Dictation {
     /// audio stay untouched until the new part finishes, so discarding or
     /// cancelling leaves the original take intact.
     func continueRecording(_ id: Take.ID) async {
-        guard ghostModePolicy.allowsHistoryStoreWrite, phase == .idle, voiceLockTeachingTask == nil,
+        guard phase == .idle, voiceLockTeachingTask == nil,
               let existing = store.take(id), canContinue(existing) else { return }
         beginVoiceLockCapture()
         stopOnStart = false
         pauseOnStart = false
         continuingID = id
         phase = .starting
-        activeGhostTake = nil
-        activeGhostAudioURL = nil
         let partName = "\(id.uuidString)-part-\(UUID().uuidString).wav"
         let partURL = store.audioFolder.appending(path: partName)
         let heard: AsyncStream<[Float]>
@@ -1527,35 +1358,6 @@ final class Dictation {
             }
         }
 
-        // Ghost Mode: RAM-only transcription, zero bytes persisted to TakeStore/Crash/Stats/Vault.
-        if activeGhostTake?.id == take.id, let ghostURL = activeGhostAudioURL {
-            activeGhostTake = nil
-            activeGhostAudioURL = nil
-            stopMetering()
-            let segmentDuration = recorder.stop()
-            let stoppedAt = ContinuousClock.now
-            let live = live
-            let listening = listening
-            self.live = nil
-            self.listening = nil
-            current = nil
-            phase = .idle
-            let sound = HeldSound(url: ghostURL, deviceUID: takeDeviceUIDs.removeValue(forKey: take.id))
-            guard segmentDuration >= Self.shortestTake else {
-                try? FileManager.default.removeItem(at: ghostURL)
-                live?.cancel()
-                liveActivity?.cancel()
-                show(.message(String(localized: "Recording too short. Try again.")))
-                return
-            }
-            await listening?.value
-            let heard = await live?.finish()
-            take.duration = segmentDuration
-            if !capturedFlags.isEmpty { take.momentFlags = capturedFlags }
-            await writeGhost(take, sound: sound, since: stoppedAt, heard: heard)
-            return
-        }
-
         let isContinuation = continuingID == take.id && take.pendingContinuation != nil
         stopMetering()
         let capture = voiceLockCaptureNumber
@@ -1619,87 +1421,10 @@ final class Dictation {
         }
     }
 
-    /// Writes a Ghost Mode take. Its words go to the stage and nowhere else,
-    /// and its sound is deleted, unless the words could not be written: then
-    /// both wait there for another try. Voice Lock filters them like any
-    /// other words, and learns nothing from them.
-    private func writeGhost(
-        _ take: Take, sound: HeldSound, since stoppedAt: ContinuousClock.Instant, heard: LiveWriting.Heard?
-    ) async {
-        var take = take
-        let work = recognition(of: sound.url, heard: heard, duration: take.duration, deviceUID: sound.deviceUID)
-        let background = BackgroundAllowance(name: "Writing a take") { work.cancel() }
-        defer { background.end() }
-        let verdict: Verdict
-        var nothingHeard = false
-        do {
-            let words = try await work.value
-            nothingHeard = words.text.isEmpty && !words.usedSpeakerConditioning
-            verdict = await acceptedWords(
-                words, audio: sound.url, deviceUID: sound.deviceUID, capture: nil,
-                locked: take.voiceLockDeviceKey != nil
-            )
-        } catch {
-            verdict = .refused(Self.describe(error))
-        }
-        if case let .refused(reason?) = verdict {
-            take.state = .failed(reason)
-            if isPastStage(take) {
-                try? FileManager.default.removeItem(at: sound.url)
-                show(.message(reason), for: 4)
-            } else {
-                stage(take, ghost: true, sound: sound)
-            }
-            liveActivity?.failed(duration: take.duration)
-            return
-        }
-        try? FileManager.default.removeItem(at: sound.url)
-        if stageResult?.id == take.id { clearStageResult() }
-        guard case let .accepted(text, _) = verdict else {
-            // No recording is left in History to say why there are no words.
-            show(.message(nothingHeard
-                ? String(localized: "No words were heard in this recording.")
-                : String(localized: "That was not your voice. Nothing was written.")), for: 3)
-            if phase == .idle { liveActivity?.cancel() }
-            return
-        }
-        take.text = text
-        take.state = take.text.isEmpty ? .silent : .written
-        take.writtenIn = Self.seconds(stoppedAt.duration(to: .now))
-        if take.hasWords {
-            if copiesEachTake {
-                autoCopy(take.text)
-                show(.copied)
-            }
-            wordsArrived += 1
-            if !isPastStage(take) { stage(take, ghost: true) }
-            lastDictationSummary = (take.recordedAt, take.text)
-        } else {
-            show(.message(String(localized: "No words were heard in this recording.")), for: 3)
-        }
-        liveActivity?.written(wordCount: Self.wordCount(take.text), copied: copiesEachTake && take.hasWords, duration: take.duration)
-    }
-
-    /// Whether a later take's result is on the stage already. An earlier one
-    /// that was slower to write does not push it off.
-    private func isPastStage(_ take: Take) -> Bool {
-        stageResult.map { $0.recordedAt > take.recordedAt } ?? false
-    }
-
-    /// Tries once more to write the Ghost Mode take on the stage.
-    func retryGhost() async {
-        guard var take = stageResult, case .failed = take.state, let sound = stageSound else { return }
-        // The sound is the writing's now: nothing that clears the stage may
-        // delete it from under the engine.
-        stageSound = nil
-        take.state = .writing
-        stage(take, ghost: true)
-        await writeGhost(take, sound: sound, since: .now, heard: nil)
-    }
-
     /// Sound left in the temporary folder by an app that was closed before it
-    /// could delete it: a Ghost Mode take, a recording held behind Undo, a
-    /// lesson for Voice Lock. Only at launch, when nothing is recorded.
+    /// could delete it: a recording held behind Undo, a lesson for Voice Lock,
+    /// a take of the Ghost Mode there once was. Only at launch, when nothing
+    /// is recorded.
     static func removeLeftSound(in folder: URL = FileManager.default.temporaryDirectory) {
         let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
         let prefixes = [ghostSoundPrefix, discardedSoundPrefix, lessonSoundPrefix]
@@ -1743,15 +1468,6 @@ final class Dictation {
         continuingID = nil
         phase = .idle
         liveActivity?.cancel()
-        if activeGhostTake?.id == take.id {
-            let ghostURL = activeGhostAudioURL
-            activeGhostTake = nil
-            activeGhostAudioURL = nil
-            recorder.discard()
-            if let ghostURL { try? FileManager.default.removeItem(at: ghostURL) }
-            takeDeviceUIDs.removeValue(forKey: take.id)
-            return
-        }
         try? crashRecoveryStore.remove(id: take.id)
         if isContinuation {
             recorder.discard()
@@ -2003,11 +1719,10 @@ final class Dictation {
             if current.hasWords {
                 wordsArrived += 1
                 lastWritten = current.id
-                if keepDictations == .never { stage(current, ghost: false) }
+                if keepDictations == .never { stageResult = current }
                 lastDictationSummary = (current.recordedAt, current.text)
                 // A take written again was counted the first time.
                 if before.writtenIn == nil || before.text.isEmpty { recordStatsIfAllowed(for: current) }
-                autoExportToMarkdownVaultIfEnabled(for: current)
             } else if capture == voiceLockCaptureNumber, phase == .idle {
                 show(.message(String(localized: "No words were heard in this recording.")), for: 3)
             }
@@ -2044,8 +1759,8 @@ final class Dictation {
     }
 
     /// The words of a sound: cleaned from what the page heard while it was
-    /// spoken, or recognized whole. New recordings, additions and Ghost Mode
-    /// all begin here and go on to `acceptedWords`.
+    /// spoken, or recognized whole. New recordings and additions
+    /// both begin here and go on to `acceptedWords`.
     private func recognition(
         of audio: URL, heard: LiveWriting.Heard?, duration: TimeInterval, deviceUID: String?,
         isMicrophone: Bool = true, onProgress: @escaping @Sendable (FileTranscriptionProgress) -> Void = { _ in }
@@ -2077,7 +1792,7 @@ final class Dictation {
         case refused(String?)
     }
 
-    /// One decision for new recordings, additions and Ghost Mode. Only the
+    /// One decision for new recordings and additions. Only the
     /// owner's words and their matching timestamps may reach the person,
     /// History or the keyboard.
     private func acceptedWords(
@@ -2424,7 +2139,6 @@ final class Dictation {
                 recordStatsIfAllowed(for: Take(
                     recordedAt: now, duration: segmentDuration, text: trimmedAdded, state: .written
                 ))
-                autoExportToMarkdownVaultIfEnabled(for: latest)
             }
             liveActivity?.written(wordCount: Self.wordCount(latest.text), copied: copied, duration: latest.duration)
         } catch {

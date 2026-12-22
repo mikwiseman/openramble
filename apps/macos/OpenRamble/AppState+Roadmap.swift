@@ -3,30 +3,6 @@ import DictationCore
 import Foundation
 import LocalASR
 
-/// Result returned when importing a local `.ramblepack` continuity bundle.
-public struct ContinuityImportSummary: Sendable, Equatable {
-    public let importedTakes: Int
-    public let importedDictionaryEntries: Int
-    public let importedSnippets: Int
-    public let importedFlags: Int
-    public let importedVoiceLockProfile: Bool
-    /// The pack had takes, and nothing may be written to History now.
-    public var historyIsOff = false
-
-    public var message: String {
-        let imported = L10n.tr(
-            "Added from the file. Dictations: %@, words: %@, snippets: %@, flags: %@.",
-            String(describing: importedTakes),
-            String(describing: importedDictionaryEntries),
-            String(describing: importedSnippets),
-            String(describing: importedFlags)
-        )
-        return historyIsOff
-            ? imported + " " + L10n.tr("History is off, so no takes were added.")
-            : imported
-    }
-}
-
 extension AppState {
 
     // MARK: - #2 Infinite Unkillable Ramble (Pause + Crash Recovery)
@@ -74,7 +50,6 @@ extension AppState {
     }
 
     /// Saves a live checkpoint (e.g. rolling preview update or periodic timer) for crash recovery.
-    /// Completely bypassed when Ghost Mode is enabled.
     public func recordRecoveryCheckpoint(partialTranscript: String, at now: Date = Date()) {
         lastLivePreviewText = partialTranscript
         persistActiveRecoveryCheckpoint(at: now)
@@ -85,7 +60,6 @@ extension AppState {
         ramblePauseState.start(sessionID: sessionID, at: now)
         isRamblePaused = false
         lastLivePreviewText = nil
-        activeMomentFlags = MomentFlagTimeline()
         (overlay as? any OverlayModePresenting)?.setRamblePaused(false)
         persistActiveRecoveryCheckpoint(at: now)
         startRecoveryCheckpointTimer()
@@ -132,7 +106,7 @@ extension AppState {
                 targetBundleIdentifier: snapshot.targetBundleIdentifier,
                 status: .canceledRecoverable
             )
-            try? store.saveCheckpoint(draft, ghostMode: ghostModePolicy)
+            try? store.saveCheckpoint(draft)
             try? store.markCanceledRecoverable(id: activeID, at: now)
         } else {
             try? store.markCleanFinish(id: activeID)
@@ -143,7 +117,7 @@ extension AppState {
     /// Whether dictated words may be written down now. Drafts hold the same
     /// words as History, so the same two settings speak for both.
     var mayWriteHistory: Bool {
-        historyRetention != .never && ghostModePolicy.allowsHistoryStoreWrite
+        historyRetention != .never
     }
 
     private var hasLiveWords: Bool {
@@ -169,7 +143,7 @@ extension AppState {
             targetBundleIdentifier: lockedOriginTarget?.bundleIdentifier ?? targetApplicationSnapshot()?.bundleIdentifier,
             status: .inProgress
         )
-        try? store.saveCheckpoint(draft, ghostMode: ghostModePolicy)
+        try? store.saveCheckpoint(draft)
     }
 
     func reloadPendingRecoveryDrafts() {
@@ -189,14 +163,6 @@ extension AppState {
             excludingActiveIDs: activeIDs,
             includeCanceled: true
         )
-    }
-
-    /// The session's words so far were saved before Ghost Mode came on. They
-    /// go: from here on the take leaves nothing behind.
-    func forgetActiveRecoveryCheckpoint() {
-        guard ramblePauseState.isActive, let store = crashRecoveryDraftStore else { return }
-        try? store.markCleanFinish(id: ramblePauseState.sessionID)
-        reloadPendingRecoveryDrafts()
     }
 
     /// Restores an interrupted or accidentally canceled ramble draft into History
@@ -414,7 +380,7 @@ extension AppState {
             forceContinue: true
         )
         let combined = result.chain.combinedTranscript
-        guard let historyStore, ghostModePolicy.allowsHistoryStoreWrite else { return false }
+        guard let historyStore else { return false }
         do {
             // The words and their sound go in together or not at all: a take
             // whose added part cannot be played or recognized again has lost it.
@@ -477,262 +443,17 @@ extension AppState {
         shapedRambles[entry.id] = shaped
     }
 
-    // MARK: - #10 Zero-Cloud Continuity Pack (`.ramblepack`)
+    // MARK: - Every dictation in one file
 
-    public func buildContinuityBundlePayload(
-        maxTakes: Int = 50,
-        includeAudio: Bool = false
-    ) -> ContinuityBundle.Payload {
-        let takes: [ContinuityBundle.TakeItem] = history.prefix(maxTakes).map { entry in
-            let shaped = shapedRambles[entry.id]
-            let flags = momentFlags(for: entry.id)
-            var audioData: Data? = nil
-            var audioExt: String? = nil
-            if includeAudio,
-               let url = historyAudioURL(for: entry),
-               let data = FileManager.default.contents(atPath: url.path) {
-                audioData = data
-                audioExt = url.pathExtension.isEmpty ? "wav" : url.pathExtension
-            }
-            return ContinuityBundle.TakeItem(
-                id: entry.id,
-                rambleID: rollingChainsByHistoryID[entry.id]?.rambleID,
-                createdAt: entry.date,
-                duration: entry.durationSeconds ?? 0,
-                text: shaped?.original ?? entry.text,
-                shapedText: shaped?.shaped,
-                shapeRecipeID: shaped?.recipeID,
-                language: entry.language,
-                momentFlags: flags,
-                audioData: audioData,
-                audioFileExtension: audioExt
-            )
+    /// The dictations as one Markdown file, or `nil` when none has words.
+    public func dictationsAsMarkdown() -> String? {
+        let entries = history.filter { !$0.text.isEmpty }.map { entry in
+            MarkdownExport.Entry(date: entry.date, text: entry.text, shaped: shapedRambles[entry.id]?.shaped)
         }
-
-        let voiceLockMeta: ContinuityBundle.VoiceLockMetadata? = voiceLockProfile.map { profile in
-            ContinuityBundle.VoiceLockMetadata(
-                enrolledSeconds: profile.enrolledSeconds,
-                sampleCount: profile.sampleCount,
-                prototypeCount: profile.prototypes.count,
-                updatedAt: profile.updatedAt,
-                profile: profile
-            )
-        }
-
-        return ContinuityBundle.Payload(
-            sourcePlatform: "macOS",
-            takes: takes,
-            dictionaryEntries: replacements,
-            snippets: snippets,
-            voiceLock: voiceLockMeta
-        )
+        return entries.isEmpty ? nil : MarkdownExport.file(entries)
     }
 
-    @discardableResult
-    public func exportContinuityBundle(to url: URL, includeAudio: Bool = false) throws -> String {
-        let payload = buildContinuityBundlePayload(includeAudio: includeAudio)
-        return try ContinuityBundle.write(payload, to: url)
-    }
-
-    @discardableResult
-    public func importContinuityBundle(from url: URL) throws -> ContinuityImportSummary {
-        let decoded = try ContinuityBundle.read(from: url)
-        let payload = decoded.payload
-
-        // 1. Merge dictionary entries without duplicating existing pairs
-        var existingPairs = Set(replacements.map { "\($0.spoken.lowercased())=>\($0.written)" })
-        var importedDict = 0
-        for entry in payload.dictionaryEntries {
-            let key = "\(entry.spoken.lowercased())=>\(entry.written)"
-            guard existingPairs.insert(key).inserted else { continue }
-            addDictionaryWord(written: entry.written, heardAs: entry.spoken == entry.written ? "" : entry.spoken)
-            importedDict += 1
-        }
-
-        // 2. Merge voice snippets without duplicating triggers
-        var existingTriggers = Set(snippets.map { $0.trigger.lowercased() })
-        var importedSnippets = 0
-        for snippet in payload.snippets {
-            guard existingTriggers.insert(snippet.trigger.lowercased()).inserted else { continue }
-            addSnippet(trigger: snippet.trigger, expansion: snippet.expansion)
-            importedSnippets += 1
-        }
-
-        // 3. Merge takes + moment flags
-        var importedTakes = 0
-        var importedFlags = 0
-        let takesHistory = historyStore != nil && mayWriteHistory
-
-        if let historyStore, takesHistory {
-            func signature(_ text: String, _ date: Date) -> String {
-                "\(text)|\(Int(date.timeIntervalSince1970))"
-            }
-            // The same take may be here under another id, from a pack an
-            // earlier version read.
-            var home = Dictionary(
-                history.map { (signature($0.text, $0.date), $0.id) }, uniquingKeysWith: { first, _ in first }
-            )
-            var fresh: [HistoryEntry] = []
-            for take in payload.takes {
-                let text = take.text.trimmingCharacters(in: .whitespacesAndNewlines)
-                let key = signature(text, take.createdAt)
-                guard home[key] == nil else { continue }
-                home[key] = take.id
-                fresh.append(HistoryEntry(
-                    id: take.id,
-                    date: take.createdAt,
-                    text: text,
-                    audioFileName: nil,
-                    durationSeconds: take.duration > 0 ? take.duration : nil,
-                    language: take.language
-                ))
-            }
-            let merged = try historyStore.merge(fresh, limit: historyLimit, maxAge: historyRetention.maxAgeSeconds)
-            history = merged.entries
-            importedTakes = merged.added.count
-
-            let here = Set(history.map(\.id))
-            for take in payload.takes where !take.momentFlags.isEmpty {
-                let text = take.text.trimmingCharacters(in: .whitespacesAndNewlines)
-                guard let id = home[signature(text, take.createdAt)], here.contains(id) else { continue }
-                var timeline = momentFlagsByItemID[id] ?? MomentFlagTimeline()
-                for flag in take.momentFlags
-                where !timeline.flags.contains(where: { $0.offsetSeconds == flag.offsetSeconds && $0.label == flag.label }) {
-                    _ = timeline.addFlag(at: flag.offsetSeconds, label: flag.label, createdAt: flag.createdAt)
-                    importedFlags += 1
-                }
-                momentFlagsByItemID[id] = timeline
-            }
-        }
-        if importedFlags > 0 {
-            persistMomentFlags()
-        }
-
-        // 4. Adopt Voice Lock profile if local Mac doesn't have one yet
-        var adoptedVoiceLock = false
-        if voiceLockProfile == nil, let incomingProfile = payload.voiceLock?.profile, let vlStore = voiceLockStore {
-            try? vlStore.save(incomingProfile)
-            voiceLockProfiles = vlStore.loadAll()
-            voiceLockProfile = vlStore.load()
-            adoptedVoiceLock = true
-        }
-
-        return ContinuityImportSummary(
-            importedTakes: importedTakes,
-            importedDictionaryEntries: importedDict,
-            importedSnippets: importedSnippets,
-            importedFlags: importedFlags,
-            importedVoiceLockProfile: adoptedVoiceLock,
-            historyIsOff: !takesHistory && !payload.takes.isEmpty
-        )
-    }
-
-    // MARK: - #11 Local Markdown / Obsidian Vault Auto-Drop
-
-    public func chooseMarkdownVaultDirectory(_ url: URL) {
-        guard url.isFileURL else { return }
-        markdownVaultPath = url.path
-        defaults.set(url.path, forKey: RoadmapKeys.markdownVaultPath)
-        if let bookmark = try? url.bookmarkData(options: .withSecurityScope, includingResourceValuesForKeys: nil, relativeTo: nil) {
-            defaults.set(bookmark, forKey: RoadmapKeys.markdownVaultBookmark)
-        }
-    }
-
-    public func clearMarkdownVaultDirectory() {
-        markdownVaultPath = nil
-        markdownVaultEnabled = false
-        defaults.removeObject(forKey: RoadmapKeys.markdownVaultPath)
-        defaults.removeObject(forKey: RoadmapKeys.markdownVaultBookmark)
-    }
-
-    @discardableResult
-    public func autoDropToMarkdownVault(entry: HistoryEntry) -> URL? {
-        guard markdownVaultEnabled,
-              ghostModePolicy.allowsMarkdownVaultWrite,
-              let vaultURL = resolvedMarkdownVaultURL() else {
-            return nil
-        }
-        let scoped = vaultURL.startAccessingSecurityScopedResource()
-        defer { if scoped { vaultURL.stopAccessingSecurityScopedResource() } }
-
-        let shaped = shapedRambles[entry.id]
-        let vaultEntry = MarkdownVaultEntry(
-            id: entry.id,
-            createdAt: entry.date,
-            text: shaped?.original ?? entry.text,
-            shapedText: shaped?.shaped,
-            shapeRecipeID: shaped?.recipeID,
-            durationSeconds: entry.durationSeconds ?? 0,
-            language: entry.language,
-            mode: (entry.appCategory ?? .unknown).defaultMode,
-            momentFlags: momentFlags(for: entry.id),
-            audioLink: entry.audioFileName
-        )
-        let writer = MarkdownVaultWriter(vaultDirectory: vaultURL, config: markdownVaultConfig)
-        let written = try? writer.write(vaultEntry, ghostMode: ghostModePolicy)
-        if let written { lastVaultExportURL = written }
-        return written
-    }
-
-    @discardableResult
-    public func autoDropMeetingToMarkdownVault(recordingID: UUID) -> URL? {
-        guard markdownVaultEnabled,
-              ghostModePolicy.allowsMarkdownVaultWrite,
-              let vaultURL = resolvedMarkdownVaultURL(),
-              let metadata = recordings.first(where: { $0.id == recordingID }) ?? meetingStore?.metadata(for: recordingID) else {
-            return nil
-        }
-        let utterances = loadedTranscripts[recordingID] ?? meetingStore?.transcript(for: recordingID)?.utterances ?? []
-        let turns = utterances.filter { !$0.isFailed }.map { utterance in
-            MarkdownVaultSpeakerTurn(
-                speaker: MeetingTranscriptFormatter.speakerDisplayName(for: utterance, speakerNames: metadata.speakerNames),
-                startSeconds: utterance.start,
-                text: utterance.text
-            )
-        }
-        let plainText = MeetingTranscriptFormatter.plainText(
-            utterances,
-            speakers: !metadata.isImported,
-            speakerNames: metadata.speakerNames
-        )
-        let scoped = vaultURL.startAccessingSecurityScopedResource()
-        defer { if scoped { vaultURL.stopAccessingSecurityScopedResource() } }
-
-        let vaultEntry = MarkdownVaultEntry(
-            id: metadata.id,
-            createdAt: metadata.startedAt,
-            title: metadata.title ?? RecordingsPlaceholder.defaultTitle(for: metadata.startedAt),
-            text: plainText,
-            shapedText: metadata.summary?.markdown,
-            durationSeconds: metadata.duration,
-            mode: .prose,
-            speakerTurns: turns,
-            momentFlags: momentFlags(for: metadata.id),
-            tags: metadata.isMeeting ? ["meeting"] : ["recording"]
-        )
-        let writer = MarkdownVaultWriter(vaultDirectory: vaultURL, config: markdownVaultConfig)
-        let written = try? writer.write(vaultEntry, ghostMode: ghostModePolicy)
-        if let written { lastVaultExportURL = written }
-        return written
-    }
-
-    private func resolvedMarkdownVaultURL() -> URL? {
-        if let bookmark = defaults.data(forKey: RoadmapKeys.markdownVaultBookmark) {
-            var stale = false
-            if let resolved = try? URL(
-                resolvingBookmarkData: bookmark,
-                options: .withSecurityScope,
-                relativeTo: nil,
-                bookmarkDataIsStale: &stale
-            ), resolved.isFileURL {
-                return resolved
-            }
-        }
-        guard let path = markdownVaultPath, !path.isEmpty else { return nil }
-        return URL(fileURLWithPath: path, isDirectory: true)
-    }
-
-    // MARK: - #12 Cursor Landing Dot & Target-App Lock + #17 Pin Background Target
+    // MARK: - #12 Cursor Landing Dot & Target-App Lock
 
     public func lockOriginTargetIfNeeded(_ target: TargetApplication?) {
         guard targetAppLockEnabled, let target else { return }
@@ -749,55 +470,17 @@ extension AppState {
         lockedOriginTarget = nil
     }
 
-    public func pinTargetApplication(_ target: TargetApplication?) {
-        guard let target, let bundleID = target.bundleIdentifier, !bundleID.isEmpty else {
-            pinnedTargetApp = nil
-            return
-        }
-        pinnedTargetApp = PinnedTargetApp(
-            bundleIdentifier: bundleID,
-            displayName: target.localizedName ?? bundleID,
-            processIdentifier: target.processIdentifier
-        )
-    }
-
-    public func pinFrontmostApplication() {
-        let candidate = targetApplicationSnapshot()
-        guard let candidate, candidate.bundleIdentifier != Bundle.main.bundleIdentifier else {
-            notify(DictationNotice(kind: .info, message: L10n.tr("Switch to the app first, then pin it.")))
-            return
-        }
-        pinTargetApplication(candidate)
-        if let name = pinnedTargetApp?.displayName {
-            notify(DictationNotice(kind: .info, message: L10n.tr("Dictations now go to %@.", name)))
-        }
-    }
-
-    public func unpinTargetApplication() {
-        pinnedTargetApp = nil
-    }
-
     public func setSendItEnabled(_ enabled: Bool, forBundleIdentifier bundleID: String) {
         var next = sendItPolicy
         next.setEnabled(enabled, forBundleIdentifier: bundleID)
         sendItPolicy = next
     }
 
-    /// Resolves destination app in precedence order:
-    /// 1. Explicit Target-App Lock origin captured at start of current ramble
-    /// 2. User-pinned background target app (when running & active)
-    /// 3. Current frontmost application
-    public func resolvedDestinationTarget(
-        frontmost: TargetApplication?,
-        isPinnedRunning: Bool? = nil,
-        now: Date = Date()
-    ) -> TargetApplication? {
-        if targetAppLockEnabled, let lockedOriginTarget {
-            return lockedOriginTarget
-        }
-        return PinnedTargetResolver.resolve(
-            pinned: pinnedTargetApp, frontmost: frontmost, isPinnedRunning: isPinnedRunning, now: now
-        )
+    /// The app a take goes to: the one it started in, while Target-App Lock
+    /// holds it, and otherwise the one in front.
+    public func resolvedDestinationTarget(frontmost: TargetApplication?) -> TargetApplication? {
+        if targetAppLockEnabled, let lockedOriginTarget { return lockedOriginTarget }
+        return frontmost
     }
 
     func updateCursorLandingOverlay() {
@@ -817,7 +500,7 @@ extension AppState {
         }
     }
 
-    // MARK: - #14 Live Hybrid Meeting Notepad
+    // MARK: - Notes an earlier version kept next to a recording
 
     public func meetingNotes(for recordingID: UUID) -> [ManualNoteBullet] {
         meetingNotesByRecordingID[recordingID] ?? []
@@ -832,62 +515,12 @@ extension AppState {
         meetingNotesByRecordingID[recordingID] = decoded
     }
 
-    public func addManualNoteBullet(
-        _ text: String,
-        for recordingID: UUID,
-        offsetSeconds: TimeInterval? = nil
-    ) {
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
-        let bullet = ManualNoteBullet(text: trimmed, offsetSeconds: offsetSeconds)
-        var list = meetingNotesByRecordingID[recordingID] ?? []
-        list.append(bullet)
-        meetingNotesByRecordingID[recordingID] = list
-        persistMeetingNotes(list, for: recordingID)
-    }
-
-    public func removeManualNoteBullet(id: UUID, for recordingID: UUID) {
-        guard var list = meetingNotesByRecordingID[recordingID] else { return }
-        list.removeAll { $0.id == id }
-        meetingNotesByRecordingID[recordingID] = list
-        persistMeetingNotes(list, for: recordingID)
-    }
-
-    @discardableResult
-    public func blendMeetingNotes(for recordingID: UUID) -> HybridMeetingNotesBlender.BlendedNotes {
-        let bullets = meetingNotes(for: recordingID)
-        let flags = momentFlags(for: recordingID)
-        let utterances = loadedTranscripts[recordingID]
-            ?? meetingStore?.transcript(for: recordingID)?.utterances
-            ?? (liveRecording?.id == recordingID ? liveTranscript : [])
-        let metadata = recordings.first(where: { $0.id == recordingID }) ?? meetingStore?.metadata(for: recordingID)
-        let blended = HybridMeetingNotesBlender.blend(
-            manualBullets: bullets,
-            flags: flags,
-            utterances: utterances,
-            speakerNames: metadata?.speakerNames ?? [:]
-        )
-        blendedNotesByRecordingID[recordingID] = blended
-        return blended
-    }
-
     private func meetingNotesFileURL(for recordingID: UUID) -> URL? {
         guard let store = meetingStore else { return nil }
         let dir = store.isPublished(recordingID)
             ? store.directory(for: recordingID)
             : store.incompleteDirectory(for: recordingID)
         return dir.appending(path: "notes.json", directoryHint: .notDirectory)
-    }
-
-    private func persistMeetingNotes(_ bullets: [ManualNoteBullet], for recordingID: UUID) {
-        guard ghostModePolicy.allowsAnyDiskPersistence,
-              let url = meetingNotesFileURL(for: recordingID) else { return }
-        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        if let data = try? encoder.encode(bullets) {
-            try? data.write(to: url, options: .atomic)
-        }
     }
 
     // MARK: - #19 Offline Translate Mode
@@ -924,8 +557,7 @@ extension AppState {
         audioSeconds: TimeInterval,
         wasNoisyVoiceLockRescue: Bool = false
     ) {
-        guard ghostModePolicy.allowsStatsStoreWrite,
-              let store = rambleStatsStore else { return }
+        guard let store = rambleStatsStore else { return }
         let words = RambleTakeMetrics.countWords(in: text)
         guard words > 0 || audioSeconds > 0 else { return }
         let metrics = RambleTakeMetrics(
@@ -933,7 +565,7 @@ extension AppState {
             audioSeconds: max(0, audioSeconds),
             wasNoisyVoiceLockRescue: wasNoisyVoiceLockRescue
         )
-        if let updated = try? store.record(metrics, ghostMode: ghostModePolicy) {
+        if let updated = try? store.record(metrics) {
             rambleStats = updated
         }
     }
@@ -943,7 +575,7 @@ extension AppState {
         rambleStats = RambleStatsSnapshot()
     }
 
-    // MARK: - #21 Moment Flags (`⌘M` + Waveform Markers)
+    // MARK: - #21 Moment flags in recordings
 
     public func momentFlags(for id: UUID) -> [MomentFlag] {
         momentFlagsByItemID[id]?.flags ?? []
@@ -977,12 +609,6 @@ extension AppState {
             return flag
         }
 
-        if dictationState == .listening {
-            let offset = explicitOffset ?? ramblePauseState.activeSpeechDuration(asOf: Date())
-            let flag = activeMomentFlags.addFlag(at: offset, label: label)
-            return flag
-        }
-
         return nil
     }
 
@@ -990,25 +616,6 @@ extension AppState {
         guard var timeline = momentFlagsByItemID[itemID] else { return }
         timeline.remove(id: flagID)
         momentFlagsByItemID[itemID] = timeline
-        persistMomentFlags()
-    }
-
-    func attachActiveMomentFlags(to historyEntryID: UUID) {
-        guard !activeMomentFlags.flags.isEmpty else { return }
-        momentFlagsByItemID[historyEntryID] = activeMomentFlags
-        activeMomentFlags = MomentFlagTimeline()
-        persistMomentFlags()
-    }
-
-    /// Flags of an added part, moved behind what the take already held.
-    func appendActiveMomentFlags(to historyEntryID: UUID, after base: TimeInterval) {
-        guard !activeMomentFlags.flags.isEmpty else { return }
-        var timeline = momentFlagsByItemID[historyEntryID] ?? MomentFlagTimeline()
-        for flag in activeMomentFlags.flags {
-            timeline.addFlag(at: base + flag.offsetSeconds, label: flag.label, createdAt: flag.createdAt)
-        }
-        momentFlagsByItemID[historyEntryID] = timeline
-        activeMomentFlags = MomentFlagTimeline()
         persistMomentFlags()
     }
 
@@ -1029,16 +636,15 @@ extension AppState {
         }
     }
 
-    /// The flags of deleted takes and recordings go with them, in Ghost Mode too.
+    /// The flags of deleted takes and recordings go with them.
     func forgetMomentFlags(of ids: [UUID]) {
         let before = momentFlagsByItemID.count
         for id in ids { momentFlagsByItemID[id] = nil }
-        if momentFlagsByItemID.count != before { persistMomentFlags(evenInGhostMode: true) }
+        if momentFlagsByItemID.count != before { persistMomentFlags() }
     }
 
-    func persistMomentFlags(evenInGhostMode: Bool = false) {
-        guard evenInGhostMode || ghostModePolicy.allowsAnyDiskPersistence,
-              let url = momentFlagsFileURL else { return }
+    func persistMomentFlags() {
+        guard let url = momentFlagsFileURL else { return }
         try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         var raw: [String: MomentFlagTimeline] = [:]
         for (id, timeline) in momentFlagsByItemID where !timeline.flags.isEmpty {
@@ -1075,23 +681,14 @@ extension AppState {
         Task { [rambleRecall] in await rambleRecall.forget() }
     }
 
-    // MARK: - #23 Ghost Mode & #40 Hardware Triggers
-
-    public var ghostModePolicy: GhostModePolicy {
-        GhostModePolicy(isEnabled: ghostModeEnabled)
-    }
-
-    public var ghostModeAuditStatus: PersistenceAuditStatus {
-        ghostModePolicy.auditStatus(persistedBytesDuringSession: ghostModePersistedBytes)
-    }
+    // MARK: - #40 Hardware Triggers
 
     func handleHardwareTriggerCommand(_ command: HardwareTriggerCommand) {
         switch command {
         case .ignore:
             break
-        case let .start(mode, handsFree):
+        case let .start(handsFree):
             guard dictationState == .idle, explainIfNotReady() else { return }
-            activeActionMode = mode
             controller?.begin(
                 handsFree: handsFree,
                 isEnabled: isDictationReady,
@@ -1100,20 +697,6 @@ extension AppState {
         case .stop:
             stopCurrentRecording()
         }
-    }
-
-    func handleShapeDictationShortcut() {
-        if dictationState == .listening || dictationState == .preparing {
-            stopCurrentRecording()
-            return
-        }
-        guard explainIfNotReady() else { return }
-        activeActionMode = .shapeOrCommand
-        controller?.begin(
-            handsFree: true,
-            isEnabled: isDictationReady,
-            isModelReady: modelState.isReady
-        )
     }
 
     /// Test helper reloading persisted history entries from disk into memory.
@@ -1133,11 +716,6 @@ enum RoadmapKeys {
     static let cursorLandingDotEnabled = "cursorLandingDotEnabled"
     static let targetAppLockEnabled = "targetAppLockEnabled"
     static let translateTargetLanguage = "translateTargetLanguage"
-    static let markdownVaultEnabled = "markdownVaultEnabled"
-    static let markdownVaultPath = "markdownVaultPath"
-    static let markdownVaultBookmark = "markdownVaultBookmark"
-    static let markdownVaultConfig = "markdownVaultConfig"
     static let sendItPolicy = "sendItPolicy"
     static let momentFlagShortcut = "momentFlagShortcut"
-    static let shapeDictationShortcut = "shapeDictationShortcut"
 }

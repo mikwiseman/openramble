@@ -151,128 +151,15 @@ final class VoiceLockiOSTests: XCTestCase {
         Dictation.removeLeftSound()
     }
 
-    private func ghostSounds() throws -> [String] {
-        try FileManager.default.contentsOfDirectory(atPath: FileManager.default.temporaryDirectory.path)
-            .filter { $0.hasPrefix("ghost-") }
-    }
-
-    func testTheLockFiltersGhostWordsLikeAnyOther() async throws {
-        var copies: [String] = []
-        let rig = await Rig(engine: TimedFakeEngine(), voiceLockBackend: Self.pitchBackend(), autoCopy: { copies.append($0) })
-        defer { rig.clean() }
-        let app = rig.dictation
-        app.copiesEachTake = true
-        app.ghostModeEnabled = true
-        try await teachOwner(rig)
-
-        // "Hello" is the owner. A different speaker says "there, world".
-        rig.recorder.recordedSamples = Self.voicedSignal(durationSeconds: 0.48)
-            + Self.voicedSignal(durationSeconds: 1.52, fundamentalHz: 290)
-        await app.start()
-        await app.finish()
-        XCTAssertEqual(app.stageResult?.text, "Hello")
-        XCTAssertEqual(copies, ["Hello"])
-
-        // Only the other speaker: no words, nothing copied, and it says so.
-        rig.recorder.recordedSamples = Self.voicedSignal(durationSeconds: 2, fundamentalHz: 290)
-        await app.start()
-        await app.finish()
-        XCTAssertNil(app.stageResult)
-        XCTAssertEqual(copies, ["Hello"])
-        XCTAssertEqual(app.notice, .message(String(localized: "That was not your voice. Nothing was written.")))
-        XCTAssert(try ghostSounds().isEmpty)
-        XCTAssert(rig.store.takes.isEmpty)
-    }
-
-    func testAGhostTakeStaysLockedWhenTheLockIsTurnedOffOrItIsTriedAgain() async throws {
-        var copies: [String] = []
-        let rig = await Rig(voiceLockBackend: Self.pitchBackend(), autoCopy: { copies.append($0) })
-        defer { rig.clean() }
-        let app = rig.dictation
-        app.copiesEachTake = true
-        app.ghostModeEnabled = true
-        try await teachOwner(rig)
-        rig.recorder.recordedSamples = Self.voicedSignal(durationSeconds: 2, fundamentalHz: 290)
-        await rig.engine.say("Not mine")
-        await app.start()
-        app.voiceLockEnabled = false
-        await app.finish()
-        XCTAssertNil(app.stageResult)
-
-        app.voiceLockEnabled = true
-        await rig.engine.fail(.inferenceFailed("no room"))
-        await app.start()
-        await app.finish()
-        XCTAssertEqual(try ghostSounds().count, 1)
-        await rig.engine.fail(nil)
-        await app.retryGhost()
-        XCTAssertNil(app.stageResult)
-        XCTAssertTrue(copies.isEmpty)
-
-        // The owner's own words come through the same two ways.
-        rig.recorder.recordedSamples = Self.voicedSignal(durationSeconds: 4.2)
-        await rig.engine.say("Mine")
-        await rig.engine.fail(.inferenceFailed("no room"))
-        await app.start()
-        await app.finish()
-        await rig.engine.fail(nil)
-        await app.retryGhost()
-        XCTAssertEqual(app.stageResult?.text, "Mine")
-        XCTAssertEqual(copies, ["Mine"])
-        XCTAssert(try ghostSounds().isEmpty)
-    }
-
-    func testASilentGhostTakeIsNotCalledAnotherVoice() async throws {
+    func testASilentTakeIsNotCalledAnotherVoice() async throws {
         let rig = await Rig(voiceLockBackend: Self.pitchBackend(), autoCopy: { _ in })
         defer { rig.clean() }
-        rig.dictation.ghostModeEnabled = true
         try await teachOwner(rig)
         await rig.engine.say("")
         await rig.dictation.start()
         await rig.dictation.finish()
-        XCTAssertEqual(rig.dictation.notice, .message(String(localized: "No words were heard in this recording.")))
-        XCTAssert(try ghostSounds().isEmpty)
-    }
-
-    func testAGhostTakeOnAnUntaughtMicrophoneWaitsUntilItIsTaught() async throws {
-        let rig = await Rig(voiceLockBackend: Self.pitchBackend(), autoCopy: { _ in })
-        defer { rig.clean() }
-        let app = rig.dictation
-        app.ghostModeEnabled = true
-        try await teachOwner(rig)
-        rig.recorder.activeInputDeviceUID = "another microphone"
-        rig.recorder.recordedSamples = Self.voicedSignal(durationSeconds: 4.2)
-        await app.start()
-        await app.finish()
-        XCTAssertEqual(
-            app.stageResult?.state, .failed(String(localized: "Teach Voice Lock this microphone before dictating.")))
-        XCTAssertEqual(try ghostSounds().count, 1)
-
-        try await teachOwner(rig)
-        await app.retryGhost()
-        XCTAssertEqual(app.stageResult?.hasWords, true)
-        XCTAssert(try ghostSounds().isEmpty)
-    }
-
-    func testAGhostTakeTeachesTheLockNothing() async throws {
-        let rig = await Rig(voiceLockBackend: Self.pitchBackend(), autoCopy: { _ in })
-        defer { rig.clean() }
-        let app = rig.dictation
-        app.voiceLockEnabled = true
-        app.ghostModeEnabled = true
-        rig.recorder.seconds = 4.2
-        rig.recorder.recordedSamples = Self.voicedSignal(durationSeconds: 4.2)
-        await app.start()
-        await app.finish()
-        await app.waitForVoiceLockEnrollment()
-        XCTAssertEqual(app.stageResult?.hasWords, true)
-        XCTAssertNil(app.voiceLockProfile)
-
-        app.ghostModeEnabled = false
-        await app.start()
-        await app.finish()
-        await app.waitForVoiceLockEnrollment()
-        XCTAssertNotNil(app.voiceLockProfile, "the same words in an ordinary take do")
+        XCTAssertEqual(rig.store.takes.last?.state, .silent)
+        XCTAssertNotEqual(rig.store.takes.last?.voiceLockSuppressed, true)
     }
 
     func testChangingTheLockDoesNotExposeAnEarlierProtectedRecordingOrAddition() async throws {

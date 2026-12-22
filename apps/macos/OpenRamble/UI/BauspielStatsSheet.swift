@@ -54,7 +54,7 @@ struct BauspielStatsSheet: View {
                 VStack(alignment: .leading, spacing: 4) {
                     LabelText(L10n.tr("Your numbers"), role: Bauspiel.Typography.title)
                         .foregroundStyle(Bauspiel.Palette.ink)
-                    Text(L10n.tr("Only numbers, kept on this Mac. Dictations in Ghost mode are not counted."))
+                    Text(L10n.tr("Only numbers, kept on this Mac."))
                         .bauspiel(Bauspiel.Typography.note)
                         .foregroundStyle(Bauspiel.Palette.grey)
                 }

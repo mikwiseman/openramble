@@ -75,7 +75,8 @@ struct Take: Codable, Identifiable, Equatable, Sendable {
     /// Timestamped Moment Flags dropped during live recording or review.
     var momentFlags: [MomentFlag]?
 
-    /// Manual meeting notes anchored alongside the transcript.
+    /// Notes an earlier version let people write next to a take. They are
+    /// kept and shown, and no longer written.
     var manualNotes: [ManualNoteBullet]?
 
     /// Optional shaped text layer (Two-Layer Ramble); `text` stays untouched Clean Verbatim.
@@ -83,9 +84,6 @@ struct Take: Codable, Identifiable, Equatable, Sendable {
 
     /// Identifier of the active `ShapeRecipe` used to produce `shapedText`.
     var shapeRecipeID: String?
-
-    /// Locally pinned reminders detected from spoken action items.
-    var pinnedReminders: [SpokenReminder]?
 
     enum Source: String, Codable, Sendable {
         case microphone

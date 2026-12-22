@@ -9,11 +9,11 @@ import XCTest
 ///   crash recordings expose one Finder destination with a count, so retention
 ///   is discoverable and deletion stays explicit.
 /// - "Copy/Delete Saved Text" are gone, and so are "Insert Last Dictation",
-///   "Copy Last Dictation" and "Recent Dictations": three answers to one
-///   question. The answer is the words themselves: the newest takes lead the
-///   menu, one row each, three at most. A click pastes and Option-click
-///   copies, so there is no verb row. Older takes live in history. Do
-///   not re-add delete items.
+///   "Copy Last Dictation" and "Recent Dictations". Words that could not land
+///   are offered in one row until they do; every other one is in History.
+/// - Ghost Mode, Whisper Mode, pinning an app, the numbers and "Continue" were
+///   five more rows for a day. Mik: "a lot of unnecessary here". At rest the
+///   menu is seven rows, and `testAtRestTheMenuIsSevenRows` holds it to that.
 final class MenuSectionsTests: XCTestCase {
     private func sections(
         state: DictationState = .idle,
@@ -21,7 +21,8 @@ final class MenuSectionsTests: XCTestCase {
         waiting: Bool = false,
         recoveryFaulted: Bool = false,
         takes: Int = 0,
-        recording: AppState.MeetingState = .idle
+        recording: AppState.MeetingState = .idle,
+        unfinished: Int = 0
     ) -> [[MenuRow]] {
         MenuSections.sections(
             state: state,
@@ -30,8 +31,24 @@ final class MenuSectionsTests: XCTestCase {
             recoveryStorageFaulted: recoveryFaulted,
             // Words that wait are the last take, by definition.
             takes: max(takes, waiting ? 1 : 0),
-            recordingState: recording
+            recordingState: recording,
+            canTellVoicesApart: true,
+            pendingRecoveryDrafts: unfinished
         )
+    }
+
+    private static let start: [MenuRow] = [.startRecording, .startScreenRecording, .microphonePicker, .onlyMyVoice]
+    private static let places: [MenuRow] = [.openRecordings, .settings, .quit]
+
+    func testAtRestTheMenuIsSevenRows() {
+        XCTAssertEqual(sections(), [Self.start, Self.places])
+        XCTAssertEqual(sections(takes: 9), [Self.start, Self.places], "words that landed are in History")
+    }
+
+    /// Something the person did not finish is on top, and only then.
+    func testAnUnfinishedDictationIsOfferedOnTop() {
+        XCTAssertEqual(sections(unfinished: 2), [[.recoverDrafts], Self.start, Self.places])
+        XCTAssertFalse(sections(state: .listening, unfinished: 2).flatMap(\.self).contains(.recoverDrafts))
     }
 
     /// A running recording takes the place of the idle dictation hint. Active
@@ -91,34 +108,22 @@ final class MenuSectionsTests: XCTestCase {
         XCTAssertTrue(sections(waiting: true, recording: .paused).flatMap(\.self).contains(.take(0)))
     }
 
-    /// The common case: a ready, quiet app shows start-recording as its own
-    /// section, so the shortcut has a row the way the last take does.
-    func testScenario001() {
-        XCTAssertEqual(
-            sections(),
-            [[.statusLine], [.startRecording, .startScreenRecording, .microphonePicker], [.openRecordings, .settings, .quit]]
-        )
-    }
-
-    /// Whose words are written stands beside the microphone, and only on a
-    /// Mac that can tell voices apart.
-    func testWhoseWordsStandsBesideTheMicrophone() {
+    /// A Mac that cannot tell voices apart does not offer to.
+    func testOnlyMyVoiceNeedsAMacThatCanTellVoicesApart() {
         let rows = MenuSections.sections(
-            state: .idle, isDictationReady: true, wordsAreWaiting: false,
-            recoveryStorageFaulted: false, takes: 0, canTellVoicesApart: true
+            state: .idle, isDictationReady: true, wordsAreWaiting: false, recoveryStorageFaulted: false, takes: 0
         )
-        XCTAssertEqual(rows[1], [.startRecording, .startScreenRecording, .microphonePicker, .voicePicker])
-        XCTAssertFalse(sections().flatMap(\.self).contains(.voicePicker))
+        XCTAssertEqual(rows[0], [.startRecording, .startScreenRecording, .microphonePicker])
     }
 
-    /// Everything on at once — four sections, and the last take leads.
+    /// Words that could not land: why, the words, and then the menu at rest.
     func testScenario002() {
         XCTAssertEqual(
             sections(waiting: true, takes: 1),
             [
                 [.statusLine],
                 [.take(0)],
-                [.startRecording, .startScreenRecording, .microphonePicker],
+                Self.start,
                 [.openRecordings, .settings, .quit],
             ]
         )
@@ -156,7 +161,7 @@ final class MenuSectionsTests: XCTestCase {
     func testScenario005() {
         XCTAssertEqual(
             sections(ready: false),
-            [[.statusLine], [.setupHints, .finishSetup], [.startRecording, .startScreenRecording, .microphonePicker], [.openRecordings, .settings, .quit]]
+            [[.statusLine], [.setupHints, .finishSetup], Self.start, Self.places]
         )
     }
 
@@ -168,21 +173,15 @@ final class MenuSectionsTests: XCTestCase {
                 [.statusLine],
                 [.setupHints, .finishSetup],
                 [.take(0)],
-                [.startRecording, .startScreenRecording, .microphonePicker],
+                Self.start,
                 [.openRecordings, .settings, .quit],
             ]
         )
     }
 
-    /// One row: "Paste last dictation", never three quoted dictations.
-    func testTheTakesNeedATakeFromThisRunAndStopAtOne() {
-        XCTAssertEqual(
-            sections(),
-            [[.statusLine], [.startRecording, .startScreenRecording, .microphonePicker], [.openRecordings, .settings, .quit]]
-        )
-        XCTAssertEqual(sections(takes: 1)[1], [.take(0)])
-        XCTAssertEqual(sections(takes: 3)[1], [.take(0)])
-        XCTAssertEqual(sections(takes: 9)[1], [.take(0)])
+    /// One row for the words that wait, however many takes came before.
+    func testTheWaitingWordsAreOneRow() {
+        XCTAssertEqual(sections(waiting: true, takes: 9)[1], [.take(0)])
     }
 
     /// Settings and Quit close every menu, in every state.
@@ -210,7 +209,7 @@ final class MenuSectionsTests: XCTestCase {
         let allowed: Set<MenuRow> = [
             .statusLine, .stopAndInsert, .cancelDictation, .setupHints, .finishSetup,
             .take(0), .revealRecoveredRecordings,
-            .startRecording, .startScreenRecording, .microphonePicker, .openRecordings, .settings, .quit,
+            .startRecording, .startScreenRecording, .microphonePicker, .onlyMyVoice, .openRecordings, .settings, .quit,
         ]
         XCTAssertTrue(everything.isSubset(of: allowed))
     }
@@ -223,12 +222,12 @@ final class MenuSectionsTests: XCTestCase {
     func testRecoveredAudioStaysOutOfTheMenuUnlessRecoveryFaulted() {
         XCTAssertEqual(
             sections(),
-            [[.statusLine], [.startRecording, .startScreenRecording, .microphonePicker], [.openRecordings, .settings, .quit]],
+            [Self.start, Self.places],
             "ordinary retained recordings are a Settings affair, not menu debris"
         )
         XCTAssertEqual(
             sections(recoveryFaulted: true),
-            [[.statusLine], [.revealRecoveredRecordings], [.startRecording, .startScreenRecording, .microphonePicker], [.openRecordings, .settings, .quit]]
+            [[.revealRecoveredRecordings], Self.start, Self.places]
         )
         XCTAssertFalse(
             sections(state: .listening, recoveryFaulted: true)

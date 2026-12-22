@@ -190,7 +190,7 @@ struct HomeView: View {
                 ListeningPage()
                     .transition(still ? .identity : .opacity.combined(with: .offset(y: 8)))
             } else if let result = dictation.stageResult, !searching, !hidden || !result.hasWords {
-                EphemeralResult(take: result, isGhost: dictation.stageIsGhost, share: { openShare(result) })
+                EphemeralResult(take: result, share: { openShare(result) })
             } else if wide {
                 if let take = takes.last {
                     ScrollView {
@@ -221,10 +221,7 @@ struct HomeView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
-                HStack(spacing: 12) {
-                    voiceLock
-                    ghostToggle
-                }
+                voiceLock
             }
             if !wide { visibilityButton }
             ToolbarItem(placement: .topBarTrailing) {
@@ -258,30 +255,6 @@ struct HomeView: View {
                 )
             }
         }
-    }
-
-    private var ghostToggle: some View {
-        Button {
-            dictation.ghostModeEnabled.toggle()
-        } label: {
-            HStack(spacing: 4) {
-                Image(systemName: dictation.ghostModeEnabled ? "eye.slash.circle.fill" : "eye.slash.circle")
-                if dictation.ghostModeEnabled {
-                    Text("Ghost")
-                        .typeset(Bauspiel.Typography.smallLabel)
-                }
-            }
-            .foregroundStyle(dictation.ghostModeEnabled ? Bauspiel.Palette.onInk : Bauspiel.Palette.ink)
-            .padding(.horizontal, dictation.ghostModeEnabled ? 10 : 0)
-            .frame(minHeight: 28)
-            .background(
-                dictation.ghostModeEnabled ? Bauspiel.Palette.ink : .clear,
-                in: Capsule()
-            )
-        }
-        .disabled(active)
-        .accessibilityLabel("Ghost Mode")
-        .accessibilityValue(dictation.ghostModeEnabled ? "On" : "Off")
     }
 
     private var searchModeToggle: some View {
@@ -369,19 +342,6 @@ struct HomeView: View {
                         searchModeToggle
                             .listRowSeparator(.hidden)
                             .listRowBackground(Color.clear)
-                    }
-                    if dictation.ghostModeEnabled {
-                        HStack(spacing: 8) {
-                            Image(systemName: "eye.slash.circle.fill")
-                            Text("Ghost Mode is on. New dictations are not kept.")
-                                .typeset(Bauspiel.Typography.note)
-                        }
-                        .foregroundStyle(Bauspiel.Palette.ink)
-                        .padding(12)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Bauspiel.Palette.soft, in: RoundedRectangle(cornerRadius: Bauspiel.Radius.block, style: .continuous))
-                        .listRowSeparator(.hidden)
-                        .listRowBackground(Color.clear)
                     }
                     if allVisibleTakes.contains(where: \.hasFlags) {
                         HStack(spacing: 8) {
@@ -538,16 +498,8 @@ struct ListeningPage: View {
         let previous = dictation.continuingID.flatMap { dictation.store.take($0)?.text } ?? ""
         let hasText = !dictation.coverHistoryText && dictation.showWordsWhileTalking && !(previous + settled + tentative).isEmpty
         VStack(spacing: 20) {
-            if dictation.ghostModeEnabled || dictation.whisperModeEnabled || dictation.isPaused {
+            if dictation.whisperModeEnabled || dictation.isPaused {
                 HStack(spacing: 8) {
-                    if dictation.ghostModeEnabled {
-                        Text("Ghost · Nothing is kept")
-                            .typeset(Bauspiel.Typography.smallLabel)
-                            .foregroundStyle(Bauspiel.Palette.onInk)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 4)
-                            .background(Bauspiel.Palette.ink, in: Capsule())
-                    }
                     if dictation.whisperModeEnabled {
                         Text("Whisper")
                             .typeset(Bauspiel.Typography.smallLabel)
@@ -598,58 +550,25 @@ struct ListeningPage: View {
     }
 }
 
-/// When retention is Never or Ghost Mode is active, the finished text lives only in RAM.
+/// With "Keep dictations: Never" the finished text lives only in memory.
 /// It stays until the next take starts or the person clears it.
 private struct EphemeralResult: View {
     let take: Take
-    var isGhost: Bool = false
     let share: () -> Void
     @Environment(Dictation.self) private var dictation
 
     var body: some View {
         ScrollView {
             VStack(spacing: 20) {
-                // The sound of a take that waits for another try is still there.
-                if isGhost, take.hasWords {
-                    Text("Ghost · Nothing is kept")
-                        .typeset(Bauspiel.Typography.smallLabel)
-                        .foregroundStyle(Bauspiel.Palette.onInk)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 5)
-                        .background(Bauspiel.Palette.ink, in: Capsule())
-                }
-                switch take.state {
-                case .writing:
-                    WritingStatus(title: WritingLine.label(for: nil))
-                case let .failed(reason):
-                    VStack(spacing: 8) {
-                        HStack(spacing: 8) {
-                            SignView(sign: .needsYou, size: 20)
-                            Text("Couldn’t write this dictation")
-                                .typeset(Bauspiel.Typography.heading)
-                                .foregroundStyle(Bauspiel.Palette.ink)
-                        }
-                        Text(reason)
-                            .typeset(Bauspiel.Typography.note)
-                            .foregroundStyle(Bauspiel.Palette.grey)
-                            .multilineTextAlignment(.center)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    HStack {
-                        Button("Try again") { Task { await dictation.retryGhost() } }.prominentGlassAction()
-                        Button("Clear") { dictation.clearStageResult() }.buttonStyle(.quiet)
-                    }
-                case .written, .silent:
-                    Text(take.text)
-                        .typeset(Bauspiel.Typography.words)
-                        .inItsOwnDirection(take.text)
-                        .privacySensitive()
-                        .textSelection(.enabled)
-                    HStack {
-                        Button("Copy") { dictation.copy(take) }.prominentGlassAction()
-                        Button("Share", action: share).buttonStyle(.glass).controlSize(.large)
-                        Button("Clear") { dictation.clearStageResult() }.buttonStyle(.quiet)
-                    }
+                Text(take.text)
+                    .typeset(Bauspiel.Typography.words)
+                    .inItsOwnDirection(take.text)
+                    .privacySensitive()
+                    .textSelection(.enabled)
+                HStack {
+                    Button("Copy") { dictation.copy(take) }.prominentGlassAction()
+                    Button("Share", action: share).buttonStyle(.glass).controlSize(.large)
+                    Button("Clear") { dictation.clearStageResult() }.buttonStyle(.quiet)
                 }
             }.padding(24)
         }
@@ -683,11 +602,6 @@ private struct CoveredHistoryRow: View {
                             .typeset(Bauspiel.Typography.meta)
                     }
                     .foregroundStyle(Bauspiel.Brand.dot)
-                }
-                if let pinnedCount = take.pinnedReminders?.count, pinnedCount > 0 {
-                    Image(systemName: "pin.fill")
-                        .font(.caption2)
-                        .foregroundStyle(Bauspiel.Palette.ink)
                 }
             }
             if isCovered, take.state == .written {

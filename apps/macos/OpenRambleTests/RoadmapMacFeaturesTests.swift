@@ -473,89 +473,6 @@ final class RoadmapMacFeaturesTests: XCTestCase {
         XCTAssertEqual(detected.cleanedText, "Buy milk and eggs, call Alex")
     }
 
-    // MARK: - 7. #10 Zero-Cloud Continuity Pack (.ramblepack)
-
-    func testContinuityBundleExportAndImportRoundTrip() throws {
-        let exporter = harness.makeState()
-        exporter.addDictionaryWord(written: "Bauspiel", heardAs: "bow speel")
-        exporter.addSnippet(trigger: "my site", expansion: "https://openramble.org")
-        let historyDir = try AppPaths(root: harness.root).support().appending(path: "History", directoryHint: .isDirectory)
-        let store = DictationHistoryStore(directory: historyDir)
-        let entries = try store.record(text: "Continuity pack keeps Mac and iPhone aligned offline.", audio: nil, limit: 10)
-        exporter.reloadHistoryForTests()
-        let entry = try XCTUnwrap(entries.first)
-        _ = exporter.dropMomentFlag(label: "Key decision", at: 4.2, itemID: entry.id)
-
-        let packURL = harness.root.appending(path: "transfer.ramblepack")
-        let sha = try exporter.exportContinuityBundle(to: packURL)
-        XCTAssertEqual(sha.count, 64)
-        XCTAssertTrue(FileManager.default.fileExists(atPath: packURL.path))
-
-        // Import into a brand new clean harness/AppState
-        let secondHarness = try AppHarness()
-        defer { secondHarness.tearDown() }
-        let importer = secondHarness.makeState()
-        let summary = try importer.importContinuityBundle(from: packURL)
-        XCTAssertEqual(summary.importedTakes, 1)
-        XCTAssertGreaterThanOrEqual(summary.importedDictionaryEntries, 1)
-        XCTAssertEqual(summary.importedSnippets, 1)
-        XCTAssertTrue(importer.replacements.contains { $0.written == "Bauspiel" })
-        XCTAssertTrue(importer.snippets.contains { $0.trigger == "my site" })
-        XCTAssertTrue(importer.history.contains { $0.text == "Continuity pack keeps Mac and iPhone aligned offline." })
-        XCTAssertEqual(importer.momentFlags(for: entry.id).first?.label, "Key decision")
-
-        // Second import does not duplicate existing takes or words
-        let secondSummary = try importer.importContinuityBundle(from: packURL)
-        XCTAssertEqual(secondSummary.importedTakes, 0)
-        XCTAssertEqual(secondSummary.importedFlags, 0)
-    }
-
-    /// A pack went in one take at a time at the top of the list, so under a
-    /// limit old takes from a phone pushed out the person's own, sound and all.
-    func testAPackNeverPushesOutThePersonsOwnTakes() throws {
-        let now = Date()
-        func item(_ text: String, _ age: TimeInterval) -> ContinuityBundle.TakeItem {
-            ContinuityBundle.TakeItem(id: UUID(), createdAt: now.addingTimeInterval(-age), duration: 1, text: text)
-        }
-        let pack = harness.root.appending(path: "phone.ramblepack")
-        let day: TimeInterval = 86_400
-        try ContinuityBundle.write(ContinuityBundle.Payload(
-            sourcePlatform: "iOS",
-            takes: [item("phone, now", 0), item("phone, yesterday", day), item("phone, last month", 30 * day)],
-            dictionaryEntries: [], snippets: []
-        ), to: pack)
-
-        let state = harness.makeState()
-        let historyDir = try AppPaths(root: harness.root).support().appending(path: "History", directoryHint: .isDirectory)
-        let store = DictationHistoryStore(directory: historyDir)
-        for (text, age) in [("own, two days ago", 2 * day), ("own, an hour ago", 3_600)] {
-            _ = try store.record(text: text, audio: nil, limit: 0, date: now.addingTimeInterval(-age))
-        }
-        state.reloadHistoryForTests()
-
-        state.historyLimit = 3
-        XCTAssertEqual(try state.importContinuityBundle(from: pack).importedTakes, 1, "one place was free")
-        XCTAssertEqual(state.history.map(\.text), ["phone, now", "own, an hour ago", "own, two days ago"])
-
-        // A time limit speaks for imported takes too.
-        state.historyLimit = 0
-        state.historyRetention = .sevenDays
-        XCTAssertEqual(try state.importContinuityBundle(from: pack).importedTakes, 1)
-        XCTAssertEqual(
-            state.history.map(\.text), ["phone, now", "own, an hour ago", "phone, yesterday", "own, two days ago"]
-        )
-        XCTAssertEqual(store.load(), state.history)
-
-        // Off is off, and the person hears it.
-        state.historyRetention = .never
-        let off = try state.importContinuityBundle(from: pack)
-        XCTAssertEqual(off.importedTakes, 0)
-        XCTAssertTrue(off.historyIsOff)
-        XCTAssertTrue(off.message.hasSuffix("History is off, so no takes were added."))
-        XCTAssertTrue(state.history.isEmpty)
-        XCTAssertTrue(store.load().isEmpty)
-    }
-
     /// Drafts hold the same words as History, so the same setting speaks for them.
     func testDraftsLiveNoLongerThanTheTakesTheyWouldHaveBecome() throws {
         let state = harness.makeState()
@@ -594,17 +511,6 @@ final class RoadmapMacFeaturesTests: XCTestCase {
         XCTAssertTrue(drafts.loadAll().isEmpty)
         XCTAssertTrue(state.pendingRecoveryDrafts.isEmpty)
 
-        // Ghost Mode in the middle of a take takes back what was saved of it.
-        state.beginRambleSessionTracking()
-        state.recordRecoveryCheckpoint(partialTranscript: "Said before Ghost Mode.")
-        XCTAssertEqual(drafts.loadAll().count, 1)
-        state.ghostModeEnabled = true
-        XCTAssertTrue(drafts.loadAll().isEmpty)
-        state.recordRecoveryCheckpoint(partialTranscript: "Said after it.")
-        XCTAssertTrue(drafts.loadAll().isEmpty)
-        state.recordCanceledRambleDraftIfNeeded()
-        state.ghostModeEnabled = false
-
         // A draft still on the screen when History goes off is only copied.
         let draft = CrashRecoveryDraft(
             startedAt: Date(), lastCheckpointAt: Date(), activeSpeechDuration: 1, partialTranscript: "Only a copy."
@@ -614,38 +520,22 @@ final class RoadmapMacFeaturesTests: XCTestCase {
         XCTAssertTrue(state.history.isEmpty)
     }
 
-    // MARK: - 8. #11 Local Markdown / Obsidian Vault Auto-Drop
-
-    func testMarkdownVaultAutoDropOneFileAndDailyLogSkippedInGhostMode() throws {
-        let vaultDir = harness.root.appending(path: "ObsidianVault", directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: vaultDir, withIntermediateDirectories: true)
-
+    /// One file with everything said, for whoever wants it elsewhere.
+    func testAllDictationsLeaveAsOneMarkdownFile() throws {
         let state = harness.makeState()
-        state.chooseMarkdownVaultDirectory(vaultDir)
-        state.markdownVaultEnabled = true
-        state.markdownVaultConfig.layout = .oneFilePerTake
+        XCTAssertNil(state.dictationsAsMarkdown(), "nothing said, nothing to export")
 
-        let entry = HistoryEntry(date: Date(), text: "Vault auto drop works offline.", audioFileName: nil, durationSeconds: 5)
-        let singleURL = state.autoDropToMarkdownVault(entry: entry)
-        XCTAssertNotNil(singleURL)
-        XCTAssertTrue(FileManager.default.fileExists(atPath: singleURL!.path))
-
-        // Daily Voice Log appends to YYYY-MM-DD.md
-        state.markdownVaultConfig.layout = .dailyVoiceLog
-        let daily1 = state.autoDropToMarkdownVault(entry: entry)
-        let entry2 = HistoryEntry(date: entry.date.addingTimeInterval(60), text: "Second entry same day.", audioFileName: nil, durationSeconds: 4)
-        let daily2 = state.autoDropToMarkdownVault(entry: entry2)
-        XCTAssertEqual(daily1?.path, daily2?.path)
-        let dailyContent = String(decoding: FileManager.default.contents(atPath: daily2!.path) ?? Data(), as: UTF8.self)
-        XCTAssertTrue(dailyContent.contains("Vault auto drop works offline."))
-        XCTAssertTrue(dailyContent.contains("Second entry same day."))
-
-        // Ghost Mode skips vault writes completely
-        state.ghostModeEnabled = true
-        let ghostResult = state.autoDropToMarkdownVault(entry: HistoryEntry(date: Date(), text: "Secret ghost take.", audioFileName: nil))
-        XCTAssertNil(ghostResult)
-        let updatedDaily = String(decoding: FileManager.default.contents(atPath: daily2!.path) ?? Data(), as: UTF8.self)
-        XCTAssertFalse(updatedDaily.contains("Secret ghost take."))
+        let historyDir = try AppPaths(root: harness.root).support().appending(path: "History", directoryHint: .isDirectory)
+        let store = DictationHistoryStore(directory: historyDir)
+        for (index, text) in ["First thing said.", "Second thing said."].enumerated() {
+            let date = Date().addingTimeInterval(Double(index - 2) * 86_400)
+            _ = try store.record(text: text, audio: nil, limit: 10, date: date, durationSeconds: 1)
+        }
+        state.reloadHistoryForTests()
+        let text = try XCTUnwrap(state.dictationsAsMarkdown())
+        let first = try XCTUnwrap(text.range(of: "First thing said."))
+        let second = try XCTUnwrap(text.range(of: "Second thing said."))
+        XCTAssertLessThan(first.lowerBound, second.lowerBound, "in the order they were said")
     }
 
     // MARK: - 9. #12 Cursor Landing Dot & Target-App Lock
@@ -687,71 +577,31 @@ final class RoadmapMacFeaturesTests: XCTestCase {
         XCTAssertEqual(state.resolvedDestinationTarget(frontmost: safari)?.bundleIdentifier, "com.apple.Safari")
     }
 
-    // MARK: - 10. #14 Live Hybrid Meeting Notepad
-
-    func testHybridMeetingNotepadAndBlendWithFlags() throws {
-        let state = harness.makeState()
-        let meetingStore = MeetingStore(root: try AppPaths(root: harness.root).recordings())
+    /// Notes are not written any more, and the ones somebody wrote are still read.
+    func testNotesWrittenByAnEarlierVersionAreStillRead() throws {
+        let store = MeetingStore(root: try AppPaths(root: harness.root).recordings())
         let recordingID = UUID()
-        let meta = MeetingRecordingMetadata(
-            id: recordingID,
-            startedAt: Date(),
-            duration: 120,
-            title: "Design Sync",
+        try store.write(MeetingRecordingMetadata(
+            id: recordingID, startedAt: Date(), duration: 120, title: "Design Sync",
             systemAudio: SystemAudioSummary(wasRequested: true)
-        )
-        let utterances = [
-            MeetingUtterance(channel: .microphone, start: 10, end: 25, text: "We should ship the Bauspiel stats card next week."),
-            MeetingUtterance(channel: .system, start: 60, end: 75, text: "Agreed, let's verify zero network calls first."),
-        ]
-        try meetingStore.write(meta)
-        try meetingStore.write(MeetingTranscript(utterances: utterances), for: recordingID)
-        state.reloadRecordings()
-        state.loadTranscript(recordingID)
-
-        state.addManualNoteBullet("Ship Bauspiel stats card", for: recordingID, offsetSeconds: 14)
-        _ = state.dropMomentFlag(label: "Zero network gate", at: 64, itemID: recordingID)
-
-        let blended = state.blendMeetingNotes(for: recordingID)
-        XCTAssertEqual(blended.anchoredSections.count, 1)
-        XCTAssertEqual(blended.anchoredSections.first?.anchorNote, "Ship Bauspiel stats card")
-        XCTAssertTrue(blended.markdown.contains("Ship Bauspiel stats card"))
-        XCTAssertTrue(blended.markdown.contains("Zero network gate"))
-
-        // Manual bullets persist on disk for the recording
-        let relaunched = harness.makeState()
-        relaunched.loadMeetingNotes(for: recordingID)
-        XCTAssertEqual(relaunched.meetingNotes(for: recordingID).first?.text, "Ship Bauspiel stats card")
-    }
-
-    /// A pinned app is found as it runs now: by its own process first, and by
-    /// its id after a restart, whatever case an older version saved it in.
-    func testAPinFollowsItsAppAcrossARestart() {
-        let safari = TargetApplication(bundleIdentifier: "com.apple.Safari", processIdentifier: 5, localizedName: "Safari")
-        let notes = TargetApplication(bundleIdentifier: "com.apple.Notes", processIdentifier: 9, localizedName: "Notes")
-        let saved = PinnedTargetApp(bundleIdentifier: "com.apple.notes", displayName: "Notes", processIdentifier: 7)
-
-        XCTAssertEqual(PinnedTargetResolver.resolve(pinned: saved, frontmost: safari) { _ in notes }, notes)
-        XCTAssertEqual(PinnedTargetResolver.resolve(pinned: saved, frontmost: safari) { _ in nil }, safari)
-        XCTAssertEqual(PinnedTargetResolver.resolve(pinned: saved, frontmost: notes) { _ in nil }, notes)
-        XCTAssertEqual(PinnedTargetResolver.resolve(pinned: nil, frontmost: safari) { _ in notes }, safari)
-
-        // Against the Mac itself: an app that runs now, under its id in lower
-        // case and with a process number that is not its own.
-        guard let id = NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier)
-            .first(where: { $0 != $0.lowercased() }) else { return }
-        let live = PinnedTargetResolver.running(PinnedTargetApp(
-            bundleIdentifier: id.lowercased(), displayName: "", processIdentifier: 1
         ))
-        XCTAssertEqual(live?.bundleIdentifier, id)
+        let written = [ManualNoteBullet(text: "Ship Bauspiel stats card", offsetSeconds: 14)]
+        try JSONEncoder().encode(written).write(
+            to: store.directory(for: recordingID).appending(path: "notes.json", directoryHint: .notDirectory)
+        )
+
+        let state = harness.makeState()
+        state.reloadRecordings()
+        XCTAssertTrue(state.meetingNotes(for: recordingID).isEmpty)
+        state.loadMeetingNotes(for: recordingID)
+        XCTAssertEqual(state.meetingNotes(for: recordingID), written)
     }
 
-    // MARK: - 11. #17 'Send It' Everywhere + Pin Background Target
+    // MARK: - 11. #17 'Send It' Everywhere
 
-    func testSendItEverywherePerAppOptInAndPinnedBackgroundTarget() {
+    func testSendItEverywherePerAppOptIn() {
         let state = harness.makeState()
         let claude = TargetApplication(bundleIdentifier: "com.anthropic.claudefordesktop", processIdentifier: 301, localizedName: "Claude")
-        let safari = TargetApplication(bundleIdentifier: "com.apple.Safari", processIdentifier: 302, localizedName: "Safari")
         let terminal = TargetApplication(bundleIdentifier: "com.apple.Terminal", processIdentifier: 303, localizedName: "Terminal")
 
         // Terminals enabled by default; Claude requires explicit opt-in
@@ -767,14 +617,6 @@ final class RoadmapMacFeaturesTests: XCTestCase {
         // Mid-sentence occurrence NEVER submits
         let midSentence = state.sendItPolicy.evaluate(text: "I will send it tomorrow", target: claude)
         XCTAssertFalse(midSentence.shouldSubmit)
-
-        // Pin background target routes dictation to pinned app while looking at Safari
-        state.pinTargetApplication(claude)
-        let routed = state.resolvedDestinationTarget(frontmost: safari, isPinnedRunning: true)
-        XCTAssertEqual(routed?.bundleIdentifier, "com.anthropic.claudefordesktop")
-
-        state.unpinTargetApplication()
-        XCTAssertEqual(state.resolvedDestinationTarget(frontmost: safari)?.bundleIdentifier, "com.apple.Safari")
     }
 
     // MARK: - 12. #19 Offline Translate Mode
@@ -957,28 +799,9 @@ final class RoadmapMacFeaturesTests: XCTestCase {
         XCTAssertLessThan(longestWait, whole / 2)
     }
 
-    // MARK: - 16. #23 Ghost Mode & #40 Hardware Triggers
+    // MARK: - 16. #40 Hardware Triggers
 
-    func testGhostModeZeroTraceAndHardwareTriggerPolicy() async throws {
-        try harness.installModelMarker()
-        let state = harness.makeState()
-        await state.refreshModelState()
-
-        // Enable Ghost Mode -> 0 bytes persisted anywhere
-        state.ghostModeEnabled = true
-        let initialHistoryCount = state.history.count
-        let initialTakesCount = state.rambleStats.totalTakes
-
-        try await dictate("Strictly confidential ephemeral phrase.", state)
-
-        XCTAssertEqual(state.history.count, initialHistoryCount)
-        XCTAssertEqual(state.rambleStats.totalTakes, initialTakesCount)
-        XCTAssertTrue(state.pendingRecoveryDrafts.isEmpty)
-        XCTAssertTrue(state.ghostModeAuditStatus.isZeroTraceVerified)
-
-        let ghostOverlay = OverlayContent.make(state: .listening, notice: nil, elapsed: 2, isGhostMode: true)
-        XCTAssertTrue(ghostOverlay.isGhostMode)
-
+    func testMouseButtonsAndClickerStartAndStop() throws {
         // Hardware Triggers: Back and Forward, reject 0/1/2, bluetooth clicker
         let triggers = HardwareTriggerController(defaults: harness.defaults)
         triggers.setMouseSideButtonsEnabled(true)
@@ -989,20 +812,20 @@ final class RoadmapMacFeaturesTests: XCTestCase {
         XCTAssertEqual(triggers.process(.down(source: .mouseSideButton(buttonNumber: 1), timestamp: 1), isRecording: false), .ignore)
         XCTAssertEqual(triggers.process(.down(source: .mouseSideButton(buttonNumber: 2), timestamp: 1), isRecording: false), .ignore)
 
-        // Back ("Button 4", number 3) = hold Clean Verbatim
+        // Back ("Button 4", number 3) is held to talk
         XCTAssertEqual(
             triggers.process(.down(source: .mouseSideButton(buttonNumber: 3), timestamp: 2), isRecording: false),
-            .start(mode: .cleanVerbatim, handsFree: false)
+            .start(handsFree: false)
         )
         XCTAssertEqual(
             triggers.process(.up(source: .mouseSideButton(buttonNumber: 3), timestamp: 3), isRecording: true),
             .stop
         )
 
-        // Forward ("Button 5", number 4) = hold Shape/Command
+        // Forward ("Button 5", number 4) does the same
         XCTAssertEqual(
             triggers.process(.down(source: .mouseSideButton(buttonNumber: 4), timestamp: 4), isRecording: false),
-            .start(mode: .shapeOrCommand, handsFree: false)
+            .start(handsFree: false)
         )
         XCTAssertEqual(
             triggers.process(.up(source: .mouseSideButton(buttonNumber: 4), timestamp: 5), isRecording: true),
@@ -1012,7 +835,7 @@ final class RoadmapMacFeaturesTests: XCTestCase {
         // Bluetooth clicker = tap to toggle hands-free
         XCTAssertEqual(
             triggers.process(.down(source: .bluetoothClicker(keyCode: 0x74), timestamp: 6), isRecording: false),
-            .start(mode: .cleanVerbatim, handsFree: true)
+            .start(handsFree: true)
         )
         XCTAssertEqual(
             triggers.process(.down(source: .bluetoothClicker(keyCode: 0x74), timestamp: 8), isRecording: true),
@@ -1041,9 +864,9 @@ final class RoadmapMacFeaturesTests: XCTestCase {
     /// Forward did what Back should. A pedal it saved was never listened to.
     func testTriggersSavedByAnEarlierVersionAreReadAsBackAndForward() throws {
         let saved = [
-            HardwareTriggerBinding(source: .mouseSideButton(buttonNumber: 4), gesture: .holdToTalk, actionMode: .cleanVerbatim),
-            HardwareTriggerBinding(source: .mouseSideButton(buttonNumber: 5), gesture: .holdToTalk, actionMode: .shapeOrCommand),
-            HardwareTriggerBinding(source: .hidFootPedal(usagePage: 1, usage: 6), gesture: .holdToTalk, actionMode: .cleanVerbatim),
+            HardwareTriggerBinding(source: .mouseSideButton(buttonNumber: 4), gesture: .holdToTalk),
+            HardwareTriggerBinding(source: .mouseSideButton(buttonNumber: 5), gesture: .holdToTalk),
+            HardwareTriggerBinding(source: .hidFootPedal(usagePage: 1, usage: 6), gesture: .holdToTalk),
             HardwareTriggerPolicy.bluetoothClickerDefault(),
         ]
         harness.defaults.set(try JSONEncoder().encode(saved), forKey: HardwareTriggerController.bindingsKey)
@@ -1055,7 +878,7 @@ final class RoadmapMacFeaturesTests: XCTestCase {
         ])
         XCTAssertEqual(
             triggers.process(.down(source: .mouseSideButton(buttonNumber: 4), timestamp: 1), isRecording: false),
-            .start(mode: .shapeOrCommand, handsFree: false)
+            .start(handsFree: false)
         )
     }
 
@@ -1082,7 +905,7 @@ final class RoadmapMacFeaturesTests: XCTestCase {
         XCTAssertFalse(PausableMedia.isPlaying([playing("com.apple.WebKit.GPU")]))
     }
 
-    // MARK: - 17. Polish Regression Suite (Spacebar, Idle Cleanup, Shape Sync, Literal, Ghost, Offline Translate, Clicker, A2DP Notice, Continuity UTI)
+    // MARK: - 17. Polish Regression Suite (Spacebar, Idle Cleanup, Literal, Offline Translate, Clicker, A2DP Notice, Continuity UTI)
 
     func testSpacebarPauseIgnoresModifierChordsAndResistsSilenceStopWhilePaused() async throws {
         // 1. GlobalHotkeyMonitor must NOT trigger onSpacebar when modifiers (Cmd/Ctrl/Opt/Shift) are held.
@@ -1160,7 +983,7 @@ final class RoadmapMacFeaturesTests: XCTestCase {
         XCTAssertNil(weakInterceptor, "SystemSpacebarPauseInterceptor must deallocate cleanly with no retain cycle")
     }
 
-    func testIdleCleanupResetsPauseStateMomentFlagsAndCheckpointTimer() async throws {
+    func testIdleCleanupResetsPauseStateAndCheckpointTimer() async throws {
         try harness.installModelMarker()
         let state = harness.makeState()
         await state.refreshModelState()
@@ -1170,10 +993,9 @@ final class RoadmapMacFeaturesTests: XCTestCase {
         XCTAssertEqual(state.dictationState, .listening)
 
         XCTAssertTrue(state.handleHandsFreeSpacebar(at: Date()))
-        _ = state.dropMomentFlag(label: "Aborted marker", at: 3.5)
+        XCTAssertNil(state.dropMomentFlag(label: "Price", at: 3.5), "a dictation has no flags, a recording does")
         XCTAssertTrue(state.isRamblePaused)
         XCTAssertEqual(state.ramblePauseState.phase, .paused)
-        XCTAssertEqual(state.activeMomentFlags.flags.count, 1)
         XCTAssertNotNil(state.recoveryCheckpointTask)
 
         // Abrupt abort transitions straight to .idle without calling finishRambleSessionTracking.
@@ -1185,43 +1007,19 @@ final class RoadmapMacFeaturesTests: XCTestCase {
         XCTAssertEqual(state.dictationState, .idle)
         XCTAssertFalse(state.isRamblePaused)
         XCTAssertEqual(state.ramblePauseState.phase, .idle)
-        XCTAssertTrue(state.activeMomentFlags.flags.isEmpty)
         XCTAssertNil(state.recoveryCheckpointTask)
     }
 
-    func testShapeActionModePopulatesShapedRamblesSynchronously() async throws {
+    /// A dictation is written as it was said, whatever its last words are.
+    func testAnOrdinaryTakeIsNeverReshaped() async throws {
         try harness.installModelMarker()
         let state = harness.makeState()
         await state.refreshModelState()
 
-        // 1. An ordinary take is never reshaped, whatever its last words are.
         try await dictate("Ship the beta. Fix the audio bug as bullets.", state)
-        let firstEntry = try XCTUnwrap(state.history.first)
-        XCTAssertEqual(firstEntry.text, "Ship the beta. Fix the audio bug as bullets.")
-        XCTAssertNil(state.shapedRambles[firstEntry.id])
-
-        // 2. Triggering Shape action mode (shortcut or side button 5) shapes with default .bullets
-        // while keeping the untouched verbatim original in History.
-        harness.transcription.text = "Review the plan. Publish the release."
-        state.handleShapeDictationShortcut()
-        await settle()
-        XCTAssertEqual(state.activeActionMode, .shapeOrCommand)
-        XCTAssertEqual(state.dictationState, .listening)
-
-        state.handleShapeDictationShortcut() // stops hands-free take
-        for _ in 0..<400 where state.dictationState != .idle {
-            try await Task.sleep(for: .milliseconds(5))
-        }
-
-        XCTAssertEqual(state.activeActionMode, .cleanVerbatim)
-        let secondEntry = try XCTUnwrap(state.history.first)
-        XCTAssertEqual(secondEntry.text, "Review the plan. Publish the release.")
-        let secondShaped = try XCTUnwrap(state.shapedRambles[secondEntry.id])
-        XCTAssertEqual(secondShaped.original, "Review the plan. Publish the release.")
-        XCTAssertEqual(secondShaped.recipe, .bullets)
-        XCTAssertTrue(secondShaped.activeText.contains("- Review the plan"))
-        let insertedAfterShapeShortcut = await harness.inserter.insertedTexts.last
-        XCTAssertEqual(insertedAfterShapeShortcut, secondShaped.activeText)
+        let entry = try XCTUnwrap(state.history.first)
+        XCTAssertEqual(entry.text, "Ship the beta. Fix the audio bug as bullets.")
+        XCTAssertNil(state.shapedRambles[entry.id])
     }
 
     func testLiteralToneProfileBypassesAllRoadmapPostProcessing() async throws {
@@ -1279,43 +1077,6 @@ final class RoadmapMacFeaturesTests: XCTestCase {
         let lastClaudeText = await harness.inserter.insertedTexts.last
         let claudeInserted = try XCTUnwrap(lastClaudeText)
         XCTAssertTrue(claudeInserted.lowercased().contains("send it"), "got: \(claudeInserted)")
-    }
-
-    func testGhostModeBlocksEditWatcherLastDictationEarlierTakesAndVoiceLockEnrollment() async throws {
-        try harness.installModelMarker()
-        let state = harness.makeState()
-        await state.refreshModelState()
-
-        // Establish a pre-ghost dictation so we can prove Ghost Mode leaves lastDictation & earlierTakes untouched.
-        try await dictate("Public baseline take.", state)
-        XCTAssertEqual(state.lastDictation?.insertedText, "Public baseline take.")
-        XCTAssertTrue(state.earlierTakes.isEmpty)
-
-        state.learnFromEdits = true
-        state.voiceLockEnabled = true
-        state.ghostModeEnabled = true
-
-        let capturedBefore = harness.focusedField.captured
-        try await dictate("Strictly confidential ghost dictation.", state)
-
-        XCTAssertEqual(harness.focusedField.captured, capturedBefore, "Ghost Mode must never start editWatcher")
-        XCTAssertEqual(state.lastDictation?.insertedText, "Public baseline take.", "Ghost Mode must never overwrite lastDictation")
-        XCTAssertFalse(
-            state.earlierTakes.contains { $0.insertedText.contains("confidential ghost") },
-            "Ghost Mode must never retain ghost takes in earlierTakes"
-        )
-
-        // Background Voice Lock enrollment must be completely blocked in Ghost Mode.
-        let stats = VoiceLockAudioStats(rmsDBFS: -20, voicingRatio: 0.8, spectralFlatness: 0.1, voicedSeconds: 4.0)
-        state.scheduleBackgroundVoiceLockEnrollment(
-            audio: [Float](repeating: 0.1, count: 16_000),
-            stats: stats,
-            deviceUID: "test-mic",
-            modelDirectory: harness.root,
-            generation: 0
-        )
-        XCTAssertNil(state.voiceLockEnrollmentTask, "Ghost Mode must block background Voice Lock enrollment")
-        XCTAssertNil(state.voiceLockProfile)
     }
 
     func testHistoryRetentionNeverSkipsCrashRecoveryCheckpoints() async throws {
@@ -1431,7 +1192,7 @@ final class RoadmapMacFeaturesTests: XCTestCase {
             keyCode: 0x74
         ))
         controller.handleClickerKeyEvent(bareDown)
-        XCTAssertEqual(commands, [.start(mode: .cleanVerbatim, handsFree: true)])
+        XCTAssertEqual(commands, [.start(handsFree: true)])
 
         // KeyUp must be handled cleanly without crashing on NSEvent.isARepeat.
         let bareUp = try XCTUnwrap(NSEvent.keyEvent(
@@ -1469,38 +1230,5 @@ final class RoadmapMacFeaturesTests: XCTestCase {
         connectedState.inputDeviceUID = "connected-usb-mic"
         XCTAssertEqual(connectedState.preferredInputDeviceID, AudioDeviceID(42))
         XCTAssertNil(connectedState.inputDeviceNotice)
-    }
-
-    func testReceiveOpenedFilesImportsCrossPlatformRamblepackWithoutQueueingAsAudio() throws {
-        let state = harness.makeState()
-        let compactPayload =
-            #"{"exported_at_unix_secs":1797863405,"source_device_label":"Android","takes":[{"id":"E621E1F8-C36C-495A-93FC-0C247A3E6E5F","date":800000000.0,"text":"Imported from cross-platform pack."}],"moment_flags":[],"wordbook":[{"id":"wb-1","spoken":"баушпиль","written":"Bauspiel","inflects":true,"no_acoustic_boost":false,"allows_phonetic_matching":true}]}"#
-        let payloadData = Data(compactPayload.utf8)
-        let sha = ContinuityBundle.sha256Hex(of: payloadData)
-        var crc: UInt32 = 0xFFFF_FFFF
-        for byte in payloadData {
-            crc ^= UInt32(byte)
-            for _ in 0..<8 {
-                let mask = UInt32(0) &- (crc & 1)
-                crc = (crc >> 1) ^ (0xEDB8_8320 & mask)
-            }
-        }
-        crc = ~crc
-        let bundleJSON = """
-        {
-          "format": "openramble.ramblepack.v1",
-          "schema_version": 1,
-          "payload_crc32": \(crc),
-          "payload_sha256": "\(sha)",
-          "payload": \(compactPayload)
-        }
-        """
-        let packURL = harness.root.appending(path: "cross-platform.ramblepack")
-        try Data(bundleJSON.utf8).write(to: packURL)
-
-        state.receiveOpenedFiles([packURL])
-        XCTAssertTrue(state.takePendingOpenedFiles().isEmpty, ".ramblepack must not be queued as an audio recording")
-        XCTAssertTrue(state.history.contains { $0.text == "Imported from cross-platform pack." })
-        XCTAssertTrue(state.replacements.contains { $0.written == "Bauspiel" })
     }
 }

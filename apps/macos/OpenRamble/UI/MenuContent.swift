@@ -37,8 +37,7 @@ struct MenuContent: View {
                     isHandsFreeActive: state.isHandsFreeActive,
                     hotkeyTitle: state.hotkey.title,
                     waitingReason: state.waitingWords?.reason(key: state.hotkey.shortTitle),
-                    voiceLockActive: state.isVoiceLockActiveForCurrentMicrophone,
-                    ghostModeActive: state.ghostModeEnabled
+                    voiceLockActive: state.isVoiceLockActiveForCurrentMicrophone
                 )
             )
 
@@ -162,26 +161,10 @@ struct MenuContent: View {
             .accessibilityLabel(L10n.tr("Microphone"))
             .accessibilityValue(state.activeMicrophoneDisplayName)
 
-        case .voicePicker:
-            Menu {
-                Picker(L10n.tr("Voice Lock"), selection: writesOnlyMe) {
-                    Text(L10n.mac("Only me")).tag(true)
-                    Text(L10n.mac("Everyone here")).tag(false)
-                }
-                .pickerStyle(.inline)
-                .labelsHidden()
-            } label: {
-                if state.isVoiceLockActiveForCurrentMicrophone {
-                    Self.label(L10n.mac("Only me"), asset: "il-voice-lock-16")
-                } else {
-                    Self.label(L10n.mac("Everyone here"), asset: "il-voice-lock-open-16")
-                }
+        case .onlyMyVoice:
+            Toggle(isOn: writesOnlyMe) {
+                Self.label(L10n.mac("Only my voice"), asset: "il-voice-lock-16")
             }
-            .disabled(state.dictationState != .idle || (!state.isDiarizationModelAvailable && !state.voiceLockEnabled))
-            .accessibilityLabel(L10n.tr("Voice Lock"))
-            .accessibilityValue(
-                state.isVoiceLockActiveForCurrentMicrophone ? L10n.mac("Only me") : L10n.mac("Everyone here")
-            )
 
         case .recoverDrafts:
             Button {
@@ -193,51 +176,6 @@ struct MenuContent: View {
                     L10n.tr("Restore an unfinished dictation"),
                     symbol: "arrow.uturn.backward.circle"
                 )
-            }
-
-        case .continueLastTake:
-            Button {
-                state.beginContinueLastTake()
-            } label: {
-                MenuLabel(L10n.tr("Continue the last dictation"), symbol: "plus.bubble")
-            }
-            .disabled(state.dictationState != .idle)
-
-        case .whisperMode:
-            Toggle(isOn: $state.whisperModeEnabled) {
-                MenuLabel(L10n.tr("Whisper mode"), symbol: "waveform.path.ecg")
-            }
-
-        case .ghostMode:
-            Toggle(isOn: $state.ghostModeEnabled) {
-                MenuLabel(
-                    L10n.tr("Ghost mode"),
-                    symbol: "eye.slash"
-                )
-            }
-
-        case .pinTargetApp:
-            if let pinned = state.pinnedTargetApp {
-                Button {
-                    state.unpinTargetApplication()
-                } label: {
-                    MenuLabel(L10n.tr("Unpin %@", pinned.displayName), symbol: "pin.slash")
-                }
-            } else {
-                Button {
-                    state.pinFrontmostApplication()
-                } label: {
-                    MenuLabel(L10n.tr("Pin this app for dictation"), symbol: "pin")
-                }
-            }
-
-        case .rambleStats:
-            Button {
-                state.showsStatsSheet = true
-                openWindow(id: RecordingsWindow.windowID)
-                WindowFronting.raiseOpenedWindow(id: RecordingsWindow.windowID)
-            } label: {
-                MenuLabel(L10n.tr("Your numbers…"), symbol: "chart.bar.xaxis")
             }
 
         case .pauseRecording:
@@ -286,8 +224,8 @@ struct MenuContent: View {
         }
     }
 
-    /// "Only me" is said only when it is true for the microphone in use. Chosen
-    /// before Ramble knows the voice there, it opens the page that teaches it.
+    /// The tick is there only when it is true for the microphone in use. Ticked
+    /// before Ramble knows the voice, it opens the page that teaches it.
     private var writesOnlyMe: Binding<Bool> {
         Binding {
             state.isVoiceLockActiveForCurrentMicrophone
@@ -445,10 +383,8 @@ extension MenuSections {
             takes: state.menuTakes.count,
             recordingState: state.meetingState,
             hasVoiceUpgrade: state.voiceUpgradeMenuCue != nil,
-            canTellVoicesApart: state.diarizationModelState.isReady,
-            pendingRecoveryDrafts: state.pendingRecoveryDrafts.count,
-            canContinueLastTake: state.latestContinuableEntry != nil,
-            includeQuickModes: true
+            canTellVoicesApart: state.isDiarizationModelAvailable,
+            pendingRecoveryDrafts: state.pendingRecoveryDrafts.count
         )
     }
 }

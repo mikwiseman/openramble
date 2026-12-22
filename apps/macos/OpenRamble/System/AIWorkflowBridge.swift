@@ -2,8 +2,11 @@ import DictationCore
 import Foundation
 
 /// Zero-network local installer and configuration bridge for OpenRamble's
-/// bundled AI plugin (Antigravity, Claude Code, Codex) and optional local
-/// `launchd` auto-publisher (`openramble-bridge`).
+/// bundled AI plugin (Antigravity, Claude Code, Codex).
+///
+/// Publishing by itself after every recording is gone from the app. A Mac where
+/// it was turned on before still runs the bridge's `launchd` job, so the app
+/// can see that and turn it off, and nothing else.
 ///
 /// OpenRamble itself never touches the network here: it only reads/copies local
 /// plugin files inside the user's home folder and invokes the bundled local
@@ -25,44 +28,11 @@ enum AIWorkflowBridge {
         }
     }
 
-    enum AutoPublishTarget: String, CaseIterable, Identifiable, Sendable {
-        case localPage = "local-page"
-        case codexSites = "codex-sites"
-        case codexPages = "codex-pages"
-        case antigravity = "antigravity"
-        case claude = "claude"
-
-        var id: Self { self }
-
-        var title: String {
-            switch self {
-            case .localPage: return L10n.tr("Offline HTML page")
-            case .codexSites: return L10n.tr("Codex Sites")
-            case .codexPages: return L10n.tr("ChatGPT Pages")
-            case .antigravity: return L10n.tr("Antigravity artifact")
-            case .claude: return L10n.tr("Claude artifact")
-            }
-        }
-
-        var requiredApp: DetectedAIApp? {
-            switch self {
-            case .localPage: return nil
-            case .codexSites, .codexPages: return .codex
-            case .antigravity: return .antigravity
-            case .claude: return .claude
-            }
-        }
-    }
-
     struct BridgeSnapshot: Equatable, Sendable {
         var detectedApps: [DetectedAIApp]
         var connectedApps: [DetectedAIApp]
         var isCLILinked: Bool
         var autoPublishEnabled: Bool
-        var target: AutoPublishTarget
-        var openLinkAutomatically: Bool
-        var lastPublishedURL: String?
-        var lastPublishedTarget: String?
         var isPluginBundled: Bool
 
         var isConnected: Bool { !connectedApps.isEmpty }
@@ -94,8 +64,6 @@ enum AIWorkflowBridge {
         """
 
     private static let launchAgentRelativePath = "Library/LaunchAgents/is.waiwai.openramble.bridge.plist"
-    private static let bridgeConfigRelativePath = ".openramble/bridge/config.json"
-    private static let bridgeStateRelativePath = ".openramble/bridge/state.json"
 
     static func bundledPluginDirectory(bundle: Bundle = .main) -> URL? {
         if let resource = bundle.resourceURL {
@@ -146,51 +114,13 @@ enum AIWorkflowBridge {
         let plistURL = homeDirectory.appendingPathComponent(launchAgentRelativePath)
         let autoEnabled = fm.fileExists(atPath: plistURL.path)
 
-        var target: AutoPublishTarget = defaultTarget(for: detected)
-        var openLink = false
-        let configURL = homeDirectory.appendingPathComponent(bridgeConfigRelativePath)
-        if let data = fm.contents(atPath: configURL.path),
-           let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
-            if let rawTarget = obj["target"] as? String,
-               let parsed = AutoPublishTarget(rawValue: rawTarget) {
-                target = parsed
-            }
-            if let open = obj["openLink"] as? Bool {
-                openLink = open
-            }
-        }
-
-        var lastURL: String?
-        var lastTarget: String?
-        let stateURL = homeDirectory.appendingPathComponent(bridgeStateRelativePath)
-        if let data = fm.contents(atPath: stateURL.path),
-           let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-           let published = obj["published"] as? [String: [String: Any]] {
-            let newest = published.values.max { lhs, rhs in
-                (lhs["publishedAt"] as? String ?? "") < (rhs["publishedAt"] as? String ?? "")
-            }
-            lastURL = newest?["url"] as? String
-            lastTarget = newest?["target"] as? String
-        }
-
         return BridgeSnapshot(
             detectedApps: detected,
             connectedApps: connected,
             isCLILinked: cliLinked,
             autoPublishEnabled: autoEnabled,
-            target: target,
-            openLinkAutomatically: openLink,
-            lastPublishedURL: lastURL,
-            lastPublishedTarget: lastTarget,
             isPluginBundled: bundledBridgeScript(bundle: bundle) != nil
         )
-    }
-
-    static func defaultTarget(for detected: [DetectedAIApp]) -> AutoPublishTarget {
-        if detected.contains(.codex) { return .codexSites }
-        if detected.contains(.antigravity) { return .antigravity }
-        if detected.contains(.claude) { return .claude }
-        return .localPage
     }
 
     /// One-click setup for non-technical users: installs the `openramble` CLI
@@ -225,61 +155,18 @@ enum AIWorkflowBridge {
         return inspect(homeDirectory: homeDirectory, bundle: bundle)
     }
 
+    /// Stops the job an earlier version registered. What it published stays
+    /// where it was published.
     @discardableResult
-    static func setAutoPublish(
-        enabled: Bool,
-        target: AutoPublishTarget,
-        openLink: Bool,
+    static func turnOffAutoPublish(
         homeDirectory: URL = FileManager.default.homeDirectoryForCurrentUser,
         bundle: Bundle = .main
     ) throws -> BridgeSnapshot {
         guard let script = installedBridgeScript(homeDirectory: homeDirectory, bundle: bundle) else {
             throw Failure.missingBundledPlugin
         }
-        if enabled {
-            // Ensure plugin & ~/.local/bin/openramble-bridge exist before registering launchd.
-            if !FileManager.default.fileExists(atPath: homeDirectory.appendingPathComponent(".local/bin/openramble-bridge").path) {
-                _ = try? connectAll(homeDirectory: homeDirectory, bundle: bundle)
-            }
-            let installedScript = homeDirectory.appendingPathComponent(".gemini/config/plugins/openramble/scripts/openramble-bridge.py")
-            let targetScript = FileManager.default.fileExists(atPath: installedScript.path) ? installedScript : script
-            var args = ["enable", "--target", target.rawValue]
-            if openLink {
-                args.append("--open")
-            }
-            _ = try runPythonBridge(script: targetScript, arguments: args, homeDirectory: homeDirectory)
-        } else {
-            _ = try runPythonBridge(script: script, arguments: ["disable"], homeDirectory: homeDirectory)
-        }
+        _ = try runPythonBridge(script: script, arguments: ["disable"], homeDirectory: homeDirectory)
         return inspect(homeDirectory: homeDirectory, bundle: bundle)
-    }
-
-    struct PublishOutcome: Equatable, Sendable {
-        var url: String
-        var usedFallback: Bool
-    }
-
-    static func publishLatestNow(
-        target: AutoPublishTarget,
-        homeDirectory: URL = FileManager.default.homeDirectoryForCurrentUser,
-        bundle: Bundle = .main
-    ) throws -> PublishOutcome {
-        guard let script = installedBridgeScript(homeDirectory: homeDirectory, bundle: bundle) else {
-            throw Failure.missingBundledPlugin
-        }
-        let output = try runPythonBridge(
-            script: script,
-            arguments: ["run", "--latest", "--target", target.rawValue],
-            homeDirectory: homeDirectory
-        )
-        if let data = output.data(using: .utf8),
-           let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-           let url = obj["url"] as? String {
-            let actual = obj["target"] as? String ?? target.rawValue
-            let requested = obj["requestedTarget"] as? String ?? target.rawValue
-            return PublishOutcome(url: url, usedFallback: actual != requested)
-        }
-        throw Failure.scriptFailed(L10n.tr("No completed recording is available to publish yet."))
     }
 
     private static func detectApps(homeDirectory: URL, fileManager fm: FileManager) -> [DetectedAIApp] {

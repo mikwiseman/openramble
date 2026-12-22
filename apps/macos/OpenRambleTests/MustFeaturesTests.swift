@@ -173,10 +173,6 @@ final class MustFeaturesTests: XCTestCase {
                 connectedApps: [.antigravity, .claude, .codex],
                 isCLILinked: true,
                 autoPublishEnabled: false,
-                target: .localPage,
-                openLinkAutomatically: false,
-                lastPublishedURL: nil,
-                lastPublishedTarget: nil,
                 isPluginBundled: true
             ),
             refreshOnAppear: false
