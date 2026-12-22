@@ -6200,8 +6200,10 @@ public final class AppState: ObservableObject {
         if audience.isThere {
             // Whatever changed in the dark is said now, not a poll later.
             refreshPermissions()
+            callDetector.wake()
         } else {
             reschedulePermissionPolling()
+            callDetector.rest()
         }
     }
 

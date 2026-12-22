@@ -169,11 +169,27 @@ final class CallDetector {
         self.onPresent = onPresent
         self.onDismiss = onDismiss
         policy.reset()
+        wake()
+    }
+
+    /// Nobody can see the offer now. What is known of the call stays, so a
+    /// call that was waved away is not offered again when the person is back.
+    func rest() {
+        timer?.invalidate()
+        timer = nil
+    }
+
+    /// Goes on after `rest()`. Does nothing while the offer is turned off.
+    func wake() {
+        guard onPresent != nil, timer == nil else { return }
         timer = Timer.scheduledTimer(withTimeInterval: pollInterval, repeats: true) { [weak self] _ in
             Task { @MainActor [weak self] in
                 self?.tick()
             }
         }
+        // An offer may come a little later; macOS then wakes the processor
+        // once for us and for others.
+        timer?.tolerance = pollInterval / 3
     }
 
     func stop() {
