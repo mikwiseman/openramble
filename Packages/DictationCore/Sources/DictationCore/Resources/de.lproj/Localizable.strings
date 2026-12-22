@@ -1497,3 +1497,7 @@
 "In Settings under Integrations, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "Installiere in den Einstellungen unter „Integrationen“ das Befehlszeilentool, um Audiodateien in reinen Text, JSON mit Wort-Zeitstempeln oder SRT- bzw. VTT-Untertitel zu transkribieren, oder nutze --diarize für die Sprecherzuordnung.";
 "New microphones" = "Neue Mikrofone";
 "Voice Lock learns a new microphone by itself, during dictation." = "Voice Lock lernt ein neues Mikrofon beim Diktieren von selbst kennen.";
+"Unpin" = "Nicht mehr behalten";
+"Couldn’t save the change." = "Die Änderung konnte nicht gesichert werden.";
+"Couldn’t delete the dictation." = "Das Diktat konnte nicht gelöscht werden.";
+"Couldn’t delete the history." = "Der Verlauf konnte nicht gelöscht werden.";

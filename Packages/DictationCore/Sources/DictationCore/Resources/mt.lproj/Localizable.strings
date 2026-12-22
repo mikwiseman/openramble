@@ -1497,3 +1497,7 @@
 "In Settings under Integrations, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "Fl-Issettjar, taħt “Integrazzjonijiet”, installa l-għodda tal-linja tal-kmand biex tittraskrivi fajls tal-awdjo f'test sempliċi, JSON bil-ħin ta' kull kelma, sottotitli SRT jew VTT, jew ħaddem --diarize għall-ismijiet tal-kelliema.";
 "New microphones" = "Mikrofoni ġodda";
 "Voice Lock learns a new microphone by itself, during dictation." = "Voice Lock jitgħallem mikrofonu ġdid waħdu waqt id-dettatura.";
+"Unpin" = "Tibqax iżżommha";
+"Couldn’t save the change." = "Il-bidla ma setgħetx tiġi ssejvjata.";
+"Couldn’t delete the dictation." = "Id-dettatura ma setgħetx titħassar.";
+"Couldn’t delete the history." = "L-istorja ma setgħetx titħassar.";

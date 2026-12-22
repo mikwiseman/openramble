@@ -360,7 +360,7 @@ extension AppState {
         }
         rollingChainsByHistoryID[entry.id] = result.chain
         // Made from the shorter text, so it no longer speaks for this take.
-        shapedRambles[entry.id] = nil
+        forgetWhatWasMade(of: entry.id)
         continuingHistoryEntryID = nil
         return true
     }
@@ -395,10 +395,10 @@ extension AppState {
     }
 
     public func shapeHistoryEntryAsync(_ entry: HistoryEntry, recipe: ShapeRecipe?) async {
-        let original = shapedRambles[entry.id]?.original ?? entry.text
+        let original = entry.text
         shapeProblem = nil
         guard let recipe else {
-            shapedRambles[entry.id] = ShapedRamble(original: original).revertingToOriginal()
+            shapedRambles[entry.id] = nil
             return
         }
         shapingEntryID = entry.id
@@ -413,6 +413,8 @@ extension AppState {
             )
             return
         }
+        // The words may have been corrected while the model worked.
+        guard history.first(where: { $0.id == entry.id })?.text ?? original == original else { return }
         shapedRambles[entry.id] = shaped
     }
 
@@ -494,14 +496,14 @@ extension AppState {
         shapeProblem = nil
         do {
             let translated = try await offlineTranslator.translate(sourceText, targetLanguageCode: language)
-            translatedTexts[entry.id] = translated
+            translations[entry.id] = Translation(text: translated, language: language)
         } catch {
             shapeProblem = ShapeProblem(entryID: entry.id, message: error.localizedDescription)
         }
     }
 
-    public func recordTranslatedText(_ translated: String, for entryID: UUID) {
-        translatedTexts[entryID] = translated
+    public func recordTranslatedText(_ translated: String, in language: String, for entryID: UUID) {
+        translations[entryID] = Translation(text: translated, language: language)
         shapeProblem = nil
     }
 

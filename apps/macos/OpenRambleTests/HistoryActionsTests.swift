@@ -1,0 +1,168 @@
+import DictationCore
+import XCTest
+
+/// What History does with one dictation: what it copies, what it points at, and
+/// what it says when the disk refuses.
+@MainActor
+final class HistoryActionsTests: XCTestCase {
+    private var harness: AppHarness!
+    private var directory: URL!
+
+    override func setUp() async throws {
+        harness = try AppHarness()
+        harness.intelligence.available = false
+        directory = try AppPaths(root: harness.root).support().appending(path: "History", directoryHint: .isDirectory)
+    }
+
+    override func tearDown() async throws {
+        try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: directory.path)
+        harness.tearDown()
+    }
+
+    private let words = "We ship on Friday, and Anna writes the notes."
+
+    private func state(with texts: [String]) throws -> AppState {
+        let state = harness.makeState()
+        let store = DictationHistoryStore(directory: directory)
+        for text in texts { _ = try store.record(text: text, audio: nil, limit: 0) }
+        state.reloadHistoryForTests()
+        return state
+    }
+
+    private func refuseWriting() throws {
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: directory.path)
+    }
+
+    private func notice() async -> DictationNotice? {
+        for _ in 0..<200 {
+            if let notice = await harness.overlay.notices.last { return notice }
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        return nil
+    }
+
+    /// The page shows the dictation shaped, so Copy hands over those words.
+    func testCopyHandsOverTheWordsOnThePage() async throws {
+        let state = try state(with: [words])
+        let entry = try XCTUnwrap(state.history.first)
+        XCTAssertTrue(state.copyHistoryEntry(entry))
+        XCTAssertEqual(harness.copied.last, words)
+
+        await state.shapeHistoryEntryAsync(entry, recipe: .bullets)
+        XCTAssertNotEqual(state.activeText(for: entry), words)
+        XCTAssertTrue(state.copyHistoryEntry(entry))
+        XCTAssertEqual(harness.copied.last, state.activeText(for: entry))
+    }
+
+    /// "Copied" is said only of what is on the clipboard.
+    func testACopyThatFailedDoesNotSayCopied() async throws {
+        let state = try state(with: [words])
+        harness.copyFailure = CocoaError(.featureUnsupported)
+        XCTAssertFalse(state.copyHistoryEntry(try XCTUnwrap(state.history.first)))
+        let said = await notice()
+        XCTAssertEqual(said?.message, L10n.tr("Couldn't copy the dictation."))
+    }
+
+    /// A shape and a translation were made from the words as they were. A word
+    /// put right afterwards must not be missing from what the page shows.
+    func testACorrectedWordTakesTheShapeAndTheTranslationWithIt() async throws {
+        let state = try state(with: [words])
+        let entry = try XCTUnwrap(state.history.first)
+        await state.shapeHistoryEntryAsync(entry, recipe: .bullets)
+        state.recordTranslatedText("Wir liefern am Freitag.", in: "de", for: entry.id)
+
+        state.fixWordInHistory(entry: entry, WordCorrection(wordIndex: 5, spoken: "Anna", written: "Hanna", replaceAll: false, always: false))
+        let fixed = try XCTUnwrap(state.history.first)
+        XCTAssertEqual(fixed.text, "We ship on Friday, and Hanna writes the notes.")
+        XCTAssertEqual(state.activeText(for: fixed), fixed.text)
+        XCTAssertNil(state.translations[entry.id])
+
+        await state.shapeHistoryEntryAsync(fixed, recipe: .bullets)
+        XCTAssertTrue(state.activeText(for: fixed).contains("Hanna"), "shaped from the words as they are now")
+        await state.shapeHistoryEntryAsync(fixed, recipe: nil)
+        XCTAssertEqual(state.activeText(for: fixed), fixed.text)
+    }
+
+    /// The card names the language the words are in, whatever was chosen next.
+    func testATranslationKnowsItsLanguage() throws {
+        let state = try state(with: [words, "And one more."])
+        state.recordTranslatedText("Wir liefern am Freitag.", in: "de", for: state.history[1].id)
+        state.translateTargetLanguage = "es"
+        XCTAssertEqual(state.translations[state.history[1].id]?.language, "de")
+    }
+
+    /// Nothing changes and nothing is said to have changed when the disk refuses.
+    func testWhatCouldNotBeSavedIsSaid() async throws {
+        let state = try state(with: [words])
+        let entry = try XCTUnwrap(state.history.first)
+        try refuseWriting()
+
+        state.setHistoryEntryKept(true, for: entry)
+        let kept = await notice()
+        XCTAssertEqual(kept?.message, L10n.tr("Couldn’t save the change."))
+        XCTAssertEqual(state.history, [entry])
+
+        state.deleteHistoryEntry(entry)
+        await wait(for: L10n.tr("Couldn’t delete the dictation."))
+        XCTAssertEqual(state.history, [entry], "it is still in the list, as it is still on the disk")
+
+        state.clearHistory()
+        await wait(for: L10n.tr("Couldn’t delete the history."))
+        XCTAssertEqual(state.history, [entry])
+    }
+
+    private func recording(in store: MeetingStore, at place: TimeInterval = 0) throws -> UUID {
+        let recording = MeetingRecordingMetadata(
+            startedAt: Date().addingTimeInterval(-place), duration: 5, title: "Plans",
+            systemAudio: SystemAudioSummary(wasRequested: false), captureKind: .screen
+        )
+        try store.write(recording)
+        return recording.id
+    }
+
+    /// One recording that will not go does not bring back those that went.
+    func testRecordingsThatWentToTheTrashLeaveTheList() async throws {
+        let store = MeetingStore(root: try AppPaths(root: harness.root).recordings())
+        let first = try recording(in: store)
+        let second = try recording(in: store, at: 60)
+        let state = harness.makeState()
+        state.reloadRecordings()
+        XCTAssertEqual(Set(state.recordings.map(\.id)), [first, second])
+
+        state.trashRecordings([first, second, UUID()])
+        XCTAssertEqual(state.recordings, [])
+        await wait(for: L10n.tr("Couldn't move the recording to the Trash."))
+    }
+
+    /// Saving over a file replaces it only with a whole one.
+    func testAVideoThatCannotBeCopiedLeavesTheFileThatWasThere() async throws {
+        let store = MeetingStore(root: try AppPaths(root: harness.root).recordings())
+        let id = try recording(in: store)
+        let video = store.directory(for: id).appending(path: MeetingStore.videoFileName)
+        try Data("new".utf8).write(to: video)
+        let state = harness.makeState()
+        state.reloadRecordings()
+        let destination = harness.root.appending(path: "Plans.mp4")
+        try Data("old".utf8).write(to: destination)
+
+        try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: video.path)
+        state.exportVideo(id, to: destination)
+        await wait(for: L10n.tr("Couldn't save the video."))
+        XCTAssertEqual(try Data(contentsOf: destination), Data("old".utf8))
+
+        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: video.path)
+        state.exportVideo(id, to: destination)
+        for _ in 0..<200 where (try? Data(contentsOf: destination)) != Data("new".utf8) {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        XCTAssertEqual(try Data(contentsOf: destination), Data("new".utf8))
+    }
+
+    private func wait(for message: String, line: UInt = #line) async {
+        for _ in 0..<200 {
+            if await harness.overlay.notices.last?.message == message { return }
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        XCTFail("nobody said: \(message)", line: line)
+    }
+}

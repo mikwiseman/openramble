@@ -1497,3 +1497,7 @@
 "In Settings under Integrations, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "Στις Ρυθμίσεις, στην ενότητα Ενσωματώσεις, εγκαταστήστε το εργαλείο γραμμής εντολών για να απομαγνητοφωνείτε αρχεία ήχου σε απλό κείμενο, JSON με χρονικές σημάνσεις λέξεων ή υπότιτλους SRT και VTT, ή εκτελέστε --diarize για ετικέτες ομιλητών.";
 "New microphones" = "Νέα μικρόφωνα";
 "Voice Lock learns a new microphone by itself, during dictation." = "Το Voice Lock μαθαίνει μόνο του ένα νέο μικρόφωνο κατά την υπαγόρευση.";
+"Unpin" = "Διακοπή διατήρησης";
+"Couldn’t save the change." = "Δεν ήταν δυνατή η αποθήκευση της αλλαγής.";
+"Couldn’t delete the dictation." = "Δεν ήταν δυνατή η διαγραφή της υπαγόρευσης.";
+"Couldn’t delete the history." = "Δεν ήταν δυνατή η διαγραφή του ιστορικού.";

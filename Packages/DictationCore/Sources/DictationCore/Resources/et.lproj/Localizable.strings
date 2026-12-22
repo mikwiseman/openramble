@@ -1497,3 +1497,7 @@
 "In Settings under Integrations, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "Paigaldage seadetes jaotises „Integratsioonid“ käsurea tööriist, et tekstistada helifaile lihttekstiks, sõnade ajatemplitega JSON-iks, SRT- või VTT-subtiitriteks, või käivitage --diarize kõnelejate siltide saamiseks.";
 "New microphones" = "Uued mikrofonid";
 "Voice Lock learns a new microphone by itself, during dictation." = "Voice Lock õpib uue mikrofoni dikteerimise ajal ise selgeks.";
+"Unpin" = "Lõpeta säilitamine";
+"Couldn’t save the change." = "Muudatust ei õnnestunud salvestada.";
+"Couldn’t delete the dictation." = "Dikteerimist ei õnnestunud kustutada.";
+"Couldn’t delete the history." = "Ajalugu ei õnnestunud kustutada.";

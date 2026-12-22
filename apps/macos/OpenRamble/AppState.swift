@@ -1367,7 +1367,13 @@ public final class AppState: ObservableObject {
             defaults.set(translateTargetLanguage, forKey: RoadmapKeys.translateTargetLanguage)
         }
     }
-    @Published public var translatedTexts: [UUID: String] = [:]
+    /// A dictation in another language, and which one: the language chosen
+    /// for the next translation says nothing about this one.
+    public struct Translation: Equatable, Sendable {
+        public let text: String
+        public let language: String
+    }
+    @Published public internal(set) var translations: [UUID: Translation] = [:]
     /// Why a dictation was not shaped or translated. It belongs to that one.
     public struct ShapeProblem: Equatable, Sendable {
         public let entryID: UUID
@@ -2971,9 +2977,11 @@ public final class AppState: ObservableObject {
     /// Points at a recording rather than the bare folder when there is one, so
     /// Finder opens with something selected instead of leaving the person to
     /// work out which of these files is theirs.
-    public func revealHistoryAudio() {
-        let target = history.compactMap(historyAudioURL(for:)).first
-        guard let target else {
+    ///
+    /// The recording of `entry` where one is meant, or of the newest dictation.
+    public func revealHistoryAudio(of entry: HistoryEntry? = nil) {
+        let entries = entry.map { [$0] } ?? history
+        guard let target = entries.lazy.compactMap(historyAudioURL(for:)).first else {
             notify(DictationNotice(kind: .info, message: L10n.tr("No recordings kept yet.")))
             return
         }
@@ -3037,7 +3045,7 @@ public final class AppState: ObservableObject {
                         ))
                         return
                     }
-                    self.history = (try? store.replaceText(text, for: entry)) ?? self.history
+                    self.changeHistory { try store.replaceText(text, for: entry) }
                 }
             } catch {
                 await MainActor.run {
@@ -3056,7 +3064,30 @@ public final class AppState: ObservableObject {
     /// Star an entry so retention leaves it alone, or unstar it.
     public func setHistoryEntryKept(_ isKept: Bool, for entry: HistoryEntry) {
         guard let historyStore else { return }
-        history = (try? historyStore.setKept(isKept, for: entry)) ?? history
+        changeHistory { try historyStore.setKept(isKept, for: entry) }
+    }
+
+    /// Changes History on disk and then here, or says that it could not.
+    ///
+    /// What was made of the words before (a shape, a translation) goes with
+    /// them when they change: it no longer speaks for this take.
+    private func changeHistory(
+        failing message: String = L10n.tr("Couldn’t save the change."), _ change: () throws -> [HistoryEntry]
+    ) {
+        do {
+            let changed = try change()
+            let words = Dictionary(uniqueKeysWithValues: changed.map { ($0.id, $0.text) })
+            for old in history where words[old.id] != old.text { forgetWhatWasMade(of: old.id) }
+            history = changed
+        } catch {
+            notify(DictationNotice(kind: .failure, message: message, reason: .storage))
+        }
+    }
+
+    func forgetWhatWasMade(of id: HistoryEntry.ID) {
+        shapedRambles[id] = nil
+        translations[id] = nil
+        if shapeProblem?.entryID == id { shapeProblem = nil }
     }
 
     /// The languages the person dictates in, as far as their keyboards say.
@@ -3078,7 +3109,7 @@ public final class AppState: ObservableObject {
             ? WordFix.rewriteAll(in: entry.text, spoken: cleanSpoken.isEmpty ? cleanWritten : cleanSpoken, to: cleanWritten)
             : WordFix.rewrite(in: entry.text, wordIndex: correction.wordIndex, to: cleanWritten)
         guard updatedText != entry.text else { return }
-        history = (try? historyStore.replaceText(updatedText, for: entry)) ?? history
+        changeHistory { try historyStore.replaceText(updatedText, for: entry) }
     }
 
     /// Puts the targeted word (or every matching whole word) right inside a
@@ -3109,8 +3140,13 @@ public final class AppState: ObservableObject {
             }
         }
         guard changed else { return }
+        do {
+            try store.write(MeetingTranscript(utterances: utterances), for: recordingID)
+        } catch {
+            notify(DictationNotice(kind: .failure, message: L10n.tr("Couldn’t save the change."), reason: .storage))
+            return
+        }
         loadedTranscripts[recordingID] = utterances
-        try? store.write(MeetingTranscript(utterances: utterances), for: recordingID)
         indexRecordingInSpotlight(recordingID)
     }
 
@@ -3123,10 +3159,10 @@ public final class AppState: ObservableObject {
 
     public func deleteHistoryEntry(_ entry: HistoryEntry) {
         guard let historyStore else { return }
-        history = (try? historyStore.delete(entry)) ?? history
+        changeHistory(failing: L10n.tr("Couldn’t delete the dictation.")) { try historyStore.delete(entry) }
+        guard !history.contains(where: { $0.id == entry.id }) else { return }
         forgetMomentFlags(of: [entry.id])
         rollingChainsByHistoryID[entry.id] = nil
-        shapedRambles[entry.id] = nil
         SpotlightIndexer.remove(identifiers: [SpotlightIndexer.dictationIdentifier(for: entry.id)])
     }
 
@@ -3135,9 +3171,14 @@ public final class AppState: ObservableObject {
     /// last dictation one click away would not be one.
     public func clearHistory() {
         guard let historyStore else { return }
+        do {
+            try historyStore.deleteAll()
+        } catch {
+            notify(DictationNotice(kind: .failure, message: L10n.tr("Couldn’t delete the history."), reason: .storage))
+            return
+        }
         let removedIDs = history.map { SpotlightIndexer.dictationIdentifier(for: $0.id) }
         forgetMomentFlags(of: history.map(\.id))
-        try? historyStore.deleteAll()
         history = []
         // Words of takes that were cancelled or cut off wait here for a rescue.
         // "Delete all" means them too.
@@ -3145,22 +3186,33 @@ public final class AppState: ObservableObject {
         reloadPendingRecoveryDrafts()
         rollingChainsByHistoryID = [:]
         shapedRambles = [:]
+        translations = [:]
+        shapeProblem = nil
         lastDictation = nil
         recoveredText = nil
         earlierTakes = []
         SpotlightIndexer.remove(identifiers: removedIDs)
     }
 
-    /// Put a stored transcript back on the clipboard.
+    /// Put a stored transcript back on the clipboard: the words the page shows,
+    /// shaped where the person had them shaped. Says whether it did.
     ///
     /// Host-only and concealed, exactly like every other copy this app makes: a
     /// transcript must not travel to another Mac through Universal Clipboard
     /// just because it came from a list rather than from a live dictation.
-    public func copyHistoryEntry(_ entry: HistoryEntry) {
+    @discardableResult
+    public func copyHistoryEntry(_ entry: HistoryEntry) -> Bool {
+        copyWords(activeText(for: entry))
+    }
+
+    @discardableResult
+    func copyWords(_ words: String) -> Bool {
         do {
-            try HostOnlyPasteboard().copyHostOnly(entry.text)
+            try copyText(words)
+            return true
         } catch {
             notify(DictationNotice(kind: .failure, message: L10n.tr("Couldn't copy the dictation."), reason: .clipboard))
+            return false
         }
     }
 
@@ -5143,15 +5195,15 @@ public final class AppState: ObservableObject {
     /// multi-selection must not collapse and rebuild the list after every row.
     public func trashRecordings(_ ids: Set<UUID>) {
         guard let meetingStore, !ids.isEmpty else { return }
-        do {
-            for id in ids {
-                // A file still being transcribed stops being transcribed.
-                importer?.cancel(id)
-                try meetingStore.trash(id)
-            }
-            SpotlightIndexer.remove(identifiers: ids.map { SpotlightIndexer.recordingIdentifier(for: $0) })
-            reloadRecordings()
-        } catch {
+        var gone: [UUID] = []
+        for id in ids {
+            // A file still being transcribed stops being transcribed.
+            importer?.cancel(id)
+            if (try? meetingStore.trash(id)) != nil { gone.append(id) }
+        }
+        SpotlightIndexer.remove(identifiers: gone.map { SpotlightIndexer.recordingIdentifier(for: $0) })
+        reloadRecordings()
+        if gone.count < ids.count {
             notify(DictationNotice(kind: .failure, message: L10n.tr("Couldn't move the recording to the Trash."), reason: .fileOperation))
         }
     }
@@ -5180,22 +5232,25 @@ public final class AppState: ObservableObject {
 
     /// Host-only and concealed, like every copy this app makes: a meeting
     /// transcript is precisely what Universal Clipboard must never carry off.
-    public func copyTranscript(_ id: UUID) {
+    @discardableResult
+    public func copyTranscript(_ id: UUID) -> Bool {
         let utterances = transcript(for: id)
-        guard !utterances.isEmpty else { return }
+        guard !utterances.isEmpty else { return false }
         do {
             let recording = recordings.first { $0.id == id }
             let imported = recording?.isImported ?? false
             let speakerNames = recording?.speakerNames ?? [:]
-            try HostOnlyPasteboard().copyHostOnly(
+            try copyText(
                 MeetingTranscriptFormatter.plainText(
                     utterances,
                     speakers: !imported,
                     speakerNames: speakerNames
                 )
             )
+            return true
         } catch {
             notify(DictationNotice(kind: .failure, message: L10n.tr("Couldn't copy the transcript."), reason: .clipboard))
+            return false
         }
     }
 
@@ -5240,12 +5295,15 @@ public final class AppState: ObservableObject {
         }
     }
 
-    public func copySummary(_ id: UUID) {
-        guard let summary = recordings.first(where: { $0.id == id })?.summary else { return }
+    @discardableResult
+    public func copySummary(_ id: UUID) -> Bool {
+        guard let summary = recordings.first(where: { $0.id == id })?.summary else { return false }
         do {
-            try HostOnlyPasteboard().copyHostOnly(summary.markdown)
+            try copyText(summary.markdown)
+            return true
         } catch {
             notify(DictationNotice(kind: .failure, message: L10n.tr("Couldn't copy the summary."), reason: .clipboard))
+            return false
         }
     }
 
@@ -5256,7 +5314,7 @@ public final class AppState: ObservableObject {
         let utterances = transcript(for: id)
         let markdown = MeetingTranscriptFormatter.agentMarkdown(metadata: recording, utterances: utterances)
         do {
-            try HostOnlyPasteboard().copyHostOnly(markdown)
+            try copyText(markdown)
         } catch {
             notify(DictationNotice(kind: .failure, message: L10n.tr("Couldn't copy for agent."), reason: .clipboard))
         }
@@ -5571,8 +5629,20 @@ public final class AppState: ObservableObject {
         Task { [weak self] in
             do {
                 try await Task.detached(priority: .userInitiated) {
-                    try? FileManager.default.removeItem(at: destination)
-                    try FileManager.default.copyItem(at: source, to: destination)
+                    // Beside the destination first: a copy that fails half way
+                    // leaves the file that was there.
+                    let files = FileManager.default
+                    let folder = try files.url(
+                        for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: destination, create: true
+                    )
+                    defer { try? files.removeItem(at: folder) }
+                    let copy = folder.appending(path: destination.lastPathComponent, directoryHint: .notDirectory)
+                    try files.copyItem(at: source, to: copy)
+                    if files.fileExists(atPath: destination.path) {
+                        _ = try files.replaceItemAt(destination, withItemAt: copy)
+                    } else {
+                        try files.moveItem(at: copy, to: destination)
+                    }
                 }.value
             } catch {
                 self?.notify(DictationNotice(kind: .failure, message: L10n.tr("Couldn't save the video."), reason: .export))

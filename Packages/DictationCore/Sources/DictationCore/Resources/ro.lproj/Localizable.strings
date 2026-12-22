@@ -1497,3 +1497,7 @@
 "In Settings under Integrations, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "În Configurări, la Integrări, instalați instrumentul din linia de comandă pentru a transcrie fișiere audio în text simplu, JSON cu marcaje temporale pentru cuvinte, subtitrări SRT sau VTT, ori rulați cu --diarize pentru etichete de vorbitori.";
 "New microphones" = "Microfoane noi";
 "Voice Lock learns a new microphone by itself, during dictation." = "Voice Lock învață singur un microfon nou în timpul dictării.";
+"Unpin" = "Nu mai păstrați";
+"Couldn’t save the change." = "Modificarea nu a putut fi salvată.";
+"Couldn’t delete the dictation." = "Dictarea nu a putut fi ștearsă.";
+"Couldn’t delete the history." = "Istoricul nu a putut fi șters.";

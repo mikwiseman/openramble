@@ -1497,3 +1497,7 @@
 "In Settings under Integrations, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "В Настройки → Интеграции инсталирайте инструмента за команден ред, за да превръщате аудио файлове в обикновен текст, JSON с времеви отметки за думите, субтитри SRT или VTT, или изпълнете --diarize за имена на говорещите.";
 "New microphones" = "Нови микрофони";
 "Voice Lock learns a new microphone by itself, during dictation." = "Voice Lock сам научава новия микрофон по време на диктовка.";
+"Unpin" = "Отмяна на запазването";
+"Couldn’t save the change." = "Промяната не можа да се запази.";
+"Couldn’t delete the dictation." = "Диктовката не можа да се изтрие.";
+"Couldn’t delete the history." = "Историята не можа да се изтрие.";

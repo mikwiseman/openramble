@@ -108,14 +108,14 @@ struct RecordingsList: View {
                     state.setHistoryEntryKept(!entry.isKept, for: entry)
                 } label: {
                     MenuLabel(
-                        entry.isKept ? L10n.tr("Stop keeping this one") : L10n.tr("Keep this one"),
+                        entry.isKept ? L10n.tr("Unpin") : L10n.tr("Pin"),
                         symbol: "tray"
                     )
                 }
 
                 Divider()
 
-                Button {
+                Button(role: .destructive) {
                     onDelete([entry.id])
                 } label: {
                     MenuLabel(L10n.tr("Delete"), symbol: "trash")
@@ -158,7 +158,7 @@ struct RecordingsList: View {
                     MenuLabel(L10n.tr("Rename…"), symbol: "pencil")
                 }
                 Divider()
-                Button {
+                Button(role: .destructive) {
                     onDelete([recording.id])
                 } label: {
                     MenuLabel(L10n.tr("Move to Trash"), symbol: "trash")
@@ -204,7 +204,8 @@ extension View {
     }
 }
 
-private struct SelectionBlock: View {
+/// The one that is chosen, or is being heard now.
+struct SelectionBlock: View {
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.colorScheme) private var colorScheme
 
@@ -514,7 +515,7 @@ struct RecordingRow: View {
                         Text(warning)
                             .font(.small)
                             .foregroundStyle(Bauspiel.Palette.ink)
-                            .lineLimit(2)
+                            .lineLimit(3)
                     }
                     .padding(.top, 1)
                 }

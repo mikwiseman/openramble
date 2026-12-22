@@ -1497,3 +1497,7 @@
 "In Settings under Integrations, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "Asenna komentorivityökalu asetusten Integraatiot-kohdassa, niin voit muuntaa äänitiedostoja pelkäksi tekstiksi, JSONiksi sanakohtaisin aikaleimoin tai SRT- ja VTT-tekstityksiksi. Puhujamerkinnät saat valinnalla --diarize.";
 "New microphones" = "Uudet mikrofonit";
 "Voice Lock learns a new microphone by itself, during dictation." = "Voice Lock oppii uuden mikrofonin itse sanelun aikana.";
+"Unpin" = "Lopeta säilytys";
+"Couldn’t save the change." = "Muutosta ei voitu tallentaa.";
+"Couldn’t delete the dictation." = "Sanelua ei voitu poistaa.";
+"Couldn’t delete the history." = "Historiaa ei voitu poistaa.";

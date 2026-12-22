@@ -1497,3 +1497,7 @@
 "In Settings under Integrations, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "Installera kommandoradsverktyget i Inställningar under Integrationer för att transkribera ljudfiler till vanlig text, JSON med tidsstämplar för varje ord, SRT- eller VTT-undertexter, eller kör --diarize för att märka ut talare.";
 "New microphones" = "Nya mikrofoner";
 "Voice Lock learns a new microphone by itself, during dictation." = "Voice Lock lär sig en ny mikrofon av sig själv under diktering.";
+"Unpin" = "Sluta spara";
+"Couldn’t save the change." = "Kunde inte spara ändringen.";
+"Couldn’t delete the dictation." = "Kunde inte radera dikteringen.";
+"Couldn’t delete the history." = "Kunde inte radera historiken.";
