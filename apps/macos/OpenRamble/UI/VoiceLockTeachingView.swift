@@ -53,7 +53,9 @@ struct VoiceLockTeachingView: View {
     }
 
     private var isListening: Bool {
-        if case .listening = state.voiceLockTeachingState { return true }
+        // Without a microphone nothing listens: Start and the choice of a
+        // microphone have to be there again.
+        if case let .listening(_, _, _, _, feedback) = state.voiceLockTeachingState { return feedback != .microphoneMissing }
         return false
     }
 
@@ -142,10 +144,8 @@ struct VoiceLockTeachingView: View {
 
                     if let feedbackText {
                         feedbackRow(feedbackText)
-                    } else if !state.diarizationModelState.isReady {
-                        Text(L10n.tr("Getting Voice Lock ready…"))
-                            .bauspiel(Bauspiel.Typography.note)
-                            .foregroundStyle(Bauspiel.Palette.grey)
+                    } else {
+                        voiceModel(alignment: .leading)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -174,6 +174,7 @@ struct VoiceLockTeachingView: View {
                     .bauspiel(Bauspiel.Typography.title)
                     .foregroundStyle(Bauspiel.Palette.ink)
                     .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
 
                 Text(
                     L10n.tr("Read the line aloud. It takes about 15 seconds, once, somewhere quiet.")
@@ -183,6 +184,7 @@ struct VoiceLockTeachingView: View {
                 .bauspiel(Bauspiel.Typography.body)
                 .foregroundStyle(Bauspiel.Palette.grey)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: 420)
             }
 
@@ -200,29 +202,15 @@ struct VoiceLockTeachingView: View {
                 }
 
                 microphoneRow
-            } else if let supplement = ModelStatus.speakerSupplement(
-                for: state.diarizationModelState, megabytes: max(1, state.diarizationModelMegabytes)
-            ) {
-                Text(supplement.title).bauspiel(Bauspiel.Typography.label)
-                if let progress = supplement.progressLabel {
-                    ProgressView(value: supplement.progress) { Text(progress) }
-                        .frame(maxWidth: 300)
-                }
-                if let title = supplement.actionTitle, let role = supplement.actionRole {
-                    Button(title) {
-                        switch role {
-                        case .install: state.installDiarizationModel()
-                        case .cancel: state.cancelDiarizationModelInstall()
-                        }
-                    }
-                    .buttonStyle(SoftButtonStyle())
-                }
+            } else {
+                voiceModel(alignment: .center)
             }
 
             Text(L10n.tr("Your voice profile is about 1 KB. It stays on this Mac, and you can delete it in Settings."))
                 .bauspiel(Bauspiel.Typography.meta)
                 .foregroundStyle(Bauspiel.Palette.grey)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: 420)
 
             HStack(spacing: 12) {
@@ -236,6 +224,42 @@ struct VoiceLockTeachingView: View {
         .padding(28)
         .frame(minWidth: 500, minHeight: 500)
         .background { NeutralSurface() }
+    }
+
+    /// The small model that tells voices apart, while it is not here yet:
+    /// what it is doing, and the way on when it stopped.
+    @ViewBuilder
+    private func voiceModel(alignment: HorizontalAlignment) -> some View {
+        if state.isDiarizationModelAvailable, let supplement = ModelStatus.speakerSupplement(
+            for: state.diarizationModelState, megabytes: max(1, state.diarizationModelMegabytes)
+        ) {
+            VStack(alignment: alignment, spacing: 8) {
+                Text(supplement.title)
+                    .bauspiel(Bauspiel.Typography.label)
+                    .foregroundStyle(Bauspiel.Palette.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let progress = supplement.progress { BlockProgress(fraction: progress) }
+                if let line = supplement.progressLabel ?? supplement.detail {
+                    Text(line)
+                        .bauspiel(Bauspiel.Typography.note)
+                        .monospacedDigit()
+                        .foregroundStyle(Bauspiel.Palette.grey)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if let title = supplement.actionTitle, let role = supplement.actionRole {
+                    switch role {
+                    case .install:
+                        Button(title) { state.installDiarizationModel() }.buttonStyle(SoftButtonStyle())
+                    case .cancel:
+                        Button(title) { state.cancelDiarizationModelInstall() }
+                            .buttonStyle(QuietButtonStyle())
+                            .padding(.leading, alignment == .leading ? -Bauspiel.Size.quietPadding : 0)
+                    }
+                }
+            }
+            .multilineTextAlignment(alignment == .leading ? .leading : .center)
+            .accessibilityElement(children: .contain)
+        }
     }
 
     private var progressRing: some View {
@@ -291,11 +315,11 @@ struct VoiceLockTeachingView: View {
         .padding(.vertical, 14)
         .frame(maxWidth: .infinity, alignment: alignment == .leading ? .leading : .center)
         .background(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
+            RoundedRectangle(cornerRadius: Bauspiel.Radius.pane, style: .continuous)
                 .fill(Bauspiel.Palette.card)
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
+            RoundedRectangle(cornerRadius: Bauspiel.Radius.pane, style: .continuous)
                 .strokeBorder(Bauspiel.Palette.divider, lineWidth: 1)
         )
     }
