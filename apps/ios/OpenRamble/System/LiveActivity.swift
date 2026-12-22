@@ -12,9 +12,7 @@ import WidgetKit
 @MainActor
 final class LiveActivityController {
     typealias State = DictationActivityAttributes.ContentState
-    /// How long the card is believed without hearing from the app. The app
-    /// says it is still recording far more often than this.
-    nonisolated static let patience: TimeInterval = 120
+    nonisolated static let patience = DictationActivityAttributes.patience
     /// Every card this run of the app put up. Any other one was left by a run
     /// that was closed before it could take its card down.
     private static var started: Set<String> = []
@@ -41,7 +39,7 @@ final class LiveActivityController {
             content: Self.content(state)
         ).id
         if let activityID { Self.started.insert(activityID) }
-        Self.reloadControl()
+        Self.redraw()
     }
 
     /// The app is still here and still recording: the card stays believed.
@@ -72,7 +70,7 @@ final class LiveActivityController {
         Task.detached {
             guard !ids.isEmpty else { return }
             for id in ids { await find(id)?.end(nil, dismissalPolicy: .immediate) }
-            reloadControl()
+            redraw()
         }
     }
 
@@ -100,8 +98,10 @@ final class LiveActivityController {
     }
 
     private func update(_ state: State) {
+        // The tile counts the time itself, so "still recording" is no news to it.
+        let news = self.state?.stage != state.stage
         self.state = state
-        send { await $0.update(Self.content(state)) }
+        send(tile: news) { await $0.update(Self.content(state)) }
     }
 
     /// Only what needs the app to go on being true can go out of date. A
@@ -123,6 +123,7 @@ final class LiveActivityController {
 
     private func send(
         last: Bool = false,
+        tile: Bool = true,
         _ change: @escaping @Sendable (Activity<DictationActivityAttributes>) async -> Void
     ) {
         guard let id = activityID else { return }
@@ -131,13 +132,15 @@ final class LiveActivityController {
         sending = Task.detached {
             await earlier?.value
             if let activity = Self.find(id) { await change(activity) }
-            Self.reloadControl()
+            Self.redraw(tile: tile)
         }
     }
 
-    /// The control in Control Center reads its state from the activity.
-    private nonisolated static func reloadControl() {
+    /// The control in Control Center and the tile on the Home Screen and in
+    /// the car read their state from the activity.
+    private nonisolated static func redraw(tile: Bool = true) {
         ControlCenter.shared.reloadControls(ofKind: "is.waiwai.dictation.dictate")
+        if tile { WidgetCenter.shared.reloadTimelines(ofKind: DictationActivityAttributes.widgetKind) }
     }
 
     private nonisolated static func find(_ id: String) -> Activity<DictationActivityAttributes>? {

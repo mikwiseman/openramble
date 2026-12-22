@@ -665,6 +665,245 @@
         }
       }
     },
+    "Stop ${applicationName}": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "bg": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Спри ${applicationName}",
+              "Завърши диктовката в ${applicationName}"
+            ]
+          }
+        },
+        "cs": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Zastav ${applicationName}",
+              "Ukonči diktování v ${applicationName}"
+            ]
+          }
+        },
+        "da": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Stop ${applicationName}",
+              "Afslut diktering med ${applicationName}"
+            ]
+          }
+        },
+        "de": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "${applicationName} stoppen",
+              "Diktat mit ${applicationName} beenden"
+            ]
+          }
+        },
+        "el": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Σταμάτα το ${applicationName}",
+              "Τέλος υπαγόρευσης με ${applicationName}"
+            ]
+          }
+        },
+        "en": {
+          "stringSet": {
+            "state": "new",
+            "values": [
+              "Stop ${applicationName}",
+              "Finish dictation with ${applicationName}"
+            ]
+          }
+        },
+        "es": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Detén ${applicationName}",
+              "Termina el dictado con ${applicationName}"
+            ]
+          }
+        },
+        "et": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Peata ${applicationName}",
+              "Lõpeta dikteerimine rakendusega ${applicationName}"
+            ]
+          }
+        },
+        "fi": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Pysäytä ${applicationName}",
+              "Lopeta sanelu ${applicationName}-apissa"
+            ]
+          }
+        },
+        "fr": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Arrêter ${applicationName}",
+              "Terminer la dictée avec ${applicationName}"
+            ]
+          }
+        },
+        "he": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "עצירת ${applicationName}",
+              "סיום ההכתבה עם ${applicationName}"
+            ]
+          }
+        },
+        "hr": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Zaustavi ${applicationName}",
+              "Završi diktiranje u aplikaciji ${applicationName}"
+            ]
+          }
+        },
+        "hu": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "${applicationName} leállítása",
+              "Diktálás befejezése ${applicationName} segítségével"
+            ]
+          }
+        },
+        "it": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Ferma ${applicationName}",
+              "Termina la dettatura con ${applicationName}"
+            ]
+          }
+        },
+        "lt": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Sustabdyti ${applicationName}",
+              "Baigti diktavimą su ${applicationName}"
+            ]
+          }
+        },
+        "lv": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Apturēt ${applicationName}",
+              "Pabeigt diktēšanu ar ${applicationName}"
+            ]
+          }
+        },
+        "mt": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Waqqaf ${applicationName}",
+              "Temm id-dettatura b'${applicationName}"
+            ]
+          }
+        },
+        "nl": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Stop ${applicationName}",
+              "Dicteren met ${applicationName} beëindigen"
+            ]
+          }
+        },
+        "pl": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Zatrzymaj ${applicationName}",
+              "Zakończ dyktowanie w ${applicationName}"
+            ]
+          }
+        },
+        "pt": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Parar ${applicationName}",
+              "Terminar o ditado com ${applicationName}"
+            ]
+          }
+        },
+        "ro": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Oprește ${applicationName}",
+              "Încheie dictarea cu ${applicationName}"
+            ]
+          }
+        },
+        "ru": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Останови ${applicationName}",
+              "Закончить диктовку в ${applicationName}"
+            ]
+          }
+        },
+        "sk": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Zastaviť ${applicationName}",
+              "Ukončiť diktovanie v ${applicationName}"
+            ]
+          }
+        },
+        "sl": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Ustavi ${applicationName}",
+              "Končaj narekovanje z ${applicationName}"
+            ]
+          }
+        },
+        "sv": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Stoppa ${applicationName}",
+              "Avsluta diktering med ${applicationName}"
+            ]
+          }
+        },
+        "uk": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Зупини ${applicationName}",
+              "Завершити диктування в ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
     "Write audio as text with ${applicationName}": {
       "extractionState": "extracted_with_value",
       "localizations": {
