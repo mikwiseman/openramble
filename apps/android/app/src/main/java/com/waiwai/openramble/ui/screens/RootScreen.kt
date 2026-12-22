@@ -2,6 +2,8 @@ package com.waiwai.openramble.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -21,11 +23,13 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
@@ -41,8 +45,11 @@ import com.waiwai.openramble.system.NetworkAccess
 import com.waiwai.openramble.ui.components.NoticeCapsule
 import com.waiwai.openramble.ui.components.PAGE_EDGE
 import com.waiwai.openramble.ui.components.PAGE_WIDTH
+import com.waiwai.openramble.ui.components.rememberGlassAccessibility
+import com.waiwai.openramble.ui.theme.Bauspiel
 import com.waiwai.openramble.ui.theme.BauspielPaletteCurrent
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
 sealed interface Screen {
     data object Home : Screen
@@ -211,9 +218,13 @@ fun RootScreen(
                 }
             }
             else -> {
+                // The page draws back a little with the finger, and comes forward again when the person changes their mind.
+                val leaving = remember { Animatable(0f) }
+                val still = rememberGlassAccessibility().reduceMotion
+                val scope = rememberCoroutineScope()
                 PredictiveBackHandler(enabled = screen != Screen.Home) { progress ->
                     try {
-                        progress.collect { }
+                        progress.collect { if (!still) leaving.snapTo(it.progress) }
                         screen = when (val cur = screen) {
                             Screen.Words, Screen.Devices, Screen.Licenses, Screen.Language -> Screen.Settings
                             Screen.Walkthrough -> Screen.Settings
@@ -221,12 +232,16 @@ fun RootScreen(
                             is Screen.Guide -> if (cur.returnToSettings) Screen.Settings else Screen.Home
                             else -> Screen.Home
                         }
+                        leaving.snapTo(0f)
                     } catch (_: CancellationException) {
-                        // Gesture cancelled; stay on the current screen.
+                        scope.launch { leaving.animateTo(0f, tween(Bauspiel.Motion.Ms.move)) }
                     }
                 }
 
-                Page(fillsScreen = screen is Screen.Home || screen is Screen.WalkMode || screen is Screen.Walkthrough || screen is Screen.VoiceLockTeaching) {
+                Page(
+                    fillsScreen = screen is Screen.Home || screen is Screen.WalkMode || screen is Screen.Walkthrough || screen is Screen.VoiceLockTeaching,
+                    leaving = leaving::value,
+                ) {
                     when (val current = screen) {
                         Screen.Walkthrough -> OnboardingScreen(
                             container = container,
@@ -372,9 +387,14 @@ fun RootScreen(
 
 /** A page of text stands in the middle of a wide screen, as wide as a line reads well. */
 @Composable
-private fun Page(fillsScreen: Boolean, content: @Composable () -> Unit) = Box(
+private fun Page(fillsScreen: Boolean, leaving: () -> Float, content: @Composable () -> Unit) = Box(
     contentAlignment = Alignment.TopCenter,
-    modifier = Modifier.fillMaxSize().background(BauspielPaletteCurrent.page).then(
+    modifier = Modifier.fillMaxSize().background(BauspielPaletteCurrent.page).graphicsLayer {
+        val scale = 1f - 0.06f * leaving()
+        scaleX = scale
+        scaleY = scale
+        alpha = 1f - 0.3f * leaving()
+    }.then(
         // A phone on its side has its buttons or its camera there.
         if (fillsScreen) Modifier else Modifier.windowInsetsPadding(
             WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal),

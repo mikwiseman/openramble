@@ -245,7 +245,8 @@ class WordBook(
 
     /**
      * Shows [with] what is in the book, and lets it write something else, while
-     * nobody else can.
+     * nobody else can. Words that found no room on the disk are written first,
+     * if there is room now.
      */
     @Synchronized
     fun <T> exchange(
@@ -256,6 +257,7 @@ class WordBook(
         ) -> T,
     ): T {
         load()
+        if (_unsaved.value) save()
         return with(_entries.value, _snippets.value, ::commit)
     }
 
@@ -280,13 +282,17 @@ class WordBook(
     private fun commit(words: List<DictionaryReplacement>, snips: List<VoiceSnippet>) {
         _entries.value = words
         _snippets.value = snips
+        save()
+        isUnreadable = false
+        onChange?.invoke(words, snips)
+    }
+
+    private fun save() {
         _unsaved.value = runCatching {
             file.parentFile?.mkdirs()
             val tmp = File(file.parentFile, "${file.name}.tmp")
-            tmp.writeText(DictionaryTransfer.export(words, snips))
+            tmp.writeText(DictionaryTransfer.export(_entries.value, _snippets.value))
             check(tmp.renameTo(file)) { "the dictionary could not be put in place" }
         }.isFailure
-        isUnreadable = false
-        onChange?.invoke(words, snips)
     }
 }

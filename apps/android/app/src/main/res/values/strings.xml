@@ -356,6 +356,8 @@
     <string name="history_cover_text">Cover text</string>
     <string name="history_covered_label">Covered dictation</string>
     <string name="history_another_voice">Another voice</string>
+    <!-- With “Keep dictations: Never”, under a dictation in which nothing was heard, or that Voice Lock left out. -->
+    <string name="history_until_closed">Here only until you close Ramble.</string>
     <string name="settings_show_words">Show words while I talk</string>
     <string name="settings_show_words_note">This dictation’s words, as you say them.</string>
     <string name="settings_cover_history">Cover text in History</string>

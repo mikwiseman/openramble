@@ -222,6 +222,7 @@
     <string name="history_cover_text">Zakrýt text</string>
     <string name="history_covered_label">Zakryté diktování</string>
     <string name="history_another_voice">Jiný hlas</string>
+    <string name="history_until_closed">Zůstane tu, jen dokud Ramble nezavřete.</string>
     <string name="settings_show_words">Zobrazovat slova při mluvení</string>
     <string name="settings_show_words_note">Slova tohoto diktování, jak je vyslovujete.</string>
     <string name="settings_cover_history">Zakrýt text v historii</string>

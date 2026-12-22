@@ -220,6 +220,7 @@
     <string name="history_cover_text">Acoperiți textul</string>
     <string name="history_covered_label">Dictare acoperită</string>
     <string name="history_another_voice">Altă voce</string>
+    <string name="history_until_closed">Rămâne aici doar până când închideți Ramble.</string>
     <string name="settings_show_words">Afișați cuvintele în timp ce vorbesc</string>
     <string name="settings_show_words_note">Cuvintele acestei dictări pe măsură ce le spuneți.</string>
     <string name="settings_cover_history">Acoperiți textul în Istoric</string>

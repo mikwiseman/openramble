@@ -222,6 +222,7 @@
     <string name="history_cover_text">Skrij besedilo</string>
     <string name="history_covered_label">Skrit narek</string>
     <string name="history_another_voice">Drug glas</string>
+    <string name="history_until_closed">Tukaj ostane le, dokler ne zaprete Ramble.</string>
     <string name="settings_show_words">Prikaži besede med govorjenjem</string>
     <string name="settings_show_words_note">Besede tega nareka med izgovarjanjem.</string>
     <string name="settings_cover_history">Skrij besedilo v Zgodovini</string>

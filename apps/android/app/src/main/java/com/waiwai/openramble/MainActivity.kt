@@ -174,12 +174,14 @@ class MainActivity : ComponentActivity() {
     /** The other devices are looked for only while the app is on the screen. A waiting download tries again. */
     override fun onStart() {
         super.onStart()
+        container.dictation.isOnScreen = true
         networkAccess.value = LocalNetwork.access(LocalNetwork.isAllowed(this), networkAccess.value)
         container.devices.tell(DeviceEvent.Start)
         container.modelSetup.stopWaiting()
     }
 
     override fun onStop() {
+        if (!isChangingConfigurations) container.dictation.isOnScreen = false
         container.devices.tell(DeviceEvent.Stop)
         // The system draws the first picture of the next start by itself, so it has to know the choice.
         // Said while nobody looks: the page is laid out anew after a change.
@@ -193,6 +195,11 @@ class MainActivity : ComponentActivity() {
             )
         }
         super.onStop()
+    }
+
+    override fun onDestroy() {
+        if (isFinishing) container.dictation.onClosed()
+        super.onDestroy()
     }
 
     private fun isDark(appearance: Appearance, system: Boolean): Boolean = when (appearance) {

@@ -218,6 +218,7 @@
     <string name="history_cover_text">Skjul tekst</string>
     <string name="history_covered_label">Skjult diktering</string>
     <string name="history_another_voice">En anden stemme</string>
+    <string name="history_until_closed">Er her kun, indtil du lukker Ramble.</string>
     <string name="settings_show_words">Vis ord, mens jeg taler</string>
     <string name="settings_show_words_note">Ordene i denne diktering, mens du siger dem.</string>
     <string name="settings_cover_history">Skjul tekst i Historik</string>

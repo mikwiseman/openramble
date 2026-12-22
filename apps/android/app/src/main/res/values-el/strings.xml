@@ -218,6 +218,7 @@
     <string name="history_cover_text">Κάλυψη κειμένου</string>
     <string name="history_covered_label">Καλυμμένη υπαγόρευση</string>
     <string name="history_another_voice">Άλλη φωνή</string>
+    <string name="history_until_closed">Μένει εδώ μόνο μέχρι να κλείσετε το Ramble.</string>
     <string name="settings_show_words">Εμφάνιση λέξεων όσο μιλάω</string>
     <string name="settings_show_words_note">Οι λέξεις αυτής της υπαγόρευσης καθώς τις λέτε.</string>
     <string name="settings_cover_history">Κάλυψη κειμένου στο Ιστορικό</string>

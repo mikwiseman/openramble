@@ -28,6 +28,9 @@ class AudioImportException(val failure: TakeFailure) : IOException(failure.name)
  * WhatsApp, M4A, MP3, WAV, MP4, WebM) strictly on-device into a 16 kHz mono WAV.
  */
 object AudioDecoder {
+    /** What the names of its copies begin with. */
+    const val COPY = "openramble-import-"
+
     suspend fun decodeToWav16k(
         context: Context,
         uri: Uri,
@@ -39,7 +42,7 @@ object AudioDecoder {
         }
 
         // Fast path: if it is already a standard WAV file, no decoder is needed.
-        val tempCopy = File.createTempFile("openramble-import-", ".tmp", context.cacheDir)
+        val tempCopy = File.createTempFile(COPY, ".tmp", context.cacheDir)
         try {
             context.contentResolver.openInputStream(uri)?.use { input ->
                 FileOutputStream(tempCopy).use { output -> input.copyTo(output) }

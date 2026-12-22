@@ -523,6 +523,15 @@ private fun StageResult(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth(),
             )
+            if (settingsState.keepDictations == KeepDictations.NEVER) {
+                Text(
+                    text = stringResource(R.string.history_until_closed),
+                    style = Bauspiel.Typography.note.textStyle(),
+                    color = palette.grey,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier.fillMaxWidth(),

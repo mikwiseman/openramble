@@ -65,6 +65,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import com.waiwai.openramble.R
 import com.waiwai.openramble.model.DictationController
 import com.waiwai.openramble.model.DictationUiState
+import com.waiwai.openramble.model.KeepDictations
 import com.waiwai.openramble.model.KeyboardState
 import com.waiwai.openramble.model.Search
 import com.waiwai.openramble.model.SearchFound
@@ -165,6 +166,8 @@ internal fun HistoryList(
         TakeRow(
             take = take,
             isCovered = take.voiceLockSuppressed || covers,
+            goesWithTheApp = settingsState.keepDictations == KeepDictations.NEVER &&
+                (take.voiceLockSuppressed || take.state == TakeState.SILENT),
             progress = ui.progressByTakeId[take.id],
             draft = ui.draftsByTakeId[take.id],
             justKept = ui.recentlyKeptTakeId == take.id,
@@ -356,6 +359,8 @@ private fun State(text: String, color: Color = BauspielPaletteCurrent.ink, sign:
 private fun TakeRow(
     take: Take,
     isCovered: Boolean,
+    /** With "Never" it is here only to be tried again, or in case Voice Lock was wrong. */
+    goesWithTheApp: Boolean,
     progress: Float?,
     draft: String?,
     justKept: Boolean,
@@ -484,6 +489,14 @@ private fun TakeRow(
                         }
                     }
                 }
+            }
+            if (goesWithTheApp) {
+                Text(
+                    text = stringResource(R.string.history_until_closed),
+                    style = Bauspiel.Typography.note.textStyle(),
+                    color = palette.grey,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
             }
         }
 

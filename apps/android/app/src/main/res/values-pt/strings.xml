@@ -218,6 +218,7 @@
     <string name="history_cover_text">Cobrir texto</string>
     <string name="history_covered_label">Ditado coberto</string>
     <string name="history_another_voice">Outra voz</string>
+    <string name="history_until_closed">Fica aqui só até você fechar o Ramble.</string>
     <string name="settings_show_words">Mostrar palavras enquanto falo</string>
     <string name="settings_show_words_note">As palavras deste ditado à medida que você fala.</string>
     <string name="settings_cover_history">Cobrir texto no Histórico</string>
