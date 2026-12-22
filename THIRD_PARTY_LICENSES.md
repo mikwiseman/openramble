@@ -331,15 +331,10 @@ Russian LibriSpeech, OpenSLR 96 (US Public Domain).
 | Component | Version | License | Purpose |
 |---|---|---|---|
 | [Onest](https://github.com/googlefonts/onest) | Variable and static | SIL Open Font License 1.1 | Interface typeface |
-| [Geologica](https://github.com/googlefonts/geologica) | 1.010 | SIL Open Font License 1.1 | Legacy design assets |
 
 Copyright 2021 The Onest Project Authors. The Apple apps and extensions use
 the variable font. Android uses static TrueType faces. Windows and Linux use
 WOFF2. The Onest license ships as `Onest-OFL.txt`.
-
-Copyright 2020 The Geologica Project Authors. The legacy Geologica Bauspiel
-fonts are licensed under the SIL Open Font License 1.1. See
-`licenses/Geologica-OFL.txt` and `apps/desktop/ui/fonts/OFL.txt`.
 
 ## Not covered by the source license
 

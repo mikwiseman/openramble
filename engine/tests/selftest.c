@@ -388,6 +388,17 @@ static void test_gguf(const char * path) {
         CHECK(!ore_gguf_tensor(g, "t.other", &t), "reader: a missing tensor is found");
         ore_gguf_close(g);
     }
+    // The same bytes without a file, and they are still the caller's after.
+    ore_gguf * in_memory = ore_gguf_open_memory(b, n, &err);
+    ore_tensor weight;
+    CHECK(in_memory && ore_gguf_tensor(in_memory, "t.weight", &weight) && ((const float *) weight.data)[5] == 5.5f &&
+              weight.data > b && weight.data < b + n,
+          "reader: a file in memory");
+    ore_gguf_close(in_memory);
+    CHECK(!memcmp(b, "GGUF", 4), "reader: the caller's bytes changed");
+    CHECK(!ore_gguf_open_memory(b, n - 1, &err) && err, "reader: a truncated file in memory opens");
+    CHECK(!ore_model_open_memory(NULL, 0, &err) && !ore_model_open_memory(b, n, &err),
+          "reader: a file that is not a model opens as one");
     // Every shorter file must be refused, not read past its end.
     int opened = 0;
     for (size_t cut = 0; cut < n; ++cut) {

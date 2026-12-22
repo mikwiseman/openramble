@@ -290,7 +290,7 @@ done
 for resource in \
   LICENSE NOTICE THIRD_PARTY_LICENSES.md model-manifest.json \
   Sparkle-LICENSE.txt Parakeet-CC-BY-4.0.txt ore-NOTICE.txt \
-  Onest.ttf Onest-OFL.txt GeologicaBauspiel-Light.ttf GeologicaBauspiel-Medium.ttf GeologicaBauspiel-Bold.ttf Geologica-OFL.txt
+  Onest.ttf Onest-OFL.txt
 do
   [[ -s "$APP/Contents/Resources/$resource" ]] || {
     echo "No required resource: $resource" >&2

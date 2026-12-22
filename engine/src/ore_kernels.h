@@ -120,6 +120,8 @@ extern const ore_kernels ore_kernels_neon;
 extern const ore_kernels ore_kernels_avx512;
 extern const ore_kernels ore_kernels_avx512_f256;
 extern const ore_kernels ore_kernels_avx2;
+#endif
+#if ORE_X86 || ORE_WASM
 extern const ore_kernels ore_kernels_sse;
 #endif
 

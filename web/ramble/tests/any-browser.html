@@ -1,0 +1,60 @@
+<!doctype html>
+<!-- Walks through the page in the browser that opens it, for browsers that
+     Playwright does not drive as people have them, Safari above all:
+
+       node web/ramble/tests/serve.mjs
+       open -a Safari http://localhost:8380/any-browser.html
+
+     It downloads the real model once, reads a clip, and tells the server what
+     happened. The microphone is left to a person. -->
+<meta charset="utf-8" />
+<title>Ramble in any browser</title>
+<style>html, body, iframe { width: 100%; height: 100%; margin: 0; border: 0; display: block }</style>
+<iframe src="/?lang=en" allow="microphone"></iframe>
+<script type="module">
+  const started = performance.now();
+  const tell = (line) =>
+    fetch("/report", { method: "POST", body: `${((performance.now() - started) / 1000).toFixed(1)} s  ${line}` });
+  addEventListener("error", (event) => tell(`error: ${event.message}`));
+  addEventListener("unhandledrejection", (event) => tell(`error: ${event.reason?.stack ?? event.reason}`));
+
+  const frame = document.querySelector("iframe");
+  while (!frame.contentDocument?.body?.dataset.stage) await new Promise((go) => setTimeout(go, 50));
+  const page = frame.contentDocument;
+  frame.contentWindow.addEventListener("error", (event) => tell(`page error: ${event.message}`));
+  const el = (id) => page.getElementById(id);
+  const until = async (what, ready, seconds = 60) => {
+    const end = performance.now() + seconds * 1000;
+    while (!ready()) {
+      if (performance.now() > end) throw new Error(`never: ${what}. Stage ${page.body.dataset.stage}, "${el("small").textContent}", "${el("status").textContent}"`);
+      await new Promise((go) => setTimeout(go, 100));
+    }
+    await tell(what);
+  };
+
+  await tell(navigator.userAgent);
+  await tell(`isolated ${crossOriginIsolated}, processors ${navigator.hardwareConcurrency}, field-sizing ${CSS.supports("field-sizing", "content")}`);
+  await until("the page is open", () => page.body.dataset.stage !== "opening");
+  await tell(`stage ${page.body.dataset.stage}`);
+  if (!el("download").hidden) el("download").click();
+  await until("the model is here", () => page.body.dataset.stage === "ready", 600);
+
+  const clip = new File([await (await fetch("/inaugural.wav")).arrayBuffer()], "inaugural.wav", { type: "audio/wav" });
+  for (const time of ["first", "second"]) {
+    const files = new DataTransfer();
+    files.items.add(clip);
+    const before = el("paper").value.length;
+    el("file").files = files.files;
+    el("file").dispatchEvent(new Event("change"));
+    await until(`${time} clip is written`, () => el("paper").value.length > before && !page.body.classList.contains("busy"));
+  }
+  await tell(`words: ${el("paper").value.split("\n\n").at(-1)}`);
+  el("shape").value = "bullets";
+  el("shape").dispatchEvent(new Event("change"));
+  await until("the list is there", () => el("paper").value.startsWith("- "));
+  const { height } = el("paper").getBoundingClientRect();
+  await tell(`paper ${Math.round(height)} px high, its words ${el("paper").scrollHeight} px`);
+  el("clear").click();
+  await until("the page is clear", () => el("sheet").hidden && !el("undo").hidden);
+  await tell("done");
+</script>

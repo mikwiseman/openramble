@@ -1,5 +1,5 @@
 {
-  "about.tagline": "Чува теб, не стаята.",
+  "about.tagline": "Чува вас, не стаята.",
   "about.title": "За приложението",
   "appearance.dark": "Тъмен",
   "appearance.light": "Светъл",
@@ -290,8 +290,8 @@
   "voice.damaged": "Речевият модел е повреден ({reason}). Изтеглете го отново.",
   "voice.download": "Изтегляне",
   "voice.downloadNew": "Изтегляне на актуализация",
-  "voice.downloading": "Ramble се изтегля.",
-  "voice.missing": "Ramble още не е инсталиран.",
+  "voice.downloading": "Речевият модел се изтегля.",
+  "voice.missing": "Речевият модел още не е инсталиран.",
   "voice.previousReady": "Можете да продължите да диктувате, докато новият речев модел се изтегля.",
   "voice.progress": "{received} от {total}",
   "voice.progressLabel": "Модел за реч",

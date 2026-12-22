@@ -25,7 +25,7 @@ openramble dictionary list --json
 ```
 
 If `openramble dictionary` is unavailable, tell the user to update OpenRamble
-and run Settings → Setup → Install command-line tool. (If an older Mac build
+and run Settings → Integrations → Install command-line tool. (If an older Mac build
 returns exit code 70 about `NSUserDefaults` suite name when running the binary
 inside `OpenRamble.app`, note that updating to OpenRamble 0.53.6+ fixes it.)
 

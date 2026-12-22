@@ -1346,7 +1346,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "A abrir no Ramble"
+            "value": "Abrindo no Ramble"
           }
         },
         "ro": {
@@ -1500,7 +1500,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "O Ramble não conseguiu abrir esse ficheiro."
+            "value": "O Ramble não conseguiu abrir esse arquivo."
           }
         },
         "ro": {

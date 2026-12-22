@@ -1,10 +1,10 @@
-# WAI Paper in OpenRamble
+# How Ramble looks
 
 The first job of the interface is to make it clear when a microphone is live and where the words will go. Leave the editor in front. Keep the last sentence readable, even when insertion fails.
 
 ## Shared source
 
-Edit [tokens.json](tokens.json), run `python3 scripts/generate-tokens.py` from the repository root and include its Swift, Kotlin and CSS outputs. The internal `Bauspiel` names preserve existing call sites and font registration. The system uses Geologica Light for reading and display, Medium for emphasis, and platform text styles for controls and details. Respect sentence case, user text, shortcut names and writing direction.
+Edit [tokens.json](tokens.json), run `python3 scripts/generate-tokens.py` from the repository root and include its Swift, Kotlin and CSS outputs. The internal `Bauspiel` names preserve existing call sites and font registration. There is one typeface, Onest: Regular for reading and Medium for emphasis, with the platform's own text style for a field, a list row and small details. Everything is in sentence case. A token that no screen uses any more is removed.
 
 Onest has no Greek or Hebrew letters, so their face is chosen, never left to chance: on Mac and iPhone [OnestCascade.swift](OnestCascade.swift) sends them to the system font at Onest's weight, on Windows and Linux the font stacks in `tokens.json` name Greek and Hebrew families right after Onest, and on Android the system's own fallback draws them (see `BauspielTheme.kt`).
 
@@ -17,6 +17,12 @@ Onest has no Greek or Hebrew letters, so their face is chosen, never left to cha
 | live | Confirmed microphone input |
 | danger, dangerTint | Destructive action on its own background |
 
+## Movement
+
+The reeds are the one picture that moves, and they always mean something real: how loud the microphone hears you, or how many words a day had. One drawing serves the recording, the welcome and the page of numbers on every platform. Its rules, and how to change it, are in [motion/README.md](motion/README.md).
+
+Everything else moves only to show what happened: a button goes down 1 point, the capsule arrives in 150 ms and is gone in 200. Nothing moves to decorate, and Reduce Motion turns a movement into a short fade.
+
 ## Materials
 
 Floating controls live over translucent material where the platform supports it. Content stays solid, never glass on glass, and dictated text never sits on glass.
@@ -26,7 +32,7 @@ Floating controls live over translucent material where the platform supports it.
 | macOS 26+, iOS 26+, iPadOS 26+ | System Liquid Glass (`glassEffect`, `.glass`, `.glassProminent`, native toolbars and tab bars) | System Reduce Transparency and OS < 26 use solid `card` / `soft` fills |
 | Android 13+ (API 33+) | 3-tier `Modifier.floatingGlass` with live backdrop blur and edge refraction | API 31–32 blur without refraction; API 29–30, Battery Saver, and high contrast use solid tonal surfaces |
 | Windows 11 | Mica window backdrop, Acrylic capsule, and `glass.css` / `lens.js` control glass | Solid surfaces when transparency is off, on Battery Saver, when inactive, or when Solid surfaces is enabled |
-| Windows 10, Linux | Solid `page` / `card` / `soft` surfaces | Same solid palette in light and dark |
+| Windows 10, Linux, browser | Solid `page` / `card` / `soft` surfaces | Same solid palette in light and dark |
 
 Use a four-point grid, 24-point outer corners and 16-point inset panels. Keep the focus outline two points wide with three points of clear space. The iPhone recording face is 64 points inside a stationary 84-point target.
 
@@ -36,16 +42,16 @@ Live red (`live`) is reserved for active capture, the stationary recording dot a
 
 ## Six status marks
 
-Every state of the menu bar and system tray mark is distinguishable in monochrome, without relying on colour:
+The mark in the menu bar and the system tray says the state by its shape, so it can be read without colour:
 
-| State | Mark | Visible response | Check |
+| State | Mark | What it draws | Rule |
 | --- | --- | --- | --- |
-| Ready | `mark-ready` | Reed has a small, neutral dot at rest. | The shortcut or Record action is discoverable. |
-| Turning on | `mark-turning-on` | Neutral open ring above Reed before audio flows. | Acknowledge the press without live color; cancel before the microphone opens. |
-| Listening | `mark-listening` | Live-red Reed dot with active bars / input levels. | Center the bars and use actual input levels; a pause leaves the microphone open. |
-| Recording | `mark-recording` | All-red Reed with enlarged live dot during meeting or screen capture. | Stays visibly distinct from single-utterance listening. |
-| Writing | `mark-writing` | Neutral Reed with working stroke indicator. | Quick results skip the working indication; appears after half a second on longer waits. |
-| Needs you | `mark-needs` | Neutral Reed with an attention badge. | Explain why insertion failed and keep the text covered until opened. |
+| Ready | `mark-ready` | The letter with a filled dot. | The shortcut or the Record action is easy to find. |
+| Turning on | `mark-turning-on` | The dot is an open ring. | Answers the press before sound flows, never in red. |
+| Listening | `mark-listening` | Three bars, in live red. | The bars stand still; the reeds in the capsule show the real loudness. |
+| Recording | `mark-recording` | The letter, with a ring around the dot, in live red. | A meeting or a screen recording never looks like a dictation. |
+| Writing | `mark-writing` | A text cursor between two dots. | Appears only when the words take longer than half a second. |
+| Needs you | `mark-needs-you` | A triangle with an exclamation mark. | Says why the words did not land, and keeps them covered until opened. |
 
 A quiet level alone cannot diagnose a failed microphone. Keep the menu bar still. Pair status with an accessible label, avoid repeated announcements of elapsed seconds and honor Reduce Motion. The existing app identity check does not guarantee that the same field inside a single app still has focus.
 
@@ -53,7 +59,7 @@ A quiet level alone cannot diagnose a failed microphone. Keep the menu bar still
 
 [Paper.icon](Paper.icon) contains the softened Reed artwork for both Apple apps. The red recording dot sits on the centerline of the letter’s shoulder. The launcher keeps the dot red in the default and dark appearances. Themed icons can recolor both shapes.
 
-In the menu bar and tray, [Reed at rest](marks/states/mark-ready.svg) has a small dot in the same ink as the letter. [Turning on](marks/states/mark-turning-on.svg) draws a neutral open ring, [Listening](marks/states/mark-listening.svg) lights the dot live red, [Recording](marks/states/mark-recording.svg) enlarges the dot and turns the full mark live red, [Writing](marks/states/mark-writing.svg) shows the working stroke, and [Needs you](marks/states/mark-needs.svg) adds the attention mark. Keep the letter and the bars in their original order in right-to-left layouts. Directional navigation marks follow reading direction.
+The six marks are in [marks/states](marks/states). Keep the letter and the bars in their original order in right-to-left layouts. Directional navigation marks follow reading direction.
 
 Two cuts share the same 24-unit grid and Reed geometry:
 

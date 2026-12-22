@@ -1,0 +1,19 @@
+[package]
+name = "ramble-web"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+ramble-audio = { path = "../ramble-audio" }
+ramble-model = { path = "../ramble-model" }
+ramble-text = { path = "../ramble-text" }
+sha2 = "0.10"
+
+[lints]
+workspace = true

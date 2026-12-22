@@ -93,16 +93,6 @@ targets:
         buildPhase: resources
       - path: ../../Packages/LocalASR/Sources/LocalASR/Resources/model-manifest.json
         buildPhase: resources
-      # Paper typography, made by design/fonts/make.py and registered
-      # by ATSApplicationFontsPath below; its licence travels with it.
-      - path: ../../design/fonts/GeologicaBauspiel-Bold.ttf
-        buildPhase: resources
-      - path: ../../design/fonts/GeologicaBauspiel-Light.ttf
-        buildPhase: resources
-      - path: ../../design/fonts/GeologicaBauspiel-Medium.ttf
-        buildPhase: resources
-      - path: ../../licenses/Geologica-OFL.txt
-        buildPhase: resources
       - path: ../../plugins/openramble
         type: folder
         buildPhase: resources

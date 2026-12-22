@@ -316,11 +316,11 @@ static int load_dec_mat(const ore_tensor * t, int cols, ore_dec_mat * out) {
     return out->f32 != NULL;
 }
 
-struct ore_model * ore_model_open_internal(const char * path, const char ** err) {
+struct ore_model * ore_model_open_internal(const char * path, const void * bytes, size_t size, const char ** err) {
     const char *       e = "out of memory";
     struct ore_model * m = (struct ore_model *) calloc(1, sizeof(*m));
     if (!m) goto fail;
-    m->g = ore_gguf_open(path, &e);
+    m->g = path ? ore_gguf_open(path, &e) : ore_gguf_open_memory(bytes, size, &e);
     if (!m->g) goto fail;
     const ore_gguf * g = m->g;
 

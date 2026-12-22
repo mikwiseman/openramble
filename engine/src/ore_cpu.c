@@ -99,6 +99,9 @@ const ore_kernels * ore_kernels_named(const char * name) {
     if (strcmp(name, "avx2") == 0) return x86_has_avx2_fma_f16c() ? &ore_kernels_avx2 : NULL;
     if (strcmp(name, "sse") == 0) return x86_has_sse41() ? &ore_kernels_sse : NULL;
 #endif
+#if ORE_WASM
+    if (strcmp(name, "sse") == 0) return &ore_kernels_sse;
+#endif
     return NULL;
 }
 
@@ -110,6 +113,9 @@ const ore_kernels * ore_kernels_pick(void) {
     if (x86_has_avx512_vnni()) return x86_512_in_halves() ? &ore_kernels_avx512_f256 : &ore_kernels_avx512;
     if (x86_has_avx2_fma_f16c()) return &ore_kernels_avx2;
     if (x86_has_sse41()) return &ore_kernels_sse;
+#endif
+#if ORE_WASM
+    return &ore_kernels_sse;
 #endif
     return &ore_kernels_generic;
 }

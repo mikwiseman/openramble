@@ -291,7 +291,7 @@
   "voice.download": "Herunterladen",
   "voice.downloadNew": "Update laden",
   "voice.downloading": "Das Sprachmodell wird heruntergeladen.",
-  "voice.missing": "Ramble ist noch nicht installiert.",
+  "voice.missing": "Das Sprachmodell ist noch nicht installiert.",
   "voice.previousReady": "Du kannst weiter diktieren, während das neue Sprachmodell geladen wird.",
   "voice.progress": "{received} von {total}",
   "voice.progressLabel": "Sprachmodell",

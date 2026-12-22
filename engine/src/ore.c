@@ -327,7 +327,15 @@ ore_model * ore_model_open(const char * path, const char ** error) {
         if (error) *error = "no path";
         return NULL;
     }
-    return ore_model_open_internal(path, error);
+    return ore_model_open_internal(path, NULL, 0, error);
+}
+
+ore_model * ore_model_open_memory(const void * bytes, size_t size, const char ** error) {
+    if (!bytes) {
+        if (error) *error = "no bytes";
+        return NULL;
+    }
+    return ore_model_open_internal(NULL, bytes, size, error);
 }
 
 void ore_model_close(ore_model * model) { ore_model_close_internal(model); }
