@@ -83,6 +83,7 @@ import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.waiwai.openramble.R
 import com.waiwai.openramble.ui.theme.Bauspiel
@@ -181,7 +182,14 @@ fun WholeWords(
     textAlign: TextAlign = TextAlign.Start,
 ) = BasicText(
     text = text,
-    style = style.copy(color = color, textAlign = textAlign, hyphens = Hyphens.None, lineBreak = LineBreak.Heading),
+    style = style.copy(
+        color = color,
+        textAlign = textAlign,
+        hyphens = Hyphens.None,
+        lineBreak = LineBreak.Heading,
+        // Smaller letters stand on closer lines.
+        lineHeight = if (style.lineHeight.isSp) (style.lineHeight.value / style.fontSize.value).em else style.lineHeight,
+    ),
     autoSize = NoBrokenWord(style.fontSize),
     modifier = modifier,
 )

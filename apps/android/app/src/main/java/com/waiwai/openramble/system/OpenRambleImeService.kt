@@ -276,7 +276,8 @@ class OpenRambleImeService : InputMethodService() {
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
                 setColor(palette.page.toArgb())
-                setStroke(dp(1f), palette.glassEdge.toArgb())
+                // The edge the keys have. The one made for glass cannot be seen on the dark page.
+                setStroke(dp(1f), palette.divider.toArgb())
             }
             setPadding(dp(7f), dp(7f), dp(7f), dp(7f))
             setImageDrawable(GradientDrawable().apply {
