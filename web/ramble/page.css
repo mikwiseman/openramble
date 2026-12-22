@@ -6,14 +6,16 @@
 html { height: 100%; background: var(--page); color: var(--ink); -webkit-text-size-adjust: 100%; }
 body { margin: 0; min-height: 100%; display: grid; grid-template-rows: auto 1fr auto; font: var(--t-words); }
 
+/* Nothing is shown before its words are here, and in which direction they run. */
+html:not([dir]) header { visibility: hidden; }
 header { display: flex; align-items: center; justify-content: space-between; padding: 20px 28px; }
 .name { display: flex; align-items: center; gap: 8px; font: 500 1.125rem/1.2 var(--face); }
 a.btn { text-decoration: none; }
 
-main { width: min(100%, 760px); margin-inline: auto; padding: 24px 28px 40px; display: grid; align-content: center; }
+main { width: min(100%, 760px); margin-inline: auto; padding: 24px 28px 40px; display: grid; gap: 32px; align-content: center; }
 #hello { display: grid; justify-items: center; gap: 16px; text-align: center; }
 h1 { margin: 0; font: 400 clamp(2rem, 6vw, 3.25rem)/1.08 var(--text); letter-spacing: -0.03em; text-wrap: balance; }
-h1 .key { height: 1.15em; min-width: 0; padding-inline: 0.5em; font: 500 0.5em/1 var(--face); vertical-align: 0.16em; }
+h1 .key { height: 1.5em; min-width: 0; padding-inline: 0.6em; border-radius: 0.3em; font: 500 0.5em/1 var(--face); vertical-align: 0.14em; }
 #lead { margin: 0; max-width: 44ch; color: var(--secondary); text-wrap: balance; }
 #small { margin: 0; max-width: 52ch; padding: 0 8px; border-radius: 12px; background: var(--page); color: var(--caption); font: var(--t-label); font-weight: 400; text-wrap: balance; font-variant-numeric: tabular-nums; }
 #small:empty { display: none; }
@@ -30,9 +32,11 @@ main:has(#sheet:not([hidden])) { align-content: start; }
 }
 .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .acts #clear { margin-inline-start: auto; }
-.acts select { min-width: 0; field-sizing: content; }
+/* One row of buttons: the chooser is drawn as its neighbours are. */
+.acts select { min-width: 0; border-radius: 999px; padding-inline: var(--size-button-padding) 26px; font: var(--t-label); letter-spacing: var(--t-label-tracking); field-sizing: content; }
+.acts .pick::after { inset-inline-end: 12px; }
 
-#failed { list-style: none; margin: 24px 0 0; padding: 0; display: grid; gap: 8px; }
+#failed { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 #failed:empty { display: none; }
 #failed li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 16px; border-radius: var(--r-box); background: var(--card); }
 
@@ -59,13 +63,17 @@ footer > * { pointer-events: auto; }
   margin: 0; min-height: calc(1.3em + 4px); padding: 2px 12px; border-radius: 999px; background: var(--page); color: var(--secondary); text-align: center;
   font: var(--t-label); font-weight: 400; font-variant-numeric: tabular-nums;
 }
-#status:empty { visibility: hidden; }
+#status:has(#doing:empty) { visibility: hidden; }
+#far:not(:empty)::before { content: " · "; }
+/* Only for a screen reader: the words that have just come. */
+#heard { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
 /* A file held over the page. */
 body.over::after {
   content: ""; position: fixed; inset: 12px; border: 2px solid var(--ink); border-radius: var(--r-l); pointer-events: none;
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
   #record, #record::before { transition: transform 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.18), border-radius 0.2s; }
   #record:active:not(:disabled) { transform: scale(0.94); }
   #hello, #sheet { animation: arrive 0.4s ease-out both; }

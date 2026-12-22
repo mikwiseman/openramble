@@ -50,7 +50,7 @@ export async function listen() {
       await new Promise((go) => setTimeout(go, 60));
       track.stop();
       const rate = context.sampleRate;
-      await context.close();
+      await context.close().catch(() => {});
       const sound = new Float32Array(length);
       let at = 0;
       for (const part of parts) {

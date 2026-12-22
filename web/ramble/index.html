@@ -7,7 +7,7 @@
          speech model, and may ask nobody for anything else. -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://huggingface.co https://*.hf.co; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://huggingface.co https://*.hf.co; base-uri 'none'; form-action 'none'"
     />
     <title>Ramble</title>
     <meta name="description" content="Dictation that runs in this tab. Nothing you say leaves your computer." />
@@ -15,6 +15,12 @@
     <link rel="stylesheet" href="tokens.css" />
     <link rel="stylesheet" href="blocks.css" />
     <link rel="stylesheet" href="page.css" />
+    <link rel="modulepreload" href="field.js" />
+    <link rel="modulepreload" href="reeds.js" />
+    <link rel="modulepreload" href="l10n.mjs" />
+    <link rel="modulepreload" href="microphone.js" />
+    <link rel="modulepreload" href="model.js" />
+    <link rel="preload" href="page.json" as="fetch" crossorigin />
     <script src="appearance.js"></script>
     <script type="module" src="app.js"></script>
   </head>
@@ -57,7 +63,8 @@
 
     <footer>
       <button type="button" id="record" data-phase="idle" hidden></button>
-      <p id="status" role="status"></p>
+      <p id="status"><span id="doing" role="status"></span><span id="far" aria-hidden="true"></span></p>
+      <p id="heard" role="status"></p>
     </footer>
     <input type="file" id="file" accept="audio/*,video/*" multiple hidden />
   </body>

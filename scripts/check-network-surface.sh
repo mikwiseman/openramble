@@ -607,7 +607,8 @@ fi
 # --- The browser version (web/ramble) ---------------------------------------
 # One network area: model.js, the model the person asked for. Every other script
 # may read only the page's own files, and the browser itself enforces the same
-# with the policy in index.html, which is pinned here word for word.
+# with the policy in index.html, which is pinned here word for word. A worker has
+# that policy only when it starts from a blob of the page's own.
 if [[ -d web/ramble ]]; then
   echo "Checking the browser version..."
   web_page_violation() {
@@ -625,14 +626,17 @@ if [[ -d web/ramble ]]; then
     # What is left once the page's own files, the links and the policy are taken out.
     rest=$(sed -E \
       -e 's/fetch\((new URL\()?["`]\.\/[^)]*\)//g' \
+      -e 's/ href="page\.json" as="fetch"//' \
       -e 's/ href="https:\/\/(ramble\.is|apps\.apple\.com|play\.google\.com)[^"]*"//g' \
       -e "s/^(web\/ramble\/index\.html:[0-9]+: *content=\"default-src 'none';).*$/\1/" <<< "$hit")
     [[ "$hit" == web/ramble/model.js:* ]] && rest="${rest/fetch(model.address, /}"
     grep -qE "$WEB_FORBIDDEN" <<< "${rest#*:*:}" && web_page_violation "$hit"
   done < <(grep -nE "$WEB_FORBIDDEN" "${WEB_SOURCES[@]}" | grep -vE '^[^:]+:[0-9]+: *(//|\*)' || true)
   for required in \
-    "web/ramble/index.html|content=\"default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://huggingface.co https://*.hf.co; base-uri 'none'; form-action 'none'\"" \
+    "web/ramble/index.html|content=\"default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://huggingface.co https://*.hf.co; base-uri 'none'; form-action 'none'\"" \
     'web/ramble/model.js|credentials: "omit"' \
+    'web/ramble/app.js|new Worker(URL.createObjectURL(' \
+    'web/ramble/worker.js|mainScriptUrlOrBlob: URL.createObjectURL(' \
     'web/ramble/worker.js|WebAssembly.instantiateStreaming(fetch(new URL("./ramble_web.wasm", import.meta.url)))'; do
     grep -qF -- "${required#*|}" "${required%%|*}" || web_page_violation "${required%%|*} no longer has '${required#*|}'"
   done
