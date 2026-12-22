@@ -20,7 +20,7 @@ Add only devices of your own. A device you added can change every word and snipp
 
 - Before you add a device: nothing. Ramble does not listen and does not announce itself.
 - While you add a device: Ramble says the name of your computer or phone to the local network, so that you can choose it.
-- After that: Ramble announces a random name, new at every start and after an hour, with a short code for each device you added. Only that device can tell whose code it is. A Mac, an iPhone and an Android phone add the network name that the system gives them, as they do for everything they announce.
+- After that: Ramble announces a random name, new at every start and at the first change after an hour, with a short code for each device you added. Only that device can tell whose code it is. A Mac, an iPhone and an Android phone add the network name that the system gives them, as they do for everything they announce.
 
 Ramble calls and answers only addresses of the local network (`10.x`, `172.16–31.x`, `192.168.x` and `169.254.x`), and this computer itself. A network at work or a VPN may use such addresses too. Whoever calls from there learns nothing without the key of a device you added.
 
@@ -50,7 +50,7 @@ Both sides now have the same X25519 secret. The six digits are the first 8 bytes
 
 Each side then sends `match` or `differ`, sealed. After two `match`, both keep the key of the pair, HKDF-SHA256(salt: transcript, secret, `ramble pair`), and their side of it: 1 for the caller, 0 for the listener. Then they share.
 
-**Meeting again.** The caller sends `hello` with a new X25519 key and HMAC(pair key, `ramble hello` · own side · key · random name of the listener). The listener answers `hello` with its own new key and HMAC(pair key, `ramble answer` · own side · caller's key · own key). The side keeps a device from taking its own words for the other's, and the name makes a greeting worthless once the listener has another one. A device that is not known gets no answer. If a known device cannot be reached, Ramble on Windows, Linux and Android calls again after a minute, then after two, and so on up to an hour.
+**Meeting again.** The caller sends `hello` with a new X25519 key and HMAC(pair key, `ramble hello` · own side · key · random name of the listener). The listener answers `hello` with its own new key and HMAC(pair key, `ramble answer` · own side · caller's key · own key). The side keeps a device from taking its own words for the other's, and the name makes a greeting worthless once the listener has another one. A device that is not known gets no answer. If a known device cannot be reached, Ramble on Windows, Linux and Android calls again after a minute, then after two, and so on up to about an hour.
 
 **Sealing.** ChaCha20-Poly1305. The keys are HKDF-SHA256 with the transcript as salt, over the X25519 secret followed by the pair key, if there is one, for `ramble caller` and `ramble listener`. The nonce is 4 zero bytes and the number of the frame, 8 bytes, most significant first. Every conversation has new keys, so an old recording of the traffic stays closed even if a device is lost later.
 
