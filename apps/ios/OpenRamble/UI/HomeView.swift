@@ -641,7 +641,7 @@ private struct CoveredHistoryRow: View {
                         Text(verbatim: flagCount.formatted())
                             .typeset(Bauspiel.Typography.meta)
                     }
-                    .foregroundStyle(Bauspiel.Brand.dot)
+                    .foregroundStyle(Bauspiel.Palette.ink)
                 }
             }
             if isCovered, take.state == .written {

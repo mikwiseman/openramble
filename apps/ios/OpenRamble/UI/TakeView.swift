@@ -571,7 +571,7 @@ struct TakeView: View {
                     ForEach(flags) { flag in
                         let frac = CGFloat(flag.normalizedPosition(totalDuration: total))
                         RoundedRectangle(cornerRadius: 2, style: .continuous)
-                            .fill(Bauspiel.Brand.dot)
+                            .fill(Bauspiel.Palette.ink)
                             .frame(width: 4, height: 18)
                             .offset(x: max(0, min(geo.size.width - 4, geo.size.width * frac - 2)))
                     }
@@ -583,46 +583,42 @@ struct TakeView: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
                     if let pos = player.position {
-                        Button {
+                        flagChip([String(localized: "Flag"), MomentFlag.formatTimestamp(pos)].dotted, leads: true) {
                             _ = dictation.addMomentFlag(to: take.id, at: pos, label: nil)
-                        } label: {
-                            Label {
-                                Text(verbatim: [String(localized: "Flag"), MomentFlag.formatTimestamp(pos)].dotted)
-                            } icon: {
-                                Image(systemName: "flag.fill")
-                            }
-                                .typeset(Bauspiel.Typography.meta)
-                                .foregroundStyle(Bauspiel.Palette.onInk)
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 5)
-                                .background(Bauspiel.Brand.dot, in: Capsule())
                         }
-                        .buttonStyle(.plain)
+                        .accessibilityLabel("Mark this moment")
                     }
                     ForEach(flags) { flag in
-                        Button {
+                        let time = flag.label.map { "\(flag.formattedTimestamp) · \($0)" } ?? flag.formattedTimestamp
+                        flagChip(time, leads: false) {
                             if let audio {
                                 player.play(audio, from: flag.offsetSeconds)
                             }
-                        } label: {
-                            HStack(spacing: 4) {
-                                Circle().fill(Bauspiel.Brand.dot).frame(width: 6, height: 6)
-                                Text(flag.label.map { "\(flag.formattedTimestamp) · \($0)" } ?? flag.formattedTimestamp)
-                                    .typeset(Bauspiel.Typography.meta)
-                                    .foregroundStyle(Bauspiel.Palette.ink)
-                            }
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 5)
-                            .background(Bauspiel.Palette.soft, in: Capsule())
                         }
-                        .buttonStyle(.plain)
+                        .accessibilityLabel(Text(verbatim: [String(localized: "Flag"), time].dotted))
+                        .accessibilityHint("Play")
                     }
                 }
             }
         }
         .padding(.horizontal, Self.margin)
-        .padding(.vertical, 10)
+        .padding(.top, 10)
         .frame(maxWidth: 680)
+    }
+
+    /// `leads` sets the flag that is planted now apart from those that are there.
+    private func flagChip(_ title: String, leads: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label { Text(verbatim: title) } icon: { Image(systemName: "flag.fill") }
+                .typeset(Bauspiel.Typography.meta)
+                .foregroundStyle(leads ? Bauspiel.Palette.onInk : Bauspiel.Palette.ink)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 5)
+                .background(leads ? Bauspiel.Palette.ink : Bauspiel.Palette.soft, in: Capsule())
+                .frame(minHeight: Bauspiel.Size.target)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
     }
 
     /// Notes written by hand in an earlier version. They are read here, and
