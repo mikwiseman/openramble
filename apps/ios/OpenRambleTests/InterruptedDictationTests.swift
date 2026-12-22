@@ -178,6 +178,29 @@ final class InterruptedDictationTests: XCTestCase {
         XCTAssertEqual(FileManager.default.contents(atPath: url.path)?.prefix(44), WaveFileWriter.header(frames: 32_000))
     }
 
+    /// Nor is there a note that says it was cut off, and yet its words, of an
+    /// earlier hour, do not replace what is on the clipboard now.
+    func testUnderNeverWhatWasCutOffIsShownAndNotCopied() async throws {
+        let rig = await Rig(modelReady: false, autoCopy: { _ in })
+        defer { rig.clean() }
+        rig.dictation.keepDictations = .never
+        _ = try await endWhileRecording(rig)
+
+        var copied: [String] = []
+        let app = relaunch(rig) { copied.append($0) }
+        await rig.engine.say("half of a thought")
+        await app.modelBecameReady(at: rig.root)
+        XCTAssertEqual(app.stageResult?.text, "Half of a thought")
+        XCTAssertEqual(copied, [])
+
+        // One of this run, stopped while the app was away, is copied.
+        try writeTone(to: app.store.audioFolder.appending(path: "now.wav"), seconds: 2)
+        app.store.insert(Take(duration: 2, audioFileName: "now.wav"))
+        await rig.engine.say("a whole one")
+        await app.modelBecameReady(at: rig.root)
+        XCTAssertEqual(copied, ["A whole one"])
+    }
+
     func testANoteWithNothingBehindItGoes() async throws {
         let rig = await Rig(modelReady: false, autoCopy: { _ in })
         defer { rig.clean() }

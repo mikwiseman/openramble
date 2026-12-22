@@ -476,6 +476,12 @@ struct TakeView: View {
                     Text("Your voice wasn’t heard")
                         .typeset(Bauspiel.Typography.heading)
                         .foregroundStyle(Bauspiel.Palette.grey)
+                    if dictation.staysUntilClosed(take) {
+                        Text("Here only until you close Ramble.")
+                            .typeset(Bauspiel.Typography.note)
+                            .foregroundStyle(Bauspiel.Palette.grey)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     Button("Try again") { Task { await dictation.write(take.id) } }
                         .prominentGlassAction()
                         .padding(.top, 8)

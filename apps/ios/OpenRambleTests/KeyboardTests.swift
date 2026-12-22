@@ -310,10 +310,64 @@ final class KeyboardTakesTests: XCTestCase {
         let id = UUID()
         try writeTone(to: KeyboardTakes.audioURL(for: id, in: folder), seconds: 2)
         try KeyboardTakes.save(note(id), in: folder)
+        KeyboardTakes.markLanded(id, in: folder)
         await rig.dictation.importKeyboardTakes()
         XCTAssertTrue(rig.store.takes.isEmpty)
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: rig.store.audioFolder.path), [])
         XCTAssertEqual(KeyboardTakes.waiting(in: folder, now: .distantFuture), [])
+        XCTAssertNil(rig.dictation.stageResult, "its words stand where the person was typing")
+    }
+
+    /// The keyboard closed, or the field changed, before the words were put
+    /// in: they stand nowhere, so Ramble shows them, one after another.
+    func testUnderNeverWordsThatNeverLandedAreShown() async throws {
+        let rig = await Rig(autoCopy: { _ in })
+        defer { rig.clean() }
+        let app = rig.dictation
+        app.keepDictations = .never
+        let folder = try XCTUnwrap(KeyboardTakes.folder(container: rig.group))
+        func leave(_ text: String) throws {
+            let id = UUID()
+            try writeTone(to: KeyboardTakes.audioURL(for: id, in: folder), seconds: 2)
+            try KeyboardTakes.save(note(id, text: text), in: folder)
+        }
+        // One comes in as the person starts to speak, one while they do.
+        try leave("The first.")
+        await app.importKeyboardTakes()
+        XCTAssertEqual(app.stageResult?.text, "The first.")
+        await rig.engine.say("something else")
+        await app.start()
+        try leave("The second.")
+        await app.importKeyboardTakes()
+        await app.finish()
+        XCTAssertTrue(rig.store.takes.isEmpty)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: rig.store.audioFolder.path), [])
+        XCTAssertEqual(KeyboardTakes.waiting(in: folder, now: .distantFuture), [])
+
+        XCTAssertEqual(app.stageResult?.text, "Something else")
+        app.clearStageResult()
+        XCTAssertEqual(app.stageResult?.text, "The first.")
+        app.clearStageResult()
+        XCTAssertEqual(app.stageResult?.text, "The second.")
+        app.clearStageResult()
+        XCTAssertNil(app.stageResult)
+    }
+
+    func testOnlyANoteThatIsStillThereIsMarkedAsLanded() throws {
+        let container = URL.temporaryDirectory.appending(path: "landed-\(UUID().uuidString)", directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: container) }
+        let folder = try XCTUnwrap(KeyboardTakes.folder(container: container))
+        let id = UUID()
+        KeyboardTakes.markLanded(id, in: folder)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder.path), [], "the app has it already")
+
+        try writeTone(to: KeyboardTakes.audioURL(for: id, in: folder), seconds: 2)
+        try KeyboardTakes.save(note(id), in: folder)
+        XCTAssertNil(KeyboardTakes.waiting(in: folder).first?.note?.landed)
+        KeyboardTakes.markLanded(id, in: folder)
+        var landed = note(id)
+        landed.landed = true
+        XCTAssertEqual(KeyboardTakes.waiting(in: folder).first?.note, landed)
     }
 
     /// On a full disk the list cannot be saved. The dictation waits where it

@@ -24,6 +24,8 @@ enum KeyboardTakes {
         var heard: [TimedWord]
         /// Seconds from the end of the recording to the words.
         var writtenIn: TimeInterval?
+        /// True once the words stand in a text field.
+        var landed: Bool?
     }
 
     /// A take ready for the app: its recording, and its note if it has one.
@@ -71,20 +73,32 @@ enum KeyboardTakes {
         )
     }
 
+    private static func note(for id: UUID, in folder: URL) -> Note? {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return FileManager.default.contents(atPath: noteURL(for: id, in: folder).path)
+            .flatMap { try? decoder.decode(Note.self, from: $0) }
+    }
+
+    /// Notes that the words were put in. A note that is gone stays gone: the
+    /// app has the take.
+    static func markLanded(_ id: UUID, in folder: URL) {
+        guard var note = note(for: id, in: folder) else { return }
+        note.landed = true
+        try? save(note, in: folder)
+    }
+
     /// Every take that is over, oldest first: one with a note, or one whose
     /// recording has lain untouched for `settled`.
     static func waiting(in folder: URL, now: Date = .now) -> [Waiting] {
         let manager = FileManager.default
         let keys: [URLResourceKey] = [.creationDateKey, .contentModificationDateKey]
         let files = (try? manager.contentsOfDirectory(at: folder, includingPropertiesForKeys: keys)) ?? []
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
         return files.compactMap { audio -> Waiting? in
             guard audio.pathExtension == "wav",
                   let id = UUID(uuidString: audio.deletingPathExtension().lastPathComponent) else { return nil }
             let values = try? audio.resourceValues(forKeys: Set(keys))
-            let note = manager.contents(atPath: noteURL(for: id, in: folder).path)
-                .flatMap { try? decoder.decode(Note.self, from: $0) }
+            let note = note(for: id, in: folder)
             let touched = values?.contentModificationDate ?? .distantPast
             guard note != nil || now.timeIntervalSince(touched) >= settled else { return nil }
             return Waiting(

@@ -152,10 +152,19 @@ final class TakeStore {
         ListSetAside.forget(id: id, audio: take.audioFileName, in: root, prefix: Self.asidePrefix)
     }
 
-    /// Removes every take and its audio and timing files from this device.
+    /// Nothing a person said is here, not even what no list names.
+    var isEmpty: Bool {
+        takes.isEmpty && names(in: audioFolder).isEmpty && names(in: timesFolder).isEmpty
+            && !names(in: root).contains { $0.hasPrefix(Self.asidePrefix) }
+    }
+
+    /// Removes every take and every sound and time from this device, also
+    /// those no list names any more: they are the person's all the same.
     func deleteAll() {
         if isUnread { load() }
-        for take in takes { removeFiles(for: take) }
+        for folder in [audioFolder, timesFolder] {
+            for name in names(in: folder) { try? FileManager.default.removeItem(at: folder.appending(path: name)) }
+        }
         removeAside()
         takes = []
         save()
@@ -164,8 +173,7 @@ final class TakeStore {
     /// A damaged list that was set aside holds words too. Its copy keeps the
     /// time of the last one.
     func removeAside(olderThan cutoff: Date = .distantFuture) {
-        for name in (try? FileManager.default.contentsOfDirectory(atPath: root.path)) ?? []
-        where name.hasPrefix(Self.asidePrefix) {
+        for name in names(in: root) where name.hasPrefix(Self.asidePrefix) {
             let copy = root.appending(path: name)
             let written = (try? FileManager.default.attributesOfItem(atPath: copy.path))?[.modificationDate] as? Date
             if let written, written < cutoff { try? FileManager.default.removeItem(at: copy) }
@@ -216,6 +224,10 @@ final class TakeStore {
     }
 
     // MARK: - Disk
+
+    private func names(in folder: URL) -> [String] {
+        (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+    }
 
     private func prepareFolders() {
         let manager = FileManager.default
@@ -270,8 +282,7 @@ final class TakeStore {
     /// identifier: the take's, or that of the addition or of the joined sound.
     private func unnamedSounds() -> [Take] {
         let named = Set(takes.flatMap { [$0.audioFileName, $0.pendingContinuation?.audioFileName] }.compactMap { $0 })
-        let names = (try? FileManager.default.contentsOfDirectory(atPath: audioFolder.path)) ?? []
-        return names.filter { !named.contains($0) }.compactMap { name in
+        return names(in: audioFolder).filter { !named.contains($0) }.compactMap { name in
             let file = audioFolder.appending(path: name)
             guard let id = UUID(uuidString: String(file.deletingPathExtension().lastPathComponent.suffix(36))) else { return nil }
             let made = (try? FileManager.default.attributesOfItem(atPath: file.path))?[.creationDate] as? Date
