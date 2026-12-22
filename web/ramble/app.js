@@ -108,7 +108,8 @@ async function bring() {
     stage = error.kind === "engine" ? "old" : "stopped";
     offline = error.kind === "connection";
     trouble =
-      error.kind === "full" ? say.say("web.full", { size: say.size(model.size) })
+      error.kind === "engine" ? ""
+      : error.kind === "full" ? say.say("web.full", { size: say.size(model.size) })
       : error.kind === "connection" ? say.say("voice.stalled")
       : error.kind === "damaged" ? say.say("voice.damaged", { reason: "SHA-256" })
       : say.say("download.failed", { detail: error.message });
@@ -353,7 +354,7 @@ function paint() {
   } else {
     headline.textContent = say.say(stage === "old" ? "web.old" : "welcome.gesture");
   }
-  el("lead").textContent = stage === "old" ? "" : say.say(stage === "phone" ? "web.phone" : "web.private");
+  el("lead").textContent = stage === "old" ? trouble : say.say(stage === "phone" ? "web.phone" : "web.private");
   show(el("download"), stage === "away");
   show(el("again"), stage === "stopped");
   show(el("app-store"), stage === "phone" && !/Android/.test(navigator.userAgent));
@@ -526,6 +527,10 @@ if (phone) {
   stage = "phone";
 } else if (!crossOriginIsolated || !globalThis.SharedArrayBuffer || !navigator.storage?.getDirectory || !WebAssembly.validate(new Uint8Array(SIMD))) {
   stage = "old";
+} else if (!(await navigator.storage.getDirectory().catch(() => null))) {
+  // Firefox keeps no files for a private window.
+  stage = "old";
+  trouble = say.say("web.storage");
 } else if (come) {
   // The model is here. Or a part of it is, and the rest was asked for.
   bring();

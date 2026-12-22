@@ -78,6 +78,16 @@ test("a browser that keeps memory from threads says so and downloads nothing", a
   await other.close();
 });
 
+test("a window that keeps no files says so before anything is downloaded", async () => {
+  const other = await context.newPage();
+  await other.addInitScript(() => { navigator.storage.getDirectory = async () => { throw new DOMException("", "SecurityError"); }; });
+  await other.goto(`${home}?lang=en`);
+  await other.waitForFunction(() => document.body.dataset.stage !== "opening");
+  assert.match(await other.textContent("#lead"), /private window/);
+  assert.equal(await other.isVisible("#download"), false);
+  await other.close();
+});
+
 test("words said during the download come when the model is here", async () => {
   await page.click("#download");
   await stage("coming");

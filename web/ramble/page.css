@@ -11,11 +11,14 @@ html:not([dir]) header { visibility: hidden; }
 header { display: flex; align-items: center; justify-content: space-between; padding: 20px 28px; }
 .name { display: flex; align-items: center; gap: 8px; font: 500 1.125rem/1.2 var(--face); }
 a.btn { text-decoration: none; }
+/* Where the page cannot run, the app is the way on. */
+body[data-stage="old"] #get-app { background: var(--ink); color: var(--on-ink); }
 
 main { width: min(100%, 760px); margin-inline: auto; padding: 24px 28px 40px; display: grid; gap: 32px; align-content: center; }
 #hello { display: grid; justify-items: center; gap: 16px; text-align: center; }
 h1 { margin: 0; font: 400 clamp(2rem, 6vw, 3.25rem)/1.08 var(--text); letter-spacing: -0.03em; text-wrap: balance; }
 h1 .key { height: 1.5em; min-width: 0; padding-inline: 0.6em; border-radius: 0.3em; font: 500 0.5em/1 var(--face); vertical-align: 0.14em; }
+#lead:empty { display: none; }
 #lead { margin: 0; max-width: 44ch; color: var(--secondary); text-wrap: balance; }
 #small { margin: 0; max-width: 52ch; padding: 0 8px; border-radius: 12px; background: var(--page); color: var(--caption); font: var(--t-label); font-weight: 400; text-wrap: balance; font-variant-numeric: tabular-nums; }
 #small:empty { display: none; }
@@ -27,7 +30,7 @@ h1 .key { height: 1.5em; min-width: 0; padding-inline: 0.6em; border-radius: 0.3
 #sheet { display: grid; gap: 20px; align-self: start; }
 main:has(#sheet:not([hidden])) { align-content: start; }
 #paper {
-  width: 100%; min-height: 3em; resize: none; border: 0; padding: 0; background: none; color: inherit; overflow: hidden;
+  width: 100%; min-height: 1.32em; resize: none; border: 0; padding: 0; background: none; color: inherit; overflow: hidden;
   font: var(--t-words-l); field-sizing: content; outline: none; caret-color: var(--ink);
 }
 .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
