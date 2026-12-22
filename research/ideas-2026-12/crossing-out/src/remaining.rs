@@ -1,17 +1,8 @@
 //! Writes the text without the words that go, as if they had never been said.
 
-use crate::words::ends_sentence;
+use crate::words::{ends_sentence, QUOTES};
 use crate::Word;
 use std::ops::Range;
-
-const QUOTES: [(&str, &str); 6] = [
-    ("\"", "\""),
-    ("«", "»"),
-    ("“", "”"),
-    ("„", "“"),
-    ("'", "'"),
-    ("(", ")"),
-];
 
 /// The text that stays. The signs next to a gap are put right: one comma where
 /// two would meet, none where the correction had brought it, and a capital at

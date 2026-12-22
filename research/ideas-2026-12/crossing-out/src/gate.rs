@@ -1,7 +1,7 @@
 //! Decides which words go, from how sure the net is. It is made to miss a
 //! correction rather than to take a word that was meant.
 
-use crate::words::is_spoken;
+use crate::words::{is_spoken, QUOTES};
 
 /// How sure the net has to be of a run of words, on average.
 const SURE: f32 = 0.95;
@@ -88,6 +88,7 @@ pub fn goes(words: &[&str], chances: &[f32], language: Language) -> Vec<bool> {
             next += 1;
         }
         if is_sure(&words[index..=last], &chances[index..=last])
+            && !is_quoted(words, index, last)
             && takes_back(&words[index..=last], &words[next..], language)
         {
             goes[index..=last].fill(true);
@@ -106,6 +107,14 @@ fn is_sure(run: &[&str], chances: &[f32]) -> bool {
         .collect();
     let average = chances.iter().sum::<f32>() / chances.len() as f32;
     average >= SURE && chances.iter().all(|&chance| chance >= SURE_OF_EACH)
+}
+
+/// "Replace «sorry» with «thanks»" speaks about the word, and takes nothing back.
+fn is_quoted(words: &[&str], first: usize, last: usize) -> bool {
+    let (Some(before), Some(after)) = (first.checked_sub(1), words.get(last + 1)) else {
+        return false;
+    };
+    QUOTES.contains(&(words[before], after))
 }
 
 fn takes_back(run: &[&str], after: &[&str], language: Language) -> bool {
@@ -185,6 +194,22 @@ mod tests {
     fn the_last_words_may_go_when_a_cue_is_among_them() {
         assert_eq!(left("send it , sorry=1 .", English), "send it , .");
         assert_eq!(left("send it=1 .", English), "send it .");
+    }
+
+    #[test]
+    fn a_word_between_quotes_is_meant() {
+        assert_eq!(
+            left("say « sorry=1 » twice", English),
+            "say « sorry » twice"
+        );
+        assert_eq!(
+            left("say \" sorry=1 , sorry=1 \" twice", English),
+            "say \" sorry , sorry \" twice"
+        );
+        assert_eq!(
+            left("to « Anna=1 »=1 , no=1 , « Peter »", English),
+            "to « , « Peter »"
+        );
     }
 
     #[test]

@@ -4,6 +4,16 @@
 
 use std::ops::Range;
 
+/// Signs that enclose words, the opening one first.
+pub const QUOTES: [(&str, &str); 6] = [
+    ("\"", "\""),
+    ("«", "»"),
+    ("“", "”"),
+    ("„", "“"),
+    ("'", "'"),
+    ("(", ")"),
+];
+
 pub fn cut(text: &str) -> Vec<Range<usize>> {
     let mut words = Vec::new();
     let mut rest = text.char_indices().peekable();
