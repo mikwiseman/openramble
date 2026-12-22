@@ -1,37 +1,25 @@
 # Security policy
 
-Report vulnerabilities privately to hi@mikwiseman.com. Please do not open a
-public issue before a fix is available, and never attach voice recordings or
-dictated text. A written description is sufficient.
+Report a security problem privately to hi@mikwiseman.com. Please do not open a public issue before there is a fix. Never attach voice recordings or dictated text. A description in words is enough.
 
-## Security-sensitive behavior
+Fixes go into the newest version. Older versions get none.
 
-The following are considered vulnerabilities:
+## What counts as a security problem
 
-- transmitting audio, recognized text, or unrelated keystrokes off the Mac;
-- storing that data outside the locations and retention rules documented in
-  `README.md`;
-- bypassing model checksum verification;
-- allowing an unsigned or incorrectly signed application update;
-- using Accessibility permission to insert text or trigger actions outside the
-  requested dictation flow.
+- Sound, recognized text or keystrokes leave the device in any way that [the privacy page](docs/privacy.md) does not describe.
+- They are stored somewhere else, or longer, than that page says.
+- A device you did not add, or added and then removed, gets your dictionary or your numbers.
+- A model is installed although its checksum is wrong.
+- The Mac app installs an update that is not signed with our key.
+- Ramble types text or presses keys outside of a dictation you asked for.
+- A page made from a recording loads something from the internet, or runs code that came from the recording.
 
-Current recordings live under
-`~/Library/Application Support/OpenRamble/Takes` and remain there until the
-person moves them to the Trash. A screen recording stores its local
-`video.mp4` beside the WAV, transcript and metadata. Recovery audio after a
-technical failure may remain under `RecoveredAudio` within the limits
-documented in the README. Recognized text is never written to logs or sent to
-a service. These directories follow the Mac's normal backup rules.
+## Good to know
 
-The app is intentionally not sandboxed because inserting text into other apps
-requires Accessibility access. The presence of the global hotkey monitor and
-the explicit model download from Hugging Face are documented product behavior,
-not vulnerabilities by themselves.
+- The Mac app does not run in Apple's sandbox, because typing into other apps needs the Accessibility permission. Watching for the dictation key and downloading the speech model are intended.
+- The Windows installers are not signed yet. Download them only from [our releases](https://github.com/mikwiseman/openramble/releases). GitHub shows the SHA-256 of every file there.
+- On the Mac, recordings and History are ordinary files, so Time Machine backs them up. Sound of a take in progress, recovered sound and the voice profile are left out of backups. [Where everything is stored](docs/privacy.md#what-openramble-stores-locally)
 
 ## Release key
 
-The Sparkle private key is stored outside the repository and CI. It is the only
-key that can update existing installations and must never be regenerated. If a
-compromise is suspected, stop publishing the update feed and begin an incident
-response; do not create a replacement key as an automatic recovery step.
+The private key that signs Mac updates is stored outside the repository and outside of CI. It is the only key that can update installed copies. It must never be generated again. If it may have leaked, stop publishing the update feed first. Do not make a new key as a quick way out.
