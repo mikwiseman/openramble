@@ -1075,7 +1075,7 @@ public final class DictationController {
                 saved == nil
                     ? L10n.tr(" The recording couldn’t be kept.")
                     : L10n.tr(" The recording is kept on this Mac for a few days")
-                        + L10n.tr(" (Settings → About → Show support folder).")
+                        + L10n.tr(" (Settings → Privacy → Show support folder).")
             )
         } catch is RecordingFinalizationTimeout {
             return (

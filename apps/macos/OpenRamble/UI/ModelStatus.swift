@@ -188,7 +188,7 @@ struct ModelStatus: Equatable {
         case .notInstalled, .ready, .deleting:
             status = ModelStatus(
                 title: L10n.tr("%@ is available", modelName),
-                detail: L10n.tr("More accurate in noisy rooms, in Russian and in mixed-language files (%@ MB). Downloads in the background while your current model keeps dictating.", String(describing: downloadMegabytes)),
+                detail: L10n.tr("More accurate in noisy rooms (%@ MB). Downloads in the background while your current model keeps dictating.", String(describing: downloadMegabytes)),
                 progress: nil,
                 progressLabel: nil,
                 actions: [.upgrade],

@@ -141,7 +141,7 @@ targets:
             CFBundleTypeRole: Viewer
             LSHandlerRank: Alternate
             LSItemContentTypes: [public.audio, public.audiovisual-content, public.movie]
-          - CFBundleTypeName: OpenRamble Dictionary
+          - CFBundleTypeName: Ramble Dictionary
             CFBundleTypeRole: Viewer
             LSHandlerRank: Alternate
             LSItemContentTypes: [public.json]

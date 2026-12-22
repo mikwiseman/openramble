@@ -307,6 +307,6 @@ struct WordsFile: Transferable {
 
     static var transferRepresentation: some TransferRepresentation {
         DataRepresentation(exportedContentType: .json) { $0.data }
-            .suggestedFileName("OpenRamble Dictionary.json")
+            .suggestedFileName("Ramble Dictionary.json")
     }
 }

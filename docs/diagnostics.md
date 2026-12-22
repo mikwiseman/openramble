@@ -1,6 +1,6 @@
 # Support reports
 
-The shipping app has one export button: **Settings → About → Save Error Report…**.
+The shipping app has one export button: **Settings → Privacy → Save error report…**.
 It creates a ZIP locally and reveals it in Finder. The user shares it manually.
 There is no reporting service, custom crash handler, upload or post-crash prompt.
 

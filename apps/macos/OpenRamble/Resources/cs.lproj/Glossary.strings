@@ -3,65 +3,45 @@
 
 "No microphone" = "Bez mikrofonu";
 "Writing" = "Zapisuji";
-"Hold, speak, let go" = "Podržte, mluvte, pusťte";
 "Ready. Hold %@ and speak." = "Připraveno. Podržte %@ a mluvte.";
 "Listening. Press %@ to finish." = "Poslouchám. Pro ukončení stiskněte %@.";
 "only your microphone" = "jen váš mikrofon";
 "not your microphone" = "bez vašeho mikrofonu";
 "nothing arriving" = "nepřichází žádný zvuk";
 "Pasted" = "Vloženo";
-"Dictation works" = "Diktování funguje";
 "Press Escape to cancel" = "Pro zrušení stiskněte Escape";
 
 /* A push names its size after a middle dot, never a dash. */
-"Download Model · %@ MB" = "Stáhnout model · %@ MB";
-"Redownload Model · %@ MB" = "Stáhnout model znovu · %@ MB";
 "Download · %@ MB" = "Stáhnout · %@ MB";
-"Download Again · %@ MB" = "Stáhnout znovu · %@ MB";
-"Retry · %@ MB" = "Opakovat · %@ MB";
+"Retry · %@ MB" = "Zkusit znovu · %@ MB";
 
 /* The list of dictations and recordings is "History & Recordings", never "Library". */
-"History & Recordings" = "Historie a nahrávky";
-"Search history & recordings" = "Hledat v historii a nahrávkách";
 "Filter words or heard-as…" = "Filtrovat slova nebo varianty…";
 "No matching words" = "Žádná odpovídající slova";
 "Clear filter" = "Vymazat filtr";
 "The file is copied into your history. Nothing leaves this Mac." = "Soubor se zkopíruje do historie. Z tohoto Macu se nic neodesílá.";
 "Couldn't add “%@” to history." = "Soubor „%@“ se nepodařilo přidat do historie.";
 "Your dictations live in history, next to your recordings. Kept ones stay past the limit." = "Svá diktování najdete v historii vedle nahrávek. Ponechaná zůstanou i po překročení limitu.";
-"If your cursor isn't in a text field, OpenRamble copies your dictation straight to this Mac's clipboard and shows a calm preview. Just click any field and press ⌘V, or find it later in history." = "Když kurzor není v textovém poli, OpenRamble diktování rovnou zkopíruje do schránky tohoto Macu a ukáže nenápadný náhled. Stačí kliknout do libovolného pole a stisknout ⌘V, nebo ho později najdete v historii.";
-"The bundled 14 MB speaker model separates multiple voices offline. Click any speaker label in history to rename that person and optionally remember their voice locally for future recordings." = "Vestavěný model pro rozlišení mluvčích (14 MB) oddělí více hlasů offline. Kliknutím na označení mluvčího v historii ho přejmenujete a můžete jeho hlas uložit na tomto Macu pro další nahrávky.";
-"Screen recording, history, and file imports" = "Záznam obrazovky, historie a import souborů";
 "History, audio files, and Spotlight" = "Historie, zvukové soubory a Spotlight";
-"Open history to search all dictations and recordings with %@, tap any word to jump playback, keep the takes you want, or drop M4A, MP3, WAV, MP4, and MOV files to transcribe them offline. Optional local Spotlight search can be enabled in Settings." = "Otevřete historii: zkratkou %@ prohledáte všechna diktování a nahrávky, kliknutím na slovo přeskočíte na dané místo přehrávání, ponecháte si diktování, která chcete, a přetažením přepíšete soubory M4A, MP3, WAV, MP4 a MOV offline. Místní hledání přes Spotlight můžete zapnout v Nastavení.";
 "The active app changed." = "Aktivní aplikace se změnila.";
 
 /* Paper onboarding, History and Voice Lock. */
-"Dictate into any text field on your Mac." = "Diktujte do libovolného textového pole na Macu.";
-"OpenRamble uses the microphone while you dictate or record." = "OpenRamble používá mikrofon při diktování a nahrávání.";
-"Click in a text field. Hold %@, speak, then let go." = "Klikněte do textového pole. Podržte %@, mluvte a pak klávesu pusťte.";
-"Choose a topic to see how it works." = "Vyberte téma a podívejte se, jak to funguje.";
 "Set a shortcut in %@." = "Nastavte si klávesovou zkratku v části %@.";
-"Learning your voice · %@ / %@ s" = "Učení vašeho hlasu · %@ z %@ s";
-"Your voice profile" = "Váš hlasový profil";
-"Saved only on this Mac." = "Uloženo jen na tomto Macu.";
 "Audio unavailable" = "Zvuk není k dispozici";
-"Your text and audio are saved on this Mac." = "Text a zvuk se ukládají na tomto Macu.";
 "Try another search or filter." = "Zkuste jiný dotaz nebo filtr.";
 "Allow “%@” to access your microphone?" = "Povolit aplikaci %@ přístup k mikrofonu?";
 "Allow" = "Povolit";
 "Don’t Allow" = "Nepovolovat";
 "A small speaker model, downloaded with the speech model, tells voices apart on this Mac." = "Malý hlasový model stažený s řečovým modelem rozlišuje hlasy na tomto Macu.";
 "Download again · %@ MB" = "Stáhnout znovu · %@ MB";
-"Follows your voice and leaves out everyone else, even when they talk during your pauses." = "Soustředí se na váš hlas. Když mluvíte s ostatními, vypněte ho.";
+"Follows your voice and leaves out everyone else, even when they talk during your pauses." = "Soustředí se na váš hlas. Když mluvíte s ostatními, Voice Lock vypněte.";
 "Runs on this Mac. No connection needed." = "Běží na tomto Macu. Není potřeba připojení.";
 "In History, hold the red button to record. Let go to pause, click to stop." = "V okně Historie podržte červené tlačítko a nahrávejte. Puštěním pozastavíte, kliknutím zastavíte.";
 "If your cursor isn’t in a text field, Ramble copies your dictation straight to this Mac’s clipboard and shows a calm preview. Just click any field and press ⌘V, or find it later in History." = "Když kurzor není v textovém poli, Ramble diktování rovnou zkopíruje do schránky tohoto Macu a ukáže nenápadný náhled. Stačí kliknout do libovolného pole a stisknout ⌘V, nebo ho později najdete v historii.";
-"Learning your voice: %@ of %@ seconds." = "Učení vašeho hlasu: %@ z %@ sekund.";
-"Open History to search all dictations and recordings with %@, tap any word to jump playback, pin the dictations you want, or drop M4A, MP3, WAV, MP4, and MOV files to transcribe them offline. Optional local Spotlight search can be enabled in Settings." = "Otevřete historii: zkratkou %@ prohledáte všechna diktování a nahrávky, kliknutím na slovo přeskočíte na dané místo přehrávání, ponecháte si diktování, která chcete, a přetažením přepíšete soubory M4A, MP3, WAV, MP4 a MOV offline. Místní hledání přes Spotlight můžete zapnout v Nastavení.";
-"Ramble uses the microphone while you dictate or record." = "Ramble používá mikrofon při diktování a nahrávání.";
+"Learning your voice: %@ of %@ seconds." = "Poznávám váš hlas: %@ z %@ sekund.";
+"Open History to search all dictations and recordings with %@, tap any word to jump playback, pin the dictations you want, or drop M4A, MP3, WAV, MP4, and MOV files to transcribe them offline. Optional local Spotlight search can be enabled in Settings." = "Otevřete historii: zkratkou %@ prohledáte všechna diktování a nahrávky, kliknutím na slovo přeskočíte na dané místo přehrávání, diktování, která chcete, si připnete a přetažením přepíšete soubory M4A, MP3, WAV, MP4 a MOV offline. Místní hledání přes Spotlight můžete zapnout v Nastavení.";
 "Screen recording, History, and file imports" = "Záznam obrazovky, historie a import souborů";
-"Search History" = "Hledat v Historii";
+"Search History" = "Hledat v historii";
 "Text and audio stay on this Mac." = "Text a zvuk zůstávají na tomto Macu.";
 "Think out loud in a loud room." = "Přemýšlejte nahlas i v hlučné místnosti.";
 "Only me" = "Jen já";
