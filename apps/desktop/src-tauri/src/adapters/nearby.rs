@@ -139,7 +139,7 @@ impl Nearby {
                 std::thread::sleep(BETWEEN_VISITORS);
                 let Ok(stream) = visitor else { continue };
                 let is_near = stream.peer_addr().is_ok_and(|from| is_local(from.ip()));
-                if !is_near || Arc::strong_count(&busy) > MOST_AT_ONCE {
+                if !is_near || !has_place(&busy) {
                     continue;
                 }
                 call += 1;
@@ -269,6 +269,18 @@ impl Drop for Nearby {
         // Wakes the door, so that it closes.
         let _ = TcpStream::connect((Ipv4Addr::LOCALHOST, self.port));
     }
+}
+
+/// Whether one more can come in. A stranger who was sent away leaves a moment
+/// later, and a known device that finds no place calls again only in a minute.
+fn has_place(busy: &Arc<()>) -> bool {
+    (0..10).any(|_| {
+        let is_free = Arc::strong_count(busy) <= MOST_AT_ONCE;
+        if !is_free {
+            std::thread::sleep(BETWEEN_VISITORS);
+        }
+        is_free
+    })
 }
 
 /// Carries the frames of one call both ways on threads of its own. `guard`
