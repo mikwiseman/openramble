@@ -39,7 +39,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.UUID
-import kotlin.math.abs
 
 sealed interface Notice {
     data object Copied : Notice
@@ -461,9 +460,8 @@ class DictationController(
      */
     private inner class LiveSegmentStream {
         private val segmenter = NativeSpeechSegmenter(WavFile.SAMPLE_RATE)
-        private val pendingLock = Any()
-        private var pending = FloatArray(WavFile.SAMPLE_RATE * 20)
-        private var pendingLen = 0
+        private val phraseLock = Any()
+        private val phrases = PhraseBuffer(cutAfter = segmenter::observe)
         private val channel = Channel<FloatArray>(Channel.UNLIMITED)
 
         @Volatile
@@ -512,40 +510,10 @@ class DictationController(
 
         fun onFrame(frame: FloatArray) {
             if (cancelled || failed || frame.isEmpty()) return
-            var peak = 0f
-            for (s in frame) {
-                val a = abs(s)
-                if (a > peak) peak = a
+            val phrase = synchronized(phraseLock) {
+                phrases.add(frame).also { if (phrases.isGivenUp) failed = true }
             }
-            var readySegment: FloatArray? = null
-            synchronized(pendingLock) {
-                val needed = pendingLen + frame.size
-                if (needed > LONGEST_PHRASE) {
-                    // A room that is never quiet. The engine takes no more at once, and the recording is
-                    // cut at its quietest moments when it is over.
-                    failed = true
-                    pending = FloatArray(0)
-                    return
-                }
-                if (needed > pending.size) {
-                    val grown = FloatArray(maxOf(needed, pending.size * 2))
-                    System.arraycopy(pending, 0, grown, 0, pendingLen)
-                    pending = grown
-                }
-                System.arraycopy(frame, 0, pending, pendingLen, frame.size)
-                pendingLen = needed
-
-                val cut = segmenter.observe(peak, frame.size)
-                if (cut != null && cut > 0 && cut <= pendingLen) {
-                    readySegment = pending.copyOfRange(0, cut)
-                    val rem = pendingLen - cut
-                    if (rem > 0) {
-                        System.arraycopy(pending, cut, pending, 0, rem)
-                    }
-                    pendingLen = rem
-                }
-            }
-            readySegment?.let { seg ->
+            phrase?.let { seg ->
                 if (!hasSubmittedSegment) {
                     hasSubmittedSegment = true
                     // Stop rolling preview once real pause-bounded streaming takes over.
@@ -559,7 +527,7 @@ class DictationController(
         suspend fun finishAndDrain(): StreamedResult {
             channel.close()
             worker.join()
-            synchronized(pendingLock) { segmenter.close() }
+            synchronized(phraseLock) { segmenter.close() }
             return StreamedResult(
                 texts = texts.toList(),
                 words = words.toList(),
@@ -573,7 +541,7 @@ class DictationController(
             cancelled = true
             channel.close()
             worker.cancel()
-            synchronized(pendingLock) { segmenter.close() }
+            synchronized(phraseLock) { segmenter.close() }
         }
     }
 
@@ -1517,6 +1485,5 @@ class DictationController(
     private companion object {
         const val SHORTEST_SEC = 0.25
         const val UNDO_MS = 5_000
-        const val LONGEST_PHRASE = 120 * WavFile.SAMPLE_RATE
     }
 }
