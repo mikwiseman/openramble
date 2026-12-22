@@ -124,8 +124,8 @@ struct OpenRambleShortcuts: AppShortcutsProvider {
         )
         AppShortcut(
             intent: AppendToLastTakeIntent(),
-            phrases: ["Append to last take in \(.applicationName)", "Continue ramble in \(.applicationName)"],
-            shortTitle: "Append to Last Take",
+            phrases: ["Continue my last dictation in \(.applicationName)"],
+            shortTitle: "Continue last dictation",
             systemImageName: "waveform.badge.plus"
         )
         AppShortcut(

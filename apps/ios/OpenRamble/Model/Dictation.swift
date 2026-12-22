@@ -85,7 +85,12 @@ final class Dictation {
     private(set) var stageIsGhost = false
     /// The sound of a Ghost Mode take whose words could not be written, kept
     /// so it can be tried again. It lives exactly as long as that result does.
-    private var stageSound: URL?
+    private var stageSound: HeldSound?
+    private struct HeldSound {
+        let url: URL
+        /// The microphone it was spoken into, for Voice Lock.
+        let deviceUID: String?
+    }
     /// Most recent non-suppressed dictation text & time, kept in memory so the Stage
     /// "Last dictation · Copy" chip works cleanly even when retention is Never.
     private(set) var lastDictationSummary: (recordedAt: Date, text: String)?
@@ -265,13 +270,7 @@ final class Dictation {
     var spotlightIndexingEnabled: Bool {
         didSet {
             defaults.set(spotlightIndexingEnabled, forKey: Self.spotlightKey)
-            if spotlightIndexingEnabled {
-                for take in store.takes where take.hasWords && take.voiceLockSuppressed != true {
-                    SpotlightIndexer.indexTake(id: take.id, text: take.text, date: take.recordedAt)
-                }
-            } else {
-                SpotlightIndexer.removeAll()
-            }
+            spotlight.rebuild(takesForSpotlight)
         }
     }
 
@@ -385,6 +384,9 @@ final class Dictation {
     private let writer: Writer
     private let recorder: any VoiceRecording
     private let liveActivity: LiveActivityController?
+    private let spotlight: SpotlightShelf
+    /// Copies of takes that older versions left inside the app.
+    private let oldVault: URL
     private let defaults: UserDefaults
     private var current: Take?
     private var listening: Task<Void, Never>?
@@ -450,6 +452,8 @@ final class Dictation {
         keyboardContainer: URL? = nil,
         voiceLockStore: VoiceLockProfileStore? = nil,
         voiceLockBackend: VoiceLockBackend? = nil,
+        spotlight: SpotlightShelf = SpotlightShelf(),
+        oldVault: URL = MarkdownVaultExporter.oldVault,
         autoCopy: @escaping @MainActor (String) -> Void = { Clipboard.copy($0) }
     ) {
         self.keyboardContainer = keyboardContainer
@@ -459,6 +463,8 @@ final class Dictation {
         self.recorder = recorder
         self.liveActivity = liveActivity
         self.defaults = defaults
+        self.spotlight = spotlight
+        self.oldVault = oldVault
         let resolvedStore = voiceLockStore ?? VoiceLockProfileStore(
             fileURL: store.root.appending(path: "voice-lock-profile.json", directoryHint: .notDirectory)
         )
@@ -502,10 +508,25 @@ final class Dictation {
         }
         applyRetention()
         refreshPendingRecoveryDrafts()
+        store.onChange = { [weak self] in self?.takesChanged() }
+        if spotlightIndexingEnabled { spotlight.rebuild(takesForSpotlight) }
+    }
+
+    private func takesChanged() {
+        if spotlightIndexingEnabled { spotlight.follow(takesForSpotlight) }
+    }
+
+    /// Waits until Spotlight has been filled again (tests).
+    func spotlightSettled() async { await spotlight.settle() }
+
+    /// The takes Spotlight may show. Under "Never" there are none, not even
+    /// the one that is about to be deleted.
+    private var takesForSpotlight: [Take] {
+        spotlightIndexingEnabled && keepDictations != .never ? store.takes : []
     }
 
     func clearStageResult() {
-        if let stageSound { try? FileManager.default.removeItem(at: stageSound) }
+        if let stageSound { try? FileManager.default.removeItem(at: stageSound.url) }
         stageSound = nil
         stageResult = nil
         stageIsGhost = false
@@ -513,7 +534,7 @@ final class Dictation {
 
     /// Puts a result on the stage: words that are kept nowhere else, or the
     /// reason there are none.
-    private func stage(_ take: Take, ghost: Bool, sound: URL? = nil) {
+    private func stage(_ take: Take, ghost: Bool, sound: HeldSound? = nil) {
         clearStageResult()
         stageResult = take
         stageIsGhost = ghost
@@ -526,7 +547,6 @@ final class Dictation {
             for take in completed { store.delete(take.id) }
             try? crashRecoveryStore.removeAll()
             refreshPendingRecoveryDrafts()
-            if spotlightIndexingEnabled { SpotlightIndexer.removeAll() }
             syncKeyboardSnapshot()
             return
         }
@@ -549,11 +569,12 @@ final class Dictation {
         lastWritten = nil
         lastDictationSummary = nil
         store.deleteAll()
-        // Words of takes that were cut off wait here for a rescue: "Delete all"
-        // means them too.
+        // Words of takes that were cut off wait here for a rescue, and copies
+        // of older ones may still be inside the app: "Delete all" means them too.
         try? crashRecoveryStore.removeAll()
         refreshPendingRecoveryDrafts()
-        SpotlightIndexer.removeAll()
+        MarkdownVaultExporter.deleteOldVault(oldVault)
+        spotlight.rebuild([])
         syncKeyboardSnapshot()
     }
 
@@ -623,7 +644,7 @@ final class Dictation {
             defer { self.voiceLockTeachingTask = nil }
             guard !Task.isCancelled else { return }
             let url = FileManager.default.temporaryDirectory
-                .appending(path: "openramble-teach-\(UUID().uuidString).wav")
+                .appending(path: "\(Self.lessonSoundPrefix)\(UUID().uuidString).wav")
             defer { try? FileManager.default.removeItem(at: url) }
             do {
                 let stream = try await self.recorder.start(to: url)
@@ -788,6 +809,8 @@ final class Dictation {
     /// active in the foreground; background takes run on NEON CPU).
     func handleApplicationState(active: Bool) {
         writer.setGPUEnabledImmediately(active)
+        // iOS keeps the app in memory for days: what expired meanwhile goes now.
+        if active, phase == .idle, writing.isEmpty, keepDictations.maxAgeSeconds != nil { applyRetention() }
     }
 
     /// Cuts off Metal immediately, waits for any in-flight GPU chunk to finish
@@ -1166,9 +1189,11 @@ final class Dictation {
         ghostModePolicy.auditStatus(persistedBytesDuringSession: persistedBytesInGhostSession)
     }
 
-    func setMarkdownVaultFolder(_ url: URL) throws {
+    @discardableResult
+    func setMarkdownVaultFolder(_ url: URL) throws -> Bool {
         try MarkdownVaultExporter.saveFolderBookmark(for: url, defaults: defaults)
         markdownVaultFolderName = defaults.string(forKey: MarkdownVaultExporter.folderNameKey)
+        return MarkdownVaultExporter.moveOldVault(oldVault, to: url)
     }
 
     /// Whether there is a folder to export to: chosen, and still there.
@@ -1217,7 +1242,7 @@ final class Dictation {
         do {
             stagedName = try await Self.stageImportedFile(from: fileURL, id: metadata.clipID, into: audioFolder)
         } catch {
-            show(.message(String(localized: "Watch recording could not be imported.")), for: 3.5)
+            show(.message(String(localized: "That file could not be opened. \(error.localizedDescription)")), for: 3.5)
             return nil
         }
         var take = Take(
@@ -1315,6 +1340,7 @@ final class Dictation {
             return
         }
         var take = draft
+        take.voiceLockDeviceKey = captureVoiceLockKey
         finalizePendingDiscard()
         activeMomentFlags = []
         continuationBaseDuration = 0
@@ -1326,7 +1352,6 @@ final class Dictation {
             activeGhostTake = nil
             activeGhostAudioURL = nil
             take.audioFileName = url.lastPathComponent
-            take.voiceLockDeviceKey = captureVoiceLockKey
             store.insert(take)
             current = take
         }
@@ -1489,6 +1514,14 @@ final class Dictation {
         activeMomentFlags = []
         continuationBaseDuration = 0
 
+        if let uid = recorder.activeInputDeviceUID {
+            if hasEnrolledVoice && takeDeviceUIDs[take.id] != uid {
+                takeDeviceUIDs[take.id] = nil
+            } else {
+                takeDeviceUIDs[take.id] = uid
+            }
+        }
+
         // Ghost Mode: RAM-only transcription, zero bytes persisted to TakeStore/Crash/Stats/Vault.
         if activeGhostTake?.id == take.id, let ghostURL = activeGhostAudioURL {
             activeGhostTake = nil
@@ -1502,7 +1535,7 @@ final class Dictation {
             self.listening = nil
             current = nil
             phase = .idle
-            takeDeviceUIDs.removeValue(forKey: take.id)
+            let sound = HeldSound(url: ghostURL, deviceUID: takeDeviceUIDs.removeValue(forKey: take.id))
             guard segmentDuration >= Self.shortestTake else {
                 try? FileManager.default.removeItem(at: ghostURL)
                 live?.cancel()
@@ -1514,18 +1547,11 @@ final class Dictation {
             let heard = await live?.finish()
             take.duration = segmentDuration
             if !capturedFlags.isEmpty { take.momentFlags = capturedFlags }
-            await writeGhost(take, sound: ghostURL, since: stoppedAt, heard: heard)
+            await writeGhost(take, sound: sound, since: stoppedAt, heard: heard)
             return
         }
 
         let isContinuation = continuingID == take.id && take.pendingContinuation != nil
-        if let uid = recorder.activeInputDeviceUID {
-            if hasEnrolledVoice && takeDeviceUIDs[take.id] != uid {
-                takeDeviceUIDs[take.id] = nil
-            } else {
-                takeDeviceUIDs[take.id] = uid
-            }
-        }
         stopMetering()
         let capture = voiceLockCaptureNumber
         var segmentDuration = recorder.stop()
@@ -1591,37 +1617,51 @@ final class Dictation {
 
     /// Writes a Ghost Mode take. Its words go to the stage and nowhere else,
     /// and its sound is deleted, unless the words could not be written: then
-    /// both wait there for another try.
+    /// both wait there for another try. Voice Lock filters them like any
+    /// other words, and learns nothing from them.
     private func writeGhost(
-        _ take: Take, sound: URL, since stoppedAt: ContinuousClock.Instant, heard: LiveWriting.Heard?
+        _ take: Take, sound: HeldSound, since stoppedAt: ContinuousClock.Instant, heard: LiveWriting.Heard?
     ) async {
         var take = take
-        let polish = polish
-        let writer = writer
-        let work = Task<String, any Error> {
-            if let heard { return await Task.detached { polish(heard.text, words: heard.words) }.value }
-            return try await writer.write(fileURL: sound, polish: polish).text
-        }
+        let work = recognition(of: sound.url, heard: heard, duration: take.duration, deviceUID: sound.deviceUID)
         let background = BackgroundAllowance(name: "Writing a take") { work.cancel() }
         defer { background.end() }
+        let verdict: Verdict
+        var nothingHeard = false
         do {
-            take.text = try await work.value
-            try? FileManager.default.removeItem(at: sound)
+            let words = try await work.value
+            nothingHeard = words.text.isEmpty && !words.usedSpeakerConditioning
+            verdict = await acceptedWords(
+                words, audio: sound.url, deviceUID: sound.deviceUID, capture: nil,
+                locked: take.voiceLockDeviceKey != nil
+            )
         } catch {
-            let message = Self.describe(error)
-            take.state = .failed(message)
+            verdict = .refused(Self.describe(error))
+        }
+        if case let .refused(reason?) = verdict {
+            take.state = .failed(reason)
             if isPastStage(take) {
-                try? FileManager.default.removeItem(at: sound)
-                show(.message(message), for: 4)
+                try? FileManager.default.removeItem(at: sound.url)
+                show(.message(reason), for: 4)
             } else {
                 stage(take, ghost: true, sound: sound)
             }
             liveActivity?.failed(duration: take.duration)
             return
         }
+        try? FileManager.default.removeItem(at: sound.url)
+        if stageResult?.id == take.id { clearStageResult() }
+        guard case let .accepted(text, _) = verdict else {
+            // No recording is left in History to say why there are no words.
+            show(.message(nothingHeard
+                ? String(localized: "No words were heard in this recording.")
+                : String(localized: "That was not your voice. Nothing was written.")), for: 3)
+            if phase == .idle { liveActivity?.cancel() }
+            return
+        }
+        take.text = text
         take.state = take.text.isEmpty ? .silent : .written
         take.writtenIn = Self.seconds(stoppedAt.duration(to: .now))
-        if stageResult?.id == take.id { clearStageResult() }
         if take.hasWords {
             if copiesEachTake {
                 autoCopy(take.text)
@@ -1653,16 +1693,20 @@ final class Dictation {
         await writeGhost(take, sound: sound, since: .now, heard: nil)
     }
 
-    /// Ghost Mode sound left in the temporary folder by an app that was closed
-    /// before it could delete it. Only at launch, when nothing is recorded.
-    static func removeGhostSound(in folder: URL = FileManager.default.temporaryDirectory) {
+    /// Sound left in the temporary folder by an app that was closed before it
+    /// could delete it: a Ghost Mode take, a recording held behind Undo, a
+    /// lesson for Voice Lock. Only at launch, when nothing is recorded.
+    static func removeLeftSound(in folder: URL = FileManager.default.temporaryDirectory) {
         let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
-        for name in names where name.hasPrefix(ghostSoundPrefix) {
+        let prefixes = [ghostSoundPrefix, discardedSoundPrefix, lessonSoundPrefix]
+        for name in names where prefixes.contains(where: name.hasPrefix) {
             try? FileManager.default.removeItem(at: folder.appending(path: name))
         }
     }
 
     private static let ghostSoundPrefix = "ghost-"
+    private static let discardedSoundPrefix = "ramble-discard-"
+    private static let lessonSoundPrefix = "openramble-teach-"
 
     private struct PendingDiscard {
         let take: Take
@@ -1721,7 +1765,7 @@ final class Dictation {
         if let originalURL, FileManager.default.fileExists(atPath: originalURL.path),
            audioName != nil, duration >= Self.shortestTake {
             let tempURL = FileManager.default.temporaryDirectory
-                .appending(path: "ramble-discard-\(UUID().uuidString).wav")
+                .appending(path: "\(Self.discardedSoundPrefix)\(UUID().uuidString).wav")
             if (try? FileManager.default.moveItem(at: originalURL, to: tempURL)) != nil {
                 heldURL = tempURL
             }
@@ -1790,7 +1834,6 @@ final class Dictation {
         if continuingID == id { continuingID = nil }
         store.delete(id)
         dismissCrashDraft(id)
-        SpotlightIndexer.remove(identifiers: [SpotlightIndexer.takeIdentifier(for: id)])
     }
 
     /// Retries writing and merging a continuation segment kept on disk.
@@ -1883,43 +1926,17 @@ final class Dictation {
         }
         defer { background.end() }
 
-        let polish = polish
-        let writer = writer
         let lockedKey = take.voiceLockDeviceKey
         let recordedDeviceUID = takeDeviceUIDs.removeValue(forKey: id) ?? (capture == nil ? lockedKey : nil)
-        let precomputedSpeakerCond: SpeakerConditioning?
-        if heard == nil,
-           take.source == .microphone,
-           take.fromKeyboard != true,
-           writer.hasSpeakerConditioning {
-            precomputedSpeakerCond = await prepareSpeakerConditioning(
-                audioURL: audio,
-                deviceUID: recordedDeviceUID
-            )
-        } else {
-            precomputedSpeakerCond = nil
-        }
         let onProgress: @Sendable (FileTranscriptionProgress) -> Void = { [weak self] update in
             Task { @MainActor [weak self] in
                 self?.applyProgress(update, to: id)
             }
         }
-        let work = Task<Writer.Words, any Error> {
-            if let heard {
-                return Writer.Words(
-                    text: await Task.detached { polish(heard.text, words: heard.words) }.value,
-                    heard: heard.words.map(TimedWord.init),
-                    audioDuration: take.duration,
-                    usedSpeakerConditioning: heard.usedSpeakerConditioning
-                )
-            }
-            return try await writer.write(
-                fileURL: audio,
-                polish: polish,
-                speakerConditioning: precomputedSpeakerCond,
-                onProgress: onProgress
-            )
-        }
+        let work = recognition(
+            of: audio, heard: heard, duration: take.duration, deviceUID: recordedDeviceUID,
+            isMicrophone: take.source == .microphone && take.fromKeyboard != true, onProgress: onProgress
+        )
         activeWrites[id] = work
 
         do {
@@ -1927,17 +1944,18 @@ final class Dictation {
             // Finish the decision before exposing a written take to the keyboard.
             guard store.take(id) != nil else { return }
             let microphone = lockedKey != nil || (take.source == .microphone && take.fromKeyboard != true)
-            let accepted: (String, [TimedWord])?
+            let verdict: Verdict
             if microphone {
-                accepted = await acceptedWords(
+                verdict = await acceptedWords(
                     words, audio: audio, deviceUID: recordedDeviceUID, capture: capture, locked: lockedKey != nil
                 )
             } else {
-                accepted = (words.text, words.heard)
+                verdict = .accepted(words.text, words.heard)
             }
+            if case let .refused(reason?) = verdict { show(.message(reason), for: 3) }
             guard var current = store.take(id) else { return }
             dismissCrashDraft(id)
-            guard let (finalText, finalHeard) = accepted else {
+            guard case let .accepted(finalText, finalHeard) = verdict else {
                 // The lock can miss its own person, so a new recording keeps
                 // its sound and none of the words. A rewrite must leave the
                 // saved text, audio and timestamps exactly as they were.
@@ -1962,9 +1980,6 @@ final class Dictation {
             current.writtenIn = Self.seconds(stoppedAt.duration(to: .now))
             store.update(current)
             store.setTimes(finalHeard, for: current.id)
-            if spotlightIndexingEnabled, current.hasWords, current.voiceLockSuppressed != true {
-                SpotlightIndexer.indexTake(id: current.id, text: current.text, date: current.recordedAt)
-            }
             syncKeyboardSnapshot()
             let forKeyboard = keyboardTake?.id == id && current.hasWords
             let keyboardField = keyboardTake?.field
@@ -2025,40 +2040,75 @@ final class Dictation {
         activeWrites[id]?.cancel()
     }
 
-    /// One decision for both new recordings and additions. Only the owner's
-    /// words and their matching timestamps may reach History or the keyboard.
+    /// The words of a sound: cleaned from what the page heard while it was
+    /// spoken, or recognized whole. New recordings, additions and Ghost Mode
+    /// all begin here and go on to `acceptedWords`.
+    private func recognition(
+        of audio: URL, heard: LiveWriting.Heard?, duration: TimeInterval, deviceUID: String?,
+        isMicrophone: Bool = true, onProgress: @escaping @Sendable (FileTranscriptionProgress) -> Void = { _ in }
+    ) -> Task<Writer.Words, any Error> {
+        let polish = polish
+        let writer = writer
+        return Task {
+            if let heard {
+                return Writer.Words(
+                    text: await Task.detached { polish(heard.text, words: heard.words) }.value,
+                    heard: heard.words.map(TimedWord.init),
+                    audioDuration: duration,
+                    usedSpeakerConditioning: heard.usedSpeakerConditioning
+                )
+            }
+            let conditioning = isMicrophone && writer.hasSpeakerConditioning
+                ? await prepareSpeakerConditioning(audioURL: audio, deviceUID: deviceUID) : nil
+            try Task.checkCancellation()
+            return try await writer.write(
+                fileURL: audio, polish: polish, speakerConditioning: conditioning, onProgress: onProgress
+            )
+        }
+    }
+
+    private enum Verdict {
+        case accepted(String, [TimedWord])
+        /// None of the words are the owner's, or, with the reason, the lock
+        /// had no way to tell.
+        case refused(String?)
+    }
+
+    /// One decision for new recordings, additions and Ghost Mode. Only the
+    /// owner's words and their matching timestamps may reach the person,
+    /// History or the keyboard.
     private func acceptedWords(
         _ words: Writer.Words, audio: URL, deviceUID: String?, capture: UInt64?, locked: Bool
-    ) async -> (String, [TimedWord])? {
-        let all = (words.text, words.heard)
+    ) async -> Verdict {
+        let all = Verdict.accepted(words.text, words.heard)
         let requiresMatch = locked || hasEnrolledVoice
         guard requiresMatch || voiceLockEnabled else { return all }
         if words.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            return requiresMatch || words.usedSpeakerConditioning ? nil : all
+            return requiresMatch || words.usedSpeakerConditioning ? .refused(nil) : all
         }
         let result = await evaluateVoiceLockWords(
             audioURL: audio, words: words.heard, deviceUID: deviceUID, capture: capture
         )
         switch result {
         case .suppressAll:
-            return nil
+            return .refused(nil)
         case .passThrough(let reason):
             guard requiresMatch && reason != .speakerMatched else { return all }
             if reason == .microphoneChanged || reason == .profileNotReady {
-                show(.message(String(localized: "Teach Voice Lock this microphone before dictating.")), for: 3)
+                return .refused(String(localized: "Teach Voice Lock this microphone before dictating."))
             } else if reason == .similarityUnavailable {
-                show(.message(String(localized: "Voice Lock is unavailable. Check Voice Lock in Settings.")), for: 3)
+                return .refused(String(localized: "Voice Lock is unavailable. Check Voice Lock in Settings."))
             }
-            return nil
+            return .refused(nil)
         case .keepSubset(let indices):
             let kept = indices.compactMap { words.heard.indices.contains($0) ? words.heard[$0] : nil }
             let raw = kept.map { $0.text.trimmingCharacters(in: .whitespacesAndNewlines) }
                 .filter { !$0.isEmpty }.joined(separator: " ")
-            guard !raw.isEmpty else { return nil }
+            guard !raw.isEmpty else { return .refused(nil) }
             let polish = polish
             let timed = kept.map { ASRResult.Word(text: $0.text, start: $0.start, end: $0.end) }
             let clean = await Task.detached(priority: .userInitiated) { polish(raw, words: timed) }.value
-            return clean.isEmpty ? nil : (clean, kept)
+            return clean.isEmpty ? .refused(nil) : .accepted(clean, kept)
         }
     }
 
@@ -2180,9 +2230,6 @@ final class Dictation {
             take.writtenIn = note.writtenIn
             store.insert(take)
             store.setTimes(note.heard, for: take.id)
-            if spotlightIndexingEnabled, take.hasWords {
-                SpotlightIndexer.indexTake(id: take.id, text: take.text, date: take.recordedAt)
-            }
         }
         syncKeyboardSnapshot()
         // Without the model they wait as `.writing`, and are written when it opens.
@@ -2258,47 +2305,25 @@ final class Dictation {
         }
         defer { background.end() }
 
-        let polish = polish
-        let writer = writer
         let lockedKey = take.pendingContinuation?.voiceLockDeviceKey
         let recordedDeviceUID = takeDeviceUIDs.removeValue(forKey: id) ?? (capture == nil ? lockedKey : nil)
-        let precomputedSpeakerCond: SpeakerConditioning?
-        if heard == nil, writer.hasSpeakerConditioning {
-            precomputedSpeakerCond = await prepareSpeakerConditioning(
-                audioURL: partURL,
-                deviceUID: recordedDeviceUID
-            )
-        } else {
-            precomputedSpeakerCond = nil
-        }
         let onProgress: @Sendable (FileTranscriptionProgress) -> Void = { [weak self] update in
             Task { @MainActor [weak self] in
                 self?.applyProgress(update, to: id)
             }
         }
-        let work = Task<Writer.Words, any Error> {
-            if let heard {
-                return Writer.Words(
-                    text: await Task.detached { polish(heard.text, words: heard.words) }.value,
-                    heard: heard.words.map(TimedWord.init),
-                    audioDuration: 0,
-                    usedSpeakerConditioning: heard.usedSpeakerConditioning
-                )
-            }
-            return try await writer.write(
-                fileURL: partURL,
-                polish: polish,
-                speakerConditioning: precomputedSpeakerCond,
-                onProgress: onProgress
-            )
-        }
+        let work = recognition(
+            of: partURL, heard: heard, duration: 0, deviceUID: recordedDeviceUID, onProgress: onProgress
+        )
         activeWrites[id] = work
 
         do {
             let added = try await work.value
-            guard let (accepted, addedHeard) = await acceptedWords(
+            let verdict = await acceptedWords(
                 added, audio: partURL, deviceUID: recordedDeviceUID, capture: capture, locked: lockedKey != nil
-            ) else {
+            )
+            if case let .refused(reason?) = verdict { show(.message(reason), for: 3) }
+            guard case let .accepted(accepted, addedHeard) = verdict else {
                 // The addition's sound stays as a recording of its own. If
                 // that cannot be saved, it stays the addition it was.
                 guard var latest = store.take(id), latest.pendingContinuation == take.pendingContinuation else { return }
@@ -2383,9 +2408,6 @@ final class Dictation {
             if let baseAudioURL { try? FileManager.default.removeItem(at: baseAudioURL) }
             try? FileManager.default.removeItem(at: partURL)
 
-            if spotlightIndexingEnabled, latest.hasWords, latest.voiceLockSuppressed != true {
-                SpotlightIndexer.indexTake(id: latest.id, text: latest.text, date: latest.recordedAt)
-            }
             syncKeyboardSnapshot()
             let copied = copies && latest.hasWords && copiesEachTake
             if copied {

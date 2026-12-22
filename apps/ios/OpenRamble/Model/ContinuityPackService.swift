@@ -14,12 +14,12 @@ enum ContinuityPackService {
 
         var summary: String {
             var parts: [String] = []
-            if takesAdded > 0 { parts.append("\(takesAdded) dictations") }
+            if takesAdded > 0 { parts.append(String(localized: "Dictations: \(takesAdded)")) }
             let wordTotal = wordsAdded + wordsUpdated
-            if wordTotal > 0 { parts.append("\(wordTotal) dictionary items") }
-            if voiceLockImported { parts.append("Voice Lock profile") }
-            if parts.isEmpty { return String(localized: "Everything in this Continuity Pack is already on this device.") }
-            return String(localized: "Imported \(parts.joined(separator: ", ")).")
+            if wordTotal > 0 { parts.append(String(localized: "Words: \(wordTotal)")) }
+            if voiceLockImported { parts.append(String(localized: "Voice Lock")) }
+            if parts.isEmpty { return String(localized: "Everything in this pack is already here.") }
+            return ([String(localized: "Added")] + parts).dotted
         }
     }
 

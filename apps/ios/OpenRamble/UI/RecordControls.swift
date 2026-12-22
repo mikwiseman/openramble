@@ -1,3 +1,4 @@
+import DictationCore
 import SwiftUI
 
 /// One continuous touch target across idle, startup, listening and release.
@@ -99,10 +100,11 @@ struct RecordingDock: View {
                     Button {
                         _ = dictation.dropMomentFlag()
                     } label: {
-                        Label(
-                            dictation.activeMomentFlags.isEmpty ? "Flag" : "Flag · \(dictation.activeMomentFlags.count)",
-                            systemImage: "flag.fill"
-                        )
+                        Label {
+                            Text(verbatim: MomentFlag.title(count: dictation.activeMomentFlags.count))
+                        } icon: {
+                            Image(systemName: "flag.fill")
+                        }
                         .typeset(Bauspiel.Typography.smallLabel)
                         .foregroundStyle(Bauspiel.Brand.dot)
                         .padding(.horizontal, 14)
@@ -209,7 +211,7 @@ struct RunningTime: View {
                 .foregroundStyle(tint.opacity(0.65))
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
-                .accessibilityLabel("Paused time")
+                .accessibilityLabel("Recording time")
         }
     }
 }

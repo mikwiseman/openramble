@@ -377,7 +377,7 @@ struct TakeView: View {
                     #endif
                     if take.hasWords {
                         Button { exportMarkdown(take) } label: {
-                            Label("Export Markdown", systemImage: "doc.text")
+                            Label("Export as Markdown", systemImage: "doc.text")
                         }
                     }
                     if let original = previousBeforeRewrite {
@@ -466,7 +466,7 @@ struct TakeView: View {
                                             .padding(.horizontal, 10)
                                             .padding(.vertical, 4)
                                             .background(Bauspiel.Palette.ink, in: Capsule())
-                                        Button("Show Original") {
+                                        Button("Show original") {
                                             dictation.revertShape(take.id)
                                         }
                                         .typeset(Bauspiel.Typography.smallLabel)
@@ -577,31 +577,24 @@ struct TakeView: View {
     }
 
     private func shapeRecipeDisplayTitle(for recipeID: String?) -> String {
-        switch recipeID {
-        case ShapeRecipe.bullets.recipeID: "Bullets"
-        case ShapeRecipe.actionItems.recipeID: "Tasks"
-        case ShapeRecipe.email.recipeID: "Email"
-        case ShapeRecipe.shorten.recipeID: "Shorten"
-        case ShapeRecipe.spec.recipeID: "Spec"
-        case ShapeRecipe.post.recipeID: "Post"
-        default: "Shaped"
-        }
+        Self.shapes.first { $0.recipe?.recipeID == recipeID }?.title ?? String(localized: "Reworded")
     }
+
+    private static let shapes: [(title: String, recipe: ShapeRecipe?)] = [
+        (String(localized: "Original"), nil),
+        (String(localized: "Bullets"), .bullets),
+        (String(localized: "Tasks"), .actionItems),
+        (String(localized: "Email"), .email),
+        (String(localized: "Shorten"), .shorten),
+        (String(localized: "Spec"), .spec),
+        (String(localized: "Post"), .post),
+    ]
 
     /// Crisp Bauspiel bottom recipe pill bar (Two-Layer Ramble: Clean Verbatim always 1 tap away).
     private func shapeItBar(for take: Take) -> some View {
-        let recipes: [(title: String, recipe: ShapeRecipe?)] = [
-            ("Original", nil),
-            ("Bullets", .bullets),
-            ("Tasks", .actionItems),
-            ("Email", .email),
-            ("Shorten", .shorten),
-            ("Spec", .spec),
-            ("Post", .post),
-        ]
-        return ScrollView(.horizontal, showsIndicators: false) {
+        ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 6) {
-                ForEach(Array(recipes.enumerated()), id: \.offset) { _, entry in
+                ForEach(Array(Self.shapes.enumerated()), id: \.offset) { _, entry in
                     let isSelected: Bool = if let recipe = entry.recipe {
                         take.shapeRecipeID == recipe.recipeID && take.shapedText != nil
                     } else {
@@ -669,7 +662,11 @@ struct TakeView: View {
                         Button {
                             _ = dictation.addMomentFlag(to: take.id, at: pos, label: nil)
                         } label: {
-                            Label("Flag \(MomentFlag.formatTimestamp(pos))", systemImage: "flag.fill")
+                            Label {
+                                Text(verbatim: [String(localized: "Flag"), MomentFlag.formatTimestamp(pos)].dotted)
+                            } icon: {
+                                Image(systemName: "flag.fill")
+                            }
                                 .typeset(Bauspiel.Typography.meta)
                                 .foregroundStyle(Bauspiel.Palette.onInk)
                                 .padding(.horizontal, 10)
@@ -717,7 +714,7 @@ struct TakeView: View {
         }
         if !items.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
-                Text("SPOKEN REMINDERS")
+                Text("Reminders")
                     .typeset(Bauspiel.Typography.meta)
                     .foregroundStyle(Bauspiel.Palette.grey)
                 ForEach(items) { reminder in
@@ -765,7 +762,7 @@ struct TakeView: View {
         }
     }
 
-    /// Collapsible In-Person Hybrid Meeting Notepad + 1-tap "Blend Notes + Flags".
+    /// Collapsible In-Person Hybrid Meeting Notepad + 1-tap "Combine notes".
     private func hybridNotesSection(for take: Take) -> some View {
         let notes = take.manualNotes ?? []
         let canBlend = !notes.isEmpty || take.hasFlags
@@ -779,7 +776,7 @@ struct TakeView: View {
                     HStack(spacing: 6) {
                         Image(systemName: notesExpanded ? "chevron.down" : "chevron.right")
                             .font(.caption.weight(.semibold))
-                        Text(notes.isEmpty ? "Notes" : "Notes (\(notes.count))")
+                        Text(verbatim: ([String(localized: "Notes")] + (notes.isEmpty ? [] : [notes.count.formatted()])).dotted)
                             .typeset(Bauspiel.Typography.smallLabel)
                     }
                     .foregroundStyle(Bauspiel.Palette.ink)
@@ -789,7 +786,7 @@ struct TakeView: View {
                 Spacer(minLength: 8)
 
                 if canBlend {
-                    Button("Blend Notes + Flags") {
+                    Button("Combine notes") {
                         let blended = HybridTakeBlender.blend(take: take, timedWords: store.times(for: take.id))
                         blendedNotesMarkdown = blended.markdown
                     }
@@ -804,7 +801,7 @@ struct TakeView: View {
 
             if notesExpanded {
                 HStack(spacing: 8) {
-                    TextField("Add a meeting bullet…", text: $newNoteDraft)
+                    TextField("Add a note…", text: $newNoteDraft)
                         .typeset(Bauspiel.Typography.note)
                         .submitLabel(.done)
                         .onSubmit { commitNote(to: take) }
@@ -819,11 +816,11 @@ struct TakeView: View {
 
                 ForEach(notes) { note in
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Text("• \(note.text)")
+                        Text(verbatim: "• \(note.text)")
                             .typeset(Bauspiel.Typography.note)
                             .foregroundStyle(Bauspiel.Palette.ink)
                         if let offset = note.offsetSeconds {
-                            Text("[\(MomentFlag.formatTimestamp(offset))]")
+                            Text(verbatim: MomentFlag.formatTimestamp(offset))
                                 .typeset(Bauspiel.Typography.meta)
                                 .foregroundStyle(Bauspiel.Palette.grey)
                         }
@@ -836,6 +833,7 @@ struct TakeView: View {
                                 .foregroundStyle(Bauspiel.Palette.grey)
                         }
                         .buttonStyle(.plain)
+                        .accessibilityLabel("Delete")
                     }
                 }
             }
@@ -1387,7 +1385,7 @@ private struct BlendedNotesSheet: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(TakeView.margin)
             }
-            .navigationTitle("Blended Notes")
+            .navigationTitle("Combined notes")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .bottomBar) {
@@ -1475,7 +1473,7 @@ private struct WordFixSheet: View {
                     Text("Fix word")
                         .typeset(Bauspiel.Typography.heading)
                         .foregroundStyle(Bauspiel.Palette.ink)
-                    Text("Heard as “\(item.spoken)”")
+                    Text("Heard as \(item.spoken)")
                         .typeset(Bauspiel.Typography.note)
                         .foregroundStyle(Bauspiel.Palette.grey)
                 }
@@ -1502,7 +1500,7 @@ private struct WordFixSheet: View {
             }
 
             if item.occurrenceCount > 1 {
-                Toggle("Rewrite all \(item.occurrenceCount) matches", isOn: $replaceAll)
+                Toggle("Fix all matches (\(item.occurrenceCount))", isOn: $replaceAll)
                     .typeset(Bauspiel.Typography.note)
                     .tint(Bauspiel.Palette.ink)
             }
@@ -1515,7 +1513,7 @@ private struct WordFixSheet: View {
                 Button("Cancel") { dismiss() }
                     .buttonStyle(.quiet)
                 Spacer(minLength: 0)
-                Button("Save & fix", action: commit)
+                Button("Save", action: commit)
                     .buttonStyle(.ink)
                     .disabled(written.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }

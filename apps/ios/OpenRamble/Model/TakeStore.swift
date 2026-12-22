@@ -12,6 +12,8 @@ import Observation
 @Observable
 final class TakeStore {
     private(set) var takes: [Take] = []
+    /// Told after every change to `takes`, whoever made it.
+    @ObservationIgnored var onChange: (() -> Void)?
     /// The last failure to save, shown to the person rather than swallowed.
     private(set) var saveFailure: String?
 
@@ -120,6 +122,7 @@ final class TakeStore {
         }
         try persist(updated)
         takes = updated
+        onChange?()
     }
 
     func delete(_ id: Take.ID) {
@@ -217,6 +220,7 @@ final class TakeStore {
         } catch {
             saveFailure = String(localized: "Your dictations could not be saved: \(error.localizedDescription)")
         }
+        onChange?()
     }
 }
 

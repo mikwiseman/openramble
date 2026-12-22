@@ -90,9 +90,9 @@ public struct StopDictationIntent: LiveActivityIntent {
 /// Appends new speech onto the most recent take within the 45-minute rolling
 /// ramble window (or starts a new take if none is recent).
 public struct AppendToLastTakeIntent: AudioRecordingIntent, LiveActivityIntent {
-    public static let title: LocalizedStringResource = "Append to Last Take"
+    public static let title: LocalizedStringResource = "Continue last dictation"
     public static let description = IntentDescription(
-        "Continue recording onto your most recent dictation on this device."
+        "Goes on with your last dictation, or starts a new one."
     )
 
     public init() {}

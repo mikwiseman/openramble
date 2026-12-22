@@ -152,6 +152,25 @@ actor TimedFakeEngine: BatchASREngineAdapting {
     }
 }
 
+/// Spotlight as far as the tests go: what it was given and not told to drop.
+@MainActor
+final class FakeSpotlight {
+    private(set) var texts: [Take.ID: String] = [:]
+    /// Every text it was ever given.
+    private(set) var given: [String] = []
+
+    /// As if an earlier run of the app had left something behind.
+    init(left: [Take.ID: String] = [:]) { texts = left }
+
+    var shelf: SpotlightShelf {
+        SpotlightShelf(index: .init(
+            put: { id, shown in self.texts[id] = shown.text; self.given.append(shown.text) },
+            remove: { ids in for id in ids { self.texts[id] = nil } },
+            removeAll: { await Task.yield(); self.texts = [:] }
+        ))
+    }
+}
+
 @MainActor
 struct Rig {
     let root: URL
@@ -160,6 +179,9 @@ struct Rig {
     let recorder: FakeRecorder
     let dictation: Dictation
     let defaults: UserDefaults
+    let spotlight = FakeSpotlight()
+    /// Where copies went before a folder had to be chosen.
+    var oldVault: URL { root.appending(path: "Documents/OpenRambleVault", directoryHint: .isDirectory) }
     /// What the app and its keyboard share.
     var group: URL { root.appending(path: "group", directoryHint: .isDirectory) }
 
@@ -183,6 +205,8 @@ struct Rig {
             defaults: defaults,
             keyboardContainer: root.appending(path: "group", directoryHint: .isDirectory),
             voiceLockBackend: voiceLockBackend,
+            spotlight: spotlight.shelf,
+            oldVault: root.appending(path: "Documents/OpenRambleVault", directoryHint: .isDirectory),
             autoCopy: autoCopy
         )
         if modelReady { await dictation.modelBecameReady(at: root) }

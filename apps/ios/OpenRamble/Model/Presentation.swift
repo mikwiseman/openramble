@@ -47,6 +47,13 @@ extension String {
     }
 }
 
+extension MomentFlag {
+    /// The button that flags this moment, with how many there are.
+    static func title(count: Int) -> String {
+        ([String(localized: "Flag")] + (count > 0 ? [count.formatted()] : [])).dotted
+    }
+}
+
 extension [String] {
     /// Small facts on one line, "13 sec · 22 words", in the interface's
     /// direction.

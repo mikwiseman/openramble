@@ -158,8 +158,8 @@ struct SettingsView: View {
 
                     Toggle(isOn: $dictation.preferBuiltInMicOverAirPods) {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("Prefer iPhone Mic over AirPods")
-                            Text("Keeps stereo playback clear and cuts wind noise while walking.")
+                            Text("Prefer the \(DeviceName.current) microphone over AirPods")
+                            Text("Music in AirPods keeps its full sound.")
                                 .typeset(Bauspiel.Typography.note)
                                 .foregroundStyle(Bauspiel.Palette.grey)
                         }
@@ -168,8 +168,8 @@ struct SettingsView: View {
 
                     Toggle(isOn: $dictation.duckBackgroundAudio) {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("Duck background audio")
-                            Text("Lowers music or podcasts while you speak, then restores them.")
+                            Text("Lower other audio")
+                            Text("Music and podcasts get quieter, then come back.")
                                 .typeset(Bauspiel.Typography.note)
                                 .foregroundStyle(Bauspiel.Palette.grey)
                         }
@@ -179,7 +179,7 @@ struct SettingsView: View {
                     Toggle(isOn: $dictation.whisperModeEnabled) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Whisper Mode")
-                            Text("Boosts quiet speech cleanly for late-night dictation.")
+                            Text("For when you have to speak very quietly.")
                                 .typeset(Bauspiel.Typography.note)
                                 .foregroundStyle(Bauspiel.Palette.grey)
                         }
@@ -191,7 +191,7 @@ struct SettingsView: View {
                     note("Copies it when it is ready. The clipboard stays on this \(DeviceName.current).")
                 }
 
-                // Weekly Pulse (Local Telemetry)
+                // Numbers, counted on this device
                 Section {
                     BauspielStatsSectionCard(
                         snapshot: dictation.statsSnapshot,
@@ -205,12 +205,12 @@ struct SettingsView: View {
                         }
                     )
                 } header: {
-                    header("Weekly Pulse")
+                    header("Your numbers")
                 } footer: {
-                    note("Strictly numeric counters on this device. Zero words are ever stored in stats.")
+                    note("Only numbers are kept here, never your words. Time saved is an estimate, with typing at 53 words a minute.")
                 }
 
-                // Zero-Cloud Continuity & Local Markdown Vault
+                // Packs for the Mac, and Markdown files in a folder
                 Section {
                     Button {
                         let url = ContinuityPackService.defaultExportURL()
@@ -226,13 +226,13 @@ struct SettingsView: View {
                             statusMessage = error.localizedDescription
                         }
                     } label: {
-                        row("Export Continuity Pack (.ramblepack)", tool: "il-export")
+                        row("Export a Ramble pack", tool: "il-export")
                     }
 
                     Button {
                         importingContinuityPack = true
                     } label: {
-                        row("Import Continuity Pack (.ramblepack)", tool: "il-download")
+                        row("Import a Ramble pack", tool: "il-download")
                     }
 
                     Toggle(isOn: Binding(
@@ -246,8 +246,8 @@ struct SettingsView: View {
                         }
                     )) {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("Auto-export Markdown vault")
-                            Text("Skipped automatically in Ghost Mode.")
+                            Text("Save each dictation to a folder")
+                            Text("As a Markdown file. Not in Ghost Mode.")
                                 .typeset(Bauspiel.Typography.note)
                                 .foregroundStyle(Bauspiel.Palette.grey)
                         }
@@ -263,19 +263,19 @@ struct SettingsView: View {
                                     .foregroundStyle(Bauspiel.Palette.grey)
                             }
                         } label: {
-                            row("Vault folder", tool: "il-folder")
+                            row("Folder", tool: "il-folder")
                         }
                     }
 
                     Picker(selection: $dictation.markdownVaultLayout) {
-                        Text("One File Per Take").tag(MarkdownVaultLayout.oneFilePerTake)
-                        Text("Daily Log (YYYY-MM-DD.md)").tag(MarkdownVaultLayout.dailyVoiceLog)
+                        Text("One file per dictation").tag(MarkdownVaultLayout.oneFilePerTake)
+                        Text("One file per day").tag(MarkdownVaultLayout.dailyVoiceLog)
                     } label: {
-                        row("Vault layout", tool: "il-file")
+                        row("Files", tool: "il-file")
                     }
 
                     Toggle(isOn: $dictation.markdownVaultUseObsidianWikilinks) {
-                        Text("Use Obsidian wikilinks")
+                        Text("Links for Obsidian")
                     }
                     .tint(Self.switchOn)
 
@@ -286,7 +286,7 @@ struct SettingsView: View {
                             pickVaultFolder(for: .exportAll)
                         }
                     } label: {
-                        row("Export all to vault now", tool: "il-share")
+                        row("Export all dictations now", tool: "il-share")
                     }
                     .disabled(store.takes.isEmpty || dictation.ghostModeEnabled)
 
@@ -296,9 +296,9 @@ struct SettingsView: View {
                             .foregroundStyle(Bauspiel.Palette.grey)
                     }
                 } header: {
-                    header("Continuity & Vault")
+                    header("Export and import")
                 } footer: {
-                    note("Sync takes, flags, and your dictionary with Mac via AirDrop or Files — zero cloud, SHA-256 verified.")
+                    note("A pack holds your dictations, your words and your Voice Lock profile. Send it to your Mac with AirDrop or Files.")
                 }
 
                 // Privacy
@@ -488,12 +488,15 @@ struct SettingsView: View {
     private func vaultFolderPicked(_ result: Result<URL, any Error>) {
         do {
             let url = try result.get()
-            try dictation.setMarkdownVaultFolder(url)
-            statusMessage = "Vault folder set to \(url.lastPathComponent)."
+            let movedAll = try dictation.setMarkdownVaultFolder(url)
+            statusMessage = nil
             switch afterVaultFolder {
             case .autoExport: dictation.markdownVaultAutoExportEnabled = true
             case .exportAll: exportToVault()
             case nil: break
+            }
+            if !movedAll {
+                statusMessage = String(localized: "Some older copies could not be moved to this folder. They are still in Ramble.")
             }
         } catch {
             statusMessage = error.localizedDescription
@@ -502,10 +505,7 @@ struct SettingsView: View {
     }
 
     private func exportToVault() {
-        let count = dictation.exportAllTakesToMarkdownVault()
-        statusMessage = count > 0
-            ? "Exported \(count) dictations to Markdown vault."
-            : "No dictations exported."
+        statusMessage = String(localized: "Dictations exported: \(dictation.exportAllTakesToMarkdownVault())")
     }
 
     /// Optional upgrade to the shipping speech model while an earlier verified

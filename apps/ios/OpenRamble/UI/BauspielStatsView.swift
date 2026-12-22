@@ -1,4 +1,5 @@
 import DictationCore
+import OpenRambleKit
 import SwiftUI
 import UIKit
 
@@ -88,14 +89,12 @@ struct BauspielStatsCardView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             HStack(alignment: .firstTextBaseline) {
-                Text("RAMBLE PULSE")
+                Text(verbatim: "Ramble")
                     .font(.system(size: 12, weight: .semibold))
-                    .tracking(1.6)
                     .foregroundStyle(Color(red: 0.35, green: 0.37, blue: 0.41))
                 Spacer()
-                Text("100% ON-DEVICE")
+                Text("Written on this \(DeviceName.current)")
                     .font(.system(size: 11, weight: .medium))
-                    .tracking(1.0)
                     .foregroundStyle(Color(red: 0.35, green: 0.37, blue: 0.41))
             }
 
@@ -106,26 +105,26 @@ struct BauspielStatsCardView: View {
             HStack(alignment: .firstTextBaseline, spacing: 24) {
                 statMetric(
                     value: snapshot.totalWords.formatted(.number),
-                    label: "Words spoken"
+                    label: "Words"
                 )
                 statMetric(
-                    value: String(format: "%.1fx", max(0, snapshot.speedMultiplierVsTyping)),
-                    label: "vs typing"
+                    value: max(0, snapshot.speedMultiplierVsTyping).formatted(.number.precision(.fractionLength(1))) + "×",
+                    label: "Compared with typing"
                 )
             }
 
             HStack(alignment: .firstTextBaseline, spacing: 24) {
                 statMetric(
-                    value: "\(Int(snapshot.minutesReclaimed.rounded())) min",
-                    label: "Time reclaimed"
+                    value: Int(snapshot.minutesReclaimed.rounded()).formatted(),
+                    label: "Minutes saved"
                 )
                 statMetric(
-                    value: "\(snapshot.currentDailyStreak(asOf: now))d",
-                    label: "Active streak"
+                    value: snapshot.currentDailyStreak(asOf: now).formatted(),
+                    label: "Days in a row"
                 )
                 statMetric(
-                    value: "\(Int(snapshot.averageWPM.rounded()))",
-                    label: "Avg WPM"
+                    value: Int(snapshot.averageWPM.rounded()).formatted(),
+                    label: "Words a minute"
                 )
             }
         }
@@ -139,7 +138,7 @@ struct BauspielStatsCardView: View {
         }
     }
 
-    private func statMetric(value: String, label: String) -> some View {
+    private func statMetric(value: String, label: LocalizedStringKey) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(value)
                 .font(.system(size: 24, weight: .semibold).monospacedDigit())
@@ -171,12 +170,20 @@ enum BauspielStatsCardRenderer {
     }
 }
 
-/// Compact Weekly Pulse card embedded in Settings with 1-tap Share Card sheet.
+/// The numbers in Settings, with a button that shares them as a picture.
 struct BauspielStatsSectionCard: View {
     let snapshot: RambleStatsSnapshot
     let onShare: () -> Void
     let onReset: () -> Void
     @State private var confirmsReset = false
+
+    private var facts: [String] {
+        [
+            (String(localized: "Words a minute"), Int(snapshot.averageWPM.rounded())),
+            (String(localized: "Minutes saved"), Int(snapshot.minutesReclaimed.rounded())),
+            (String(localized: "Days in a row"), snapshot.currentDailyStreak(asOf: .now)),
+        ].map { "\($0): \($1.formatted())" }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -184,20 +191,22 @@ struct BauspielStatsSectionCard: View {
                 BauspielSculptureView(blocks: BauspielSculptureLayout.generate(from: snapshot, maxBlocks: 10))
                     .frame(width: 72, height: 64)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("\(snapshot.totalWords.formatted(.number)) words")
+                    Text("\(snapshot.totalWords) words")
                         .typeset(Bauspiel.Typography.heading)
                         .foregroundStyle(Bauspiel.Palette.ink)
                         .monospacedDigit()
-                    Text("\(Int(snapshot.averageWPM.rounded())) WPM · \(Int(snapshot.minutesReclaimed.rounded())) min reclaimed · \(snapshot.currentDailyStreak(asOf: .now))d streak")
-                        .typeset(Bauspiel.Typography.meta)
-                        .foregroundStyle(Bauspiel.Palette.grey)
+                    VStack(alignment: .leading, spacing: 0) {
+                        ForEach(facts, id: \.self) { Text(verbatim: $0) }
+                    }
+                    .typeset(Bauspiel.Typography.meta)
+                    .foregroundStyle(Bauspiel.Palette.grey)
                 }
                 Spacer(minLength: 0)
             }
 
             HStack(spacing: 10) {
                 Button(action: onShare) {
-                    Label("Share Stats Card", systemImage: "square.and.arrow.up")
+                    Label("Share", systemImage: "square.and.arrow.up")
                         .typeset(Bauspiel.Typography.smallLabel)
                 }
                 .buttonStyle(.soft)
@@ -206,10 +215,10 @@ struct BauspielStatsSectionCard: View {
                 if snapshot.totalTakes > 0 {
                     Button("Reset") { confirmsReset = true }
                         .buttonStyle(.quiet)
-                        .confirmationDialog("Reset local stats?", isPresented: $confirmsReset, titleVisibility: .visible) {
+                        .confirmationDialog("Reset your numbers?", isPresented: $confirmsReset, titleVisibility: .visible) {
                             Button("Reset", role: .destructive, action: onReset)
                         } message: {
-                            Text("Clears numeric counts on this device. Your dictations stay untouched.")
+                            Text("Only the counts go. Your dictations stay.")
                         }
                 }
             }
