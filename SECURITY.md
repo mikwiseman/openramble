@@ -25,7 +25,8 @@ the person moves them to the Trash. Dictations live under `History` beside it,
 for as long as "Keep dictations" says. A screen recording stores its local
 `video.mp4` beside the WAV, transcript and metadata. Recovery audio after a
 technical failure may remain under `RecoveredAudio` for up to seven days. Recognized text is never written to logs or sent to
-a service. The app marks its folder to be left out of backups.
+a service. History and Recordings are part of Time Machine backups; `Takes`,
+`RecoveredAudio`, the models and the voice profiles are left out.
 
 The Mac app is intentionally not sandboxed because inserting text into other apps
 requires Accessibility access. The presence of the global hotkey monitor and
