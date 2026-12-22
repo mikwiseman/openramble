@@ -665,25 +665,34 @@ private struct CoveredHistoryRow: View {
                     .lineLimit(featured ? 7 : 3)
                     .inItsOwnDirection(take.text)
                     .privacySensitive()
-            } else if take.state == .writing {
-                Text(WritingLine.label(for: dictation.progress[take.id]))
-                    .typeset(Bauspiel.Typography.note)
-                    .foregroundStyle(Bauspiel.Palette.grey)
-            } else if take.state == .silent {
-                Text(take.leftOutByLock ? "Your voice wasn’t heard" : "No speech detected")
-                    .typeset(Bauspiel.Typography.note)
-                    .foregroundStyle(Bauspiel.Palette.grey)
             } else {
-                Text("Audio saved, not written yet.")
+                Text(verbatim: standing)
                     .typeset(Bauspiel.Typography.note)
                     .foregroundStyle(Bauspiel.Palette.grey)
             }
         }
         .padding(.vertical, 4)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(isCovered ? Text("Covered dictation") : Text(verbatim: take.meta + " " + take.text))
+        .accessibilityLabel(Text(verbatim: spoken))
+    }
+
+    /// The words, or what stands in their place while there are none.
+    private var standing: String {
+        switch take.state {
+        case .written: isCovered ? String(localized: "Covered dictation") : take.text
+        case .writing: WritingLine.label(for: dictation.progress[take.id])
+        case .silent: take.leftOutByLock ? String(localized: "Your voice wasn’t heard") : String(localized: "No speech detected")
+        case .failed: String(localized: "Audio saved, not written yet.")
+        }
+    }
+
+    /// The row for VoiceOver: when, how many flags, and the words or their state.
+    private var spoken: String {
+        let flags = take.momentFlags?.count ?? 0
+        return ([take.meta] + (flags > 0 ? [MomentFlag.title(count: flags)] : []) + [standing]).joined(separator: ", ")
     }
 }
+
 enum TakeList {
     struct Day {
         let day: Date
@@ -794,7 +803,7 @@ struct SearchResults: View {
                 .padding(.bottom, 12)
             }
             .buttonStyle(RowStyle())
-            .accessibilityLabel(match.passage.text)
+            .accessibilityLabel(Text(verbatim: [Self.caption(take), match.passage.text].joined(separator: ", ")))
         }
     }
 
