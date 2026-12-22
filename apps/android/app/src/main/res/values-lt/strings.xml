@@ -178,7 +178,7 @@
     <string name="take_write_on">Parašyti įrenginyje %1$s</string>
     <string name="sent_sending">Siunčiama į įrenginį %1$s</string>
     <string name="sent_asks">Dabar leiskite tai įrenginyje %1$s.</string>
-    <string name="sent_written">Parašyta įrenginyje %1$s.</string>
+    <string name="sent_written">Išsiųsta į įrenginį %1$s.</string>
     <string name="sent_waits">Jūsų žodžiai laukia įrenginio %1$s ekrane.</string>
     <string name="sent_refused">Įrenginys %1$s neleidžia šiam telefonui ten rašyti. Tai galite pakeisti jo nustatymuose.</string>
     <string name="sent_busy">Įrenginys %1$s dabar užimtas. Netrukus bandykite dar kartą.</string>

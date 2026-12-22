@@ -174,7 +174,7 @@
     <string name="take_write_on">Kirjuta seadmesse %1$s</string>
     <string name="sent_sending">Saatmine seadmesse %1$s</string>
     <string name="sent_asks">Nüüd lubage see seadmes %1$s.</string>
-    <string name="sent_written">Kirjutatud seadmesse %1$s.</string>
+    <string name="sent_written">Saadetud seadmesse %1$s.</string>
     <string name="sent_waits">Teie sõnad ootavad seadme %1$s ekraanil.</string>
     <string name="sent_refused">Seade %1$s ei luba sellel telefonil sinna kirjutada. Saate seda seal seadetes muuta.</string>
     <string name="sent_busy">Seade %1$s on praegu hõivatud. Proovige hetke pärast uuesti.</string>

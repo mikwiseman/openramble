@@ -174,7 +174,7 @@
     <string name="take_write_on">Typen op %1$s</string>
     <string name="sent_sending">Verzenden naar %1$s</string>
     <string name="sent_asks">Sta het nu toe op %1$s.</string>
-    <string name="sent_written">Getypt op %1$s.</string>
+    <string name="sent_written">Verzonden naar %1$s.</string>
     <string name="sent_waits">Je woorden wachten op het scherm van %1$s.</string>
     <string name="sent_refused">Deze telefoon mag niet typen op %1$s. Je kunt dat daar wijzigen in de instellingen.</string>
     <string name="sent_busy">%1$s is nu met iets anders bezig. Probeer het zo opnieuw.</string>

@@ -178,7 +178,7 @@
     <string name="take_write_on">Napisz na urządzeniu %1$s</string>
     <string name="sent_sending">Wysyłanie na urządzenie %1$s</string>
     <string name="sent_asks">Teraz wyraź zgodę na urządzeniu %1$s.</string>
-    <string name="sent_written">Napisano na urządzeniu %1$s.</string>
+    <string name="sent_written">Wysłano na urządzenie %1$s.</string>
     <string name="sent_waits">Twoje słowa czekają na ekranie urządzenia %1$s.</string>
     <string name="sent_refused">Urządzenie %1$s nie pozwala temu telefonowi tam pisać. Możesz to zmienić w jego ustawieniach.</string>
     <string name="sent_busy">Urządzenie %1$s jest teraz zajęte. Spróbuj ponownie za chwilę.</string>

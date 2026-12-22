@@ -176,7 +176,7 @@
     <string name="take_write_on">Rakstīt ierīcē %1$s</string>
     <string name="sent_sending">Sūta uz ierīci %1$s</string>
     <string name="sent_asks">Tagad atļaujiet to ierīcē %1$s.</string>
-    <string name="sent_written">Uzrakstīts ierīcē %1$s.</string>
+    <string name="sent_written">Nosūtīts uz ierīci %1$s.</string>
     <string name="sent_waits">Jūsu vārdi gaida ierīces %1$s ekrānā.</string>
     <string name="sent_refused">Ierīce %1$s neļauj šim tālrunim tur rakstīt. To var mainīt tās iestatījumos.</string>
     <string name="sent_busy">Ierīce %1$s pašlaik ir aizņemta. Pēc brīža mēģiniet vēlreiz.</string>

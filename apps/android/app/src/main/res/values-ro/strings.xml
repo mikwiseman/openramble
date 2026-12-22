@@ -176,7 +176,7 @@
     <string name="take_write_on">Scrieți pe %1$s</string>
     <string name="sent_sending">Se trimite către %1$s</string>
     <string name="sent_asks">Acum permiteți pe %1$s.</string>
-    <string name="sent_written">S-a scris pe %1$s.</string>
+    <string name="sent_written">Trimis către %1$s.</string>
     <string name="sent_waits">Cuvintele dvs. așteaptă pe ecranul dispozitivului %1$s.</string>
     <string name="sent_refused">Dispozitivul %1$s nu permite acestui telefon să scrie acolo. Puteți schimba asta în setările lui.</string>
     <string name="sent_busy">Dispozitivul %1$s este ocupat acum. Încercați din nou puțin mai târziu.</string>

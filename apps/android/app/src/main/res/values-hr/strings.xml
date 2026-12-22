@@ -176,7 +176,7 @@
     <string name="take_write_on">Napiši na uređaju %1$s</string>
     <string name="sent_sending">Slanje na uređaj %1$s</string>
     <string name="sent_asks">Sada to dozvolite na uređaju %1$s.</string>
-    <string name="sent_written">Napisano na uređaju %1$s.</string>
+    <string name="sent_written">Poslano na uređaj %1$s.</string>
     <string name="sent_waits">Vaše riječi čekaju na zaslonu uređaja %1$s.</string>
     <string name="sent_refused">Uređaj %1$s ne dozvoljava ovom telefonu da ondje piše. To možete promijeniti u njegovim postavkama.</string>
     <string name="sent_busy">Uređaj %1$s trenutačno je zauzet. Pokušajte ponovno za koji trenutak.</string>

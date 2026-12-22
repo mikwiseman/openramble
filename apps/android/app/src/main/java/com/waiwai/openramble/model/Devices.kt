@@ -82,6 +82,9 @@ data class DevicesView(
 ) {
     /** Where a dictation can be written now. Its person may still say no. */
     val computersNear: List<OtherDevice> get() = devices.filter { it.takes }
+
+    /** The person is on the way to a computer that asks. With the screen off, the question would be gone there. */
+    val keepsScreenOn: Boolean get() = sent?.fate == Fate.ASKS
 }
 
 @Serializable
@@ -103,9 +106,6 @@ enum class Fate {
 
     /** Something can still become of them, and nothing else is sent meanwhile. */
     val isOpen: Boolean get() = this == SENDING || this == ASKS
-
-    /** The computer has them. */
-    val hasArrived: Boolean get() = this == WRITTEN || this == WAITS
 }
 
 @Serializable

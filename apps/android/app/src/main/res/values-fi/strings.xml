@@ -174,7 +174,7 @@
     <string name="take_write_on">Kirjoita laitteelle %1$s</string>
     <string name="sent_sending">Lähetetään laitteelle %1$s</string>
     <string name="sent_asks">Salli se nyt laitteessa %1$s.</string>
-    <string name="sent_written">Kirjoitettu laitteelle %1$s.</string>
+    <string name="sent_written">Lähetetty laitteelle %1$s.</string>
     <string name="sent_waits">Sanasi odottavat laitteen %1$s näytöllä.</string>
     <string name="sent_refused">Tämä puhelin ei saa kirjoittaa laitteelle %1$s. Voit muuttaa sen siellä asetuksissa.</string>
     <string name="sent_busy">Laite %1$s on juuri nyt varattu. Yritä hetken kuluttua uudelleen.</string>

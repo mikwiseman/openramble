@@ -180,7 +180,7 @@
     <string name="take_write_on">Ikteb fuq %1$s</string>
     <string name="sent_sending">Qed jintbagħat lil %1$s</string>
     <string name="sent_asks">Issa agħti l-permess fuq %1$s.</string>
-    <string name="sent_written">Inkiteb fuq %1$s.</string>
+    <string name="sent_written">Intbagħat lil %1$s.</string>
     <string name="sent_waits">Kliemek qed jistenna fuq l-iskrin ta’ %1$s.</string>
     <string name="sent_refused">L-apparat %1$s ma jħallix lil dan it-telefon jikteb hemm. Tista’ tbiddel dan fl-issettjar tiegħu.</string>
     <string name="sent_busy">L-apparat %1$s okkupat bħalissa. Erġa’ pprova ftit aktar tard.</string>

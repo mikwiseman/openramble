@@ -3,10 +3,12 @@ package com.waiwai.openramble
 import com.waiwai.openramble.model.DeviceEvent
 import com.waiwai.openramble.model.Devices
 import com.waiwai.openramble.model.DevicesTrouble
+import com.waiwai.openramble.model.DevicesView
 import com.waiwai.openramble.model.Fate
 import com.waiwai.openramble.model.OtherDevice
 import com.waiwai.openramble.model.RambleStats
 import com.waiwai.openramble.model.RambleStatsStore
+import com.waiwai.openramble.model.Sent
 import com.waiwai.openramble.model.WordBook
 import com.waiwai.openramble.model.Wording
 import com.waiwai.openramble.system.Nearby
@@ -244,6 +246,9 @@ class DevicesTest {
         assertEquals(said, Fate.entries.map { Json.encodeToString(it).trim('"') })
         assertEquals(said.size, Fate.entries.map(Wording::sent).toSet().size)
         assertEquals(listOf(Fate.SENDING, Fate.ASKS), Fate.entries.filter { it.isOpen })
+        val awake = Fate.entries.filter { DevicesView(sent = Sent("id", "Laptop", it)).keepsScreenOn }
+        assertEquals("only while the computer asks", listOf(Fate.ASKS), awake)
+        assertFalse(DevicesView().keepsScreenOn)
     }
 
     /** They hold the line and say nothing, or something else. */

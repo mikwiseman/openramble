@@ -174,7 +174,7 @@
     <string name="take_write_on">Напиши на %1$s</string>
     <string name="sent_sending">Изпращане към %1$s</string>
     <string name="sent_asks">Сега го разрешете на %1$s.</string>
-    <string name="sent_written">Написано на %1$s.</string>
+    <string name="sent_written">Изпратено към %1$s.</string>
     <string name="sent_waits">Думите ви чакат на екрана на %1$s.</string>
     <string name="sent_refused">Устройството %1$s не позволява на този телефон да пише там. Можете да промените това в настройките му.</string>
     <string name="sent_busy">Устройството %1$s е заето в момента. Опитайте отново след малко.</string>

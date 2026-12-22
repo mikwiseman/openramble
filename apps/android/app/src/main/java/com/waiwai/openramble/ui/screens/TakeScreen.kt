@@ -332,19 +332,18 @@ fun TakeScreen(
                             if (recipe != ShapeRecipe.ORIGINAL) selectedWordIndex = null
                         },
                     )
-                    if (devices.sent?.fate?.isOpen != true && sent?.fate?.hasArrived != true) {
-                        devices.computersNear.forEach { computer ->
-                            SoftButton(
-                                text = stringResource(R.string.take_write_on, computer.name),
-                                onClick = {
-                                    sentFromHere = true
-                                    onWriteThere(computer, activeCopyOrShareText())
-                                },
-                            )
-                        }
+                    devices.computersNear.forEach { computer ->
+                        SoftButton(
+                            text = stringResource(R.string.take_write_on, computer.name),
+                            enabled = devices.sent?.fate?.isOpen != true,
+                            onClick = {
+                                sentFromHere = true
+                                onWriteThere(computer, activeCopyOrShareText())
+                            },
+                        )
                     }
                     if (sent != null) {
-                        // In the place of the button, and as high, so the words below stay where they are.
+                        // As high as a button, so the words below move once, at the tap, and not with every answer.
                         Text(
                             text = stringResource(Wording.sent(sent.fate), sent.name),
                             style = Bauspiel.Typography.body.textStyle(),

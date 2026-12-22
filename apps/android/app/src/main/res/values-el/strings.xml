@@ -174,7 +174,7 @@
     <string name="take_write_on">Να γραφτεί στη συσκευή %1$s</string>
     <string name="sent_sending">Αποστολή στη συσκευή %1$s</string>
     <string name="sent_asks">Τώρα επιτρέψτε το στη συσκευή %1$s.</string>
-    <string name="sent_written">Γράφτηκε στη συσκευή %1$s.</string>
+    <string name="sent_written">Στάλθηκε στη συσκευή %1$s.</string>
     <string name="sent_waits">Τα λόγια σας περιμένουν στην οθόνη της συσκευής %1$s.</string>
     <string name="sent_refused">Η συσκευή %1$s δεν επιτρέπει σε αυτό το τηλέφωνο να γράφει εκεί. Μπορείτε να το αλλάξετε στις ρυθμίσεις της.</string>
     <string name="sent_busy">Η συσκευή %1$s είναι απασχολημένη. Δοκιμάστε ξανά σε λίγο.</string>

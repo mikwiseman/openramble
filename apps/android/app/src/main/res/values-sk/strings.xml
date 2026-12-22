@@ -178,7 +178,7 @@
     <string name="take_write_on">Napísať na zariadení %1$s</string>
     <string name="sent_sending">Odosiela sa do zariadenia %1$s</string>
     <string name="sent_asks">Teraz to povoľte na zariadení %1$s.</string>
-    <string name="sent_written">Napísané na zariadení %1$s.</string>
+    <string name="sent_written">Odoslané do zariadenia %1$s.</string>
     <string name="sent_waits">Vaše slová čakajú na obrazovke zariadenia %1$s.</string>
     <string name="sent_refused">Zariadenie %1$s nedovoľuje tomuto telefónu písať. Zmeniť to môžete v jeho nastaveniach.</string>
     <string name="sent_busy">Zariadenie %1$s je teraz zaneprázdnené. Skúste to znova o chvíľu.</string>

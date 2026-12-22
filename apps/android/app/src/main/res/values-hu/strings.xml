@@ -174,7 +174,7 @@
     <string name="take_write_on">Beírás ide: %1$s</string>
     <string name="sent_sending">Küldés ide: %1$s</string>
     <string name="sent_asks">Most engedélyezze itt: %1$s.</string>
-    <string name="sent_written">Beírva ide: %1$s.</string>
+    <string name="sent_written">Elküldve ide: %1$s.</string>
     <string name="sent_waits">A szavai a képernyőn várnak itt: %1$s.</string>
     <string name="sent_refused">Ez a telefon nem írhat ide: %1$s. Ezt az ottani beállításokban módosíthatja.</string>
     <string name="sent_busy">%1$s jelenleg foglalt. Próbálja újra egy kicsit később.</string>

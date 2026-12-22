@@ -176,7 +176,7 @@
     <string name="take_write_on">כתיבה ב-%1$s</string>
     <string name="sent_sending">בשליחה אל %1$s</string>
     <string name="sent_asks">עכשיו צריך לאשר את זה ב-%1$s.</string>
-    <string name="sent_written">נכתב ב-%1$s.</string>
+    <string name="sent_written">נשלח אל %1$s.</string>
     <string name="sent_waits">המילים שלך מחכות על המסך של %1$s.</string>
     <string name="sent_refused">המכשיר %1$s לא מאפשר לטלפון הזה לכתוב שם. אפשר לשנות את זה בהגדרות שלו.</string>
     <string name="sent_busy">המכשיר %1$s עסוק כרגע. אפשר לנסות שוב בעוד רגע.</string>

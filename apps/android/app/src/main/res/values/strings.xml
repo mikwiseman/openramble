@@ -296,7 +296,8 @@
     <string name="take_write_on">Write on %1$s</string>
     <string name="sent_sending">Sending to %1$s</string>
     <string name="sent_asks">Now allow it on %1$s.</string>
-    <string name="sent_written">Written on %1$s.</string>
+    <!-- The paste was sent there. Whether the program took it, nobody can tell, so it is not said. -->
+    <string name="sent_written">Sent to %1$s.</string>
     <string name="sent_waits">Your words wait on the screen of %1$s.</string>
     <string name="sent_refused">%1$s doesn’t let this phone write there. You can change that in its settings.</string>
     <string name="sent_busy">%1$s is in the middle of something else. Try again in a moment.</string>

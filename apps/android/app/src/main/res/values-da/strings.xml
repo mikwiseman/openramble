@@ -174,7 +174,7 @@
     <string name="take_write_on">Skriv på %1$s</string>
     <string name="sent_sending">Sender til %1$s</string>
     <string name="sent_asks">Tillad det nu på %1$s.</string>
-    <string name="sent_written">Skrevet på %1$s.</string>
+    <string name="sent_written">Sendt til %1$s.</string>
     <string name="sent_waits">Dine ord venter på skærmen på %1$s.</string>
     <string name="sent_refused">Denne telefon må ikke skrive på %1$s. Du kan ændre det i indstillingerne der.</string>
     <string name="sent_busy">%1$s er optaget lige nu. Prøv igen om lidt.</string>

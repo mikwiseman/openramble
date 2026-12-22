@@ -174,7 +174,7 @@
     <string name="take_write_on">Scrivi su %1$s</string>
     <string name="sent_sending">Invio a %1$s</string>
     <string name="sent_asks">Ora consentilo su %1$s.</string>
-    <string name="sent_written">Scritto su %1$s.</string>
+    <string name="sent_written">Inviato a %1$s.</string>
     <string name="sent_waits">Le tue parole aspettano sullo schermo di %1$s.</string>
     <string name="sent_refused">%1$s non permette a questo telefono di scrivere lì. Puoi cambiarlo nelle sue impostazioni.</string>
     <string name="sent_busy">Il dispositivo %1$s è occupato. Riprova tra un momento.</string>

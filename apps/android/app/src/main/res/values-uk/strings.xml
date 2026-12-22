@@ -178,7 +178,7 @@
     <string name="take_write_on">Написати на пристрої %1$s</string>
     <string name="sent_sending">Надсилання на пристрій %1$s</string>
     <string name="sent_asks">Тепер дозвольте це на пристрої %1$s.</string>
-    <string name="sent_written">Написано на пристрої %1$s.</string>
+    <string name="sent_written">Надіслано на пристрій %1$s.</string>
     <string name="sent_waits">Ваш текст чекає на екрані пристрою %1$s.</string>
     <string name="sent_refused">На пристрої %1$s цьому телефону не дозволено писати. Це можна змінити там само, у параметрах Ramble.</string>
     <string name="sent_busy">Пристрій %1$s зараз зайнятий. Спробуйте ще раз трохи пізніше.</string>
