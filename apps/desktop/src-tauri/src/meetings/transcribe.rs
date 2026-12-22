@@ -36,15 +36,20 @@ pub struct TranscriptionOutcome {
 /// echo cancellation -> segment planning -> Clean Verbatim meeting pipeline ->
 /// chronological utterance assembly -> `transcript.json` write path with a
 /// deterministic decoder.
+///
+/// `goes_on` is asked before every segment and before the transcript is
+/// written, so that a recording the person deletes meanwhile stays deleted.
 pub fn transcribe_recording_with<F>(
     store: &MeetingStore,
     id: &str,
     pipeline: &TextPipeline,
+    goes_on: impl Fn() -> bool,
     mut decode_segment: F,
 ) -> Result<TranscriptionOutcome, String>
 where
     F: FnMut(MeetingChannel, &[f32]) -> Result<String, String>,
 {
+    let stopped = || Err("the transcription was stopped".to_string());
     let audio_path = store
         .audio_path(id)
         .ok_or_else(|| "recording audio.wav is missing".to_string())?;
@@ -80,6 +85,9 @@ where
         let end = seg.end_frame().min(source.len());
         if seg.start_frame >= end {
             continue;
+        }
+        if !goes_on() {
+            return stopped();
         }
         let slice = &source[seg.start_frame..end];
         let start_secs = seg.start_frame as f64 / f64::from(sample_rate);
@@ -134,6 +142,9 @@ where
         MeetingTranscriptionState::Complete
     };
 
+    if !goes_on() {
+        return stopped();
+    }
     store
         .write_transcript(id, &transcript, false)
         .map_err(|e| e.to_string())?;
@@ -213,14 +224,17 @@ mod tests {
         store.publish(&id).unwrap();
 
         let pipeline = meeting_pipeline(ramble_text::starter::developer());
-        let outcome =
-            transcribe_recording_with(&store, &id, &pipeline, |channel, _| match channel {
-                MeetingChannel::Microphone => {
-                    Ok("Um, the deploy failed. Scratch that. It passed.".into())
-                }
-                MeetingChannel::System => Ok("Uh, yeah.".into()),
-            })
-            .unwrap();
+        let said = |channel: MeetingChannel, _: &[f32]| match channel {
+            MeetingChannel::Microphone => {
+                Ok("Um, the deploy failed. Scratch that. It passed.".to_string())
+            }
+            MeetingChannel::System => Ok("Uh, yeah.".to_string()),
+        };
+        // Deleted or left meanwhile: nothing is written.
+        assert!(transcribe_recording_with(&store, &id, &pipeline, || false, said).is_err());
+        assert!(store.transcript(&id).is_none());
+
+        let outcome = transcribe_recording_with(&store, &id, &pipeline, || true, said).unwrap();
 
         assert_eq!(outcome.state, MeetingTranscriptionState::Complete);
         assert_eq!(outcome.transcript.utterances.len(), 2);
