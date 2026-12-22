@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,15 +18,16 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.waiwai.openramble.R
-import com.waiwai.openramble.ui.components.IconBlock
-import com.waiwai.openramble.ui.components.isolated
+import com.waiwai.openramble.model.LicenceText
+import com.waiwai.openramble.ui.components.PAGE_EDGE
+import com.waiwai.openramble.ui.components.PageBar
+import com.waiwai.openramble.ui.components.PageTitle
 import com.waiwai.openramble.ui.components.labelResource
 import com.waiwai.openramble.ui.theme.Bauspiel
 import com.waiwai.openramble.ui.theme.BauspielPaletteCurrent
@@ -47,31 +47,14 @@ fun GuideScreen(
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-        ) {
-            Text(
-                text = labelResource(R.string.guide_title),
-                style = Bauspiel.Typography.title.textStyle(),
-                color = palette.ink,
-                modifier = Modifier.weight(1f),
-            )
-            IconBlock(
-                iconRes = R.drawable.bs_il_close,
-                contentDesc = stringResource(R.string.action_close),
-                onClick = onClose,
-            )
-        }
+        PageBar(onClose) { PageTitle(labelResource(R.string.guide_title)) }
 
         Column(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 8.dp),
+                .padding(horizontal = PAGE_EDGE, vertical = 8.dp),
         ) {
             GuideCard(
                 title = R.string.guide_noisy_title,
@@ -98,7 +81,7 @@ private fun GuideCard(
 ) {
     val palette = BauspielPaletteCurrent
     Column(
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(Bauspiel.Radius.pane))
@@ -126,21 +109,14 @@ fun LicensesScreen(
     val palette = BauspielPaletteCurrent
     val context = LocalContext.current
     // The licences are documents in English: their headings are their names.
-    val text = remember {
-        buildString {
-            for ((title, asset) in listOf(
-                "OpenRamble (MIT)" to "LICENSE.txt",
-                "Third-party notices" to "THIRD_PARTY_LICENSES.md",
-                "Onest Font (SIL OFL 1.1)" to "Onest-OFL.txt",
-            )) {
-                appendLine("=== $title ===")
-                appendLine()
-                runCatching {
-                    appendLine(context.assets.open(asset).bufferedReader().use { it.readText() })
-                }
-                appendLine()
-            }
-        }
+    val documents = remember {
+        listOf(
+            "OpenRamble (MIT)" to "LICENSE.txt",
+            "Third-party notices" to "THIRD_PARTY_LICENSES.md",
+            "Onest Font (SIL OFL 1.1)" to "Onest-OFL.txt",
+        ).map { (title, asset) ->
+            title to runCatching { context.assets.open(asset).bufferedReader().use { it.readText() } }.getOrDefault("")
+        }.map { (title, text) -> title to LicenceText.unwrapped(text) }
     }
 
     Column(
@@ -150,36 +126,22 @@ fun LicensesScreen(
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-        ) {
-            IconBlock(
-                iconRes = R.drawable.bs_il_back,
-                contentDesc = stringResource(R.string.action_back),
-                onClick = onClose,
-            )
-            Text(
-                text = labelResource(R.string.licences_title),
-                style = Bauspiel.Typography.title.textStyle(),
-                color = palette.ink,
-                modifier = Modifier.padding(start = 12.dp),
-            )
-        }
+        PageBar(onClose) { PageTitle(labelResource(R.string.licences_title)) }
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 8.dp),
+                .padding(horizontal = PAGE_EDGE, vertical = 8.dp),
         ) {
-            Text(
-                text = text,
-                style = Bauspiel.Typography.meta.contentStyle(),
-                color = palette.grey,
-            )
-            Spacer(Modifier.height(24.dp))
+            for ((title, text) in documents) {
+                Text(title, style = Bauspiel.Typography.label.contentStyle(), color = palette.ink)
+                Text(
+                    text = text,
+                    style = Bauspiel.Typography.meta.contentStyle(),
+                    color = palette.grey,
+                    modifier = Modifier.padding(top = 8.dp, bottom = 24.dp),
+                )
+            }
         }
     }
 }
