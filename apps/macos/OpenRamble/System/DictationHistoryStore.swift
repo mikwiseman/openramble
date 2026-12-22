@@ -16,6 +16,11 @@ public struct HistoryEntry: Identifiable, Equatable, Codable, Sendable {
     /// earlier versions still load. A store that refused its own older files
     /// would lose the very dictations this flag exists to protect.
     public var isKept: Bool
+    /// When something was last added to it, for a dictation that was continued.
+    public var continuedAt: Date?
+    /// What "Keep dictations" counts from: words added today stay as long as a
+    /// dictation of today.
+    var agesFrom: Date { max(date, continuedAt ?? date) }
     /// The kind of app the take went to, so recognizing it again shapes the
     /// text the same way: paragraphs where it went to prose, "Send it." left
     /// off where it went to a terminal.
@@ -79,6 +84,7 @@ public struct HistoryEntry: Identifiable, Equatable, Codable, Sendable {
         text = try container.decode(String.self, forKey: .text)
         audioFileName = try container.decodeIfPresent(String.self, forKey: .audioFileName)
         isKept = try container.decodeIfPresent(Bool.self, forKey: .isKept) ?? false
+        continuedAt = try container.decodeIfPresent(Date.self, forKey: .continuedAt)
         appCategory = (try? container.decodeIfPresent(ApplicationCategory.self, forKey: .appCategory)) ?? nil
         durationSeconds = try container.decodeIfPresent(Double.self, forKey: .durationSeconds)
         language = try container.decodeIfPresent(String.self, forKey: .language)
@@ -311,7 +317,7 @@ public struct DictationHistoryStore: Sendable {
             .sorted { $0.date > $1.date }
         if let maxAge {
             let cutoff = now.addingTimeInterval(-maxAge)
-            fresh.removeAll { $0.date < cutoff }
+            fresh.removeAll { $0.agesFrom < cutoff }
         }
         if limit > Self.keepAll {
             let taken = entries.filter { !$0.isKept && !$0.text.isEmpty }.count
@@ -371,7 +377,7 @@ public struct DictationHistoryStore: Sendable {
     public func prune(olderThan maxAge: TimeInterval, now: Date = Date()) throws -> [HistoryEntry] {
         let entries = try loadToChange()
         let cutoff = now.addingTimeInterval(-maxAge)
-        let kept = entries.filter { $0.isKept || $0.date >= cutoff }
+        let kept = entries.filter { $0.isKept || $0.agesFrom >= cutoff }
         guard kept.count != entries.count else { return entries }
         try write(kept)
         removeAudio(of: entries, except: kept)
@@ -420,6 +426,7 @@ public struct DictationHistoryStore: Sendable {
             voiceLockDeviceKey: existing.voiceLockDeviceKey,
             words: existing.words
         )
+        entries[index].continuedAt = existing.continuedAt
         try write(entries)
         return entries
     }
@@ -436,7 +443,8 @@ public struct DictationHistoryStore: Sendable {
         audio: URL,
         words: [WordTimestamp],
         voiceLockDeviceKey: String? = nil,
-        to entry: HistoryEntry
+        to entry: HistoryEntry,
+        now: Date = Date()
     ) throws -> [HistoryEntry] {
         var entries = try loadToChange()
         guard let index = entries.firstIndex(where: { $0.id == entry.id }),
@@ -466,6 +474,7 @@ public struct DictationHistoryStore: Sendable {
                     }
                 }, besideAudio: name)
             )
+            entries[index].continuedAt = now
             try write(entries)
         } catch {
             removeAudio(named: name)

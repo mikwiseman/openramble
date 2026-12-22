@@ -1,3 +1,4 @@
+import DictationAudio
 import DictationCore
 import XCTest
 
@@ -306,6 +307,25 @@ final class DictationHistoryStoreTests: XCTestCase {
 
         try store.deleteAll()
         XCTAssertEqual(try aside(), [], "and goes when everything is deleted")
+    }
+
+    func testWhatWasAddedTodayDoesNotGoWithTheAgeOfItsDictation() throws {
+        func sound(_ name: String) throws -> URL {
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            let writer = WAVWriter(url: directory.appending(path: name, directoryHint: .notDirectory))
+            try writer.open()
+            try writer.append([Float](repeating: 0.1, count: 8_000))
+            return try writer.close()
+        }
+        let now = Date()
+        let entry = try XCTUnwrap(try store.record(
+            text: "the plan", audio: sound("a.wav"), limit: 0, date: now.addingTimeInterval(-6 * 86_400)
+        ).first)
+        _ = try store.append(text: "the plan and a change", audio: sound("b.wav"), words: [], to: entry, now: now)
+        _ = try store.replaceText("The plan and a change", for: entry)
+
+        XCTAssertEqual(try store.prune(olderThan: 7 * 86_400, now: now.addingTimeInterval(2 * 86_400)).count, 1)
+        XCTAssertEqual(try store.prune(olderThan: 7 * 86_400, now: now.addingTimeInterval(8 * 86_400)).count, 0)
     }
 
     // MARK: - Word times
