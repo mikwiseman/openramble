@@ -1,0 +1,11 @@
+# Ramble 0.65.0 for Windows and Linux
+
+Less to look at, and what stays works better.
+
+- Recording looks different. Reeds bend in the wind of your voice, a red sun is up while the microphone is open, and at the end the reeds lie down as lines of writing. If your computer is set to reduce motion, they stand still.
+- One search in History. What holds every word you typed comes first. What only comes close, such as another ending or a slip of the finger, comes after it under "Similar". The found words are marked, and a recording opens at the sentence where they were said.
+- Voice Lock says in words who is written down: "Only me" or "Everyone here".
+- "Continue" listens. Say the rest, and it is added to the same dictation.
+- Gone: Ghost mode, the notes folder and packs. Nothing you made was deleted. To keep no dictations, choose Never under "Keep dictations".
+- Shape It keeps every sentence. "Shorter" is gone here, because the simple rules dropped about half of the text.
+- Nothing overlaps in a narrow window, and rows give their whole width to your words.
