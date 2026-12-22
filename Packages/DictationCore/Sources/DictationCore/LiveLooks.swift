@@ -42,7 +42,7 @@ public struct LiveLooks: Sendable, Equatable {
         /// a look hears no more than its last seconds.
         ///
         /// Measured over 30 recordings: a word is shown a second after it was
-        /// said, nine of ten within two, for about 3% of the engine's time.
+        /// said, nine of ten within two, for about 4% of the engine's time.
         public static let betweenPauses = Parameters(
             breath: nil, steady: .milliseconds(1_500), shortest: .seconds(1), longest: .seconds(3_600)
         )
