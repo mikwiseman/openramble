@@ -148,10 +148,8 @@ final class AppModel {
         setup.importFromLaunchArguments()
         #endif
         IntentBridge.install()
-        WatchIntakeReceiver.shared.start { [dictation] url, metadata in
-            _ = await dictation.importWatchClip(at: url, metadata: metadata)
-            try? FileManager.default.removeItem(at: url)
-        }
+        WatchInbox.shared.open(for: dictation)
+        WatchInbox.shared.activate()
     }
 
     private func installLifecycleObservers() {

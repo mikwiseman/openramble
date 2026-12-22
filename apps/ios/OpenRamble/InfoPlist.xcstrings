@@ -369,7 +369,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble kuulab dikteerimise ajal ja muudab su kõne selles seadmes tekstiks. Heli ei saadeta kunagi kuhugi."
+            "value": "Ramble kuulab dikteerimise ajal ja muudab teie kõne selles seadmes tekstiks. Heli ei saadeta kunagi kuhugi."
           }
         },
         "fi": {
@@ -399,7 +399,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A Ramble diktálás közben figyel, és ezen az eszközön alakítja szöveggé a beszédedet. A hang sosem kerül elküldésre."
+            "value": "A Ramble diktálás közben figyel, és ezen az eszközön alakítja szöveggé a beszédét. A hang sosem kerül elküldésre."
           }
         },
         "it": {

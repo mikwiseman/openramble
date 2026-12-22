@@ -48,7 +48,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble klaviatuur kuulab dikteerimise ajal ja kirjutab su sõnad selles seadmes. Heli ei saadeta kunagi kuhugi."
+            "value": "Ramble klaviatuur kuulab dikteerimise ajal ja kirjutab teie sõnad selles seadmes. Heli ei saadeta kunagi kuhugi."
           }
         },
         "fi": {
@@ -78,7 +78,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A Ramble billentyűzet diktálás közben figyel, és ezen az eszközön írja le a szavaidat. A hang sosem kerül elküldésre."
+            "value": "A Ramble billentyűzet diktálás közben figyel, és ezen az eszközön írja le a szavait. A hang sosem kerül elküldésre."
           }
         },
         "it": {

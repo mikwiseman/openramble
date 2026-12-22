@@ -14,6 +14,7 @@ options:
   knownRegions: [en, bg, hr, cs, da, nl, et, fi, fr, de, el, he, hu, it, lv, lt, mt, pl, pt, ro, ru, sk, sl, es, sv, uk]
   deploymentTarget:
     iOS: "26.0"
+    watchOS: "26.0"
   createIntermediateGroups: true
 
 packages:
@@ -30,6 +31,7 @@ settings:
   base:
     SWIFT_VERSION: "6.0"
     IPHONEOS_DEPLOYMENT_TARGET: "26.0"
+    WATCHOS_DEPLOYMENT_TARGET: "26.0"
     MARKETING_VERSION: "1.10.0"
     CURRENT_PROJECT_VERSION: "43"
     # Mik's team is set when the app is signed for a device or the App Store;
@@ -54,6 +56,8 @@ targets:
         type: file
         buildPhase: resources
       - path: OpenRamble
+      # What the watch sends and what it is told.
+      - path: Watch/Shared/WatchClip.swift
       - path: ../../design/Neutral.swift
       - path: ../../design/ReedsView.swift
       - path: ../../design/DayField.swift
@@ -74,6 +78,8 @@ targets:
       - target: OpenRambleShare
         embed: true
       - target: OpenRambleKeyboard
+        embed: true
+      - target: OpenRambleWatch
         embed: true
       - package: DictationCore
         product: DictationCore
@@ -318,11 +324,87 @@ targets:
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
 
+  # Ramble on the watch records and shows; the iPhone writes. It has no model,
+  # no package and no network: files and words go through WatchConnectivity.
+  OpenRambleWatch:
+    type: application
+    platform: watchOS
+    sources:
+      - path: Watch
+      - path: ../../design/Paper.icon
+        type: file
+        buildPhase: resources
+      # The reeds, drawn as on the iPhone.
+      - path: ../../Packages/DictationCore/Sources/DictationCore/Reeds.swift
+      - path: ../../Packages/DictationCore/Sources/DictationCore/ReedMotion.swift
+      - path: ../../design/fonts/Onest.ttf
+        buildPhase: resources
+      - path: ../../licenses/Onest-OFL.txt
+        buildPhase: resources
+    dependencies:
+      - target: OpenRambleWatchWidgets
+        embed: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: is.waiwai.dictation.watchkitapp
+        PRODUCT_NAME: OpenRambleWatch
+        INFOPLIST_FILE: Watch/Info.plist
+        ASSETCATALOG_COMPILER_APPICON_NAME: Paper
+        SKIP_INSTALL: YES
+      configs:
+        Debug:
+          PRODUCT_BUNDLE_IDENTIFIER: is.waiwai.dictation.dev.watchkitapp
+          WATCH_COMPANION: is.waiwai.dictation.dev
+        Release:
+          WATCH_COMPANION: is.waiwai.dictation
+    info:
+      path: Watch/Info.plist
+      properties:
+        CFBundleDisplayName: Ramble
+        CFBundleLocalizations: [en, bg, hr, cs, da, nl, et, fi, fr, de, el, he, hu, it, lv, lt, mt, pl, pt, ro, ru, sk, sl, es, sv, uk]
+        UIAppFonts: [Onest.ttf]
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        WKApplication: true
+        WKCompanionAppBundleIdentifier: "$(WATCH_COMPANION)"
+        # Recording goes on when the arm goes down.
+        UIBackgroundModes: [audio]
+        NSMicrophoneUsageDescription: >-
+          Ramble listens while you dictate. The recording goes to your iPhone,
+          which writes the words. It is never sent anywhere else.
+
+  OpenRambleWatchWidgets:
+    type: app-extension
+    platform: watchOS
+    sources:
+      - path: WatchWidgets
+      - path: Watch/Shared/WatchPalette.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: is.waiwai.dictation.watchkitapp.widgets
+        PRODUCT_NAME: OpenRambleWatchWidgets
+        INFOPLIST_FILE: WatchWidgets/Info.plist
+        SKIP_INSTALL: YES
+      configs:
+        Debug:
+          PRODUCT_BUNDLE_IDENTIFIER: is.waiwai.dictation.dev.watchkitapp.widgets
+    info:
+      path: WatchWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: Ramble
+        CFBundleLocalizations: [en, bg, hr, cs, da, nl, et, fi, fr, de, el, he, hu, it, lv, lt, mt, pl, pt, ro, ru, sk, sl, es, sv, uk]
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+
   OpenRambleTests:
     type: bundle.unit-test
     platform: iOS
     sources:
       - path: OpenRambleTests
+      # The watch's own files, tested without a watch.
+      - path: Watch/Shared
     dependencies:
       - target: OpenRamble
       - package: DictationCore

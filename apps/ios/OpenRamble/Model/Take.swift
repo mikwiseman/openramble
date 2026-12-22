@@ -51,6 +51,9 @@ struct Take: Codable, Identifiable, Equatable, Sendable {
     /// the list.
     var fromKeyboard: Bool?
 
+    /// True for a dictation from the watch, which waits for the words.
+    var fromWatch: Bool?
+
     /// Local profile key at capture. A later toggle or relaunch must not
     /// turn a protected recording into an unfiltered one.
     var voiceLockDeviceKey: String?

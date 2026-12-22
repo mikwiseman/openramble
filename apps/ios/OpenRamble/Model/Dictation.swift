@@ -315,6 +315,8 @@ final class Dictation {
     private(set) var statsSnapshot: RambleStatsSnapshot
     /// Told when one more dictation is counted.
     @ObservationIgnored var onCounted: (() -> Void)?
+    /// A dictation from the watch was heard to the end, with words or without.
+    @ObservationIgnored var onWatchWords: ((Take) -> Void)?
 
     static let rollingPolicy = RollingRamblePolicy(
         continuationWindow: RollingRamblePolicy.defaultContinuationWindow,
@@ -1101,40 +1103,25 @@ final class Dictation {
         return try? MarkdownShareFile.write(MarkdownExport.file(entries), named: MarkdownExport.fileNameForAll())
     }
 
-    /// Imports an offline audio clip transferred from Apple Watch via WatchConnectivity.
-    @discardableResult
-    func importWatchClip(at fileURL: URL, metadata: WatchTransferMetadata) async -> Take? {
-        if let existing = store.take(metadata.clipID) {
-            return existing
+    /// Saves what was dictated on the watch. True when the sound and the list
+    /// are on disk: only then may the watch let its own copy go.
+    func keep(_ clip: WatchClip, at file: URL) async -> Bool {
+        if store.take(clip.id) == nil {
+            guard let name = try? await Self.stageImportedFile(from: file, id: clip.id, into: store.audioFolder) else {
+                return false
+            }
+            var take = Take(id: clip.id, recordedAt: clip.recordedAt, duration: 0, state: .writing, audioFileName: name)
+            take.fromWatch = true
+            takeDeviceUIDs[clip.id] = Self.watchMicrophone
+            store.insert(take)
+        } else if store.saveFailure != nil, let take = store.take(clip.id) {
+            store.update(take)
         }
-        let audioFolder = store.audioFolder
-        let stagedName: String
-        do {
-            stagedName = try await Self.stageImportedFile(from: fileURL, id: metadata.clipID, into: audioFolder)
-        } catch {
-            show(.message(String(localized: "That file could not be opened. \(error.localizedDescription)")), for: 3.5)
-            return nil
-        }
-        var take = Take(
-            id: metadata.clipID,
-            recordedAt: metadata.recordedAt,
-            duration: metadata.durationSeconds,
-            state: .writing,
-            audioFileName: stagedName,
-            source: .microphone
-        )
-        if !metadata.flaggedOffsets.isEmpty {
-            take.momentFlags = metadata.flaggedOffsets
-                .sorted()
-                .map { MomentFlag(offsetSeconds: $0, createdAt: metadata.recordedAt.addingTimeInterval($0)) }
-        }
-        store.insert(take)
-        guard isModelOpen else {
-            return store.take(take.id)
-        }
-        await write(take.id, copies: false)
-        return store.take(take.id)
+        return store.saveFailure == nil
     }
+
+    /// Voice Lock learns the microphone of the watch like any other.
+    private static let watchMicrophone = "AppleWatch"
 
     private func saveCrashRecoveryCheckpoint(at now: Date = .now) {
         guard keepDictations != .never, let take = current else { return }
@@ -1635,6 +1622,7 @@ final class Dictation {
                     current.voiceLockDeviceKey = current.voiceLockDeviceKey ?? lockedKey ?? VoiceLockProfileStore.deviceKey(for: recordedDeviceUID)
                     if current.duration == 0 { current.duration = words.audioDuration }
                     store.update(current)
+                    if current.fromWatch == true { onWatchWords?(current) }
                     if keepDictations == .never { store.delete(id) }
                 } else {
                     store.update(before)
@@ -1651,6 +1639,7 @@ final class Dictation {
             current.writtenIn = Self.seconds(stoppedAt.duration(to: .now))
             store.update(current)
             store.setTimes(finalHeard, for: current.id)
+            if current.fromWatch == true, before.state == .writing { onWatchWords?(current) }
             syncKeyboardSnapshot()
             let forKeyboard = keyboardTake?.id == id && current.hasWords
             let keyboardField = keyboardTake?.field
@@ -1659,7 +1648,7 @@ final class Dictation {
                 KeyboardBridge.writePendingInsertion(current.text, container: keyboardContainer, field: keyboardField)
             }
             let copied = copies && current.hasWords && copiesEachTake && current.source == .microphone
-                && current.fromKeyboard != true
+                && current.fromKeyboard != true && current.fromWatch != true
             if copied {
                 autoCopy(current.text)
             }

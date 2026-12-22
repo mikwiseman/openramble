@@ -59,6 +59,8 @@ SHIPPING_PATHS=(
   apps/ios/Widgets
   apps/ios/Share
   apps/ios/Keyboard
+  apps/ios/Watch
+  apps/ios/WatchWidgets
 )
 
 # The one file that may name a web view: the iPhone keyboard's microphone.
@@ -172,6 +174,18 @@ fi
 # setters hand a take to Universal Clipboard. Words are copied only through
 # Clipboard.swift, with setItems(_:options:) and .localOnly.
 FORBIDDEN_IOS_PASTEBOARD='UIPasteboard\.general\.(string|strings|items|url|urls|image|images|color|colors)[[:space:]]*=|\.(setValue|setData|addItems|setItems)\('
+echo "Checking the way between the watch and the iPhone..."
+while IFS= read -r file; do
+  if [[ $status -eq 0 ]]; then
+    echo ""
+    echo "VIOLATION: only WatchLink.swift and WatchInbox.swift may talk to the other device:"
+    status=1
+  fi
+  echo "  $file"
+done < <(grep -rlE 'WCSession|import WatchConnectivity' "${SHIPPING_PATHS[@]}" --include='*.swift' 2>/dev/null \
+  | grep -vE '^apps/ios/(Watch/WatchLink|OpenRamble/System/WatchInbox)\.swift$' \
+  || true)
+
 echo "Checking the iPhone clipboard entry..."
 while IFS= read -r hit; do
   if [[ $status -eq 0 ]]; then
@@ -181,7 +195,7 @@ while IFS= read -r hit; do
     status=1
   fi
   echo "  $hit"
-done < <(grep -rnE "$FORBIDDEN_IOS_PASTEBOARD" apps/ios/OpenRamble apps/ios/Kit/Sources apps/ios/Widgets apps/ios/Share apps/ios/Keyboard 2>/dev/null \
+done < <(grep -rnE "$FORBIDDEN_IOS_PASTEBOARD" apps/ios/OpenRamble apps/ios/Kit/Sources apps/ios/Widgets apps/ios/Share apps/ios/Keyboard apps/ios/Watch apps/ios/WatchWidgets 2>/dev/null \
   | grep -vE ':[0-9]+: *//' \
   | grep -E 'UIPasteboard|pasteboard\.' \
   | grep -v 'localOnly: true' \

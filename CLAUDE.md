@@ -52,6 +52,9 @@ The iPhone app (`apps/ios`) has two:
    keyboard has none either: `apps/ios/Keyboard/WebMicrophone.swift` is the
    one file that may name a web view, the only microphone iOS gives a
    keyboard, and the gate holds it to a built-in page that loads nothing.
+   The watch app (`apps/ios/Watch`, `WatchWidgets`) has none: recordings go to
+   the iPhone and words come back through WatchConnectivity, which only
+   `Watch/WatchLink.swift` and `OpenRamble/System/WatchInbox.swift` may name.
 
 The Linux server has one, inbound only:
 

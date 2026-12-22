@@ -372,6 +372,7 @@ struct HomeView: View {
                                 Spacer(minLength: 0)
                                 if group.takes.last?.id == takes.last?.id { numbers }
                             }
+                            .id(group.day)
                             .listRowInsets(EdgeInsets(top: 28, leading: 16, bottom: 4, trailing: 16))
                             .listRowBackground(Color.clear)
                             .listRowSeparator(.hidden)
@@ -387,9 +388,12 @@ struct HomeView: View {
                 }
                 .listStyle(.plain)
                 .scrollContentBackground(.hidden)
-
-                .onChange(of: store.takes.last?.id) { _, id in
-                    if let id { proxy.scrollTo(id, anchor: .top) }
+                .onChange(of: store.takes.last?.id) {
+                    // Up to the day's heading, not only to the new words. What
+                    // comes from the watch does not move a page that is read.
+                    guard let last = store.takes.last, last.fromWatch != true,
+                          let today = TakeList.days(takes).last?.day else { return }
+                    proxy.scrollTo(today, anchor: .top)
                 }
             }
         }
