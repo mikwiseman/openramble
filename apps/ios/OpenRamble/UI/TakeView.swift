@@ -587,7 +587,7 @@ struct TakeView: View {
                         RoundedRectangle(cornerRadius: 2, style: .continuous)
                             .fill(Bauspiel.Palette.ink)
                             .frame(width: 4, height: 18)
-                            .offset(x: max(0, min(geo.size.width - 4, geo.size.width * frac - 2)))
+                            .padding(.leading, max(0, min(geo.size.width - 4, geo.size.width * frac - 2)))
                     }
                 }
                 .frame(maxHeight: .infinity)
