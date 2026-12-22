@@ -671,7 +671,7 @@ struct IOSFeatureGuideContent: View {
                 )
                 IOSGuideRow(
                     title: "Continue a dictation on your Mac",
-                    detail: "When you view a dictation on this \(DeviceName.current), local Apple Continuity Handoff lets you open it on your Mac over Bluetooth and peer-to-peer Wi-Fi with no cloud storage."
+                    detail: "Leave a dictation open here, and Ramble appears in the Dock of your Mac. Click it, and the words are there. Handoff has to be on."
                 )
             }
         }

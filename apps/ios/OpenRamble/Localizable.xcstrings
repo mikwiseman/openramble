@@ -26557,6 +26557,160 @@
         }
       }
     },
+    "Leave a dictation open here, and Ramble appears in the Dock of your Mac. Click it, and the words are there. Handoff has to be on.": {
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Оставете диктовка отворена тук и Ramble се появява в Dock на вашия Mac. Щракнете и думите са там. Handoff трябва да е включен."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nechte tu diktování otevřené a Ramble se objeví v Docku na vašem Macu. Klikněte a slova jsou tam. Handoff musí být zapnutý."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lad en diktering stå åben her, så dukker Ramble op i Dock på din Mac. Klik på den, og ordene er der. Handoff skal være slået til."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lass hier ein Diktat offen, und Ramble erscheint im Dock deines Mac. Klick darauf, und die Wörter sind da. Handoff muss eingeschaltet sein."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Αφήστε μια υπαγόρευση ανοιχτή εδώ και το Ramble εμφανίζεται στο Dock του Mac σας. Κάντε κλικ και οι λέξεις είναι εκεί. Το Handoff πρέπει να είναι ενεργό."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deja un dictado abierto aquí y Ramble aparece en el Dock de tu Mac. Haz clic y ahí están las palabras. Handoff tiene que estar activado."
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jätke dikteerimine siin avatuks ja Ramble ilmub teie Maci Docki. Klõpsake sellel ja sõnad ongi seal. Handoff peab olema sisse lülitatud."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jätä sanelu auki täällä, niin Ramble ilmestyy Macisi Dockiin. Klikkaa sitä, ja sanat ovat siellä. Handoffin pitää olla päällä."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laissez une dictée ouverte ici et Ramble apparaît dans le Dock de votre Mac. Cliquez dessus et les mots sont là. Handoff doit être activé."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "השאירו הכתבה פתוחה כאן, ו-Ramble יופיע ב-Dock של ה-Mac. לחצו עליו והמילים שם. Handoff צריך להיות מופעל."
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ostavite diktat otvoren ovdje i Ramble će se pojaviti u Docku vašeg Maca. Kliknite ga i riječi su tamo. Handoff mora biti uključen."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hagyjon itt nyitva egy diktálást, és a Ramble megjelenik a Mac Dockjában. Kattintson rá, és ott vannak a szavak. A Handoffnak bekapcsolva kell lennie."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lascia una dettatura aperta qui e Ramble compare nel Dock del tuo Mac. Fai clic e le parole sono lì. Handoff deve essere attivo."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Palikite diktavimą atvertą čia, ir „Ramble“ atsiras jūsų „Mac“ kompiuterio „Dock“ juostoje. Spustelėkite, ir žodžiai jau ten. „Handoff“ turi būti įjungta."
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atstājiet diktātu atvērtu šeit, un Ramble parādīsies jūsu Mac Dock joslā. Noklikšķiniet, un vārdi ir tur. Handoff jābūt ieslēgtam."
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ħalli dettatura miftuħa hawn, u Ramble jidher fid-Dock tal-Mac tiegħek. Ikklikkja fuqu, u l-kliem ikun hemm. Handoff irid ikun mixgħul."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laat hier een dictaat open staan en Ramble verschijnt in het Dock van je Mac. Klik erop en de woorden staan er. Handoff moet aan staan."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zostaw tu otwarte dyktowanie, a Ramble pojawi się w Docku na Macu. Kliknij, a słowa już tam są. Handoff musi być włączony."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deixe um ditado aberto aqui e o Ramble aparece no Dock do seu Mac. Clique nele e as palavras estão lá. O Handoff precisa estar ativado."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lăsați o dictare deschisă aici și Ramble apare în Dock-ul Mac-ului. Faceți clic și cuvintele sunt acolo. Handoff trebuie să fie activat."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Оставьте диктовку открытой здесь, и Ramble появится в Dock на вашем Mac. Нажмите на значок, и слова уже там. Handoff должен быть включён."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nechajte tu diktát otvorený a Ramble sa objaví v Docku na vašom Macu. Kliknite a slová sú tam. Handoff musí byť zapnutý."
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pustite narek odprt tukaj in Ramble se pojavi v Docku vašega Maca. Kliknite ga in besede so tam. Handoff mora biti vklopljen."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Låt en diktering vara öppen här så dyker Ramble upp i Dock på din Mac. Klicka på den så finns orden där. Handoff måste vara på."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Залиште диктування відкритим тут, і Ramble з’явиться в Dock на вашому Mac. Натисніть значок, і слова вже там. Handoff має бути ввімкнено."
+          }
+        }
+      }
+    },
     "Let’s meet Wednesday.": {
       "localizations": {
         "bg": {
@@ -58312,160 +58466,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Очищення за правилами прибирає вагання, затинання й усні виправлення, коли ви говорите англійською чи російською, і зберігає ваші формулювання."
-          }
-        }
-      }
-    },
-    "When you view a dictation on this %@, local Apple Continuity Handoff lets you open it on your Mac over Bluetooth and peer-to-peer Wi-Fi with no cloud storage.": {
-      "localizations": {
-        "bg": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Когато гледате диктовка на този %@, локалният Apple Continuity Handoff ви позволява да я отворите на Mac през Bluetooth и директна Wi-Fi връзка, без облачно хранилище."
-          }
-        },
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Když si diktování prohlížíte na tomto zařízení (%@), můžete ho díky místní funkci Handoff otevřít na Macu. Spojení vede přes Bluetooth a přímé Wi-Fi, bez úložiště v cloudu."
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Når du ser en diktering på denne %@, kan du med Handoff åbne den på din Mac via Bluetooth og direkte Wi-Fi uden lagring i skyen."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wenn du ein Diktat auf dem %@ ansiehst, kannst du es per Apple Continuity Handoff lokal auf deinem Mac öffnen, über Bluetooth und Peer-to-Peer-WLAN, ganz ohne Cloud-Speicher."
-          }
-        },
-        "el": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Όταν βλέπετε μια υπαγόρευση στο %@, το τοπικό Handoff της Apple Continuity σάς επιτρέπει να την ανοίξετε στο Mac μέσω Bluetooth και απευθείας Wi-Fi, χωρίς αποθήκευση στο cloud."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mientras ves un dictado en el %@, Handoff de Continuidad de Apple, que funciona en local, te permite abrirlo en tu Mac por Bluetooth y Wi-Fi directo, sin almacenamiento en la nube."
-          }
-        },
-        "et": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kui vaatate dikteerimist %@'is, saate selle kohaliku Apple Continuity Handoffi abil avada oma Macis üle Bluetoothi ja otsese Wi-Fi-ühenduse, ilma pilvesalvestuseta."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kun katsot sanelua tällä %@-laitteella, voit avata sen Macillasi Applen Handoffilla paikallisesti Bluetoothin ja suoran Wi-Fi-yhteyden kautta ilman pilvitallennusta."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quand vous consultez une dictée sur l’%@, Handoff (Continuité Apple) vous permet de l’ouvrir sur votre Mac, en local, par Bluetooth et Wi-Fi poste à poste, sans stockage dans le cloud."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "כשצופים בהכתבה ב-%@, Handoff של Apple Continuity מאפשר לפתוח אותה ב-Mac דרך Bluetooth ו-Wi-Fi ישיר, מקומית ובלי אחסון בענן."
-          }
-        },
-        "hr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dok gledate diktat na ovom %@u, lokalni Apple Continuity Handoff omogućuje da ga otvorite na Macu putem Bluetootha i izravne Wi-Fi veze, bez pohrane u oblaku."
-          }
-        },
-        "hu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Amikor egy diktálást néz ezen az %@ eszközön, a helyi Apple Handoff funkcióval megnyithatja a Macen, Bluetooth-on és közvetlen Wi-Fi-kapcsolaton át, felhőtárhely nélkül."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quando guardi una dettatura su questo %@, Handoff di Apple Continuity ti permette di aprirla sul Mac in locale, tramite Bluetooth e Wi-Fi diretto, senza archiviazione nel cloud."
-          }
-        },
-        "lt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kai žiūrite diktavimą šiame %@, vietinis Apple Continuity Handoff leidžia jį atidaryti Mac kompiuteryje per Bluetooth ir tiesioginį Wi-Fi ryšį, be debesies saugyklos."
-          }
-        },
-        "lv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kad skatāt diktātu savā %@, lokālais Apple Continuity Handoff ļauj to atvērt jūsu Mac, izmantojot Bluetooth un tiešo Wi-Fi savienojumu, bez mākoņa krātuves."
-          }
-        },
-        "mt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Meta tara dettatura fuq l-%@, Apple Continuity Handoff iħallik tiftaħha fuq il-Mac lokalment, permezz ta' Bluetooth u Wi-Fi dirett bejn l-apparati, mingħajr cloud."
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Als je een dictaat op je %@ bekijkt, kun je het met Apple Continuity Handoff lokaal op je Mac openen, via Bluetooth en een rechtstreekse wifiverbinding, zonder cloudopslag."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gdy oglądasz dyktowanie na tym urządzeniu (%@), lokalny Handoff z Apple Continuity pozwala otworzyć je na Macu przez Bluetooth i bezpośrednie Wi-Fi, bez przechowywania w chmurze."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quando você vê um ditado neste %@, o Handoff da Continuidade da Apple, que funciona localmente, permite abri-lo no Mac por Bluetooth e Wi-Fi direto, sem armazenamento na nuvem."
-          }
-        },
-        "ro": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Când vizualizați o dictare pe %@, Apple Continuity Handoff local vă permite s-o deschideți pe Mac prin Bluetooth și Wi-Fi direct, fără stocare în cloud."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Когда вы смотрите диктовку на %@, Apple Continuity Handoff позволяет открыть её на Mac по Bluetooth и прямому Wi-Fi, без облака."
-          }
-        },
-        "sk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keď si na %@ prezeráte diktát, lokálny Apple Continuity Handoff vám ho umožní otvoriť na Macu cez Bluetooth a priame Wi-Fi spojenie, bez cloudového úložiska."
-          }
-        },
-        "sl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ko si narek ogledujete v napravi %@, ga lahko z lokalno funkcijo Apple Continuity Handoff odprete v Macu prek Bluetootha in neposrednega omrežja Wi-Fi, brez shrambe v oblaku."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "När du tittar på en diktering på den här %@-enheten kan du öppna den på din Mac med Handoff, lokalt via Bluetooth och Wi-Fi direkt mellan enheterna, utan lagring i molnet."
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Коли ви переглядаєте диктування на цьому %@, локальний Apple Continuity Handoff дає змогу відкрити його на Mac через Bluetooth і пряме з’єднання Wi-Fi, без хмарного сховища."
           }
         }
       }
