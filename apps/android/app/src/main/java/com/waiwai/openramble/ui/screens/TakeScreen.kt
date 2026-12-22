@@ -224,7 +224,9 @@ fun TakeScreen(
             .fillMaxSize()
             .background(palette.page)
             .statusBarsPadding()
-            .navigationBarsPadding(),
+            .navigationBarsPadding()
+            // The bars at the bottom too: the word fix is typed there.
+            .imePadding(),
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             // Top bar: Back + metadata + Edit/Done
@@ -249,7 +251,8 @@ fun TakeScreen(
                         .weight(1f)
                         .padding(horizontal = 8.dp),
                 ) {
-                    val segSuffix = if (take.segmentCount > 1) " · ${take.segmentCount} clips" else ""
+                    val segSuffix =
+                        if (take.segmentCount > 1) " · ${stringResource(R.string.take_parts, take.segmentCount)}" else ""
                     Text(
                         text = Wording.takeMeta(context, take) + segSuffix,
                         style = Bauspiel.Typography.meta.textStyle(),
@@ -258,7 +261,7 @@ fun TakeScreen(
                 }
                 if (take.hasWords && !editing) {
                     SoftButton(
-                        text = "Continue",
+                        text = stringResource(R.string.action_continue),
                         onClick = {
                             player.stop()
                             onContinueTake(take.id)
@@ -311,7 +314,7 @@ fun TakeScreen(
                                 .padding(horizontal = 14.dp, vertical = 7.dp),
                         ) {
                             Text(
-                                text = recipe.label,
+                                text = stringResource(Wording.shapeRecipe(recipe)),
                                 style = Bauspiel.Typography.smallLabel.textStyle(),
                                 color = if (active) palette.onInk else palette.ink,
                             )
@@ -326,7 +329,6 @@ fun TakeScreen(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .imePadding()
                     .verticalScroll(rememberScrollState()),
             ) {
                 Column(
@@ -372,7 +374,7 @@ fun TakeScreen(
                     )
                     Spacer(Modifier.height(14.dp))
                     Text(
-                        text = "Shaped locally · Original clean verbatim stays untouched",
+                        text = stringResource(R.string.shape_note),
                         style = Bauspiel.Typography.meta.textStyle(),
                         color = palette.grey,
                     )
@@ -415,7 +417,7 @@ fun TakeScreen(
                     }
                     Spacer(Modifier.height(16.dp))
                     Text(
-                        text = "Tap any word to hear it & teach spelling",
+                        text = stringResource(R.string.take_tap_word_hint),
                         style = Bauspiel.Typography.meta.textStyle(),
                         color = palette.grey,
                     )
@@ -443,7 +445,7 @@ fun TakeScreen(
                                             .background(palette.live, CircleShape),
                                     )
                                     Text(
-                                        text = "${flag.timestampLabel()} ${flag.cleanLabel ?: "Flag"}",
+                                        text = "${flag.timestampLabel()} ${flag.cleanLabel ?: stringResource(R.string.moment_flag)}",
                                         style = Bauspiel.Typography.meta.textStyle(),
                                         color = palette.live,
                                     )
@@ -516,7 +518,7 @@ fun TakeScreen(
                         ) {
                             IconBlock(
                                 iconRes = R.drawable.bs_il_play,
-                                contentDesc = "Replay word slice",
+                                contentDesc = stringResource(R.string.action_play),
                                 onClick = {
                                     val (s, e) = TapWordFixer.computeSliceWindow(activeWord, take.durationSec)
                                     player.playSlice(audioFile, s, e)
@@ -529,7 +531,7 @@ fun TakeScreen(
                                 modifier = Modifier.weight(1f),
                             )
                             InkButton(
-                                text = "Fix",
+                                text = stringResource(R.string.action_save),
                                 onClick = {
                                     dictation.fixTakeWord(take.id, activeWordIdx, wordFixInput, always)
                                     selectedWordIndex = null

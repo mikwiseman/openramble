@@ -12,9 +12,9 @@ import java.io.File
 import java.util.Locale
 import kotlin.math.round
 
-enum class VaultMode(val key: String, val label: String) {
-    ONE_FILE_PER_TAKE("one_file_per_take", "One file per take"),
-    DAILY_VOICE_LOG("daily_voice_log", "Daily log (YYYY-MM-DD.md)");
+enum class VaultMode(val key: String) {
+    ONE_FILE_PER_TAKE("one_file_per_take"),
+    DAILY_VOICE_LOG("daily_voice_log");
 
     companion object {
         fun fromKey(raw: String?): VaultMode =

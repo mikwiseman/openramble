@@ -31,6 +31,32 @@ object Wording {
         ModelFailure.DAMAGED -> R.string.setup_failed_damaged
     }
 
+    @StringRes
+    fun toneStyle(style: ToneStyle): Int = when (style) {
+        ToneStyle.AUTO -> R.string.tone_auto
+        ToneStyle.CASUAL -> R.string.tone_casual
+        ToneStyle.PROSE -> R.string.tone_prose
+        ToneStyle.LITERAL -> R.string.tone_literal
+        ToneStyle.CODE_TERMINAL -> R.string.tone_code
+    }
+
+    @StringRes
+    fun shapeRecipe(recipe: ShapeRecipe): Int = when (recipe) {
+        ShapeRecipe.ORIGINAL -> R.string.shape_original
+        ShapeRecipe.BULLETS -> R.string.shape_bullets
+        ShapeRecipe.ACTION_ITEMS -> R.string.shape_action_items
+        ShapeRecipe.EMAIL -> R.string.shape_email
+        ShapeRecipe.SPEC -> R.string.shape_spec
+        ShapeRecipe.SHORTEN -> R.string.shape_shorten
+        ShapeRecipe.POST -> R.string.shape_post
+    }
+
+    @StringRes
+    fun notesLayout(mode: VaultMode): Int = when (mode) {
+        VaultMode.ONE_FILE_PER_TAKE -> R.string.notes_layout_each
+        VaultMode.DAILY_VOICE_LOG -> R.string.notes_layout_daily
+    }
+
     /** What an import of a dictionary file or link changed. */
     fun dictionarySummary(resources: Resources, result: DictionaryMergeResult): String = when {
         result.added == 0 && result.updated == 0 -> resources.getString(R.string.dictionary_nothing_new)

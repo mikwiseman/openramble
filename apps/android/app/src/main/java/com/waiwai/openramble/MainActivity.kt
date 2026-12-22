@@ -111,7 +111,7 @@ class MainActivity : ComponentActivity() {
             }
             container.settings.setVaultTreeUri(uri.toString())
             container.settings.setVaultAutoDropEnabled(true)
-            container.dictation.showMessage("Local Markdown vault connected")
+            container.dictation.showMessage(getString(R.string.notice_folder_connected))
         }
     }
 
@@ -125,10 +125,10 @@ class MainActivity : ComponentActivity() {
                 val bundle = ContinuityPackStore.verifyAndParse(raw)
                 val merged = ContinuityPackStore.mergeInto(bundle, container.takeStore, container.wordBook)
                 container.dictation.showMessage(
-                    "Imported ${merged.addedTakes} takes and ${merged.addedWords} words",
+                    getString(R.string.notice_pack_imported, merged.addedTakes, merged.addedWords),
                 )
-            }.onFailure { err ->
-                container.dictation.showMessage(err.message ?: "Could not verify .ramblepack")
+            }.onFailure {
+                container.dictation.showMessage(getString(R.string.notice_pack_not_imported))
             }
         }
     }
@@ -261,9 +261,9 @@ class MainActivity : ComponentActivity() {
                 putExtra(Intent.EXTRA_STREAM, uri)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            startActivity(Intent.createChooser(share, "Share .ramblepack"))
+            startActivity(Intent.createChooser(share, getString(R.string.pack_export)))
         }.onFailure {
-            container.dictation.showMessage("Could not export .ramblepack")
+            container.dictation.showMessage(getString(R.string.notice_pack_not_exported))
         }
     }
 

@@ -4,6 +4,9 @@ import android.content.Intent
 import android.provider.Settings
 import android.text.format.DateUtils
 import android.view.inputmethod.InputMethodManager
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import com.waiwai.openramble.model.KeyboardState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -326,7 +329,7 @@ private fun StagePane(
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                 ) {
                     Text(
-                        text = if (ui.activeFlags.isEmpty()) "Flag" else "Flag (${ui.activeFlags.size})",
+                        text = stringResource(R.string.moment_flag) + if (ui.activeFlags.isEmpty()) "" else " (${ui.activeFlags.size})",
                         style = Bauspiel.Typography.smallLabel.textStyle(),
                         color = if (ui.activeFlags.isNotEmpty()) Color.White else palette.ink,
                     )
@@ -386,7 +389,7 @@ private fun StagePane(
                         .padding(horizontal = 12.dp),
                 ) {
                     Text(
-                        text = "Ghost",
+                        text = stringResource(R.string.ghost_name),
                         style = Bauspiel.Typography.smallLabel.textStyle(),
                         color = if (ghostActive) palette.onInk else palette.ink,
                     )
@@ -403,7 +406,7 @@ private fun StagePane(
                         .padding(horizontal = 12.dp),
                 ) {
                     Text(
-                        text = "Walk",
+                        text = stringResource(R.string.walk_title),
                         style = Bauspiel.Typography.smallLabel.textStyle(),
                         color = palette.ink,
                     )
@@ -700,7 +703,7 @@ private fun GhostResults(
         verticalArrangement = Arrangement.spacedBy(28.dp),
     ) {
         item {
-            Text("Ghost", style = Bauspiel.Typography.display.textStyle(), color = palette.ink)
+            Text(stringResource(R.string.ghost_name), style = Bauspiel.Typography.display.textStyle(), color = palette.ink)
             Text(
                 text = stringResource(R.string.ghost_result_note),
                 style = Bauspiel.Typography.note.textStyle(),
@@ -789,6 +792,7 @@ private fun GhostResults(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun HistoryPane(
     dictation: DictationController,
@@ -835,10 +839,10 @@ private fun HistoryPane(
             .fillMaxSize()
             .statusBarsPadding(),
     ) {
-        // Header: History, Flagged filter, Stats pill, Show/Cover, Search, Import file
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        // Header: the title, then the filter, the statistics and the buttons,
+        // which take a line of their own where the words are too long for one.
+        FlowRow(
+            verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp, vertical = 12.dp),
@@ -847,53 +851,69 @@ private fun HistoryPane(
                 text = labelResource(R.string.history_title),
                 style = Bauspiel.Typography.title.textStyle(),
                 color = palette.ink,
-                modifier = Modifier.weight(1f),
+                maxLines = 1,
+                modifier = Modifier
+                    .weight(1f)
+                    .align(Alignment.CenterVertically)
+                    .padding(end = 8.dp),
             )
-            if (anyFlagged) {
-                Box(
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier
-                        .clip(CircleShape)
-                        .background(if (flaggedOnly) palette.live else palette.soft)
-                        .clickable(role = Role.Checkbox) { onToggleFlaggedOnly() }
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                        .weight(1f, fill = false)
+                        .horizontalScroll(rememberScrollState()),
                 ) {
-                    Text(
-                        text = "Flagged",
-                        style = Bauspiel.Typography.smallLabel.textStyle(),
-                        color = if (flaggedOnly) Color.White else palette.ink,
+                    if (anyFlagged) {
+                        Box(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(if (flaggedOnly) palette.live else palette.soft)
+                                .clickable(role = Role.Checkbox) { onToggleFlaggedOnly() }
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.history_flagged),
+                                style = Bauspiel.Typography.smallLabel.textStyle(),
+                                color = if (flaggedOnly) Color.White else palette.ink,
+                            )
+                        }
+                    }
+                    Box(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(palette.soft)
+                            .clickable(role = Role.Button) { onOpenStats() }
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.stats_title),
+                            style = Bauspiel.Typography.smallLabel.textStyle(),
+                            color = palette.ink,
+                        )
+                    }
+                }
+                if (settingsState.coverHistoryText && takes.isNotEmpty()) {
+                    IconBlock(
+                        iconRes = if (showCoveredText) R.drawable.bs_il_eye_off else R.drawable.bs_il_eye,
+                        contentDesc = stringResource(if (showCoveredText) R.string.history_cover_text else R.string.history_show_text),
+                        onClick = onToggleCover,
                     )
                 }
-            }
-            Box(
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .background(palette.soft)
-                    .clickable(role = Role.Button) { onOpenStats() }
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
-            ) {
-                Text(
-                    text = "Stats",
-                    style = Bauspiel.Typography.smallLabel.textStyle(),
-                    color = palette.ink,
-                )
-            }
-            if (settingsState.coverHistoryText && takes.isNotEmpty()) {
                 IconBlock(
-                    iconRes = if (showCoveredText) R.drawable.bs_il_eye_off else R.drawable.bs_il_eye,
-                    contentDesc = stringResource(if (showCoveredText) R.string.history_cover_text else R.string.history_show_text),
-                    onClick = onToggleCover,
+                    iconRes = R.drawable.bs_il_search,
+                    contentDesc = stringResource(R.string.action_search),
+                    onClick = onToggleSearch,
+                )
+                IconBlock(
+                    iconRes = R.drawable.bs_il_folder,
+                    contentDesc = stringResource(R.string.home_menu_open_file),
+                    onClick = onOpenAudioFile,
                 )
             }
-            IconBlock(
-                iconRes = R.drawable.bs_il_search,
-                contentDesc = stringResource(R.string.action_search),
-                onClick = onToggleSearch,
-            )
-            IconBlock(
-                iconRes = R.drawable.bs_il_folder,
-                contentDesc = stringResource(R.string.home_menu_open_file),
-                onClick = onOpenAudioFile,
-            )
         }
 
         if (searching) {
@@ -915,7 +935,7 @@ private fun HistoryPane(
                         .padding(horizontal = 14.dp),
                 ) {
                     Text(
-                        text = "Ask",
+                        text = stringResource(R.string.recall_ask),
                         style = Bauspiel.Typography.smallLabel.textStyle(),
                         color = if (askMode) palette.onInk else palette.ink,
                     )
@@ -923,7 +943,9 @@ private fun HistoryPane(
                 FieldBlock(
                     value = query,
                     onValueChange = onQueryChange,
-                    placeholder = if (askMode) "Ask your rambles locally…" else stringResource(R.string.home_search_placeholder),
+                    placeholder = stringResource(
+                        if (askMode) R.string.recall_placeholder else R.string.home_search_placeholder,
+                    ),
                     modifier = Modifier.weight(1f),
                 )
                 IconBlock(
@@ -944,7 +966,7 @@ private fun HistoryPane(
                 ) {
                     if (recallResponse.citations.isEmpty()) {
                         Text(
-                            text = "No matching local rambles found.",
+                            text = stringResource(R.string.home_no_matches),
                             style = Bauspiel.Typography.note.textStyle(),
                             color = palette.grey,
                         )

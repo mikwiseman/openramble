@@ -7,12 +7,12 @@ import java.util.Locale
  * Deterministic tone & casing styles for the Voice Keyboard style pill and
  * in-app dictation pipeline. Matches `core/ramble-text/src/tone.rs`.
  */
-enum class ToneStyle(val key: String, val pillLabel: String) {
-    AUTO("auto", "Auto"),
-    CASUAL("casual", "Casual"),
-    PROSE("prose", "Prose"),
-    LITERAL("literal", "Literal"),
-    CODE_TERMINAL("code_terminal", "Code");
+enum class ToneStyle(val key: String) {
+    AUTO("auto"),
+    CASUAL("casual"),
+    PROSE("prose"),
+    LITERAL("literal"),
+    CODE_TERMINAL("code_terminal");
 
     /** Cycles through the four 1-tap keyboard pill options: Auto -> Casual -> Prose -> Literal. */
     fun nextPill(): ToneStyle = when (this) {

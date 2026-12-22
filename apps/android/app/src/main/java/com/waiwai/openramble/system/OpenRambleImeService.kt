@@ -41,6 +41,7 @@ import com.waiwai.openramble.model.Notice
 import com.waiwai.openramble.model.Skyline
 import com.waiwai.openramble.model.TimeFormatting
 import com.waiwai.openramble.model.ToneStyle
+import com.waiwai.openramble.model.Wording
 import com.waiwai.openramble.ui.components.voiceBarHeight
 import com.waiwai.openramble.ui.theme.Bauspiel
 import kotlinx.coroutines.CoroutineScope
@@ -185,12 +186,11 @@ class OpenRambleImeService : InputMethodService() {
 
         // #13 Quick Style Pill: 1-tap Auto / Casual / Prose / Literal toggle right on the IME bar.
         val initialStyle = container()?.settings?.state?.value?.toneStyle ?: ToneStyle.AUTO
-        val stylePill = makeSoftKey(this, initialStyle.pillLabel, labelFont, 12f).apply {
+        val stylePill = makeSoftKey(this, label(Wording.toneStyle(initialStyle)), labelFont, 12f).apply {
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36f)).apply {
                 marginEnd = dp(6f)
             }
             setPadding(dp(10f), 0, dp(10f), 0)
-            contentDescription = "Style: ${initialStyle.pillLabel}"
             setOnClickListener {
                 val settings = container()?.settings ?: return@setOnClickListener
                 val next = settings.state.value.toneStyle.nextPill()
@@ -203,12 +203,11 @@ class OpenRambleImeService : InputMethodService() {
         stripRow.addView(stylePill)
 
         // Says that the next dictation is not kept. The switch itself is in the app.
-        val ghost = makeSoftKey(this, "Ghost", labelFont, 12f).apply {
+        val ghost = makeSoftKey(this, label(R.string.ghost_name), labelFont, 12f).apply {
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36f)).apply {
                 marginEnd = dp(6f)
             }
             setPadding(dp(10f), 0, dp(10f), 0)
-            contentDescription = "Ghost mode"
             setTextColor(palette.onInk.toArgb())
             (background as? GradientDrawable)?.setColor(palette.ink.toArgb())
             visibility = if (container()?.ghostMode?.isActive?.value == true) View.VISIBLE else View.GONE
@@ -618,8 +617,8 @@ class OpenRambleImeService : InputMethodService() {
 
     private fun updateStylePill(style: ToneStyle) {
         val pill = stylePillKey ?: return
-        pill.text = style.pillLabel
-        pill.contentDescription = "Style: ${style.pillLabel}"
+        pill.text = label(Wording.toneStyle(style))
+        pill.contentDescription = text(R.string.ime_style, pill.text)
         val active = style != ToneStyle.AUTO
         pill.setTextColor((if (active) palette.onInk else palette.ink).toArgb())
         (pill.background as? GradientDrawable)?.setColor((if (active) palette.ink else palette.soft).toArgb())

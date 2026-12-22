@@ -162,7 +162,7 @@ class ModelUpgradeFallbackTest {
         assertEquals(ModelPhase.Ready(v51File), setup.phase.value)
         assertEquals(v51Manifest, setup.activeManifest.value)
         assertTrue(setup.upgradeAvailable.value)
-        assertEquals("Speech model v5", setup.modelName)
+        assertEquals("v5", setup.activeManifest.value.version)
 
         setup.refresh()
 
@@ -188,7 +188,7 @@ class ModelUpgradeFallbackTest {
 
         assertTrue("v4 already on disk must be ready at cold start", setup.isReady)
         assertEquals(v4Manifest, setup.activeManifest.value)
-        assertEquals("Speech model v4", setup.modelName)
+        assertEquals("v4", setup.activeManifest.value.version)
 
         setup.refresh()
 

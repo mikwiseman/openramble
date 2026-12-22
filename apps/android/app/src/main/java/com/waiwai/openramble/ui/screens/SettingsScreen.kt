@@ -31,6 +31,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -55,10 +56,12 @@ import com.waiwai.openramble.model.DictationController
 import com.waiwai.openramble.model.DownloadPace
 import com.waiwai.openramble.model.Appearance
 import com.waiwai.openramble.model.KeepDictations
+import com.waiwai.openramble.model.ModelManifest
 import com.waiwai.openramble.model.ModelPhase
 import com.waiwai.openramble.model.ModelSetup
 import com.waiwai.openramble.model.ToneStyle
 import com.waiwai.openramble.model.VaultMode
+import com.waiwai.openramble.model.Wording
 import com.waiwai.openramble.system.AppLanguage
 import com.waiwai.openramble.ui.components.BauspielSign
 import com.waiwai.openramble.ui.components.BauspielSwitch
@@ -104,7 +107,6 @@ fun SettingsScreen(
     val upgradeAvailable by modelSetup.upgradeAvailable.collectAsState()
     val upgradePhase by modelSetup.upgradePhase.collectAsState()
     val ghostActive by dictation.ghostMode.isActive.collectAsState()
-    val rambleStats by dictation.statsStore.stats.collectAsState()
 
     var confirmClearTakes by rememberSaveable { mutableStateOf(false) }
     var confirmRemoveModel by rememberSaveable { mutableStateOf(false) }
@@ -298,16 +300,16 @@ fun SettingsScreen(
             )
             // #5 True Whisper Mode toggle.
             ToggleRow(
-                title = "Whisper mode",
-                note = "Boost hushed speech with adaptive soft-limited gain",
+                title = stringResource(R.string.settings_whisper),
+                note = stringResource(R.string.settings_whisper_note),
                 checked = state.whisperMode,
                 onCheckedChange = { settings.setWhisperMode(it) },
             )
             // #13 Deterministic style default (also 1-tap toggleable on Voice Keyboard).
-            TextChoiceRow(
-                title = "Writing style",
+            ChoiceRow(
+                title = R.string.settings_style,
                 options = ToneStyle.pillChoices,
-                label = { it.pillLabel },
+                label = Wording::toneStyle,
                 selected = if (state.toneStyle in ToneStyle.pillChoices) state.toneStyle else ToneStyle.AUTO,
                 onSelect = { settings.setToneStyle(it) },
             )
@@ -382,7 +384,7 @@ fun SettingsScreen(
                 Text(
                     text = stringResource(
                         R.string.model_name_and_size,
-                        isolated(activeManifest.displayName),
+                        modelName(activeManifest),
                         megabytes,
                     ),
                     style = Bauspiel.Typography.body.textStyle(),
@@ -398,7 +400,7 @@ fun SettingsScreen(
                     Text(
                         text = stringResource(
                             R.string.model_name_and_size,
-                            isolated(modelSetup.manifest.displayName),
+                            modelName(modelSetup.manifest),
                             upgradeMegabytes,
                         ),
                         style = Bauspiel.Typography.body.textStyle(),
@@ -436,7 +438,7 @@ fun SettingsScreen(
             SectionHeader(R.string.settings_section_privacy)
             // #23 Ghost Mode: dictations made while it is on are not saved.
             ToggleRow(
-                title = "Ghost mode",
+                title = stringResource(R.string.ghost_name),
                 note = stringResource(R.string.settings_ghost_note),
                 checked = ghostActive,
                 onCheckedChange = { dictation.ghostMode.setActive(it) },
@@ -491,45 +493,39 @@ fun SettingsScreen(
 
             // #10, #11, #20 Local vault, Continuity Pack & Bauspiel Stats
             HorizontalDivider(thickness = 1.dp, color = palette.divider)
-            Text(
-                text = "LOCAL VAULT & CONTINUITY",
-                style = Bauspiel.Typography.smallLabel.textStyle(),
-                color = palette.grey,
-                modifier = Modifier.padding(top = 18.dp, bottom = 6.dp),
-            )
+            SectionHeader(R.string.settings_section_files)
             NavRow(
-                title = "Bauspiel stats card",
-                trailing = "${rambleStats.totalWords} words",
+                title = stringResource(R.string.stats_title),
                 onClick = onOpenStats,
             )
             NavRow(
-                title = "Markdown / Obsidian vault folder",
-                trailing = if (state.vaultTreeUri != null) "Selected" else "Choose",
+                title = stringResource(R.string.settings_notes_folder),
+                trailing = stringResource(
+                    if (state.vaultTreeUri != null) R.string.settings_notes_chosen else R.string.settings_notes_choose,
+                ),
                 onClick = onPickVaultFolder,
             )
             if (state.vaultTreeUri != null) {
                 ToggleRow(
-                    title = "Auto-drop new takes to vault",
-                    note = "Skipped automatically in Ghost mode",
+                    title = stringResource(R.string.settings_notes_auto),
+                    note = stringResource(R.string.settings_notes_auto_note),
                     checked = state.vaultAutoDropEnabled,
                     onCheckedChange = { settings.setVaultAutoDropEnabled(it) },
                 )
-                TextChoiceRow(
-                    title = "Vault layout",
+                ChoiceRow(
+                    title = R.string.settings_notes_layout,
                     options = VaultMode.entries,
-                    label = { it.label },
+                    label = Wording::notesLayout,
                     selected = state.vaultMode,
                     onSelect = { settings.setVaultMode(it) },
                 )
             }
             NavRow(
-                title = "Export .ramblepack",
-                trailing = "Offline",
+                title = stringResource(R.string.pack_export),
                 onClick = onExportContinuityPack,
             )
             NavRow(
-                title = "Import .ramblepack",
-                trailing = "Verify",
+                title = stringResource(R.string.pack_import),
                 onClick = onImportContinuityPack,
             )
 
@@ -677,6 +673,11 @@ fun SettingsScreen(
 }
 
 @Composable
+@ReadOnlyComposable
+private fun modelName(manifest: ModelManifest): String =
+    "${stringResource(R.string.settings_section_model)} ${isolated(manifest.version)}"
+
+@Composable
 private fun SectionHeader(@StringRes title: Int) {
     val palette = BauspielPaletteCurrent
     Text(
@@ -805,68 +806,6 @@ private fun <T> ChoiceRow(
                     text = {
                         Text(
                             text = stringResource(label(option)),
-                            style = Bauspiel.Typography.body.textStyle(),
-                            color = palette.ink,
-                        )
-                    },
-                    onClick = {
-                        expanded = false
-                        onSelect(option)
-                    },
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun <T> TextChoiceRow(
-    title: String,
-    options: List<T>,
-    label: (T) -> String,
-    selected: T,
-    onSelect: (T) -> Unit,
-) {
-    val palette = BauspielPaletteCurrent
-    var expanded by remember { mutableStateOf(false) }
-    Box(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { expanded = true }
-                .padding(vertical = 12.dp),
-        ) {
-            Text(
-                text = title,
-                style = Bauspiel.Typography.body.textStyle(),
-                color = palette.ink,
-                modifier = Modifier.weight(1f),
-            )
-            Text(
-                text = label(selected),
-                style = Bauspiel.Typography.meta.textStyle(),
-                color = palette.grey,
-                modifier = Modifier.padding(end = 8.dp),
-            )
-            Icon(
-                painter = painterResource(R.drawable.bs_ic_forward_16),
-                contentDescription = null,
-                tint = palette.grey,
-                modifier = Modifier.size(16.dp),
-            )
-        }
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            shape = RoundedCornerShape(Bauspiel.Radius.pane),
-            containerColor = palette.card,
-        ) {
-            options.forEach { option ->
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            text = label(option),
                             style = Bauspiel.Typography.body.textStyle(),
                             color = palette.ink,
                         )

@@ -8,14 +8,14 @@ import java.util.Locale
  * The raw Clean Verbatim text on [Take] is NEVER overwritten; every recipe
  * computes a deterministic, zero-network structural view on demand.
  */
-enum class ShapeRecipe(val key: String, val label: String) {
-    ORIGINAL("original", "Original"),
-    BULLETS("bullets", "Bullets"),
-    ACTION_ITEMS("action_items", "Action Items"),
-    EMAIL("email", "Email"),
-    SPEC("spec", "Spec"),
-    SHORTEN("shorten", "Shorten"),
-    POST("post", "Post");
+enum class ShapeRecipe(val key: String) {
+    ORIGINAL("original"),
+    BULLETS("bullets"),
+    ACTION_ITEMS("action_items"),
+    EMAIL("email"),
+    SPEC("spec"),
+    SHORTEN("shorten"),
+    POST("post");
 
     companion object {
         fun fromKey(raw: String?): ShapeRecipe =

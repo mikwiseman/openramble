@@ -5,6 +5,8 @@
     <string name="app_name" translatable="false">Ramble</string>
     <!-- The voice keyboard's name in Android's list of keyboards. -->
     <string name="ime_name" translatable="false">Ramble keyboard</string>
+    <!-- While it is on, dictations are not saved. -->
+    <string name="ghost_name" translatable="false">Ghost</string>
 
     <!-- ===== Actions ===== -->
     <!-- Read by TalkBack: the back button. -->
@@ -134,7 +136,7 @@
     <!-- ===== One take on its own page ===== -->
     <!-- Shown in place of a take that no longer exists. It is the take that is deleted. -->
     <string name="take_deleted">Deleted</string>
-    <string name="take_tap_word_hint">Tap any word to hear it.</string>
+    <string name="take_tap_word_hint">Tap any word to hear it or fix it.</string>
     <!-- On the page of a take that had no speech in it. -->
     <string name="take_nothing_heard">Nothing heard.</string>
     <!-- Button: turns the recording into words once more. -->
@@ -619,4 +621,63 @@
     <string name="notice_ghost_memory_full">Recording stopped: memory is full. What you said so far is written down.</string>
     <string name="settings_ghost_note">Dictations are not saved in Ramble. A file you open is deleted from Ramble when you close it.</string>
     <string name="file_shown_once_note">The sound and the words are deleted when you close this.</string>
+
+    <!-- ===== Walk, flags, recipes for a take, writing styles, files and statistics ===== -->
+    <!-- A flag marks a moment of a recording; “moment_flag” is both the button and the mark. Walk is a full-screen page with three big buttons. In the counts the number comes last, so it fits any number. -->
+    <string name="walk_title">Walk</string>
+    <string name="walk_pause_note">Stops listening until you continue.</string>
+    <string name="walk_flag_note">Marks this moment in the recording.</string>
+    <string name="walk_last_flag">Last flag: %1$s</string>
+    <string name="walk_finish_note">Stops and writes the words down.</string>
+    <string name="moment_flag">Flag</string>
+    <string name="flags_count">Flags: %1$d</string>
+    <string name="history_flagged">Flagged</string>
+    <string name="stats_title">Stats</string>
+    <string name="recall_ask">Ask</string>
+    <string name="recall_placeholder">Ask about your dictations</string>
+    <string name="take_parts">Parts: %1$d</string>
+    <string name="shape_note">Your original text does not change.</string>
+    <string name="shape_original">Original</string>
+    <string name="shape_bullets">List</string>
+    <string name="shape_email">Email</string>
+    <string name="shape_spec">Spec</string>
+    <string name="shape_shorten">Shorter</string>
+    <string name="shape_post">Post</string>
+    <string name="settings_whisper">Whisper mode</string>
+    <string name="settings_whisper_note">Makes quiet speech louder.</string>
+    <string name="settings_style">Writing style</string>
+    <string name="tone_auto">Auto</string>
+    <string name="tone_casual">Casual</string>
+    <string name="tone_literal">Literal</string>
+    <string name="tone_code">Code</string>
+    <string name="ime_style">Style: %1$s</string>
+    <string name="settings_section_files">Stats and files</string>
+    <string name="settings_notes_folder">Markdown or Obsidian folder</string>
+    <string name="settings_notes_choose">Choose</string>
+    <string name="settings_notes_chosen">Chosen</string>
+    <string name="settings_notes_auto">Save new dictations to this folder</string>
+    <string name="settings_notes_auto_note">Not while Ghost is on.</string>
+    <string name="settings_notes_layout">Files</string>
+    <string name="notes_layout_each">One per dictation</string>
+    <string name="notes_layout_daily">One per day</string>
+    <string name="pack_export">Export dictations and dictionary</string>
+    <string name="pack_import">Import dictations and dictionary</string>
+    <string name="notice_folder_connected">New dictations will be saved to this folder.</string>
+    <string name="notice_pack_imported">Dictations added: %1$d. Words added: %2$d.</string>
+    <string name="notice_pack_not_imported">This file could not be imported.</string>
+    <string name="notice_pack_not_exported">The file could not be exported.</string>
+    <string name="stats_dictations">Dictations: %1$d</string>
+    <string name="stats_speed">Words per minute</string>
+    <string name="stats_time_saved">Time saved</string>
+    <string name="stats_days">Days in a row / best</string>
+    <string name="stats_rescues">Rescued from noise</string>
+    <string name="stats_longest">Longest dictation</string>
+    <string name="stats_note">Counted on this phone, without your words.</string>
+    <string name="stats_typing">Compared with typing %1$d words a minute.</string>
+    <string name="action_save">Save</string>
+    <string name="state_paused">Paused</string>
+    <string name="voice_note_title">Voice note</string>
+    <string name="shape_action_items">Action items</string>
+    <string name="tone_prose">Prose</string>
+    <string name="stats_words">Words</string>
 </resources>

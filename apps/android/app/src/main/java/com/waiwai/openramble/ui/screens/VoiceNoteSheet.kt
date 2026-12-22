@@ -44,6 +44,7 @@ import com.waiwai.openramble.ui.components.InkButton
 import com.waiwai.openramble.ui.components.QuietButton
 import com.waiwai.openramble.ui.components.SoftButton
 import com.waiwai.openramble.ui.components.WritingDots
+import com.waiwai.openramble.ui.components.labelResource
 import com.waiwai.openramble.ui.theme.Bauspiel
 import com.waiwai.openramble.ui.theme.BauspielPaletteCurrent
 import com.waiwai.openramble.ui.theme.contentStyle
@@ -101,13 +102,13 @@ fun VoiceNoteSheet(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Voice note",
+                        text = stringResource(R.string.voice_note_title),
                         style = Bauspiel.Typography.heading.textStyle(),
                         color = palette.ink,
                     )
                     if (take != null && take.durationSec >= 0.5) {
                         Text(
-                            text = "${TimeFormatting.duration(take.durationSec)} · 100% offline",
+                            text = "${TimeFormatting.duration(take.durationSec)} · ${stringResource(R.string.first_run_privacy)}",
                             style = Bauspiel.Typography.meta.textStyle(),
                             color = palette.grey,
                         )
@@ -145,7 +146,8 @@ fun VoiceNoteSheet(
                             ) {
                                 WritingDots(dotSize = 6.dp)
                                 Text(
-                                    text = progress?.let { "Transcribing locally · $it%" } ?: "Transcribing locally…",
+                                    text = progress?.let { labelResource(R.string.state_writing_progress, it) }
+                                        ?: labelResource(R.string.state_writing_now),
                                     style = Bauspiel.Typography.label.textStyle(),
                                     color = palette.secondary,
                                 )
@@ -196,7 +198,7 @@ fun VoiceNoteSheet(
                     )
                     if (shownOnce == null) {
                         SoftButton(
-                            text = "Save",
+                            text = stringResource(R.string.action_save),
                             onClick = { onOpenFullTake(take.id) },
                             modifier = Modifier.weight(1f),
                         )
