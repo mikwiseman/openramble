@@ -611,6 +611,7 @@ mod tests {
     /// was left behind.
     const SPELLED_ALIKE: &[(&str, &str)] = &[
         ("appearance.system", "da de sv"),
+        ("devices.different", "es it"),
         ("guide", "da fr sv"),
         (
             "key.paste",

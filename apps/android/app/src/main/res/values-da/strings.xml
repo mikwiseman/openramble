@@ -7,7 +7,6 @@
     <string name="action_done">OK</string>
     <string name="action_delete">Slet</string>
     <string name="action_remove">Fjern</string>
-    <string name="action_import">Importer</string>
     <string name="action_try_again">Prøv igen</string>
     <string name="action_copy">Kopier</string>
     <string name="action_copied">Kopieret</string>
@@ -84,24 +83,15 @@
     <string name="take_delete_body">Ordene og optagelsen fjernes fra denne telefon.</string>
 
     <!-- ===== Settings ===== -->
-    <string name="settings_section_keyboard">Stemmetastatur</string>
     <string name="settings_keyboard_name">Ramble-tastatur</string>
     <string name="settings_keyboard_on">Slået til. Skift tastatur i en hvilken som helst app for at diktere uden internet.</string>
     <string name="settings_keyboard_off">Slå det til i Androids tastaturindstillinger for at diktere i alle apps.</string>
-    <string name="settings_switch_keyboard">Skift tastatur</string>
     <string name="words_title">Ordbog</string>
     <string name="settings_section_dictation">Diktering</string>
     <string name="settings_auto_copy">Kopiér hver diktering</string>
     <string name="settings_auto_copy_note">Kopierer den, når den er klar. Udklipsholderen bliver på denne telefon.</string>
-    <string name="settings_paragraphs">Afsnit og lister med stemmen</string>
-    <string name="settings_paragraphs_note">En lang pause efter en sætning starter et nyt afsnit. På engelsk eller russisk kan du også sige »new paragraph« eller »bullet point« (på russisk »новый абзац« eller »новый пункт«).</string>
-    <string name="settings_corrections">Rettelser med stemmen</string>
-    <string name="settings_corrections_note">Sig »scratch that« for at fjerne den forrige sætning. På russisk siger du »отмени последнее«. Virker for tale på engelsk og russisk.</string>
-    <string name="settings_starter">Startordbog for udviklere</string>
-    <string name="settings_starter_note">Til russisk tale: skriver udviklerord som pull request og deploy, sådan som de staves på engelsk.</string>
     <string name="settings_section_model">Talemodel</string>
     <string name="model_name_and_size">%1$s · %2$d MB</string>
-    <string name="settings_model_offline">Virker uden internet.</string>
     <string name="settings_remove_model">Slet talemodel…</string>
     <plurals name="settings_takes_saved">
         <item quantity="one">%1$d diktering gemt på denne telefon</item>
@@ -115,7 +105,6 @@
     <string name="settings_remove_model_body">Frigør %1$d MB. Du kan hente den igen når som helst.</string>
     <string name="settings_section_language">App-sprog</string>
     <string name="language_note">Det er sproget i selve appen. Det ændrer ikke det sprog, du dikterer på.</string>
-    <string name="settings_section_about">Privatliv og om appen</string>
     <string name="settings_walkthrough">Vis Velkommen igen…</string>
     <string name="settings_privacy_policy">Privatlivspolitik</string>
     <string name="settings_licences">Licenser for åben kildekode</string>
@@ -134,8 +123,7 @@
     <string name="guide_words_body">Hver diktering beholder sin optagelse på denne telefon, indtil du sletter den. Åbn en diktering, og tryk på et ord for at høre optagelsen fra det sted.</string>
     <string name="guide_share_title">Del talebeskeder</string>
     <string name="guide_share_body">Del en talebesked eller en video fra Telegram, WhatsApp eller Filer med Ramble, så bliver ordene skrevet ned på denne telefon uden internet.</string>
-    <string name="guide_sync_title">Ordbog og synkronisering</string>
-    <string name="guide_sync_body">Tilføj navne, udtryk og uddrag i Indstillinger under Ordbog. Den samme fil virker på Mac og iPhone.</string>
+    <string name="guide_dictionary_body">Tilføj navne, udtryk og uddrag i Indstillinger under Ordbog.</string>
 
     <!-- ===== The first run, and its replay from Settings ===== -->
     <string name="action_continue">Fortsæt</string>
@@ -151,59 +139,45 @@
     <string name="first_run_sign_listening">Lytter</string>
 
     <!-- ===== Your words: the dictionary and voice snippets ===== -->
-    <string name="words_tab_words">Ord (%1$d)</string>
-    <string name="words_tab_snippets">Tekststumper (%1$d)</string>
+    <string name="words_tab_words">Ord</string>
+    <string name="words_tab_snippets">Tekststumper</string>
     <string name="words_written_placeholder">Skriv det sådan (f.eks. Kubernetes)</string>
     <string name="words_spoken_placeholder">Høres som (valgfrit)</string>
     <string name="words_add_word">Tilføj ord</string>
     <string name="words_trigger_placeholder">Sætning (f.eks. min kalender)</string>
     <string name="words_expansion_placeholder">Indsæt præcis tekst eller link</string>
     <string name="words_add_snippet">Tilføj tekststump</string>
-    <string name="words_import_json">Importer JSON</string>
-    <string name="words_paste_link">Indsæt link</string>
-    <string name="words_export">Eksporter</string>
-    <string name="words_copy_link">Kopier link</string>
-    <string name="words_link_copied">Synkroniseringslinket er kopieret.</string>
     <string name="words_empty_words">Navne, forkortelser og projektudtryk, du tilføjer her, bliver på denne telefon og hjælper Ramble med at stave dem rigtigt.</string>
     <string name="words_empty_snippets">En tekststump gør en kort sætning, du siger, til et præcist link, en adresse eller en skabelon.</string>
     <string name="words_heard_as">Høres som »%1$s«</string>
     <string name="words_snippet_phrase">»%1$s«</string>
     <string name="words_remove">Fjern %1$s</string>
-    <string name="words_import_link_title">Importer et synkroniseringslink</string>
-    <string name="words_export_title">Eksporter ordbog</string>
-    <string name="dictionary_nothing_new">Intet nyt. Alle udtryk er allerede i din ordbog.</string>
-    <plurals name="dictionary_added">
-        <item quantity="one">%1$d udtryk tilføjet.</item>
-        <item quantity="other">%1$d udtryk tilføjet.</item>
-    </plurals>
-    <plurals name="dictionary_changed">
-        <item quantity="one">%1$d udtryk ændret.</item>
-        <item quantity="other">%1$d udtryk ændret.</item>
-    </plurals>
-    <string name="dictionary_added_and_changed">Tilføjet: %1$d. Ændret: %2$d.</string>
-    <string name="dictionary_not_a_dictionary">Denne fil er ikke en Ramble-ordbog.</string>
-    <string name="dictionary_file_needs_newer">Denne ordbogsfil kræver en nyere version af Ramble (format %1$d).</string>
-    <string name="dictionary_not_a_link">Dette er ikke et synkroniseringslink til en Ramble-ordbog.</string>
-    <string name="dictionary_link_unreadable">Ordbogens synkroniseringslink kunne ikke læses.</string>
-    <string name="dictionary_link_needs_newer">Dette ordbogslink kræver en nyere version af Ramble (format %1$d).</string>
-    <string name="dictionary_link_too_large">Ordbogens synkroniseringslink er for stort.</string>
-    <string name="dictionary_import_failed">Ordbogen kunne ikke importeres.</string>
-    <string name="dictionary_export_failed">Ordbogen kunne ikke eksporteres.</string>
+
+    <string name="devices_title">Dine enheder</string>
+    <string name="devices_note">Ordbogen og dine tal er ens på dem alle, over dit eget netværk og uden internet.</string>
+    <string name="devices_add">Tilføj en enhed</string>
+    <string name="devices_looking">Åbn Ramble på den anden enhed, og vælg også »%1$s« i indstillingerne. Begge skal være på samme netværk.</string>
+    <string name="devices_connect">Forbind</string>
+    <string name="devices_compare">Viser %1$s det samme tal?</string>
+    <string name="devices_same">Ja, det samme</string>
+    <string name="devices_different">Nej</string>
+    <string name="devices_waiting">Svar nu på %1$s.</string>
+    <string name="devices_synced">Sidst synkroniseret: %1$s</string>
+    <string name="devices_forget">Glem</string>
+    <string name="devices_no_network">Ramble kan ikke se dit netværk. Forbind begge enheder til samme wi-fi, og prøv igen.</string>
+    <string name="devices_differed">Tallene var ikke ens, så intet blev delt. Prøv igen.</string>
+    <string name="devices_needs_update">Opdater Ramble på begge enheder, og prøv igen.</string>
+    <string name="devices_lost">Forbindelsen blev afbrudt. Prøv igen.</string>
 
     <!-- ===== The voice keyboard ===== -->
-    <string name="ime_snippets">Tekststumper</string>
-    <string name="ime_recent">Seneste</string>
     <string name="ime_tap_to_speak">Tryk og tal</string>
     <string name="ime_tap_download">Tryk for at hente talemodellen</string>
     <string name="ime_tap_allow_mic">Tryk for at give mikrofonadgang</string>
-    <string name="ime_listening">Lytter · %1$s</string>
     <string name="ime_next_keyboard">Næste tastatur</string>
     <string name="ime_undo">Fortryd</string>
     <string name="ime_space">Mellemrum</string>
     <string name="ime_return">Enter</string>
     <string name="ime_backspace">Slet tilbage</string>
-    <string name="ime_snippets_hint">Tilføj tekststumper i Ramble.</string>
-    <string name="ime_recent_hint">Seneste dikteringer vises her. Tryk på en for at indsætte den.</string>
 
     <!-- ===== Quick Settings tile, home screen widget, notification ===== -->
     <string name="tile_label">Dikter</string>
@@ -240,9 +214,6 @@
     <string name="history_another_voice">En anden stemme</string>
     <string name="settings_show_words">Vis ord, mens jeg taler</string>
     <string name="settings_show_words_note">Ordene i denne diktering, mens du siger dem.</string>
-    <string name="settings_keyboard_recent">Vis seneste dikteringer på tastaturet</string>
-    <string name="settings_keyboard_recent_note">Alle, der ser dit tastatur, kan se dem.</string>
-    <string name="settings_section_privacy">Anonymitet</string>
     <string name="settings_cover_history">Skjul tekst i Historik</string>
     <string name="settings_cover_history_note">Teksten forbliver skjult, indtil du beder om den.</string>
     <string name="settings_keep_dictations">Behold dikteringer</string>
@@ -277,8 +248,6 @@
     <string name="teach_phone_mic">Telefonmikrofon</string>
     <string name="teach_privacy">Din stemmeprofil fylder omkring 1 KB. Den bliver på denne telefon, og du kan slette den i Indstillinger.</string>
     <string name="action_download">Hent</string>
-    <string name="first_run_wave_you">dig</string>
-    <string name="first_run_wave_around">omkring dig</string>
     <string name="first_run_almost_ready">Næsten klar</string>
     <string name="first_run_see_all">Se alt hvad Ramble kan</string>
     <string name="first_run_downloading_pct">Downloader talemodellen · %1$d%%</string>
@@ -317,7 +286,6 @@
     <string name="tone_casual">Uformel</string>
     <string name="tone_literal">Ordret</string>
     <string name="tone_code">Kode</string>
-    <string name="ime_style">Stil: %1$s</string>
     <string name="stats_speed">Ord pr. minut</string>
     <string name="stats_time_saved">Sparet tid</string>
     <string name="stats_days">Dage i træk</string>

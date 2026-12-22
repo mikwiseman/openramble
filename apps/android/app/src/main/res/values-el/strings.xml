@@ -7,7 +7,6 @@
     <string name="action_done">Τέλος</string>
     <string name="action_delete">Διαγραφή</string>
     <string name="action_remove">Αφαίρεση</string>
-    <string name="action_import">Εισαγωγή</string>
     <string name="action_try_again">Δοκιμή ξανά</string>
     <string name="action_copy">Αντιγραφή</string>
     <string name="action_copied">Αντιγράφηκε</string>
@@ -84,24 +83,15 @@
     <string name="take_delete_body">Το κείμενο και η εγγραφή θα αφαιρεθούν από αυτό το τηλέφωνο.</string>
 
     <!-- ===== Settings ===== -->
-    <string name="settings_section_keyboard">Φωνητικό πληκτρολόγιο</string>
     <string name="settings_keyboard_name">Πληκτρολόγιο Ramble</string>
     <string name="settings_keyboard_on">Ενεργό. Αλλάξτε πληκτρολόγιο σε οποιαδήποτε εφαρμογή για να υπαγορεύετε εκτός σύνδεσης.</string>
     <string name="settings_keyboard_off">Ενεργοποιήστε το στις ρυθμίσεις πληκτρολογίου του Android για να υπαγορεύετε σε κάθε εφαρμογή.</string>
-    <string name="settings_switch_keyboard">Αλλαγή πληκτρολογίου</string>
     <string name="words_title">Λεξικό</string>
     <string name="settings_section_dictation">Υπαγόρευση</string>
     <string name="settings_auto_copy">Αντιγραφή κάθε υπαγόρευσης</string>
     <string name="settings_auto_copy_note">Την αντιγράφει μόλις είναι έτοιμη. Το πρόχειρο μένει σε αυτό το τηλέφωνο.</string>
-    <string name="settings_paragraphs">Παράγραφοι και λίστες με τη φωνή</string>
-    <string name="settings_paragraphs_note">Μια μεγάλη παύση μετά από μια πρόταση ξεκινά νέα παράγραφο. Στα αγγλικά ή στα ρωσικά μπορείτε επίσης να πείτε «new paragraph» ή «bullet point» (στα ρωσικά «новый абзац» ή «новый пункт»).</string>
-    <string name="settings_corrections">Προφορικές διορθώσεις</string>
-    <string name="settings_corrections_note">Πείτε «scratch that» για να σβήσετε την προηγούμενη πρόταση. Στα ρωσικά πείτε «отмени последнее». Λειτουργεί όταν μιλάτε αγγλικά ή ρωσικά.</string>
-    <string name="settings_starter">Βασικό λεξικό προγραμματιστών</string>
-    <string name="settings_starter_note">Για ομιλία στα ρωσικά: γράφει λέξεις προγραμματιστών, όπως pull request και deploy, όπως γράφονται στα αγγλικά.</string>
     <string name="settings_section_model">Μοντέλο ομιλίας</string>
     <string name="model_name_and_size">%1$s · %2$d MB</string>
-    <string name="settings_model_offline">Λειτουργεί χωρίς διαδίκτυο.</string>
     <string name="settings_remove_model">Διαγραφή μοντέλου ομιλίας…</string>
     <plurals name="settings_takes_saved">
         <item quantity="one">%1$d αποθηκευμένη υπαγόρευση σε αυτό το τηλέφωνο</item>
@@ -115,7 +105,6 @@
     <string name="settings_remove_model_body">Ελευθερώνει %1$d MB. Μπορείτε να κάνετε ξανά λήψη οποιαδήποτε στιγμή.</string>
     <string name="settings_section_language">Γλώσσα εφαρμογής</string>
     <string name="language_note">Αυτή είναι η γλώσσα της ίδιας της εφαρμογής. Δεν αλλάζει τη γλώσσα στην οποία υπαγορεύετε.</string>
-    <string name="settings_section_about">Απόρρητο και πληροφορίες</string>
     <string name="settings_walkthrough">Εμφάνιση καλωσορίσματος ξανά…</string>
     <string name="settings_privacy_policy">Πολιτική απορρήτου</string>
     <string name="settings_licences">Άδειες ανοιχτού κώδικα</string>
@@ -134,8 +123,7 @@
     <string name="guide_words_body">Κάθε υπαγόρευση κρατά την εγγραφή της σε αυτό το τηλέφωνο μέχρι να τη διαγράψετε. Ανοίξτε μια υπαγόρευση και πατήστε μια λέξη για να ακούσετε την εγγραφή από εκείνο το σημείο.</string>
     <string name="guide_share_title">Κοινοποίηση φωνητικών μηνυμάτων</string>
     <string name="guide_share_body">Κοινοποιήστε στο Ramble ένα φωνητικό μήνυμα ή ένα βίντεο από το Telegram, το WhatsApp ή τα Αρχεία και οι λέξεις του γράφονται σε αυτό το τηλέφωνο, χωρίς διαδίκτυο.</string>
-    <string name="guide_sync_title">Λεξικό και συγχρονισμός</string>
-    <string name="guide_sync_body">Προσθέστε ονόματα, όρους και αποσπάσματα στις Ρυθμίσεις, στο Λεξικό. Το ίδιο αρχείο λειτουργεί σε Mac και iPhone.</string>
+    <string name="guide_dictionary_body">Προσθέστε ονόματα, όρους και αποσπάσματα στις Ρυθμίσεις, στο Λεξικό.</string>
 
     <!-- ===== The first run, and its replay from Settings ===== -->
     <string name="action_continue">Συνέχεια</string>
@@ -151,59 +139,45 @@
     <string name="first_run_sign_listening">Ακούω</string>
 
     <!-- ===== Your words: the dictionary and voice snippets ===== -->
-    <string name="words_tab_words">Λέξεις (%1$d)</string>
-    <string name="words_tab_snippets">Κείμενα (%1$d)</string>
+    <string name="words_tab_words">Λέξεις</string>
+    <string name="words_tab_snippets">Κείμενα</string>
     <string name="words_written_placeholder">Γραφή έτσι (π.χ. Kubernetes)</string>
     <string name="words_spoken_placeholder">Ακούγεται ως (προαιρετικό)</string>
     <string name="words_add_word">Προσθήκη λέξης</string>
     <string name="words_trigger_placeholder">Φράση (π.χ. το ημερολόγιό μου)</string>
     <string name="words_expansion_placeholder">Ακριβές κείμενο ή σύνδεσμος</string>
     <string name="words_add_snippet">Προσθήκη κειμένου</string>
-    <string name="words_import_json">Εισαγωγή JSON</string>
-    <string name="words_paste_link">Επικόλληση συνδέσμου</string>
-    <string name="words_export">Εξαγωγή</string>
-    <string name="words_copy_link">Αντιγραφή συνδέσμου</string>
-    <string name="words_link_copied">Ο σύνδεσμος συγχρονισμού αντιγράφηκε.</string>
     <string name="words_empty_words">Τα ονόματα, τα ακρωνύμια και οι όροι έργων που προσθέτετε εδώ μένουν σε αυτό το τηλέφωνο και βοηθούν το Ramble να τα γράφει σωστά.</string>
     <string name="words_empty_snippets">Με ένα έτοιμο κείμενο, μια σύντομη φράση που λέτε γίνεται ακριβώς ένας σύνδεσμος, μια διεύθυνση ή ένα πρότυπο.</string>
     <string name="words_heard_as">Ακούγεται ως «%1$s»</string>
     <string name="words_snippet_phrase">«%1$s»</string>
     <string name="words_remove">Αφαίρεση %1$s</string>
-    <string name="words_import_link_title">Εισαγωγή συνδέσμου συγχρονισμού</string>
-    <string name="words_export_title">Εξαγωγή λεξικού</string>
-    <string name="dictionary_nothing_new">Τίποτα νέο. Όλες οι φράσεις υπάρχουν ήδη στο λεξικό σας.</string>
-    <plurals name="dictionary_added">
-        <item quantity="one">Προστέθηκε %1$d φράση.</item>
-        <item quantity="other">Προστέθηκαν %1$d φράσεις.</item>
-    </plurals>
-    <plurals name="dictionary_changed">
-        <item quantity="one">Άλλαξε %1$d φράση.</item>
-        <item quantity="other">Άλλαξαν %1$d φράσεις.</item>
-    </plurals>
-    <string name="dictionary_added_and_changed">Προσθήκες: %1$d. Αλλαγές: %2$d.</string>
-    <string name="dictionary_not_a_dictionary">Αυτό το αρχείο δεν είναι λεξικό Ramble.</string>
-    <string name="dictionary_file_needs_newer">Αυτό το αρχείο λεξικού απαιτεί νεότερη έκδοση του Ramble (μορφή %1$d).</string>
-    <string name="dictionary_not_a_link">Αυτός δεν είναι σύνδεσμος συγχρονισμού λεξικού Ramble.</string>
-    <string name="dictionary_link_unreadable">Δεν ήταν δυνατή η ανάγνωση του συνδέσμου συγχρονισμού λεξικού.</string>
-    <string name="dictionary_link_needs_newer">Αυτός ο σύνδεσμος λεξικού απαιτεί νεότερη έκδοση του Ramble (μορφή %1$d).</string>
-    <string name="dictionary_link_too_large">Ο σύνδεσμος συγχρονισμού λεξικού είναι πολύ μεγάλος.</string>
-    <string name="dictionary_import_failed">Δεν ήταν δυνατή η εισαγωγή του λεξικού.</string>
-    <string name="dictionary_export_failed">Δεν ήταν δυνατή η εξαγωγή του λεξικού.</string>
+
+    <string name="devices_title">Οι συσκευές σας</string>
+    <string name="devices_note">Το λεξικό και οι αριθμοί σας είναι ίδιοι σε όλες, μέσα από το δικό σας δίκτυο και χωρίς ίντερνετ.</string>
+    <string name="devices_add">Προσθήκη συσκευής</string>
+    <string name="devices_looking">Στην άλλη συσκευή ανοίξτε το Ramble και επιλέξτε κι εκεί «%1$s» στις Ρυθμίσεις. Πρέπει να είναι και οι δύο στο ίδιο δίκτυο.</string>
+    <string name="devices_connect">Σύνδεση</string>
+    <string name="devices_compare">Δείχνει το %1$s τον ίδιο αριθμό;</string>
+    <string name="devices_same">Ναι, τον ίδιο</string>
+    <string name="devices_different">Όχι</string>
+    <string name="devices_waiting">Τώρα απαντήστε στο %1$s.</string>
+    <string name="devices_synced">Τελευταίος συγχρονισμός: %1$s</string>
+    <string name="devices_forget">Διαγραφή συσκευής</string>
+    <string name="devices_no_network">Το Ramble δεν βλέπει το δίκτυό σας. Συνδέστε και τις δύο συσκευές στο ίδιο Wi-Fi και δοκιμάστε ξανά.</string>
+    <string name="devices_differed">Οι αριθμοί δεν ήταν ίδιοι, γι’ αυτό δεν μοιράστηκε τίποτα. Δοκιμάστε ξανά.</string>
+    <string name="devices_needs_update">Ενημερώστε το Ramble και στις δύο συσκευές και δοκιμάστε ξανά.</string>
+    <string name="devices_lost">Η σύνδεση χάθηκε. Δοκιμάστε ξανά.</string>
 
     <!-- ===== The voice keyboard ===== -->
-    <string name="ime_snippets">Κείμενα</string>
-    <string name="ime_recent">Πρόσφατα</string>
     <string name="ime_tap_to_speak">Πατήστε και μιλήστε</string>
     <string name="ime_tap_download">Πατήστε για λήψη του μοντέλου ομιλίας</string>
     <string name="ime_tap_allow_mic">Πατήστε για να επιτρέψετε το μικρόφωνο</string>
-    <string name="ime_listening">Ακούω · %1$s</string>
     <string name="ime_next_keyboard">Επόμενο πληκτρολόγιο</string>
     <string name="ime_undo">Αναίρεση</string>
     <string name="ime_space">Διάστημα</string>
     <string name="ime_return">Enter</string>
     <string name="ime_backspace">Οπισθοδιάστημα</string>
-    <string name="ime_snippets_hint">Προσθέστε έτοιμα κείμενα στο Ramble.</string>
-    <string name="ime_recent_hint">Οι πρόσφατες υπαγορεύσεις εμφανίζονται εδώ. Πατήστε μία για να την εισαγάγετε.</string>
 
     <!-- ===== Quick Settings tile, home screen widget, notification ===== -->
     <string name="tile_label">Υπαγόρευση</string>
@@ -240,9 +214,6 @@
     <string name="history_another_voice">Άλλη φωνή</string>
     <string name="settings_show_words">Εμφάνιση λέξεων όσο μιλάω</string>
     <string name="settings_show_words_note">Οι λέξεις αυτής της υπαγόρευσης καθώς τις λέτε.</string>
-    <string name="settings_keyboard_recent">Εμφάνιση πρόσφατων υπαγορεύσεων στο πληκτρολόγιο</string>
-    <string name="settings_keyboard_recent_note">Όποιος βλέπει το πληκτρολόγιό σας τις βλέπει.</string>
-    <string name="settings_section_privacy">Απόρρητο</string>
     <string name="settings_cover_history">Κάλυψη κειμένου στο Ιστορικό</string>
     <string name="settings_cover_history_note">Το κείμενο μένει καλυμμένο μέχρι να το ζητήσετε.</string>
     <string name="settings_keep_dictations">Διατήρηση υπαγορεύσεων</string>
@@ -277,8 +248,6 @@
     <string name="teach_phone_mic">Μικρόφωνο τηλεφώνου</string>
     <string name="teach_privacy">Το φωνητικό σου προφίλ είναι περίπου 1 KB. Μένει σε αυτό το τηλέφωνο και μπορείς να το διαγράψεις στις Ρυθμίσεις.</string>
     <string name="action_download">Λήψη</string>
-    <string name="first_run_wave_you">εσείς</string>
-    <string name="first_run_wave_around">γύρω σας</string>
     <string name="first_run_almost_ready">Σχεδόν έτοιμο</string>
     <string name="first_run_see_all">Δείτε όλα όσα μπορεί να κάνει το Ramble</string>
     <string name="first_run_downloading_pct">Λήψη μοντέλου ομιλίας · %1$d%%</string>
@@ -317,7 +286,6 @@
     <string name="tone_casual">Χαλαρό</string>
     <string name="tone_literal">Κατά λέξη</string>
     <string name="tone_code">Κώδικας</string>
-    <string name="ime_style">Ύφος: %1$s</string>
     <string name="stats_speed">Λέξεις ανά λεπτό</string>
     <string name="stats_time_saved">Χρόνος που κερδίσατε</string>
     <string name="stats_days">Συνεχόμενες ημέρες</string>

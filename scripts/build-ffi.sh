@@ -1,6 +1,9 @@
 #!/bin/bash
-# Builds the Rust core as an XCFramework the macOS app can link, and generates
-# the Swift that calls into it.
+# Builds the Rust core as an XCFramework the Mac and iPhone apps can link, and
+# generates the Swift that calls into it.
+#
+#   ./scripts/build-ffi.sh                       for the Mac and the iPhone
+#   FFI_PLATFORMS=macos ./scripts/build-ffi.sh   for one of them, to save time in CI
 #
 # The macOS app migrates onto the shared core module by module. This script is
 # the seam: it produces Packages/RambleCoreFFI, a normal Swift package whose
@@ -23,6 +26,7 @@ if [[ -x /opt/homebrew/opt/rustup/bin/cargo ]]; then
   export PATH="/opt/homebrew/opt/rustup/bin:$PATH"
 fi
 
+PLATFORMS="${FFI_PLATFORMS:-macos ios}"
 PACKAGE="Packages/RambleCoreFFI"
 BUILD=".build-ffi"
 LIB="libramble_ffi.a"
@@ -31,6 +35,8 @@ LIB="libramble_ffi.a"
 # CMake otherwise may select a newer Command Line Tools SDK or host-only ISA.
 export SDKROOT="$(xcrun --sdk macosx --show-sdk-path)"
 export MACOSX_DEPLOYMENT_TARGET=14.0
+# As in the package.
+export IPHONEOS_DEPLOYMENT_TARGET=17.0
 export TRANSCRIBE_CMAKE_ARGS="-DGGML_NATIVE=OFF -DCMAKE_OSX_SYSROOT=\"$SDKROOT\" -DCMAKE_OSX_DEPLOYMENT_TARGET=$MACOSX_DEPLOYMENT_TARGET"
 
 # Leave host proc-macros and build scripts unstripped. At a 14.0 floor the
@@ -39,9 +45,14 @@ export TRANSCRIBE_CMAKE_ARGS="-DGGML_NATIVE=OFF -DCMAKE_OSX_SYSROOT=\"$SDKROOT\"
 # ("mis-aligned LINKEDIT string pool"). The shipped library is not affected.
 export CARGO_PROFILE_RELEASE_BUILD_OVERRIDE_STRIP=false
 
-echo "→ Building the core for Apple Silicon and Intel"
-rustup target add aarch64-apple-darwin x86_64-apple-darwin
-for target in aarch64-apple-darwin x86_64-apple-darwin; do
+TARGETS=()
+[[ "$PLATFORMS" == *macos* ]] && TARGETS+=(aarch64-apple-darwin x86_64-apple-darwin)
+[[ "$PLATFORMS" == *ios* ]] && TARGETS+=(aarch64-apple-ios aarch64-apple-ios-sim)
+[[ ${#TARGETS[@]} -gt 0 ]] || { echo "FFI_PLATFORMS names neither macos nor ios." >&2; exit 1; }
+
+echo "→ Building the core for ${TARGETS[*]}"
+rustup target add "${TARGETS[@]}"
+for target in "${TARGETS[@]}"; do
   cargo build -p ramble-ffi --lib --release --target "$target"
 done
 
@@ -49,7 +60,7 @@ echo "→ Generating Swift"
 rm -rf "$BUILD/swift"
 mkdir -p "$BUILD/swift"
 cargo run -p ramble-ffi --bin uniffi-bindgen -- generate \
-  --library "target/aarch64-apple-darwin/release/$LIB" \
+  --library "target/${TARGETS[0]}/release/$LIB" \
   --language swift \
   --out-dir "$BUILD/swift" \
   --no-format
@@ -61,13 +72,19 @@ mkdir -p "$BUILD/headers"
 cp "$BUILD"/swift/*.h "$BUILD/headers/" 2>/dev/null || true
 cat "$BUILD"/swift/*.modulemap > "$BUILD/headers/module.modulemap"
 
-lipo -create \
-  "target/aarch64-apple-darwin/release/$LIB" \
-  "target/x86_64-apple-darwin/release/$LIB" \
-  -output "$BUILD/$LIB"
-xcodebuild -create-xcframework \
-  -library "$BUILD/$LIB" \
-  -headers "$BUILD/headers" \
+slices=()
+if [[ "$PLATFORMS" == *macos* ]]; then
+  lipo -create \
+    "target/aarch64-apple-darwin/release/$LIB" \
+    "target/x86_64-apple-darwin/release/$LIB" \
+    -output "$BUILD/$LIB"
+  slices+=(-library "$BUILD/$LIB" -headers "$BUILD/headers")
+fi
+if [[ "$PLATFORMS" == *ios* ]]; then
+  slices+=(-library "target/aarch64-apple-ios/release/$LIB" -headers "$BUILD/headers")
+  slices+=(-library "target/aarch64-apple-ios-sim/release/$LIB" -headers "$BUILD/headers")
+fi
+xcodebuild -create-xcframework "${slices[@]}" \
   -output "$PACKAGE/RambleCoreFFI.xcframework" > /dev/null
 
 echo "→ Placing the generated Swift"

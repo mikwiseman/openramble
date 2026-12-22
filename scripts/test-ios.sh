@@ -44,6 +44,10 @@ if picked_pad and os.environ.get("IOS_PRIMARY_ONLY") != "1":
 fi
 [[ ${#destinations[@]} -gt 0 ]] || { echo "No iOS simulator is installed; add one in Xcode → Settings → Components." >&2; exit 1; }
 
+# The app links the shared core, whose binary is generated rather than committed.
+echo "→ Building the shared core for Swift"
+./scripts/build-ffi.sh > /dev/null
+
 xcodegen=$(scripts/pinned-xcodegen.sh)
 (cd apps/ios && "$xcodegen" generate > /dev/null)
 

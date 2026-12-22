@@ -6,6 +6,7 @@
 
 pub mod adapters;
 pub mod commands;
+pub mod devices;
 pub mod dictation;
 pub mod l10n;
 pub mod meetings;
@@ -237,6 +238,11 @@ pub fn run() {
             commands::set_media_auto_pause,
             commands::search_everything,
             commands::numbers,
+            commands::devices,
+            commands::set_adding_device,
+            commands::add_device,
+            commands::compare_device,
+            commands::forget_device,
             commands::add_moment_flag,
             commands::get_moment_flags,
             commands::shape_ramble,
@@ -305,6 +311,9 @@ pub fn run() {
                 let prev_active = was_active.swap(is_active, Ordering::Relaxed);
                 if prev_active && !is_active {
                     let _ = for_block.emit_to("main", "history-changed", ());
+                    if let Some(devices) = for_block.try_state::<Arc<devices::Devices>>() {
+                        devices.touched();
+                    }
                     if let Some(d) = for_block.try_state::<Arc<Dictation>>() {
                         let _ = for_block.emit_to(
                             "main",
@@ -322,6 +331,12 @@ pub fn run() {
             }
 
             let handle = app.handle().clone();
+            let for_devices = app.handle().clone();
+            let devices = devices::Devices::open(Arc::clone(&for_setup), &root, move || {
+                let _ = for_devices.emit_to("main", "devices-changed", ());
+            });
+            app.manage(Arc::clone(&devices));
+            std::thread::spawn(move || devices.tell(ramble_sync::Event::Start));
             // Recover any incomplete meeting left behind by an earlier crash so
             // zero frames are ever lost on SIGKILL/power loss.
             let recovered = meetings_for_setup.recover_incomplete();

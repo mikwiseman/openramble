@@ -7,7 +7,6 @@
     <string name="action_done">Lest</string>
     <string name="action_delete">Ħassar</string>
     <string name="action_remove">Neħħi</string>
-    <string name="action_import">Importa</string>
     <string name="action_try_again">Erġa\' pprova</string>
     <string name="action_copy">Ikkopja</string>
     <string name="action_copied">Ikkupjat</string>
@@ -87,24 +86,15 @@
     <string name="take_delete_body">Il-kliem u r-reġistrazzjoni jitneħħew minn dan it-telefon.</string>
 
     <!-- ===== Settings ===== -->
-    <string name="settings_section_keyboard">Tastiera bil-vuċi</string>
     <string name="settings_keyboard_name">Tastiera Ramble</string>
     <string name="settings_keyboard_on">Mixgħula. Aqleb it-tastiera f\'kull app biex tiddetta mingħajr internet.</string>
     <string name="settings_keyboard_off">Ixgħelha fl-issettjar tat-tastiera ta\' Android biex tiddetta f\'kull app.</string>
-    <string name="settings_switch_keyboard">Ibdel it-tastiera</string>
     <string name="words_title">Dizzjunarju</string>
     <string name="settings_section_dictation">Dettatura</string>
     <string name="settings_auto_copy">Ikkopja kull dettatura</string>
     <string name="settings_auto_copy_note">Jikkopjaha malli tkun lesta. Il-clipboard jibqa’ fuq dan it-telefon.</string>
-    <string name="settings_paragraphs">Paragrafi u listi bil-vuċi</string>
-    <string name="settings_paragraphs_note">Pawża twila wara sentenza tibda paragrafu ġdid. Bl-Ingliż jew bir-Russu tista\' tgħid ukoll “new paragraph” jew “bullet point” (bir-Russu, “новый абзац” jew “новый пункт”).</string>
-    <string name="settings_corrections">Korrezzjonijiet bil-vuċi</string>
-    <string name="settings_corrections_note">Għid “scratch that” biex tirtira s-sentenza ta\' qabel. Bir-Russu, għid “отмени последнее”. Jaħdem meta titkellem bl-Ingliż jew bir-Russu.</string>
-    <string name="settings_starter">Dizzjunarju bażiku għall-iżviluppaturi</string>
-    <string name="settings_starter_note">Għad-diskors bir-Russu: jikteb termini tal-iżviluppaturi bħal pull request u deploy kif jinkitbu bl-Ingliż.</string>
     <string name="settings_section_model">Mudell tad-diskors</string>
     <string name="model_name_and_size">%1$s · %2$d MB</string>
-    <string name="settings_model_offline">Jaħdem mingħajr internet.</string>
     <string name="settings_remove_model">Ħassar il-mudell tat-taħdit…</string>
     <plurals name="settings_takes_saved">
         <item quantity="one">%1$d dettatura maħżuna fuq dan it-telefon</item>
@@ -121,7 +111,6 @@
     <string name="settings_remove_model_body">Jillibera %1$d MB. Tista\' terġa\' tniżżlu meta trid.</string>
     <string name="settings_section_language">Lingwa tal-app</string>
     <string name="language_note">Din hija l-lingwa tal-app innifisha. Ma tbiddilx il-lingwa li tiddetta biha.</string>
-    <string name="settings_section_about">Privatezza u dwar l-app</string>
     <string name="settings_walkthrough">Erġa’ uri Merħba…</string>
     <string name="settings_privacy_policy">Politika tal-privatezza</string>
     <string name="settings_licences">Liċenzji tal-kodiċi miftuħ</string>
@@ -140,8 +129,7 @@
     <string name="guide_words_body">Kull dettatura żżomm ir-reġistrazzjoni tagħha fuq dan it-telefon sakemm tħassarha. Iftaħ dettatura u agħfas fuq kwalunkwe kelma biex tisma\' r-reġistrazzjoni minn dak il-mument.</string>
     <string name="guide_share_title">Aqsam messaġġi bil-vuċi</string>
     <string name="guide_share_body">Aqsam messaġġ bil-vuċi jew vidjo minn Telegram, WhatsApp jew Files ma\' Ramble, u l-kliem tiegħu jinkiteb fuq dan it-telefon, mingħajr internet.</string>
-    <string name="guide_sync_title">Dizzjunarju u sinkronizzazzjoni</string>
-    <string name="guide_sync_body">Żid ismijiet, termini u frammenti f’Settings, taħt Dizzjunarju. L-istess fajl jaħdem fuq Mac u iPhone.</string>
+    <string name="guide_dictionary_body">Żid ismijiet, termini u frammenti f’Settings, taħt Dizzjunarju.</string>
 
     <!-- ===== The first run, and its replay from Settings ===== -->
     <string name="action_continue">Kompli</string>
@@ -157,65 +145,45 @@
     <string name="first_run_sign_listening">Qed nisma\'</string>
 
     <!-- ===== Your words: the dictionary and voice snippets ===== -->
-    <string name="words_tab_words">Kliem (%1$d)</string>
-    <string name="words_tab_snippets">Snippets (%1$d)</string>
+    <string name="words_tab_words">Kliem</string>
+    <string name="words_tab_snippets">Snippets</string>
     <string name="words_written_placeholder">Iktbu hekk (eż. Kubernetes)</string>
     <string name="words_spoken_placeholder">Tinstema\' bħala (opzjonali)</string>
     <string name="words_add_word">Żid kelma</string>
     <string name="words_trigger_placeholder">Frażi (eż. il-kalendarju tiegħi)</string>
     <string name="words_expansion_placeholder">Daħħal test jew link eżatt</string>
     <string name="words_add_snippet">Żid snippet</string>
-    <string name="words_import_json">Importa JSON</string>
-    <string name="words_paste_link">Waħħal link</string>
-    <string name="words_export">Esporta</string>
-    <string name="words_copy_link">Ikkopja l-link</string>
-    <string name="words_link_copied">Il-link tas-sinkronizzazzjoni ġie kkupjat.</string>
     <string name="words_empty_words">L-ismijiet, l-akronimi u t-termini tal-proġetti li żżid hawn jibqgħu fuq dan it-telefon u jgħinu lil Ramble jiktibhom sew.</string>
     <string name="words_empty_snippets">Snippet bil-vuċi jibdel frażi qasira li tgħid f\'link, indirizz jew template eżatt.</string>
     <string name="words_heard_as">Tinstema\' bħala “%1$s”</string>
     <string name="words_snippet_phrase">“%1$s”</string>
     <string name="words_remove">Neħħi %1$s</string>
-    <string name="words_import_link_title">Importa link tas-sinkronizzazzjoni</string>
-    <string name="words_export_title">Esporta d-dizzjunarju</string>
-    <string name="dictionary_nothing_new">Xejn ġdid. Kull frażi diġà tinsab fid-dizzjunarju tiegħek.</string>
-    <plurals name="dictionary_added">
-        <item quantity="one">%1$d frażi miżjuda.</item>
-        <item quantity="two">%1$d frażijiet miżjuda.</item>
-        <item quantity="few">%1$d frażijiet miżjuda.</item>
-        <item quantity="many">%1$d-il frażi miżjuda.</item>
-        <item quantity="other">%1$d frażi miżjuda.</item>
-    </plurals>
-    <plurals name="dictionary_changed">
-        <item quantity="one">%1$d frażi mibdula.</item>
-        <item quantity="two">%1$d frażijiet mibdula.</item>
-        <item quantity="few">%1$d frażijiet mibdula.</item>
-        <item quantity="many">%1$d-il frażi mibdula.</item>
-        <item quantity="other">%1$d frażi mibdula.</item>
-    </plurals>
-    <string name="dictionary_added_and_changed">Miżjuda: %1$d. Mibdula: %2$d.</string>
-    <string name="dictionary_not_a_dictionary">Dan il-fajl mhuwiex dizzjunarju ta\' Ramble.</string>
-    <string name="dictionary_file_needs_newer">Dan il-fajl tad-dizzjunarju jeħtieġ verżjoni aktar ġdida ta\' Ramble (format %1$d).</string>
-    <string name="dictionary_not_a_link">Dan mhuwiex link ta\' sinkronizzazzjoni tad-dizzjunarju ta\' Ramble.</string>
-    <string name="dictionary_link_unreadable">Il-link tas-sinkronizzazzjoni tad-dizzjunarju ma setax jinqara.</string>
-    <string name="dictionary_link_needs_newer">Dan il-link tad-dizzjunarju jeħtieġ verżjoni aktar ġdida ta\' Ramble (format %1$d).</string>
-    <string name="dictionary_link_too_large">Il-link tas-sinkronizzazzjoni tad-dizzjunarju kbir wisq.</string>
-    <string name="dictionary_import_failed">Id-dizzjunarju ma setax jiġi importat.</string>
-    <string name="dictionary_export_failed">Id-dizzjunarju ma setax jiġi esportat.</string>
+
+    <string name="devices_title">L-apparati tiegħek</string>
+    <string name="devices_note">Id-dizzjunarju u n-numri tiegħek huma l-istess fuq kollha, minn fuq in-netwerk tiegħek u mingħajr internet.</string>
+    <string name="devices_add">Żid apparat</string>
+    <string name="devices_looking">Fuq l-apparat l-ieħor iftaħ Ramble u agħżel “%1$s” fl-Issettjar hemm ukoll. It-tnejn iridu jkunu fuq l-istess netwerk.</string>
+    <string name="devices_connect">Qabbad</string>
+    <string name="devices_compare">%1$s juri l-istess numru?</string>
+    <string name="devices_same">Iva, l-istess</string>
+    <string name="devices_different">Le</string>
+    <string name="devices_waiting">Issa wieġeb fuq %1$s.</string>
+    <string name="devices_synced">L-aħħar sinkronizzazzjoni: %1$s</string>
+    <string name="devices_forget">Insa</string>
+    <string name="devices_no_network">Ramble ma jistax jara n-netwerk tiegħek. Qabbad iż-żewġ apparati mal-istess Wi-Fi u erġa’ pprova.</string>
+    <string name="devices_differed">In-numri ma kinux l-istess, għalhekk ma nqasam xejn. Erġa’ pprova.</string>
+    <string name="devices_needs_update">Aġġorna Ramble fuq iż-żewġ apparati, imbagħad erġa’ pprova.</string>
+    <string name="devices_lost">Il-konnessjoni ntilfet. Erġa’ pprova.</string>
 
     <!-- ===== The voice keyboard ===== -->
-    <string name="ime_snippets">Snippets</string>
-    <string name="ime_recent">Riċenti</string>
     <string name="ime_tap_to_speak">Agħfas u tkellem</string>
     <string name="ime_tap_download">Agħfas biex tniżżel il-mudell</string>
     <string name="ime_tap_allow_mic">Agħfas biex tippermetti l-mikrofonu</string>
-    <string name="ime_listening">Qed nisma\' · %1$s</string>
     <string name="ime_next_keyboard">It-tastiera li jmiss</string>
     <string name="ime_undo">Irtira</string>
     <string name="ime_space">Spazju</string>
     <string name="ime_return">Return</string>
     <string name="ime_backspace">Backspace</string>
-    <string name="ime_snippets_hint">Żid snippets bil-vuċi f\'Ramble.</string>
-    <string name="ime_recent_hint">Id-dettaturi riċenti jidhru hawn. Agħfas waħda biex iddaħħalha.</string>
 
     <!-- ===== Quick Settings tile, home screen widget, notification ===== -->
     <string name="tile_label">Iddetta</string>
@@ -252,9 +220,6 @@
     <string name="history_another_voice">Leħen ieħor</string>
     <string name="settings_show_words">Uri l-kliem waqt li nitkellem</string>
     <string name="settings_show_words_note">Il-kliem ta’ din id-dittatura hekk kif tgħidu.</string>
-    <string name="settings_keyboard_recent">Uri dittaturi riċenti fuq it-tastiera</string>
-    <string name="settings_keyboard_recent_note">Kulmin jara t-tastiera tiegħek jarahom.</string>
-    <string name="settings_section_privacy">Privatezza</string>
     <string name="settings_cover_history">Għatti t-test fl-Istorja</string>
     <string name="settings_cover_history_note">It-test jibqa’ mgħotti sakemm titolbu.</string>
     <string name="settings_keep_dictations">Żomm id-dittaturi</string>
@@ -289,8 +254,6 @@
     <string name="teach_phone_mic">Mikrofonu tat-telefown</string>
     <string name="teach_privacy">Il-profil tal-vuċi tiegħek huwa madwar 1 KB. Jibqa’ fuq dan it-telefown u tista’ tħassru fis-Settings.</string>
     <string name="action_download">Niżżel</string>
-    <string name="first_run_wave_you">int</string>
-    <string name="first_run_wave_around">madwarek</string>
     <string name="first_run_almost_ready">Kważi lest</string>
     <string name="first_run_see_all">Ara dak kollu li jista’ jagħmel Ramble</string>
     <string name="first_run_downloading_pct">Qed jitniżżel il-mudell tad-diskors · %1$d%%</string>
@@ -329,7 +292,6 @@
     <string name="tone_casual">Informali</string>
     <string name="tone_literal">Kelma b’kelma</string>
     <string name="tone_code">Kodiċi</string>
-    <string name="ime_style">Stil: %1$s</string>
     <string name="stats_speed">Kliem fil-minuta</string>
     <string name="stats_time_saved">Ħin iffrankat</string>
     <string name="stats_days">Jiem wara xulxin</string>

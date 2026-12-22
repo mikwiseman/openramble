@@ -30,7 +30,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -62,6 +61,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.waiwai.openramble.R
+import com.waiwai.openramble.ui.components.Menu
+import com.waiwai.openramble.ui.components.pageEdge
 import com.waiwai.openramble.model.DictationController
 import com.waiwai.openramble.model.DictationUiState
 import com.waiwai.openramble.model.KeyboardState
@@ -103,6 +104,8 @@ internal fun HistoryList(
     flaggedOnly: Boolean,
     onToggleFlaggedOnly: () -> Unit,
     onOpenTake: (String) -> Unit,
+    /** On all devices of the person. */
+    totalWords: Long,
     onOpenStats: () -> Unit,
     state: LazyListState,
     bottomRoom: Dp,
@@ -114,7 +117,6 @@ internal fun HistoryList(
     var keyboardState by remember { mutableStateOf(readKeyboardState(context)) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { keyboardState = readKeyboardState(context) }
 
-    val words = dictation.statsStore.stats.collectAsState().value.totalWords
     val anyFlagged = remember(takes) { takes.any { !it.voiceLockSuppressed && it.hasFlags } }
     val listed = remember(takes, flaggedOnly, anyFlagged) {
         if (flaggedOnly && anyFlagged) TakeGrouping.filterFlagged(takes) else takes
@@ -171,7 +173,7 @@ internal fun HistoryList(
     val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     LazyColumn(
         state = state,
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = bottomRoom + navBottom),
+        contentPadding = PaddingValues(start = pageEdge(20.dp), end = pageEdge(20.dp), top = 8.dp, bottom = bottomRoom + navBottom),
         modifier = modifier.fillMaxSize(),
     ) {
         if (!asks) {
@@ -192,9 +194,9 @@ internal fun HistoryList(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
-                        if (words > 0) {
+                        if (totalWords > 0) {
                             Text(
-                                text = wordCount(words),
+                                text = wordCount(totalWords),
                                 style = Bauspiel.Typography.note.textStyle(),
                                 color = palette.grey,
                                 maxLines = 1,
@@ -502,12 +504,7 @@ private fun TakeRow(
             }
         }
 
-        DropdownMenu(
-            expanded = menuExpanded,
-            onDismissRequest = { menuExpanded = false },
-            shape = RoundedCornerShape(Bauspiel.Radius.pane),
-            containerColor = palette.card,
-        ) {
+        Menu(expanded = menuExpanded, onDismiss = { menuExpanded = false }) {
             if (take.hasWords && !isCovered) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.action_copy), style = Bauspiel.Typography.body.textStyle(), color = palette.ink) },

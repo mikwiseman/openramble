@@ -2,7 +2,9 @@
 //!
 //! Exposes OpenRamble's C speech recognition engine (`engine/`) and shared
 //! conformance-tested text pipeline (`core/ramble-text`) to Kotlin as a single
-//! shared library (`libopenramble_android.so`). Zero network, zero telemetry.
+//! shared library (`libopenramble_android.so`). No network.
+
+mod devices;
 
 use std::ffi::{c_char, c_int, c_void, CStr, CString};
 use std::ops::Range;

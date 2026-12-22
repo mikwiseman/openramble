@@ -2,15 +2,17 @@
 # Tests the core promise of the product: the network is only used where
 # this is declared to the user.
 #
-# Exactly two places in the Mac app may reach the network:
+# Exactly three places in the Mac app may reach the network:
 # • ModelDownloading.swift — downloading a model using a button
 # • SparkleUpdater.swift — update checks (on by default, can be turned off)
 #   and update downloads, which always need a click
+# • RambleDevices/Nearby.swift — the person's own devices on the local network,
+#   once they have added one; held to that network below
 #
-# The iPhone app has one: apps/ios/OpenRamble/System/ModelDownload.swift, the
-# model download the person starts with a tap, run as a background transfer so
-# it carries on when they leave the app. Its widget extension and the
-# OpenRambleKit package have none.
+# The iPhone app has two: the same Nearby.swift, and
+# apps/ios/OpenRamble/System/ModelDownload.swift, the model download the person
+# starts with a tap, run as a background transfer so it carries on when they
+# leave the app. Its widget extension and the OpenRambleKit package have none.
 #
 # The iPhone keyboard hears through a web view, because iOS gives a keyboard no
 # other microphone. apps/ios/Keyboard/WebMicrophone.swift is the one file that
@@ -37,7 +39,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 # Files that are allowed by the network.
-ALLOWED='^(Packages/LocalASR/Sources/LocalASR/ModelDownloading\.swift|Packages/LocalASR/Sources/LocalASR/LocalAudioAsset\.swift|apps/macos/OpenRamble/System/SparkleUpdater\.swift|apps/macos/OpenRamble/System/LocalRecordingAsset\.swift|apps/ios/OpenRamble/System/ModelDownload\.swift)$'
+ALLOWED='^(Packages/LocalASR/Sources/LocalASR/ModelDownloading\.swift|Packages/LocalASR/Sources/LocalASR/LocalAudioAsset\.swift|apps/macos/OpenRamble/System/SparkleUpdater\.swift|apps/macos/OpenRamble/System/LocalRecordingAsset\.swift|apps/ios/OpenRamble/System/ModelDownload\.swift|Packages/RambleCoreFFI/Sources/RambleDevices/Nearby\.swift)$'
 
 # We only check the shipping code. The tests intentionally create a URLSession, read
 # local fixture files via Data(contentsOf:) and raise control-connect;
@@ -45,6 +47,7 @@ ALLOWED='^(Packages/LocalASR/Sources/LocalASR/ModelDownloading\.swift|Packages/L
 SHIPPING_PATHS=(
   Packages/DictationCore/Sources
   Packages/LocalASR/Sources
+  Packages/RambleCoreFFI/Sources/RambleDevices
   apps/macos/OpenRamble
   apps/macos/OpenRambleCLI
   apps/ios/OpenRamble
@@ -58,7 +61,7 @@ SHIPPING_PATHS=(
 WEB_MICROPHONE='apps/ios/Keyboard/WebMicrophone.swift'
 
 # Symbols that can go online.
-FORBIDDEN='URLSession|NWConnection|NWBrowser|CFNetwork|CFStream|NSNetService|NSURLConnection'
+FORBIDDEN='URLSession|import[[:space:]]+Network|NWConnection|NWBrowser|NWListener|CFNetwork|CFStream|NSNetService|NSURLConnection'
 # Silent download methods: These initializers take a URL and silently go to the network.
 # `AVURLAsset(` is the other spelling of the same silent fetch; without it the
 # line above reads as complete while an export path walks straight past it.
@@ -96,6 +99,33 @@ done < <(grep -rnE "$FORBIDDEN" "${SHIPPING_PATHS[@]}" 2>/dev/null \
   | grep -vE ':[0-9]+: *//' \
   | grep -vE 'URLSessionModelDownloader\(\)|: ModelDownloading' \
   || true)
+
+# The way to the person's other devices stays on the local network: nothing
+# looks up a name on the internet, the mobile connection is out, and both the
+# call and the answer ask first whether the address is a local one.
+APPLE_NEARBY=Packages/RambleCoreFFI/Sources/RambleDevices/Nearby.swift
+if [[ -f "$APPLE_NEARBY" ]]; then
+  echo "Checking the connection to the person's other devices..."
+  apple_nearby_violation() {
+    if [[ $status -eq 0 ]]; then
+      echo ""
+      echo "VIOLATION: the connection to nearby devices could leave the local network."
+      status=1
+    fi
+    echo "  $APPLE_NEARBY: $1"
+  }
+  while IFS= read -r hit; do
+    apple_nearby_violation "names a way to the internet: $hit"
+  done < <(grep -nE 'https?:|URL|NWEndpoint\.Host\(|host: "|\.name\(|NWConnection\(host|includePeerToPeer|domain: nil' "$APPLE_NEARBY" \
+    | grep -vE '^[0-9]+: *//' || true)
+  for required in \
+    'guard !isClosed, Self.isLocal(connection.endpoint)' \
+    'guard Nearby.isLocal(connection.currentPath?.remoteEndpoint ?? connection.endpoint) else { return end() }' \
+    'parameters.prohibitedInterfaceTypes = [.cellular]' \
+    'ip.version = .v4'; do
+    grep -qF -- "$required" "$APPLE_NEARBY" || apple_nearby_violation "no longer has the line '$required'"
+  done
+fi
 
 # The keyboard's web view reaches nothing, and each line that makes it so is
 # pinned here. Changing one means changing this check in the same review.
@@ -327,7 +357,7 @@ if [[ -d core ]]; then
   # it has no business owning one. The app shell's own network use is confined to
   # the declared areas and is caught by the source scan below.
   if command -v cargo > /dev/null && [[ -f Cargo.lock ]]; then
-    for package in ramble-core ramble-text ramble-model ramble-audio ramble-engine ramble-recall; do
+    for package in ramble-core ramble-text ramble-model ramble-audio ramble-engine ramble-recall ramble-history ramble-sync; do
       while IFS= read -r hit; do
         if [[ $status -eq 0 ]]; then
           echo ""
@@ -344,11 +374,13 @@ if [[ -d core ]]; then
   # Where the Rust application is allowed to reach the network.
   #
   # The same shape as the Swift allowlist above: named files, not good
-  # intentions. The desktop app has one network area — downloading the model a
-  # person explicitly asked for — and it lives in one module so this check can
-  # be a filename rather than a judgement call.
-  RUST_ALLOWED='^apps/desktop/src-tauri/src/adapters/download\.rs$'
-  RUST_CLIENTS='reqwest|ureq|hyper::|TcpStream|UdpSocket'
+  # intentions. The desktop app has two network areas, and each is one module so
+  # this check can be a filename rather than a judgement call:
+  # • download.rs — the model a person explicitly asked for
+  # • nearby.rs — the person's own devices on the local network, once they have
+  #   added one; held to that network below
+  RUST_ALLOWED='^apps/desktop/src-tauri/src/adapters/(download|nearby)\.rs$'
+  RUST_CLIENTS='reqwest|ureq|hyper::|TcpStream|TcpListener|UdpSocket|std::net|mdns_sd'
   while IFS= read -r hit; do
     file="${hit%%:*}"
     [[ "$file" =~ $RUST_ALLOWED ]] && continue
@@ -362,6 +394,31 @@ if [[ -d core ]]; then
   # explains why the boundary exists, and a word in a comment is not a call.
   done < <(grep -rnE "$RUST_CLIENTS" apps/desktop/src-tauri/src core --include=*.rs \
              | grep -vE "^[^:]+:[0-9]+:[[:space:]]*//" || true)
+
+  # The way to the person's other devices stays on the local network: no HTTP
+  # client, no name to look up, and both the call and the answer ask first
+  # whether the address is a local one.
+  NEARBY=apps/desktop/src-tauri/src/adapters/nearby.rs
+  if [[ -f "$NEARBY" ]]; then
+    nearby_violation() {
+      if [[ $status -eq 0 ]]; then
+        echo ""
+        echo "VIOLATION: the connection to nearby devices could leave the local network."
+        status=1
+      fi
+      echo "  $NEARBY: $1"
+    }
+    while IFS= read -r hit; do
+      nearby_violation "names a way to the internet: $hit"
+    done < <(grep -nE 'reqwest|ureq|hyper::|https?:|ToSocketAddrs|to_socket_addrs|TcpStream::connect\(|UdpSocket' "$NEARBY" \
+      | grep -vE '^[0-9]+:[[:space:]]*//' \
+      | grep -vF 'TcpStream::connect((Ipv4Addr::LOCALHOST, self.port))' || true)
+    for required in \
+      'stream.peer_addr().is_ok_and(|from| is_local(from.ip()))' \
+      '.filter(|address| is_local(address.ip()))'; do
+      grep -qF -- "$required" "$NEARBY" || nearby_violation "no longer has the line '$required'"
+    done
+  fi
 
   # std::net and the socket types reachable without a crate.
   RUST_FORBIDDEN_SYMBOLS='std::net|TcpStream|TcpListener|UdpSocket|UnixStream|ToSocketAddrs'
@@ -494,23 +551,47 @@ if [[ -d apps/cli/src ]]; then
 fi
 
 # --- Android app (apps/android) --------------------------------------------
-# One network area: apps/android/app/src/main/java/com/waiwai/openramble/system/ModelDownload.kt.
+# Two network areas, both in apps/android/app/src/main/java/com/waiwai/openramble/system:
+# • ModelDownload.kt — the model a person explicitly asked for
+# • Nearby.kt — the person's own devices on the local network, once they have
+#   added one; held to that network below
 # Everything else (UI, IME, recorder, decoder, native Rust/C library) is strictly offline.
 if [[ -d apps/android/app/src/main ]]; then
   echo "Checking the Android app..."
-  ANDROID_ALLOWED='^apps/android/app/src/main/java/com/waiwai/openramble/system/ModelDownload\.kt$'
-  ANDROID_FORBIDDEN='HttpURLConnection|HttpsURLConnection|\.openConnection\(|URL\(|OkHttp|Retrofit|Ktor|WebView|SpeechRecognizer|DownloadManager|Cronet|ServerSocket|DatagramSocket|java\.net\.Socket|firebase|analytics|crashlytics'
+  ANDROID_ALLOWED='^apps/android/app/src/main/java/com/waiwai/openramble/system/(ModelDownload|Nearby)\.kt$'
+  ANDROID_FORBIDDEN='HttpURLConnection|HttpsURLConnection|\.openConnection\(|URL\(|OkHttp|Retrofit|Ktor|WebView|SpeechRecognizer|DownloadManager|Cronet|ServerSocket|DatagramSocket|MulticastSocket|java\.net\.Socket|java\.nio\.channels\.Socket|NsdManager|firebase|analytics|crashlytics'
   while IFS= read -r hit; do
     file="${hit%%:*}"
     [[ "$file" =~ $ANDROID_ALLOWED ]] && continue
     if [[ $status -eq 0 ]]; then
       echo ""
-      echo "VIOLATION: Android network/cloud API outside ModelDownload.kt."
+      echo "VIOLATION: Android network/cloud API outside ModelDownload.kt and Nearby.kt."
       status=1
     fi
     echo "  $hit"
   done < <(grep -rnE "$ANDROID_FORBIDDEN" apps/android/app/src/main/java apps/android/native/src 2>/dev/null \
     | grep -vE ':[0-9]+:[[:space:]]*(//|\*)' || true)
+
+  # As on Windows and Linux: no HTTP, no name to look up, and both the call and
+  # the answer ask first whether the address is a local one.
+  ANDROID_NEARBY=apps/android/app/src/main/java/com/waiwai/openramble/system/Nearby.kt
+  android_nearby_violation() {
+    if [[ $status -eq 0 ]]; then
+      echo ""
+      echo "VIOLATION: the Android connection to nearby devices could leave the local network."
+      status=1
+    fi
+    echo "  $ANDROID_NEARBY: $1"
+  }
+  while IFS= read -r hit; do
+    android_nearby_violation "names a way to the internet: $hit"
+  done < <(grep -nE 'https?:|HttpURL|openConnection|URL\(|getByName|getAllByName|DatagramSocket|MulticastSocket|java\.nio\.channels|InetSocketAddress\("' "$ANDROID_NEARBY" \
+    | grep -vE '^[0-9]+:[[:space:]]*(//|\*)' || true)
+  for required in \
+    'addresses.filter { isLocal(it.address) }' \
+    'if (!isLocal(visitor.inetAddress) ||'; do
+    grep -qF -- "$required" "$ANDROID_NEARBY" || android_nearby_violation "no longer has the line '$required'"
+  done
 
   if ! grep -q 'EXTRA_IS_SENSITIVE' apps/android/app/src/main/java/com/waiwai/openramble/system/Clipboard.kt 2>/dev/null; then
     echo ""
@@ -521,6 +602,6 @@ fi
 
 if [[ $status -eq 0 ]]; then
   echo ""
-  echo "Network source surface is limited to model downloads and update checks; the inference runtime, the recognition engine and the shared Rust core cannot reach the network at all; the Linux server only accepts connections, in apps/cli/src/listen.rs, and makes none; Android network use stays inside ModelDownload.kt."
+  echo "Network source surface is limited to model downloads, update checks and the person's own devices on the local network; the inference runtime, the recognition engine and the shared Rust core cannot reach the network at all; the Linux server only accepts connections, in apps/cli/src/listen.rs, and makes none; Android network use stays inside ModelDownload.kt and Nearby.kt."
 fi
 exit $status

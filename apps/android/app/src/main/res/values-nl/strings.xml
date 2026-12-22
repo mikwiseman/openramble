@@ -7,7 +7,6 @@
     <string name="action_done">Klaar</string>
     <string name="action_delete">Verwijderen</string>
     <string name="action_remove">Verwijderen</string>
-    <string name="action_import">Importeren</string>
     <string name="action_try_again">Opnieuw proberen</string>
     <string name="action_copy">Kopiëren</string>
     <string name="action_copied">Gekopieerd</string>
@@ -84,24 +83,15 @@
     <string name="take_delete_body">De tekst en de opname worden van deze telefoon verwijderd.</string>
 
     <!-- ===== Settings ===== -->
-    <string name="settings_section_keyboard">Spraaktoetsenbord</string>
     <string name="settings_keyboard_name">Ramble-toetsenbord</string>
     <string name="settings_keyboard_on">Ingeschakeld. Wissel in een app van toetsenbord om offline te dicteren.</string>
     <string name="settings_keyboard_off">Schakel het in bij de toetsenbordinstellingen van Android om in elke app te dicteren.</string>
-    <string name="settings_switch_keyboard">Toetsenbord wisselen</string>
     <string name="words_title">Woordenboek</string>
     <string name="settings_section_dictation">Dicteren</string>
     <string name="settings_auto_copy">Elke dictatie kopiëren</string>
     <string name="settings_auto_copy_note">Kopieert het zodra het klaar is. Het klembord blijft op deze telefoon.</string>
-    <string name="settings_paragraphs">Alinea’s en gesproken lijsten</string>
-    <string name="settings_paragraphs_note">Een lange pauze na een zin begint een nieuwe alinea. In het Engels of Russisch kun je ook “new paragraph” of “bullet point” zeggen (in het Russisch “новый абзац” of “новый пункт”).</string>
-    <string name="settings_corrections">Uitgesproken correcties</string>
-    <string name="settings_corrections_note">Zeg “scratch that” om de zin ervoor terug te nemen. In het Russisch zeg je “отмени последнее”. Werkt voor Engelse en Russische spraak.</string>
-    <string name="settings_starter">Startwoordenboek voor ontwikkelaars</string>
-    <string name="settings_starter_note">Voor Russische spraak: schrijft ontwikkelaarswoorden zoals pull request en deploy zoals ze in het Engels worden gespeld.</string>
     <string name="settings_section_model">Spraakmodel</string>
     <string name="model_name_and_size">%1$s · %2$d MB</string>
-    <string name="settings_model_offline">Werkt zonder internet.</string>
     <string name="settings_remove_model">Spraakmodel verwijderen…</string>
     <plurals name="settings_takes_saved">
         <item quantity="one">%1$d dictaat bewaard op deze telefoon</item>
@@ -115,7 +105,6 @@
     <string name="settings_remove_model_body">Maakt %1$d MB vrij. Je kunt het altijd opnieuw downloaden.</string>
     <string name="settings_section_language">App-taal</string>
     <string name="language_note">Dit is de taal van de app zelf. Het verandert niets aan de taal waarin je dicteert.</string>
-    <string name="settings_section_about">Privacy en info</string>
     <string name="settings_walkthrough">Welkom opnieuw tonen…</string>
     <string name="settings_privacy_policy">Privacybeleid</string>
     <string name="settings_licences">Opensourcelicenties</string>
@@ -134,8 +123,7 @@
     <string name="guide_words_body">Elk dictaat houdt zijn opname op deze telefoon tot je het verwijdert. Open een dictaat en tik op een woord om de opname vanaf dat moment te horen.</string>
     <string name="guide_share_title">Spraakberichten delen</string>
     <string name="guide_share_body">Deel een spraakbericht of video vanuit Telegram, WhatsApp of Bestanden met Ramble, en de woorden worden op deze telefoon opgeschreven, zonder internet.</string>
-    <string name="guide_sync_title">Woordenboek en synchronisatie</string>
-    <string name="guide_sync_body">Voeg namen, termen en fragmenten toe in Instellingen onder Woordenboek. Hetzelfde bestand werkt op Mac en iPhone.</string>
+    <string name="guide_dictionary_body">Voeg namen, termen en fragmenten toe in Instellingen onder Woordenboek.</string>
 
     <!-- ===== The first run, and its replay from Settings ===== -->
     <string name="action_continue">Doorgaan</string>
@@ -151,59 +139,45 @@
     <string name="first_run_sign_listening">Luistert</string>
 
     <!-- ===== Your words: the dictionary and voice snippets ===== -->
-    <string name="words_tab_words">Woorden (%1$d)</string>
-    <string name="words_tab_snippets">Teksten (%1$d)</string>
+    <string name="words_tab_words">Woorden</string>
+    <string name="words_tab_snippets">Teksten</string>
     <string name="words_written_placeholder">Schrijf het zo (bijv. Kubernetes)</string>
     <string name="words_spoken_placeholder">Gehoord als (optioneel)</string>
     <string name="words_add_word">Woord toevoegen</string>
     <string name="words_trigger_placeholder">Zeg dit (bijv. mijn agenda)</string>
     <string name="words_expansion_placeholder">Exacte tekst of link invoegen</string>
     <string name="words_add_snippet">Tekstfragment toevoegen</string>
-    <string name="words_import_json">JSON importeren</string>
-    <string name="words_paste_link">Link plakken</string>
-    <string name="words_export">Exporteren</string>
-    <string name="words_copy_link">Link kopiëren</string>
-    <string name="words_link_copied">Synchronisatielink gekopieerd.</string>
     <string name="words_empty_words">Namen, afkortingen en projecttermen die je hier toevoegt, blijven op deze telefoon en helpen Ramble ze goed te spellen.</string>
     <string name="words_empty_snippets">Een tekstfragment maakt van een korte gesproken zin een exacte link, een adres of een sjabloon.</string>
     <string name="words_heard_as">Gehoord als “%1$s”</string>
     <string name="words_snippet_phrase">“%1$s”</string>
     <string name="words_remove">%1$s verwijderen</string>
-    <string name="words_import_link_title">Synchronisatielink importeren</string>
-    <string name="words_export_title">Woordenboek exporteren</string>
-    <string name="dictionary_nothing_new">Niets nieuws. Alles staat al in je woordenboek.</string>
-    <plurals name="dictionary_added">
-        <item quantity="one">%1$d woord toegevoegd.</item>
-        <item quantity="other">%1$d woorden toegevoegd.</item>
-    </plurals>
-    <plurals name="dictionary_changed">
-        <item quantity="one">%1$d woord gewijzigd.</item>
-        <item quantity="other">%1$d woorden gewijzigd.</item>
-    </plurals>
-    <string name="dictionary_added_and_changed">Toegevoegd: %1$d. Gewijzigd: %2$d.</string>
-    <string name="dictionary_not_a_dictionary">Dit bestand is geen Ramble-woordenboek.</string>
-    <string name="dictionary_file_needs_newer">Voor dit woordenboekbestand is een nieuwere versie van Ramble nodig (formaat %1$d).</string>
-    <string name="dictionary_not_a_link">Dit is geen synchronisatielink voor een Ramble-woordenboek.</string>
-    <string name="dictionary_link_unreadable">De synchronisatielink van het woordenboek kan niet worden gelezen.</string>
-    <string name="dictionary_link_needs_newer">Voor deze woordenboeklink is een nieuwere versie van Ramble nodig (formaat %1$d).</string>
-    <string name="dictionary_link_too_large">De synchronisatielink van het woordenboek is te groot.</string>
-    <string name="dictionary_import_failed">Het woordenboek kan niet worden geïmporteerd.</string>
-    <string name="dictionary_export_failed">Het woordenboek kan niet worden geëxporteerd.</string>
+
+    <string name="devices_title">Je apparaten</string>
+    <string name="devices_note">Het woordenboek en je cijfers zijn op allemaal gelijk, via je eigen netwerk en zonder internet.</string>
+    <string name="devices_add">Apparaat toevoegen</string>
+    <string name="devices_looking">Open Ramble op het andere apparaat en kies daar in de instellingen ook “%1$s”. Beide moeten op hetzelfde netwerk zitten.</string>
+    <string name="devices_connect">Verbinden</string>
+    <string name="devices_compare">Toont %1$s hetzelfde getal?</string>
+    <string name="devices_same">Ja, hetzelfde</string>
+    <string name="devices_different">Nee</string>
+    <string name="devices_waiting">Antwoord nu op %1$s.</string>
+    <string name="devices_synced">Laatst gesynchroniseerd: %1$s</string>
+    <string name="devices_forget">Vergeten</string>
+    <string name="devices_no_network">Ramble ziet je netwerk niet. Verbind beide apparaten met dezelfde wifi en probeer het opnieuw.</string>
+    <string name="devices_differed">De getallen waren niet gelijk, dus er is niets gedeeld. Probeer het opnieuw.</string>
+    <string name="devices_needs_update">Werk Ramble op beide apparaten bij en probeer het dan opnieuw.</string>
+    <string name="devices_lost">De verbinding is verbroken. Probeer het opnieuw.</string>
 
     <!-- ===== The voice keyboard ===== -->
-    <string name="ime_snippets">Teksten</string>
-    <string name="ime_recent">Recent</string>
     <string name="ime_tap_to_speak">Tik en spreek</string>
     <string name="ime_tap_download">Tik om het spraakmodel te downloaden</string>
     <string name="ime_tap_allow_mic">Tik om de microfoon toe te staan</string>
-    <string name="ime_listening">Luistert · %1$s</string>
     <string name="ime_next_keyboard">Volgend toetsenbord</string>
     <string name="ime_undo">Herstel</string>
     <string name="ime_space">Spatie</string>
     <string name="ime_return">Enter</string>
     <string name="ime_backspace">Backspace</string>
-    <string name="ime_snippets_hint">Voeg tekstfragmenten toe in Ramble.</string>
-    <string name="ime_recent_hint">Recente dictaten verschijnen hier. Tik op een dictaat om het in te voegen.</string>
 
     <!-- ===== Quick Settings tile, home screen widget, notification ===== -->
     <string name="tile_label">Dicteren</string>
@@ -240,9 +214,6 @@
     <string name="history_another_voice">Andere stem</string>
     <string name="settings_show_words">Woorden tonen terwijl ik spreek</string>
     <string name="settings_show_words_note">De woorden van dit dictee terwijl je ze uitspreekt.</string>
-    <string name="settings_keyboard_recent">Recente dictees op het toetsenbord tonen</string>
-    <string name="settings_keyboard_recent_note">Iedereen die je toetsenbord ziet, ziet ze.</string>
-    <string name="settings_section_privacy">Privacy</string>
     <string name="settings_cover_history">Tekst in Geschiedenis afdekken</string>
     <string name="settings_cover_history_note">Tekst blijft afgedekt tot je erom vraagt.</string>
     <string name="settings_keep_dictations">Dictees bewaren</string>
@@ -277,8 +248,6 @@
     <string name="teach_phone_mic">Telefoonmicrofoon</string>
     <string name="teach_privacy">Je stemprofiel is ongeveer 1 KB. Het blijft op deze telefoon staan en je kunt het verwijderen in Instellingen.</string>
     <string name="action_download">Download</string>
-    <string name="first_run_wave_you">jij</string>
-    <string name="first_run_wave_around">om je heen</string>
     <string name="first_run_almost_ready">Bijna klaar</string>
     <string name="first_run_see_all">Bekijk alles wat Ramble kan</string>
     <string name="first_run_downloading_pct">Spraakmodel downloaden · %1$d%%</string>
@@ -317,7 +286,6 @@
     <string name="tone_casual">Informeel</string>
     <string name="tone_literal">Letterlijk</string>
     <string name="tone_code">Code</string>
-    <string name="ime_style">Stijl: %1$s</string>
     <string name="stats_speed">Woorden per minuut</string>
     <string name="stats_time_saved">Tijd bespaard</string>
     <string name="stats_days">Dagen op rij</string>

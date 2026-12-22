@@ -29,7 +29,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -82,11 +81,13 @@ import com.waiwai.openramble.ui.components.BauspielSwitch
 import com.waiwai.openramble.ui.components.FieldBlock
 import com.waiwai.openramble.ui.components.IconBlock
 import com.waiwai.openramble.ui.components.InkButton
+import com.waiwai.openramble.ui.components.Menu
 import com.waiwai.openramble.ui.components.QuietButton
 import com.waiwai.openramble.ui.components.SoftButton
 import com.waiwai.openramble.ui.components.WritingDots
 import com.waiwai.openramble.ui.components.floatingGlass
 import com.waiwai.openramble.ui.components.labelResource
+import com.waiwai.openramble.ui.components.ShapedText
 import com.waiwai.openramble.ui.theme.Bauspiel
 import com.waiwai.openramble.ui.theme.BauspielPaletteCurrent
 import com.waiwai.openramble.ui.theme.contentStyle
@@ -340,12 +341,7 @@ fun TakeScreen(
                     )
                 }
                 take.state == TakeState.WRITTEN && selectedRecipe != ShapeRecipe.ORIGINAL -> {
-                    Text(
-                        text = shapedText,
-                        style = wordRole.contentStyle(),
-                        color = palette.ink,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                    ShapedText(text = shapedText, style = wordRole.contentStyle())
                     Spacer(Modifier.height(14.dp))
                     Text(
                         text = stringResource(R.string.shape_note),
@@ -662,11 +658,7 @@ fun TakeScreen(
                                     modifier = Modifier.size(22.dp),
                                 )
                             }
-                            DropdownMenu(
-                                expanded = moreOpen,
-                                onDismissRequest = { moreOpen = false },
-                                containerColor = palette.card,
-                            ) {
+                            Menu(expanded = moreOpen, onDismiss = { moreOpen = false }) {
                                 if (audioFile != null) {
                                     DropdownMenuItem(
                                         text = {
@@ -763,12 +755,7 @@ private fun ShapeMenu(selected: ShapeRecipe, onSelect: (ShapeRecipe) -> Unit) {
             ),
             onClick = { open = true },
         )
-        DropdownMenu(
-            expanded = open,
-            onDismissRequest = { open = false },
-            shape = RoundedCornerShape(Bauspiel.Radius.pane),
-            containerColor = palette.card,
-        ) {
+        Menu(expanded = open, onDismiss = { open = false }) {
             ShapeRecipe.entries.forEach { recipe ->
                 DropdownMenuItem(
                     text = {

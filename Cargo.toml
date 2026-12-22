@@ -17,6 +17,7 @@ members = [
   "core/ramble-history",
   "core/ramble-model",
   "core/ramble-recall",
+  "core/ramble-sync",
   "core/ramble-text",
 ]
 

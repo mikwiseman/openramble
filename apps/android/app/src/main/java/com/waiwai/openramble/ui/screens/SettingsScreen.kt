@@ -7,11 +7,13 @@ import android.provider.Settings
 import android.view.inputmethod.InputMethodManager
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,9 +27,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -43,6 +43,9 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -66,6 +69,7 @@ import com.waiwai.openramble.ui.components.BauspielSign
 import com.waiwai.openramble.ui.components.BauspielSwitch
 import com.waiwai.openramble.ui.components.DangerButton
 import com.waiwai.openramble.ui.components.IconBlock
+import com.waiwai.openramble.ui.components.Menu
 import com.waiwai.openramble.ui.components.QuietButton
 import com.waiwai.openramble.ui.components.SignView
 import com.waiwai.openramble.ui.components.SoftButton
@@ -81,6 +85,8 @@ fun SettingsScreen(
     modelSetup: ModelSetup,
     dictation: DictationController,
     onOpenWords: () -> Unit,
+    deviceCount: Int,
+    onOpenDevices: () -> Unit,
     onOpenLanguage: () -> Unit,
     onOpenGuide: () -> Unit,
     onOpenVoiceLockTeaching: (Boolean) -> Unit,
@@ -94,7 +100,6 @@ fun SettingsScreen(
     val words by dictation.wordBook.entries.collectAsState()
     val snippets by dictation.wordBook.snippets.collectAsState()
     val takes by dictation.store.takes.collectAsState()
-    val ui by dictation.ui.collectAsState()
     val voiceLockProfile by dictation.voiceLockProfile.collectAsState()
     val voiceLockProfiles by dictation.voiceLockProfiles.collectAsState()
     val speakerDownloading by modelSetup.speakerDownloading.collectAsState()
@@ -152,9 +157,8 @@ fun SettingsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp),
+                .padding(horizontal = 16.dp),
         ) {
-            // Top card: Voice Lock (first, opaque tonal card matching mockup)
             val activeMicProfile = dictation.voiceLock.expectedProfile(dictation.activeInputDeviceUid)
             val activeMicReady = activeMicProfile?.isReady == true
             val hasOtherMicOnly = activeMicProfile == null && voiceLockProfiles.isNotEmpty()
@@ -175,14 +179,8 @@ fun SettingsScreen(
                 }
             }
 
-            Spacer(Modifier.height(6.dp))
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(palette.soft)
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-            ) {
+            Spacer(Modifier.height(4.dp))
+            SettingsCard {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -193,7 +191,7 @@ fun SettingsScreen(
                             role = Role.Switch,
                             onValueChange = { settings.setVoiceLockEnabled(it) },
                         )
-                        .padding(vertical = 8.dp),
+                        .padding(horizontal = ROW_EDGE, vertical = 12.dp),
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.bs_ic_voice_lock),
@@ -201,38 +199,20 @@ fun SettingsScreen(
                         tint = palette.ink,
                         modifier = Modifier.size(22.dp),
                     )
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.settings_voice_lock),
-                            style = Bauspiel.Typography.label.textStyle(),
-                            color = palette.ink,
-                        )
-                        Text(
-                            text = stringResource(R.string.settings_voice_lock_note),
-                            style = Bauspiel.Typography.note.textStyle(),
-                            color = palette.grey,
-                        )
-                    }
+                    RowText(stringResource(R.string.settings_voice_lock), stringResource(R.string.settings_voice_lock_note))
                     BauspielSwitch(checked = state.voiceLockEnabled)
                 }
-                HorizontalDivider(thickness = 1.dp, color = palette.divider)
-                if (voiceLockStatus != null) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = ROW_EDGE, vertical = 10.dp),
+                ) {
                     Text(
-                        text = voiceLockStatus,
+                        text = voiceLockStatus ?: micDisplayName,
                         style = Bauspiel.Typography.note.textStyle(),
                         color = palette.grey,
-                        modifier = Modifier.padding(vertical = 10.dp),
+                        modifier = Modifier.weight(1f),
                     )
-                } else {
-                    Spacer(Modifier.height(10.dp))
-                }
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.padding(bottom = 6.dp),
-                ) {
                     if (dictation.voiceLockModelReady) {
                         SoftButton(
                             text = stringResource(
@@ -246,269 +226,168 @@ fun SettingsScreen(
                             onClick = { modelSetup.downloadSpeakerModel() },
                         )
                     }
-                    if (voiceLockProfile != null) {
-                        QuietButton(
-                            text = stringResource(R.string.settings_voice_lock_reset),
-                            onClick = { confirmResetVoiceLock = true },
-                        )
-                    }
+                }
+                if (voiceLockProfile != null) {
+                    DeleteRow(stringResource(R.string.settings_voice_lock_reset)) { confirmResetVoiceLock = true }
                 }
             }
 
-            // Dictation
             SectionHeader(R.string.settings_section_dictation)
-            ToggleRow(
-                title = stringResource(R.string.settings_auto_copy),
-                note = stringResource(R.string.settings_auto_copy_note),
-                checked = state.autoCopy,
-                onCheckedChange = { settings.setAutoCopy(it) },
-            )
-            ToggleRow(
-                title = stringResource(R.string.settings_show_words),
-                note = stringResource(R.string.settings_show_words_note),
-                checked = state.showWordsWhileTalking,
-                onCheckedChange = { settings.setShowWordsWhileTalking(it) },
-            )
-            NavRow(
-                title = stringResource(R.string.words_title),
-                trailing = "${words.size + snippets.size}",
-                onClick = onOpenWords,
-            )
-            ToggleRow(
-                title = stringResource(R.string.settings_paragraphs),
-                note = stringResource(R.string.settings_paragraphs_note),
-                checked = state.proseMode,
-                onCheckedChange = { settings.setProseMode(it) },
-            )
-            ToggleRow(
-                title = stringResource(R.string.settings_corrections),
-                note = stringResource(R.string.settings_corrections_note),
-                checked = state.spokenCorrections,
-                onCheckedChange = { settings.setSpokenCorrections(it) },
-            )
-            ToggleRow(
-                title = stringResource(R.string.settings_starter),
-                note = stringResource(R.string.settings_starter_note),
-                checked = state.includeStarterDictionary,
-                onCheckedChange = { settings.setIncludeStarterDictionary(it) },
-            )
-            // #13 Deterministic style default (also 1-tap toggleable on Voice Keyboard).
-            ChoiceRow(
-                title = R.string.settings_style,
-                options = ToneStyle.pillChoices,
-                label = Wording::toneStyle,
-                selected = if (state.toneStyle in ToneStyle.pillChoices) state.toneStyle else ToneStyle.AUTO,
-                onSelect = { settings.setToneStyle(it) },
-            )
+            SettingsCard {
+                ToggleRow(
+                    title = stringResource(R.string.settings_auto_copy),
+                    note = stringResource(R.string.settings_auto_copy_note),
+                    checked = state.autoCopy,
+                    onCheckedChange = { settings.setAutoCopy(it) },
+                )
+                ToggleRow(
+                    title = stringResource(R.string.settings_show_words),
+                    note = stringResource(R.string.settings_show_words_note),
+                    checked = state.showWordsWhileTalking,
+                    onCheckedChange = { settings.setShowWordsWhileTalking(it) },
+                )
+                ChoiceRow(
+                    title = R.string.settings_style,
+                    options = ToneStyle.pillChoices,
+                    label = Wording::toneStyle,
+                    selected = if (state.toneStyle in ToneStyle.pillChoices) state.toneStyle else ToneStyle.AUTO,
+                    onSelect = { settings.setToneStyle(it) },
+                )
+                NavRow(
+                    title = stringResource(R.string.words_title),
+                    trailing = (words.size + snippets.size).takeIf { it > 0 }?.toString(),
+                    onClick = onOpenWords,
+                )
+                NavRow(
+                    title = stringResource(R.string.devices_title),
+                    trailing = deviceCount.takeIf { it > 0 }?.toString(),
+                    onClick = onOpenDevices,
+                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { runCatching { context.startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)) } }
+                        .padding(horizontal = ROW_EDGE, vertical = 12.dp),
+                ) {
+                    RowText(
+                        stringResource(R.string.settings_keyboard_name),
+                        stringResource(if (imeEnabled) R.string.settings_keyboard_on else R.string.settings_keyboard_off),
+                    )
+                    if (imeEnabled) SignView(BauspielSign.DONE, size = 18.dp) else Chevron()
+                }
+            }
 
-            // Keyboard
-            HorizontalDivider(thickness = 1.dp, color = palette.divider)
-            SectionHeader(R.string.settings_section_keyboard)
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable {
-                        runCatching {
-                            context.startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))
+            if (upgradeAvailable) {
+                SectionHeader(R.string.settings_section_model)
+                SettingsCard {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = ROW_EDGE, vertical = 12.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.model_name_and_size, modelName(modelSetup.manifest), upgradeMegabytes),
+                            style = Bauspiel.Typography.body.textStyle(),
+                            color = palette.ink,
+                        )
+                        ModelProgress(
+                            phase = upgradePhase,
+                            horizontalAlignment = Alignment.Start,
+                        )
+                        when (upgradePhase) {
+                            ModelPhase.Absent -> SoftButton(
+                                text = stringResource(R.string.setup_download, upgradeMegabytes),
+                                onClick = { modelSetup.downloadUpgrade() },
+                            )
+                            is ModelPhase.Downloading -> QuietButton(
+                                text = stringResource(R.string.action_cancel),
+                                onClick = { modelSetup.cancelUpgrade() },
+                            )
+                            is ModelPhase.Failed -> SoftButton(
+                                text = stringResource(R.string.action_try_again),
+                                onClick = { modelSetup.downloadUpgrade() },
+                            )
+                            ModelPhase.Checking, ModelPhase.Removing, ModelPhase.Verifying, is ModelPhase.Ready -> Unit
                         }
                     }
-                    .padding(vertical = 12.dp),
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.bs_il_key),
-                    contentDescription = null,
-                    tint = palette.ink,
-                    modifier = Modifier.size(20.dp),
-                )
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.settings_keyboard_name),
-                        style = Bauspiel.Typography.body.textStyle(),
-                        color = palette.ink,
-                    )
-                    Text(
-                        text = stringResource(
-                            if (imeEnabled) R.string.settings_keyboard_on else R.string.settings_keyboard_off,
-                        ),
-                        style = Bauspiel.Typography.note.textStyle(),
-                        color = palette.grey,
-                    )
                 }
-                if (imeEnabled) {
-                    SignView(BauspielSign.DONE, size = 18.dp)
-                } else {
-                    Icon(
-                        painter = painterResource(R.drawable.bs_ic_forward_16),
-                        contentDescription = null,
-                        tint = palette.grey,
-                        modifier = Modifier.size(16.dp),
-                    )
-                }
-            }
-            if (imeEnabled) {
-                SoftButton(
-                    text = stringResource(R.string.settings_switch_keyboard),
-                    onClick = { imm?.showInputMethodPicker() },
-                    modifier = Modifier.padding(bottom = 8.dp),
-                )
-            }
-            ToggleRow(
-                title = stringResource(R.string.settings_keyboard_recent),
-                note = stringResource(R.string.settings_keyboard_recent_note),
-                checked = state.showRecentDictationsOnKeyboard,
-                onCheckedChange = { settings.setShowRecentDictationsOnKeyboard(it) },
-            )
-
-            // Speech model
-            HorizontalDivider(thickness = 1.dp, color = palette.divider)
-            SectionHeader(R.string.settings_section_model)
-            Column(
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-                modifier = Modifier.padding(vertical = 10.dp),
-            ) {
-                Text(
-                    text = stringResource(
-                        R.string.model_name_and_size,
-                        modelName(activeManifest),
-                        megabytes,
-                    ),
-                    style = Bauspiel.Typography.body.textStyle(),
-                    color = palette.ink,
-                )
-                Text(
-                    text = stringResource(R.string.settings_model_offline),
-                    style = Bauspiel.Typography.meta.textStyle(),
-                    color = palette.grey,
-                )
-                if (upgradeAvailable) {
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        text = stringResource(
-                            R.string.model_name_and_size,
-                            modelName(modelSetup.manifest),
-                            upgradeMegabytes,
-                        ),
-                        style = Bauspiel.Typography.body.textStyle(),
-                        color = palette.ink,
-                    )
-                    ModelProgress(
-                        phase = upgradePhase,
-                        horizontalAlignment = Alignment.Start,
-                    )
-                    when (upgradePhase) {
-                        ModelPhase.Absent -> SoftButton(
-                            text = stringResource(R.string.setup_download, upgradeMegabytes),
-                            onClick = { modelSetup.downloadUpgrade() },
-                        )
-                        is ModelPhase.Downloading -> QuietButton(
-                            text = stringResource(R.string.action_cancel),
-                            onClick = { modelSetup.cancelUpgrade() },
-                        )
-                        is ModelPhase.Failed -> SoftButton(
-                            text = stringResource(R.string.action_try_again),
-                            onClick = { modelSetup.downloadUpgrade() },
-                        )
-                        ModelPhase.Checking, ModelPhase.Removing, ModelPhase.Verifying, is ModelPhase.Ready -> Unit
-                    }
-                }
-                Spacer(Modifier.height(4.dp))
-                QuietButton(
-                    text = stringResource(R.string.settings_remove_model),
-                    onClick = { confirmRemoveModel = true },
-                )
             }
 
-            // Privacy
-            HorizontalDivider(thickness = 1.dp, color = palette.divider)
-            SectionHeader(R.string.settings_section_privacy)
-            ToggleRow(
-                title = stringResource(R.string.settings_cover_history),
-                note = stringResource(R.string.settings_cover_history_note),
-                checked = state.coverHistoryText,
-                onCheckedChange = { settings.setCoverHistoryText(it) },
-            )
-            ChoiceRow(
-                title = R.string.settings_keep_dictations,
-                options = KeepDictations.entries,
-                label = ::keepDictationsLabel,
-                selected = state.keepDictations,
-                onSelect = { retention ->
-                    settings.setKeepDictations(retention)
-                    dictation.applyRetention()
-                },
-            )
-            ToggleRow(
-                title = stringResource(R.string.settings_block_screenshots),
-                note = stringResource(R.string.settings_block_screenshots_note),
-                checked = state.blockScreenshots,
-                onCheckedChange = { settings.setBlockScreenshots(it) },
-            )
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 10.dp),
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = pluralStringResource(R.plurals.settings_takes_saved, takes.size, takes.size),
-                        style = Bauspiel.Typography.body.textStyle(),
-                        color = palette.ink,
-                    )
-                    Text(
-                        text = stringResource(R.string.settings_backup_note),
-                        style = Bauspiel.Typography.note.textStyle(),
-                        color = palette.grey,
-                    )
-                }
+            SectionHeader(R.string.history_title)
+            SettingsCard {
+                ChoiceRow(
+                    title = R.string.settings_keep_dictations,
+                    options = KeepDictations.entries,
+                    label = ::keepDictationsLabel,
+                    selected = state.keepDictations,
+                    onSelect = { retention ->
+                        settings.setKeepDictations(retention)
+                        dictation.applyRetention()
+                    },
+                )
+                ToggleRow(
+                    title = stringResource(R.string.settings_cover_history),
+                    note = stringResource(R.string.settings_cover_history_note),
+                    checked = state.coverHistoryText,
+                    onCheckedChange = { settings.setCoverHistoryText(it) },
+                )
+                ToggleRow(
+                    title = stringResource(R.string.settings_block_screenshots),
+                    note = stringResource(R.string.settings_block_screenshots_note),
+                    checked = state.blockScreenshots,
+                    onCheckedChange = { settings.setBlockScreenshots(it) },
+                )
                 if (takes.isNotEmpty()) {
-                    QuietButton(
-                        text = stringResource(R.string.settings_clear_all),
-                        onClick = { confirmClearTakes = true },
-                    )
+                    DeleteRow(stringResource(R.string.settings_clear_all)) { confirmClearTakes = true }
                 }
             }
-
-            // About
-            HorizontalDivider(thickness = 1.dp, color = palette.divider)
-            SectionHeader(R.string.settings_section_about)
-            ChoiceRow(
-                title = R.string.appearance_title,
-                options = Appearance.entries,
-                label = { choice ->
-                    when (choice) {
-                        Appearance.SYSTEM -> R.string.appearance_system
-                        Appearance.LIGHT -> R.string.appearance_light
-                        Appearance.DARK -> R.string.appearance_dark
-                    }
-                },
-                selected = state.appearance,
-                onSelect = settings::setAppearance,
-            )
-            NavRow(
-                title = stringResource(R.string.settings_section_language),
-                trailing = AppLanguage.name(AppLanguage.current(context)),
-                onClick = onOpenLanguage,
-            )
-            NavRow(title = stringResource(R.string.guide_title), onClick = onOpenGuide)
-            NavRow(title = stringResource(R.string.settings_walkthrough), onClick = onReplayWalkthrough)
-            NavRow(
-                title = stringResource(R.string.settings_privacy_policy),
-                onClick = {
-                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/mikwiseman/openramble#privacy"))
-                    runCatching { context.startActivity(intent) }
-                },
-            )
-            NavRow(title = stringResource(R.string.settings_licences), onClick = onOpenLicenses)
-
-            Spacer(Modifier.height(16.dp))
             Text(
-                text = isolated("${stringResource(R.string.app_name)} ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"),
+                text = "${pluralStringResource(R.plurals.settings_takes_saved, takes.size, takes.size)}. ${stringResource(R.string.settings_backup_note)}",
                 style = Bauspiel.Typography.meta.textStyle(),
                 color = palette.grey,
-                modifier = Modifier.padding(bottom = 32.dp),
+                modifier = Modifier.padding(horizontal = ROW_EDGE, vertical = 8.dp),
+            )
+
+            SectionHeader(R.string.app_name)
+            SettingsCard {
+                ChoiceRow(
+                    title = R.string.appearance_title,
+                    options = Appearance.entries,
+                    label = { choice ->
+                        when (choice) {
+                            Appearance.SYSTEM -> R.string.appearance_system
+                            Appearance.LIGHT -> R.string.appearance_light
+                            Appearance.DARK -> R.string.appearance_dark
+                        }
+                    },
+                    selected = state.appearance,
+                    onSelect = settings::setAppearance,
+                )
+                NavRow(
+                    title = stringResource(R.string.settings_section_language),
+                    trailing = AppLanguage.name(AppLanguage.current(context)),
+                    onClick = onOpenLanguage,
+                )
+                NavRow(title = stringResource(R.string.guide_title), onClick = onOpenGuide)
+                NavRow(title = labelResource(R.string.settings_walkthrough), onClick = onReplayWalkthrough)
+                NavRow(
+                    title = stringResource(R.string.settings_privacy_policy),
+                    onClick = {
+                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/mikwiseman/openramble#privacy"))
+                        runCatching { context.startActivity(intent) }
+                    },
+                )
+                NavRow(title = stringResource(R.string.settings_licences), onClick = onOpenLicenses)
+                DeleteRow(labelResource(R.string.settings_remove_model)) { confirmRemoveModel = true }
+            }
+
+            val version = isolated("${stringResource(R.string.app_name)} ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
+            Text(
+                text = "$version · ${stringResource(R.string.model_name_and_size, modelName(activeManifest), megabytes)}",
+                style = Bauspiel.Typography.meta.textStyle(),
+                color = palette.grey,
+                modifier = Modifier.padding(start = ROW_EDGE, end = ROW_EDGE, top = 12.dp, bottom = 32.dp),
             )
         }
     }
@@ -624,9 +503,70 @@ private fun SectionHeader(@StringRes title: Int) {
     val palette = BauspielPaletteCurrent
     Text(
         text = labelResource(title),
-        style = Bauspiel.Typography.smallLabel.textStyle(),
-        color = palette.grey,
-        modifier = Modifier.padding(top = 18.dp, bottom = 6.dp),
+        style = Bauspiel.Typography.label.textStyle(),
+        color = palette.secondary,
+        modifier = Modifier.padding(start = ROW_EDGE, end = ROW_EDGE, top = 24.dp, bottom = 8.dp),
+    )
+}
+
+private val ROW_EDGE = 16.dp
+
+/** Rows of one subject on one block, with a line between every two. */
+@Composable
+private fun SettingsCard(rows: @Composable () -> Unit) {
+    val palette = BauspielPaletteCurrent
+    val shape = RoundedCornerShape(Bauspiel.Radius.pane)
+    var lines by remember { mutableStateOf(emptyList<Int>()) }
+    Layout(
+        content = rows,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(palette.card)
+            .border(1.dp, palette.divider, shape)
+            .drawWithContent {
+                drawContent()
+                for (y in lines) drawLine(palette.divider, Offset(0f, y.toFloat()), Offset(size.width, y.toFloat()), 1.dp.toPx())
+            },
+    ) { measurables, constraints ->
+        val placed = measurables.map { it.measure(constraints.copy(minHeight = 0)) }
+        val ends = placed.runningFold(0) { y, row -> y + row.height }
+        lines = ends.subList(1, maxOf(1, ends.size - 1))
+        layout(constraints.maxWidth, ends.last()) {
+            placed.forEachIndexed { index, row -> row.placeRelative(0, ends[index]) }
+        }
+    }
+}
+
+@Composable
+private fun RowScope.RowText(title: String, note: String) {
+    val palette = BauspielPaletteCurrent
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.weight(1f)) {
+        Text(text = title, style = Bauspiel.Typography.body.textStyle(), color = palette.ink)
+        Text(text = note, style = Bauspiel.Typography.note.textStyle(), color = palette.grey)
+    }
+}
+
+@Composable
+private fun DeleteRow(title: String, onClick: () -> Unit) {
+    Text(
+        text = title,
+        style = Bauspiel.Typography.body.textStyle(),
+        color = BauspielPaletteCurrent.danger,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = ROW_EDGE, vertical = 14.dp),
+    )
+}
+
+@Composable
+private fun Chevron() {
+    Icon(
+        painter = painterResource(R.drawable.bs_ic_forward_16),
+        contentDescription = null,
+        tint = BauspielPaletteCurrent.grey,
+        modifier = Modifier.size(16.dp),
     )
 }
 
@@ -637,19 +577,15 @@ private fun ToggleRow(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
 ) {
-    val palette = BauspielPaletteCurrent
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier
             .fillMaxWidth()
             .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
-            .padding(vertical = 10.dp),
+            .padding(horizontal = ROW_EDGE, vertical = 12.dp),
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(text = title, style = Bauspiel.Typography.body.textStyle(), color = palette.ink)
-            Text(text = note, style = Bauspiel.Typography.note.textStyle(), color = palette.grey)
-        }
+        RowText(title, note)
         BauspielSwitch(checked = checked)
     }
 }
@@ -666,7 +602,7 @@ private fun NavRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(vertical = 12.dp),
+            .padding(horizontal = ROW_EDGE, vertical = 14.dp),
     ) {
         Text(
             text = title,
@@ -682,12 +618,7 @@ private fun NavRow(
                 modifier = Modifier.padding(end = 8.dp),
             )
         }
-        Icon(
-            painter = painterResource(R.drawable.bs_ic_forward_16),
-            contentDescription = null,
-            tint = palette.grey,
-            modifier = Modifier.size(16.dp),
-        )
+        Chevron()
     }
 }
 
@@ -716,7 +647,7 @@ private fun <T> ChoiceRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable { expanded = true }
-                .padding(vertical = 12.dp),
+                .padding(horizontal = ROW_EDGE, vertical = 14.dp),
         ) {
             Text(
                 text = stringResource(title),
@@ -730,19 +661,9 @@ private fun <T> ChoiceRow(
                 color = palette.grey,
                 modifier = Modifier.padding(end = 8.dp),
             )
-            Icon(
-                painter = painterResource(R.drawable.bs_ic_forward_16),
-                contentDescription = null,
-                tint = palette.grey,
-                modifier = Modifier.size(16.dp),
-            )
+            Chevron()
         }
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            shape = RoundedCornerShape(Bauspiel.Radius.pane),
-            containerColor = palette.card,
-        ) {
+        Menu(expanded = expanded, onDismiss = { expanded = false }) {
             options.forEach { option ->
                 DropdownMenuItem(
                     text = {

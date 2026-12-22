@@ -38,8 +38,6 @@ import com.waiwai.openramble.model.LabelCase
 import com.waiwai.openramble.model.Notice
 import com.waiwai.openramble.model.ReedField
 import com.waiwai.openramble.model.TimeFormatting
-import com.waiwai.openramble.model.ToneStyle
-import com.waiwai.openramble.model.Wording
 import com.waiwai.openramble.ui.components.ReedMotion
 import com.waiwai.openramble.ui.components.ReedPainter
 import com.waiwai.openramble.ui.components.reedPainter
@@ -61,7 +59,6 @@ import java.lang.ref.WeakReference
 class OpenRambleImeService : InputMethodService() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var stateJob: Job? = null
-    private var stripModeSnippets = true
     private var lastInsertedCount = 0
 
     private val editor = ImeEditorSession<InputConnection>()
@@ -77,9 +74,8 @@ class OpenRambleImeService : InputMethodService() {
     private var discardButton: TextView? = null
     private var undoButton: View? = null
     private var chipsRow: LinearLayout? = null
-    private var snippetsKey: TextView? = null
-    private var recentKey: TextView? = null
-    private var stylePillKey: TextView? = null
+    private var chipsScroll: View? = null
+    private var timerView: TextView? = null
     private var currentHostPackage: String? = null
 
     /** The keyboard's words: a context in the language chosen in the app. */
@@ -152,104 +148,77 @@ class OpenRambleImeService : InputMethodService() {
         }
         outer.addView(root)
 
-        // Top strip: explicit mode keys (Snippets / Recent) + chips
-        val stripRow = LinearLayout(this).apply {
+        // The top line: what the keyboard is doing or hears, or the snippets while it waits.
+        val top = FrameLayout(this).apply {
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44f))
+        }
+        val said = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+            gravity = Gravity.CENTER
+            layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         }
-        val snippetsBtn = makeSoftKey(this, label(R.string.ime_snippets), labelFont, 13f).apply {
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36f)).apply {
-                marginEnd = dp(6f)
-            }
-            setPadding(dp(10f), 0, dp(10f), 0)
-            setOnClickListener {
-                stripModeSnippets = true
-                rebuildChips(textFont)
-            }
+        val timer = TextView(this).apply {
+            setTextColor(palette.live.toArgb())
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            typeface = labelFont
+            fontFeatureSettings = "tnum"
+            setPaddingRelative(dp(4f), 0, dp(10f), 0)
+            visibility = View.GONE
         }
-        snippetsKey = snippetsBtn
-        stripRow.addView(snippetsBtn)
+        timerView = timer
+        said.addView(timer)
+        val status = TextView(this).apply {
+            text = label(R.string.ime_tap_to_speak)
+            textDirection = ownTextDirection
+            setTextColor(palette.secondary.toArgb())
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            typeface = textFont
+            gravity = Gravity.CENTER
+            maxLines = 2
+            ellipsize = TextUtils.TruncateAt.END
+        }
+        statusView = status
+        said.addView(status)
+        top.addView(said)
 
-        val recentBtn = makeSoftKey(this, label(R.string.ime_recent), labelFont, 13f).apply {
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36f)).apply {
-                marginEnd = dp(6f)
-            }
-            setPadding(dp(10f), 0, dp(10f), 0)
-            setOnClickListener {
-                stripModeSnippets = false
-                rebuildChips(textFont)
-            }
-        }
-        recentKey = recentBtn
-        stripRow.addView(recentBtn)
-
-        // #13 Quick Style Pill: 1-tap Auto / Casual / Prose / Literal toggle right on the IME bar.
-        val initialStyle = container()?.settings?.state?.value?.toneStyle ?: ToneStyle.AUTO
-        val stylePill = makeSoftKey(this, label(Wording.toneStyle(initialStyle)), labelFont, 12f).apply {
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36f)).apply {
-                marginEnd = dp(6f)
-            }
-            setPadding(dp(10f), 0, dp(10f), 0)
-            setOnClickListener {
-                val settings = container()?.settings ?: return@setOnClickListener
-                val next = settings.state.value.toneStyle.nextPill()
-                settings.setToneStyle(next)
-                updateStylePill(next)
-            }
-        }
-        stylePillKey = stylePill
-        updateStylePill(initialStyle)
-        stripRow.addView(stylePill)
-
-        val scroll = HorizontalScrollView(this).apply {
-            isHorizontalScrollBarEnabled = false
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        }
         val chips = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
         chipsRow = chips
+        val scroll = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            isFillViewport = true
+            visibility = View.GONE
+        }
+        chipsScroll = scroll
         scroll.addView(chips)
-        stripRow.addView(scroll)
-        root.addView(stripRow)
+        top.addView(scroll)
+        root.addView(top)
 
-        // Middle stage: status + skyline + Record/Stop + discard
+        // The stage: reeds from edge to edge, and the red button stands in them as their sun.
+        val field = FrameLayout(this).apply {
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                .apply { bottomMargin = dp(10f) }
+            clipChildren = false
+            clipToPadding = false
+        }
+        val reeds = ReedsView(this, reedPainter(palette, resources.displayMetrics.density, hasSun = false)).apply {
+            layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+                .apply { setMargins(-dp(12f), 0, -dp(12f), 0) }
+            // In a right-to-left language the wind comes from the right.
+            scaleX = if (rightToLeft) -1f else 1f
+        }
+        reedsView = reeds
+        field.addView(reeds)
         val stage = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(0, dp(14f), 0, dp(14f))
         }
-
-        val leftBox = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_VERTICAL
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        }
-        val reeds = ReedsView(this, reedPainter(palette, resources.displayMetrics.density, ink = palette.live.toArgb())).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(84f), dp(32f)).apply { bottomMargin = dp(6f) }
-            // In a right-to-left language the wind comes from the right.
-            scaleX = if (rightToLeft) -1f else 1f
-        }
-        reedsView = reeds
-        leftBox.addView(reeds)
-
-        val status = TextView(this).apply {
-            text = label(R.string.ime_tap_to_speak)
-            textDirection = ownTextDirection
-            setTextColor(palette.secondary.toArgb())
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-            typeface = textFont
-            // Three lines fit beside Record; "tap and speak without the
-            // internet" takes all three in Hungarian and Lithuanian. Anything
-            // longer ends in an ellipsis rather than losing its last word.
-            maxLines = 3
-            ellipsize = TextUtils.TruncateAt.END
-            textAlignment = View.TEXT_ALIGNMENT_VIEW_START
-        }
-        statusView = status
-        leftBox.addView(status)
-        stage.addView(leftBox)
+        field.addView(stage)
+        stage.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(0, 1, 1f) })
 
         val recWrap = FrameLayout(this).apply {
             val target = dp(Bauspiel.Size.record.value)
@@ -320,7 +289,7 @@ class OpenRambleImeService : InputMethodService() {
         discardButton = discard
         rightBox.addView(discard)
         stage.addView(rightBox)
-        root.addView(stage)
+        root.addView(field)
 
         // Bottom utility row: Next keyboard, Undo, Space, Return, Backspace.
         // It keeps its places in every language, as the keys of a keyboard do:
@@ -412,8 +381,8 @@ class OpenRambleImeService : InputMethodService() {
         util.addView(del)
         root.addView(util)
 
-        observeState(textFont)
-        rebuildChips(textFont)
+        observeState()
+        rebuildChips()
         return outer
     }
 
@@ -433,8 +402,8 @@ class OpenRambleImeService : InputMethodService() {
         }
         lastInsertedCount = 0
         undoButton?.visibility = View.GONE
-        observeState(ResourcesCompat.getFont(this, R.font.onest_regular))
-        rebuildChips(ResourcesCompat.getFont(this, R.font.onest_regular))
+        observeState()
+        rebuildChips()
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
@@ -509,7 +478,7 @@ class OpenRambleImeService : InputMethodService() {
         return true
     }
 
-    private fun observeState(textFont: android.graphics.Typeface?) {
+    private fun observeState() {
         stateJob?.cancel()
         val c = container() ?: return
         stateJob = serviceScope.launch {
@@ -558,17 +527,26 @@ class OpenRambleImeService : InputMethodService() {
                     } else null)
                     statusView?.isClickable = opensApp
                     statusView?.isFocusable = opensApp
-                    statusView?.minimumHeight = if (opensApp) dp(48f) else 0
-                    statusView?.gravity = Gravity.CENTER_VERTICAL
+                    statusView?.minimumHeight = if (opensApp) dp(44f) else 0
                     val micWorks = rec || mic == ImeMic.READY
                     recordButton?.isEnabled = micWorks
-                    recordButton?.alpha = if (micWorks) 1f else 0.45f
+                    // While the words are being written the lines have the stage to themselves.
+                    recordButton?.alpha = when {
+                        micWorks -> 1f
+                        mic == ImeMic.WRITING -> 0f
+                        else -> 0.45f
+                    }
                     recordButton?.contentDescription =
                         text(if (rec) R.string.record_stop else R.string.tile_label)
 
                     // The person's own words run the way they are written; the
                     // keyboard's own words run the way its language does.
                     val showsDraft = rec && ui.liveDraft.isNotBlank()
+                    timerView?.visibility = if (rec) View.VISIBLE else View.GONE
+                    timerView?.text = TimeFormatting.duration(ui.elapsedSec)
+                    // The newest words are the ones to read, so a long line loses its beginning.
+                    statusView?.isSingleLine = showsDraft
+                    statusView?.ellipsize = if (showsDraft) TextUtils.TruncateAt.START else TextUtils.TruncateAt.END
                     statusView?.textDirection =
                         if (showsDraft) View.TEXT_DIRECTION_FIRST_STRONG else ownTextDirection
                     statusView?.text = when (mic) {
@@ -577,8 +555,7 @@ class OpenRambleImeService : InputMethodService() {
                         ImeMic.APP_PAUSED -> text(R.string.ime_paused_in_app)
                         ImeMic.APP_RECORDING -> text(R.string.first_run_reason_busy)
                         ImeMic.LISTENING ->
-                            if (showsDraft) ui.liveDraft
-                            else label(R.string.ime_listening, TimeFormatting.duration(ui.elapsedSec))
+                            if (showsDraft) ui.liveDraft else label(R.string.state_listening)
                         ImeMic.WRITING -> label(R.string.state_writing_now)
                         // Why the last dictation put no words here, when there is a reason to tell.
                         ImeMic.READY -> when (val notice = ui.notice) {
@@ -587,77 +564,31 @@ class OpenRambleImeService : InputMethodService() {
                             else -> label(R.string.ime_tap_to_speak)
                         }
                     }
+                    val showsSnippets = mic == ImeMic.READY && ui.notice == null && hasSnippets()
+                    chipsScroll?.visibility = if (showsSnippets) View.VISIBLE else View.GONE
+                    statusView?.visibility = if (showsSnippets) View.GONE else View.VISIBLE
                 }
             }
             launch {
-                c.takeStore.takes.collect { rebuildChips(textFont) }
-            }
-            launch {
-                c.wordBook.snippets.collect { rebuildChips(textFont) }
-            }
-            launch {
-                c.settings.state.collect { s ->
-                    updateStylePill(s.toneStyle)
-                }
+                c.wordBook.snippets.collect { rebuildChips() }
             }
         }
     }
 
-    private fun updateStylePill(style: ToneStyle) {
-        val pill = stylePillKey ?: return
-        pill.text = label(Wording.toneStyle(style))
-        pill.contentDescription = text(R.string.ime_style, pill.text)
-        val active = style != ToneStyle.AUTO
-        pill.setTextColor((if (active) palette.onInk else palette.ink).toArgb())
-        (pill.background as? GradientDrawable)?.setColor((if (active) palette.ink else palette.soft).toArgb())
-    }
+    private fun hasSnippets(): Boolean = container()?.wordBook?.snippets?.value?.isNotEmpty() == true
 
-    private fun styleModeKey(key: TextView?, active: Boolean) {
-        key ?: return
-        key.setTextColor((if (active) palette.onInk else palette.ink).toArgb())
-        (key.background as? GradientDrawable)?.setColor((if (active) palette.ink else palette.card).toArgb())
-    }
-
-    private fun rebuildChips(textFont: android.graphics.Typeface?) {
+    /** One key for each voice snippet. A tap writes its text. */
+    private fun rebuildChips() {
         val row = chipsRow ?: return
-        val c = container() ?: return
+        val font = ResourcesCompat.getFont(this, R.font.onest_regular)
         row.removeAllViews()
-        val allowRecent = c.settings.state.value.let { it.showRecentDictationsOnKeyboard && !it.coverHistoryText }
-        val showSnippets = stripModeSnippets || !allowRecent
-        snippetsKey?.visibility = if (allowRecent) View.VISIBLE else View.GONE
-        recentKey?.visibility = if (allowRecent) View.VISIBLE else View.GONE
-        styleModeKey(snippetsKey, active = showSnippets)
-        styleModeKey(recentKey, active = !showSnippets)
-
-        val items: List<Pair<String, String>> = if (showSnippets) {
-            c.wordBook.snippets.value.map { it.trigger to it.expansion }
-        } else {
-            c.takeStore.takes.value
-                .filter { it.hasWords && !it.voiceLockSuppressed }
-                .take(12)
-                .map { preview(it.text) to it.text }
-        }
-
-        if (items.isEmpty()) {
-            val hint = TextView(this).apply {
-                text = text(if (showSnippets) R.string.ime_snippets_hint else R.string.ime_recent_hint)
-                textDirection = ownTextDirection
-                setTextColor(palette.secondary.toArgb())
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
-                typeface = textFont
-                setPadding(dp(6f), 0, dp(6f), 0)
-            }
-            row.addView(hint)
-            return
-        }
-
-        for ((label, payload) in items) {
-            val chip = makeSoftKey(this, label, textFont, 13f).apply {
+        for (snippet in container()?.wordBook?.snippets?.value.orEmpty()) {
+            val chip = makeSoftKey(this, snippet.trigger, font, 14f).apply {
                 layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36f)).apply {
                     marginEnd = dp(6f)
                 }
-                setPadding(dp(10f), 0, dp(10f), 0)
-                setOnClickListener { insertText(payload) }
+                setPadding(dp(12f), 0, dp(12f), 0)
+                setOnClickListener { insertText(snippet.expansion) }
             }
             row.addView(chip)
         }
@@ -692,14 +623,9 @@ class OpenRambleImeService : InputMethodService() {
         setStroke(dp(1f), palette.divider.toArgb())
     }
 
-    private fun preview(text: String): String {
-        val oneLine = text.trim().replace(Regex("\\s+"), " ")
-        return if (oneLine.length <= 32) oneLine else oneLine.take(31) + "…"
-    }
-
     /** The reeds, while the keyboard listens and writes. */
     private class ReedsView(context: Context, private val painter: ReedPainter) : View(context) {
-        private val motion = ReedMotion(ReedField.Size.CAPSULE)
+        private val motion = ReedMotion(ReedField.Size.STAGE)
         private val density = resources.displayMetrics.density
         private var level = 0f
 

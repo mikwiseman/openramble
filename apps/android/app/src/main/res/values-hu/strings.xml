@@ -7,7 +7,6 @@
     <string name="action_done">Kész</string>
     <string name="action_delete">Törlés</string>
     <string name="action_remove">Eltávolítás</string>
-    <string name="action_import">Importálás</string>
     <string name="action_try_again">Újra</string>
     <string name="action_copy">Másolás</string>
     <string name="action_copied">Kimásolva</string>
@@ -84,24 +83,15 @@
     <string name="take_delete_body">A szöveg és a hangfelvétel törlődik erről a telefonról.</string>
 
     <!-- ===== Settings ===== -->
-    <string name="settings_section_keyboard">Hangbillentyűzet</string>
     <string name="settings_keyboard_name">Ramble billentyűzet</string>
     <string name="settings_keyboard_on">Bekapcsolva. Bármely alkalmazásban átválthat rá, és internet nélkül diktálhat.</string>
     <string name="settings_keyboard_off">Kapcsolja be az Android billentyűzetbeállításaiban, és bármely alkalmazásban diktálhat.</string>
-    <string name="settings_switch_keyboard">Billentyűzetváltás</string>
     <string name="words_title">Szótár</string>
     <string name="settings_section_dictation">Diktálás</string>
     <string name="settings_auto_copy">Minden diktálás másolása</string>
     <string name="settings_auto_copy_note">Kimásolja, amint elkészült. A vágólap ezen a telefonon marad.</string>
-    <string name="settings_paragraphs">Bekezdések és kimondott felsorolások</string>
-    <string name="settings_paragraphs_note">Ha egy mondat után hosszabb szünetet tart, új bekezdés kezdődik. Ha angolul vagy oroszul beszél, azt is mondhatja: „new paragraph” vagy „bullet point” (oroszul „новый абзац” vagy „новый пункт”).</string>
-    <string name="settings_corrections">Kimondott javítások</string>
-    <string name="settings_corrections_note">Mondja ki: „scratch that”, és az előző mondat törlődik. Oroszul: „отмени последнее”. Angol és orosz beszéd esetén működik.</string>
-    <string name="settings_starter">Fejlesztői kezdőszótár</string>
-    <string name="settings_starter_note">Orosz beszédhez: a fejlesztői szavakat, például a pull request és a deploy szót, angol írásmóddal írja le.</string>
     <string name="settings_section_model">Beszédmodell</string>
     <string name="model_name_and_size">%1$s · %2$d MB</string>
-    <string name="settings_model_offline">Internet nélkül is működik.</string>
     <string name="settings_remove_model">Beszédmodell törlése…</string>
     <plurals name="settings_takes_saved">
         <item quantity="one">Ezen a telefonon %1$d diktálás van mentve</item>
@@ -115,7 +105,6 @@
     <string name="settings_remove_model_body">%1$d MB szabadul fel. Bármikor újra letöltheti.</string>
     <string name="settings_section_language">Alkalmazás nyelve</string>
     <string name="language_note">Ez az alkalmazás saját nyelve. Arra nincs hatással, hogy milyen nyelven diktál.</string>
-    <string name="settings_section_about">Adatvédelem és névjegy</string>
     <string name="settings_walkthrough">Üdvözlőképernyő megjelenítése újra…</string>
     <string name="settings_privacy_policy">Adatvédelmi irányelvek</string>
     <string name="settings_licences">Nyílt forráskódú licencek</string>
@@ -134,8 +123,7 @@
     <string name="guide_words_body">Minden diktálás hangja a telefonon marad, amíg nem törli. Nyisson meg egy diktálást, és koppintson bármelyik szóra: a hangfelvétel attól a pillanattól szólal meg.</string>
     <string name="guide_share_title">Hangüzenetek megosztása</string>
     <string name="guide_share_body">Ossza meg az Ramble-lel egy hangüzenetét vagy videóját a Telegramból, a WhatsAppból vagy a Files alkalmazásból, és a szövege internet nélkül, ezen a telefonon készül el.</string>
-    <string name="guide_sync_title">Szótár és szinkronizálás</string>
-    <string name="guide_sync_body">Adj hozzá neveket, kifejezéseket és szövegrészleteket a Beállítások Szótár részében. Ugyanez a fájl működik Macen és iPhone-on is.</string>
+    <string name="guide_dictionary_body">Adj hozzá neveket, kifejezéseket és szövegrészleteket a Beállítások Szótár részében.</string>
 
     <!-- ===== The first run, and its replay from Settings ===== -->
     <string name="action_continue">Folytatás</string>
@@ -151,59 +139,45 @@
     <string name="first_run_sign_listening">Hallgatom</string>
 
     <!-- ===== Your words: the dictionary and voice snippets ===== -->
-    <string name="words_tab_words">Szavak (%1$d)</string>
-    <string name="words_tab_snippets">Részletek (%1$d)</string>
+    <string name="words_tab_words">Szavak</string>
+    <string name="words_tab_snippets">Részletek</string>
     <string name="words_written_placeholder">Írd így (pl. Kubernetes)</string>
     <string name="words_spoken_placeholder">Hallott alak (nem kötelező)</string>
     <string name="words_add_word">Hozzáadás</string>
     <string name="words_trigger_placeholder">Kulcskifejezés (pl. naptáram)</string>
     <string name="words_expansion_placeholder">Pontos szöveg vagy link</string>
     <string name="words_add_snippet">Hozzáadás</string>
-    <string name="words_import_json">JSON importálása</string>
-    <string name="words_paste_link">Link beillesztése</string>
-    <string name="words_export">Exportálás</string>
-    <string name="words_copy_link">Link másolása</string>
-    <string name="words_link_copied">Szinkronizálási link kimásolva.</string>
     <string name="words_empty_words">Az itt megadott nevek, rövidítések és projektkifejezések ezen a telefonon maradnak, és segítenek az Ramble-nek helyesen leírni őket.</string>
     <string name="words_empty_snippets">A szövegrészlet egy rövid kimondott kifejezést pontos linkké, címmé vagy sablonná alakít.</string>
     <string name="words_heard_as">Hallott alak: „%1$s”</string>
     <string name="words_snippet_phrase">„%1$s”</string>
     <string name="words_remove">Eltávolítás: %1$s</string>
-    <string name="words_import_link_title">Importálás szinkronizálási linkből</string>
-    <string name="words_export_title">Szótár exportálása</string>
-    <string name="dictionary_nothing_new">Nincs semmi új. Minden kifejezés szerepel már a szótárban.</string>
-    <plurals name="dictionary_added">
-        <item quantity="one">%1$d kifejezés hozzáadva.</item>
-        <item quantity="other">%1$d kifejezés hozzáadva.</item>
-    </plurals>
-    <plurals name="dictionary_changed">
-        <item quantity="one">%1$d kifejezés módosítva.</item>
-        <item quantity="other">%1$d kifejezés módosítva.</item>
-    </plurals>
-    <string name="dictionary_added_and_changed">Hozzáadva: %1$d. Módosítva: %2$d.</string>
-    <string name="dictionary_not_a_dictionary">Ez a fájl nem Ramble-szótár.</string>
-    <string name="dictionary_file_needs_newer">Ehhez a szótárfájlhoz az Ramble újabb verziója kell (formátum: %1$d).</string>
-    <string name="dictionary_not_a_link">Ez a link nem Ramble-szótár szinkronizálására szolgál.</string>
-    <string name="dictionary_link_unreadable">Nem sikerült beolvasni a szótár szinkronizálási linkjét.</string>
-    <string name="dictionary_link_needs_newer">Ehhez a szótárlinkhez az Ramble újabb verziója kell (formátum: %1$d).</string>
-    <string name="dictionary_link_too_large">A szótár szinkronizálási linkje túl nagy.</string>
-    <string name="dictionary_import_failed">Nem sikerült importálni a szótárt.</string>
-    <string name="dictionary_export_failed">Nem sikerült exportálni a szótárt.</string>
+
+    <string name="devices_title">Az eszközeid</string>
+    <string name="devices_note">A szótár és a számaid mindegyiken ugyanazok, a saját hálózatodon át, internet nélkül.</string>
+    <string name="devices_add">Eszköz hozzáadása</string>
+    <string name="devices_looking">A másik eszközön nyisd meg a Ramble-t, és ott is válaszd a beállításokban: „%1$s”. Mindkettőnek ugyanazon a hálózaton kell lennie.</string>
+    <string name="devices_connect">Csatlakozás</string>
+    <string name="devices_compare">Ugyanaz a szám látszik itt: %1$s?</string>
+    <string name="devices_same">Igen, ugyanaz</string>
+    <string name="devices_different">Nem</string>
+    <string name="devices_waiting">Most válaszolj itt: %1$s.</string>
+    <string name="devices_synced">Utoljára szinkronizálva: %1$s</string>
+    <string name="devices_forget">Elfelejtés</string>
+    <string name="devices_no_network">A Ramble nem látja a hálózatodat. Csatlakoztasd mindkét eszközt ugyanahhoz a Wi-Fi-hez, és próbáld újra.</string>
+    <string name="devices_differed">A számok nem egyeztek, ezért semmi sem lett megosztva. Próbáld újra.</string>
+    <string name="devices_needs_update">Frissítsd a Ramble-t mindkét eszközön, majd próbáld újra.</string>
+    <string name="devices_lost">A kapcsolat megszakadt. Próbáld újra.</string>
 
     <!-- ===== The voice keyboard ===== -->
-    <string name="ime_snippets">Részletek</string>
-    <string name="ime_recent">Legutóbbiak</string>
     <string name="ime_tap_to_speak">Koppints és beszélj</string>
     <string name="ime_tap_download">Koppintson a modell letöltéséhez</string>
     <string name="ime_tap_allow_mic">Koppintson a mikrofon engedélyezéséhez</string>
-    <string name="ime_listening">Hallgatom · %1$s</string>
     <string name="ime_next_keyboard">Következő billentyűzet</string>
     <string name="ime_undo">Visszavonás</string>
     <string name="ime_space">Szóköz</string>
     <string name="ime_return">Enter</string>
     <string name="ime_backspace">Visszatörlés</string>
-    <string name="ime_snippets_hint">Szövegrészleteket az Ramble-ben adhat hozzá.</string>
-    <string name="ime_recent_hint">Itt jelennek meg a legutóbbi diktálások. Koppintson egyre a beillesztéshez.</string>
 
     <!-- ===== Quick Settings tile, home screen widget, notification ===== -->
     <string name="tile_label">Diktálás</string>
@@ -240,9 +214,6 @@
     <string name="history_another_voice">Másik hang</string>
     <string name="settings_show_words">Szavak megjelenítése beszéd közben</string>
     <string name="settings_show_words_note">Ennek a diktálásnak a szavai kimondás közben.</string>
-    <string name="settings_keyboard_recent">Legutóbbi diktálások megjelenítése a billentyűzeten</string>
-    <string name="settings_keyboard_recent_note">Aki látja a billentyűzetét, azokat is látja.</string>
-    <string name="settings_section_privacy">Adatvédelem</string>
     <string name="settings_cover_history">Szöveg eltakarása az Előzményekben</string>
     <string name="settings_cover_history_note">A szöveg takarva marad, amíg meg nem jeleníti.</string>
     <string name="settings_keep_dictations">Diktálások megőrzése</string>
@@ -277,8 +248,6 @@
     <string name="teach_phone_mic">Telefon mikrofonja</string>
     <string name="teach_privacy">A hangprofilod körülbelül 1 KB. Ezen a telefonon marad, és a Beállításokban törölheted.</string>
     <string name="action_download">Letöltés</string>
-    <string name="first_run_wave_you">te</string>
-    <string name="first_run_wave_around">körülötted</string>
     <string name="first_run_almost_ready">Majdnem kész</string>
     <string name="first_run_see_all">Nézd meg, mire képes a Ramble</string>
     <string name="first_run_downloading_pct">Beszédmodell letöltése · %1$d%%</string>
@@ -317,7 +286,6 @@
     <string name="tone_casual">Laza</string>
     <string name="tone_literal">Szó szerinti</string>
     <string name="tone_code">Kód</string>
-    <string name="ime_style">Stílus: %1$s</string>
     <string name="stats_speed">Szó percenként</string>
     <string name="stats_time_saved">Megtakarított idő</string>
     <string name="stats_days">Egymást követő napok</string>

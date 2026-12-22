@@ -2,7 +2,6 @@ package com.waiwai.openramble.ui.screens
 
 import android.content.res.Configuration
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,18 +42,9 @@ import com.waiwai.openramble.model.WalkState
 import com.waiwai.openramble.ui.theme.Bauspiel
 import com.waiwai.openramble.ui.theme.textStyle
 
-private val OledBlack = Color(0xFF000000)
-private val WalkMuteBg = Color(0xFF16181D)
-private val WalkMuteBorder = Color(0xFF3A3D44)
-private val WalkMutedActiveBg = Color(0xFF3A2C12)
-private val WalkMutedActiveBorder = Color(0xFFF0B429)
-private val WalkFlagRed = Color(0xFFE03C28)
-private val WalkDonePaper = Color(0xFFF7F4EC)
-private val WalkInk = Color(0xFF141414)
-
 /**
- * Eyes-free OLED Pocket Walk Mode (#21): true OLED black canvas with 3 giant
- * Bauspiel blocks (Mute / Flag / Done) sized for no-look thumb operation.
+ * Walk mode: three buttons so large that a thumb finds them without a look.
+ * The page is black in both appearances, for a phone in a pocket.
  *
  * The tap that opens it starts the recording. The page never starts one by itself: when nothing records
  * it says so and offers Start.
@@ -69,17 +59,17 @@ fun WalkModeScreen(
     val haptics = LocalHapticFeedback.current
 
     val state = WalkState.of(ui)
+    val palette = Bauspiel.DarkPalette
 
     Column(
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier
             .fillMaxSize()
-            .background(OledBlack)
+            .background(Color.Black)
             .statusBarsPadding()
             .navigationBarsPadding()
-            .padding(horizontal = 18.dp, vertical = 14.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
-        // Minimal OLED status header: live dot + elapsed timer + flag count.
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -95,11 +85,7 @@ fun WalkModeScreen(
                     modifier = Modifier
                         .size(10.dp)
                         .background(
-                            when (state) {
-                                WalkState.OFF -> WalkMuteBorder
-                                WalkState.MUTED -> WalkMutedActiveBorder
-                                WalkState.ON -> WalkFlagRed
-                            },
+                            if (state == WalkState.ON) Bauspiel.Brand.dot else palette.grey,
                             CircleShape,
                         ),
                 )
@@ -112,14 +98,14 @@ fun WalkModeScreen(
                             "${stringResource(R.string.walk_title)} · ${TimeFormatting.duration(ui.elapsedSec)}"
                     },
                     style = Bauspiel.Typography.timer.textStyle(),
-                    color = WalkDonePaper,
+                    color = palette.ink,
                 )
             }
-            if (state != WalkState.OFF) {
+            if (ui.activeFlags.isNotEmpty()) {
                 Text(
                     text = stringResource(R.string.flags_count, ui.activeFlags.size),
                     style = Bauspiel.Typography.smallLabel.textStyle(),
-                    color = if (ui.activeFlags.isNotEmpty()) WalkFlagRed else Color(0xFF8D939C),
+                    color = palette.secondary,
                 )
             }
         }
@@ -130,9 +116,8 @@ fun WalkModeScreen(
                     WalkBlock(
                         title = stringResource(R.string.teach_start),
                         subtitle = null,
-                        background = WalkFlagRed,
-                        border = WalkFlagRed,
-                        contentColor = Color.White,
+                        background = Bauspiel.Brand.dot,
+                        contentColor = palette.onInk,
                         modifier = modifier,
                         onClick = {
                             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -145,9 +130,8 @@ fun WalkModeScreen(
                     WalkBlock(
                         title = stringResource(R.string.action_close),
                         subtitle = null,
-                        background = WalkDonePaper,
-                        border = WalkDonePaper,
-                        contentColor = WalkInk,
+                        background = palette.soft2,
+                        contentColor = palette.ink,
                         modifier = modifier,
                         onClick = {
                             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -162,14 +146,12 @@ fun WalkModeScreen(
         val lastFlagLabel = ui.activeFlags.lastOrNull()?.let { stringResource(R.string.walk_last_flag, it.timestampLabel()) }
             ?: stringResource(R.string.walk_flag_note)
         WalkBlocks(
-            // Block 1: pause and continue
             1f to { modifier ->
                 WalkBlock(
                     title = stringResource(if (ui.paused) R.string.action_continue else R.string.action_pause),
                     subtitle = if (ui.paused) null else stringResource(R.string.walk_pause_note),
-                    background = if (ui.paused) WalkMutedActiveBg else WalkMuteBg,
-                    border = if (ui.paused) WalkMutedActiveBorder else WalkMuteBorder,
-                    contentColor = WalkDonePaper,
+                    background = palette.soft2,
+                    contentColor = palette.ink,
                     modifier = modifier,
                     onClick = {
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -181,14 +163,12 @@ fun WalkModeScreen(
                     },
                 )
             },
-            // Block 2: drop a flag (giant vermilion block)
             1.3f to { modifier ->
                 WalkBlock(
                     title = stringResource(R.string.moment_flag),
                     subtitle = lastFlagLabel,
-                    background = WalkFlagRed,
-                    border = WalkFlagRed,
-                    contentColor = Color.White,
+                    background = palette.ink,
+                    contentColor = palette.onInk,
                     modifier = modifier,
                     onClick = {
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -196,14 +176,13 @@ fun WalkModeScreen(
                     },
                 )
             },
-            // Block 3: finish (high-contrast paper block)
+            // Red ends the recording here too, as the round button does.
             1f to { modifier ->
                 WalkBlock(
                     title = stringResource(R.string.record_stop),
                     subtitle = stringResource(R.string.walk_finish_note),
-                    background = WalkDonePaper,
-                    border = WalkDonePaper,
-                    contentColor = WalkInk,
+                    background = Bauspiel.Brand.dot,
+                    contentColor = palette.onInk,
                     modifier = modifier,
                     onClick = {
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -226,7 +205,7 @@ private fun heldSideways(): Boolean =
 private fun ColumnScope.WalkBlocks(vararg blocks: Pair<Float, @Composable (Modifier) -> Unit>) {
     if (heldSideways()) {
         Row(
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth(),
@@ -243,7 +222,6 @@ private fun WalkBlock(
     title: String,
     subtitle: String?,
     background: Color,
-    border: Color,
     contentColor: Color,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
@@ -254,7 +232,6 @@ private fun WalkBlock(
         modifier = modifier
             .clip(shape)
             .background(background)
-            .border(2.dp, border, shape)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(16.dp),
     ) {

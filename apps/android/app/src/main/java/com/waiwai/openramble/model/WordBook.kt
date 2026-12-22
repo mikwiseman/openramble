@@ -6,15 +6,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
-import java.io.ByteArrayOutputStream
 import java.io.File
-import java.net.URI
-import java.net.URLDecoder
-import java.net.URLEncoder
-import java.util.Base64
 import java.util.UUID
-import java.util.zip.Deflater
-import java.util.zip.Inflater
 
 @Serializable
 data class DictionaryReplacement(
@@ -45,25 +38,7 @@ data class DictionaryMergeResult(
     val updated: Int,
 )
 
-/** What is wrong with a dictionary file or sync link, as a kind the app can word in its own language. */
-enum class DictionaryProblem {
-    NOT_A_DICTIONARY,
-    FILE_NEEDS_NEWER_APP,
-    NOT_A_SYNC_LINK,
-    LINK_UNREADABLE,
-    LINK_NEEDS_NEWER_APP,
-    LINK_TOO_LARGE,
-}
-
-/** [format] is the format number a newer OpenRamble wrote, for the two "needs newer" problems. */
-class DictionaryException(
-    val problem: DictionaryProblem,
-    val format: Int = 0,
-) : IllegalArgumentException(problem.name)
-
-/**
- * Exact `DictionaryTransfer` v1 JSON envelope compatible with OpenRamble on Mac and iPhone.
- */
+/** The file of the dictionary: the `DictionaryTransfer` v1 envelope, as on the Mac and iPhone. */
 object DictionaryTransfer {
     const val CURRENT_VERSION = 1
 
@@ -89,14 +64,8 @@ object DictionaryTransfer {
         val expansion: String,
     )
 
-    private val prettyJson = Json {
+    private val json = Json {
         prettyPrint = true
-        encodeDefaults = false
-        ignoreUnknownKeys = true
-    }
-
-    private val compactJson = Json {
-        prettyPrint = false
         encodeDefaults = false
         ignoreUnknownKeys = true
     }
@@ -104,7 +73,6 @@ object DictionaryTransfer {
     fun export(
         replacements: List<DictionaryReplacement>,
         snippets: List<VoiceSnippet> = emptyList(),
-        compact: Boolean = false,
     ): String {
         val env = Envelope(
             openRambleDictionary = CURRENT_VERSION,
@@ -121,18 +89,13 @@ object DictionaryTransfer {
                 SnippetEntry(trigger = it.trigger, expansion = it.expansion)
             },
         )
-        return (if (compact) compactJson else prettyJson).encodeToString(env)
+        return json.encodeToString(env)
     }
 
+    /** Throws when [rawJson] is something else, or was written by a newer Ramble. */
     fun readBundle(rawJson: String): DictionaryBundle {
-        val env = try {
-            prettyJson.decodeFromString<Envelope>(rawJson)
-        } catch (e: Exception) {
-            throw DictionaryException(DictionaryProblem.NOT_A_DICTIONARY)
-        }
-        if (env.openRambleDictionary > CURRENT_VERSION) {
-            throw DictionaryException(DictionaryProblem.FILE_NEEDS_NEWER_APP, env.openRambleDictionary)
-        }
+        val env = json.decodeFromString<Envelope>(rawJson)
+        require(env.openRambleDictionary <= CURRENT_VERSION) { "a newer dictionary" }
         val replacements = env.replacements.mapNotNull { e ->
             val spoken = e.spoken.trim()
             val written = e.written.trim()
@@ -209,130 +172,6 @@ object DictionaryTransfer {
     }
 }
 
-/**
- * Zero-cloud `openramble://dictionary?v=1&z=...` link codec matching Mac and iPhone.
- */
-object DictionarySyncLink {
-    const val SCHEME = "openramble"
-    const val HOST = "dictionary"
-    const val CURRENT_VERSION = 1
-    private const val MAX_DECODED_BYTES = 2 * 1024 * 1024
-
-    fun isDictionaryUrl(uriString: String): Boolean {
-        val uri = runCatching { URI(uriString) }.getOrNull() ?: return false
-        return uri.scheme?.equals(SCHEME, ignoreCase = true) == true &&
-            uri.host?.equals(HOST, ignoreCase = true) == true
-    }
-
-    fun encode(
-        replacements: List<DictionaryReplacement>,
-        snippets: List<VoiceSnippet> = emptyList(),
-    ): String {
-        val compact = DictionaryTransfer.export(replacements, snippets, compact = true)
-            .toByteArray(Charsets.UTF_8)
-        // Raw deflate (matches Apple NSData.compressed(using: .zlib) and Python zlib fallback).
-        val deflater = Deflater(Deflater.DEFAULT_COMPRESSION, true)
-        deflater.setInput(compact)
-        deflater.finish()
-        val out = ByteArrayOutputStream()
-        val buf = ByteArray(4096)
-        while (!deflater.finished()) {
-            val n = deflater.deflate(buf)
-            if (n <= 0) break
-            out.write(buf, 0, n)
-        }
-        deflater.end()
-        val z = Base64.getUrlEncoder().withoutPadding().encodeToString(out.toByteArray())
-        return "$SCHEME://$HOST?v=$CURRENT_VERSION&z=${URLEncoder.encode(z, "UTF-8")}"
-    }
-
-    fun decode(uriString: String): DictionaryBundle {
-        val uri = runCatching { URI(uriString.trim()) }.getOrNull()
-            ?: throw DictionaryException(DictionaryProblem.NOT_A_SYNC_LINK)
-        if (!uri.scheme.equals(SCHEME, ignoreCase = true) || !uri.host.equals(HOST, ignoreCase = true)) {
-            throw DictionaryException(DictionaryProblem.NOT_A_SYNC_LINK)
-        }
-        val query = parseQuery(uri.rawQuery.orEmpty())
-        query["v"]?.let { rawV ->
-            val v = rawV.toIntOrNull()
-                ?: throw DictionaryException(DictionaryProblem.LINK_UNREADABLE)
-            if (v < 1) throw DictionaryException(DictionaryProblem.LINK_UNREADABLE)
-            if (v > CURRENT_VERSION) {
-                throw DictionaryException(DictionaryProblem.LINK_NEEDS_NEWER_APP, v)
-            }
-        }
-        val rawZ = query["z"]
-        val rawJ = query["j"]
-        val jsonBytes = when {
-            !rawZ.isNullOrEmpty() -> decompress(base64UrlDecode(rawZ))
-            !rawJ.isNullOrEmpty() -> {
-                val decoded = base64UrlDecode(rawJ)
-                if (decoded.size > MAX_DECODED_BYTES) {
-                    throw DictionaryException(DictionaryProblem.LINK_TOO_LARGE)
-                }
-                decoded
-            }
-            else -> throw DictionaryException(DictionaryProblem.LINK_UNREADABLE)
-        }
-        return DictionaryTransfer.readBundle(jsonBytes.toString(Charsets.UTF_8))
-    }
-
-    private fun parseQuery(rawQuery: String): Map<String, String> {
-        if (rawQuery.isBlank()) return emptyMap()
-        val map = LinkedHashMap<String, String>()
-        for (pair in rawQuery.split("&")) {
-            val idx = pair.indexOf('=')
-            if (idx <= 0) continue
-            val k = URLDecoder.decode(pair.substring(0, idx), "UTF-8")
-            val v = URLDecoder.decode(pair.substring(idx + 1), "UTF-8")
-            map[k] = v
-        }
-        return map
-    }
-
-    private fun base64UrlDecode(value: String): ByteArray {
-        val padded = when (value.length % 4) {
-            0 -> value
-            2 -> "$value=="
-            3 -> "$value="
-            else -> throw DictionaryException(DictionaryProblem.LINK_UNREADABLE)
-        }
-        return runCatching { Base64.getUrlDecoder().decode(padded) }
-            .getOrElse { throw DictionaryException(DictionaryProblem.LINK_UNREADABLE) }
-    }
-
-    private fun decompress(bytes: ByteArray): ByteArray {
-        // Try raw deflate first (Apple NSData.compressed(.zlib)), then RFC 1950 zlib (Python zlib).
-        inflate(bytes, nowrap = true)?.let { return it }
-        inflate(bytes, nowrap = false)?.let { return it }
-        throw DictionaryException(DictionaryProblem.LINK_UNREADABLE)
-    }
-
-    private fun inflate(input: ByteArray, nowrap: Boolean): ByteArray? {
-        val inflater = Inflater(nowrap)
-        return try {
-            inflater.setInput(input)
-            val out = ByteArrayOutputStream()
-            val buf = ByteArray(4096)
-            var total = 0
-            while (!inflater.finished()) {
-                val n = inflater.inflate(buf)
-                if (n == 0) {
-                    if (inflater.needsInput() || inflater.needsDictionary()) break
-                }
-                total += n
-                if (total > MAX_DECODED_BYTES) return null
-                out.write(buf, 0, n)
-            }
-            out.toByteArray().takeIf { it.isNotEmpty() }
-        } catch (_: Exception) {
-            null
-        } finally {
-            inflater.end()
-        }
-    }
-}
-
 class WordBook(
     private val file: File,
     private val onChange: ((List<DictionaryReplacement>, List<VoiceSnippet>) -> Unit)? = null,
@@ -342,6 +181,10 @@ class WordBook(
 
     private val _snippets = MutableStateFlow<List<VoiceSnippet>>(emptyList())
     val snippets: StateFlow<List<VoiceSnippet>> = _snippets.asStateFlow()
+
+    /** Whether there is a file that could not be read, which is not the same as no words. */
+    var isUnreadable = false
+        private set
 
     init {
         file.parentFile?.mkdirs()
@@ -387,29 +230,18 @@ class WordBook(
         if (next.size != _snippets.value.size) commit(_entries.value, next)
     }
 
+    /**
+     * Shows [with] what is in the book, and lets it write something else, while
+     * nobody else can.
+     */
     @Synchronized
-    fun mergeJson(rawJson: String): DictionaryMergeResult {
-        val incoming = DictionaryTransfer.readBundle(rawJson)
-        val merged = DictionaryTransfer.merge(DictionaryBundle(_entries.value, _snippets.value), incoming)
-        if (merged.added + merged.updated > 0) {
-            commit(merged.replacements, merged.snippets)
-        }
-        return merged
-    }
-
-    @Synchronized
-    fun mergeSyncLink(url: String): DictionaryMergeResult {
-        val incoming = DictionarySyncLink.decode(url)
-        val merged = DictionaryTransfer.merge(DictionaryBundle(_entries.value, _snippets.value), incoming)
-        if (merged.added + merged.updated > 0) {
-            commit(merged.replacements, merged.snippets)
-        }
-        return merged
-    }
-
-    fun exportJson(): String = DictionaryTransfer.export(_entries.value, _snippets.value)
-
-    fun exportSyncLink(): String = DictionarySyncLink.encode(_entries.value, _snippets.value)
+    fun <T> exchange(
+        with: (
+            words: List<DictionaryReplacement>,
+            snippets: List<VoiceSnippet>,
+            write: (List<DictionaryReplacement>, List<VoiceSnippet>) -> Unit,
+        ) -> T,
+    ): T = with(_entries.value, _snippets.value, ::commit)
 
     fun acousticVocabulary(): List<String> =
         _entries.value.filterNot { it.noAcousticBoost }.map { it.written }.distinct()
@@ -420,7 +252,7 @@ class WordBook(
             val bundle = DictionaryTransfer.readBundle(file.readText())
             _entries.value = bundle.replacements
             _snippets.value = bundle.snippets
-        }
+        }.onFailure { isUnreadable = true }
     }
 
     private fun commit(words: List<DictionaryReplacement>, snips: List<VoiceSnippet>) {
@@ -433,6 +265,7 @@ class WordBook(
             file.writeText(tmp.readText())
             tmp.delete()
         }
+        isUnreadable = false
         onChange?.invoke(words, snips)
     }
 }

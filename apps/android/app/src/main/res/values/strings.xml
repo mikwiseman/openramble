@@ -19,8 +19,6 @@
     <string name="action_delete">Delete</string>
     <!-- Button: removes the downloaded speech model. -->
     <string name="action_remove">Remove</string>
-    <!-- Button: imports a dictionary from a pasted link. -->
-    <string name="action_import">Import</string>
     <!-- Button. -->
     <string name="action_try_again">Try again</string>
     <!-- Read by TalkBack: copies a take's words. -->
@@ -148,14 +146,10 @@
     <string name="take_delete_body">The text and its audio are deleted from this phone.</string>
 
     <!-- ===== Settings ===== -->
-    <!-- Section heading. -->
-    <string name="settings_section_keyboard">Voice keyboard</string>
     <!-- Row title. OpenRamble Voice is the keyboard's name: keep it. -->
     <string name="settings_keyboard_name">Ramble keyboard</string>
     <string name="settings_keyboard_on">Turned on. Switch keyboards in any app to dictate offline.</string>
     <string name="settings_keyboard_off">Turn it on in Android keyboard settings to dictate in any app.</string>
-    <!-- Button: opens Android's keyboard chooser. -->
-    <string name="settings_switch_keyboard">Switch keyboard</string>
     <!-- Section heading in Settings and the title of the dictionary page. -->
     <string name="words_title">Dictionary</string>
     <!-- Section heading. -->
@@ -163,23 +157,10 @@
     <!-- Switch. -->
     <string name="settings_auto_copy">Copy each dictation</string>
     <string name="settings_auto_copy_note">Copies it when it is ready. The clipboard stays on this phone.</string>
-    <!-- Switch. -->
-    <string name="settings_paragraphs">Paragraphs and spoken lists</string>
-    <!-- The spoken phrases are what the person must say, in English or in Russian. Keep every one of them exactly as written and add no others; use your language's quotation marks around them. -->
-    <string name="settings_paragraphs_note">Pause after a sentence, or say “new paragraph” or “bullet point” (in Russian, «новый абзац» or «новый пункт»).</string>
-    <!-- Switch: saying a phrase takes back the sentence before it. -->
-    <string name="settings_corrections">Spoken corrections</string>
-    <!-- The spoken phrases are what the person must say, in English or in Russian. Keep them exactly as written and add no others; use your language's quotation marks around them. -->
-    <string name="settings_corrections_note">Say “scratch that” to take back the last sentence. In Russian, say «отмени последнее».</string>
-    <!-- Switch. -->
-    <string name="settings_starter">Developer starter dictionary</string>
-    <string name="settings_starter_note">For Russian speech: keeps words like pull request and deploy in English.</string>
     <!-- Section heading. -->
     <string name="settings_section_model">Speech model</string>
     <!-- %1$s is the speech model's name (OpenRamble Voice v5), %2$d its size in megabytes. -->
     <string name="model_name_and_size">%1$s · %2$d MB</string>
-    <!-- %1$s is a short technical name in Latin letters, or the next string. -->
-    <string name="settings_model_offline">Works without the internet.</string>
     <!-- Stands in for %1$s in the line above. -->
     <!-- Button. -->
     <string name="settings_remove_model">Delete speech model…</string>
@@ -202,8 +183,6 @@
     <string name="settings_section_language">App language</string>
     <!-- Above the list of languages. -->
     <string name="language_note">Changes menus and labels. The language you speak is detected by itself.</string>
-    <!-- Section heading. -->
-    <string name="settings_section_about">Privacy and about</string>
     <!-- Row: replays the first-run pages. -->
     <string name="settings_walkthrough">Show Welcome again…</string>
     <!-- Row: opens a web page. -->
@@ -233,10 +212,8 @@
     <!-- Card title. -->
     <string name="guide_share_title">Share voice messages</string>
     <string name="guide_share_body">Share a voice message or a video from Telegram, WhatsApp or Files with Ramble, and its words are written down on this phone, without the internet.</string>
-    <!-- Card title. -->
-    <string name="guide_sync_title">Dictionary and sync</string>
-    <!-- “Settings” and “Your words” are the names of the page and its section: use the same words as in those strings. Keep openramble:// as it is. -->
-    <string name="guide_sync_body">Add names, terms and snippets in Settings, under Dictionary. The same file works on Mac and iPhone.</string>
+    <!-- “Settings” and “Dictionary” are the names of the page and its section: use the same words as in those strings. -->
+    <string name="guide_dictionary_body">Add names, terms and snippets in Settings, under Dictionary.</string>
 
     <!-- ===== The first run, and its replay from Settings ===== -->
     <!-- Button: moves on to the next screen. -->
@@ -252,7 +229,6 @@
     <!-- Under the Download button, which includes the file size. -->
     <string name="first_run_download_note">One %1$d MB download. No account.</string>
 
-
     <!-- Under a button that cannot be pressed yet: why. -->
     <string name="first_run_reason_busy">Finish or cancel the current dictation first.</string>
 
@@ -260,16 +236,14 @@
     <string name="first_run_try_title">Try it.</string>
     <string name="first_run_try_gesture">Hold the red button and talk. Let go to pause, tap to stop.</string>
 
-
-
     <!-- Beside the listening sign: a short label. -->
     <string name="first_run_sign_listening">Listening</string>
 
     <!-- ===== Your words: the dictionary and voice snippets ===== -->
-    <!-- Tab. %1$d is how many there are. -->
-    <string name="words_tab_words">Words (%1$d)</string>
-    <!-- Tab. %1$d is how many there are. -->
-    <string name="words_tab_snippets">Snippets (%1$d)</string>
+    <!-- Tab. -->
+    <string name="words_tab_words">Words</string>
+    <!-- Tab. -->
+    <string name="words_tab_snippets">Snippets</string>
     <!-- Placeholder: how a word should be spelled. Must fit on one line: about 30 characters. -->
     <string name="words_written_placeholder">Write it this way (e.g. Kubernetes)</string>
     <!-- Placeholder: how the word sounds. Must fit on one line: about 30 characters. Keep “optional”; give the example in your own letters, or leave it out if it does not fit. -->
@@ -282,15 +256,6 @@
     <string name="words_expansion_placeholder">Insert this exact text or link</string>
     <!-- Button. -->
     <string name="words_add_snippet">Add snippet</string>
-    <!-- Button: picks a dictionary file. -->
-    <string name="words_import_json">Import JSON</string>
-    <!-- Button: opens a field for a sync link. -->
-    <string name="words_paste_link">Paste link</string>
-    <!-- Button. -->
-    <string name="words_export">Export</string>
-    <!-- Button, next to “Paste link”: copies a link that carries the whole dictionary to another device. Keep it short. -->
-    <string name="words_copy_link">Copy sync link</string>
-    <string name="words_link_copied">Sync link copied.</string>
     <string name="words_empty_words">Names, acronyms and project terms you add here stay on this phone and help Ramble spell them right.</string>
     <string name="words_empty_snippets">A voice snippet turns a short spoken phrase into an exact link, address or template.</string>
     <!-- %1$s is how the person says a word. -->
@@ -299,48 +264,36 @@
     <string name="words_snippet_phrase">“%1$s”</string>
     <!-- Read by TalkBack. %1$s is a word or phrase from the dictionary. -->
     <string name="words_remove">Remove %1$s</string>
-    <!-- Title of the field for a pasted link. -->
-    <string name="words_import_link_title">Import a sync link</string>
-    <!-- Title of Android's share sheet for the dictionary file. -->
-    <string name="words_export_title">Export dictionary</string>
-    <!-- After an import that changed nothing. -->
-    <string name="dictionary_nothing_new">Nothing new. Every phrase is already in your dictionary.</string>
-    <!-- After an import. %1$d is how many words and snippets were added. -->
-    <plurals name="dictionary_added">
-        <item quantity="one">%1$d phrase added.</item>
-        <item quantity="other">%1$d phrases added.</item>
-    </plurals>
-    <!-- After an import. %1$d is how many words and snippets were changed. -->
-    <plurals name="dictionary_changed">
-        <item quantity="one">%1$d phrase changed.</item>
-        <item quantity="other">%1$d phrases changed.</item>
-    </plurals>
-    <!-- After an import. Both are counts of words and snippets; word it so it is right for any numbers. -->
-    <string name="dictionary_added_and_changed">Added: %1$d. Changed: %2$d.</string>
-    <string name="dictionary_not_a_dictionary">This file is not a Ramble dictionary.</string>
-    <!-- %1$d is a format number. -->
-    <string name="dictionary_file_needs_newer">This dictionary file needs a newer version of Ramble (format %1$d).</string>
-    <string name="dictionary_not_a_link">This is not a Ramble dictionary sync link.</string>
-    <string name="dictionary_link_unreadable">The dictionary sync link could not be read.</string>
-    <!-- %1$d is a format number. -->
-    <string name="dictionary_link_needs_newer">This dictionary link needs a newer version of Ramble (format %1$d).</string>
-    <string name="dictionary_link_too_large">The dictionary sync link is too large.</string>
-    <string name="dictionary_import_failed">The dictionary could not be imported.</string>
-    <string name="dictionary_export_failed">The dictionary could not be exported.</string>
+
+    <!-- ===== Your devices ===== -->
+    <string name="devices_title">Your devices</string>
+    <string name="devices_note">The dictionary and your numbers stay the same on all of them, over your own network, without the internet.</string>
+    <string name="devices_add">Add a device</string>
+    <!-- %1$s is the name of the button “Add a device”, the same on both devices. -->
+    <string name="devices_looking">Open Ramble on the other device and choose “%1$s” in its settings too. Both have to be on the same network.</string>
+    <string name="devices_connect">Connect</string>
+    <!-- Six digits stand under this question on both screens. %1$s is the name of the other device. -->
+    <string name="devices_compare">Does %1$s show the same number?</string>
+    <string name="devices_same">Yes, the same</string>
+    <string name="devices_different">No</string>
+    <!-- After saying yes here. %1$s is the name of the other device. -->
+    <string name="devices_waiting">Now answer on %1$s.</string>
+    <!-- Under the name of a device. %1$s is a date and a time. -->
+    <string name="devices_synced">Last synced: %1$s</string>
+    <string name="devices_forget">Forget</string>
+    <string name="devices_no_network">Ramble can’t see your network. Connect both devices to the same Wi-Fi and try again.</string>
+    <string name="devices_differed">The numbers were not the same, so nothing was shared. Try again.</string>
+    <!-- The other device speaks a newer or older version. -->
+    <string name="devices_needs_update">Update Ramble on both devices, then try again.</string>
+    <string name="devices_lost">The connection was lost. Try again.</string>
 
     <!-- ===== The voice keyboard ===== -->
-    <!-- Key: shows the voice snippets in the strip above. -->
-    <string name="ime_snippets">Snippets</string>
-    <!-- Key: shows recent takes in the strip above. -->
-    <string name="ime_recent">Recent</string>
     <!-- Next to the record button. Short: there is room for two short lines. -->
     <string name="ime_tap_to_speak">Tap and talk</string>
     <!-- Next to the record button. Short: there is room for two short lines. -->
     <string name="ime_tap_download">Tap to download the speech model</string>
     <!-- Next to the record button. Short: there is room for two short lines. -->
     <string name="ime_tap_allow_mic">Tap to allow the microphone</string>
-    <!-- %1$s is the time spoken so far, like 0:05. -->
-    <string name="ime_listening">Listening · %1$s</string>
     <!-- Key that switches to the next keyboard. Write the first letters of your alphabet, lowercase. -->
     <!-- Read by TalkBack: the key above. -->
     <string name="ime_next_keyboard">Next keyboard</string>
@@ -352,10 +305,6 @@
     <string name="ime_return">Return</string>
     <!-- Read by TalkBack: the key that deletes one character. -->
     <string name="ime_backspace">Backspace</string>
-    <!-- Shown in the strip when there are no snippets. -->
-    <string name="ime_snippets_hint">Add voice snippets in Ramble.</string>
-    <!-- Shown in the strip when there are no takes. -->
-    <string name="ime_recent_hint">Recent dictations appear here. Tap one to insert it.</string>
 
     <!-- ===== Quick Settings tile, home screen widget, notification ===== -->
     <!-- Name of the Quick Settings tile, the word on the widget, and what TalkBack reads for the keyboard's record button. -->
@@ -400,9 +349,6 @@
     <string name="history_another_voice">Another voice</string>
     <string name="settings_show_words">Show words while I talk</string>
     <string name="settings_show_words_note">This dictation’s words, as you say them.</string>
-    <string name="settings_keyboard_recent">Show recent dictations on the keyboard</string>
-    <string name="settings_keyboard_recent_note">Anyone who sees your keyboard sees them.</string>
-    <string name="settings_section_privacy">Privacy</string>
     <string name="settings_cover_history">Cover text in History</string>
     <string name="settings_cover_history_note">Text stays covered until you ask for it.</string>
     <string name="settings_keep_dictations">Keep dictations</string>
@@ -437,8 +383,6 @@
     <string name="teach_phone_mic">Phone microphone</string>
     <string name="teach_privacy">Your voice profile is about 1 KB. It stays on this phone, and you can delete it in Settings.</string>
     <string name="action_download">Download</string>
-    <string name="first_run_wave_you">you</string>
-    <string name="first_run_wave_around">around you</string>
     <string name="first_run_almost_ready">Almost ready</string>
     <string name="first_run_see_all">See everything Ramble can do</string>
     <string name="first_run_downloading_pct">Downloading the speech model · %1$d%%</string>
@@ -481,7 +425,6 @@
     <string name="tone_casual">Casual</string>
     <string name="tone_literal">Literal</string>
     <string name="tone_code">Code</string>
-    <string name="ime_style">Style: %1$s</string>
     <string name="stats_speed">Words per minute</string>
     <string name="stats_time_saved">Time saved</string>
     <string name="stats_days">Days in a row</string>

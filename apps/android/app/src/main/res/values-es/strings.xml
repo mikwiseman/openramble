@@ -7,7 +7,6 @@
     <string name="action_done">Listo</string>
     <string name="action_delete">Eliminar</string>
     <string name="action_remove">Eliminar</string>
-    <string name="action_import">Importar</string>
     <string name="action_try_again">Reintentar</string>
     <string name="action_copy">Copiar</string>
     <string name="action_copied">Copiado</string>
@@ -84,24 +83,15 @@
     <string name="take_delete_body">Las palabras y el audio se eliminarán de este teléfono.</string>
 
     <!-- ===== Settings ===== -->
-    <string name="settings_section_keyboard">Teclado de voz</string>
     <string name="settings_keyboard_name">Teclado Ramble</string>
     <string name="settings_keyboard_on">Activado. Cambia de teclado en cualquier app para dictar sin conexión.</string>
     <string name="settings_keyboard_off">Actívalo en los ajustes del teclado de Android para dictar en cualquier app.</string>
-    <string name="settings_switch_keyboard">Cambiar teclado</string>
     <string name="words_title">Diccionario</string>
     <string name="settings_section_dictation">Dictado</string>
     <string name="settings_auto_copy">Copiar cada dictado</string>
     <string name="settings_auto_copy_note">Lo copia cuando está listo. El portapapeles se queda en este teléfono.</string>
-    <string name="settings_paragraphs">Párrafos y listas dictadas</string>
-    <string name="settings_paragraphs_note">Una pausa larga después de una frase empieza un párrafo nuevo. Si hablas en inglés o en ruso, también puedes decir «new paragraph» o «bullet point» (en ruso, «новый абзац» o «новый пункт»).</string>
-    <string name="settings_corrections">Correcciones habladas</string>
-    <string name="settings_corrections_note">Di «scratch that» para retirar la frase anterior. En ruso, di «отмени последнее». Funciona cuando hablas en inglés o en ruso.</string>
-    <string name="settings_starter">Diccionario de programación</string>
-    <string name="settings_starter_note">Cuando hablas en ruso, escribe términos de programación como pull request o deploy tal como se escriben en inglés.</string>
     <string name="settings_section_model">Modelo de voz</string>
     <string name="model_name_and_size">%1$s · %2$d MB</string>
-    <string name="settings_model_offline">Funciona sin internet.</string>
     <string name="settings_remove_model">Eliminar modelo de voz…</string>
     <plurals name="settings_takes_saved">
         <item quantity="one">%1$d dictado guardado en este teléfono</item>
@@ -115,7 +105,6 @@
     <string name="settings_remove_model_body">Se liberarán %1$d MB. Puedes volver a descargarlo cuando quieras.</string>
     <string name="settings_section_language">Idioma de la app</string>
     <string name="language_note">Es el idioma de la propia app. No cambia el idioma en el que dictas.</string>
-    <string name="settings_section_about">Privacidad e información</string>
     <string name="settings_walkthrough">Mostrar Bienvenida de nuevo…</string>
     <string name="settings_privacy_policy">Política de privacidad</string>
     <string name="settings_licences">Licencias de código abierto</string>
@@ -134,8 +123,7 @@
     <string name="guide_words_body">Cada dictado conserva su audio en este teléfono hasta que lo eliminas. Abre un dictado y toca cualquier palabra para escuchar el audio desde ese momento.</string>
     <string name="guide_share_title">Comparte mensajes de voz</string>
     <string name="guide_share_body">Comparte con Ramble un mensaje de voz o un vídeo de Telegram, WhatsApp o Archivos, y sus palabras se escribirán en este teléfono, sin internet.</string>
-    <string name="guide_sync_title">Diccionario y sincronización</string>
-    <string name="guide_sync_body">Añade nombres, términos y fragmentos en Ajustes, en Diccionario. El mismo archivo funciona en Mac y iPhone.</string>
+    <string name="guide_dictionary_body">Añade nombres, términos y fragmentos en Ajustes, en Diccionario.</string>
 
     <!-- ===== The first run, and its replay from Settings ===== -->
     <string name="action_continue">Continuar</string>
@@ -151,59 +139,45 @@
     <string name="first_run_sign_listening">Escuchando</string>
 
     <!-- ===== Your words: the dictionary and voice snippets ===== -->
-    <string name="words_tab_words">Palabras (%1$d)</string>
-    <string name="words_tab_snippets">Atajos (%1$d)</string>
+    <string name="words_tab_words">Palabras</string>
+    <string name="words_tab_snippets">Atajos</string>
     <string name="words_written_placeholder">Escribir así (p. ej. Kubernetes)</string>
     <string name="words_spoken_placeholder">Se oye como (opcional)</string>
     <string name="words_add_word">Añadir palabra</string>
     <string name="words_trigger_placeholder">Frase (p. ej., mi calendario)</string>
     <string name="words_expansion_placeholder">Texto o enlace que se insertará</string>
     <string name="words_add_snippet">Añadir atajo</string>
-    <string name="words_import_json">Importar JSON</string>
-    <string name="words_paste_link">Pegar enlace</string>
-    <string name="words_export">Exportar</string>
-    <string name="words_copy_link">Copiar enlace</string>
-    <string name="words_link_copied">Enlace de sincronización copiado.</string>
     <string name="words_empty_words">Los nombres, siglas y términos de proyectos que añadas aquí se quedan en este teléfono y ayudan a Ramble a escribirlos bien.</string>
     <string name="words_empty_snippets">Un atajo de voz convierte una frase corta que dices en un enlace, una dirección o una plantilla exactos.</string>
     <string name="words_heard_as">Se oye como «%1$s»</string>
     <string name="words_snippet_phrase">«%1$s»</string>
     <string name="words_remove">Quitar %1$s</string>
-    <string name="words_import_link_title">Importar un enlace de sincronización</string>
-    <string name="words_export_title">Exportar diccionario</string>
-    <string name="dictionary_nothing_new">No hay nada nuevo. Todas las frases ya están en tu diccionario.</string>
-    <plurals name="dictionary_added">
-        <item quantity="one">Se añadió %1$d frase.</item>
-        <item quantity="other">Se añadieron %1$d frases.</item>
-    </plurals>
-    <plurals name="dictionary_changed">
-        <item quantity="one">Se cambió %1$d frase.</item>
-        <item quantity="other">Se cambiaron %1$d frases.</item>
-    </plurals>
-    <string name="dictionary_added_and_changed">Añadidas: %1$d. Cambiadas: %2$d.</string>
-    <string name="dictionary_not_a_dictionary">Este archivo no es un diccionario de Ramble.</string>
-    <string name="dictionary_file_needs_newer">Este archivo de diccionario necesita una versión más reciente de Ramble (formato %1$d).</string>
-    <string name="dictionary_not_a_link">Esto no es un enlace de sincronización del diccionario de Ramble.</string>
-    <string name="dictionary_link_unreadable">No se pudo leer el enlace de sincronización del diccionario.</string>
-    <string name="dictionary_link_needs_newer">Este enlace de diccionario necesita una versión más reciente de Ramble (formato %1$d).</string>
-    <string name="dictionary_link_too_large">El enlace de sincronización del diccionario es demasiado largo.</string>
-    <string name="dictionary_import_failed">No se pudo importar el diccionario.</string>
-    <string name="dictionary_export_failed">No se pudo exportar el diccionario.</string>
+
+    <string name="devices_title">Tus dispositivos</string>
+    <string name="devices_note">El diccionario y tus números son iguales en todos, por tu propia red y sin internet.</string>
+    <string name="devices_add">Añadir un dispositivo</string>
+    <string name="devices_looking">En el otro dispositivo, abre Ramble y elige también «%1$s» en Ajustes. Los dos tienen que estar en la misma red.</string>
+    <string name="devices_connect">Conectar</string>
+    <string name="devices_compare">¿%1$s muestra el mismo número?</string>
+    <string name="devices_same">Sí, el mismo</string>
+    <string name="devices_different">No</string>
+    <string name="devices_waiting">Ahora responde en %1$s.</string>
+    <string name="devices_synced">Última sincronización: %1$s</string>
+    <string name="devices_forget">Olvidar</string>
+    <string name="devices_no_network">Ramble no ve tu red. Conecta los dos dispositivos a la misma wifi e inténtalo de nuevo.</string>
+    <string name="devices_differed">Los números no coincidían, así que no se compartió nada. Inténtalo de nuevo.</string>
+    <string name="devices_needs_update">Actualiza Ramble en los dos dispositivos e inténtalo de nuevo.</string>
+    <string name="devices_lost">Se perdió la conexión. Inténtalo de nuevo.</string>
 
     <!-- ===== The voice keyboard ===== -->
-    <string name="ime_snippets">Atajos</string>
-    <string name="ime_recent">Recientes</string>
     <string name="ime_tap_to_speak">Toca y habla</string>
     <string name="ime_tap_download">Toca para descargar el modelo de voz</string>
     <string name="ime_tap_allow_mic">Toca para permitir el micrófono</string>
-    <string name="ime_listening">Escuchando · %1$s</string>
     <string name="ime_next_keyboard">Siguiente teclado</string>
     <string name="ime_undo">Deshacer</string>
     <string name="ime_space">Espacio</string>
     <string name="ime_return">Intro</string>
     <string name="ime_backspace">Retroceso</string>
-    <string name="ime_snippets_hint">Añade atajos de voz en Ramble.</string>
-    <string name="ime_recent_hint">Aquí aparecen los dictados recientes. Toca uno para insertarlo.</string>
 
     <!-- ===== Quick Settings tile, home screen widget, notification ===== -->
     <string name="tile_label">Dictar</string>
@@ -240,9 +214,6 @@
     <string name="history_another_voice">Otra voz</string>
     <string name="settings_show_words">Mostrar palabras mientras hablo</string>
     <string name="settings_show_words_note">Las palabras de este dictado a medida que las dices.</string>
-    <string name="settings_keyboard_recent">Mostrar dictados recientes en el teclado</string>
-    <string name="settings_keyboard_recent_note">Quien vea tu teclado los verá.</string>
-    <string name="settings_section_privacy">Privacidad</string>
     <string name="settings_cover_history">Ocultar texto en el Historial</string>
     <string name="settings_cover_history_note">El texto permanece oculto hasta que lo pides.</string>
     <string name="settings_keep_dictations">Conservar dictados</string>
@@ -277,8 +248,6 @@
     <string name="teach_phone_mic">Micrófono del teléfono</string>
     <string name="teach_privacy">Tu perfil de voz ocupa unos 1 KB. Se queda en este teléfono y puedes borrarlo en Ajustes.</string>
     <string name="action_download">Descargar</string>
-    <string name="first_run_wave_you">tú</string>
-    <string name="first_run_wave_around">a tu alrededor</string>
     <string name="first_run_almost_ready">Casi listo</string>
     <string name="first_run_see_all">Ver todo lo que Ramble puede hacer</string>
     <string name="first_run_downloading_pct">Descargando el modelo de voz · %1$d%%</string>
@@ -317,7 +286,6 @@
     <string name="tone_casual">Informal</string>
     <string name="tone_literal">Literal</string>
     <string name="tone_code">Código</string>
-    <string name="ime_style">Estilo: %1$s</string>
     <string name="stats_speed">Palabras por minuto</string>
     <string name="stats_time_saved">Tiempo ahorrado</string>
     <string name="stats_days">Días seguidos</string>

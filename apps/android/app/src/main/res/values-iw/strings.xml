@@ -7,7 +7,6 @@
     <string name="action_done">סיום</string>
     <string name="action_delete">מחיקה</string>
     <string name="action_remove">הסרה</string>
-    <string name="action_import">ייבוא</string>
     <string name="action_try_again">ניסיון חוזר</string>
     <string name="action_copy">העתקה</string>
     <string name="action_copied">הועתק</string>
@@ -85,24 +84,15 @@
     <string name="take_delete_body">המילים וההקלטה יימחקו מהטלפון הזה.</string>
 
     <!-- ===== Settings ===== -->
-    <string name="settings_section_keyboard">מקלדת קולית</string>
     <string name="settings_keyboard_name">מקלדת Ramble</string>
     <string name="settings_keyboard_on">מופעלת. כדי להכתיב בלי אינטרנט, עוברים אליה בכל אפליקציה.</string>
     <string name="settings_keyboard_off">כדי להכתיב בכל אפליקציה, יש להפעיל אותה בהגדרות המקלדת של Android.</string>
-    <string name="settings_switch_keyboard">החלפת מקלדת</string>
     <string name="words_title">מילון</string>
     <string name="settings_section_dictation">הכתבה</string>
     <string name="settings_auto_copy">העתק כל הכתבה</string>
     <string name="settings_auto_copy_note">מעתיק אותה ברגע שהיא מוכנה. הלוח נשאר בטלפון הזה.</string>
-    <string name="settings_paragraphs">פסקאות ורשימות בדיבור</string>
-    <string name="settings_paragraphs_note">שתיקה ארוכה אחרי משפט מתחילה פסקה חדשה. באנגלית או ברוסית אפשר גם לומר ״new paragraph״ או ״bullet point״ (ברוסית: ״новый абзац״ או ״новый пункт״).</string>
-    <string name="settings_corrections">תיקונים בקול</string>
-    <string name="settings_corrections_note">אומרים ״scratch that״ כדי לבטל את המשפט הקודם. ברוסית אומרים ״отмени последнее״. זה עובד בדיבור באנגלית וברוסית.</string>
-    <string name="settings_starter">מילון בסיסי למפתחים</string>
-    <string name="settings_starter_note">לדיבור ברוסית: כותב מונחי פיתוח כמו pull request ו-deploy באיות האנגלי שלהם.</string>
     <string name="settings_section_model">מודל הדיבור</string>
     <string name="model_name_and_size">%1$s · %2$d מ״ב</string>
-    <string name="settings_model_offline">עובד ללא אינטרנט.</string>
     <string name="settings_remove_model">מחק את מודל הדיבור…</string>
     <plurals name="settings_takes_saved">
         <item quantity="one">הכתבות שמורות בטלפון הזה: %1$d</item>
@@ -117,7 +107,6 @@
     <string name="settings_remove_model_body">יתפנו %1$d מ״ב. אפשר להוריד אותו שוב בכל רגע.</string>
     <string name="settings_section_language">שפת האפליקציה</string>
     <string name="language_note">זו השפה של האפליקציה עצמה. היא לא משנה את השפה שבה מכתיבים.</string>
-    <string name="settings_section_about">פרטיות ומידע</string>
     <string name="settings_walkthrough">הצג שוב את מסך הפתיחה…</string>
     <string name="settings_privacy_policy">מדיניות הפרטיות</string>
     <string name="settings_licences">רישיונות קוד פתוח</string>
@@ -136,8 +125,7 @@
     <string name="guide_words_body">ההקלטה של כל הכתבה נשמרת בטלפון הזה עד שמוחקים אותה. פותחים הכתבה ומקישים על מילה כדי לשמוע את ההקלטה מאותו רגע.</string>
     <string name="guide_share_title">הודעות קוליות לטקסט</string>
     <string name="guide_share_body">משתפים עם Ramble הודעה קולית או סרטון מ-Telegram, מ-WhatsApp או מ״קבצים״, והמילים נכתבות בטלפון הזה, בלי אינטרנט.</string>
-    <string name="guide_sync_title">מילון וסנכרון</string>
-    <string name="guide_sync_body">הוסיפו שמות, מונחים וקיצורים בהגדרות, תחת מילון. אותו קובץ עובד ב-Mac וב-iPhone.</string>
+    <string name="guide_dictionary_body">הוסיפו שמות, מונחים וקיצורים בהגדרות, תחת מילון.</string>
 
     <!-- ===== The first run, and its replay from Settings ===== -->
     <string name="action_continue">המשך</string>
@@ -153,61 +141,45 @@
     <string name="first_run_sign_listening">מקשיב</string>
 
     <!-- ===== Your words: the dictionary and voice snippets ===== -->
-    <string name="words_tab_words">מילים (%1$d)</string>
-    <string name="words_tab_snippets">קטעים (%1$d)</string>
+    <string name="words_tab_words">מילים</string>
+    <string name="words_tab_snippets">קטעים</string>
     <string name="words_written_placeholder">כתוב כך (למשל Kubernetes)</string>
     <string name="words_spoken_placeholder">נשמע כמו (לא חובה)</string>
     <string name="words_add_word">הוספת מילה</string>
     <string name="words_trigger_placeholder">כשאומרים (למשל my calendar)</string>
     <string name="words_expansion_placeholder">טקסט או קישור מדויק להכנסה</string>
     <string name="words_add_snippet">הוספת קטע מוכן</string>
-    <string name="words_import_json">ייבוא JSON</string>
-    <string name="words_paste_link">הדבקת קישור</string>
-    <string name="words_export">ייצוא</string>
-    <string name="words_copy_link">העתקת קישור</string>
-    <string name="words_link_copied">קישור הסנכרון הועתק.</string>
     <string name="words_empty_words">שמות, ראשי תיבות ומונחים של פרויקטים שמוסיפים כאן נשארים בטלפון הזה ועוזרים ל-Ramble לאיית אותם נכון.</string>
     <string name="words_empty_snippets">קטע מוכן הופך ביטוי קצר שנאמר בקול לקישור, לכתובת או לתבנית מדויקים.</string>
     <string name="words_heard_as">נשמע כמו ״%1$s״</string>
     <string name="words_snippet_phrase">״%1$s״</string>
     <string name="words_remove">הסרת %1$s</string>
-    <string name="words_import_link_title">ייבוא מקישור סנכרון</string>
-    <string name="words_export_title">ייצוא המילון</string>
-    <string name="dictionary_nothing_new">אין שום דבר חדש. כל הביטויים כבר נמצאים במילון שלך.</string>
-    <plurals name="dictionary_added">
-        <item quantity="one">ביטויים שנוספו: %1$d.</item>
-        <item quantity="two">ביטויים שנוספו: %1$d.</item>
-        <item quantity="other">ביטויים שנוספו: %1$d.</item>
-    </plurals>
-    <plurals name="dictionary_changed">
-        <item quantity="one">ביטויים ששונו: %1$d.</item>
-        <item quantity="two">ביטויים ששונו: %1$d.</item>
-        <item quantity="other">ביטויים ששונו: %1$d.</item>
-    </plurals>
-    <string name="dictionary_added_and_changed">נוספו: %1$d. שונו: %2$d.</string>
-    <string name="dictionary_not_a_dictionary">הקובץ הזה אינו מילון Ramble.</string>
-    <string name="dictionary_file_needs_newer">לקובץ המילון הזה נדרשת גרסה חדשה יותר של Ramble (פורמט %1$d).</string>
-    <string name="dictionary_not_a_link">זה לא קישור סנכרון של מילון Ramble.</string>
-    <string name="dictionary_link_unreadable">לא ניתן היה לקרוא את קישור הסנכרון של המילון.</string>
-    <string name="dictionary_link_needs_newer">לקישור המילון הזה נדרשת גרסה חדשה יותר של Ramble (פורמט %1$d).</string>
-    <string name="dictionary_link_too_large">קישור הסנכרון של המילון גדול מדי.</string>
-    <string name="dictionary_import_failed">לא ניתן היה לייבא את המילון.</string>
-    <string name="dictionary_export_failed">לא ניתן היה לייצא את המילון.</string>
+
+    <string name="devices_title">המכשירים שלכם</string>
+    <string name="devices_note">המילון והמספרים שלכם זהים בכולם, דרך הרשת שלכם ובלי אינטרנט.</string>
+    <string name="devices_add">הוספת מכשיר</string>
+    <string name="devices_looking">במכשיר השני פתחו את Ramble ובחרו גם שם ״%1$s״ בהגדרות. שני המכשירים צריכים להיות באותה רשת.</string>
+    <string name="devices_connect">התחברות</string>
+    <string name="devices_compare">האם אותו מספר מופיע ב-%1$s?</string>
+    <string name="devices_same">כן, אותו מספר</string>
+    <string name="devices_different">לא</string>
+    <string name="devices_waiting">עכשיו ענו ב-%1$s.</string>
+    <string name="devices_synced">סנכרון אחרון: %1$s</string>
+    <string name="devices_forget">הסרת המכשיר</string>
+    <string name="devices_no_network">Ramble לא רואה את הרשת שלכם. חברו את שני המכשירים לאותה רשת Wi-Fi ונסו שוב.</string>
+    <string name="devices_differed">המספרים לא היו זהים, ולכן שום דבר לא שותף. נסו שוב.</string>
+    <string name="devices_needs_update">עדכנו את Ramble בשני המכשירים ונסו שוב.</string>
+    <string name="devices_lost">החיבור נותק. נסו שוב.</string>
 
     <!-- ===== The voice keyboard ===== -->
-    <string name="ime_snippets">קטעים</string>
-    <string name="ime_recent">אחרונות</string>
     <string name="ime_tap_to_speak">הקישו ודברו</string>
     <string name="ime_tap_download">מקישים כדי להוריד את מודל הדיבור</string>
     <string name="ime_tap_allow_mic">מקישים כדי לאשר גישה למיקרופון</string>
-    <string name="ime_listening">מקשיב · %1$s</string>
     <string name="ime_next_keyboard">המקלדת הבאה</string>
     <string name="ime_undo">ביטול</string>
     <string name="ime_space">רווח</string>
     <string name="ime_return">Enter</string>
     <string name="ime_backspace">מחיקה אחורה</string>
-    <string name="ime_snippets_hint">מוסיפים קטעים מוכנים ב-Ramble.</string>
-    <string name="ime_recent_hint">ההכתבות האחרונות יופיעו כאן. מקישים על אחת כדי להכניס אותה.</string>
 
     <!-- ===== Quick Settings tile, home screen widget, notification ===== -->
     <string name="tile_label">הכתבה</string>
@@ -244,9 +216,6 @@
     <string name="history_another_voice">קול אחר</string>
     <string name="settings_show_words">הצגת מילים בזמן הדיבור</string>
     <string name="settings_show_words_note">המילים של ההכתבה הזו בזמן שאתם אומרים אותן.</string>
-    <string name="settings_keyboard_recent">הצגת הכתבות אחרונות במקלדת</string>
-    <string name="settings_keyboard_recent_note">כל מי שרואה את המקלדת שלך רואה אותן.</string>
-    <string name="settings_section_privacy">פרטיות</string>
     <string name="settings_cover_history">כיסוי טקסט בהיסטוריה</string>
     <string name="settings_cover_history_note">הטקסט נשאר מכוסה עד שתבקשו לראות אותו.</string>
     <string name="settings_keep_dictations">שמירת הכתבות</string>
@@ -281,8 +250,6 @@
     <string name="teach_phone_mic">מיקרופון הטלפון</string>
     <string name="teach_privacy">פרופיל הקול שלך הוא בערך 1 KB. הוא נשמר רק בטלפון הזה ואפשר למחוק אותו בהגדרות.</string>
     <string name="action_download">הורד</string>
-    <string name="first_run_wave_you">אתם</string>
-    <string name="first_run_wave_around">סביבכם</string>
     <string name="first_run_almost_ready">כמעט מוכן</string>
     <string name="first_run_see_all">לראות כל מה ש-Ramble יודע לעשות</string>
     <string name="first_run_downloading_pct">מוריד את מודל הדיבור · %1$d%%</string>
@@ -321,7 +288,6 @@
     <string name="tone_casual">יומיומי</string>
     <string name="tone_literal">מילולי</string>
     <string name="tone_code">קוד</string>
-    <string name="ime_style">סגנון: %1$s</string>
     <string name="stats_speed">מילים בדקה</string>
     <string name="stats_time_saved">זמן שנחסך</string>
     <string name="stats_days">ימים ברצף</string>

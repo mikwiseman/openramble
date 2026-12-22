@@ -2,6 +2,8 @@
 
 Your voice and text never leave your device. OpenRamble turns speech into text locally without the network, so dictation works offline once the model is installed. OpenRamble has no account, no analytics, no telemetry, no crash reporting service, and no cloud sync, and it never writes dictated text, words, or keystrokes to its logs.
 
+If you add another device of yours, your dictionary and your numbers are kept the same on both, over your own network and never over the internet. [What the two devices say to each other](sync.md).
+
 "Learn from your edits" is off by default. When you turn it on, OpenRamble reads the text field it pasted into 8 seconds and 25 seconds after the paste, so it can learn a word you corrected. It reads no other field.
 
 ## When OpenRamble uses the network
@@ -18,14 +20,16 @@ The Mac app connects to the internet only to download a speech model and to chec
 
 The update check sends no report about your Mac, its system version, or its language. OpenRamble downloads pinned model commits and checks every file against its SHA-256 checksum before installing.
 
-- **Windows and Linux:** Connects only to download the speech model when you start the download.
+- **Windows and Linux:** Connects to the internet only to download the speech model when you start the download.
 - **iPhone:** Connects only to download the speech model (Hugging Face first, GitHub Releases fallback) and the optional 14 MB speaker model (Hugging Face) when you tap Download, verifying every SHA-256 checksum before installing. The Dictation Keyboard makes no connection at all. It hears through a web view, the only microphone iOS gives a keyboard, and that view shows one page built into the keyboard, which can load nothing.
 - **Android:** Connects only to download the speech model (Hugging Face first, GitHub Releases fallback) when you tap Download, verifying every byte against its SHA-256 checksum before installing.
 - **Linux transcription server (`apps/cli`):** Accepts connections from your own applications on one local port and opens no outbound connections. See [docs/server.md](server.md).
 
+On every platform with a screen, Ramble also talks to the devices you added yourself: after you choose Add a device, on your local network only, encrypted, and on a phone only while the app is on the screen. Without an added device nothing is opened or announced. The devices are kept in `devices.json` beside the app's other data, with the keys that let them recognize each other, the shared dictionary and each device's daily numbers. The file is readable only by you, and phones and the Mac leave it out of backups. Choosing Forget removes a device's key.
+
 ## Verify the network limits yourself
 
-On every pull request and every push to main, CI runs [`scripts/check-network-surface.sh`](../scripts/check-network-surface.sh). The check fails the build if app code uses a network API outside the model download code, the update code, and one file that opens local recordings for playback. In the iPhone and Android apps, the only allowed network file is the model download. The iPhone keyboard's web view lives in one file, and the check fails if that file opens anything but its built-in page or if the page allows any load.
+On every pull request and every push to main, CI runs [`scripts/check-network-surface.sh`](../scripts/check-network-surface.sh). The check fails the build if app code uses a network API outside the model download code, the update code, the connection to your own devices, and one file that opens local recordings for playback. The connection to your own devices is one file on each platform, and the check fails if that file stops asking whether an address is local. The iPhone keyboard's web view lives in one file, and the check fails if that file opens anything but its built-in page or if the page allows any load.
 
 With a model installed, you can verify offline execution locally:
 
