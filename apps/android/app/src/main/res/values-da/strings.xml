@@ -388,4 +388,11 @@
     <string name="appearance_system">System</string>
     <string name="appearance_light">Lys</string>
     <string name="appearance_dark">Mørk</string>
+    <string name="word_fix_always">Skriv altid sådan</string>
+    <string name="walk_not_recording">Optager ikke</string>
+    <string name="ime_paused_in_app">Sat på pause i Ramble. Tryk for at åbne.</string>
+    <string name="ghost_result_note">Ikke gemt. Forsvinder, når du lukker den eller begynder næste diktering.</string>
+    <string name="notice_ghost_memory_full">Optagelsen stoppede: hukommelsen er fuld. Det, du sagde indtil da, er skrevet ned.</string>
+    <string name="settings_ghost_note">Dikteringer gemmes ikke i Ramble. En fil, du åbner, slettes fra Ramble, når du lukker den.</string>
+    <string name="file_shown_once_note">Lyden og teksten slettes, når du lukker dette.</string>
 </resources>

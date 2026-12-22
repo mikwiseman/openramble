@@ -1,10 +1,14 @@
 package com.waiwai.openramble.model
 
+import java.util.Locale
+import kotlin.math.abs
+
 /**
  * Pure helper for #16 Instant Tap-Word Fix:
  * - computes exact ~0.6 s padded audio slice around a tapped [TimedWord]
  * - strips surrounding punctuation to extract clean `spoken` token
- * - saves `spoken -> written` to [WordBook] and updates both `take.words` and `take.text`.
+ * - rewrites the tapped word, and only it, in `take.words` and `take.text`
+ * - saves `spoken -> written` to [WordBook] when the person wants it always written this way.
  */
 object TapWordFixer {
     const val DEFAULT_PAD_SEC: Double = 0.30
@@ -24,8 +28,8 @@ object TapWordFixer {
     fun splitPunctuation(token: String): Triple<String, String, String> {
         var start = 0
         var end = token.length
-        while (start < end && !token[start].isLetterOrDigit()) start++
-        while (end > start && !token[end - 1].isLetterOrDigit()) end--
+        while (start < end && !isWordPart(token[start])) start++
+        while (end > start && !isWordPart(token[end - 1])) end--
         return Triple(
             token.substring(0, start),
             token.substring(start, end),
@@ -33,11 +37,13 @@ object TapWordFixer {
         )
     }
 
+    /** With [always] the word is also written this way in every later take. */
     fun applyFix(
         take: Take,
         wordIndex: Int,
         correctedWritten: String,
         wordBook: WordBook,
+        always: Boolean,
     ): Take {
         val target = take.words.getOrNull(wordIndex) ?: return take
         val cleanWritten = correctedWritten.trim()
@@ -47,31 +53,15 @@ object TapWordFixer {
         val spokenKey = spokenCore.ifEmpty { target.text.trim() }
         val replacementToken = "$prefix$cleanWritten$suffix"
 
-        if (spokenKey.isNotEmpty() && !spokenKey.equals(cleanWritten, ignoreCase = false)) {
+        if (always && spokenKey.isNotEmpty() && !spokenKey.equals(cleanWritten, ignoreCase = false)) {
             wordBook.add(spoken = spokenKey, written = cleanWritten)
         }
 
         val updatedWords = take.words.toMutableList()
         updatedWords[wordIndex] = target.copy(text = replacementToken)
 
-        val updatedText = replaceNthWordOccurrence(
-            text = take.text,
-            oldToken = target.text,
-            oldCore = spokenKey,
-            newToken = replacementToken,
-            newCore = cleanWritten,
-            occurrenceHint = countPriorMatches(take.words, wordIndex, target.text, spokenKey),
-        )
-        val updatedRaw = take.rawVerbatimText?.let { raw ->
-            replaceNthWordOccurrence(
-                text = raw,
-                oldToken = target.text,
-                oldCore = spokenKey,
-                newToken = replacementToken,
-                newCore = cleanWritten,
-                occurrenceHint = countPriorMatches(take.words, wordIndex, target.text, spokenKey),
-            )
-        }
+        val updatedText = rewriteTapped(take.text, take.words, wordIndex, spokenKey, cleanWritten)
+        val updatedRaw = take.rawVerbatimText?.let { rewriteTapped(it, take.words, wordIndex, spokenKey, cleanWritten) }
 
         return take.copy(
             text = updatedText,
@@ -80,45 +70,64 @@ object TapWordFixer {
         )
     }
 
-    private fun countPriorMatches(
+    private class Token(val start: Int, val core: String)
+
+    /**
+     * Rewrites in [text] the one word heard at [wordIndex]. The text was cleaned up after the words were
+     * heard, so the same word can stand in it fewer times: its neighbours then say which one was tapped.
+     */
+    private fun rewriteTapped(
+        text: String,
         words: List<TimedWord>,
         wordIndex: Int,
-        exactToken: String,
-        core: String,
-    ): Int {
-        var count = 0
-        for (i in 0 until wordIndex) {
-            val w = words[i].text
-            if (w == exactToken || splitPunctuation(w).second.equals(core, ignoreCase = true)) {
-                count++
-            }
+        heard: String,
+        written: String,
+    ): String {
+        val target = heard.lowercase(Locale.ROOT)
+        if (target.isEmpty()) return text
+        val tokens = Regex("""\S+""").findAll(text).map { match ->
+            val (prefix, core, _) = splitPunctuation(match.value)
+            Token(match.range.first + prefix.length, core.ifEmpty { match.value })
+        }.toList()
+        val inText = tokens.map { it.core.lowercase(Locale.ROOT) }
+        val inWords = words.map { w -> splitPunctuation(w.text).second.ifEmpty { w.text.trim() }.lowercase(Locale.ROOT) }
+
+        val candidates = inText.indices.filter { inText[it] == target }
+        if (candidates.isEmpty()) return rewriteInsideToken(text, heard, written)
+        val sameWords = inWords.indices.filter { inWords[it] == target }
+        val picked = if (candidates.size == sameWords.size) {
+            candidates[sameWords.indexOf(wordIndex)]
+        } else {
+            candidates.minWith(
+                compareByDescending<Int> { sharedNeighbours(inText, it, inWords, wordIndex) }
+                    .thenBy { abs(it.toDouble() / inText.size - wordIndex.toDouble() / inWords.size) },
+            )
         }
-        return count
+        val token = tokens[picked]
+        // A word the cleanup began a sentence with keeps its capital.
+        val capital = token.core.first().isUpperCase() && heard.first().isLowerCase()
+        val put = if (capital) written.replaceFirstChar { it.uppercaseChar() } else written
+        return text.replaceRange(token.start, token.start + token.core.length, put)
     }
 
-    private fun replaceNthWordOccurrence(
-        text: String,
-        oldToken: String,
-        oldCore: String,
-        newToken: String,
-        newCore: String,
-        occurrenceHint: Int,
-    ): String {
-        if (text.isEmpty() || oldCore.isEmpty()) return text
-        // First try matching exact token with punctuation.
-        val exactRegex = Regex(Regex.escape(oldToken))
-        val exactMatches = exactRegex.findAll(text).toList()
-        if (exactMatches.isNotEmpty()) {
-            val picked = exactMatches.getOrNull(occurrenceHint) ?: exactMatches.first()
-            return text.replaceRange(picked.range, newToken)
-        }
-        // Fallback: match core word case-insensitively on word boundaries.
-        val coreRegex = Regex("""(?<!\p{L})${Regex.escape(oldCore)}(?!\p{L})""", RegexOption.IGNORE_CASE)
-        val coreMatches = coreRegex.findAll(text).toList()
-        if (coreMatches.isNotEmpty()) {
-            val picked = coreMatches.getOrNull(occurrenceHint) ?: coreMatches.first()
-            return text.replaceRange(picked.range, newCore)
-        }
-        return text
+    /** How many of the four words before and the four after stand beside both places. */
+    private fun sharedNeighbours(text: List<String>, textAt: Int, words: List<String>, wordAt: Int): Int {
+        fun near(list: List<String>, at: Int, step: Int) = (1..4).mapNotNull { list.getOrNull(at + it * step) }.toSet()
+        return listOf(-1, 1).sumOf { step -> (near(text, textAt, step) intersect near(words, wordAt, step)).size }
+    }
+
+    /** A word glued to another by a dash or a slash, when there is no doubt which one it is. */
+    private fun rewriteInsideToken(text: String, heard: String, written: String): String {
+        val whole = Regex(
+            """(?<![\p{L}\p{M}\p{N}])${Regex.escape(heard)}(?![\p{L}\p{M}\p{N}])""",
+            RegexOption.IGNORE_CASE,
+        )
+        val match = whole.findAll(text).toList().singleOrNull() ?: return text
+        return text.replaceRange(match.range, written)
+    }
+
+    private fun isWordPart(char: Char): Boolean = char.isLetterOrDigit() || when (char.category) {
+        CharCategory.NON_SPACING_MARK, CharCategory.COMBINING_SPACING_MARK, CharCategory.ENCLOSING_MARK -> true
+        else -> false
     }
 }

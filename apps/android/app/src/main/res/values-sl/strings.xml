@@ -396,4 +396,11 @@
     <string name="appearance_system">Sistemski</string>
     <string name="appearance_light">Svetel</string>
     <string name="appearance_dark">Temen</string>
+    <string name="word_fix_always">Vedno zapiši tako</string>
+    <string name="walk_not_recording">Se ne snema</string>
+    <string name="ime_paused_in_app">Začasno ustavljeno v aplikaciji Ramble. Tapnite za odpiranje.</string>
+    <string name="ghost_result_note">Ni shranjeno. Izgine, ko to zaprete ali začnete naslednji narek.</string>
+    <string name="notice_ghost_memory_full">Snemanje se je ustavilo: pomnilnik je poln. Kar ste povedali do takrat, je zapisano.</string>
+    <string name="settings_ghost_note">Nareki se ne shranjujejo v aplikaciji Ramble. Odprta datoteka se iz nje izbriše, ko jo zaprete.</string>
+    <string name="file_shown_once_note">Zvok in besedilo se izbrišeta, ko to zaprete.</string>
 </resources>

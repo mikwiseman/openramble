@@ -434,10 +434,10 @@ fun SettingsScreen(
             // Privacy
             HorizontalDivider(thickness = 1.dp, color = palette.divider)
             SectionHeader(R.string.settings_section_privacy)
-            // #23 Ghost Mode: RAM-only zero-trace session toggle.
+            // #23 Ghost Mode: dictations made while it is on are not saved.
             ToggleRow(
-                title = "Ghost mode (RAM only)",
-                note = "0 bytes written to history, Markdown vault, or stats",
+                title = "Ghost mode",
+                note = stringResource(R.string.settings_ghost_note),
                 checked = ghostActive,
                 onCheckedChange = { dictation.ghostMode.setActive(it) },
             )

@@ -388,4 +388,11 @@
     <string name="appearance_system">Système</string>
     <string name="appearance_light">Clair</string>
     <string name="appearance_dark">Sombre</string>
+    <string name="word_fix_always">Toujours l’écrire ainsi</string>
+    <string name="walk_not_recording">Pas d’enregistrement</string>
+    <string name="ime_paused_in_app">En pause dans Ramble. Appuyez pour ouvrir.</string>
+    <string name="ghost_result_note">Non enregistré. Disparaît quand vous le fermez ou commencez la dictée suivante.</string>
+    <string name="notice_ghost_memory_full">Enregistrement arrêté : la mémoire est pleine. Ce que vous avez dit jusque-là est transcrit.</string>
+    <string name="settings_ghost_note">Les dictées ne sont pas conservées dans Ramble. Un fichier ouvert est supprimé de Ramble quand vous le fermez.</string>
+    <string name="file_shown_once_note">Le son et le texte sont supprimés quand vous fermez cette fenêtre.</string>
 </resources>

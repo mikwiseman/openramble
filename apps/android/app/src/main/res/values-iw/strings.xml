@@ -392,4 +392,11 @@
     <string name="appearance_system">מערכת</string>
     <string name="appearance_light">בהיר</string>
     <string name="appearance_dark">כהה</string>
+    <string name="word_fix_always">לכתוב תמיד כך</string>
+    <string name="walk_not_recording">לא מתבצעת הקלטה</string>
+    <string name="ime_paused_in_app">בהשהיה ב-Ramble. הקישו כדי לפתוח.</string>
+    <string name="ghost_result_note">לא נשמר. ייעלם כשתסגרו אותו או תתחילו את ההכתבה הבאה.</string>
+    <string name="notice_ghost_memory_full">ההקלטה נעצרה: הזיכרון מלא. מה שאמרתם עד אז נכתב.</string>
+    <string name="settings_ghost_note">ההכתבות לא נשמרות ב-Ramble. קובץ שפותחים נמחק מ-Ramble כשסוגרים אותו.</string>
+    <string name="file_shown_once_note">הקול והטקסט יימחקו כשתסגרו את החלון הזה.</string>
 </resources>

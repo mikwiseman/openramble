@@ -388,4 +388,11 @@
     <string name="appearance_system">System</string>
     <string name="appearance_light">Ljust</string>
     <string name="appearance_dark">Mörkt</string>
+    <string name="word_fix_always">Skriv alltid så här</string>
+    <string name="walk_not_recording">Ingen inspelning</string>
+    <string name="ime_paused_in_app">Pausad i Ramble. Tryck för att öppna.</string>
+    <string name="ghost_result_note">Sparas inte. Försvinner när du stänger den eller börjar nästa diktering.</string>
+    <string name="notice_ghost_memory_full">Inspelningen stoppades: minnet är fullt. Det du sagt hittills är nedskrivet.</string>
+    <string name="settings_ghost_note">Dikteringar sparas inte i Ramble. En fil du öppnar raderas från Ramble när du stänger den.</string>
+    <string name="file_shown_once_note">Ljudet och texten raderas när du stänger det här.</string>
 </resources>

@@ -396,4 +396,11 @@
     <string name="appearance_system">Systemowy</string>
     <string name="appearance_light">Jasny</string>
     <string name="appearance_dark">Ciemny</string>
+    <string name="word_fix_always">Zawsze pisz w ten sposób</string>
+    <string name="walk_not_recording">Nic się nie nagrywa</string>
+    <string name="ime_paused_in_app">Wstrzymane w Ramble. Kliknij, aby otworzyć.</string>
+    <string name="ghost_result_note">Nie zapisano. Zniknie, gdy to zamkniesz lub zaczniesz następne dyktowanie.</string>
+    <string name="notice_ghost_memory_full">Nagrywanie zatrzymane: pamięć jest pełna. To, co powiedziano do tej chwili, jest zapisane jako tekst.</string>
+    <string name="settings_ghost_note">Dyktowania nie są zapisywane w Ramble. Otwarty plik zostaje usunięty z Ramble, gdy go zamkniesz.</string>
+    <string name="file_shown_once_note">Dźwięk i tekst zostaną usunięte, gdy to zamkniesz.</string>
 </resources>

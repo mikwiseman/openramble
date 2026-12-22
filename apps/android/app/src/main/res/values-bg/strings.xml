@@ -388,4 +388,11 @@
     <string name="appearance_system">Системен</string>
     <string name="appearance_light">Светъл</string>
     <string name="appearance_dark">Тъмен</string>
+    <string name="word_fix_always">Винаги да се пише така</string>
+    <string name="walk_not_recording">Не се записва</string>
+    <string name="ime_paused_in_app">На пауза в Ramble. Докоснете, за да отворите.</string>
+    <string name="ghost_result_note">Не е запазено. Изчезва, когато го затворите или започнете следващата диктовка.</string>
+    <string name="notice_ghost_memory_full">Записът спря: паметта е пълна. Казаното дотогава е записано като текст.</string>
+    <string name="settings_ghost_note">Диктовките не се запазват в Ramble. Отворен файл се изтрива от Ramble, когато го затворите.</string>
+    <string name="file_shown_once_note">Звукът и текстът се изтриват, когато затворите това.</string>
 </resources>

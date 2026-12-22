@@ -388,4 +388,11 @@
     <string name="appearance_system">Rendszer</string>
     <string name="appearance_light">Világos</string>
     <string name="appearance_dark">Sötét</string>
+    <string name="word_fix_always">Mindig így írja</string>
+    <string name="walk_not_recording">Nincs felvétel</string>
+    <string name="ime_paused_in_app">Szünetel a Ramble alkalmazásban. Koppintson a megnyitáshoz.</string>
+    <string name="ghost_result_note">Nincs mentve. Eltűnik, ha bezárja, vagy új diktálást kezd.</string>
+    <string name="notice_ghost_memory_full">A felvétel leállt: megtelt a memória. Amit addig mondott, le van írva.</string>
+    <string name="settings_ghost_note">A diktálásokat a Ramble nem menti. A megnyitott fájl törlődik a Ramble alkalmazásból, amikor bezárja.</string>
+    <string name="file_shown_once_note">A hang és a szöveg törlődik, amikor ezt bezárja.</string>
 </resources>

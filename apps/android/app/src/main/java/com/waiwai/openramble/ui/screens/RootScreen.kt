@@ -253,7 +253,11 @@ fun RootScreen(
                             screen = Screen.VoiceLockTeaching(fresh = false, returnToSettings = false)
                         },
                         onOpenMicPermission = onOpenMicSettings,
-                        onOpenWalkMode = { screen = Screen.WalkMode },
+                        onOpenWalkMode = {
+                            // Only this tap starts the recording: the page itself can come back on its own.
+                            if (!container.dictation.ui.value.isRecording) onRequestRecordToggle()
+                            screen = Screen.WalkMode
+                        },
                         onOpenStats = { screen = Screen.Stats(returnToSettings = false) },
                     )
                     is Screen.TakeDetail -> TakeScreen(

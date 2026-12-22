@@ -400,4 +400,11 @@
     <string name="appearance_system">Sistema</string>
     <string name="appearance_light">Ċara</string>
     <string name="appearance_dark">Skura</string>
+    <string name="word_fix_always">Dejjem iktibha hekk</string>
+    <string name="walk_not_recording">Mhux qed nirreġistra</string>
+    <string name="ime_paused_in_app">Fuq pawża f’Ramble. Agħfas biex tiftaħ.</string>
+    <string name="ghost_result_note">Mhux maħżun. Jisparixxi meta tagħlqu jew tibda d-dettatura li jmiss.</string>
+    <string name="notice_ghost_memory_full">Ir-reġistrazzjoni waqfet: il-memorja hija mimlija. Dak li għidt sa dak il-ħin huwa miktub.</string>
+    <string name="settings_ghost_note">Id-dettaturi ma jinħażnux f’Ramble. Fajl li tiftaħ jitħassar minn Ramble meta tagħlqu.</string>
+    <string name="file_shown_once_note">Il-ħoss u l-kliem jitħassru meta tagħlaq din.</string>
 </resources>

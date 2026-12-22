@@ -388,4 +388,11 @@
     <string name="appearance_system">Järjestelmä</string>
     <string name="appearance_light">Vaalea</string>
     <string name="appearance_dark">Tumma</string>
+    <string name="word_fix_always">Kirjoita aina näin</string>
+    <string name="walk_not_recording">Ei tallennusta</string>
+    <string name="ime_paused_in_app">Tauolla Ramblessa. Avaa napauttamalla.</string>
+    <string name="ghost_result_note">Ei tallennettu. Katoaa, kun suljet tämän tai aloitat seuraavan sanelun.</string>
+    <string name="notice_ghost_memory_full">Tallennus pysähtyi: muisti on täynnä. Siihen asti sanomasi on kirjoitettu.</string>
+    <string name="settings_ghost_note">Saneluja ei tallenneta Rambleen. Avaamasi tiedosto poistetaan Ramblesta, kun suljet sen.</string>
+    <string name="file_shown_once_note">Ääni ja teksti poistetaan, kun suljet tämän.</string>
 </resources>

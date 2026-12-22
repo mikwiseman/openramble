@@ -87,6 +87,16 @@ object WavFile {
         return (a + seam) / (SAMPLE_RATE * 2.0)
     }
 
+    /**
+     * Writes the true length into a recording that was cut off before its end, and returns how long it is in
+     * seconds. `null` when the file is not a recording of this app.
+     */
+    fun repair(file: File): Double? = runCatching {
+        val bytes = pcmBytes(file)
+        patchHeader(file, bytes)
+        bytes / (SAMPLE_RATE * 2.0)
+    }.getOrNull()
+
     private fun pcmBytes(file: File): Long {
         val header = FileInputStream(file).use { input ->
             ByteArray(HEADER_BYTES).also { require(input.read(it) == HEADER_BYTES) { "no sound in the recording" } }
@@ -220,10 +230,13 @@ class AudioRecorder {
     private var worker: Thread? = null
     private var audioRecord: AudioRecord? = null
     private var outputFile: File? = null
-    private val ramLock = Any()
-    private var ramSamples = FloatArray(0)
-    private var ramLen = 0
+    private var ram = PcmBlocks()
     private var inMemoryMode = false
+
+    /** A recording in memory ended by itself, because there was no room for more of it. */
+    @Volatile
+    var ranOutOfMemory: Boolean = false
+        private set
 
     @Volatile
     private var currentLevel: Float = 0f
@@ -297,6 +310,7 @@ class AudioRecorder {
         activeInputDeviceUid = null
         activeInputDeviceName = null
         inMemoryMode = false
+        ranOutOfMemory = false
         outputFile = destination
         audioRecord = record
         try {
@@ -337,14 +351,13 @@ class AudioRecorder {
             ringWritePos = 0
             ringCount = 0
         }
-        synchronized(ramLock) {
-            if (!append) {
-                ramSamples.fill(0f)
-                ramSamples = FloatArray(WavFile.SAMPLE_RATE * 10)
-                ramLen = 0
-            }
+        if (!append) {
+            ram.wipe()
+            ram = PcmBlocks()
         }
-        totalSamplesWritten = ramLen.toLong()
+        val sound = ram
+        ranOutOfMemory = false
+        totalSamplesWritten = sound.size.toLong()
         currentLevel = 0f
         activeInputDeviceUid = null
         activeInputDeviceName = null
@@ -362,7 +375,7 @@ class AudioRecorder {
         activeInputDeviceUid = formatRoutedDevice(record)
         activeInputDeviceName = formatRoutedDeviceName(record)
         worker = thread(name = "openramble-audio-ram-capture", isDaemon = true) {
-            captureLoopInMemory(record, onFrame)
+            captureLoopInMemory(record, sound, onFrame)
         }
     }
 
@@ -461,6 +474,7 @@ class AudioRecorder {
 
     private fun captureLoopInMemory(
         record: AudioRecord,
+        sound: PcmBlocks,
         onFrame: ((FloatArray) -> Unit)?,
     ) {
         val shortBuf = ShortArray(1600)
@@ -484,22 +498,19 @@ class AudioRecorder {
                         if (ringCount < previewRing.size) ringCount++
                     }
                 }
-                synchronized(ramLock) {
-                    val needed = ramLen + read
-                    if (needed > ramSamples.size) {
-                        val grown = FloatArray(maxOf(needed, ramSamples.size * 2, WavFile.SAMPLE_RATE * 10))
-                        System.arraycopy(ramSamples, 0, grown, 0, ramLen)
-                        ramSamples.fill(0f)
-                        ramSamples = grown
-                    }
-                    System.arraycopy(rawFloats, 0, ramSamples, ramLen, read)
-                    ramLen = needed
+                if (!sound.append(shortBuf, read)) {
+                    ranOutOfMemory = true
+                    recording.set(false)
+                    break
                 }
                 totalSamplesWritten += read
                 onFrame?.invoke(rawFloats)
                 val rms = sqrt(sumSq / read).toFloat()
                 currentLevel = (rms * 5.2f).coerceIn(0f, 1f)
             }
+        } catch (_: OutOfMemoryError) {
+            ranOutOfMemory = true
+            recording.set(false)
         } finally {
             runCatching { record.stop() }
             runCatching { record.release() }
@@ -518,28 +529,26 @@ class AudioRecorder {
         return file to dur
     }
 
-    fun stopInMemory(wipeAfterCopy: Boolean = true): Pair<FloatArray, Double> {
+    /** Closes the microphone and keeps the sound here, for [startInMemory] to go on with. */
+    fun pauseInMemory() {
         recording.set(false)
         worker?.join(3_000L)
         worker = null
         audioRecord = null
-        val dur = durationSeconds
-        val out = synchronized(ramLock) {
-            val copy = ramSamples.copyOf(ramLen)
-            if (wipeAfterCopy) {
-                ramSamples.fill(0f)
-                ramSamples = FloatArray(0)
-                ramLen = 0
-            }
-            copy
-        }
+    }
+
+    /** Hands the sound over: whoever takes it wipes it. */
+    fun stopInMemory(): Pair<PcmBlocks, Double> {
+        pauseInMemory()
+        val sound = ram
+        ram = PcmBlocks()
         inMemoryMode = false
-        return out to dur
+        return sound to durationSeconds
     }
 
     fun discard() {
         if (inMemoryMode) {
-            stopInMemory(wipeAfterCopy = true)
+            stopInMemory().first.wipe()
             return
         }
         val (file, _) = stop()

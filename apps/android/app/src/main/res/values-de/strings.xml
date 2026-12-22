@@ -388,4 +388,11 @@
     <string name="appearance_system">System</string>
     <string name="appearance_light">Hell</string>
     <string name="appearance_dark">Dunkel</string>
+    <string name="word_fix_always">Immer so schreiben</string>
+    <string name="walk_not_recording">Keine Aufnahme</string>
+    <string name="ime_paused_in_app">In Ramble pausiert. Tippe zum Öffnen.</string>
+    <string name="ghost_result_note">Nicht gespeichert. Verschwindet, wenn du es schließt oder das nächste Diktat beginnst.</string>
+    <string name="notice_ghost_memory_full">Aufnahme beendet: Der Speicher ist voll. Was du bis dahin gesagt hast, ist aufgeschrieben.</string>
+    <string name="settings_ghost_note">Diktate werden nicht in Ramble gespeichert. Eine geöffnete Datei wird aus Ramble gelöscht, wenn du sie schließt.</string>
+    <string name="file_shown_once_note">Ton und Text werden gelöscht, wenn du das hier schließt.</string>
 </resources>

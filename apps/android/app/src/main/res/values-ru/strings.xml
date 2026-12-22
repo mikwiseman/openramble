@@ -402,4 +402,11 @@
     <string name="appearance_system">Системное</string>
     <string name="appearance_light">Светлое</string>
     <string name="appearance_dark">Тёмное</string>
+    <string name="word_fix_always">Всегда писать так</string>
+    <string name="walk_not_recording">Запись не идёт</string>
+    <string name="ime_paused_in_app">На паузе в Ramble. Нажмите, чтобы открыть.</string>
+    <string name="ghost_result_note">Не сохранено. Исчезнет, когда вы закроете текст или начнёте следующую диктовку.</string>
+    <string name="notice_ghost_memory_full">Запись остановлена: память заполнена. Всё сказанное до этого записано текстом.</string>
+    <string name="settings_ghost_note">Диктовки не сохраняются в Ramble. Открытый файл удаляется из Ramble, когда вы его закрываете.</string>
+    <string name="file_shown_once_note">Звук и текст удалятся, когда вы закроете это окно.</string>
 </resources>

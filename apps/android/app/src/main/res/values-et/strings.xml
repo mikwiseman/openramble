@@ -388,4 +388,11 @@
     <string name="appearance_system">Süsteem</string>
     <string name="appearance_light">Hele</string>
     <string name="appearance_dark">Tume</string>
+    <string name="word_fix_always">Kirjuta alati nii</string>
+    <string name="walk_not_recording">Ei salvestata</string>
+    <string name="ime_paused_in_app">Ramble’is pausil. Avamiseks puudutage.</string>
+    <string name="ghost_result_note">Pole salvestatud. Kaob, kui selle sulgete või alustate järgmist dikteerimist.</string>
+    <string name="notice_ghost_memory_full">Salvestamine peatus: mälu on täis. Kõik seni öeldu on kirja pandud.</string>
+    <string name="settings_ghost_note">Dikteerimisi ei salvestata Ramble’isse. Avatud fail kustutatakse Ramble’ist, kui selle sulgete.</string>
+    <string name="file_shown_once_note">Heli ja tekst kustutatakse, kui selle sulgete.</string>
 </resources>

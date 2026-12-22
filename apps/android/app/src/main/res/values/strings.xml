@@ -612,4 +612,11 @@
     <string name="appearance_system">System</string>
     <string name="appearance_light">Light</string>
     <string name="appearance_dark">Dark</string>
+    <string name="word_fix_always">Always write it this way</string>
+    <string name="walk_not_recording">Not recording</string>
+    <string name="ime_paused_in_app">Paused in Ramble. Tap to open it.</string>
+    <string name="ghost_result_note">Not saved. Gone when you close it or start the next dictation.</string>
+    <string name="notice_ghost_memory_full">Recording stopped: memory is full. What you said so far is written down.</string>
+    <string name="settings_ghost_note">Dictations are not saved in Ramble. A file you open is deleted from Ramble when you close it.</string>
+    <string name="file_shown_once_note">The sound and the words are deleted when you close this.</string>
 </resources>

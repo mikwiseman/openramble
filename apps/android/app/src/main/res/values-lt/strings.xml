@@ -396,4 +396,11 @@
     <string name="appearance_system">Sistema</string>
     <string name="appearance_light">Šviesi</string>
     <string name="appearance_dark">Tamsi</string>
+    <string name="word_fix_always">Visada rašyti taip</string>
+    <string name="walk_not_recording">Neįrašoma</string>
+    <string name="ime_paused_in_app">Pristabdyta programoje Ramble. Palieskite ir atidarykite.</string>
+    <string name="ghost_result_note">Neišsaugota. Dings, kai uždarysite arba pradėsite kitą diktavimą.</string>
+    <string name="notice_ghost_memory_full">Įrašymas sustabdytas: atmintis pilna. Kas pasakyta iki tol, užrašyta.</string>
+    <string name="settings_ghost_note">Diktavimai programoje Ramble nesaugomi. Atidarytas failas ištrinamas iš Ramble, kai jį uždarote.</string>
+    <string name="file_shown_once_note">Garsas ir tekstas ištrinami, kai tai uždarote.</string>
 </resources>

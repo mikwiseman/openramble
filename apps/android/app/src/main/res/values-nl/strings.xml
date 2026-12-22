@@ -388,4 +388,11 @@
     <string name="appearance_system">Systeem</string>
     <string name="appearance_light">Licht</string>
     <string name="appearance_dark">Donker</string>
+    <string name="word_fix_always">Altijd zo schrijven</string>
+    <string name="walk_not_recording">Er wordt niet opgenomen</string>
+    <string name="ime_paused_in_app">Gepauzeerd in Ramble. Tik om te openen.</string>
+    <string name="ghost_result_note">Niet bewaard. Verdwijnt als je het sluit of het volgende dictaat begint.</string>
+    <string name="notice_ghost_memory_full">Opname gestopt: het geheugen is vol. Wat je tot dan toe zei, is opgeschreven.</string>
+    <string name="settings_ghost_note">Dictaten worden niet bewaard in Ramble. Een geopend bestand wordt uit Ramble verwijderd als je het sluit.</string>
+    <string name="file_shown_once_note">Het geluid en de tekst worden verwijderd als je dit sluit.</string>
 </resources>

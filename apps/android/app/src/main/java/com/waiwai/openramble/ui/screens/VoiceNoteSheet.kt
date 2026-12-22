@@ -1,5 +1,6 @@
 package com.waiwai.openramble.ui.screens
 
+import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -64,8 +65,10 @@ fun VoiceNoteSheet(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val takes by dictation.store.takes.collectAsState()
+    val temporary by dictation.store.temporary.collectAsState()
     val ui by dictation.ui.collectAsState()
-    val take = takes.firstOrNull { it.id == takeId }
+    val shownOnce = temporary.firstOrNull { it.id == takeId }
+    val take = shownOnce ?: takes.firstOrNull { it.id == takeId }
     val player = remember { AudioPlayer(scope) }
     val playback by player.state.collectAsState()
 
@@ -78,7 +81,8 @@ fun VoiceNoteSheet(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black.copy(alpha = 0.45f))
-            .clickable { onDismiss(true) },
+            // A touch beside the sheet must not lose words that are kept nowhere else.
+            .clickable { if (shownOnce == null) onDismiss(true) },
     ) {
         Column(
             verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -190,23 +194,46 @@ fun VoiceNoteSheet(
                         onClick = { dictation.copyTake(take) },
                         modifier = Modifier.weight(1f),
                     )
-                    SoftButton(
-                        text = "Save",
-                        onClick = { onOpenFullTake(take.id) },
-                        modifier = Modifier.weight(1f),
-                    )
+                    if (shownOnce == null) {
+                        SoftButton(
+                            text = "Save",
+                            onClick = { onOpenFullTake(take.id) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    } else {
+                        SoftButton(
+                            text = stringResource(R.string.action_share),
+                            onClick = {
+                                val share = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(Intent.EXTRA_TEXT, take.text)
+                                }
+                                runCatching { context.startActivity(Intent.createChooser(share, null)) }
+                            },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
                 }
-                Row(
-                    horizontalArrangement = Arrangement.End,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    QuietButton(
-                        text = stringResource(R.string.action_discard),
-                        onClick = { onDismiss(false) },
-                    )
+                if (shownOnce == null) {
+                    Row(
+                        horizontalArrangement = Arrangement.End,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        QuietButton(
+                            text = stringResource(R.string.action_discard),
+                            onClick = { onDismiss(false) },
+                        )
+                    }
                 }
             } else {
                 Spacer(Modifier.height(4.dp))
+            }
+            if (shownOnce != null) {
+                Text(
+                    text = stringResource(R.string.file_shown_once_note),
+                    style = Bauspiel.Typography.note.textStyle(),
+                    color = palette.grey,
+                )
             }
         }
     }

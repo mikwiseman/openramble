@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -73,6 +74,7 @@ import com.waiwai.openramble.model.DictationController
 import com.waiwai.openramble.model.DictationUiState
 import com.waiwai.openramble.model.LocalRambleRecall
 import com.waiwai.openramble.model.SettingsState
+import com.waiwai.openramble.model.StageContent
 import com.waiwai.openramble.model.Take
 import com.waiwai.openramble.model.TakeGrouping
 import com.waiwai.openramble.model.TakeState
@@ -373,18 +375,18 @@ private fun StagePane(
                     },
                 )
                 Spacer(Modifier.width(8.dp))
-                // #23 1-tap Ghost Mode toggle (RAM-only, 0 bytes persisted).
+                // #23 1-tap Ghost Mode toggle: nothing dictated while it is on is saved.
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .height(40.dp)
                         .clip(CircleShape)
                         .background(if (ghostActive) palette.ink else palette.soft)
-                        .clickable(role = Role.Switch) { dictation.ghostMode.toggle() }
+                        .toggleable(value = ghostActive, role = Role.Switch) { dictation.ghostMode.setActive(it) }
                         .padding(horizontal = 12.dp),
                 ) {
                     Text(
-                        text = if (ghostActive) "Ghost · RAM" else "Ghost",
+                        text = "Ghost",
                         style = Bauspiel.Typography.smallLabel.textStyle(),
                         color = if (ghostActive) palette.onInk else palette.ink,
                     )
@@ -431,19 +433,30 @@ private fun StagePane(
                 .weight(1f)
                 .fillMaxWidth(),
         ) {
-            when {
-                ui.paused -> {
+            val showsHistory = takes.isNotEmpty() &&
+                settingsState.keepDictations != com.waiwai.openramble.model.KeepDictations.NEVER
+            when (StageContent.of(ui, showsHistory, settingsState.coverHistoryText)) {
+                StageContent.PAUSED -> {
                     Text(stringResource(R.string.action_continue), style = Bauspiel.Typography.display.textStyle(),
                         color = palette.secondary, modifier = Modifier.align(Alignment.Center))
                 }
-                ui.isRecording -> {
+                StageContent.LISTENING -> {
                     LiveListeningStage(
                         heights = ui.skylineHeights,
                         liveDraft = if (settingsState.showWordsWhileTalking && !settingsState.coverHistoryText) ui.liveDraft else "",
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
-                takes.isNotEmpty() && settingsState.keepDictations != com.waiwai.openramble.model.KeepDictations.NEVER -> {
+                StageContent.GHOST -> {
+                    GhostResults(
+                        ui = ui,
+                        coversText = settingsState.coverHistoryText,
+                        notesVoiceLeftOut = settingsState.notifyWhenVoiceLeftOut,
+                        onCopy = dictation::copyTake,
+                        onClose = dictation::dismissGhostResult,
+                    )
+                }
+                StageContent.HISTORY -> {
                     LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 20.dp)) {
                         item {
                             Text(stringResource(R.string.history_title), style = Bauspiel.Typography.display.textStyle(),
@@ -457,8 +470,7 @@ private fun StagePane(
                         }
                     }
                 }
-                ui.stageResult != null && !settingsState.coverHistoryText -> {
-                    val result = ui.stageResult
+                StageContent.RESULT -> ui.stageResult?.let { result ->
                     Column(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                         modifier = Modifier
@@ -537,7 +549,7 @@ private fun StagePane(
                         }
                     }
                 }
-                ui.isTranscribing -> {
+                StageContent.WRITING -> {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -550,7 +562,7 @@ private fun StagePane(
                         )
                     }
                 }
-                else -> {
+                StageContent.EMPTY -> {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -668,6 +680,112 @@ private fun StagePane(
             style = Bauspiel.Typography.note.textStyle(),
             color = palette.secondary,
         )
+    }
+}
+
+/** Ghost takes until each is closed. They are nowhere else, so nothing but a closed card removes one. */
+@Composable
+private fun GhostResults(
+    ui: DictationUiState,
+    coversText: Boolean,
+    notesVoiceLeftOut: Boolean,
+    onCopy: (Take) -> Unit,
+    onClose: (String) -> Unit,
+) {
+    val palette = BauspielPaletteCurrent
+    val context = LocalContext.current
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(vertical = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(28.dp),
+    ) {
+        item {
+            Text("Ghost", style = Bauspiel.Typography.display.textStyle(), color = palette.ink)
+            Text(
+                text = stringResource(R.string.ghost_result_note),
+                style = Bauspiel.Typography.note.textStyle(),
+                color = palette.grey,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
+        if (ui.ghostWritingIds.isNotEmpty()) {
+            item {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    WritingDots()
+                    Text(
+                        text = stringResource(R.string.state_writing_now),
+                        style = Bauspiel.Typography.heading.textStyle(),
+                        color = palette.secondary,
+                    )
+                }
+            }
+        }
+        items(ui.ghostResults, key = { it.id }) { take ->
+            var revealed by remember(take.id, coversText) { mutableStateOf(false) }
+            val covered = (coversText || take.voiceLockSuppressed) && !revealed
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+                if (covered) {
+                    Text(
+                        text = stringResource(
+                            if (take.voiceLockSuppressed) R.string.notice_voice_lock_ignored else R.string.history_covered_label,
+                        ),
+                        style = Bauspiel.Typography.body.textStyle(),
+                        color = palette.ink,
+                    )
+                } else {
+                    Text(
+                        text = take.text,
+                        style = Bauspiel.Typography.words.contentStyle(),
+                        color = palette.ink,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    if (notesVoiceLeftOut && take.voiceLockPartialFiltered) {
+                        Text(
+                            text = stringResource(R.string.stage_voice_lock_partial),
+                            style = Bauspiel.Typography.note.textStyle(),
+                            color = palette.grey,
+                        )
+                    }
+                }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (covered) {
+                        SoftButton(
+                            text = stringResource(
+                                if (take.voiceLockSuppressed) R.string.stage_show_anyway else R.string.history_show_text,
+                            ),
+                            onClick = { revealed = true },
+                        )
+                    }
+                    if (!covered || !take.voiceLockSuppressed) {
+                        InkButton(text = stringResource(R.string.action_copy), onClick = { onCopy(take) })
+                        CircleActionButton(
+                            iconRes = R.drawable.bs_il_share,
+                            contentDesc = stringResource(R.string.action_share),
+                            diameter = 44.dp,
+                            onClick = {
+                                val share = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(Intent.EXTRA_TEXT, take.text)
+                                }
+                                runCatching { context.startActivity(Intent.createChooser(share, null)) }
+                            },
+                        )
+                    }
+                    CircleActionButton(
+                        iconRes = R.drawable.bs_il_close,
+                        contentDesc = stringResource(R.string.action_close),
+                        diameter = 44.dp,
+                        onClick = { onClose(take.id) },
+                    )
+                }
+            }
+        }
     }
 }
 

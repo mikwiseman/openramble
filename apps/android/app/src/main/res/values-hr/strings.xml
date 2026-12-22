@@ -392,4 +392,11 @@
     <string name="appearance_system">Sustav</string>
     <string name="appearance_light">Svijetlo</string>
     <string name="appearance_dark">Tamno</string>
+    <string name="word_fix_always">Uvijek piši ovako</string>
+    <string name="walk_not_recording">Ne snima se</string>
+    <string name="ime_paused_in_app">Pauzirano u aplikaciji Ramble. Dodirnite za otvaranje.</string>
+    <string name="ghost_result_note">Nije spremljeno. Nestaje kad to zatvorite ili započnete sljedeći diktat.</string>
+    <string name="notice_ghost_memory_full">Snimanje je zaustavljeno: memorija je puna. Ono što ste dotad rekli je zapisano.</string>
+    <string name="settings_ghost_note">Diktati se ne spremaju u aplikaciju Ramble. Otvorena datoteka briše se iz nje kad je zatvorite.</string>
+    <string name="file_shown_once_note">Zvuk i tekst brišu se kad ovo zatvorite.</string>
 </resources>

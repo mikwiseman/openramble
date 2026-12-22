@@ -396,4 +396,11 @@
     <string name="appearance_system">Системний</string>
     <string name="appearance_light">Світлий</string>
     <string name="appearance_dark">Темний</string>
+    <string name="word_fix_always">Завжди писати так</string>
+    <string name="walk_not_recording">Запис не ведеться</string>
+    <string name="ime_paused_in_app">На паузі в Ramble. Натисніть, щоб відкрити.</string>
+    <string name="ghost_result_note">Не збережено. Зникне, коли ви закриєте текст або почнете наступне диктування.</string>
+    <string name="notice_ghost_memory_full">Запис зупинено: пам’ять заповнена. Усе сказане до цього записано текстом.</string>
+    <string name="settings_ghost_note">Диктування не зберігаються в Ramble. Відкритий файл видаляється з Ramble, коли ви його закриваєте.</string>
+    <string name="file_shown_once_note">Звук і текст буде видалено, коли ви закриєте це вікно.</string>
 </resources>

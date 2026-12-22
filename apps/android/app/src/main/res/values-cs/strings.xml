@@ -396,4 +396,11 @@
     <string name="appearance_system">Systémový</string>
     <string name="appearance_light">Světlý</string>
     <string name="appearance_dark">Tmavý</string>
+    <string name="word_fix_always">Vždy psát takto</string>
+    <string name="walk_not_recording">Nenahrává se</string>
+    <string name="ime_paused_in_app">Pozastaveno v Ramble. Klepnutím otevřete.</string>
+    <string name="ghost_result_note">Neuloženo. Zmizí, když text zavřete nebo začnete další diktování.</string>
+    <string name="notice_ghost_memory_full">Nahrávání se zastavilo: paměť je plná. Co jste do té chvíle řekli, je zapsané.</string>
+    <string name="settings_ghost_note">Diktování se v Ramble neukládají. Otevřený soubor se z Ramble smaže, když ho zavřete.</string>
+    <string name="file_shown_once_note">Zvuk i text se smažou, když toto okno zavřete.</string>
 </resources>

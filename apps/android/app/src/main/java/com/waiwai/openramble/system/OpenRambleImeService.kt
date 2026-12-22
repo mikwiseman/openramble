@@ -37,6 +37,7 @@ import com.waiwai.openramble.model.Appearance
 import com.waiwai.openramble.OpenRambleApp
 import com.waiwai.openramble.R
 import com.waiwai.openramble.model.LabelCase
+import com.waiwai.openramble.model.Notice
 import com.waiwai.openramble.model.Skyline
 import com.waiwai.openramble.model.TimeFormatting
 import com.waiwai.openramble.model.ToneStyle
@@ -78,6 +79,7 @@ class OpenRambleImeService : InputMethodService() {
     private var snippetsKey: TextView? = null
     private var recentKey: TextView? = null
     private var stylePillKey: TextView? = null
+    private var ghostSign: TextView? = null
     private var currentHostPackage: String? = null
 
     /** The keyboard's words: a context in the language chosen in the app. */
@@ -200,6 +202,20 @@ class OpenRambleImeService : InputMethodService() {
         updateStylePill(initialStyle)
         stripRow.addView(stylePill)
 
+        // Says that the next dictation is not kept. The switch itself is in the app.
+        val ghost = makeSoftKey(this, "Ghost", labelFont, 12f).apply {
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36f)).apply {
+                marginEnd = dp(6f)
+            }
+            setPadding(dp(10f), 0, dp(10f), 0)
+            contentDescription = "Ghost mode"
+            setTextColor(palette.onInk.toArgb())
+            (background as? GradientDrawable)?.setColor(palette.ink.toArgb())
+            visibility = if (container()?.ghostMode?.isActive?.value == true) View.VISIBLE else View.GONE
+        }
+        ghostSign = ghost
+        stripRow.addView(ghost)
+
         val scroll = HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
@@ -265,11 +281,11 @@ class OpenRambleImeService : InputMethodService() {
             setOnTouchListener { view, event ->
                 when (event.actionMasked) {
                     MotionEvent.ACTION_DOWN -> {
-                        beganHere = container()?.dictation?.ui?.value?.isRecording == false
+                        beganHere = mic() == ImeMic.READY
                         view.performClick()
                     }
                     MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                        if (beganHere && container()?.dictation?.ui?.value?.isRecording == true) {
+                        if (beganHere && mic() == ImeMic.LISTENING) {
                             if (event.actionMasked == MotionEvent.ACTION_CANCEL) {
                                 recordingEditor = null
                                 container()?.dictation?.discardRecording()
@@ -312,7 +328,7 @@ class OpenRambleImeService : InputMethodService() {
             setPadding(dp(12f), 0, dp(12f), 0)
             visibility = View.INVISIBLE
             setOnClickListener {
-                container()?.dictation?.discardRecording()
+                if (mic() == ImeMic.LISTENING) container()?.dictation?.discardRecording()
             }
         }
         discardButton = discard
@@ -460,15 +476,19 @@ class OpenRambleImeService : InputMethodService() {
 
     private fun container() = (application as? OpenRambleApp)?.container
 
+    private fun mic(): ImeMic? {
+        val c = container() ?: return null
+        val micAllowed = ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) ==
+            PackageManager.PERMISSION_GRANTED
+        return ImeMic.of(c.dictation.ui.value, c.modelSetup.isReady, micAllowed)
+    }
+
     private fun onRecordTapped() {
         val c = container() ?: return
-        val hasMic = ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) ==
-            PackageManager.PERMISSION_GRANTED
-        if (!c.dictation.ui.value.isRecording && (!hasMic || !c.modelSetup.isReady)) {
-            // Only the clearly labelled setup action may leave the host field.
-            return
-        }
-        if (c.dictation.ui.value.isRecording) {
+        val mic = mic()
+        // Only the clearly labelled line beside the key may leave the host field.
+        if (mic != ImeMic.READY && mic != ImeMic.LISTENING) return
+        if (mic == ImeMic.LISTENING) {
             var target = recordingEditor?.takeIf { it === editor.current(currentInputConnection) }
             recordingEditor = null
             val service = WeakReference(this)
@@ -480,9 +500,7 @@ class OpenRambleImeService : InputMethodService() {
             ) { written ->
                 val once = target
                 target = null
-                if (once != null && written.isNotBlank()) {
-                    service.get()?.insertText(written, once)
-                }
+                once != null && written.isNotBlank() && service.get()?.insertText(written, once) == true
             }
         } else {
             val target = editor.current(currentInputConnection)
@@ -490,17 +508,19 @@ class OpenRambleImeService : InputMethodService() {
         }
     }
 
-    private fun insertText(text: String, target: WeakReference<InputConnection>? = null) {
+    /** `false` when the words did not reach the field. */
+    private fun insertText(text: String, target: WeakReference<InputConnection>? = null): Boolean {
         val ic = currentInputConnection
         val active = editor.current(ic)
-        if (ic == null || (target != null && target !== active)) return
+        if (ic == null || (target != null && target !== active)) return false
         val needsSpace = ic.getTextBeforeCursor(1, 0)?.lastOrNull()?.isWhitespace() == false
         val payload = if (needsSpace) " $text" else text
-        if (target != null && target !== editor.current(currentInputConnection)) return
-        if (!ic.commitText(payload, 1)) return
-        if (target != null && target !== editor.current(currentInputConnection)) return
+        if (target != null && target !== editor.current(currentInputConnection)) return false
+        if (!ic.commitText(payload, 1)) return false
+        if (target != null && target !== editor.current(currentInputConnection)) return true
         lastInsertedCount = payload.length
         undoButton?.visibility = View.VISIBLE
+        return true
     }
 
     private fun observeState(textFont: android.graphics.Typeface?) {
@@ -509,8 +529,9 @@ class OpenRambleImeService : InputMethodService() {
         stateJob = serviceScope.launch {
             launch {
                 c.dictation.ui.collect { ui ->
-                    val rec = ui.isRecording
-                    val writing = ui.isTranscribing
+                    val mic = mic() ?: return@collect
+                    val rec = mic == ImeMic.LISTENING
+                    val inApp = mic == ImeMic.APP_PAUSED || mic == ImeMic.APP_RECORDING
                     discardButton?.visibility = if (rec) View.VISIBLE else View.INVISIBLE
                     skylineView?.visibility = if (rec) View.VISIBLE else View.GONE
                     skylineView?.updateHeights(ui.skylineHeights)
@@ -531,38 +552,54 @@ class OpenRambleImeService : InputMethodService() {
                         }
                     }
 
-                    val hasMic = ContextCompat.checkSelfPermission(
-                        this@OpenRambleImeService,
-                        Manifest.permission.RECORD_AUDIO,
-                    ) == PackageManager.PERMISSION_GRANTED
-
-                    val setupNeeded = !rec && !writing && (!c.modelSetup.isReady || !hasMic)
-                    statusView?.setOnClickListener(if (setupNeeded) View.OnClickListener {
-                        val route = if (!c.modelSetup.isReady) MainActivity.ROUTE_MODEL else MainActivity.ROUTE_MIC
-                        startActivity(MainActivity.routeIntent(this@OpenRambleImeService, route))
+                    val setupNeeded = mic == ImeMic.NEEDS_MODEL || mic == ImeMic.NEEDS_MICROPHONE
+                    val opensApp = setupNeeded || inApp
+                    statusView?.setOnClickListener(if (opensApp) View.OnClickListener {
+                        startActivity(
+                            when (mic) {
+                                ImeMic.NEEDS_MODEL -> MainActivity.routeIntent(this@OpenRambleImeService, MainActivity.ROUTE_MODEL)
+                                ImeMic.NEEDS_MICROPHONE -> MainActivity.routeIntent(this@OpenRambleImeService, MainActivity.ROUTE_MIC)
+                                else -> Intent(this@OpenRambleImeService, MainActivity::class.java)
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                            },
+                        )
                     } else null)
-                    statusView?.isClickable = setupNeeded
-                    statusView?.isFocusable = setupNeeded
-                    statusView?.minimumHeight = if (setupNeeded) dp(48f) else 0
+                    statusView?.isClickable = opensApp
+                    statusView?.isFocusable = opensApp
+                    statusView?.minimumHeight = if (opensApp) dp(48f) else 0
                     statusView?.gravity = Gravity.CENTER_VERTICAL
-                    recordButton?.isEnabled = rec || (!setupNeeded && !writing)
-                    recordButton?.alpha = if (setupNeeded || writing) 0.45f else 1f
+                    val micWorks = rec || mic == ImeMic.READY
+                    recordButton?.isEnabled = micWorks
+                    recordButton?.alpha = if (micWorks) 1f else 0.45f
                     recordButton?.contentDescription =
                         text(if (rec) R.string.record_stop else R.string.tile_label)
 
                     // The person's own words run the way they are written; the
                     // keyboard's own words run the way its language does.
-                    val showsDraft = rec && ui.liveDraft.isNotBlank() && c.modelSetup.isReady && hasMic
+                    val showsDraft = rec && ui.liveDraft.isNotBlank()
                     statusView?.textDirection =
                         if (showsDraft) View.TEXT_DIRECTION_FIRST_STRONG else ownTextDirection
-                    statusView?.text = when {
-                        setupNeeded && !c.modelSetup.isReady -> label(R.string.ime_tap_download)
-                        setupNeeded -> label(R.string.ime_tap_allow_mic)
-                        showsDraft -> ui.liveDraft
-                        rec -> label(R.string.ime_listening, TimeFormatting.duration(ui.elapsedSec))
-                        writing -> label(R.string.state_writing_now)
-                        else -> label(R.string.ime_tap_to_speak)
+                    statusView?.text = when (mic) {
+                        ImeMic.NEEDS_MODEL -> label(R.string.ime_tap_download)
+                        ImeMic.NEEDS_MICROPHONE -> label(R.string.ime_tap_allow_mic)
+                        ImeMic.APP_PAUSED -> text(R.string.ime_paused_in_app)
+                        ImeMic.APP_RECORDING -> text(R.string.first_run_reason_busy)
+                        ImeMic.LISTENING ->
+                            if (showsDraft) ui.liveDraft
+                            else label(R.string.ime_listening, TimeFormatting.duration(ui.elapsedSec))
+                        ImeMic.WRITING -> label(R.string.state_writing_now)
+                        // Why the last dictation put no words here, when there is a reason to tell.
+                        ImeMic.READY -> when (val notice = ui.notice) {
+                            is Notice.Error -> notice.text
+                            is Notice.Message -> notice.text
+                            else -> label(R.string.ime_tap_to_speak)
+                        }
                     }
+                }
+            }
+            launch {
+                c.ghostMode.isActive.collect { on ->
+                    ghostSign?.visibility = if (on) View.VISIBLE else View.GONE
                 }
             }
             launch {

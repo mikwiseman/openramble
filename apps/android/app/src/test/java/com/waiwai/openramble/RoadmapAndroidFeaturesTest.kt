@@ -1,7 +1,5 @@
 package com.waiwai.openramble
 
-import android.content.ContextWrapper
-import android.content.SharedPreferences
 import com.waiwai.openramble.engine.PipelineConfigInput
 import com.waiwai.openramble.engine.SpeechEngine
 import com.waiwai.openramble.model.AppSettings
@@ -477,12 +475,29 @@ class RoadmapAndroidFeaturesTest {
             state = TakeState.WRITTEN,
         )
 
-        val updated = TapWordFixer.applyFix(take, wordIndex = 1, correctedWritten = "Kubernetes", wordBook = book)
+        val updated = TapWordFixer.applyFix(take, wordIndex = 1, correctedWritten = "Kubernetes", wordBook = book, always = true)
         assertEquals("Deploy Kubernetes, please.", updated.text)
         assertEquals("Kubernetes,", updated.words[1].text)
         assertEquals(1, book.entries.value.size)
         assertEquals("kuber", book.entries.value[0].spoken)
         assertEquals("Kubernetes", book.entries.value[0].written)
+    }
+
+    @Test
+    fun tapWordFixChangesTheTappedWordAndNothingInsideOtherWords() {
+        fun fix(text: String, index: Int, written: String): Take {
+            val words = text.split(" ").mapIndexed { i, w -> TimedWord(w, i * 0.4, i * 0.4 + 0.3) }
+            val take = Take(text = text, rawVerbatimText = text, words = words, state = TakeState.WRITTEN)
+            return TapWordFixer.applyFix(take, index, written, WordBook(File(tmp.root, "bounds-${text.length}-$index.json")), always = false)
+        }
+
+        val english = fix("The man said he was late", 3, "she")
+        assertEquals("The man said she was late", english.text)
+        assertEquals("The man said she was late", english.rawVerbatimText)
+        assertEquals("Они сказали, что она не может", fix("Они сказали, что он не может", 3, "она").text)
+        assertEquals("Τότε το είδα και τον είδε", fix("Τότε το είδα και το είδε", 4, "τον").text)
+        assertEquals("שלום לכם של מי", fix("שלום לכם של מה", 3, "מי").text)
+        assertEquals("he said it's what it was, he did", fix("he said it's what he was, he did", 4, "it").text)
     }
 
     // ---- #20 Local Ramble Telemetry & Bauspiel Stats ------------------------
@@ -780,55 +795,6 @@ class RoadmapAndroidFeaturesTest {
             "Single full-take calibration produces cleaner calibrated gain than frame+take double pass",
             rms(once) != rms(twice),
         )
-    }
-
-    private class FakeTestContext(private val root: File) : ContextWrapper(null) {
-        private val prefs = InMemorySharedPreferences()
-
-        override fun getFilesDir(): File = File(root, "files").apply { mkdirs() }
-        override fun getCacheDir(): File = File(root, "cache").apply { mkdirs() }
-        override fun getSharedPreferences(name: String?, mode: Int): SharedPreferences = prefs
-    }
-
-    private class InMemorySharedPreferences : SharedPreferences {
-        private val data = LinkedHashMap<String, Any?>()
-
-        override fun getAll(): MutableMap<String, *> = LinkedHashMap(data)
-        override fun getString(key: String?, defValue: String?): String? = (data[key] as? String) ?: defValue
-        @Suppress("UNCHECKED_CAST")
-        override fun getStringSet(key: String?, defValues: MutableSet<String>?): MutableSet<String>? =
-            (data[key] as? MutableSet<String>) ?: defValues
-        override fun getInt(key: String?, defValue: Int): Int = (data[key] as? Int) ?: defValue
-        override fun getLong(key: String?, defValue: Long): Long = (data[key] as? Long) ?: defValue
-        override fun getFloat(key: String?, defValue: Float): Float = (data[key] as? Float) ?: defValue
-        override fun getBoolean(key: String?, defValue: Boolean): Boolean = (data[key] as? Boolean) ?: defValue
-        override fun contains(key: String?): Boolean = data.containsKey(key)
-        override fun registerOnSharedPreferenceChangeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener?) = Unit
-        override fun unregisterOnSharedPreferenceChangeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener?) = Unit
-
-        override fun edit(): SharedPreferences.Editor = object : SharedPreferences.Editor {
-            private val pending = LinkedHashMap<String, Any?>()
-            private var clearAll = false
-
-            override fun putString(key: String?, value: String?) = apply { if (key != null) pending[key] = value }
-            override fun putStringSet(key: String?, values: MutableSet<String>?) = apply { if (key != null) pending[key] = values }
-            override fun putInt(key: String?, value: Int) = apply { if (key != null) pending[key] = value }
-            override fun putLong(key: String?, value: Long) = apply { if (key != null) pending[key] = value }
-            override fun putFloat(key: String?, value: Float) = apply { if (key != null) pending[key] = value }
-            override fun putBoolean(key: String?, value: Boolean) = apply { if (key != null) pending[key] = value }
-            override fun remove(key: String?) = apply { if (key != null) pending[key] = null }
-            override fun clear() = apply { clearAll = true }
-            override fun commit(): Boolean {
-                apply()
-                return true
-            }
-            override fun apply() {
-                if (clearAll) data.clear()
-                for ((k, v) in pending) {
-                    if (v == null) data.remove(k) else data[k] = v
-                }
-            }
-        }
     }
 
     private fun rms(samples: FloatArray): Float {

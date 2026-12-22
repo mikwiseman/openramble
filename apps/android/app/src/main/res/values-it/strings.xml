@@ -388,4 +388,11 @@
     <string name="appearance_system">Sistema</string>
     <string name="appearance_light">Chiaro</string>
     <string name="appearance_dark">Scuro</string>
+    <string name="word_fix_always">Scrivilo sempre così</string>
+    <string name="walk_not_recording">Nessuna registrazione</string>
+    <string name="ime_paused_in_app">In pausa in Ramble. Tocca per aprire.</string>
+    <string name="ghost_result_note">Non salvato. Sparisce quando lo chiudi o inizi la dettatura successiva.</string>
+    <string name="notice_ghost_memory_full">Registrazione interrotta: la memoria è piena. Quello che hai detto finora è scritto.</string>
+    <string name="settings_ghost_note">Le dettature non vengono salvate in Ramble. Un file aperto viene eliminato da Ramble quando lo chiudi.</string>
+    <string name="file_shown_once_note">L’audio e il testo vengono eliminati quando chiudi questa finestra.</string>
 </resources>
