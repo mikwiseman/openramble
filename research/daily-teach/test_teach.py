@@ -715,6 +715,36 @@ class Whole(unittest.TestCase):
         self.assertIn("1 files of another kind", out)
         self.assertNotIn("broken", out)
 
+    def test_a_whole_history_folder_somebody_sent_is_read_with_its_dates_and_languages(self):
+        theirs, day = self.d / "Teaching/Owner/History", AFTER + 5 * 86400
+        for n, text in (("one", "all of it in English"), ("two", "всё по-русски"), ("gone", "")):
+            sound(theirs / f"{n}.wav", 3, voice=1 + len(text))
+        (theirs / "history.json").write_text(json.dumps([
+            {"id": n, "audioFileName": f"{n}.wav", "date": day + at - teach.APPLE, "durationSeconds": 3, "text": text}
+            for at, (n, text) in enumerate((("one", "all of it in English"), ("two", "всё по-русски")))]))
+        (theirs / ".hidden").mkdir()
+        sound(theirs / ".hidden/x.wav", 3, voice=77)
+        (self.d / "Teaching/Owner/History.zip").write_text("zip")
+        sound(self.d / "Teaching/Owner/Recordings/1/audio.wav", 3, voice=99)
+        (self.d / "Teaching/Owner/Recordings/1/meta.json").write_text("{}")
+        code, out = self.teach("status")
+        self.assertEqual(code, 0, out)
+        got = {Path(t["file"]).stem: (t["date"], t["lang"], t.get("side")) for t in self.state().values()}
+        self.assertEqual({n: got[n] for n in ("one", "two")}, {"one": (day, "en", "en"), "two": (day + 1, "ru", "ru")})
+        self.assertEqual((len(got), got["gone"][1:]), (3, ("?", None)))
+        self.assertIn("1 zip files", out)
+        self.assertIn("1 recordings of a meeting", out)
+        self.assertNotIn("another kind", out, "the list itself is not a stranger")
+        theirs.chmod(0)
+        self.teach("status")
+        theirs.chmod(0o700)
+        self.assertEqual(len(self.state()), 3, "hidden is not deleted")
+        (theirs / "history.json").write_text("[{")
+        code, out = self.teach("status")
+        self.assertEqual(code, 0, "a broken list in somebody's folder must not stop everyone's teaching")
+        self.assertIn("1 lists of a sent History", out)
+        self.assertEqual({t["lang"] for t in self.state().values()}, {"en", "ru", "?"}, "what was known stays known")
+
     # --- the machine
 
     def test_the_machine_is_stopped_and_cleared_whatever_breaks(self):

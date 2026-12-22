@@ -10,8 +10,8 @@ Turns new dictations into lessons for our model. Once a day, on the Mac of the p
     teach setup            folders, the program's own copy, the daily job (written, not loaded)
 
 **What it does.** Reads Ramble's History (never writes there) and one folder per person, `~/Ramble teaching/<Name>` (not in Documents: macOS
-hides that from a daily job). Puts whole
-sessions on the teaching or the test-only list. Checks each take for other voices. When half an hour of new teaching sound is ready, rents
+hides that from a daily job). Single recordings work there, and so does the whole History folder of another Mac, whose list gives the dates and
+languages. Recordings of meetings are left out. Puts whole sessions on the teaching or the test-only list. Checks each take for other voices. When half an hour of new teaching sound is ready, rents
 one card, sends pieces of 2 to 20 seconds under codes, gets a spoken and a clean text from a stronger model, deletes everything there,
 stops the machine, drops texts it does not believe, and writes `lessons/<date>.jsonl`. **Training on the lessons is not connected yet.**
 

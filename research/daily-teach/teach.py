@@ -119,16 +119,33 @@ def convert(src, dst):
 
 
 def folder_takes(folder, person, had, unread):
-    """Recordings somebody put in their folder. Known by their content, so a new name or a second copy is the same take."""
+    """Recordings somebody put in their folder. Known by their content, so a new name or a second copy is the same take. A whole History folder
+    from another Mac works too: its list gives the dates and the languages."""
     seen = {(t["file"], t["size"], t["changed"]): k for k, t in had.items() if t["from"] == "folder"}
-    out = {}
-    for f in sorted(folder.iterdir()):
-        if f.name.startswith(".") or not f.is_file():
+    out, told, files = {}, {}, []
+
+    def hidden(e):      # what macOS does not show is not empty, or its lessons would be forgotten
+        raise e
+
+    for at, inside, names in os.walk(folder, onerror=hidden):
+        if {"audio.wav", "meta.json"} <= set(names):
+            unread["recordings of a meeting (never used)"] += 1
+            inside.clear()
             continue
+        inside[:] = [n for n in inside if not n.startswith(".")]
+        files += [Path(at) / n for n in names if not n.startswith(".") and (Path(at) / n).is_file()]
+    for f in sorted(files):
+        if f.name == "history.json":
+            try:
+                told.update({f.parent / t["file"]: {k: t[k] for k in ("date", "lang", "side")} for t in history(f.parent, person).values()})
+            except machine.Stop:
+                unread["lists of a sent History (its recordings are used without it)"] += 1
+    for f in sorted(files):
         if f.suffix.lower() not in KINDS:
-            unread["files of another kind"] += 1
+            if f.name != "history.json":
+                unread["zip files (open them with a double click)" if f.suffix.lower() == ".zip" else "files of another kind"] += 1
             continue
-        st, name = f.stat(), f"{folder.name}/{f.name}"
+        st, name = f.stat(), f"{folder.name}/{f.relative_to(folder)}"
         key = seen.get((name, st.st_size, st.st_mtime_ns)) or "f" + hashlib.sha256(f.read_bytes()).hexdigest()[:20]
         ours = HOME / "sound" / f"{key}.wav"
         if not ours.exists() and not convert(f, ours):
@@ -137,7 +154,7 @@ def folder_takes(folder, person, had, unread):
         with wave.open(str(ours)) as w:
             seconds = w.getnframes() / w.getframerate()
         out[key] = {"person": person, "from": "folder", "file": name, "size": st.st_size, "changed": st.st_mtime_ns, "date": st.st_mtime,
-                    "seconds": round(seconds, 2), "lang": had.get(key, {}).get("lang", "?")}
+                    "seconds": round(seconds, 2), "lang": had.get(key, {}).get("lang", "?"), **told.get(f, {})}
     return out
 
 
