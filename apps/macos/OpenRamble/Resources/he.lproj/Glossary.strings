@@ -21,7 +21,7 @@
 "Clear filter" = "ניקוי הסינון";
 "The file is copied into your history. Nothing leaves this Mac." = "הקובץ מועתק להיסטוריה שלך. שום דבר לא יוצא מ-Mac זה.";
 "Couldn't add “%@” to history." = "לא ניתן היה להוסיף את ״%@״ להיסטוריה.";
-"Your dictations live in history, next to your recordings. Kept ones stay past the limit." = "ההכתבות שלך נמצאות בהיסטוריה, לצד ההקלטות. הכתבות שמורות נשארות גם מעבר למגבלה.";
+"Your dictations live in history, next to your recordings. Kept ones stay past the limit." = "ההכתבות שלך נמצאות בהיסטוריה, לצד ההקלטות. הכתבות מוצמדות נשארות גם מעבר למגבלה.";
 "History, audio files, and Spotlight" = "היסטוריה, קובצי שמע ו-Spotlight";
 "The active app changed." = "היישום הפעיל השתנה.";
 
@@ -32,18 +32,18 @@
 "Allow “%@” to access your microphone?" = "לאפשר גישה של ״%@״ למיקרופון?";
 "Allow" = "אישור";
 "Don’t Allow" = "סירוב";
-"A small speaker model, downloaded with the speech model, tells voices apart on this Mac." = "מודל דוברים קטן, שמורד יחד עם מודל הדיבור, מבחין בין קולות על ה-Mac הזה.";
+"A small speaker model, downloaded with the speech model, tells voices apart on this Mac." = "מודל דוברים קטן, שמורד יחד עם מודל הדיבור, מבחין בין קולות ב-Mac הזה.";
 "Download again · %@ MB" = "הורדה מחדש · %@ מ״ב";
 "Follows your voice and leaves out everyone else, even when they talk during your pauses." = "מתמקד בקול שלך. לשיחה עם אחרים, יש לכבות אותו.";
-"Runs on this Mac. No connection needed." = "פועל על ה-Mac הזה. אין צורך בחיבור.";
+"Runs on this Mac. No connection needed." = "פועל ב-Mac הזה. אין צורך בחיבור.";
 "In History, hold the red button to record. Let go to pause, click to stop." = "בהיסטוריה, יש להחזיק את הכפתור האדום כדי להקליט. שחרור משהה, לחיצה עוצרת.";
-"If your cursor isn’t in a text field, Ramble copies your dictation straight to this Mac’s clipboard and shows a calm preview. Just click any field and press ⌘V, or find it later in History." = "אם הסמן לא נמצא בשדה טקסט, Ramble מעתיק את ההכתבה ישר ללוח ההעתקה של Mac זה ומציג תצוגה מקדימה שקטה. אפשר פשוט ללחוץ על שדה כלשהו ואז על ⌘V, או למצוא אותה מאוחר יותר בהיסטוריה.";
+"If your cursor isn’t in a text field, Ramble copies your dictation straight to this Mac’s clipboard and shows a calm preview. Just click any field and press ⌘V, or find it later in History." = "אם הסמן לא נמצא בשדה טקסט, Ramble מעתיק את ההכתבה ישר ללוח ההעתקה של Mac זה ומציג תצוגה מקדימה שקטה. אפשר פשוט ללחוץ על שדה כלשהו ואז על ‎⌘V, או למצוא אותה מאוחר יותר בהיסטוריה.";
 "Learning your voice: %@ of %@ seconds." = "לומד את הקול שלך: %@ מתוך %@ שניות.";
-"Open History to search all dictations and recordings with %@, tap any word to jump playback, pin the dictations you want, or drop M4A, MP3, WAV, MP4, and MOV files to transcribe them offline. Optional local Spotlight search can be enabled in Settings." = "בהיסטוריה אפשר לחפש בכל ההכתבות וההקלטות עם %@, ללחוץ על מילה כדי לקפוץ לאותו רגע בניגון, לשמור את ההכתבות הרצויות, או לגרור קובצי M4A, MP3, WAV, MP4 ו-MOV כדי לתמלל אותם בלי אינטרנט. אם רוצים, אפשר להפעיל בהגדרות חיפוש מקומי ב-Spotlight.";
+"Open History to search all dictations and recordings with %@, tap any word to jump playback, pin the dictations you want, or drop M4A, MP3, WAV, MP4, and MOV files to transcribe them offline. Optional local Spotlight search can be enabled in Settings." = "בהיסטוריה אפשר לחפש בכל ההכתבות וההקלטות עם %@, ללחוץ על מילה כדי לקפוץ לאותו רגע בניגון, להצמיד את ההכתבות הרצויות, או לגרור קובצי M4A, MP3, WAV, MP4 ו-MOV כדי לתמלל אותם בלי אינטרנט. אם רוצים, אפשר להפעיל בהגדרות חיפוש מקומי ב-Spotlight.";
 "Screen recording, History, and file imports" = "הקלטת מסך, היסטוריה וייבוא קבצים";
-"Search History" = "חפש בהיסטוריה";
-"Text and audio stay on this Mac." = "הטקסט והשמע נשארים על ה-Mac הזה.";
-"Think out loud in a loud room." = "תחשבו בקול בחדר רועש.";
+"Search History" = "חיפוש בהיסטוריה";
+"Text and audio stay on this Mac." = "הטקסט והשמע נשארים ב-Mac הזה.";
+"Think out loud in a loud room." = "לחשוב בקול בחדר רועש.";
 "Only me" = "רק אני";
 "Everyone here" = "כל מי שכאן";
 "Appearance" = "מראה";

@@ -2,7 +2,7 @@
    English is the key itself. */
 
 "No microphone" = "Nessun microfono";
-"Writing" = "Sto scrivendo";
+"Writing" = "Scrivo";
 "Ready. Hold %@ and speak." = "Pronto. Tieni premuto %@ e parla.";
 "Listening. Press %@ to finish." = "In ascolto. Premi %@ per terminare.";
 "only your microphone" = "solo il tuo microfono";
@@ -26,16 +26,16 @@
 "The active app changed." = "L’app attiva è cambiata.";
 
 /* Paper onboarding, History and Voice Lock. */
-"Set a shortcut in %@." = "Imposta un’abbreviazione da tastiera in %@.";
+"Set a shortcut in %@." = "Imposta una scorciatoia da tastiera in %@.";
 "Audio unavailable" = "Audio non disponibile";
 "Try another search or filter." = "Prova un’altra ricerca o un altro filtro.";
 "Allow “%@” to access your microphone?" = "Vuoi consentire a %@ di accedere al microfono?";
 "Allow" = "Consenti";
 "Don’t Allow" = "Non consentire";
-"A small speaker model, downloaded with the speech model, tells voices apart on this Mac." = "Un piccolo modello vocale, scaricato con il modello di sintesi, distingue le voci su questo Mac.";
+"A small speaker model, downloaded with the speech model, tells voices apart on this Mac." = "Un piccolo modello per le voci, scaricato con il modello vocale, distingue le voci su questo Mac.";
 "Download again · %@ MB" = "Scarica di nuovo · %@ MB";
 "Follows your voice and leaves out everyone else, even when they talk during your pauses." = "Si concentra sulla tua voce. Disattivalo per parlare insieme ad altri.";
-"Runs on this Mac. No connection needed." = "Gira su questo Mac. Nessuna connessione richiesta.";
+"Runs on this Mac. No connection needed." = "Funziona su questo Mac. Non serve la connessione.";
 "In History, hold the red button to record. Let go to pause, click to stop." = "In Cronologia, tieni premuto il pulsante rosso per registrare. Rilascia per mettere in pausa, fai clic per fermare.";
 "If your cursor isn’t in a text field, Ramble copies your dictation straight to this Mac’s clipboard and shows a calm preview. Just click any field and press ⌘V, or find it later in History." = "Se il cursore non è in un campo di testo, Ramble copia la dettatura direttamente negli Appunti di questo Mac e mostra un'anteprima discreta. Fai clic su un campo qualsiasi e premi ⌘V, oppure ritrovala più tardi nella cronologia.";
 "Learning your voice: %@ of %@ seconds." = "Apprendimento della tua voce: %@ di %@ secondi.";
