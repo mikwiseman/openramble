@@ -24,26 +24,30 @@ receive text in the active application.
 
 ## Network boundary
 
-The shipping app has exactly two network areas:
+The shipping app has exactly three network areas:
 
 1. Explicit model downloads through `LocalASR/ModelDownloading.swift`.
 2. Sparkle update checks and downloads through `SparkleUpdater.swift`.
    Scheduled checks are enabled by default and can be disabled in Settings;
    downloading and installing an update always requires a click.
+3. The person's own devices on the local network, through
+   `Packages/RambleCoreFFI/Sources/RambleDevices/Nearby.swift`. It opens
+   nothing before the person adds a device, and calls and answers only local
+   addresses. What may be said there is decided by `core/ramble-sync`, which
+   has no network access; see `docs/sync.md`.
 
 The desktop app (Windows, Linux) has two:
 
-3. Explicit model downloads through
+4. Explicit model downloads through
    `apps/desktop/src-tauri/src/adapters/download.rs`, and the person's own
-   devices on the local network through `adapters/nearby.rs` beside it. That
-   one opens nothing before the person adds a device, and calls and answers
-   only local addresses. What may be said there is decided by
-   `core/ramble-sync`, which has no network access; see `docs/sync.md`.
+   devices through `adapters/nearby.rs` beside it, with the same rules.
 
-The iPhone app (`apps/ios`) has one:
+The iPhone app (`apps/ios`) has two:
 
-4. The explicit model download through
-   `apps/ios/OpenRamble/System/ModelDownload.swift`, a background transfer.
+5. The explicit model download through
+   `apps/ios/OpenRamble/System/ModelDownload.swift`, a background transfer,
+   and the person's own devices through the same `Nearby.swift` as the Mac,
+   only while the app is on the screen.
    Its widget extension and the `OpenRambleKit` package have none. Its
    keyboard has none either: `apps/ios/Keyboard/WebMicrophone.swift` is the
    one file that may name a web view, the only microphone iOS gives a
@@ -51,17 +55,17 @@ The iPhone app (`apps/ios`) has one:
 
 The Linux server has one, inbound only:
 
-5. `apps/cli/src/listen.rs`. ffmpeg is spawned only from
+6. `apps/cli/src/listen.rs`. ffmpeg is spawned only from
    `apps/cli/src/decode.rs` with a file-only protocol whitelist.
 
 The Android app (`apps/android`) has two:
 
-6. The explicit model download through
+7. The explicit model download through
    `apps/android/app/src/main/java/com/waiwai/openramble/system/ModelDownload.kt`,
    and the person's own devices on the local network through `Nearby.kt` beside
-   it, with the same rules as on Windows and Linux and only while the app is on
-   the screen. Its voice keyboard IME, widget, Quick Settings tile, audio decoder, and
-   native library (`apps/android/native`) have none.
+   it, with the same rules and only while the app is on the screen. Its voice
+   keyboard IME, widget, Quick Settings tile, audio decoder, and native library
+   (`apps/android/native`) have none.
 
 No other shipping code may access the network. The complete denied API list is
 maintained in `scripts/check-network-surface.sh` and enforced by CI — by
@@ -137,7 +141,9 @@ No package depends on the application layer.
 - `apps/desktop` is the Tauri app for Windows and Linux. Its network use is two
   modules and the gate checks them by filename.
 - `scripts/build-ffi.sh` produces `Packages/RambleCoreFFI`, a Swift package whose
-  implementation is Rust. Its output is generated, never committed.
+  implementation is Rust. Its output is generated, never committed. The Mac runs
+  its text pipeline through it; the Mac and the iPhone reach the person's other
+  devices through its target `RambleDevices`, so the protocol exists once.
 - One recognizer everywhere: OpenRamble's own engine in `engine/`. Apple
   silicon Macs run its native Metal backend (`engine/src/ore_metal.m`, zero-copy
   mmap weights, fused simdgroup_matrix FastConformer encoder, GPU joint.enc);

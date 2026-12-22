@@ -8,7 +8,6 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
 import java.io.File
 import java.util.Base64
 import java.util.concurrent.Executors
@@ -139,7 +138,8 @@ class Devices(
         val effects: List<DeviceEffect>,
         val view: DevicesView,
         val others: RambleStats,
-        val book: JsonObject? = null,
+        /** What to keep. Only the core reads it. */
+        val book: String? = null,
     )
 
     private val json = Json {
@@ -203,7 +203,7 @@ class Devices(
             startOver()
             return
         }
-        answer.book?.let { runCatching { keep(it.toString()) } }
+        answer.book?.let { runCatching { keep(it) } }
         var isCutOff = false
         for (effect in answer.effects) {
             when (effect) {

@@ -61,7 +61,7 @@ jobs:
               apple=$(has '^(Packages/|apps/macos/|core/|engine/|scripts/|design/|plugins/)' && echo true || echo false)
               android=$(has '^(apps/android/|engine/|core/|design/|rust-toolchain\.toml|scripts/(test-android\.sh|build-android-native\.sh|generate-tokens\.py|check-network-surface\.sh))' && echo true || echo false)
               ios_app=$(has '^(apps/ios/|scripts/test-ios\.sh|scripts/pinned-xcodegen\.sh)' && echo true || echo false)
-              ios=$(has '^(apps/ios/|Packages/|engine/|core/|design/|scripts/test-ios\.sh|scripts/pinned-xcodegen\.sh)' && echo true || echo false)
+              ios=$(has '^(apps/ios/|Packages/|engine/|core/|design/|scripts/build-ffi\.sh|scripts/test-ios\.sh|scripts/pinned-xcodegen\.sh)' && echo true || echo false)
               mac_release=$(has '^(apps/macos/|Packages/|core/|engine/|scripts/|design/|docs/(release|appcast)|LICENSE|NOTICE|THIRD_PARTY)' && echo true || echo false)
               rust=$(has '^(core/|engine/|Cargo\.|rust-toolchain\.toml|apps/desktop/|apps/cli/)' && echo true || echo false)
               desktop=$(has '^(apps/desktop/|core/|engine/|Cargo\.|rust-toolchain\.toml|design/|glass/)' && echo true || echo false)
@@ -159,6 +159,8 @@ jobs:
       # The app runs its text pipeline through the shared core, whose binary is
       # generated rather than committed. Built once here for both tests and DMG.
       - name: Build the shared core for Swift
+        env:
+          FFI_PLATFORMS: macos
         run: ./scripts/build-ffi.sh
 
       # Half of the defects of the first day lived precisely in the purpose of the application - in
@@ -267,6 +269,11 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
+      # The app reaches the person's other devices through the shared core.
+      - uses: Swatinem/rust-cache@98c8021b550208e191a6a3145459bfc9fb29c4c0 # v2
+        with:
+          workspaces: ". -> target"
+
       - name: Check pinned XcodeGen
         run: ./scripts/pinned-xcodegen.sh >/dev/null
 
@@ -276,6 +283,7 @@ jobs:
       - name: Build and test in the iOS Simulator
         env:
           IOS_PRIMARY_ONLY: ${{ github.event_name == 'pull_request' && '1' || '0' }}
+          FFI_PLATFORMS: ios
         run: ./scripts/test-ios.sh
 
   android:
@@ -332,13 +340,13 @@ jobs:
         shell: bash
         run: |
           cargo fmt --all --check
-          cargo clippy -p ramble-core -p ramble-text -p ramble-model -p ramble-audio -p ramble-history -p ramble-engine -p ramble-recall \
+          cargo clippy -p ramble-core -p ramble-text -p ramble-model -p ramble-audio -p ramble-history -p ramble-engine -p ramble-recall -p ramble-sync -p ramble-ffi \
             --all-targets --all-features -- -D warnings
 
       - name: Test
         shell: bash
         run: |
-          cargo test -p ramble-core -p ramble-text -p ramble-model -p ramble-audio -p ramble-history -p ramble-engine -p ramble-recall \
+          cargo test -p ramble-core -p ramble-text -p ramble-model -p ramble-audio -p ramble-history -p ramble-engine -p ramble-recall -p ramble-sync -p ramble-ffi \
             --all-features
 
   linux-server:
@@ -476,9 +484,9 @@ jobs:
       - name: Shared core (macOS lint and test)
         run: |
           cargo fmt --all --check
-          cargo clippy -p ramble-core -p ramble-text -p ramble-model -p ramble-audio -p ramble-history -p ramble-engine -p ramble-recall \
+          cargo clippy -p ramble-core -p ramble-text -p ramble-model -p ramble-audio -p ramble-history -p ramble-engine -p ramble-recall -p ramble-sync -p ramble-ffi \
             --all-targets --all-features -- -D warnings
-          cargo test -p ramble-core -p ramble-text -p ramble-model -p ramble-audio -p ramble-history -p ramble-engine -p ramble-recall \
+          cargo test -p ramble-core -p ramble-text -p ramble-model -p ramble-audio -p ramble-history -p ramble-engine -p ramble-recall -p ramble-sync -p ramble-ffi \
             --all-features
 
       - name: Desktop app (macOS build, test, lint)
@@ -490,7 +498,7 @@ jobs:
 
       - name: Swift calls the core
         run: |
-          ./scripts/build-ffi.sh
+          FFI_PLATFORMS=macos ./scripts/build-ffi.sh
           swift test --package-path Packages/RambleCoreFFI
           ./scripts/generate-tokens.py --check
           python3 scripts/tests/test_paper.py

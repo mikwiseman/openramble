@@ -9,7 +9,8 @@
 //! the six digits.
 //!
 //! Dictations and sound are never part of it. `docs/sync.md` describes the
-//! protocol, and the Swift side in `DictationCore` speaks the same one.
+//! protocol. There is one implementation of it: Android and Apple's platforms
+//! reach this one through `apps/android/native` and `core/ramble-ffi`.
 
 mod book;
 mod channel;

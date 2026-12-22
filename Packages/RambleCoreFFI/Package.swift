@@ -7,15 +7,18 @@ import PackageDescription
 // scripts/build-ffi.sh and are not checked in: they are build output, and a
 // committed copy would silently disagree with the Rust it was generated from.
 //
-// The generated code is kept in its own package on purpose. It is machine
+// The generated code is kept in its own target on purpose. It is machine
 // written, it does not satisfy the strict-concurrency settings the app builds
-// with, and isolating it means the application target's own settings stay
-// untouched.
+// with, and isolating it means the settings of the others stay untouched.
 let package = Package(
     name: "RambleCoreFFI",
-    platforms: [.macOS(.v14)],
+    platforms: [.macOS(.v14), .iOS(.v17)],
     products: [
-        .library(name: "RambleCore", targets: ["RambleCore"])
+        .library(name: "RambleCore", targets: ["RambleCore"]),
+        .library(name: "RambleDevices", targets: ["RambleDevices"]),
+    ],
+    dependencies: [
+        .package(path: "../DictationCore")
     ],
     targets: [
         .binaryTarget(name: "RambleCoreFFI", path: "RambleCoreFFI.xcframework"),
@@ -24,6 +27,12 @@ let package = Package(
         // through this library would answer the adapter's calls instead,
         // silently and at another version, as it did until 0.34.
         .target(name: "RambleCore", dependencies: ["RambleCoreFFI"]),
+        // The person's other devices, for the Mac and the iPhone.
+        .target(
+            name: "RambleDevices",
+            dependencies: ["RambleCore", .product(name: "DictationCore", package: "DictationCore")]
+        ),
         .testTarget(name: "RambleCoreTests", dependencies: ["RambleCore"]),
+        .testTarget(name: "RambleDevicesTests", dependencies: ["RambleDevices"]),
     ]
 )

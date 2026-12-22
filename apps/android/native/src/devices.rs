@@ -8,42 +8,14 @@ use std::sync::Mutex;
 use jni::objects::{JClass, JString};
 use jni::sys::{jlong, jstring};
 use jni::JNIEnv;
-use ramble_history::stats::RambleStats;
-use ramble_sync::{Book, Circle, Effect, Event, Here, View};
-use serde::Serialize;
+use ramble_sync::Circle;
 
 use crate::{throw_runtime, to_jstring};
-
-#[derive(Serialize)]
-struct Answer<'a> {
-    effects: Vec<Effect>,
-    view: View,
-    /// The numbers of all other devices together.
-    others: RambleStats,
-    /// What to keep, when it is different.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    book: Option<&'a Book>,
-}
 
 /// A book that cannot be read is an empty one: the person adds the device again.
 fn open(book: &str, name: &str) -> Circle {
     let book = serde_json::from_str(book).unwrap_or_default();
     Circle::new(book, name, "android")
-}
-
-fn answer(circle: &mut Circle, event: &str, here: &str) -> serde_json::Result<String> {
-    let event: Event = serde_json::from_str(event)?;
-    let here: Here = serde_json::from_str(here)?;
-    let effects = circle.on(event, &here, &mut |bytes| {
-        getrandom::fill(bytes).expect("the system always has randomness");
-    });
-    let saves = effects.contains(&Effect::Save);
-    serde_json::to_string(&Answer {
-        effects,
-        view: circle.view(),
-        others: circle.numbers(&RambleStats::default()),
-        book: saves.then(|| circle.book()),
-    })
 }
 
 #[no_mangle]
@@ -84,7 +56,10 @@ pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeDevi
     }
     let circle = unsafe { &*(handle as *const Mutex<Circle>) };
     let mut circle = circle.lock().unwrap_or_else(|e| e.into_inner());
-    match answer(&mut circle, &event, &here) {
+    let told = circle.tell(&event, &here, &mut |bytes| {
+        getrandom::fill(bytes).expect("the system always has randomness");
+    });
+    match told {
         Ok(answer) => to_jstring(&mut env, &answer),
         // Never what was in it: a word of the person could be.
         Err(_) => {
@@ -102,28 +77,5 @@ pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeDevi
 ) {
     if handle != 0 {
         drop(unsafe { Box::from_raw(handle as *mut Mutex<Circle>) });
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_person_adds_a_device_in_the_words_kotlin_uses() {
-        let mut circle = open("not a book", "Pixel");
-        let here = r#"{"words":[{"spoken":"anna","written":"Anna"}],"snippets":[],
-            "numbers":{"total_words":5,"total_speaking_seconds":1.0,"total_takes":1,"daily_activity":[]},
-            "now":1}"#;
-        let told = answer(&mut circle, r#"{"t":"adding","adding":true}"#, here).unwrap();
-        let told: serde_json::Value = serde_json::from_str(&told).unwrap();
-        let effects = told["effects"].as_array().unwrap();
-        let kinds: Vec<_> = effects.iter().map(|one| &one["t"]).collect();
-        assert_eq!(kinds, ["open", "save", "announce", "show"]);
-        assert_eq!(told["effects"][2]["text"]["n"], "Pixel");
-        assert_eq!(told["view"]["adding"], true);
-        assert_eq!(told["others"]["total_words"], 0);
-        assert_eq!(told["book"]["me"].as_str().unwrap().len(), 32);
-        assert!(answer(&mut circle, r#"{"t":"unheard of"}"#, here).is_err());
     }
 }

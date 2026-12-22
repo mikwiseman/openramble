@@ -34,6 +34,10 @@ out=$HOME/.openramble/ios/testflight/$version-$build
 [[ ! -e "$out/uploaded" ]] || { echo "$version ($build) was uploaded already; raise CURRENT_PROJECT_VERSION." >&2; exit 1; }
 mkdir -p "$out"
 
+# The app links the shared core, whose binary is generated rather than committed.
+echo "→ Building the shared core for Swift"
+./scripts/build-ffi.sh > /dev/null
+
 xcodegen=$(scripts/pinned-xcodegen.sh)
 (cd apps/ios && "$xcodegen" generate > /dev/null)
 

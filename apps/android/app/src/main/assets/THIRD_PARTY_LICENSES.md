@@ -240,8 +240,8 @@ The dependency is pinned immutably:
 
 - Sparkle: `b6496a74a087257ef5e6da1c5b29a447a60f5bd7`
 
-The connection between a person's own devices on Windows, Linux and Android uses
-these Rust crates (`core/ramble-sync` and `apps/desktop/src-tauri`):
+The connection between a person's own devices uses these Rust crates
+(`core/ramble-sync` and `apps/desktop/src-tauri`):
 
 | Component | Version | License | Purpose |
 |---|---|---|---|

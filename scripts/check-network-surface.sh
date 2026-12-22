@@ -2,15 +2,17 @@
 # Tests the core promise of the product: the network is only used where
 # this is declared to the user.
 #
-# Exactly two places in the Mac app may reach the network:
+# Exactly three places in the Mac app may reach the network:
 # • ModelDownloading.swift — downloading a model using a button
 # • SparkleUpdater.swift — update checks (on by default, can be turned off)
 #   and update downloads, which always need a click
+# • RambleDevices/Nearby.swift — the person's own devices on the local network,
+#   once they have added one; held to that network below
 #
-# The iPhone app has one: apps/ios/OpenRamble/System/ModelDownload.swift, the
-# model download the person starts with a tap, run as a background transfer so
-# it carries on when they leave the app. Its widget extension and the
-# OpenRambleKit package have none.
+# The iPhone app has two: the same Nearby.swift, and
+# apps/ios/OpenRamble/System/ModelDownload.swift, the model download the person
+# starts with a tap, run as a background transfer so it carries on when they
+# leave the app. Its widget extension and the OpenRambleKit package have none.
 #
 # The iPhone keyboard hears through a web view, because iOS gives a keyboard no
 # other microphone. apps/ios/Keyboard/WebMicrophone.swift is the one file that
@@ -37,7 +39,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 # Files that are allowed by the network.
-ALLOWED='^(Packages/LocalASR/Sources/LocalASR/ModelDownloading\.swift|Packages/LocalASR/Sources/LocalASR/LocalAudioAsset\.swift|apps/macos/OpenRamble/System/SparkleUpdater\.swift|apps/macos/OpenRamble/System/LocalRecordingAsset\.swift|apps/ios/OpenRamble/System/ModelDownload\.swift)$'
+ALLOWED='^(Packages/LocalASR/Sources/LocalASR/ModelDownloading\.swift|Packages/LocalASR/Sources/LocalASR/LocalAudioAsset\.swift|apps/macos/OpenRamble/System/SparkleUpdater\.swift|apps/macos/OpenRamble/System/LocalRecordingAsset\.swift|apps/ios/OpenRamble/System/ModelDownload\.swift|Packages/RambleCoreFFI/Sources/RambleDevices/Nearby\.swift)$'
 
 # We only check the shipping code. The tests intentionally create a URLSession, read
 # local fixture files via Data(contentsOf:) and raise control-connect;
@@ -45,6 +47,7 @@ ALLOWED='^(Packages/LocalASR/Sources/LocalASR/ModelDownloading\.swift|Packages/L
 SHIPPING_PATHS=(
   Packages/DictationCore/Sources
   Packages/LocalASR/Sources
+  Packages/RambleCoreFFI/Sources/RambleDevices
   apps/macos/OpenRamble
   apps/macos/OpenRambleCLI
   apps/ios/OpenRamble
@@ -58,7 +61,7 @@ SHIPPING_PATHS=(
 WEB_MICROPHONE='apps/ios/Keyboard/WebMicrophone.swift'
 
 # Symbols that can go online.
-FORBIDDEN='URLSession|NWConnection|NWBrowser|CFNetwork|CFStream|NSNetService|NSURLConnection'
+FORBIDDEN='URLSession|import[[:space:]]+Network|NWConnection|NWBrowser|NWListener|CFNetwork|CFStream|NSNetService|NSURLConnection'
 # Silent download methods: These initializers take a URL and silently go to the network.
 # `AVURLAsset(` is the other spelling of the same silent fetch; without it the
 # line above reads as complete while an export path walks straight past it.
@@ -96,6 +99,33 @@ done < <(grep -rnE "$FORBIDDEN" "${SHIPPING_PATHS[@]}" 2>/dev/null \
   | grep -vE ':[0-9]+: *//' \
   | grep -vE 'URLSessionModelDownloader\(\)|: ModelDownloading' \
   || true)
+
+# The way to the person's other devices stays on the local network: nothing
+# looks up a name on the internet, the mobile connection is out, and both the
+# call and the answer ask first whether the address is a local one.
+APPLE_NEARBY=Packages/RambleCoreFFI/Sources/RambleDevices/Nearby.swift
+if [[ -f "$APPLE_NEARBY" ]]; then
+  echo "Checking the connection to the person's other devices..."
+  apple_nearby_violation() {
+    if [[ $status -eq 0 ]]; then
+      echo ""
+      echo "VIOLATION: the connection to nearby devices could leave the local network."
+      status=1
+    fi
+    echo "  $APPLE_NEARBY: $1"
+  }
+  while IFS= read -r hit; do
+    apple_nearby_violation "names a way to the internet: $hit"
+  done < <(grep -nE 'https?:|URL|NWEndpoint\.Host\(|host: "|\.name\(|NWConnection\(host|includePeerToPeer|domain: nil' "$APPLE_NEARBY" \
+    | grep -vE '^[0-9]+: *//' || true)
+  for required in \
+    'guard !isClosed, Self.isLocal(connection.endpoint)' \
+    'guard Nearby.isLocal(connection.currentPath?.remoteEndpoint ?? connection.endpoint) else { return end() }' \
+    'parameters.prohibitedInterfaceTypes = [.cellular]' \
+    'ip.version = .v4'; do
+    grep -qF -- "$required" "$APPLE_NEARBY" || apple_nearby_violation "no longer has the line '$required'"
+  done
+fi
 
 # The keyboard's web view reaches nothing, and each line that makes it so is
 # pinned here. Changing one means changing this check in the same review.
@@ -572,6 +602,6 @@ fi
 
 if [[ $status -eq 0 ]]; then
   echo ""
-  echo "Network source surface is limited to model downloads, update checks and, on Windows, Linux and Android, the person's own devices on the local network; the inference runtime, the recognition engine and the shared Rust core cannot reach the network at all; the Linux server only accepts connections, in apps/cli/src/listen.rs, and makes none; Android network use stays inside ModelDownload.kt and Nearby.kt."
+  echo "Network source surface is limited to model downloads, update checks and the person's own devices on the local network; the inference runtime, the recognition engine and the shared Rust core cannot reach the network at all; the Linux server only accepts connections, in apps/cli/src/listen.rs, and makes none; Android network use stays inside ModelDownload.kt and Nearby.kt."
 fi
 exit $status

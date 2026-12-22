@@ -1,10 +1,5 @@
-//! The boundary the Swift app will call across.
-//!
-//! Nothing consumes this yet. It exists now because the cost of discovering that
-//! a core API cannot cross an FFI boundary is proportional to how much has been
-//! built on top of it — finding out during the macOS migration would mean
-//! reshaping types that three platforms already depend on. Compiling this from
-//! day one turns that into a build error on the commit that causes it.
+//! The boundary the Swift apps call across: the Mac for its text pipeline, and
+//! the Mac and the iPhone for the person's other devices.
 //!
 //! The types here deliberately mirror the core's rather than re-exporting them.
 //! That is not duplication for its own sake: it keeps the published surface an
@@ -308,6 +303,39 @@ pub fn inspect_model(manifest_json: String, root: String) -> Result<FfiModelRepo
     })
 }
 
+// MARK: - Devices
+
+/// The person's other devices: [`ramble_sync::Circle`], spoken to in JSON, as
+/// Android speaks to it. Swift tells it what happened and carries out what
+/// comes back. Nothing here opens anything.
+#[derive(uniffi::Object)]
+pub struct FfiDevices {
+    circle: Mutex<ramble_sync::Circle>,
+}
+
+#[uniffi::export]
+impl FfiDevices {
+    /// A book that cannot be read is an empty one: the person adds the device
+    /// again.
+    #[uniffi::constructor]
+    pub fn new(book: String, name: String, kind: String) -> Self {
+        let book = serde_json::from_str(&book).unwrap_or_default();
+        Self {
+            circle: Mutex::new(ramble_sync::Circle::new(book, &name, &kind)),
+        }
+    }
+
+    pub fn tell(&self, event: String, here: String) -> Result<String, FfiError> {
+        let mut circle = self.circle.lock().unwrap_or_else(|e| e.into_inner());
+        circle
+            .tell(&event, &here, &mut |bytes| {
+                getrandom::fill(bytes).expect("the system always has randomness");
+            })
+            // Never what was in it: a word of the person could be.
+            .map_err(|_| FfiError::Devices)
+    }
+}
+
 // MARK: - History
 
 /// One remembered dictation.
@@ -340,6 +368,8 @@ pub fn load_history(directory: String) -> Vec<FfiHistoryEntry> {
 pub enum FfiError {
     #[error("{0}")]
     Manifest(String),
+    #[error("the devices were told something they cannot read")]
+    Devices,
 }
 
 // MARK: - Text

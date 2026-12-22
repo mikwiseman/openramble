@@ -253,6 +253,34 @@ impl Circle {
         RambleStats::together(others.chain([mine]))
     }
 
+    /// [`Circle::on`] in JSON, for an app that is not written in Rust. The
+    /// answer holds the effects, the view, the numbers of all other devices
+    /// together (`others`) and, when it is different, what to keep (`book`, a
+    /// text that only this crate reads).
+    pub fn tell(&mut self, event: &str, here: &str, random: Random) -> serde_json::Result<String> {
+        #[derive(Serialize)]
+        struct Answer {
+            effects: Vec<Effect>,
+            view: View,
+            others: RambleStats,
+            #[serde(skip_serializing_if = "Option::is_none")]
+            book: Option<String>,
+        }
+        let effects = self.on(
+            serde_json::from_str(event)?,
+            &serde_json::from_str(here)?,
+            random,
+        );
+        let saves = effects.contains(&Effect::Save);
+        let book = saves.then(|| serde_json::to_string(&self.book));
+        serde_json::to_string(&Answer {
+            effects,
+            view: self.view(),
+            others: self.numbers(&RambleStats::default()),
+            book: book.transpose()?,
+        })
+    }
+
     pub fn on(&mut self, event: Event, here: &Here, random: Random) -> Vec<Effect> {
         let mut effects = Vec::new();
         if here.words.is_some() {
@@ -1018,5 +1046,27 @@ mod tests {
             assert_eq!(home.apps[at].written(), all, "{at}");
             assert_eq!(home.numbers(at), 130);
         }
+    }
+
+    #[test]
+    fn another_language_tells_it_what_happened() {
+        let mut circle = Circle::new(Book::default(), "Pixel", "android");
+        let here = r#"{"words":[{"spoken":"anna","written":"Anna"}],"snippets":[],
+            "numbers":{"total_words":5,"total_speaking_seconds":1.0,"total_takes":1,"daily_activity":[]},
+            "now":1}"#;
+        let random = &mut |bytes: &mut [u8]| bytes.fill(7);
+        let told = circle
+            .tell(r#"{"t":"adding","adding":true}"#, here, random)
+            .unwrap();
+        let told: serde_json::Value = serde_json::from_str(&told).unwrap();
+        let effects = told["effects"].as_array().unwrap();
+        let kinds: Vec<_> = effects.iter().map(|one| &one["t"]).collect();
+        assert_eq!(kinds, ["open", "save", "announce", "show"]);
+        assert_eq!(told["effects"][2]["text"]["n"], "Pixel");
+        assert_eq!(told["view"]["adding"], true);
+        assert_eq!(told["others"]["total_words"], 0);
+        let book: Book = serde_json::from_str(told["book"].as_str().unwrap()).unwrap();
+        assert_eq!(&book, circle.book());
+        assert!(circle.tell(r#"{"t":"unheard of"}"#, here, random).is_err());
     }
 }

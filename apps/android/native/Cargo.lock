@@ -392,7 +392,6 @@ dependencies = [
  "jni",
  "ramble-audio",
  "ramble-core",
- "ramble-history",
  "ramble-recall",
  "ramble-sync",
  "ramble-text",
