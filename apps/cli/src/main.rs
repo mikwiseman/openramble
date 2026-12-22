@@ -539,7 +539,12 @@ fn serve(args: Vec<String>) -> Result<(), Stop> {
     let log: Log = Arc::new(|line: &str| eprintln!("{line}"));
     let model = model::stem(&model_file);
     log(&format!(
-        "openramble serve: loading {engines} engines; {listen} answers 429 until they are ready"
+        "openramble serve: loading {}; callers get 429 until that is done",
+        if engines == 1 {
+            "1 engine".to_string()
+        } else {
+            format!("{engines} engines")
+        }
     ));
     let mut device = String::new();
     let mut engines_lock = None;

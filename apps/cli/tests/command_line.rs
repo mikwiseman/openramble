@@ -126,3 +126,30 @@ fn a_transcript_that_is_there_is_left_as_it_is() {
     assert!(said.contains("2 of 2 files failed"), "{said}");
     assert_eq!(std::fs::read_to_string(out.join("a.txt")).unwrap(), "mine");
 }
+
+#[test]
+fn a_server_that_cannot_listen_says_why() {
+    let folder = folder();
+    std::fs::write(
+        folder.path().join("keys"),
+        format!("anna {}\n", "ab".repeat(32)),
+    )
+    .unwrap();
+    let held = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let taken = held.local_addr().unwrap().to_string();
+    for (address, why) in [
+        (taken.as_str(), "another program already listens there"),
+        ("nonsense", "an address looks like 127.0.0.1:8080"),
+    ] {
+        let output = openramble(
+            folder.path(),
+            &["serve", "--keys", "keys", "--listen", address],
+        );
+        assert_eq!(output.status.code(), Some(1));
+        let said = said(&output);
+        assert!(
+            said.contains(&format!("cannot listen on {address}: {why}")),
+            "{said}"
+        );
+    }
+}
