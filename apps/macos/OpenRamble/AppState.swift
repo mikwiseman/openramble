@@ -581,7 +581,8 @@ public final class AppState: ObservableObject {
             while !Task.isCancelled {
                 try? await Task.sleep(for: interval)
                 guard !Task.isCancelled, let self, self.dictationState == .listening else { break }
-                self.transcriber?.wakeGPUImmediately()
+                // A ramble can stay paused for an hour, and nothing is decoded in it.
+                if !self.isRamblePaused { self.transcriber?.wakeGPUImmediately() }
             }
         }
     }
@@ -1794,6 +1795,12 @@ public final class AppState: ObservableObject {
 
     public var isPollingPermissions: Bool { permissionTimer != nil }
 
+    /// Who can see the Mac now. What only a person looking at it needs rests
+    /// while nobody can.
+    private var audience = Audience() {
+        didSet { if audience.isThere != oldValue.isThere { audienceChanged() } }
+    }
+
     /// Warning about the selected key, if any.
     public var hotkeyWarning: String? {
         HotkeyAdvice.warning(
@@ -2816,7 +2823,7 @@ public final class AppState: ObservableObject {
     private func applyRecordingRecoveryResult(
         _ result: AbandonedRecordingImportResult
     ) {
-        recoveredRecordingCount = result.recordings.count
+        showRecoveredRecordings(result.recordings.count)
         if result.storageFaulted {
             let isNewFault = !recordingRecoveryStorageFaulted
             recordingRecoveryStorageFaulted = true
@@ -2849,12 +2856,19 @@ public final class AppState: ObservableObject {
         )
     }
 
+    /// The look for unfinished recordings comes every minute and almost always
+    /// finds the same number. `@Published` does not compare, and each write
+    /// draws the menu bar and every open window again.
+    private func showRecoveredRecordings(_ count: Int) {
+        if count != recoveredRecordingCount { recoveredRecordingCount = count }
+    }
+
     private func refreshRecoveredRecordingCount() {
         guard let recordingRecovery else { return }
         Task { [weak self] in
             guard let self else { return }
             do {
-                self.recoveredRecordingCount = try await recordingRecovery.recordings().count
+                self.showRecoveredRecordings(try await recordingRecovery.recordings().count)
             } catch {
                 engineLog.error(
                     "couldn't refresh recovered recording count: \(error.localizedDescription, privacy: .public)"
@@ -3607,6 +3621,18 @@ public final class AppState: ObservableObject {
     private func observeSystemEvents() {
         observe(workspaceNotifications, NSWorkspace.willSleepNotification) { $0.handleSleep() }
         observe(workspaceNotifications, NSWorkspace.didWakeNotification) { $0.handleWake() }
+        observe(workspaceNotifications, NSWorkspace.screensDidSleepNotification) {
+            $0.audience.displaysAreAsleep = true
+        }
+        observe(workspaceNotifications, NSWorkspace.screensDidWakeNotification) {
+            $0.audience.displaysAreAsleep = false
+        }
+        observe(workspaceNotifications, NSWorkspace.sessionDidResignActiveNotification) {
+            $0.audience.anotherPersonIsLoggedIn = true
+        }
+        observe(workspaceNotifications, NSWorkspace.sessionDidBecomeActiveNotification) {
+            $0.audience.anotherPersonIsLoggedIn = false
+        }
         observe(notifications, NSApplication.didBecomeActiveNotification) {
             $0.handleApplicationBecameActive()
         }
@@ -3719,6 +3745,8 @@ public final class AppState: ObservableObject {
         momentFlagShortcutMonitor?.stop()
         hardwareTriggers.stopMonitoring()
         spacebarPauseInterceptor.setActive(false)
+        // Whoever woke the Mac is there, whether or not the displays said so.
+        audience.displaysAreAsleep = false
         refreshPermissions()
         revalidateEngineAfterWake()
         // A network that went away closed the door to the other devices.
@@ -6271,7 +6299,10 @@ public final class AppState: ObservableObject {
         let interval = PermissionPollPolicy.interval(
             accessibilityGranted: accessibilityGranted,
             microphoneGranted: microphoneGranted,
-            base: permissionPollInterval
+            base: permissionPollInterval,
+            // A take that goes on with the displays off still ends when the
+            // microphone is taken away; the poll after it stops the polling.
+            audience: dictationState == .idle ? audience : Audience()
         )
         guard interval != permissionPollingInterval else { return }
 
@@ -6285,6 +6316,19 @@ public final class AppState: ObservableObject {
             repeats: true
         ) { [weak self] _ in
             Task { @MainActor in self?.pollPermissions() }
+        }
+        permissionTimer?.tolerance = PermissionPollPolicy.tolerance(for: interval)
+    }
+
+    /// Somebody can see the Mac again, or nobody can.
+    private func audienceChanged() {
+        if audience.isThere {
+            // Whatever changed in the dark is said now, not a poll later.
+            refreshPermissions()
+            callDetector.wake()
+        } else {
+            reschedulePermissionPolling()
+            callDetector.rest()
         }
     }
 
@@ -6948,7 +6992,10 @@ public final class AppState: ObservableObject {
 
         diarizingRecordingID = id
         Task { [weak self] in
-            defer { self?.diarizingRecordingID = nil }
+            defer {
+                self?.diarizingRecordingID = nil
+                Task { await diarizer.releaseRecordingModels() }
+            }
             do {
                 let samples: [Float]
                 let channelsToDiarize: Set<MeetingChannel>

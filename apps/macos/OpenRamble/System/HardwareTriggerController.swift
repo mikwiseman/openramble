@@ -16,13 +16,15 @@ public final class HardwareTriggerController: ObservableObject {
     public var isRecordingProvider: () -> Bool = { false }
 
     private let defaults: UserDefaults
+    private let isTrusted: () -> Bool
     nonisolated(unsafe) private var mouseTap: CFMachPort?
     nonisolated(unsafe) private var mouseTapSource: CFRunLoopSource?
     nonisolated(unsafe) private var globalKeyMonitor: Any?
     nonisolated(unsafe) private var localKeyMonitor: Any?
 
-    public init(defaults: UserDefaults) {
+    public init(defaults: UserDefaults, isTrusted: @escaping () -> Bool = { AXIsProcessTrusted() }) {
         self.defaults = defaults
+        self.isTrusted = isTrusted
         if let data = defaults.data(forKey: Self.bindingsKey),
            let decoded = try? JSONDecoder().decode([HardwareTriggerBinding].self, from: data) {
             self.policy = HardwareTriggerPolicy(bindings: Self.current(decoded))
@@ -132,7 +134,11 @@ public final class HardwareTriggerController: ObservableObject {
     }
 
     private func reconcileMonitors() {
-        guard AXIsProcessTrusted() else { return }
+        // Every permission poll comes through here on the main thread, so the
+        // system is asked only when there is something to start or to stop.
+        guard isMouseSideButtonsEnabled != (mouseTap != nil)
+            || isBluetoothClickerEnabled != (globalKeyMonitor != nil) else { return }
+        guard isTrusted() else { return }
 
         if isMouseSideButtonsEnabled {
             startMouseTapIfNeeded()

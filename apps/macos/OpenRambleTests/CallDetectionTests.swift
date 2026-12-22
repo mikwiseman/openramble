@@ -108,4 +108,24 @@ final class CallDetectionTests: XCTestCase {
         XCTAssertTrue(state.detectCalls)
         XCTAssertEqual(state.meetingState, .idle, "an offer never starts a recording by itself")
     }
+
+    /// While nobody can see the Mac there is no timer, and turning the offer
+    /// off is final: coming back does not turn it on again.
+    @MainActor
+    func testTheDetectorRestsAndGoesOn() {
+        let detector = CallDetector(pollInterval: 60)
+        detector.wake()
+        XCTAssertFalse(detector.isRunning, "never started, so there is nothing to go on with")
+
+        detector.start(isOpenRambleBusy: { false }, onPresent: { _ in }, onDismiss: {})
+        XCTAssertTrue(detector.isRunning)
+        detector.rest()
+        XCTAssertFalse(detector.isRunning)
+        detector.wake()
+        XCTAssertTrue(detector.isRunning)
+
+        detector.stop()
+        detector.wake()
+        XCTAssertFalse(detector.isRunning)
+    }
 }

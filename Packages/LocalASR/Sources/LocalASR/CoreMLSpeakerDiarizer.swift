@@ -72,6 +72,19 @@ public actor CoreMLSpeakerDiarizer {
         await oreSpeaker.unload()
     }
 
+    /// The speakers of a recording are told apart. Both Core ML models are for
+    /// that alone and are opened again next time. Voice Lock listens with its
+    /// own small engine, which stays; only without that engine's file does it
+    /// need the second model, and then the model stays too.
+    public func releaseRecordingModels() {
+        segmentationModel = nil
+        segmentationLoadedDirectory = nil
+        guard let directory = embeddingLoadedDirectory,
+              OreSpeakerEngine.weightFileURL(in: directory) != nil else { return }
+        embeddingModel = nil
+        embeddingLoadedDirectory = nil
+    }
+
     /// Pre-loads the native C speaker engine (`weight.bin`) when present,
     /// falling back to `wespeaker_v2.mlmodelc`, so Voice Lock stays low-latency
     /// on the first take after launch.
