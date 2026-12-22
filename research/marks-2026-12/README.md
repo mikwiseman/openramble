@@ -181,7 +181,13 @@ written by hand, by one reader, before the result was seen. Precision / recall /
 more than from people. On the half that did not choose the settings: sentence ends 71/59/65, commas
 75/65/70.
 
-- **Words:** the same words in the same order everywhere, as in English.
+- **Words:** the same words in the same order everywhere, as in English. The Metal engine says the same: of
+  1,254 more clips (SVQ, MWS, FLEURS and Apple's Milena voice) not one word changes, and the clips without
+  any mark go from 86 to 26.
+- **Numbers stay in one piece.** That run also found a fault: someone who reads out "пять шесть один ноль"
+  pauses after each word, the pass put commas there, and the parts no longer became one number. So nothing
+  goes between two words of a number, in either language. Of 219 Russian and 200 English clips this changes
+  one each, "в девять. Тридцать" to "в девять тридцать" and "five, thirty" to "five thirty".
 - **English:** 100 clips, text and tokens byte for byte as before.
 - **Other languages:** Voice 5 knows two more with these letters. 0 of 960 Bulgarian and Ukrainian FLEURS
   sentences pass for Russian, and 0 of 2,008 stretches of eight words from them.

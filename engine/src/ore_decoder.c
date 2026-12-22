@@ -2636,6 +2636,7 @@ typedef struct {
     uint8_t fixed;       // taught, or spelled with a capital: keeps its letters
     uint8_t is_i;        // "i", "i'm", "i've", ...
     uint8_t letter;      // one letter, as in "x m l"; 2 when it can be the article
+    uint8_t number;      // a number or a part of one; 2 for "third", which only ends one
 } mark_word;
 
 static int is_mark(char c) { return c == '.' || c == ',' || c == '?' || c == '!' || c == ':' || c == ';'; }
@@ -2664,6 +2665,11 @@ static int english_word(const char * w) {
     return -1;
 }
 
+static int starts_with(const char * w, const char * start) {
+    while (*start && *w == *start) ++w, ++start;
+    return !*start;
+}
+
 // Words that Russian is full of and that the model's other two languages with
 // these letters, Bulgarian and Ukrainian, do not have, so one is enough. Neither
 // do they have the letters "ы", "э" and "ё". Left out because Serbian has them
@@ -2675,9 +2681,77 @@ static int russian_word(const char * w) {
         "давай", "тебя", "пожалуйста", "хочу", "хотел", "хотела", "почему", "сколько", "моей", "моего", "себя",
         "ничего", "сделать", "конечно", "теперь", "здесь", "здравствуйте",
     };
-    if (strstr(w, "ы") || strstr(w, "э") || strstr(w, "ё")) return 1;
+    for (const char * c = w; *c; ++c) {
+        if (starts_with(c, "ы") || starts_with(c, "э") || starts_with(c, "ё")) return 1;
+    }
     for (size_t i = 0; i < sizeof(k_words) / sizeof(k_words[0]); ++i) {
         if (strcmp(w, k_words[i]) == 0) return 1;
+    }
+    return 0;
+}
+
+// True when `list`, words with spaces between them, holds `w`.
+static int listed(const char * list, const char * w) {
+    const size_t len = strlen(w);
+    while (*list) {
+        size_t n = 0;
+        while (list[n] && list[n] != ' ') ++n;
+        if (n > 0 && n == len && memcmp(list, w, n) == 0) return 1;
+        list += n + (list[n] == ' ');
+    }
+    return 0;
+}
+
+// Someone who reads out "five, six, one" pauses after each, and marks there
+// would keep the parts from becoming one number later. So 1 for a number in any
+// form and for what is said inside one, 2 for "third", which can only end it,
+// and 0 for every other word. RussianNumbers.swift has the same Russian words.
+static int number_word(const char * w) {
+    static const char k_numbers[] =
+        "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen "
+        "sixteen seventeen eighteen nineteen twenty thirty forty fifty sixty seventy eighty ninety hundred "
+        "thousand million billion point minus plus dash "
+        "ноль нуль ноля нуля нолю нулю нолём нолем нулём нулем ноле нуле один одна одно одни одного одной "
+        "одному одним одном одну одною одних одними два две двух двум двумя три трёх трех трём трем тремя "
+        "четыре четырёх четырех четырём четырем четырьмя пять пяти пятью шесть шести шестью семь семи "
+        "семью восемь восьми восемью восьмью девять девяти девятью десять десяти десятью одиннадцать "
+        "одиннадцати одиннадцатью двенадцать двенадцати двенадцатью тринадцать тринадцати тринадцатью "
+        "четырнадцать четырнадцати четырнадцатью пятнадцать пятнадцати пятнадцатью шестнадцать шестнадцати "
+        "шестнадцатью семнадцать семнадцати семнадцатью восемнадцать восемнадцати восемнадцатью "
+        "девятнадцать девятнадцати девятнадцатью двадцать двадцати двадцатью тридцать тридцати тридцатью "
+        "сорок сорока пятьдесят пятидесяти пятьюдесятью шестьдесят шестидесяти шестьюдесятью семьдесят "
+        "семидесяти семьюдесятью восемьдесят восьмидесяти восемьюдесятью восьмьюдесятью девяносто "
+        "девяноста сто ста двести двухсот двумстам двумястами двухстах триста трёхсот трехсот трёмстам "
+        "тремстам тремястами трёхстах трехстах четыреста четырёхсот четырехсот четырёмстам четыремстам "
+        "четырьмястами четырёхстах четырехстах пятьсот пятисот пятистам пятьюстами пятистах шестьсот "
+        "шестисот шестистам шестьюстами шестистах семьсот семисот семистам семьюстами семистах восемьсот "
+        "восьмисот восьмистам восемьюстами восьмьюстами восьмистах девятьсот девятисот девятистам "
+        "девятьюстами девятистах тысяча тысячи тысяче тысячу тысячей тысячею тысяч тысячам тысячами "
+        "тысячах миллион миллиона миллиону миллионом миллионе миллионы миллионов миллионам миллионами "
+        "миллионах миллиард миллиарда миллиарду миллиардом миллиарде миллиарды миллиардов миллиардам "
+        "миллиардами миллиардах полтора полторы полутора целая целой целую целых минус плюс тире дефис "
+        "точка дробь слэш";
+    static const char k_last[] =
+        "first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth "
+        "fourteenth fifteenth sixteenth seventeenth eighteenth nineteenth twentieth thirtieth fortieth "
+        "fiftieth sixtieth seventieth eightieth ninetieth hundredth thousandth";
+    // "Третьего", "двадцатом": a stem and the ending of an adjective.
+    static const char * const k_stems[] = {
+        "перв",  "втор",  "трет", "четверт", "четвёрт", "пят",  "шест", "седьм", "восьм", "девят",
+        "десят", "одинн", "двен", "трин",    "четырн",  "семн", "восе", "двад",  "трид",  "сорок",
+        "семид", "девян", "сот",  "двух",    "трех",    "трёх", "четы", "семис", "тысячн",
+    };
+    static const char k_endings[] = "ый ой ий го му ым им ом ем ая ья ую ью ое ье ей ые ых ми";
+    for (const char * c = w; *c; ++c) {
+        if (*c >= '0' && *c <= '9') return 1;
+    }
+    if (listed(k_numbers, w)) return 1;
+    if (listed(k_last, w)) return 2;
+    if (starts_with(w, "вторник") || starts_with(w, "пятниц")) return 0;
+    const size_t len = strlen(w);
+    for (size_t i = 0; i < sizeof(k_stems) / sizeof(k_stems[0]); ++i) {
+        // An ending is two letters of two bytes.
+        if (len >= strlen(k_stems[i]) + 4 && starts_with(w, k_stems[i]) && listed(k_endings, w + len - 4)) return 2;
     }
     return 0;
 }
@@ -2746,7 +2820,7 @@ static int find_bare_words(const struct ore_session * s, const ore_raw_token * r
             continue;
         }
         mark_word * w = &words[n++];
-        *w            = (mark_word) { i, j, 0, 0, 0, 0 };
+        *w            = (mark_word) { i, j, 0, 0, 0, 0, 0 };
         w->marked     = is_mark(word[len - 1]) || word[len - 1] == '-' || (last >= 0x80u && !is_russian(last));
         w->fixed      = capital > 0;
         w->is_i       = word[0] == 'i' && (word[1] == '\'' || !is_ascii_alnum(word[1]));
@@ -2760,6 +2834,7 @@ static int find_bare_words(const struct ore_session * s, const ore_raw_token * r
             w[-1].letter = 1;
         }
         w->letter = len != 1 || !is_lower(word[0]) || w->is_i ? 0 : word[0] == 'a' ? 2 : 1;
+        w->number = (uint8_t) number_word(word);
         memcpy(before, word, len + 1);
         russian += russian_word(word);
         const int common = english_word(word);
@@ -2937,7 +3012,8 @@ void ore_restore_marks(struct ore_session * s, int opens_text) {
         }
         for (int k = w->first + (large > 0); k < w->end; ++k) out[n_out++] = d->raw[k];
         stopped = 0;
-        if (w->marked) continue;
+        // A number stays in one piece: nothing goes between "six hundred" and "seventy".
+        if (w->marked || (w->number == 1 && i + 1 < n && words[i + 1].number)) continue;
 
         while (fed < n_out) feed_token(s, &cur, &nxt, out[fed++].id);
         // No sentence ends between the letters of a name spelled out: "the at m".

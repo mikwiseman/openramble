@@ -1859,6 +1859,43 @@ static void test_marks_russian(void) {
     marks_free(&c);
 }
 
+// Numbers read out part by part: the pauses between the parts are no commas.
+static void test_marks_numbers(void) {
+    enum { COMMA, STOP, ASK, ME, NEED, CODE, HUNDREDS, TENS, FOUR, THIRD, FRIDAY, FIGURES, THE, IS, SIX, HUNDRED, SEVENTY, LAST, PLEASE };
+#define SP "\xE2\x96\x81"
+    static const char * pieces[MK_NT] = {
+        ",",           ".",           "?",          SP "мне", SP "нужно", SP "код",  SP "шестьсот", SP "семьдесят",
+        SP "четыре",   SP "третьего", SP "пятницей", SP "674", SP "the",   SP "is",   SP "six",      SP "hundred",
+        SP "seventy",  SP "third",    SP "please",  SP "e1",  SP "e2",    SP "e3",   SP "e4",       "<unk>",
+        "<blank>",
+    };
+#undef SP
+    static marks_case c;
+    marks_model(&c, pieces, 23);
+
+    const int read_out[9] = { ME, NEED, HUNDREDS, TENS, FOUR, FOUR, CODE, ME, NEED };
+    marks_say(&c, read_out, 9);
+    for (int i = 0; i < 8; ++i) marks_near(&c, i, COMMA, 9.0f);
+    marks_near(&c, 3, STOP, 9.8f);
+    marks_near(&c, 8, STOP, 9.0f);
+    ore_restore_marks(&c.s, 0);
+    MARKS_ARE(" мне, нужно, шестьсот семьдесят четыре четыре, код, мне, нужно.", "a Russian number");
+
+    // "Third" ends a number and does not begin one; Friday is no fifth.
+    const int day[9] = { ME, NEED, TENS, THIRD, FOUR, FRIDAY, FIGURES, FOUR, CODE };
+    marks_say(&c, day, 9);
+    for (int i = 0; i < 8; ++i) marks_near(&c, i, COMMA, 9.0f);
+    ore_restore_marks(&c.s, 0);
+    MARKS_ARE(" мне, нужно, семьдесят третьего, четыре, пятницей, 674 четыре, код", "a day, a weekday and figures");
+
+    const int english[9] = { THE, IS, PLEASE, SIX, HUNDRED, SEVENTY, LAST, SIX, PLEASE };
+    marks_say(&c, english, 9);
+    for (int i = 0; i < 8; ++i) marks_near(&c, i, COMMA, 9.0f);
+    ore_restore_marks(&c.s, 0);
+    MARKS_ARE(" the, is, please, six hundred seventy third, six, please", "an English number");
+    marks_free(&c);
+}
+
 static void test_vad_api(void) {
     // NULL and invalid-argument checks.
     CHECK(ore_model_has_vad(NULL) == 0, "vad: NULL model must report has_vad=0");
@@ -4114,6 +4151,7 @@ int main(int argc, char ** argv) {
     test_beam_and_trie_fixes();
     test_marks();
     test_marks_russian();
+    test_marks_numbers();
     test_vad_api();
     test_speaker();
     test_ts_fastconformer(scratch);
