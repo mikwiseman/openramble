@@ -1,5 +1,6 @@
 import DictationCore
 import OpenRambleKit
+import RambleDevices
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -14,6 +15,7 @@ struct TakeNavigationTarget: Hashable {
 struct HomeView: View {
     @Environment(Dictation.self) private var dictation
     @Environment(TakeStore.self) private var store
+    @Environment(Devices.self) private var devices
     @Environment(DiarizationSetup.self) private var diarization
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -95,7 +97,7 @@ struct HomeView: View {
             .accessibilityHidden(true)
         }
         .sheet(isPresented: $showsSettings) { SettingsView() }
-        .sheet(isPresented: $showsNumbers) { NumbersView(stats: dictation.statsSnapshot) }
+        .sheet(isPresented: $showsNumbers) { NumbersView(stats: allNumbers) }
         .fullScreenCover(isPresented: $showsWalkMode) { WalkModeView() }
         .sheet(isPresented: $teachesVoice) {
             VoiceLockTeachingView(fresh: false, onSkip: { teachesVoice = false },
@@ -284,11 +286,14 @@ struct HomeView: View {
         }
     }
 
+    /// What was dictated on all of the person's devices.
+    private var allNumbers: RambleStatsSnapshot { dictation.statsSnapshot + devices.others }
+
     /// How much was dictated altogether, and the way to the days it was said on.
     @ViewBuilder private var numbers: some View {
-        if dictation.statsSnapshot.totalWords > 0 {
+        if allNumbers.totalWords > 0 {
             Button { showsNumbers = true } label: {
-                Text(verbatim: NumbersPage.count(dictation.statsSnapshot.totalWords))
+                Text(verbatim: NumbersPage.count(allNumbers.totalWords))
                     .typeset(Bauspiel.Typography.note)
                     .foregroundStyle(Bauspiel.Palette.secondary)
                     .monospacedDigit()

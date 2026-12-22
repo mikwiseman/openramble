@@ -42,7 +42,6 @@ openramble lecture.m4a --hebrew > lecture.txt
 openramble meetings list --json --completed-only
 openramble meetings get latest
 openramble dictionary add "WaiWai" --spoken "вай вай"
-openramble dictionary link --qr
 openramble --check-model
 ```
 

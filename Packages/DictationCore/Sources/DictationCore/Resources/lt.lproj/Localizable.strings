@@ -808,16 +808,9 @@
 "Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (CC BY 4.0), CoreML conversions by FluidInference." = "Kalbėtojams atpažinti naudojami pyannote segmentation (MIT) ir WeSpeaker ResNet34 (CC BY 4.0), CoreML konversijos – FluidInference.";
 "This link is not an OpenRamble dictionary sync link." = "Ši nuoroda nėra OpenRamble žodyno sinchronizavimo nuoroda.";
 "This dictionary link needs a newer version of OpenRamble (format %@)." = "Šiai žodyno nuorodai reikia naujesnės OpenRamble versijos (formatas %@).";
-"The dictionary sync link couldn't be read." = "Nepavyko nuskaityti žodyno sinchronizavimo nuorodos.";
-"The dictionary is too large for a single link. Share it as a JSON file instead." = "Žodynas per didelis vienai nuorodai. Bendrinkite jį kaip JSON failą.";
-"Sync to iPhone" = "Perkelti į iPhone";
-"Sync to iPhone or another Mac" = "Perkelti į iPhone ar kitą Mac";
-"Scan with iPhone Camera to merge your words and snippets offline." = "Nuskaitykite iPhone kamera, kad žodžiai ir trumpiniai būtų sujungti be interneto.";
 "Your dictionary is large for a QR code. Share the JSON file via AirDrop or open OpenRamble on a nearby iPhone via Handoff." = "Žodynas per didelis QR kodui. Bendrinkite JSON failą per AirDrop arba atidarykite OpenRamble netoliese esančiame iPhone per Handoff.";
 "Share…" = "Bendrinti…";
 "Copy Link" = "Kopijuoti nuorodą";
-"Nearby iPhones signed into the same Apple Account can also pick this up through Handoff." = "Netoliese esantys iPhone, prisijungę prie tos pačios Apple paskyros, taip pat gali gauti žodyną per Handoff.";
-"Sync your words and snippets to iPhone without cloud storage" = "Perkelkite žodžius ir trumpinius į iPhone be debesies saugyklos";
 
 // MARK: - Onboarding and Feature Guide
 "Clean Verbatim" = "Clean Verbatim";
@@ -893,8 +886,6 @@
 "Voice snippets and sharing" = "Balso trumpiniai ir perkėlimas";
 "Expand short spoken triggers" = "Trumpa frazė virsta ilgu tekstu";
 "Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline in under a millisecond." = "Susiekite trumpą frazę, pvz., „mano kalendorius“ ar „pristatymo adresas“, su tikslia nuoroda, el. pašto adresu ar teksto bloku. Trumpiniai išskleidžiami be interneto greičiau nei per milisekundę.";
-"Move your list between Mac and iPhone" = "Perkelkite sąrašą tarp Mac ir iPhone";
-"Open Settings under Dictionary and click Sync to iPhone to transfer words and snippets offline with a QR code, AirDrop file, or Apple Continuity Handoff. Nothing goes through a cloud account." = "Nustatymų skiltyje „Žodynas“ spustelėkite „Perkelti į iPhone“, kad perkeltumėte žodžius ir trumpinius be interneto: QR kodu, AirDrop failu ar per Apple Continuity Handoff. Niekas nekeliauja per debesies paskyrą.";
 "Meeting recorder and speaker labels" = "Susitikimų įrašymas ir kalbėtojų žymos";
 "Record both sides of a call locally" = "Įrašykite abi skambučio puses savo Mac kompiuteryje";
 "Press %@ from any app, or choose Start Recording in the menu bar, to capture your microphone and what your Mac plays. OpenRamble transcribes while you record and labels You and Others." = "Bet kurioje programoje paspauskite %@ arba meniu juostoje pasirinkite „Pradėti įrašymą“, kad įrašytumėte mikrofoną ir tai, ką groja jūsų Mac. OpenRamble transkribuoja jums įrašant ir pažymi kalbėtojus „Jūs“ ir „Pašnekovai“.";
@@ -1135,11 +1126,9 @@
 "Code editors and terminals get one plain line. Writing apps get paragraphs and lists." = "Kodo redaktoriai ir terminalai gauna vieną paprastą eilutę. Rašymo programos gauna pastraipas ir sąrašus.";
 "Command-line tool" = "Komandinės eilutės įrankis";
 "Connect" = "Prijungti";
-"Connect Antigravity, Claude, or Codex in one click from Settings under Setup. Ask it to personalize Ramble and it scans your projects and contacts for names and companies, loads them live on Mac, and shows a QR code for your iPhone." = "Nustatymų skiltyje „Sąranka“ vienu spustelėjimu prijunkite Antigravity, Claude ar Codex. Paprašykite pritaikyti Ramble – DI peržiūrės jūsų projektus ir kontaktus, suras vardus ir įmonių pavadinimus, iškart įkels juos į Mac ir parodys QR kodą jūsų iPhone.";
 "Connecting adds a plugin on this Mac. Your AI app can then learn your names and publish the recordings you choose. Ramble itself still sends nothing." = "Prisijungimas prideda papildinį šiame Mac. Jūsų DI programa gali išmokti jūsų vardus ir paskelbti pasirinktus įrašus. Pats Ramble nieko nesiunčia.";
 "Copied. %@ is blocking paste. Press ⌘V to paste." = "Nukopijuota. %@ blokuoja įklijavimą. Spauskite ⌘V.";
 "Copy for agent" = "Kopijuoti agentui";
-"Copy link" = "Kopijuoti nuorodą";
 "Copy prompt" = "Kopijuoti pritaikymo užklausą";
 "Copy summary" = "Kopijuoti santrauką";
 "Copy transcript" = "Kopijuoti transkripciją";
@@ -1311,9 +1300,7 @@
 "This copy of Ramble does not contain the command-line tool." = "Šioje Ramble kopijoje nėra komandų eilutės įrankio.";
 "This copy of Ramble does not include the AI plugin bundle." = "Šioje Ramble kopijoje nėra DI papildinio paketo.";
 "This dictionary file needs a newer version of Ramble (format %@)." = "Šiam žodyno failui reikia naujesnės Ramble versijos (formatas %@).";
-"This dictionary link needs a newer version of Ramble (format %@)." = "Šiai žodyno nuorodai reikia naujesnės Ramble versijos (formatas %@).";
 "This file is not a Ramble dictionary." = "Šis failas nėra Ramble žodynas.";
-"This link is not a Ramble dictionary sync link." = "Ši nuoroda nėra Ramble žodyno sinchronizavimo nuoroda.";
 "Transcribe again" = "Atpažinti iš naujo";
 "Transcribe audio files using the installed speech model. Move Ramble to Applications before installing the command-line tool. Creates a link in ~/.local/bin; does not change your shell settings." = "Transkribuokite garso failus įdiegtu modeliu. Prieš diegiant komandų eilutės įrankį, perkelkite Ramble į aplanką „Applications“. Sukuriama nuoroda ~/.local/bin; apvalkalo nustatymai nekeičiami.";
 "Transcribe this audio again" = "Atpažinti šį įrašą iš naujo";
@@ -1331,7 +1318,6 @@
 "Words appear in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Jums kalbant, žodžiai atsiranda plaukiojančiame diktavimo skydelyje. Kol žodžiai matomi, skydelis nerodomas ekrano kopijose ir bendrinant ekraną. Nustatymuose galite jį padėti viršuje, po MacBook išpjova arba apačioje.";
 "You are told" = "Tau pranešama";
 "You can keep working. The download won’t be interrupted." = "Galite dirbti toliau. Atsisiuntimas nenutrūks.";
-"Your dictionary is large for a QR code. Share the JSON file via AirDrop or open Ramble on a nearby iPhone via Handoff." = "Žodynas per didelis QR kodui. Bendrinkite JSON failą per AirDrop arba atidarykite Ramble netoliese esančiame iPhone per Handoff.";
 "Your last dictation was not pasted." = "Paskutinis diktavimas nebuvo įklijuotas.";
 "Your last dictation, one shortcut away" = "Paskutinis diktavimas vienu sparčiuoju klavišu";
 "macOS calls this Accessibility. Ramble puts text at your cursor and reads nothing else." = "macOS tai vadina Prieinamumu. Ramble įrašo tekstą prie žymeklio ir nieko kito neskaito.";
@@ -1485,3 +1471,19 @@
 "Words per minute" = "Žodžiai per minutę";
 "Time saved is compared with typing %@ words a minute." = "Sutaupytas laikas, palyginti su rinkimu klaviatūra %@ žodžių per minutę greičiu.";
 "Mail, Notes, Slack, browsers, and document editors use Prose mode with spoken paragraphs, pauses for new paragraphs, and bullet lists." = "Mail, Notes, Slack, naršyklės ir dokumentų redaktoriai naudoja prozos režimą: pastraipos balsu, pauzės naujoms pastraipoms ir ženklelių sąrašai.";
+"Connect Antigravity, Claude, or Codex in one click in Settings under Integrations. Ask it to personalize Ramble: it looks for names and companies in your projects and contacts and adds them to your dictionary." = "Nustatymų skiltyje „Integracijos“ vienu spustelėjimu prijunkite Antigravity, Claude ar Codex. Paprašykite pritaikyti Ramble: DI suras vardus ir įmonių pavadinimus jūsų projektuose ir kontaktuose ir įtrauks juos į žodyną.";
+"Your devices" = "Jūsų įrenginiai";
+"Add a device" = "Pridėti įrenginį";
+"Does %@ show the same number?" = "Ar %@ rodo tą patį skaičių?";
+"The numbers were not the same, so nothing was shared. Try again." = "Skaičiai nesutapo, todėl niekas nebuvo bendrinama. Bandykite dar kartą.";
+"No" = "Ne";
+"Forget" = "Pamiršti";
+"Open Ramble on the other device and choose “%@” in its settings too. Both have to be on the same network." = "Kitame įrenginyje atidarykite Ramble ir nustatymuose taip pat pasirinkite „%@“. Abu turi būti tame pačiame tinkle.";
+"The connection was lost. Try again." = "Ryšys nutrūko. Bandykite dar kartą.";
+"Update Ramble on both devices, then try again." = "Atnaujinkite Ramble abiejuose įrenginiuose ir bandykite dar kartą.";
+"Ramble can’t see your network. Connect both devices to the same Wi-Fi and try again." = "Ramble nemato jūsų tinklo. Prijunkite abu įrenginius prie to paties „Wi-Fi“ ir bandykite dar kartą.";
+"The dictionary and your numbers stay the same on all of them, over your own network, without the internet." = "Žodynas ir jūsų skaičiai visuose vienodi, per jūsų pačių tinklą ir be interneto.";
+"Yes, the same" = "Taip, tą patį";
+"Last synced: %@" = "Paskutinį kartą sinchronizuota: %@";
+"Now answer on %@." = "Dabar atsakykite įrenginyje %@.";
+"Allow Ramble to use your local network in Settings." = "Nustatymuose leiskite Ramble naudotis jūsų vietiniu tinklu.";

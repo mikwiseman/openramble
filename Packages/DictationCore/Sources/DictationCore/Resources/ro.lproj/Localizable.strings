@@ -808,16 +808,9 @@
 "Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (CC BY 4.0), CoreML conversions by FluidInference." = "Identificarea vorbitorilor folosește pyannote segmentation (MIT) și WeSpeaker ResNet34 (CC BY 4.0), conversii CoreML de FluidInference.";
 "This link is not an OpenRamble dictionary sync link." = "Acest link nu este un link de sincronizare a dicționarului OpenRamble.";
 "This dictionary link needs a newer version of OpenRamble (format %@)." = "Acest link de dicționar necesită o versiune mai nouă a OpenRamble (format %@).";
-"The dictionary sync link couldn't be read." = "Linkul de sincronizare a dicționarului nu a putut fi citit.";
-"The dictionary is too large for a single link. Share it as a JSON file instead." = "Dicționarul este prea mare pentru un singur link. Partajați-l ca fișier JSON.";
-"Sync to iPhone" = "Sincronizați cu iPhone";
-"Sync to iPhone or another Mac" = "Sincronizați cu iPhone sau alt Mac";
-"Scan with iPhone Camera to merge your words and snippets offline." = "Scanați cu aplicația Cameră de pe iPhone pentru a combina offline cuvintele și fragmentele dvs.";
 "Your dictionary is large for a QR code. Share the JSON file via AirDrop or open OpenRamble on a nearby iPhone via Handoff." = "Dicționarul dvs. este prea mare pentru un cod QR. Partajați fișierul JSON prin AirDrop sau deschideți OpenRamble pe un iPhone din apropiere prin Handoff.";
 "Share…" = "Partajați…";
 "Copy Link" = "Copiați linkul";
-"Nearby iPhones signed into the same Apple Account can also pick this up through Handoff." = "iPhone-urile din apropiere conectate cu același cont Apple îl pot prelua și prin Handoff.";
-"Sync your words and snippets to iPhone without cloud storage" = "Sincronizați cuvintele și fragmentele cu iPhone, fără stocare în cloud";
 
 // MARK: - Onboarding and Feature Guide
 "Clean Verbatim" = "Clean Verbatim";
@@ -893,8 +886,6 @@
 "Voice snippets and sharing" = "Fragmente vocale și partajare";
 "Expand short spoken triggers" = "Extindeți frazele scurte rostite";
 "Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline in under a millisecond." = "Asociați o frază scurtă, cum ar fi „calendarul meu” sau „adresa de livrare”, cu un link exact, o adresă de e-mail sau un bloc de text. Fragmentele se extind offline în mai puțin de o milisecundă.";
-"Move your list between Mac and iPhone" = "Mutați lista între Mac și iPhone";
-"Open Settings under Dictionary and click Sync to iPhone to transfer words and snippets offline with a QR code, AirDrop file, or Apple Continuity Handoff. Nothing goes through a cloud account." = "Deschideți Configurări, la Dicționar, și faceți clic pe „Sincronizați cu iPhone” pentru a transfera offline cuvintele și fragmentele printr-un cod QR, un fișier AirDrop sau Handoff din Apple Continuity. Nimic nu trece printr-un cont în cloud.";
 "Meeting recorder and speaker labels" = "Înregistrarea întâlnirilor și etichete pentru vorbitori";
 "Record both sides of a call locally" = "Înregistrați local ambele părți ale unui apel";
 "Press %@ from any app, or choose Start Recording in the menu bar, to capture your microphone and what your Mac plays. OpenRamble transcribes while you record and labels You and Others." = "Apăsați %@ din orice aplicație sau alegeți „Începeți înregistrarea” din bara de meniu pentru a capta microfonul și ce redă Mac-ul. OpenRamble transcrie în timp ce înregistrați și etichetează „Dvs.” și „Ceilalți”.";
@@ -1135,11 +1126,9 @@
 "Code editors and terminals get one plain line. Writing apps get paragraphs and lists." = "Editoarele de cod și terminalele primesc o linie simplă. Aplicațiile de scris primesc paragrafe și liste.";
 "Command-line tool" = "Instrument de linie de comandă";
 "Connect" = "Conectare";
-"Connect Antigravity, Claude, or Codex in one click from Settings under Setup. Ask it to personalize Ramble and it scans your projects and contacts for names and companies, loads them live on Mac, and shows a QR code for your iPhone." = "Conectați Antigravity, Claude sau Codex cu un singur clic, din Configurări, la Instalare. Cereți-i să personalizeze Ramble: caută nume și companii în proiectele și contactele dvs., le încarcă imediat pe Mac și afișează un cod QR pentru iPhone.";
 "Connecting adds a plugin on this Mac. Your AI app can then learn your names and publish the recordings you choose. Ramble itself still sends nothing." = "Conectarea adaugă un plugin pe acest Mac. Aplicația ta AI poate învăța numele tale și publica înregistrările alese. Ramble în sine nu trimite nimic.";
 "Copied. %@ is blocking paste. Press ⌘V to paste." = "Copiat. %@ blochează lipirea. Apăsați ⌘V.";
 "Copy for agent" = "Copiați pentru agent";
-"Copy link" = "Copiați linkul";
 "Copy prompt" = "Copiați promptul de personalizare";
 "Copy summary" = "Copiați rezumatul";
 "Copy transcript" = "Copiați transcrierea";
@@ -1311,9 +1300,7 @@
 "This copy of Ramble does not contain the command-line tool." = "Această copie a Ramble nu conține instrumentul din linia de comandă.";
 "This copy of Ramble does not include the AI plugin bundle." = "Această copie a Ramble nu include pachetul de pluginuri IA.";
 "This dictionary file needs a newer version of Ramble (format %@)." = "Acest fișier de dicționar necesită o versiune mai nouă a Ramble (format %@).";
-"This dictionary link needs a newer version of Ramble (format %@)." = "Acest link de dicționar necesită o versiune mai nouă a Ramble (format %@).";
 "This file is not a Ramble dictionary." = "Acest fișier nu este un dicționar Ramble.";
-"This link is not a Ramble dictionary sync link." = "Acest link nu este un link de sincronizare a dicționarului Ramble.";
 "Transcribe again" = "Recunoașteți din nou";
 "Transcribe audio files using the installed speech model. Move Ramble to Applications before installing the command-line tool. Creates a link in ~/.local/bin; does not change your shell settings." = "Transcrieți fișiere audio cu modelul instalat. Mutați Ramble în dosarul Aplicații înainte de a instala instrumentul din linia de comandă. Creează un link în ~/.local/bin; nu modifică configurările shellului.";
 "Transcribe this audio again" = "Recunoașteți din nou această înregistrare";
@@ -1331,7 +1318,6 @@
 "Words appear in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Cuvintele apar în panoul plutitor de dictare pe măsură ce vorbiți. Cât timp se văd cuvintele, panoul rămâne ascuns în capturile de ecran și în partajarea ecranului. Din Configurări îl puteți plasa sus, sub decupajul MacBook-ului sau jos.";
 "You are told" = "Ești anunțat";
 "You can keep working. The download won’t be interrupted." = "Puteți lucra în continuare. Descărcarea nu va fi întreruptă.";
-"Your dictionary is large for a QR code. Share the JSON file via AirDrop or open Ramble on a nearby iPhone via Handoff." = "Dicționarul dvs. este prea mare pentru un cod QR. Partajați fișierul JSON prin AirDrop sau deschideți Ramble pe un iPhone din apropiere prin Handoff.";
 "Your last dictation was not pasted." = "Ultima dictare nu a fost lipită.";
 "Your last dictation, one shortcut away" = "Ultima dictare, la o scurtătură distanță";
 "macOS calls this Accessibility. Ramble puts text at your cursor and reads nothing else." = "macOS numește asta Accesibilitate. Ramble pune textul la cursor și nu citește nimic altceva.";
@@ -1485,3 +1471,19 @@
 "Words per minute" = "Cuvinte pe minut";
 "Time saved is compared with typing %@ words a minute." = "Timp economisit față de tastarea a %@ de cuvinte pe minut.";
 "Mail, Notes, Slack, browsers, and document editors use Prose mode with spoken paragraphs, pauses for new paragraphs, and bullet lists." = "Mail, Notițe, Slack, browserele și editoarele de documente folosesc modul Proză, cu paragrafe dictate, pauze pentru paragrafe noi și liste cu marcatori.";
+"Connect Antigravity, Claude, or Codex in one click in Settings under Integrations. Ask it to personalize Ramble: it looks for names and companies in your projects and contacts and adds them to your dictionary." = "Conectați Antigravity, Claude sau Codex cu un singur clic, din Configurări, la Integrări. Cereți-i să personalizeze Ramble: caută nume și companii în proiectele și contactele dvs. și le adaugă în dicționar.";
+"Your devices" = "Dispozitivele dvs.";
+"Add a device" = "Adăugați un dispozitiv";
+"Does %@ show the same number?" = "%@ arată același număr?";
+"The numbers were not the same, so nothing was shared. Try again." = "Numerele nu au fost aceleași, așa că nu s-a partajat nimic. Încercați din nou.";
+"No" = "Nu";
+"Forget" = "Uită";
+"Open Ramble on the other device and choose “%@” in its settings too. Both have to be on the same network." = "Pe celălalt dispozitiv, deschideți Ramble și alegeți și acolo „%@” în configurări. Ambele trebuie să fie în aceeași rețea.";
+"The connection was lost. Try again." = "Conexiunea s-a pierdut. Încercați din nou.";
+"Update Ramble on both devices, then try again." = "Actualizați Ramble pe ambele dispozitive, apoi încercați din nou.";
+"Ramble can’t see your network. Connect both devices to the same Wi-Fi and try again." = "Ramble nu vede rețeaua dvs. Conectați ambele dispozitive la același Wi-Fi și încercați din nou.";
+"The dictionary and your numbers stay the same on all of them, over your own network, without the internet." = "Dicționarul și cifrele dvs. sunt aceleași pe toate, prin rețeaua dvs. și fără internet.";
+"Yes, the same" = "Da, același";
+"Last synced: %@" = "Ultima sincronizare: %@";
+"Now answer on %@." = "Acum răspundeți pe %@.";
+"Allow Ramble to use your local network in Settings." = "Permiteți lui Ramble să folosească rețeaua locală, în Configurări.";

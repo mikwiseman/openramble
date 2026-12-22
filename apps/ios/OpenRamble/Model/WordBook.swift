@@ -5,8 +5,7 @@ import Observation
 /// The person's own words and voice snippets.
 ///
 /// Kept in the same portable JSON envelope as the Mac's dictionary
-/// (`DictionaryTransfer`), so both words and snippets move between Mac and
-/// iPhone as one file via AirDrop or Files. Stored in Application Support
+/// (`DictionaryTransfer`), so both words and snippets can move as one file. Stored in Application Support
 /// outside iCloud Backup.
 @MainActor
 @Observable
@@ -17,6 +16,10 @@ final class WordBook {
     private(set) var failure: String?
     /// Told about every change, so recognition and cleanup use the new entries at once.
     @ObservationIgnored var onChange: (([DictionaryReplacement], [VoiceSnippet]) -> Void)?
+    /// Told when the person changed the book on this device.
+    @ObservationIgnored var onEdit: (() -> Void)?
+    /// The book is there and could not be read, so it only looks empty.
+    private(set) var isUnread = false
 
     let fileURL: URL
 
@@ -90,8 +93,7 @@ final class WordBook {
         merge(bundle: try DictionaryTransfer.readBundle(data))
     }
 
-    /// Merges an already-decoded dictionary + snippets bundle (from a file,
-    /// `openramble://dictionary` link, or Continuity Handoff).
+    /// Merges an already-decoded dictionary + snippets bundle.
     func merge(bundle: DictionaryTransfer.BundleContent) -> DictionaryTransfer.MergeResult {
         let mergedWords = DictionaryTransfer.merge(existing: entries, imported: bundle.replacements)
         let mergedSnippets = DictionaryTransfer.mergeSnippets(existing: snippets, imported: bundle.snippets)
@@ -113,21 +115,50 @@ final class WordBook {
     private func commit(_ replacements: [DictionaryReplacement], snippets updatedSnippets: [VoiceSnippet]) {
         entries = replacements
         snippets = updatedSnippets
+        isUnread = false
         do {
-            try exported().write(to: fileURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            try save(replacements, snippets: updatedSnippets)
             failure = nil
         } catch {
             failure = String(localized: "Your words could not be saved: \(error.localizedDescription)")
         }
         onChange?(replacements, updatedSnippets)
+        onEdit?()
+    }
+
+    /// The words and snippets that all of the person's devices know now take the
+    /// place of those here.
+    func replace(_ replacements: [DictionaryReplacement], snippets updatedSnippets: [VoiceSnippet]) throws {
+        try save(replacements, snippets: updatedSnippets)
+        entries = replacements
+        snippets = updatedSnippets
+        isUnread = false
+        failure = nil
+        onChange?(replacements, updatedSnippets)
+    }
+
+    private func save(_ replacements: [DictionaryReplacement], snippets: [VoiceSnippet]) throws {
+        try DictionaryTransfer.export(replacements, snippets: snippets)
+            .write(to: fileURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+    }
+
+    /// Reads a book again that was locked away when the app was launched, before
+    /// the person unlocked the phone for the first time.
+    func readAgain() {
+        guard isUnread, FileManager.default.fileExists(atPath: fileURL.path) else { return }
+        load()
+        if !isUnread { onChange?(entries, snippets) }
     }
 
     private func load() {
+        guard FileManager.default.fileExists(atPath: fileURL.path) else { return }
+        isUnread = true
         guard let data = FileManager.default.contents(atPath: fileURL.path) else { return }
         do {
             let bundle = try DictionaryTransfer.readBundle(data)
             entries = bundle.replacements
             snippets = bundle.snippets
+            isUnread = false
         } catch {
             // A book that cannot be read is moved aside, never overwritten.
             let aside = fileURL.deletingLastPathComponent()

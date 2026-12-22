@@ -2,3 +2,4 @@
 "NSAudioCaptureUsageDescription" = "Ramble neemt het geluid op dat je Mac afspeelt, zodat ook de anderen in een vergadering in de transcriptie staan. De opname blijft op deze Mac en wordt nooit ergens naartoe gestuurd.";
 "NSCameraUsageDescription" = "Ramble gebruikt de camera alleen als je de camerabubbel aanzet voor een schermopname. De video blijft op deze Mac.";
 "NSScreenCaptureUsageDescription" = "Ramble neemt het scherm op dat je kiest wanneer je een schermopname start. De video blijft op deze Mac.";
+"NSLocalNetworkUsageDescription" = "Ramble zoekt je eigen apparaten, zodat je woordenboek en je cijfers overal gelijk zijn. Er gaat niets over het internet.";

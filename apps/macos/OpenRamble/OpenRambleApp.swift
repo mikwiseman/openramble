@@ -240,11 +240,6 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
             state?.receiveHandoffTake(text)
             return true
         }
-        if userActivity.activityType == DictionarySyncLink.handoffActivityType,
-           let bundle = userActivity.userInfo?["bundle"] as? Data {
-            state?.receiveHandoffDictionary(bundle)
-            return true
-        }
         if userActivity.activityType == CSSearchableItemActionType,
            let identifier = userActivity.userInfo?[CSSearchableItemActivityIdentifier] as? String {
             return state?.openSpotlightItem(uniqueIdentifier: identifier) ?? false
@@ -256,6 +251,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
     /// runtime tears its Metal device down from a static destructor, and doing
     /// that with a model still loaded aborts instead of exiting.
     func applicationWillTerminate(_ notification: Notification) {
+        state?.devices?.tell(.stop)
         state?.diagnostics.record(.appTerminating)
         state?.diagnostics.flush()
         state?.releaseEngineBeforeTermination()

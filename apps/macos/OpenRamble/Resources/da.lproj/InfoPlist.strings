@@ -2,3 +2,4 @@
 "NSAudioCaptureUsageDescription" = "Ramble optager den lyd, din Mac afspiller, så de andre i et møde kommer med i transskriptionen. Optagelsen bliver på denne Mac og sendes aldrig nogen steder hen.";
 "NSCameraUsageDescription" = "Ramble bruger kun kameraet, når du slår kameraboblen til i en skærmoptagelse. Videoen bliver på denne Mac.";
 "NSScreenCaptureUsageDescription" = "Ramble optager den skærm, du vælger, når du starter en skærmoptagelse. Videoen bliver på denne Mac.";
+"NSLocalNetworkUsageDescription" = "Ramble leder efter dine egne enheder, så ordbogen og dine tal er ens på dem alle. Intet går over internettet.";

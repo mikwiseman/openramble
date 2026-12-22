@@ -808,16 +808,9 @@
 "Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (CC BY 4.0), CoreML conversions by FluidInference." = "Определение дикторов использует pyannote segmentation (MIT) и WeSpeaker ResNet34 (CC BY 4.0), конвертация в CoreML: FluidInference.";
 "This link is not an OpenRamble dictionary sync link." = "Эта ссылка не является ссылкой синхронизации словаря OpenRamble.";
 "This dictionary link needs a newer version of OpenRamble (format %@)." = "Для этой ссылки словаря нужна более новая версия OpenRamble (формат %@).";
-"The dictionary sync link couldn't be read." = "Не удалось прочитать ссылку синхронизации словаря.";
-"The dictionary is too large for a single link. Share it as a JSON file instead." = "Словарь слишком большой для одной ссылки. Передайте его как JSON-файл.";
-"Sync to iPhone" = "На iPhone";
-"Sync to iPhone or another Mac" = "Синхронизация с iPhone или другим Mac";
-"Scan with iPhone Camera to merge your words and snippets offline." = "Наведите камеру iPhone, чтобы добавить слова и сниппеты локально без облака.";
 "Your dictionary is large for a QR code. Share the JSON file via AirDrop or open OpenRamble on a nearby iPhone via Handoff." = "Словарь великоват для QR-кода. Передайте JSON-файл по AirDrop или откройте OpenRamble на iPhone рядом через Handoff.";
 "Share…" = "Поделиться…";
 "Copy Link" = "Копировать ссылку";
-"Nearby iPhones signed into the same Apple Account can also pick this up through Handoff." = "iPhone рядом с тем же аккаунтом Apple также может принять словарь через Handoff.";
-"Sync your words and snippets to iPhone without cloud storage" = "Перенести слова и сниппеты на iPhone без облака";
 
 // MARK: - Onboarding and Feature Guide
 "Clean Verbatim" = "Clean Verbatim";
@@ -893,8 +886,6 @@
 "Voice snippets and sharing" = "Голосовые сниппеты и перенос списка";
 "Expand short spoken triggers" = "Разворачивание коротких фраз в готовый текст";
 "Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline in under a millisecond." = "Привяжите короткую фразу, например «мой календарь» или «адрес доставки», к точной ссылке, почте или шаблону. Сниппеты подставляются офлайн меньше чем за миллисекунду.";
-"Move your list between Mac and iPhone" = "Перенос словаря между Mac и iPhone";
-"Open Settings under Dictionary and click Sync to iPhone to transfer words and snippets offline with a QR code, AirDrop file, or Apple Continuity Handoff. Nothing goes through a cloud account." = "Откройте Настройки в разделе «Словарь» и нажмите «На iPhone», чтобы перенести слова и сниппеты офлайн по QR-коду, файлом через AirDrop или через Apple Continuity Handoff. Облачный аккаунт для этого не нужен.";
 "Meeting recorder and speaker labels" = "Запись встреч и определение спикеров";
 "Record both sides of a call locally" = "Запись обеих сторон звонка на этом Mac";
 "Press %@ from any app, or choose Start Recording in the menu bar, to capture your microphone and what your Mac plays. OpenRamble transcribes while you record and labels You and Others." = "Нажмите %@ в любом приложении или выберите «Начать запись» в строке меню, чтобы записать микрофон и звук системы. OpenRamble расшифровывает встречу на лету и подписывает реплики как Вы и Другие.";
@@ -1135,11 +1126,9 @@
 "Code editors and terminals get one plain line. Writing apps get paragraphs and lists." = "Редакторы кода и терминалы получают простую строку. Текстовые приложения — абзацы и списки.";
 "Command-line tool" = "Инструмент командной строки";
 "Connect" = "Подключить";
-"Connect Antigravity, Claude, or Codex in one click from Settings under Setup. Ask it to personalize Ramble and it scans your projects and contacts for names and companies, loads them live on Mac, and shows a QR code for your iPhone." = "Подключите Antigravity, Claude или Codex в один клик в Настройках в разделе «Настройка». Попросите настроить Ramble — ИИ соберёт имена и компании из ваших проектов и контактов, загрузит их на Mac и покажет QR-код для iPhone.";
 "Connecting adds a plugin on this Mac. Your AI app can then learn your names and publish the recordings you choose. Ramble itself still sends nothing." = "Подключение добавляет плагин на этот Mac. Ваше ИИ-приложение сможет запоминать ваши имена и публиковать выбранные вами записи. Сам Ramble по-прежнему ничего не отправляет.";
 "Copied. %@ is blocking paste. Press ⌘V to paste." = "Скопировано. %@ блокирует вставку. Нажмите ⌘V.";
 "Copy for agent" = "Скопировать для агента";
-"Copy link" = "Копировать ссылку";
 "Copy prompt" = "Скопировать запрос настройки";
 "Copy summary" = "Скопировать сводку";
 "Copy transcript" = "Копировать расшифровку";
@@ -1311,9 +1300,7 @@
 "This copy of Ramble does not contain the command-line tool." = "В этой копии Ramble нет инструмента командной строки.";
 "This copy of Ramble does not include the AI plugin bundle." = "В этой копии Ramble нет встроенного пакета ИИ-плагина.";
 "This dictionary file needs a newer version of Ramble (format %@)." = "Для этого словаря нужна более новая версия Ramble (формат %@).";
-"This dictionary link needs a newer version of Ramble (format %@)." = "Для этой ссылки словаря нужна более новая версия Ramble (формат %@).";
 "This file is not a Ramble dictionary." = "Это не файл словаря Ramble.";
-"This link is not a Ramble dictionary sync link." = "Эта ссылка не является ссылкой синхронизации словаря Ramble.";
 "Transcribe again" = "Распознать заново";
 "Transcribe audio files using the installed speech model. Move Ramble to Applications before installing the command-line tool. Creates a link in ~/.local/bin; does not change your shell settings." = "Расшифровка аудиофайлов с установленной моделью. Перед установкой переместите Ramble в «Программы». Создаётся ссылка в ~/.local/bin; настройки оболочки не меняются.";
 "Transcribe this audio again" = "Распознать эту запись ещё раз";
@@ -1331,7 +1318,6 @@
 "Words appear in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Слова появляются на плавающей панели диктовки прямо во время речи. Пока текст на экране, панель скрыта от скриншотов и демонстрации экрана. В Настройках ее можно разместить сверху, под вырезом MacBook или внизу.";
 "You are told" = "Вы всегда знаете";
 "You can keep working. The download won’t be interrupted." = "Можно продолжать работу. Загрузка не прервётся.";
-"Your dictionary is large for a QR code. Share the JSON file via AirDrop or open Ramble on a nearby iPhone via Handoff." = "Словарь великоват для QR-кода. Передайте JSON-файл по AirDrop или откройте Ramble на iPhone рядом через Handoff.";
 "Your last dictation was not pasted." = "Последняя диктовка не вставилась.";
 "Your last dictation, one shortcut away" = "Последняя диктовка по одному сочетанию";
 "macOS calls this Accessibility. Ramble puts text at your cursor and reads nothing else." = "В macOS это называется «Универсальный доступ». Ramble вставляет текст в позицию курсора и больше ничего не читает.";
@@ -1485,3 +1471,19 @@
 "Words per minute" = "Слов в минуту";
 "Time saved is compared with typing %@ words a minute." = "Время сэкономлено по сравнению с набором со скоростью %@ слова в минуту.";
 "Mail, Notes, Slack, browsers, and document editors use Prose mode with spoken paragraphs, pauses for new paragraphs, and bullet lists." = "Почта, Заметки, Slack, браузеры и редакторы документов используют режим Prose с абзацами по команде или паузе и списками.";
+"Connect Antigravity, Claude, or Codex in one click in Settings under Integrations. Ask it to personalize Ramble: it looks for names and companies in your projects and contacts and adds them to your dictionary." = "Подключите Antigravity, Claude или Codex в один клик в Настройках в разделе «Интеграции». Попросите настроить Ramble: ИИ найдёт имена и компании в ваших проектах и контактах и добавит их в словарь.";
+"Your devices" = "Ваши устройства";
+"Add a device" = "Добавить устройство";
+"Does %@ show the same number?" = "%@ показывает то же число?";
+"The numbers were not the same, so nothing was shared. Try again." = "Числа не совпали, поэтому ничего не передано. Попробуйте ещё раз.";
+"No" = "Нет";
+"Forget" = "Забыть";
+"Open Ramble on the other device and choose “%@” in its settings too. Both have to be on the same network." = "На другом устройстве откройте Ramble и там тоже выберите «%@» в настройках. Оба должны быть в одной сети.";
+"The connection was lost. Try again." = "Связь прервалась. Попробуйте ещё раз.";
+"Update Ramble on both devices, then try again." = "Обновите Ramble на обоих устройствах и попробуйте ещё раз.";
+"Ramble can’t see your network. Connect both devices to the same Wi-Fi and try again." = "Ramble не видит вашу сеть. Подключите оба устройства к одному Wi-Fi и попробуйте ещё раз.";
+"The dictionary and your numbers stay the same on all of them, over your own network, without the internet." = "Словарь и цифры одинаковые на всех. Они передаются по вашей сети, без интернета.";
+"Yes, the same" = "Да, то же";
+"Last synced: %@" = "Последняя синхронизация: %@";
+"Now answer on %@." = "Теперь ответьте на %@.";
+"Allow Ramble to use your local network in Settings." = "Разрешите Ramble доступ к локальной сети в Настройках.";

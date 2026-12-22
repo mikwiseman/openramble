@@ -808,16 +808,9 @@
 "Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (CC BY 4.0), CoreML conversions by FluidInference." = "Prepoznavanje govornika koristi pyannote segmentation (MIT) i WeSpeaker ResNet34 (CC BY 4.0), pretvorbe u CoreML: FluidInference.";
 "This link is not an OpenRamble dictionary sync link." = "Ovo nije link za sinkronizaciju rječnika aplikacije OpenRamble.";
 "This dictionary link needs a newer version of OpenRamble (format %@)." = "Za ovaj link rječnika potrebna je novija verzija aplikacije OpenRamble (format %@).";
-"The dictionary sync link couldn't be read." = "Link za sinkronizaciju rječnika nije moguće pročitati.";
-"The dictionary is too large for a single link. Share it as a JSON file instead." = "Rječnik je prevelik za jedan link. Podijelite ga kao JSON datoteku.";
-"Sync to iPhone" = "Prenesi na iPhone";
-"Sync to iPhone or another Mac" = "Prenesi na iPhone ili drugi Mac";
-"Scan with iPhone Camera to merge your words and snippets offline." = "Skenirajte kamerom iPhonea da biste bez interneta spojili svoje riječi i isječke.";
 "Your dictionary is large for a QR code. Share the JSON file via AirDrop or open OpenRamble on a nearby iPhone via Handoff." = "Rječnik je prevelik za QR kod. Pošaljite JSON datoteku putem AirDropa ili otvorite OpenRamble na obližnjem iPhoneu značajkom Handoff.";
 "Share…" = "Dijeli…";
 "Copy Link" = "Kopiraj link";
-"Nearby iPhones signed into the same Apple Account can also pick this up through Handoff." = "Obližnji iPhone uređaji prijavljeni na isti Apple račun mogu ovo preuzeti i značajkom Handoff.";
-"Sync your words and snippets to iPhone without cloud storage" = "Prenesite riječi i isječke na iPhone bez pohrane u oblaku";
 
 // MARK: - Onboarding and Feature Guide
 "Clean Verbatim" = "Clean Verbatim";
@@ -893,8 +886,6 @@
 "Voice snippets and sharing" = "Glasovni isječci i dijeljenje";
 "Expand short spoken triggers" = "Kratke fraze postaju cijeli tekst";
 "Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline in under a millisecond." = "Povežite kratku frazu, npr. „moj kalendar” ili „adresa za dostavu”, s točnim linkom, e-mail adresom ili blokom teksta. Isječci se umeću bez interneta za manje od milisekunde.";
-"Move your list between Mac and iPhone" = "Prenesite popis između Maca i iPhonea";
-"Open Settings under Dictionary and click Sync to iPhone to transfer words and snippets offline with a QR code, AirDrop file, or Apple Continuity Handoff. Nothing goes through a cloud account." = "U Postavkama otvorite odjeljak Rječnik i kliknite „Prenesi na iPhone” da biste riječi i isječke prenijeli bez interneta – QR kodom, datotekom putem AirDropa ili značajkom Handoff. Ništa ne prolazi kroz račun u oblaku.";
 "Meeting recorder and speaker labels" = "Snimanje sastanaka i oznake govornika";
 "Record both sides of a call locally" = "Lokalno snimite obje strane poziva";
 "Press %@ from any app, or choose Start Recording in the menu bar, to capture your microphone and what your Mac plays. OpenRamble transcribes while you record and labels You and Others." = "Pritisnite %@ u bilo kojoj aplikaciji ili odaberite „Započni snimanje” u traci s izbornicima da biste snimili mikrofon i zvuk koji Mac reproducira. OpenRamble transkribira dok snimate i označava govor kao „Vi” i „Sugovornici”.";
@@ -1135,11 +1126,9 @@
 "Code editors and terminals get one plain line. Writing apps get paragraphs and lists." = "Uređivači koda i terminali dobivaju jedan običan redak. Aplikacije za pisanje dobivaju odlomke i popise.";
 "Command-line tool" = "Alat naredbenog retka";
 "Connect" = "Poveži";
-"Connect Antigravity, Claude, or Codex in one click from Settings under Setup. Ask it to personalize Ramble and it scans your projects and contacts for names and companies, loads them live on Mac, and shows a QR code for your iPhone." = "Povežite Antigravity, Claude ili Codex jednim klikom u Postavkama, u odjeljku Postavljanje. Zatražite prilagodbu aplikacije Ramble i AI će u vašim projektima i kontaktima pronaći imena i tvrtke, odmah ih učitati na Mac i prikazati QR kod za iPhone.";
 "Connecting adds a plugin on this Mac. Your AI app can then learn your names and publish the recordings you choose. Ramble itself still sends nothing." = "Povezivanje dodaje dodatak na ovaj Mac. Vaša AI aplikacija tada može naučiti vaša imena i objaviti odabrane snimke. Sam Ramble ne šalje ništa.";
 "Copied. %@ is blocking paste. Press ⌘V to paste." = "Kopirano. %@ blokira lijepljenje. Pritisnite ⌘V.";
 "Copy for agent" = "Kopiraj za agenta";
-"Copy link" = "Kopiraj link";
 "Copy prompt" = "Kopiraj upit za prilagodbu";
 "Copy summary" = "Kopiraj sažetak";
 "Copy transcript" = "Kopiraj transkript";
@@ -1311,9 +1300,7 @@
 "This copy of Ramble does not contain the command-line tool." = "Ova kopija aplikacije Ramble ne sadrži alat za naredbeni redak.";
 "This copy of Ramble does not include the AI plugin bundle." = "Ova kopija aplikacije Ramble ne sadrži paket AI dodatka.";
 "This dictionary file needs a newer version of Ramble (format %@)." = "Za ovu datoteku rječnika potrebna je novija verzija aplikacije Ramble (format %@).";
-"This dictionary link needs a newer version of Ramble (format %@)." = "Za ovaj link rječnika potrebna je novija verzija aplikacije Ramble (format %@).";
 "This file is not a Ramble dictionary." = "Ova datoteka nije rječnik aplikacije Ramble.";
-"This link is not a Ramble dictionary sync link." = "Ovo nije link za sinkronizaciju rječnika aplikacije Ramble.";
 "Transcribe again" = "Ponovno prepoznaj";
 "Transcribe audio files using the installed speech model. Move Ramble to Applications before installing the command-line tool. Creates a link in ~/.local/bin; does not change your shell settings." = "Transkribirajte zvučne datoteke instaliranim modelom. Prije instalacije alata za naredbeni redak premjestite Ramble u mapu Aplikacije. Stvara vezu u ~/.local/bin; ne mijenja postavke ljuske.";
 "Transcribe this audio again" = "Ponovno prepoznaj ovu snimku";
@@ -1331,7 +1318,6 @@
 "Words appear in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Riječi se pojavljuju u plutajućem panelu diktata dok govorite. Dok su riječi vidljive, panel je skriven od snimki zaslona i dijeljenja zaslona. U Postavkama ga možete smjestiti na vrh, ispod izreza MacBooka ili na dno.";
 "You are told" = "Uvijek ste obaviješteni";
 "You can keep working. The download won’t be interrupted." = "Možete nastaviti raditi. Preuzimanje se neće prekinuti.";
-"Your dictionary is large for a QR code. Share the JSON file via AirDrop or open Ramble on a nearby iPhone via Handoff." = "Rječnik je prevelik za QR kod. Pošaljite JSON datoteku putem AirDropa ili otvorite Ramble na obližnjem iPhoneu značajkom Handoff.";
 "Your last dictation was not pasted." = "Vaš zadnji diktat nije zalijepljen.";
 "Your last dictation, one shortcut away" = "Vaš zadnji diktat na jedan prečac";
 "macOS calls this Accessibility. Ramble puts text at your cursor and reads nothing else." = "macOS to zove Pristupačnost. Ramble stavlja tekst na kursor i ne čita ništa drugo.";
@@ -1485,3 +1471,19 @@
 "Words per minute" = "Riječi u minuti";
 "Time saved is compared with typing %@ words a minute." = "Ušteđeno vrijeme u usporedbi s tipkanjem od %@ riječi u minuti.";
 "Mail, Notes, Slack, browsers, and document editors use Prose mode with spoken paragraphs, pauses for new paragraphs, and bullet lists." = "Mail, Bilješke, Slack, preglednici i uređivači dokumenata koriste način Proza s izgovorenim odlomcima, stankama za nove odlomke i natuknicama.";
+"Connect Antigravity, Claude, or Codex in one click in Settings under Integrations. Ask it to personalize Ramble: it looks for names and companies in your projects and contacts and adds them to your dictionary." = "Povežite Antigravity, Claude ili Codex jednim klikom u Postavkama, u odjeljku Integracije. Zatražite prilagodbu aplikacije Ramble i AI će u vašim projektima i kontaktima pronaći imena i tvrtke te ih dodati u rječnik.";
+"Your devices" = "Vaši uređaji";
+"Add a device" = "Dodaj uređaj";
+"Does %@ show the same number?" = "Prikazuje li %@ isti broj?";
+"The numbers were not the same, so nothing was shared. Try again." = "Brojevi nisu bili isti, pa ništa nije podijeljeno. Pokušajte ponovno.";
+"No" = "Ne";
+"Forget" = "Zaboravi";
+"Open Ramble on the other device and choose “%@” in its settings too. Both have to be on the same network." = "Na drugom uređaju otvorite Ramble i u postavkama također odaberite „%@”. Oba moraju biti na istoj mreži.";
+"The connection was lost. Try again." = "Veza je prekinuta. Pokušajte ponovno.";
+"Update Ramble on both devices, then try again." = "Ažurirajte Ramble na oba uređaja pa pokušajte ponovno.";
+"Ramble can’t see your network. Connect both devices to the same Wi-Fi and try again." = "Ramble ne vidi vašu mrežu. Povežite oba uređaja na isti Wi-Fi i pokušajte ponovno.";
+"The dictionary and your numbers stay the same on all of them, over your own network, without the internet." = "Rječnik i vaše brojke isti su na svima, preko vaše mreže i bez interneta.";
+"Yes, the same" = "Da, isti";
+"Last synced: %@" = "Zadnja sinkronizacija: %@";
+"Now answer on %@." = "Sada odgovorite na uređaju %@.";
+"Allow Ramble to use your local network in Settings." = "Dopustite Rambleu pristup lokalnoj mreži u Postavkama.";

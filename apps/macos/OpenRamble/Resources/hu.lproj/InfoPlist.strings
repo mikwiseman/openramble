@@ -2,3 +2,4 @@
 "NSAudioCaptureUsageDescription" = "Az Ramble rögzíti a Macen szóló hangot, hogy a megbeszélés többi résztvevője is bekerüljön az átiratba. A felvétel ezen a Macen marad, és soha nem kerül máshová.";
 "NSCameraUsageDescription" = "Az Ramble csak akkor használja a kamerát, ha képernyőfelvételhez bekapcsolja a kamerabuborékot. A videó ezen a Macen marad.";
 "NSScreenCaptureUsageDescription" = "Az Ramble azt a kijelzőt rögzíti, amelyet a képernyőfelvétel indításakor kiválaszt. A videó ezen a Macen marad.";
+"NSLocalNetworkUsageDescription" = "A Ramble a saját eszközeit keresi, hogy a szótára és a számai mindegyiken ugyanazok legyenek. Semmi nem megy át az interneten.";

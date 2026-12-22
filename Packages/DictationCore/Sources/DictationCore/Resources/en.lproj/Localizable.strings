@@ -808,16 +808,9 @@
 "Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (CC BY 4.0), CoreML conversions by FluidInference." = "Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (CC BY 4.0), CoreML conversions by FluidInference.";
 "This link is not an OpenRamble dictionary sync link." = "This link is not an OpenRamble dictionary sync link.";
 "This dictionary link needs a newer version of OpenRamble (format %@)." = "This dictionary link needs a newer version of OpenRamble (format %@).";
-"The dictionary sync link couldn't be read." = "The dictionary sync link couldn't be read.";
-"The dictionary is too large for a single link. Share it as a JSON file instead." = "The dictionary is too large for a single link. Share it as a JSON file instead.";
-"Sync to iPhone" = "Sync to iPhone";
-"Sync to iPhone or another Mac" = "Sync to iPhone or another Mac";
-"Scan with iPhone Camera to merge your words and snippets offline." = "Scan with iPhone Camera to merge your words and snippets offline.";
 "Your dictionary is large for a QR code. Share the JSON file via AirDrop or open OpenRamble on a nearby iPhone via Handoff." = "Your dictionary is large for a QR code. Share the JSON file via AirDrop or open OpenRamble on a nearby iPhone via Handoff.";
 "Share…" = "Share…";
 "Copy Link" = "Copy Link";
-"Nearby iPhones signed into the same Apple Account can also pick this up through Handoff." = "Nearby iPhones signed into the same Apple Account can also pick this up through Handoff.";
-"Sync your words and snippets to iPhone without cloud storage" = "Sync your words and snippets to iPhone without cloud storage";
 
 // MARK: - Onboarding and Feature Guide
 "Clean Verbatim" = "Clean Verbatim";
@@ -893,8 +886,6 @@
 "Voice snippets and sharing" = "Voice snippets and sharing";
 "Expand short spoken triggers" = "Expand short spoken triggers";
 "Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline in under a millisecond." = "Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline in under a millisecond.";
-"Move your list between Mac and iPhone" = "Move your list between Mac and iPhone";
-"Open Settings under Dictionary and click Sync to iPhone to transfer words and snippets offline with a QR code, AirDrop file, or Apple Continuity Handoff. Nothing goes through a cloud account." = "Open Settings under Dictionary and click Sync to iPhone to transfer words and snippets offline with a QR code, AirDrop file, or Apple Continuity Handoff. Nothing goes through a cloud account.";
 "Meeting recorder and speaker labels" = "Meeting recorder and speaker labels";
 "Record both sides of a call locally" = "Record both sides of a call locally";
 "Press %@ from any app, or choose Start Recording in the menu bar, to capture your microphone and what your Mac plays. OpenRamble transcribes while you record and labels You and Others." = "Press %@ from any app, or choose Start Recording in the menu bar, to capture your microphone and what your Mac plays. OpenRamble transcribes while you record and labels You and Others.";
@@ -1135,11 +1126,9 @@
 "Code editors and terminals get one plain line. Writing apps get paragraphs and lists." = "Code editors and terminals get one plain line. Writing apps get paragraphs and lists.";
 "Command-line tool" = "Command-line tool";
 "Connect" = "Connect";
-"Connect Antigravity, Claude, or Codex in one click from Settings under Setup. Ask it to personalize Ramble and it scans your projects and contacts for names and companies, loads them live on Mac, and shows a QR code for your iPhone." = "Connect Antigravity, Claude, or Codex in one click from Settings under Setup. Ask it to personalize Ramble and it scans your projects and contacts for names and companies, loads them live on Mac, and shows a QR code for your iPhone.";
 "Connecting adds a plugin on this Mac. Your AI app can then learn your names and publish the recordings you choose. Ramble itself still sends nothing." = "Connecting adds a plugin on this Mac. Your AI app can then learn your names and publish the recordings you choose. Ramble itself still sends nothing.";
 "Copied. %@ is blocking paste. Press ⌘V to paste." = "Copied. %@ is blocking paste. Press ⌘V to paste.";
 "Copy for agent" = "Copy for agent";
-"Copy link" = "Copy link";
 "Copy prompt" = "Copy prompt";
 "Copy summary" = "Copy summary";
 "Copy transcript" = "Copy transcript";
@@ -1311,9 +1300,7 @@
 "This copy of Ramble does not contain the command-line tool." = "This copy of Ramble does not contain the command-line tool.";
 "This copy of Ramble does not include the AI plugin bundle." = "This copy of Ramble does not include the AI plugin bundle.";
 "This dictionary file needs a newer version of Ramble (format %@)." = "This dictionary file needs a newer version of Ramble (format %@).";
-"This dictionary link needs a newer version of Ramble (format %@)." = "This dictionary link needs a newer version of Ramble (format %@).";
 "This file is not a Ramble dictionary." = "This file is not a Ramble dictionary.";
-"This link is not a Ramble dictionary sync link." = "This link is not a Ramble dictionary sync link.";
 "Transcribe again" = "Transcribe again";
 "Transcribe audio files using the installed speech model. Move Ramble to Applications before installing the command-line tool. Creates a link in ~/.local/bin; does not change your shell settings." = "Transcribe audio files using the installed speech model. Move Ramble to Applications before installing the command-line tool. Creates a link in ~/.local/bin; does not change your shell settings.";
 "Transcribe this audio again" = "Transcribe this audio again";
@@ -1331,7 +1318,6 @@
 "Words appear in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Words appear in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings.";
 "You are told" = "You are told";
 "You can keep working. The download won’t be interrupted." = "You can keep working. The download won’t be interrupted.";
-"Your dictionary is large for a QR code. Share the JSON file via AirDrop or open Ramble on a nearby iPhone via Handoff." = "Your dictionary is large for a QR code. Share the JSON file via AirDrop or open Ramble on a nearby iPhone via Handoff.";
 "Your last dictation was not pasted." = "Your last dictation was not pasted.";
 "Your last dictation, one shortcut away" = "Your last dictation, one shortcut away";
 "macOS calls this Accessibility. Ramble puts text at your cursor and reads nothing else." = "macOS calls this Accessibility. Ramble puts text at your cursor and reads nothing else.";
@@ -1485,3 +1471,19 @@
 "Words per minute" = "Words per minute";
 "Time saved is compared with typing %@ words a minute." = "Time saved is compared with typing %@ words a minute.";
 "Mail, Notes, Slack, browsers, and document editors use Prose mode with spoken paragraphs, pauses for new paragraphs, and bullet lists." = "Mail, Notes, Slack, browsers, and document editors use Prose mode with spoken paragraphs, pauses for new paragraphs, and bullet lists.";
+"Connect Antigravity, Claude, or Codex in one click in Settings under Integrations. Ask it to personalize Ramble: it looks for names and companies in your projects and contacts and adds them to your dictionary." = "Connect Antigravity, Claude, or Codex in one click in Settings under Integrations. Ask it to personalize Ramble: it looks for names and companies in your projects and contacts and adds them to your dictionary.";
+"Your devices" = "Your devices";
+"Add a device" = "Add a device";
+"Does %@ show the same number?" = "Does %@ show the same number?";
+"The numbers were not the same, so nothing was shared. Try again." = "The numbers were not the same, so nothing was shared. Try again.";
+"No" = "No";
+"Forget" = "Forget";
+"Open Ramble on the other device and choose “%@” in its settings too. Both have to be on the same network." = "Open Ramble on the other device and choose “%@” in its settings too. Both have to be on the same network.";
+"The connection was lost. Try again." = "The connection was lost. Try again.";
+"Update Ramble on both devices, then try again." = "Update Ramble on both devices, then try again.";
+"Ramble can’t see your network. Connect both devices to the same Wi-Fi and try again." = "Ramble can’t see your network. Connect both devices to the same Wi-Fi and try again.";
+"The dictionary and your numbers stay the same on all of them, over your own network, without the internet." = "The dictionary and your numbers stay the same on all of them, over your own network, without the internet.";
+"Yes, the same" = "Yes, the same";
+"Last synced: %@" = "Last synced: %@";
+"Now answer on %@." = "Now answer on %@.";
+"Allow Ramble to use your local network in Settings." = "Allow Ramble to use your local network in Settings.";

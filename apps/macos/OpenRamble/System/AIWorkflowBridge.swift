@@ -59,8 +59,7 @@ enum AIWorkflowBridge {
         I use and add heard-as variants backed by examples. Skip secrets, ordinary phrases and uncertain guesses. \
         Preserve my rules and flag conflicts. Count distinct written terms separately from pronunciation variants. \
         Run openramble dictionary list --json before and after importing. Reconcile every candidate with the saved \
-        entries and report source-coverage, gaps and skips. Keep the full dictionary local. For iPhone, use a \
-        local QR only if it fits, otherwise prepare the complete JSON for AirDrop. Never shorten the list to fit.
+        entries and report source-coverage, gaps and skips. Keep the full dictionary local.
         """
 
     private static let launchAgentRelativePath = "Library/LaunchAgents/is.waiwai.openramble.bridge.plist"

@@ -1,5 +1,6 @@
 import AppKit
 import DictationCore
+import RambleDevices
 import SwiftUI
 import XCTest
 
@@ -147,32 +148,6 @@ final class DictionaryImportExportTests: XCTestCase {
         XCTAssertTrue(fresh.snippets.isEmpty)
     }
 
-    func testSyncLinkAndHandoffImportThroughAppState() async throws {
-        let state = harness.makeState()
-        state.addReplacement(spoken: "open ramble", written: "OpenRamble")
-        state.addSnippet(trigger: "my site", expansion: "https://openramble.org")
-
-        let syncURL = try state.dictionarySyncURL()
-        let handoffData = try DictionarySyncLink.handoffPayload(state.replacements, snippets: state.snippets)
-
-        harness.defaults.removeObject(forKey: "replacements")
-        harness.defaults.removeObject(forKey: "voiceSnippets")
-        let fresh = harness.makeState()
-        XCTAssertTrue(fresh.replacements.isEmpty)
-
-        fresh.receiveOpenedFiles([syncURL])
-        XCTAssertEqual(fresh.replacements.map(\.written), ["OpenRamble"])
-        XCTAssertEqual(fresh.snippets.map(\.expansion), ["https://openramble.org"])
-        XCTAssertTrue(fresh.pendingOpenedFiles.isEmpty)
-
-        harness.defaults.removeObject(forKey: "replacements")
-        harness.defaults.removeObject(forKey: "voiceSnippets")
-        let handoffTarget = harness.makeState()
-        handoffTarget.receiveHandoffDictionary(handoffData)
-        XCTAssertEqual(handoffTarget.replacements.map(\.written), ["OpenRamble"])
-        XCTAssertEqual(handoffTarget.snippets.map(\.trigger), ["my site"])
-    }
-
     func testOpenedDictionaryJSONMergesInsteadOfImportingAsAudio() async throws {
         let state = harness.makeState()
         let tempFile = FileManager.default.temporaryDirectory
@@ -232,62 +207,49 @@ final class DictionaryImportExportTests: XCTestCase {
         XCTAssertEqual(state.replacements.map(\.written), ["Antigravity"])
     }
 
-    func testDictionarySyncPopoverRendersCleanly() async throws {
+    func testDictionaryPageKeepsItsWidthWithALongList() async throws {
         let state = harness.makeState()
-        state.addDictionaryWord(written: "OpenRamble", heardAs: "open ramble")
-        state.addDictionaryWord(written: "OpenRamble", heardAs: "open rumble")
-        state.addDictionaryWord(written: "OpenRamble", heardAs: "опен рамбл")
-        state.addDictionaryWord(written: "OpenRamble", heardAs: "оупен рамбл")
-        state.addDictionaryWord(written: "Wai Combinator", heardAs: "вай комбинатор")
-        state.addDictionaryWord(written: "Wai Combinator", heardAs: "вай комбинейтор")
-        state.addDictionaryWord(written: "Wai Combinator", heardAs: "вай комбинейтер")
-        state.addDictionaryWord(written: "Wai Combinator", heardAs: "вай комбинетр")
-        state.addDictionaryWord(written: "Wai Combinator", heardAs: "way combinator")
-        state.addDictionaryWord(written: "Antigravity")
-        state.addDictionaryWord(written: "Моспроект")
-        state.importDictionary(from: try DictionaryTransfer.export([
-            DictionaryReplacement(spoken: "столи", written: "Stoli", inflects: false, noAcousticBoost: true, allowsPhoneticMatching: false),
-        ]))
+        for word in ["OpenRamble", "Wai Combinator", "Antigravity", "Моспроект", "Bauspiel", "SwiftEye", "WaiPay", "WaiGoals", "ElevenLabs"] {
+            state.addDictionaryWord(written: word)
+        }
         state.addSnippet(trigger: "my repo", expansion: "https://github.com/mikwiseman/openramble")
 
-        let popover = DictionarySyncPopover(state: state, syncLinkCopied: .constant(false))
-        let popoverSize = NSHostingView(rootView: popover).fittingSize
-        XCTAssertGreaterThan(popoverSize.width, 250)
-        XCTAssertGreaterThan(popoverSize.height, 250)
-
         let settings = SettingsView(state: state, pane: .dictionary).frame(width: 720, height: 640)
-        let settingsSize = NSHostingView(rootView: settings).fittingSize
-        XCTAssertEqual(settingsSize.width, 720, accuracy: 1)
+        XCTAssertEqual(NSHostingView(rootView: settings).fittingSize.width, 720, accuracy: 1)
+    }
 
-        // With >8 word groups, the inline filter bar appears cleanly inside Words.
-        for extra in ["Bauspiel", "SwiftEye", "WaiPay", "WaiGoals", "WaiMoney", "OpenAccs", "ElevenLabs"] {
-            state.addDictionaryWord(written: extra)
-        }
-        let filteredSettings = SettingsView(state: state, pane: .dictionary).frame(width: 720, height: 640)
-        let filteredSize = NSHostingView(rootView: filteredSettings).fittingSize
-        XCTAssertEqual(filteredSize.width, 720, accuracy: 1)
+    // MARK: - The person's other devices
 
-        if let outDir = ProcessInfo.processInfo.environment["OPENRAMBLE_RENDER_SYNC_SHOTS"]
-            ?? ProcessInfo.processInfo.environment["TEST_RUNNER_RENDER_SYNC_SHOTS"] {
-            let dir = URL(fileURLWithPath: outDir, isDirectory: true)
-            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-            let renders: [(String, AnyView, NSSize, NSAppearance.Name)] = [
-                ("dictionary-settings-dark.png", AnyView(filteredSettings.environment(\.colorScheme, .dark)), NSSize(width: 720, height: 640), .darkAqua),
-                ("dictionary-settings-light.png", AnyView(filteredSettings.environment(\.colorScheme, .light)), NSSize(width: 720, height: 640), .aqua),
-                ("sync-popover.png", AnyView(popover.background(Color(nsColor: .windowBackgroundColor))), popoverSize, .darkAqua),
-            ]
-            for (name, view, size, appearanceName) in renders {
-                let host = NSHostingView(rootView: view)
-                host.appearance = NSAppearance(named: appearanceName)
-                host.frame = NSRect(origin: .zero, size: size)
-                host.layoutSubtreeIfNeeded()
-                if let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) {
-                    host.cacheDisplay(in: host.bounds, to: rep)
-                    if let png = rep.representation(using: .png, properties: [:]) {
-                        try png.write(to: dir.appending(path: name))
-                    }
-                }
-            }
-        }
+    func testWordsFromOtherDevicesTakeThePlaceOfThoseHere() async throws {
+        let state = harness.makeState()
+        state.addReplacement(spoken: "центр", written: "Sentry")
+        state.addSnippet(trigger: "my site", expansion: "https://openramble.org")
+
+        try state.write(words: [DictionaryReplacement(spoken: "codex", written: "Codex")], snippets: nil)
+        XCTAssertEqual(state.replacements.map(\.written), ["Codex"])
+        XCTAssertEqual(state.snippets.map(\.trigger), ["my site"], "nothing was said about snippets")
+
+        try state.write(words: state.replacements, snippets: [])
+        let relaunched = harness.makeState()
+        XCTAssertEqual(relaunched.replacements.map(\.written), ["Codex"])
+        XCTAssertTrue(relaunched.snippets.isEmpty)
+    }
+
+    func testAnUnreadableDictionaryIsNotToldAsAnEmptyOne() async throws {
+        let foreign = Data("written by another version".utf8)
+        harness.defaults.set(foreign, forKey: "replacements")
+        let state = harness.makeState()
+
+        XCTAssertNil(state.sharedWords, "an empty list would take every word out on the other devices")
+        XCTAssertThrowsError(try state.write(words: [], snippets: []))
+        XCTAssertEqual(harness.defaults.data(forKey: "replacements"), foreign)
+    }
+
+    func testThisMacAnnouncesNothingBeforeADeviceIsAdded() async throws {
+        let state = harness.makeState()
+        let devices = try XCTUnwrap(state.devices)
+        XCTAssertEqual(devices.view, DevicesView())
+        XCTAssertFalse(devices.isRefused)
+        XCTAssertEqual(state.allNumbers, state.rambleStats)
     }
 }

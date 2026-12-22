@@ -2,3 +2,4 @@
 "NSAudioCaptureUsageDescription" = "כדי שגם שאר המשתתפים בפגישה יופיעו בתמליל, Ramble מקליט את מה שמתנגן ב-Mac שלך. ההקלטה נשארת ב-Mac זה ואף פעם לא נשלחת לשום מקום.";
 "NSCameraUsageDescription" = "המצלמה משמשת את Ramble רק כשמפעילים את בועת המצלמה בהקלטת מסך. הווידאו נשאר ב-Mac זה.";
 "NSScreenCaptureUsageDescription" = "כשמתחילים הקלטת מסך, Ramble מקליט את המסך שבחרת. הווידאו נשאר ב-Mac זה.";
+"NSLocalNetworkUsageDescription" = "Ramble מחפש את המכשירים שלך, כדי שהמילון והמספרים יהיו זהים בכולם. שום דבר לא עובר דרך האינטרנט.";

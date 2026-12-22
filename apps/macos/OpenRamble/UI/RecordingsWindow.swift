@@ -313,7 +313,7 @@ struct RecordingsWindow: View {
             }
         }
         // Added last, so it stands first.
-        .modifier(TitleWithWords(words: state.rambleStats.totalWords) { showsNumbers = true })
+        .modifier(TitleWithWords(words: state.allNumbers.totalWords) { showsNumbers = true })
         .onChange(of: selection) { _, id in
             if id.count != 1 || id.first != player.loadedID { player.pause() }
             openWhereItWasSaid()
@@ -326,7 +326,7 @@ struct RecordingsWindow: View {
             VoiceLockTeachingView(state: state, fresh: false, onSkip: { state.showsHistoryVoiceTeaching = false },
                                   onCompleted: { state.showsHistoryVoiceTeaching = false })
         }
-        .sheet(isPresented: $showsNumbers) { NumbersSheet(stats: state.rambleStats) }
+        .sheet(isPresented: $showsNumbers) { NumbersSheet(stats: state.allNumbers) }
         .fileImporter(
             isPresented: $isChoosingFiles,
             allowedContentTypes: [.audio, .movie, .audiovisualContent],

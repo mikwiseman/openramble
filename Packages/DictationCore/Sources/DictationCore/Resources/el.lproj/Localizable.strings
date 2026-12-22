@@ -808,16 +808,9 @@
 "Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (CC BY 4.0), CoreML conversions by FluidInference." = "Η αναγνώριση ομιλητών χρησιμοποιεί τα pyannote segmentation (MIT) και WeSpeaker ResNet34 (CC BY 4.0), με μετατροπές σε CoreML από τη FluidInference.";
 "This link is not an OpenRamble dictionary sync link." = "Αυτός ο σύνδεσμος δεν είναι σύνδεσμος συγχρονισμού λεξικού OpenRamble.";
 "This dictionary link needs a newer version of OpenRamble (format %@)." = "Αυτός ο σύνδεσμος λεξικού απαιτεί νεότερη έκδοση του OpenRamble (μορφή %@).";
-"The dictionary sync link couldn't be read." = "Δεν ήταν δυνατή η ανάγνωση του συνδέσμου συγχρονισμού λεξικού.";
-"The dictionary is too large for a single link. Share it as a JSON file instead." = "Το λεξικό είναι πολύ μεγάλο για έναν σύνδεσμο. Μοιραστείτε το ως αρχείο JSON.";
-"Sync to iPhone" = "Συγχρονισμός με iPhone";
-"Sync to iPhone or another Mac" = "Συγχρονισμός με iPhone ή άλλο Mac";
-"Scan with iPhone Camera to merge your words and snippets offline." = "Σαρώστε με την Κάμερα του iPhone για να συγχωνεύσετε τις λέξεις και τα έτοιμα κείμενά σας εκτός σύνδεσης.";
 "Your dictionary is large for a QR code. Share the JSON file via AirDrop or open OpenRamble on a nearby iPhone via Handoff." = "Το λεξικό σας είναι μεγάλο για κωδικό QR. Μοιραστείτε το αρχείο JSON μέσω AirDrop ή ανοίξτε το OpenRamble σε ένα κοντινό iPhone μέσω Handoff.";
 "Share…" = "Κοινή χρήση…";
 "Copy Link" = "Αντιγραφή συνδέσμου";
-"Nearby iPhones signed into the same Apple Account can also pick this up through Handoff." = "Κοντινά iPhone συνδεδεμένα στον ίδιο λογαριασμό Apple μπορούν επίσης να το παραλάβουν μέσω Handoff.";
-"Sync your words and snippets to iPhone without cloud storage" = "Συγχρονισμός λέξεων και έτοιμων κειμένων με το iPhone χωρίς αποθήκευση στο cloud";
 
 // MARK: - Onboarding and Feature Guide
 "Clean Verbatim" = "Clean Verbatim";
@@ -893,8 +886,6 @@
 "Voice snippets and sharing" = "Έτοιμα κείμενα και μεταφορά";
 "Expand short spoken triggers" = "Σύντομες φράσεις που γίνονται ολόκληρα κείμενα";
 "Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline in under a millisecond." = "Συνδέστε μια σύντομη φράση, όπως «το ημερολόγιό μου» ή «διεύθυνση αποστολής», με έναν συγκεκριμένο σύνδεσμο, μια διεύθυνση email ή ένα κείμενο. Τα έτοιμα κείμενα μπαίνουν εκτός σύνδεσης σε λιγότερο από ένα χιλιοστό του δευτερολέπτου.";
-"Move your list between Mac and iPhone" = "Μεταφέρετε τη λίστα σας ανάμεσα σε Mac και iPhone";
-"Open Settings under Dictionary and click Sync to iPhone to transfer words and snippets offline with a QR code, AirDrop file, or Apple Continuity Handoff. Nothing goes through a cloud account." = "Ανοίξτε τις Ρυθμίσεις, στην ενότητα Λεξικό, και κάντε κλικ στο «Συγχρονισμός με iPhone» για να μεταφέρετε λέξεις και έτοιμα κείμενα εκτός σύνδεσης με κωδικό QR, αρχείο AirDrop ή Handoff της Apple Continuity. Τίποτα δεν περνά από λογαριασμό cloud.";
 "Meeting recorder and speaker labels" = "Εγγραφή συσκέψεων και ετικέτες ομιλητών";
 "Record both sides of a call locally" = "Εγγραφή και των δύο πλευρών μιας κλήσης τοπικά";
 "Press %@ from any app, or choose Start Recording in the menu bar, to capture your microphone and what your Mac plays. OpenRamble transcribes while you record and labels You and Others." = "Πατήστε %@ σε οποιαδήποτε εφαρμογή ή επιλέξτε «Έναρξη εγγραφής» στη γραμμή μενού για να καταγράψετε το μικρόφωνό σας και ό,τι παίζει το Mac σας. Το OpenRamble απομαγνητοφωνεί όσο γίνεται η εγγραφή και σημειώνει ποιος μιλά: Εσείς ή Άλλοι.";
@@ -1135,11 +1126,9 @@
 "Code editors and terminals get one plain line. Writing apps get paragraphs and lists." = "Οι επεξεργαστές κώδικα και τα τερματικά λαμβάνουν μία απλή γραμμή. Οι εφαρμογές γραφής λαμβάνουν παραγράφους και λίστες.";
 "Command-line tool" = "Εργαλείο γραμμής εντολών";
 "Connect" = "Σύνδεση";
-"Connect Antigravity, Claude, or Codex in one click from Settings under Setup. Ask it to personalize Ramble and it scans your projects and contacts for names and companies, loads them live on Mac, and shows a QR code for your iPhone." = "Συνδέστε το Antigravity, το Claude ή το Codex με ένα κλικ από τις Ρυθμίσεις, στην ενότητα Εγκατάσταση. Ζητήστε του να προσαρμόσει το Ramble και θα βρει ονόματα και εταιρείες στα έργα και τις επαφές σας, θα τα φορτώσει αμέσως στο Mac και θα εμφανίσει κωδικό QR για το iPhone σας.";
 "Connecting adds a plugin on this Mac. Your AI app can then learn your names and publish the recordings you choose. Ramble itself still sends nothing." = "Η σύνδεση προσθέτει ένα πρόσθετο σε αυτό το Mac. Η εφαρμογή AI μπορεί να μάθει τα ονόματά σας και να δημοσιεύσει τις εγγραφές που επιλέγετε. Το ίδιο το Ramble δεν στέλνει τίποτα.";
 "Copied. %@ is blocking paste. Press ⌘V to paste." = "Αντιγράφηκε. Το %@ αποκλείει την επικόλληση. Πατήστε ⌘V.";
 "Copy for agent" = "Αντιγραφή για πράκτορα ΤΝ";
-"Copy link" = "Αντιγραφή συνδέσμου";
 "Copy prompt" = "Αντιγραφή οδηγίας προσαρμογής";
 "Copy summary" = "Αντιγραφή σύνοψης";
 "Copy transcript" = "Αντιγραφή απομαγνητοφώνησης";
@@ -1311,9 +1300,7 @@
 "This copy of Ramble does not contain the command-line tool." = "Αυτό το αντίγραφο του Ramble δεν περιέχει το εργαλείο γραμμής εντολών.";
 "This copy of Ramble does not include the AI plugin bundle." = "Αυτό το αντίγραφο του Ramble δεν περιλαμβάνει το πακέτο πρόσθετων ΤΝ.";
 "This dictionary file needs a newer version of Ramble (format %@)." = "Αυτό το αρχείο λεξικού απαιτεί νεότερη έκδοση του Ramble (μορφή %@).";
-"This dictionary link needs a newer version of Ramble (format %@)." = "Αυτός ο σύνδεσμος λεξικού απαιτεί νεότερη έκδοση του Ramble (μορφή %@).";
 "This file is not a Ramble dictionary." = "Αυτό το αρχείο δεν είναι λεξικό Ramble.";
-"This link is not a Ramble dictionary sync link." = "Αυτός ο σύνδεσμος δεν είναι σύνδεσμος συγχρονισμού λεξικού Ramble.";
 "Transcribe again" = "Νέα αναγνώριση";
 "Transcribe audio files using the installed speech model. Move Ramble to Applications before installing the command-line tool. Creates a link in ~/.local/bin; does not change your shell settings." = "Απομαγνητοφώνηση αρχείων ήχου με το εγκατεστημένο μοντέλο. Μετακινήστε το Ramble στις Εφαρμογές πριν εγκαταστήσετε το εργαλείο γραμμής εντολών. Δημιουργεί σύνδεσμο στο ~/.local/bin και δεν αλλάζει τις ρυθμίσεις του κελύφους σας.";
 "Transcribe this audio again" = "Νέα αναγνώριση αυτής της εγγραφής";
@@ -1331,7 +1318,6 @@
 "Words appear in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Οι λέξεις εμφανίζονται στην αιωρούμενη ένδειξη υπαγόρευσης καθώς μιλάτε. Όσο φαίνονται λέξεις, η ένδειξη δεν εμφανίζεται σε στιγμιότυπα οθόνης και σε κοινή χρήση οθόνης. Στις Ρυθμίσεις μπορείτε να την τοποθετήσετε πάνω, κάτω από την εγκοπή του MacBook ή κάτω.";
 "You are told" = "Ενημερώνεστε πάντα";
 "You can keep working. The download won’t be interrupted." = "Μπορείτε να συνεχίσετε τη δουλειά σας. Η λήψη δεν θα διακοπεί.";
-"Your dictionary is large for a QR code. Share the JSON file via AirDrop or open Ramble on a nearby iPhone via Handoff." = "Το λεξικό σας είναι μεγάλο για κωδικό QR. Μοιραστείτε το αρχείο JSON μέσω AirDrop ή ανοίξτε το Ramble σε ένα κοντινό iPhone μέσω Handoff.";
 "Your last dictation was not pasted." = "Η τελευταία υπαγόρευση δεν επικολλήθηκε.";
 "Your last dictation, one shortcut away" = "Η τελευταία σας υπαγόρευση με μία συντόμευση";
 "macOS calls this Accessibility. Ramble puts text at your cursor and reads nothing else." = "Το macOS το ονομάζει Προσβασιμότητα. Το Ramble τοποθετεί κείμενο στον δρομέα και δεν διαβάζει τίποτα άλλο.";
@@ -1485,3 +1471,19 @@
 "Words per minute" = "Λέξεις ανά λεπτό";
 "Time saved is compared with typing %@ words a minute." = "Ο χρόνος που κερδίσατε, σε σύγκριση με πληκτρολόγηση %@ λέξεων το λεπτό.";
 "Mail, Notes, Slack, browsers, and document editors use Prose mode with spoken paragraphs, pauses for new paragraphs, and bullet lists." = "Το Mail, οι Σημειώσεις, το Slack, τα προγράμματα περιήγησης και οι επεξεργαστές εγγράφων χρησιμοποιούν τη λειτουργία «Πρόζα», με παραγράφους που υπαγορεύετε, παύσεις για νέες παραγράφους και λίστες κουκκίδων.";
+"Connect Antigravity, Claude, or Codex in one click in Settings under Integrations. Ask it to personalize Ramble: it looks for names and companies in your projects and contacts and adds them to your dictionary." = "Συνδέστε το Antigravity, το Claude ή το Codex με ένα κλικ από τις Ρυθμίσεις, στην ενότητα Ενσωματώσεις. Ζητήστε του να προσαρμόσει το Ramble: θα βρει ονόματα και εταιρείες στα έργα και τις επαφές σας και θα τα προσθέσει στο λεξικό.";
+"Your devices" = "Οι συσκευές σας";
+"Add a device" = "Προσθήκη συσκευής";
+"Does %@ show the same number?" = "Δείχνει το %@ τον ίδιο αριθμό;";
+"The numbers were not the same, so nothing was shared. Try again." = "Οι αριθμοί δεν ήταν ίδιοι, γι’ αυτό δεν μοιράστηκε τίποτα. Δοκιμάστε ξανά.";
+"No" = "Όχι";
+"Forget" = "Διαγραφή συσκευής";
+"Open Ramble on the other device and choose “%@” in its settings too. Both have to be on the same network." = "Στην άλλη συσκευή ανοίξτε το Ramble και επιλέξτε κι εκεί «%@» στις Ρυθμίσεις. Πρέπει να είναι και οι δύο στο ίδιο δίκτυο.";
+"The connection was lost. Try again." = "Η σύνδεση χάθηκε. Δοκιμάστε ξανά.";
+"Update Ramble on both devices, then try again." = "Ενημερώστε το Ramble και στις δύο συσκευές και δοκιμάστε ξανά.";
+"Ramble can’t see your network. Connect both devices to the same Wi-Fi and try again." = "Το Ramble δεν βλέπει το δίκτυό σας. Συνδέστε και τις δύο συσκευές στο ίδιο Wi-Fi και δοκιμάστε ξανά.";
+"The dictionary and your numbers stay the same on all of them, over your own network, without the internet." = "Το λεξικό και οι αριθμοί σας είναι ίδιοι σε όλες, μέσα από το δικό σας δίκτυο και χωρίς ίντερνετ.";
+"Yes, the same" = "Ναι, τον ίδιο";
+"Last synced: %@" = "Τελευταίος συγχρονισμός: %@";
+"Now answer on %@." = "Τώρα απαντήστε στο %@.";
+"Allow Ramble to use your local network in Settings." = "Επιτρέψτε στο Ramble να χρησιμοποιεί το τοπικό σας δίκτυο στις Ρυθμίσεις.";

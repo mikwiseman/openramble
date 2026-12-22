@@ -808,16 +808,9 @@
 "Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (CC BY 4.0), CoreML conversions by FluidInference." = "Kõnelejate tuvastamine kasutab mudeleid pyannote segmentation (MIT) ja WeSpeaker ResNet34 (CC BY 4.0), CoreML-teisendused: FluidInference.";
 "This link is not an OpenRamble dictionary sync link." = "See pole OpenRamble'i sõnastiku sünkroonimislink.";
 "This dictionary link needs a newer version of OpenRamble (format %@)." = "Selle sõnastikulingi jaoks on vaja OpenRamble'i uuemat versiooni (vorming %@).";
-"The dictionary sync link couldn't be read." = "Sõnastiku sünkroonimislinki ei õnnestunud lugeda.";
-"The dictionary is too large for a single link. Share it as a JSON file instead." = "Sõnastik on ühe lingi jaoks liiga suur. Jagage seda hoopis JSON-failina.";
-"Sync to iPhone" = "Sünkrooni iPhone'iga";
-"Sync to iPhone or another Mac" = "Sünkrooni iPhone'i või teise Maciga";
-"Scan with iPhone Camera to merge your words and snippets offline." = "Skannige iPhone'i kaameraga, et sõnad ja kiirtekstid võrguühenduseta üle tuua.";
 "Your dictionary is large for a QR code. Share the JSON file via AirDrop or open OpenRamble on a nearby iPhone via Handoff." = "Teie sõnastik on QR-koodi jaoks suur. Jagage JSON-faili AirDropiga või avage OpenRamble lähedal olevas iPhone'is Handoffi kaudu.";
 "Share…" = "Jaga…";
 "Copy Link" = "Kopeeri link";
-"Nearby iPhones signed into the same Apple Account can also pick this up through Handoff." = "Lähedal olevad iPhone'id, kuhu on sisse logitud sama Apple'i kontoga, saavad selle vastu võtta ka Handoffi kaudu.";
-"Sync your words and snippets to iPhone without cloud storage" = "Sünkroonige oma sõnad ja kiirtekstid iPhone'iga ilma pilvesalvestuseta";
 
 // MARK: - Onboarding and Feature Guide
 "Clean Verbatim" = "Clean Verbatim";
@@ -893,8 +886,6 @@
 "Voice snippets and sharing" = "Kiirtekstid ja jagamine";
 "Expand short spoken triggers" = "Lühikesed öeldud fraasid pikaks tekstiks";
 "Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline in under a millisecond." = "Siduge lühike fraas, näiteks „minu kalender“ või „tarneaadress“, täpse lingi, e-posti aadressi või tekstiplokiga. Kiirtekstid asenduvad võrguühenduseta vähem kui millisekundiga.";
-"Move your list between Mac and iPhone" = "Viige oma loend Macist iPhone'i ja tagasi";
-"Open Settings under Dictionary and click Sync to iPhone to transfer words and snippets offline with a QR code, AirDrop file, or Apple Continuity Handoff. Nothing goes through a cloud account." = "Avage seadetes jaotis „Sõnastik“ ja klõpsake „Sünkrooni iPhone'iga“, et viia sõnad ja kiirtekstid üle võrguühenduseta QR-koodi, AirDropi faili või Apple Continuity Handoffi abil. Midagi ei liigu pilvekonto kaudu.";
 "Meeting recorder and speaker labels" = "Koosolekute salvestamine ja kõnelejate sildid";
 "Record both sides of a call locally" = "Salvestage kõne mõlemad pooled oma Macis";
 "Press %@ from any app, or choose Start Recording in the menu bar, to capture your microphone and what your Mac plays. OpenRamble transcribes while you record and labels You and Others." = "Vajutage mis tahes rakenduses %@ või valige menüüribal „Alusta salvestamist“, et salvestada oma mikrofon ja Maci heli. OpenRamble tekstistab salvestamise ajal ning märgistab kõnelejad: Teie ja Teised.";
@@ -1135,11 +1126,9 @@
 "Code editors and terminals get one plain line. Writing apps get paragraphs and lists." = "Koodiredaktorid ja terminalid saavad ühe lihtsa rea. Kirjutamisrakendused saavad lõigud ja loendid.";
 "Command-line tool" = "Käsureatööriist";
 "Connect" = "Ühenda";
-"Connect Antigravity, Claude, or Codex in one click from Settings under Setup. Ask it to personalize Ramble and it scans your projects and contacts for names and companies, loads them live on Mac, and shows a QR code for your iPhone." = "Ühendage Antigravity, Claude või Codex ühe klõpsuga seadetes jaotises „Häälestus“. Paluge sel Ramble isikupärastada: see otsib teie projektidest ja kontaktidest nimesid ja ettevõtteid, laadib need kohe Maci ja näitab iPhone'i jaoks QR-koodi.";
 "Connecting adds a plugin on this Mac. Your AI app can then learn your names and publish the recordings you choose. Ramble itself still sends nothing." = "Ühendamine lisab sellele Macile pistikprogrammi. Sinu AI-rakendus saab õppida sinu nimesid ja avaldada valitud salvestisi. Ramble ise ei saada midagi.";
 "Copied. %@ is blocking paste. Press ⌘V to paste." = "Kopeeritud. %@ blokeerib kleepimist. Vajuta ⌘V.";
 "Copy for agent" = "Kopeeri agendile";
-"Copy link" = "Kopeeri link";
 "Copy prompt" = "Kopeeri isikupärastamise päring";
 "Copy summary" = "Kopeeri kokkuvõte";
 "Copy transcript" = "Kopeeri ärakiri";
@@ -1311,9 +1300,7 @@
 "This copy of Ramble does not contain the command-line tool." = "Selles Ramble'i koopias pole käsurea tööriista.";
 "This copy of Ramble does not include the AI plugin bundle." = "Selles Ramble'i koopias pole TI-pistikprogrammi paketti.";
 "This dictionary file needs a newer version of Ramble (format %@)." = "Selle sõnastikufaili jaoks on vaja Ramble'i uuemat versiooni (vorming %@).";
-"This dictionary link needs a newer version of Ramble (format %@)." = "Selle sõnastikulingi jaoks on vaja Ramble'i uuemat versiooni (vorming %@).";
 "This file is not a Ramble dictionary." = "See fail pole Ramble'i sõnastik.";
-"This link is not a Ramble dictionary sync link." = "See pole Ramble'i sõnastiku sünkroonimislink.";
 "Transcribe again" = "Tuvasta uuesti";
 "Transcribe audio files using the installed speech model. Move Ramble to Applications before installing the command-line tool. Creates a link in ~/.local/bin; does not change your shell settings." = "Tekstistab helifaile paigaldatud mudeliga. Enne käsurea tööriista paigaldamist teisaldage Ramble kausta „Applications“. Loob lingi kausta ~/.local/bin, kesta seadeid ei muuda.";
 "Transcribe this audio again" = "Tuvasta see salvestis uuesti";
@@ -1331,7 +1318,6 @@
 "Words appear in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Sõnad ilmuvad hõljuvale dikteerimispaneelile juba rääkimise ajal. Kuni sõnad on nähtaval, jääb paneel kuvatõmmistest ja ekraani jagamisest välja. Seadetes saate selle paigutada ekraani ülaserva, MacBooki sälgu alla või alaserva.";
 "You are told" = "Sind teavitatakse";
 "You can keep working. The download won’t be interrupted." = "Võite edasi töötada. Allalaadimine ei katke.";
-"Your dictionary is large for a QR code. Share the JSON file via AirDrop or open Ramble on a nearby iPhone via Handoff." = "Teie sõnastik on QR-koodi jaoks suur. Jagage JSON-faili AirDropiga või avage Ramble lähedal olevas iPhone'is Handoffi kaudu.";
 "Your last dictation was not pasted." = "Sinu viimast dikteerimist ei kleebitud.";
 "Your last dictation, one shortcut away" = "Sinu viimane dikteerimine ühe otsetee kaugusel";
 "macOS calls this Accessibility. Ramble puts text at your cursor and reads nothing else." = "macOS nimetab seda Hõlbustuseks. Ramble paneb teksti kursorile ega loe midagi muud.";
@@ -1485,3 +1471,19 @@
 "Words per minute" = "Sõna minutis";
 "Time saved is compared with typing %@ words a minute." = "Säästetud aeg võrreldes tippimisega %@ sõna minutis.";
 "Mail, Notes, Slack, browsers, and document editors use Prose mode with spoken paragraphs, pauses for new paragraphs, and bullet lists." = "Mail, Notes, Slack, brauserid ja dokumendiredaktorid kasutavad režiimi „Proosa“: lõigud käskluse või pausiga ja täpploendid.";
+"Connect Antigravity, Claude, or Codex in one click in Settings under Integrations. Ask it to personalize Ramble: it looks for names and companies in your projects and contacts and adds them to your dictionary." = "Ühendage Antigravity, Claude või Codex ühe klõpsuga seadetes jaotises „Integratsioonid“. Paluge sel Ramble isikupärastada: see otsib teie projektidest ja kontaktidest nimesid ja ettevõtteid ning lisab need sõnastikku.";
+"Your devices" = "Teie seadmed";
+"Add a device" = "Lisa seade";
+"Does %@ show the same number?" = "Kas %@ näitab sama arvu?";
+"The numbers were not the same, so nothing was shared. Try again." = "Arvud ei olnud samad, seega ei jagatud midagi. Proovige uuesti.";
+"No" = "Ei";
+"Forget" = "Unusta";
+"Open Ramble on the other device and choose “%@” in its settings too. Both have to be on the same network." = "Avage teises seadmes Ramble ja valige ka seal seadetes „%@“. Mõlemad peavad olema samas võrgus.";
+"The connection was lost. Try again." = "Ühendus katkes. Proovige uuesti.";
+"Update Ramble on both devices, then try again." = "Uuendage Ramble mõlemas seadmes ja proovige uuesti.";
+"Ramble can’t see your network. Connect both devices to the same Wi-Fi and try again." = "Ramble ei näe teie võrku. Ühendage mõlemad seadmed samasse Wi-Fi-võrku ja proovige uuesti.";
+"The dictionary and your numbers stay the same on all of them, over your own network, without the internet." = "Sõnastik ja teie arvud on kõigis ühesugused, teie enda võrgu kaudu ja ilma internetita.";
+"Yes, the same" = "Jah, sama";
+"Last synced: %@" = "Viimati sünkroonitud: %@";
+"Now answer on %@." = "Nüüd vastake seadmes %@.";
+"Allow Ramble to use your local network in Settings." = "Lubage Ramble’il seadetes kasutada teie kohalikku võrku.";

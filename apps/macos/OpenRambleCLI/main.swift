@@ -1,12 +1,8 @@
 import AppKit
-import CoreImage
-import CoreImage.CIFilterBuiltins
 import Darwin
 import DictationCore
 import Foundation
-import ImageIO
 import LocalASR
-import UniformTypeIdentifiers
 
 func diagnostic(_ text: String) {
     FileHandle.standardError.write(Data((text + "\n").utf8))
@@ -29,7 +25,6 @@ Usage: openramble AUDIO_FILE [--format txt|json|srt|vtt]
        openramble dictionary remove-snippet <trigger>
        openramble dictionary import <file.json | -> [--json]
        openramble dictionary export [file.json]
-       openramble dictionary link [--qr] [--qr-png PATH]
        openramble --check-model
 
 Uses the installed OpenRamble Voice model offline, even when the GUI is closed.
@@ -91,7 +86,6 @@ Usage: openramble dictionary list [--json]
        openramble dictionary remove-snippet <trigger>
        openramble dictionary import <file.json | -> [--json]
        openramble dictionary export [file.json]
-       openramble dictionary link [--qr] [--qr-png PATH]
 
 Reads and updates your local OpenRamble dictionary and voice snippets offline, and notifies the running Mac app to reload immediately.
 """
@@ -538,7 +532,7 @@ func runListen(_ command: ListenCommand) async throws -> Int32 {
         let wakeFlag = ListenNotificationFlag()
         let center = DistributedNotificationCenter.default()
         let observer = center.addObserver(
-            forName: Notification.Name(DictionarySyncLink.dictationCompletedNotificationName),
+            forName: Notification.Name(LocalNotice.dictationCompleted),
             object: nil,
             queue: nil
         ) { _ in
@@ -547,7 +541,7 @@ func runListen(_ command: ListenCommand) async throws -> Int32 {
         defer { center.removeObserver(observer) }
 
         center.postNotificationName(
-            Notification.Name(DictionarySyncLink.listenRequestNotificationName),
+            Notification.Name(LocalNotice.listenRequest),
             object: UUID().uuidString,
             userInfo: nil,
             deliverImmediately: true
@@ -729,7 +723,6 @@ enum DictionaryCommand: Sendable {
     case removeSnippet(trigger: String)
     case `import`(source: String, json: Bool)
     case export(destination: String?)
-    case link(qr: Bool, qrPNG: String?)
 }
 
 func parseDictionaryCommand(_ arguments: [String]) throws -> DictionaryCommand {
@@ -889,22 +882,6 @@ func parseDictionaryCommand(_ arguments: [String]) throws -> DictionaryCommand {
             }
         }
         return .export(destination: destination)
-    case "link":
-        var qr = false
-        var qrPNG: String?
-        while let arg = args.popFirst() {
-            switch arg {
-            case "--qr": qr = true
-            case "--qr-png":
-                guard let path = args.popFirst(), !path.isEmpty else {
-                    throw CLIError(code: 64, message: "--qr-png requires a file path")
-                }
-                qrPNG = path
-            case "-h", "--help": return .help
-            default: throw CLIError(code: 64, message: "Unknown option for dictionary link: \(arg)")
-            }
-        }
-        return .link(qr: qr, qrPNG: qrPNG)
     default:
         throw CLIError(code: 64, message: "Unknown dictionary subcommand: \(sub)\n\n\(dictionaryUsage)")
     }
@@ -938,7 +915,7 @@ func resolveDictionaryDefaults() throws -> (suite: String, defaults: UserDefault
 
 func notifyDictionaryChanged(suite: String) {
     DistributedNotificationCenter.default().postNotificationName(
-        Notification.Name(DictionarySyncLink.changeNotificationName),
+        Notification.Name(LocalNotice.dictionaryChanged),
         object: suite,
         userInfo: nil,
         deliverImmediately: true
@@ -1098,118 +1075,6 @@ func runDictionary(_ command: DictionaryCommand) throws -> Int32 {
             try FileHandle.standardOutput.write(contentsOf: Data("\n".utf8))
         }
         return 0
-    case let .link(qr, qrPNG):
-        let url = try DictionarySyncLink.encode(loadedWords.replacements, snippets: loadedSnippets.snippets)
-        let text = url.absoluteString
-        if text.count > DictionarySyncLink.recommendedQRMaxLength {
-            diagnostic("Note: link is \(text.count) characters (large for a single QR code). Use AirDrop with `openramble dictionary export` if your camera cannot scan it.")
-        }
-        if let qrPNG {
-            try writeQRPNG(for: text, to: URL(fileURLWithPath: qrPNG))
-            diagnostic("Saved QR code: \(qrPNG)")
-        }
-        if qr {
-            let art = try renderTerminalQR(for: text)
-            try FileHandle.standardOutput.write(contentsOf: Data((art + "\n").utf8))
-        }
-        try FileHandle.standardOutput.write(contentsOf: Data((text + "\n").utf8))
-        return 0
-    }
-}
-
-func makeQRMatrix(for text: String) throws -> [[Bool]] {
-    let filter = CIFilter.qrCodeGenerator()
-    filter.message = Data(text.utf8)
-    filter.correctionLevel = "M"
-    guard let output = filter.outputImage else {
-        throw CLIError(code: 70, message: "Could not generate QR code.")
-    }
-    let width = Int(output.extent.width.rounded())
-    let height = Int(output.extent.height.rounded())
-    guard width > 0, height > 0 else {
-        throw CLIError(code: 70, message: "Generated QR code is empty.")
-    }
-    var pixels = [UInt8](repeating: 255, count: width * height)
-    let context = CIContext()
-    context.render(
-        output,
-        toBitmap: &pixels,
-        rowBytes: width,
-        bounds: output.extent,
-        format: .L8,
-        colorSpace: CGColorSpaceCreateDeviceGray()
-    )
-    var matrix: [[Bool]] = []
-    matrix.reserveCapacity(height)
-    for y in 0..<height {
-        var row: [Bool] = []
-        row.reserveCapacity(width)
-        for x in 0..<width {
-            row.append(pixels[y * width + x] < 128)
-        }
-        matrix.append(row)
-    }
-    return matrix
-}
-
-func renderTerminalQR(for text: String) throws -> String {
-    let core = try makeQRMatrix(for: text)
-    let quiet = 2
-    let size = core.count + quiet * 2
-    let padded: [[Bool]] = (0..<size).map { y in
-        (0..<size).map { x in
-            let cy = y - quiet
-            let cx = x - quiet
-            guard cy >= 0, cy < core.count, cx >= 0, cx < core[cy].count else { return false }
-            return core[cy][cx]
-        }
-    }
-    // Render black modules on a white background using Unicode half-blocks so
-    // both dark and light terminals scan reliably with any phone camera.
-    let prefix = "\u{1B}[30;47m"
-    let suffix = "\u{1B}[0m"
-    var lines: [String] = []
-    var y = 0
-    while y < size {
-        var line = prefix
-        for x in 0..<size {
-            let topDark = padded[y][x]
-            let bottomDark = (y + 1 < size) ? padded[y + 1][x] : false
-            switch (topDark, bottomDark) {
-            case (true, true): line.append("█")
-            case (true, false): line.append("▀")
-            case (false, true): line.append("▄")
-            case (false, false): line.append(" ")
-            }
-        }
-        line.append(suffix)
-        lines.append(line)
-        y += 2
-    }
-    return lines.joined(separator: "\n")
-}
-
-func writeQRPNG(for text: String, to destination: URL) throws {
-    let filter = CIFilter.qrCodeGenerator()
-    filter.message = Data(text.utf8)
-    filter.correctionLevel = "M"
-    guard let output = filter.outputImage else {
-        throw CLIError(code: 70, message: "Could not generate QR code.")
-    }
-    let quiet: CGFloat = 4
-    let scale: CGFloat = 10
-    let paddedExtent = output.extent.insetBy(dx: -quiet, dy: -quiet)
-    let white = CIImage(color: CIColor.white).cropped(to: paddedExtent)
-    let composited = output.composited(over: white)
-    let scaled = composited.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
-    let context = CIContext()
-    guard let cgImage = context.createCGImage(scaled, from: scaled.extent),
-          let sink = CGImageDestinationCreateWithURL(destination as CFURL, UTType.png.identifier as CFString, 1, nil) else {
-        throw CLIError(code: 70, message: "Could not write QR PNG to \(destination.path).")
-    }
-    CGImageDestinationAddImage(sink, cgImage, nil)
-    guard CGImageDestinationFinalize(sink) else {
-        throw CLIError(code: 70, message: "Could not finalize QR PNG at \(destination.path).")
     }
 }
 

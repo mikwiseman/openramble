@@ -66,10 +66,16 @@
 	<true/>
 	<key>NSAudioCaptureUsageDescription</key>
 	<string>Ramble records the audio your Mac plays so the other people in a meeting appear in the transcript. The recording stays on this Mac and is never sent anywhere.</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_ramble-sync._tcp</string>
+	</array>
 	<key>NSCameraUsageDescription</key>
 	<string>Ramble uses the camera only when you turn on the camera bubble for a screen recording. The video stays on this Mac.</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>© 2026 Mik Wiseman. MIT.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Ramble looks for your own devices, to keep your dictionary and your numbers the same. Nothing goes over the internet.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Ramble uses the microphone to turn your speech into text. Your voice stays on this Mac and is never sent anywhere.</string>
 	<key>NSScreenCaptureUsageDescription</key>
@@ -77,7 +83,6 @@
 	<key>NSUserActivityTypes</key>
 	<array>
 		<string>is.waiwai.dictation.take</string>
-		<string>is.waiwai.dictation.dictionary</string>
 	</array>
 	<key>OpenRambleDiagnostics</key>
 	<string>$(OPENRAMBLE_DIAGNOSTICS_CONDITION)</string>

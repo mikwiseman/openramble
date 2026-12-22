@@ -5,6 +5,7 @@ import DictationAudio
 import DictationCore
 import Foundation
 import LocalASR
+import RambleDevices
 import SwiftUI
 import os
 
@@ -1372,6 +1373,8 @@ public final class AppState: ObservableObject {
     @Published public internal(set) var shapeProblem: ShapeProblem?
 
     @Published public var rambleStats = RambleStatsSnapshot()
+    /// The person's other devices, with the same dictionary and numbers.
+    @Published private(set) var devices: Devices?
     @Published public var momentFlagsByItemID: [UUID: MomentFlagTimeline] = [:]
 
     @Published public var momentFlagShortcut: KeyCombination? {
@@ -2155,6 +2158,10 @@ public final class AppState: ObservableObject {
             rambleStatsStore = statsStore
             rambleStats = statsStore.load()
 
+            devices = startDevices(
+                fileURL: try paths.support().appending(path: "devices.json", directoryHint: .notDirectory)
+            )
+
             momentFlagsFileURL = try paths.support()
                 .appending(path: "moment-flags.json", directoryHint: .notDirectory)
             loadMomentFlags()
@@ -2905,7 +2912,7 @@ public final class AppState: ObservableObject {
                 indexDictationInSpotlight(newest)
                 if let distributed = keyboardNotifications as? DistributedNotificationCenter {
                     distributed.postNotificationName(
-                        Notification.Name(DictionarySyncLink.dictationCompletedNotificationName),
+                        Notification.Name(LocalNotice.dictationCompleted),
                         object: newest.id.uuidString,
                         userInfo: nil,
                         deliverImmediately: true
@@ -3530,12 +3537,12 @@ public final class AppState: ObservableObject {
         }
         // When `openramble dictionary` updates UserDefaults from a terminal or
         // AI plugin, reload immediately so live dictation picks up new terms.
-        observe(keyboardNotifications, Notification.Name(DictionarySyncLink.changeNotificationName)) { state in
+        observe(keyboardNotifications, Notification.Name(LocalNotice.dictionaryChanged)) { state in
             state.reloadDictionaryFromStore()
         }
         // Local `openramble listen` starts a hands-free take over Darwin
         // DistributedNotificationCenter (zero sockets).
-        observe(keyboardNotifications, Notification.Name(DictionarySyncLink.listenRequestNotificationName)) { state in
+        observe(keyboardNotifications, Notification.Name(LocalNotice.listenRequest)) { state in
             state.handleRemoteListenRequest()
         }
     }
@@ -5003,16 +5010,11 @@ public final class AppState: ObservableObject {
         importer.add(files, language: language)
     }
 
-    /// Files or `openramble://` links opened from Finder, AirDrop, or another app.
-    /// OpenRamble dictionary links and JSON bundles merge directly into the
-    /// dictionary; audio and video files wait until the Library window takes them.
+    /// Files opened from Finder, AirDrop, or another app. A dictionary file
+    /// merges directly into the dictionary; audio and video files wait until the Library window takes them.
     func receiveOpenedFiles(_ files: [URL]) {
         var seen = Set(pendingOpenedFiles.map(\.standardizedFileURL))
         for url in files {
-            if DictionarySyncLink.isDictionaryURL(url) {
-                importDictionaryURL(url)
-                continue
-            }
             guard url.isFileURL else { continue }
             if url.pathExtension.lowercased() == "json",
                let data = try? LocalFile.read(url),
@@ -5766,7 +5768,7 @@ public final class AppState: ObservableObject {
     /// so local AI bridges or automations can react immediately without polling.
     private func notifyRecordingCompleted(_ id: UUID) {
         meetingStore?.markCompleted(id)
-        let name = Notification.Name(DictionarySyncLink.recordingCompletedNotificationName)
+        let name = Notification.Name(LocalNotice.recordingCompleted)
         if let distributed = keyboardNotifications as? DistributedNotificationCenter {
             distributed.postNotificationName(name, object: id.uuidString, userInfo: nil, deliverImmediately: true)
         } else {
@@ -7947,6 +7949,7 @@ public final class AppState: ObservableObject {
                 return
             }
             snippets = updated
+            devices?.touched()
             return
         }
         notify(DictationNotice(kind: .warning, message: problem.message))
@@ -7979,53 +7982,6 @@ public final class AppState: ObservableObject {
         applyDictionaryBundle(bundle)
     }
 
-    /// Decodes and merges a compact `openramble://dictionary?...` sync link.
-    public func importDictionaryURL(_ url: URL) {
-        guard dictionaryProblem == nil else {
-            notify(DictationNotice(kind: .warning, message: dictionaryProblem?.message ?? ""))
-            return
-        }
-        let bundle: DictionaryTransfer.BundleContent
-        do {
-            bundle = try DictionarySyncLink.decode(url)
-        } catch {
-            notify(
-                DictationNotice(
-                    kind: .failure,
-                    message: (error as? LocalizedError)?.errorDescription
-                        ?? L10n.tr("The dictionary sync link couldn't be read."),
-                    reason: .dictionary
-                )
-            )
-            return
-        }
-        applyDictionaryBundle(bundle)
-    }
-
-    /// Receives a dictionary + snippets bundle over Apple Continuity Handoff
-    /// (local Bluetooth LE / peer-to-peer Wi-Fi, zero cloud).
-    public func receiveHandoffDictionary(_ data: Data) {
-        guard dictionaryProblem == nil else {
-            notify(DictationNotice(kind: .warning, message: dictionaryProblem?.message ?? ""))
-            return
-        }
-        let bundle: DictionaryTransfer.BundleContent
-        do {
-            bundle = try DictionarySyncLink.decodeHandoffPayload(data)
-        } catch {
-            notify(
-                DictationNotice(
-                    kind: .failure,
-                    message: (error as? LocalizedError)?.errorDescription
-                        ?? L10n.tr("The dictionary sync link couldn't be read."),
-                    reason: .dictionary
-                )
-            )
-            return
-        }
-        applyDictionaryBundle(bundle)
-    }
-
     /// Reloads replacements and voice snippets from `UserDefaults` when an
     /// external local tool (`openramble dictionary`) modifies them.
     public func reloadDictionaryFromStore() {
@@ -8033,27 +7989,13 @@ public final class AppState: ObservableObject {
         dictionaryProblem = loadedWords.problem
         if loadedWords.problem == nil, loadedWords.replacements != replacements {
             replacements = loadedWords.replacements
+            devices?.touched()
         }
         let loadedSnippets = snippetsStore.load()
         snippetsProblem = loadedSnippets.problem
         if loadedSnippets.problem == nil, loadedSnippets.snippets != snippets {
             snippets = loadedSnippets.snippets
-        }
-    }
-
-    /// Produces a compact zero-cloud sync link for iPhone or another Mac.
-    public func dictionarySyncURL() throws -> URL {
-        try DictionarySyncLink.encode(replacements, snippets: snippets)
-    }
-
-    /// Copies a dictionary sync link to this Mac's clipboard only.
-    public func copyDictionarySyncLink() -> Bool {
-        guard let url = try? dictionarySyncURL() else { return false }
-        do {
-            try copyText(url.absoluteString)
-            return true
-        } catch {
-            return false
+            devices?.touched()
         }
     }
 
@@ -8112,6 +8054,18 @@ public final class AppState: ObservableObject {
         updateReplacements(updated)
     }
 
+    /// The words and snippets that all of the person's devices know now take the
+    /// place of those here. A dictionary that could not be read stays as it is.
+    public func write(words: [DictionaryReplacement], snippets shared: [VoiceSnippet]?) throws {
+        struct Locked: Error {}
+        guard dictionaryProblem == nil, shared == nil || snippetsProblem == nil else { throw Locked() }
+        try replacementsStore.save(words)
+        replacements = words
+        guard let shared else { return }
+        try snippetsStore.save(shared)
+        snippets = shared
+    }
+
     private func updateReplacements(_ updated: [DictionaryReplacement]) {
         guard let problem = dictionaryProblem else {
             do {
@@ -8130,6 +8084,7 @@ public final class AppState: ObservableObject {
                 return
             }
             replacements = updated
+            devices?.touched()
             return
         }
 

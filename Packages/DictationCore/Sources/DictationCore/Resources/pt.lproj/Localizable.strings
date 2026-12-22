@@ -808,16 +808,9 @@
 "Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (CC BY 4.0), CoreML conversions by FluidInference." = "A identificação de falantes usa pyannote segmentation (MIT) e WeSpeaker ResNet34 (CC BY 4.0), com conversões para CoreML por FluidInference.";
 "This link is not an OpenRamble dictionary sync link." = "Este link não é um link de sincronização de dicionário do OpenRamble.";
 "This dictionary link needs a newer version of OpenRamble (format %@)." = "Este link de dicionário requer uma versão mais recente do OpenRamble (formato %@).";
-"The dictionary sync link couldn't be read." = "Não foi possível ler o link de sincronização do dicionário.";
-"The dictionary is too large for a single link. Share it as a JSON file instead." = "O dicionário é grande demais para um único link. Compartilhe-o como um arquivo JSON.";
-"Sync to iPhone" = "Sincronizar com iPhone";
-"Sync to iPhone or another Mac" = "Sincronizar com iPhone ou outro Mac";
-"Scan with iPhone Camera to merge your words and snippets offline." = "Escaneie com a Câmera do iPhone para juntar suas palavras e trechos offline.";
 "Your dictionary is large for a QR code. Share the JSON file via AirDrop or open OpenRamble on a nearby iPhone via Handoff." = "O dicionário é grande para um código QR. Compartilhe o arquivo JSON por AirDrop ou abra o OpenRamble em um iPhone próximo pelo Handoff.";
 "Share…" = "Compartilhar…";
 "Copy Link" = "Copiar Link";
-"Nearby iPhones signed into the same Apple Account can also pick this up through Handoff." = "iPhones próximos com a mesma Conta Apple também podem receber pelo Handoff.";
-"Sync your words and snippets to iPhone without cloud storage" = "Sincronize suas palavras e trechos com o iPhone sem armazenamento na nuvem";
 
 // MARK: - Onboarding and Feature Guide
 "Clean Verbatim" = "Clean Verbatim";
@@ -893,8 +886,6 @@
 "Voice snippets and sharing" = "Trechos por voz e compartilhamento";
 "Expand short spoken triggers" = "Transforme frases curtas em textos completos";
 "Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline in under a millisecond." = "Associe uma frase curta, como “minha agenda” ou “endereço de entrega”, a um link, endereço de e-mail ou bloco de texto exato. Os trechos se expandem offline em menos de um milissegundo.";
-"Move your list between Mac and iPhone" = "Passe sua lista entre o Mac e o iPhone";
-"Open Settings under Dictionary and click Sync to iPhone to transfer words and snippets offline with a QR code, AirDrop file, or Apple Continuity Handoff. Nothing goes through a cloud account." = "Abra Ajustes, na seção Dicionário, e clique em “Sincronizar com iPhone” para transferir palavras e trechos offline com um código QR, um arquivo por AirDrop ou o Handoff da Continuidade da Apple. Nada passa por uma conta na nuvem.";
 "Meeting recorder and speaker labels" = "Gravador de reuniões e identificação de falantes";
 "Record both sides of a call locally" = "Grave os dois lados de uma chamada localmente";
 "Press %@ from any app, or choose Start Recording in the menu bar, to capture your microphone and what your Mac plays. OpenRamble transcribes while you record and labels You and Others." = "Pressione %@ em qualquer app, ou escolha “Iniciar Gravação” na barra de menus, para gravar o seu microfone e o que o Mac reproduz. O OpenRamble transcreve enquanto você grava e identifica “Você” e “Outros”.";
@@ -1134,12 +1125,10 @@
 "Clean-up deletes filler words, stutters, restarts, and spoken corrections without rewording you." = "O Clean Verbatim apaga muletas de linguagem, repetições, recomeços e correções faladas sem mudar suas palavras.";
 "Code editors and terminals get one plain line. Writing apps get paragraphs and lists." = "Os editores de código e terminais recebem uma linha simples. As apps de escrita recebem parágrafos e listas.";
 "Command-line tool" = "Ferramenta de linha de comandos";
-"Connect" = "Ligar";
-"Connect Antigravity, Claude, or Codex in one click from Settings under Setup. Ask it to personalize Ramble and it scans your projects and contacts for names and companies, loads them live on Mac, and shows a QR code for your iPhone." = "Conecte o Antigravity, o Claude ou o Codex com um clique em Ajustes, na seção Configuração. Peça para personalizar o Ramble: ele procura nomes e empresas nos seus projetos e contatos, carrega tudo no Mac na hora e mostra um código QR para o iPhone.";
+"Connect" = "Conectar";
 "Connecting adds a plugin on this Mac. Your AI app can then learn your names and publish the recordings you choose. Ramble itself still sends nothing." = "Ligar adiciona um plugin neste Mac. A tua app de IA pode aprender os teus nomes e publicar as gravações que escolheres. O próprio Ramble continua sem enviar nada.";
 "Copied. %@ is blocking paste. Press ⌘V to paste." = "Copiado. %@ bloqueia a colagem. Prima ⌘V.";
 "Copy for agent" = "Copiar para Agente";
-"Copy link" = "Copiar Link";
 "Copy prompt" = "Copiar Prompt de Personalização";
 "Copy summary" = "Copiar Resumo";
 "Copy transcript" = "Copiar Transcrição";
@@ -1311,9 +1300,7 @@
 "This copy of Ramble does not contain the command-line tool." = "Esta cópia do Ramble não contém a ferramenta de linha de comando.";
 "This copy of Ramble does not include the AI plugin bundle." = "Esta cópia do Ramble não inclui o pacote do plugin de IA.";
 "This dictionary file needs a newer version of Ramble (format %@)." = "Este arquivo de dicionário requer uma versão mais recente do Ramble (formato %@).";
-"This dictionary link needs a newer version of Ramble (format %@)." = "Este link de dicionário requer uma versão mais recente do Ramble (formato %@).";
 "This file is not a Ramble dictionary." = "Este arquivo não é um dicionário do Ramble.";
-"This link is not a Ramble dictionary sync link." = "Este link não é um link de sincronização de dicionário do Ramble.";
 "Transcribe again" = "Reconhecer novamente";
 "Transcribe audio files using the installed speech model. Move Ramble to Applications before installing the command-line tool. Creates a link in ~/.local/bin; does not change your shell settings." = "Transcreva arquivos de áudio com o modelo instalado. Mova o Ramble para a pasta Aplicativos antes de instalar a ferramenta de linha de comando. Cria um link em ~/.local/bin; não altera os ajustes do shell.";
 "Transcribe this audio again" = "Reconhecer esta gravação novamente";
@@ -1331,7 +1318,6 @@
 "Words appear in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "As palavras aparecem no painel flutuante de ditado enquanto você fala. Enquanto mostra palavras, o painel fica oculto em capturas e compartilhamentos de tela. Nos Ajustes, você pode colocá-lo em cima, sob o entalhe do MacBook ou embaixo.";
 "You are told" = "És sempre avisado";
 "You can keep working. The download won’t be interrupted." = "Você pode continuar trabalhando. O download não será interrompido.";
-"Your dictionary is large for a QR code. Share the JSON file via AirDrop or open Ramble on a nearby iPhone via Handoff." = "O dicionário é grande para um código QR. Compartilhe o arquivo JSON por AirDrop ou abra o Ramble em um iPhone próximo pelo Handoff.";
 "Your last dictation was not pasted." = "O último ditado não foi colado.";
 "Your last dictation, one shortcut away" = "O último ditado a um atalho de distância";
 "macOS calls this Accessibility. Ramble puts text at your cursor and reads nothing else." = "O macOS chama a isto Acessibilidade. O Ramble escreve no cursor e não lê mais nada.";
@@ -1485,3 +1471,19 @@
 "Words per minute" = "Palavras por minuto";
 "Time saved is compared with typing %@ words a minute." = "Tempo economizado em relação a digitar %@ palavras por minuto.";
 "Mail, Notes, Slack, browsers, and document editors use Prose mode with spoken paragraphs, pauses for new paragraphs, and bullet lists." = "Mail, Notas, Slack, navegadores e editores de documentos usam o modo Prosa, com parágrafos por comando de voz, pausas para novos parágrafos e listas com marcadores.";
+"Connect Antigravity, Claude, or Codex in one click in Settings under Integrations. Ask it to personalize Ramble: it looks for names and companies in your projects and contacts and adds them to your dictionary." = "Conecte o Antigravity, o Claude ou o Codex com um clique em Ajustes, na seção Integrações. Peça para personalizar o Ramble: ele procura nomes e empresas nos seus projetos e contatos e os adiciona ao dicionário.";
+"Your devices" = "Os seus dispositivos";
+"Add a device" = "Adicionar dispositivo";
+"Does %@ show the same number?" = "%@ mostra o mesmo número?";
+"The numbers were not the same, so nothing was shared. Try again." = "Os números não eram iguais, por isso nada foi partilhado. Tente novamente.";
+"No" = "Não";
+"Forget" = "Esquecer";
+"Open Ramble on the other device and choose “%@” in its settings too. Both have to be on the same network." = "No outro dispositivo, abra o Ramble e escolha também “%@” nos Ajustes. Os dois precisam estar na mesma rede.";
+"The connection was lost. Try again." = "A ligação perdeu-se. Tente novamente.";
+"Update Ramble on both devices, then try again." = "Atualize o Ramble nos dois dispositivos e tente novamente.";
+"Ramble can’t see your network. Connect both devices to the same Wi-Fi and try again." = "O Ramble não vê a sua rede. Ligue os dois dispositivos ao mesmo Wi-Fi e tente novamente.";
+"The dictionary and your numbers stay the same on all of them, over your own network, without the internet." = "O dicionário e seus números são iguais em todos, pela sua própria rede e sem internet.";
+"Yes, the same" = "Sim, o mesmo";
+"Last synced: %@" = "Última sincronização: %@";
+"Now answer on %@." = "Agora responda em %@.";
+"Allow Ramble to use your local network in Settings." = "Permita que o Ramble use sua rede local nos Ajustes.";

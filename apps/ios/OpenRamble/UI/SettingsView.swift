@@ -1,5 +1,6 @@
 import DictationCore
 import OpenRambleKit
+import RambleDevices
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -13,6 +14,7 @@ struct SettingsView: View {
     @Environment(ModelSetup.self) private var setup
     @Environment(DiarizationSetup.self) private var diarization
     @Environment(WordBook.self) private var words
+    @Environment(Devices.self) private var devices
     @Environment(\.dismiss) private var dismiss
     @State private var confirmsRemoval = false
     @State private var confirmsVoiceReset = false
@@ -119,6 +121,18 @@ struct SettingsView: View {
                             .monospacedDigit()
                         } label: {
                             row("Dictionary", tool: "il-words")
+                        }
+                    }
+
+                    NavigationLink {
+                        DevicesPage()
+                    } label: {
+                        LabeledContent {
+                            let count = devices.view.devices.count
+                            Group { if count == 0 { Text("None yet") } else { Text(count, format: .number) } }
+                                .monospacedDigit()
+                        } label: {
+                            row("Your devices", tool: "il-device")
                         }
                     }
 
@@ -511,7 +525,7 @@ struct SettingsView: View {
     })
 
     /// Settings, at this app's own page: its Language, and the keyboards.
-    private static func openSettings() {
+    static func openSettings() {
         if let url = URL(string: UIApplication.openSettingsURLString) {
             UIApplication.shared.open(url)
         }

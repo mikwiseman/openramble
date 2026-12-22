@@ -286,7 +286,7 @@ struct ToolIcon: View {
         "chevron.right": "il-forward", "arrow.right": "il-arrow-right",
         "xmark": "il-close", "xmark.circle": "il-close",
         "tray": "il-keep", "tray.full": "il-keep", "tray.and.arrow.down": "il-keep",
-        "laptopcomputer": "il-device", "desktopcomputer": "il-device",
+        "laptopcomputer": "il-device", "desktopcomputer": "il-device", "iphone": "il-phone",
         // A link leaves, so it is the arrow. The chevron opens a list in place.
         "arrow.up.forward.app": "il-forward", "arrow.up.forward": "il-forward",
         "arrow.up.right.square": "il-share",

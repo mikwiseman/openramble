@@ -659,7 +659,11 @@ struct IOSFeatureGuideContent: View {
             IOSGuideCard(title: "Dictionary and Mac") {
                 IOSGuideRow(
                     title: "Words and voice snippets",
-                    detail: "Add names and snippets in Settings, under Dictionary. Bring them over from your Mac with a QR code, AirDrop or Handoff."
+                    detail: "Save names and terms the way you want them written, or tap any word in a dictation to hear and fix it."
+                )
+                IOSGuideRow(
+                    title: "Your devices",
+                    detail: "The dictionary and your numbers stay the same on all of them, over your own network, without the internet."
                 )
                 IOSGuideRow(
                     title: "Continue a dictation on your Mac",

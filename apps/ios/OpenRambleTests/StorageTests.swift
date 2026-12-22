@@ -155,23 +155,36 @@ final class WordBookTests: XCTestCase {
         XCTAssertEqual(second.snippets.map(\.trigger), ["my calendar"])
     }
 
-    func testSyncLinkAndHandoffMergeIntoWordBook() throws {
-        let syncURL = try DictionarySyncLink.encode(
-            [DictionaryReplacement(spoken: "open ramble", written: "OpenRamble")],
-            snippets: [VoiceSnippet(trigger: "my link", expansion: "https://openramble.org")]
-        )
+    func testWordsFromOtherDevicesTakeThePlaceOfThoseHere() throws {
         let book = WordBook(fileURL: file)
-        let decoded = try DictionarySyncLink.decode(syncURL)
-        let merged = book.merge(bundle: decoded)
-        XCTAssertEqual(merged.added, 2)
-        XCTAssertEqual(book.entries.map(\.written), ["OpenRamble"])
-        XCTAssertEqual(book.snippets.map(\.expansion), ["https://openramble.org"])
+        book.add(spoken: "", written: "Sentry")
+        XCTAssertTrue(book.addSnippet(trigger: "my link", expansion: "https://openramble.org"))
+        var learned: [String] = []
+        var edits = 0
+        book.onChange = { words, _ in learned = words.map(\.written) }
+        book.onEdit = { edits += 1 }
 
-        let handoff = try DictionarySyncLink.handoffPayload(book.entries, snippets: book.snippets)
-        let second = WordBook(fileURL: folder.appending(path: "words-handoff.json"))
-        let fromHandoff = second.merge(bundle: try DictionarySyncLink.decodeHandoffPayload(handoff))
-        XCTAssertEqual(fromHandoff.added, 2)
-        XCTAssertEqual(second.entries.map(\.written), ["OpenRamble"])
+        try book.replace([DictionaryReplacement(spoken: "codex", written: "Codex")], snippets: [])
+        XCTAssertEqual(learned, ["Codex"], "the speech model listens for the new words")
+        XCTAssertEqual(edits, 0, "what the others said is not told to them again")
+        XCTAssertEqual(WordBook(fileURL: file).entries.map(\.written), ["Codex"])
+        XCTAssertTrue(WordBook(fileURL: file).snippets.isEmpty)
+
+        book.add(spoken: "", written: "Antigravity")
+        XCTAssertEqual(edits, 1)
+    }
+
+    func testALockedBookIsReadAgainAndNotTakenForAnEmptyOne() throws {
+        try WordBook(fileURL: file).replace([DictionaryReplacement(spoken: "codex", written: "Codex")], snippets: [])
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: file.path)
+        let book = WordBook(fileURL: file)
+        XCTAssertTrue(book.isUnread)
+        XCTAssertTrue(book.entries.isEmpty)
+
+        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)
+        book.readAgain()
+        XCTAssertFalse(book.isUnread)
+        XCTAssertEqual(book.entries.map(\.written), ["Codex"])
     }
 
     func testABookThatCannotBeReadIsSetAsideNotOverwritten() throws {
@@ -179,6 +192,7 @@ final class WordBookTests: XCTestCase {
         let book = WordBook(fileURL: file)
 
         XCTAssertTrue(book.entries.isEmpty)
+        XCTAssertTrue(book.isUnread)
         XCTAssertNotNil(book.failure)
         let kept = try FileManager.default.contentsOfDirectory(atPath: folder.path)
         XCTAssertEqual(kept.filter { $0.hasPrefix("words-unreadable-") }.count, 1)

@@ -808,16 +808,9 @@
 "Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (CC BY 4.0), CoreML conversions by FluidInference." = "Rozpoznávanie hovoriacich používa pyannote segmentation (MIT) a WeSpeaker ResNet34 (CC BY 4.0), konverzie do CoreML: FluidInference.";
 "This link is not an OpenRamble dictionary sync link." = "Tento odkaz nie je odkazom na synchronizáciu slovníka OpenRamble.";
 "This dictionary link needs a newer version of OpenRamble (format %@)." = "Tento odkaz na slovník vyžaduje novšiu verziu OpenRamble (formát %@).";
-"The dictionary sync link couldn't be read." = "Odkaz na synchronizáciu slovníka sa nepodarilo prečítať.";
-"The dictionary is too large for a single link. Share it as a JSON file instead." = "Slovník je na jeden odkaz príliš veľký. Zdieľajte ho radšej ako súbor JSON.";
-"Sync to iPhone" = "Synchronizovať s iPhonom";
-"Sync to iPhone or another Mac" = "Synchronizovať s iPhonom alebo iným Macom";
-"Scan with iPhone Camera to merge your words and snippets offline." = "Naskenujte kód fotoaparátom iPhonu a vaše slová a hlasové skratky sa zlúčia offline.";
 "Your dictionary is large for a QR code. Share the JSON file via AirDrop or open OpenRamble on a nearby iPhone via Handoff." = "Váš slovník je na QR kód príliš veľký. Pošlite súbor JSON cez AirDrop alebo otvorte OpenRamble na iPhone v blízkosti cez Handoff.";
 "Share…" = "Zdieľať…";
 "Copy Link" = "Kopírovať odkaz";
-"Nearby iPhones signed into the same Apple Account can also pick this up through Handoff." = "iPhony v blízkosti prihlásené do rovnakého Apple účtu ho môžu prevziať aj cez Handoff.";
-"Sync your words and snippets to iPhone without cloud storage" = "Synchronizujte slová a hlasové skratky s iPhonom bez cloudu";
 
 // MARK: - Onboarding and Feature Guide
 "Clean Verbatim" = "Clean Verbatim";
@@ -893,8 +886,6 @@
 "Voice snippets and sharing" = "Hlasové skratky a zdieľanie";
 "Expand short spoken triggers" = "Rozbaľovanie krátkych fráz";
 "Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline in under a millisecond." = "Priraďte krátku frázu, napríklad „môj kalendár“ alebo „doručovacia adresa“, k presnému odkazu, e-mailovej adrese alebo bloku textu. Hlasové skratky sa rozbalia offline za menej ako milisekundu.";
-"Move your list between Mac and iPhone" = "Presuňte zoznam medzi Macom a iPhonom";
-"Open Settings under Dictionary and click Sync to iPhone to transfer words and snippets offline with a QR code, AirDrop file, or Apple Continuity Handoff. Nothing goes through a cloud account." = "V Nastaveniach otvorte časť Slovník a kliknite na „Synchronizovať s iPhonom“. Slová a hlasové skratky sa prenesú offline cez QR kód, súbor cez AirDrop alebo Apple Continuity Handoff. Nič neprechádza cez cloudový účet.";
 "Meeting recorder and speaker labels" = "Nahrávanie stretnutí a mená hovoriacich";
 "Record both sides of a call locally" = "Nahrajte obe strany hovoru lokálne";
 "Press %@ from any app, or choose Start Recording in the menu bar, to capture your microphone and what your Mac plays. OpenRamble transcribes while you record and labels You and Others." = "Stlačte %@ v ľubovoľnej aplikácii alebo v lište vyberte „Spustiť nahrávanie“ a nahrá sa váš mikrofón aj to, čo Mac prehráva. OpenRamble prepisuje už počas nahrávania a označuje strany Vy a Ostatní.";
@@ -1135,11 +1126,9 @@
 "Code editors and terminals get one plain line. Writing apps get paragraphs and lists." = "Editory kódu a terminály dostanú jeden prostý riadok. Aplikácie na písanie dostanú odseky a zoznamy.";
 "Command-line tool" = "Nástroj príkazového riadka";
 "Connect" = "Pripojiť";
-"Connect Antigravity, Claude, or Codex in one click from Settings under Setup. Ask it to personalize Ramble and it scans your projects and contacts for names and companies, loads them live on Mac, and shows a QR code for your iPhone." = "Pripojte Antigravity, Claude alebo Codex jedným kliknutím v Nastaveniach v časti Inštalácia. Požiadajte ho o prispôsobenie Ramble a v projektoch a kontaktoch vyhľadá mená a firmy, hneď ich načíta na Macu a zobrazí QR kód pre váš iPhone.";
 "Connecting adds a plugin on this Mac. Your AI app can then learn your names and publish the recordings you choose. Ramble itself still sends nothing." = "Pripojenie pridá plugin na tento Mac. Vaša AI aplikácia sa potom môže naučiť vaše mená a publikovať vybrané nahrávky. Samotný Ramble nič neodosiela.";
 "Copied. %@ is blocking paste. Press ⌘V to paste." = "Skopírované. %@ blokuje vkladanie. Stlačte ⌘V.";
 "Copy for agent" = "Kopírovať pre agenta";
-"Copy link" = "Kopírovať odkaz";
 "Copy prompt" = "Kopírovať pokyn na prispôsobenie";
 "Copy summary" = "Kopírovať zhrnutie";
 "Copy transcript" = "Kopírovať prepis";
@@ -1311,9 +1300,7 @@
 "This copy of Ramble does not contain the command-line tool." = "Táto kópia Ramble neobsahuje nástroj príkazového riadka.";
 "This copy of Ramble does not include the AI plugin bundle." = "Táto kópia Ramble neobsahuje balík AI pluginu.";
 "This dictionary file needs a newer version of Ramble (format %@)." = "Tento súbor slovníka vyžaduje novšiu verziu Ramble (formát %@).";
-"This dictionary link needs a newer version of Ramble (format %@)." = "Tento odkaz na slovník vyžaduje novšiu verziu Ramble (formát %@).";
 "This file is not a Ramble dictionary." = "Tento súbor nie je slovník Ramble.";
-"This link is not a Ramble dictionary sync link." = "Tento odkaz nie je odkazom na synchronizáciu slovníka Ramble.";
 "Transcribe again" = "Znova rozpoznať";
 "Transcribe audio files using the installed speech model. Move Ramble to Applications before installing the command-line tool. Creates a link in ~/.local/bin; does not change your shell settings." = "Prepisujte zvukové súbory pomocou nainštalovaného modelu. Pred inštaláciou nástroja príkazového riadka presuňte Ramble do priečinka Aplikácie. Vytvorí sa odkaz v ~/.local/bin, nastavenia shellu sa nezmenia.";
 "Transcribe this audio again" = "Znova rozpoznať túto nahrávku";
@@ -1331,7 +1318,6 @@
 "Words appear in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Slová sa počas hovorenia zobrazujú v plávajúcom paneli diktovania. Kým sú slová viditeľné, panel sa neobjaví na snímkach obrazovky ani pri jej zdieľaní. V Nastaveniach ho môžete umiestniť hore, pod výrez MacBooku alebo dole.";
 "You are told" = "Vždy sa to dozviete";
 "You can keep working. The download won’t be interrupted." = "Môžete pokračovať v práci. Sťahovanie sa nepreruší.";
-"Your dictionary is large for a QR code. Share the JSON file via AirDrop or open Ramble on a nearby iPhone via Handoff." = "Váš slovník je na QR kód príliš veľký. Pošlite súbor JSON cez AirDrop alebo otvorte Ramble na iPhone v blízkosti cez Handoff.";
 "Your last dictation was not pasted." = "Posledné diktovanie nebolo vložené.";
 "Your last dictation, one shortcut away" = "Posledné diktovanie jednou skratkou";
 "macOS calls this Accessibility. Ramble puts text at your cursor and reads nothing else." = "macOS to nazýva Prístupnosť. Ramble vkladá text ku kurzoru a nič iné nečíta.";
@@ -1485,3 +1471,19 @@
 "Words per minute" = "Slová za minútu";
 "Time saved is compared with typing %@ words a minute." = "Ušetrený čas v porovnaní s písaním rýchlosťou %@ slov za minútu.";
 "Mail, Notes, Slack, browsers, and document editors use Prose mode with spoken paragraphs, pauses for new paragraphs, and bullet lists." = "Mail, Poznámky, Slack, prehliadače a editory dokumentov používajú režim Próza: odsek na povel, nový odsek po pauze a odrážky.";
+"Connect Antigravity, Claude, or Codex in one click in Settings under Integrations. Ask it to personalize Ramble: it looks for names and companies in your projects and contacts and adds them to your dictionary." = "Pripojte Antigravity, Claude alebo Codex jedným kliknutím v Nastaveniach v časti Integrácie. Požiadajte ho o prispôsobenie Ramble: v projektoch a kontaktoch vyhľadá mená a firmy a pridá ich do slovníka.";
+"Your devices" = "Vaše zariadenia";
+"Add a device" = "Pridať zariadenie";
+"Does %@ show the same number?" = "Ukazuje %@ rovnaké číslo?";
+"The numbers were not the same, so nothing was shared. Try again." = "Čísla sa nezhodovali, preto sa nič nezdieľalo. Skúste to znova.";
+"No" = "Nie";
+"Forget" = "Zabudnúť";
+"Open Ramble on the other device and choose “%@” in its settings too. Both have to be on the same network." = "Na druhom zariadení otvorte Ramble a v nastaveniach tiež vyberte „%@“. Obe musia byť v rovnakej sieti.";
+"The connection was lost. Try again." = "Spojenie sa prerušilo. Skúste to znova.";
+"Update Ramble on both devices, then try again." = "Aktualizujte Ramble na oboch zariadeniach a skúste to znova.";
+"Ramble can’t see your network. Connect both devices to the same Wi-Fi and try again." = "Ramble nevidí vašu sieť. Pripojte obe zariadenia k rovnakej Wi-Fi a skúste to znova.";
+"The dictionary and your numbers stay the same on all of them, over your own network, without the internet." = "Slovník a vaše čísla sú na všetkých rovnaké, cez vašu vlastnú sieť a bez internetu.";
+"Yes, the same" = "Áno, rovnaké";
+"Last synced: %@" = "Naposledy synchronizované: %@";
+"Now answer on %@." = "Teraz odpovedzte na zariadení %@.";
+"Allow Ramble to use your local network in Settings." = "Povoľte Ramble prístup k lokálnej sieti v Nastaveniach.";

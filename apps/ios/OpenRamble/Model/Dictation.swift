@@ -307,6 +307,8 @@ final class Dictation {
     /// Strictly numeric local dictation stats store (zero words ever stored).
     let statsStore: RambleStatsStore
     private(set) var statsSnapshot: RambleStatsSnapshot
+    /// Told when one more dictation is counted.
+    @ObservationIgnored var onCounted: (() -> Void)?
 
     static let rollingPolicy = RollingRamblePolicy(
         continuationWindow: RollingRamblePolicy.defaultContinuationWindow,
@@ -1151,6 +1153,7 @@ final class Dictation {
         )
         guard metrics.wordCount > 0, let updated = try? statsStore.record(metrics) else { return }
         statsSnapshot = updated
+        onCounted?()
     }
 
     func start() async {

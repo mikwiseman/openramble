@@ -513,9 +513,10 @@ extension AppState {
         let take = RambleTakeMetrics(wordCount: RambleTakeMetrics.countWords(in: text), audioSeconds: audioSeconds)
         guard take.wordCount > 0, let updated = try? store.record(take) else { return }
         rambleStats = updated
+        devices?.touched()
     }
 
-    // MARK: - #21 Moment flags    // MARK: - #21 Moment flags in recordings
+    // MARK: - #21 Moment flags in recordings
 
     public func momentFlags(for id: UUID) -> [MomentFlag] {
         momentFlagsByItemID[id]?.flags ?? []

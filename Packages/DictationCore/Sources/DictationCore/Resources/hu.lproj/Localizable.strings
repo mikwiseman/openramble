@@ -808,16 +808,9 @@
 "Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (CC BY 4.0), CoreML conversions by FluidInference." = "A beszélőazonosítás a pyannote segmentation (MIT) és a WeSpeaker ResNet34 (CC BY 4.0) modelleket használja, CoreML-konverzió: FluidInference.";
 "This link is not an OpenRamble dictionary sync link." = "Ez a hivatkozás nem OpenRamble-szótár szinkronizálására szolgál.";
 "This dictionary link needs a newer version of OpenRamble (format %@)." = "Ehhez a szótárhivatkozáshoz az OpenRamble újabb verziója kell (formátum: %@).";
-"The dictionary sync link couldn't be read." = "Nem sikerült beolvasni a szótár szinkronizálási hivatkozását.";
-"The dictionary is too large for a single link. Share it as a JSON file instead." = "A szótár túl nagy egyetlen hivatkozáshoz. Ossza meg inkább JSON-fájlként.";
-"Sync to iPhone" = "Szinkronizálás iPhone-ra";
-"Sync to iPhone or another Mac" = "Szinkronizálás iPhone-ra vagy másik Macre";
-"Scan with iPhone Camera to merge your words and snippets offline." = "Olvassa be a kódot az iPhone Kamerájával, hogy offline egyesítse a szavakat és szövegrészleteket.";
 "Your dictionary is large for a QR code. Share the JSON file via AirDrop or open OpenRamble on a nearby iPhone via Handoff." = "A szótár túl nagy egy QR-kódhoz. Ossza meg a JSON-fájlt AirDrop használatával, vagy nyissa meg az OpenRamble-t egy közeli iPhone-on a Handoff segítségével.";
 "Share…" = "Megosztás…";
 "Copy Link" = "Hivatkozás másolása";
-"Nearby iPhones signed into the same Apple Account can also pick this up through Handoff." = "Az ugyanabba az Apple-fiókba bejelentkezett közeli iPhone-ok a Handoff segítségével is átvehetik.";
-"Sync your words and snippets to iPhone without cloud storage" = "Szavak és szövegrészletek szinkronizálása iPhone-ra felhőtárhely nélkül";
 
 // MARK: - Onboarding and Feature Guide
 "Clean Verbatim" = "Clean Verbatim";
@@ -893,8 +886,6 @@
 "Voice snippets and sharing" = "Szövegrészletek és megosztás";
 "Expand short spoken triggers" = "Rövid kulcskifejezések kibontása";
 "Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline in under a millisecond." = "Kössön egy rövid kifejezést, például „naptáram” vagy „szállítási cím”, egy pontos hivatkozáshoz, e-mail-címhez vagy szövegblokkhoz. A szövegrészletek offline, egy ezredmásodperc alatt íródnak be.";
-"Move your list between Mac and iPhone" = "Lista átvitele a Mac és az iPhone között";
-"Open Settings under Dictionary and click Sync to iPhone to transfer words and snippets offline with a QR code, AirDrop file, or Apple Continuity Handoff. Nothing goes through a cloud account." = "Nyissa meg a Beállítások Szótár részét, és kattintson a Szinkronizálás iPhone-ra gombra, hogy offline vigye át a szavakat és szövegrészleteket QR-kóddal, AirDrop-fájllal vagy az Apple Handoff funkciójával. Semmi sem megy át felhőfiókon.";
 "Meeting recorder and speaker labels" = "Megbeszélések rögzítése és beszélőcímkék";
 "Record both sides of a call locally" = "A hívás mindkét felének rögzítése helyben";
 "Press %@ from any app, or choose Start Recording in the menu bar, to capture your microphone and what your Mac plays. OpenRamble transcribes while you record and labels You and Others." = "Bármely alkalmazásban nyomja meg ezt: %@, vagy válassza a menüsorban a Felvétel indítása parancsot, hogy rögzítse a mikrofonját és a Macen szóló hangot. Az OpenRamble felvétel közben átír, és „Ön” és „Mások” címkével jelöli a beszélőket.";
@@ -1135,11 +1126,9 @@
 "Code editors and terminals get one plain line. Writing apps get paragraphs and lists." = "A kódszerkesztők és terminálok egy sima sort kapnak. Az íróappok bekezdéseket és listákat.";
 "Command-line tool" = "Parancssori eszköz";
 "Connect" = "Csatlakoztatás";
-"Connect Antigravity, Claude, or Codex in one click from Settings under Setup. Ask it to personalize Ramble and it scans your projects and contacts for names and companies, loads them live on Mac, and shows a QR code for your iPhone." = "Csatlakoztassa az Antigravityt, a Claude-ot vagy a Codexet egy kattintással a Beállítások Telepítés részében. Kérje meg, hogy szabja személyre az Ramble-t: átnézi a projektjeit és névjegyeit nevek és cégek után kutatva, azonnal betölti őket a Macre, és QR-kódot mutat az iPhone-hoz.";
 "Connecting adds a plugin on this Mac. Your AI app can then learn your names and publish the recordings you choose. Ramble itself still sends nothing." = "A csatlakoztatás egy bővítményt ad ehhez a Machez. Az AI-appod így megtanulhatja a neveidet és közzéteheti a választott felvételeket. Maga a Ramble továbbra sem küld semmit.";
 "Copied. %@ is blocking paste. Press ⌘V to paste." = "Másolva. A(z) %@ blokkolja a beillesztést. Nyomja meg a ⌘V-t.";
 "Copy for agent" = "Másolás ügynöknek";
-"Copy link" = "Hivatkozás másolása";
 "Copy prompt" = "Személyre szabási utasítás másolása";
 "Copy summary" = "Összefoglaló másolása";
 "Copy transcript" = "Átirat másolása";
@@ -1311,9 +1300,7 @@
 "This copy of Ramble does not contain the command-line tool." = "Az Ramble ezen példánya nem tartalmazza a parancssori eszközt.";
 "This copy of Ramble does not include the AI plugin bundle." = "Az Ramble ezen példánya nem tartalmazza az MI-bővítménycsomagot.";
 "This dictionary file needs a newer version of Ramble (format %@)." = "Ehhez a szótárfájlhoz az Ramble újabb verziója kell (formátum: %@).";
-"This dictionary link needs a newer version of Ramble (format %@)." = "Ehhez a szótárhivatkozáshoz az Ramble újabb verziója kell (formátum: %@).";
 "This file is not a Ramble dictionary." = "Ez a fájl nem Ramble-szótár.";
-"This link is not a Ramble dictionary sync link." = "Ez a hivatkozás nem Ramble-szótár szinkronizálására szolgál.";
 "Transcribe again" = "Újbóli felismerés";
 "Transcribe audio files using the installed speech model. Move Ramble to Applications before installing the command-line tool. Creates a link in ~/.local/bin; does not change your shell settings." = "Hangfájlok átírása a telepített modellel. A parancssori eszköz telepítése előtt helyezze át az Ramble-t az Alkalmazások mappába. Hivatkozást hoz létre itt: ~/.local/bin; a shell beállításait nem módosítja.";
 "Transcribe this audio again" = "Felvétel újbóli felismerése";
@@ -1331,7 +1318,6 @@
 "Words appear in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "A szavak beszéd közben megjelennek a lebegő diktálópanelen. Amíg szavak látszanak rajta, a panel rejtve marad a képernyőképeken és a képernyőmegosztáson. A Beállításokban a képernyő tetejére, a MacBook kivágása alá vagy az aljára helyezheti.";
 "You are told" = "Mindig tudni fogsz róla";
 "You can keep working. The download won’t be interrupted." = "Nyugodtan dolgozhat tovább. A letöltés nem szakad meg.";
-"Your dictionary is large for a QR code. Share the JSON file via AirDrop or open Ramble on a nearby iPhone via Handoff." = "A szótár túl nagy egy QR-kódhoz. Ossza meg a JSON-fájlt AirDrop használatával, vagy nyissa meg az Ramble-t egy közeli iPhone-on a Handoff segítségével.";
 "Your last dictation was not pasted." = "Az utolsó diktálás nem lett beillesztve.";
 "Your last dictation, one shortcut away" = "Az utolsó diktálásod egy billentyűkombinációra";
 "macOS calls this Accessibility. Ramble puts text at your cursor and reads nothing else." = "A macOS ezt Kisegítő lehetőségeknek nevezi. A Ramble a kurzorhoz ír, mást nem olvas.";
@@ -1485,3 +1471,19 @@
 "Words per minute" = "Szó percenként";
 "Time saved is compared with typing %@ words a minute." = "A megtakarított idő percenként %@ szó begépeléséhez képest.";
 "Mail, Notes, Slack, browsers, and document editors use Prose mode with spoken paragraphs, pauses for new paragraphs, and bullet lists." = "A Mail, a Jegyzetek, a Slack, a böngészők és a dokumentumszerkesztők „Folyószöveg” módot használnak: kimondott bekezdések, szünetre új bekezdés és felsorolások.";
+"Connect Antigravity, Claude, or Codex in one click in Settings under Integrations. Ask it to personalize Ramble: it looks for names and companies in your projects and contacts and adds them to your dictionary." = "Csatlakoztassa az Antigravityt, a Claude-ot vagy a Codexet egy kattintással a Beállítások „Integrációk” részében. Kérje meg, hogy szabja személyre a Ramble-t: neveket és cégeket keres a projektjeiben és névjegyeiben, és felveszi őket a szótárba.";
+"Your devices" = "Az eszközei";
+"Add a device" = "Eszköz hozzáadása";
+"Does %@ show the same number?" = "Ugyanaz a szám látszik itt: %@?";
+"The numbers were not the same, so nothing was shared. Try again." = "A számok nem egyeztek, ezért semmi sem lett megosztva. Próbálja újra.";
+"No" = "Nem";
+"Forget" = "Elfelejtés";
+"Open Ramble on the other device and choose “%@” in its settings too. Both have to be on the same network." = "A másik eszközön nyissa meg a Ramble-t, és ott is válassza a beállításokban: „%@”. Mindkettőnek ugyanazon a hálózaton kell lennie.";
+"The connection was lost. Try again." = "A kapcsolat megszakadt. Próbálja újra.";
+"Update Ramble on both devices, then try again." = "Frissítse a Ramble-t mindkét eszközön, majd próbálja újra.";
+"Ramble can’t see your network. Connect both devices to the same Wi-Fi and try again." = "A Ramble nem látja a hálózatát. Csatlakoztassa mindkét eszközt ugyanahhoz a Wi-Fi-hez, és próbálja újra.";
+"The dictionary and your numbers stay the same on all of them, over your own network, without the internet." = "A szótár és a számai mindegyiken ugyanazok, a saját hálózatán át, internet nélkül.";
+"Yes, the same" = "Igen, ugyanaz";
+"Last synced: %@" = "Utoljára szinkronizálva: %@";
+"Now answer on %@." = "Most válaszoljon itt: %@.";
+"Allow Ramble to use your local network in Settings." = "Engedélyezze a Ramble-nek a helyi hálózat használatát a Beállításokban.";
