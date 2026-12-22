@@ -21,6 +21,7 @@ android {
     defaultConfig {
         applicationId = "is.waiwai.dictation"
         minSdk = 29
+        // Target 37 also needs the ACCESS_LOCAL_NETWORK permission, for system/Nearby.kt.
         targetSdk = 36
         versionCode = (project.findProperty("openrambleVersionCode") as String?)?.toIntOrNull() ?: 21
         versionName = (project.findProperty("openrambleVersionName") as String?) ?: "1.9.0"

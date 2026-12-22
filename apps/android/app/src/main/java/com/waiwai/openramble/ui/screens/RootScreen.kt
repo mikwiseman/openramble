@@ -39,6 +39,7 @@ sealed interface Screen {
     data class TakeDetail(val takeId: String) : Screen
     data object Settings : Screen
     data object Words : Screen
+    data object Devices : Screen
     data class Guide(val returnToSettings: Boolean = false) : Screen
     data object Licenses : Screen
     /** The first run, replayed from Settings. */
@@ -60,6 +61,7 @@ private val ScreenSaver = Saver<Screen, String>(
             is Screen.TakeDetail -> "take:${screen.takeId}"
             Screen.Settings -> "settings"
             Screen.Words -> "words"
+            Screen.Devices -> "devices"
             is Screen.Guide -> "guide:${screen.returnToSettings}"
             Screen.Licenses -> "licenses"
             Screen.Walkthrough -> "walkthrough"
@@ -81,6 +83,7 @@ private val ScreenSaver = Saver<Screen, String>(
             }
             saved == "settings" -> Screen.Settings
             saved == "words" -> Screen.Words
+            saved == "devices" -> Screen.Devices
             saved.startsWith("guide:") -> Screen.Guide(returnToSettings = saved.removePrefix("guide:") == "true")
             saved == "guide" -> Screen.Guide(returnToSettings = false)
             saved == "licenses" -> Screen.Licenses
@@ -199,7 +202,7 @@ fun RootScreen(
                     try {
                         progress.collect { }
                         screen = when (val cur = screen) {
-                            Screen.Words, Screen.Licenses, Screen.Language -> Screen.Settings
+                            Screen.Words, Screen.Devices, Screen.Licenses, Screen.Language -> Screen.Settings
                             Screen.Walkthrough -> Screen.Settings
                             is Screen.VoiceLockTeaching -> if (cur.returnToSettings) Screen.Settings else Screen.Home
                             is Screen.Guide -> if (cur.returnToSettings) Screen.Settings else Screen.Home
@@ -233,6 +236,7 @@ fun RootScreen(
                                 if (!container.dictation.ui.value.isRecording) onRequestRecordToggle()
                                 screen = Screen.WalkMode
                             },
+                            totalWords = container.numbers.collectAsState().value.totalWords,
                             onOpenStats = { screen = Screen.Stats },
                         )
                         is Screen.TakeDetail -> TakeScreen(
@@ -250,7 +254,7 @@ fun RootScreen(
                             onExit = { screen = Screen.Home },
                         )
                         Screen.Stats -> {
-                            val stats by container.statsStore.stats.collectAsState()
+                            val stats by container.numbers.collectAsState()
                             NumbersScreen(stats, onBack = { screen = Screen.Home })
                         }
                         Screen.Settings -> SettingsScreen(
@@ -258,6 +262,8 @@ fun RootScreen(
                             modelSetup = container.modelSetup,
                             dictation = container.dictation,
                             onOpenWords = { screen = Screen.Words },
+                            deviceCount = container.devices.view.collectAsState().value.devices.size,
+                            onOpenDevices = { screen = Screen.Devices },
                             onOpenLanguage = { screen = Screen.Language },
                             onOpenGuide = { screen = Screen.Guide(returnToSettings = true) },
                             onOpenVoiceLockTeaching = { fresh ->
@@ -277,6 +283,10 @@ fun RootScreen(
                             onSkip = { screen = if (current.returnToSettings) Screen.Settings else Screen.Home },
                             onCompleted = { screen = if (current.returnToSettings) Screen.Settings else Screen.Home },
                         )
+                        Screen.Devices -> {
+                            val view by container.devices.view.collectAsState()
+                            DevicesScreen(view, tell = container.devices::tell, onBack = { screen = Screen.Settings })
+                        }
                         Screen.Words -> WordsScreen(
                             wordBook = container.wordBook,
                             onBack = { screen = Screen.Settings },

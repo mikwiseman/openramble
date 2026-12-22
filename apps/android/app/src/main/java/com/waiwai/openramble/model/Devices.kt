@@ -127,7 +127,8 @@ class Devices(
 ) {
     @Serializable
     private data class Here(
-        val words: List<SharedWord>,
+        /** Nothing when the dictionary could not be read. */
+        val words: List<SharedWord>?,
         val snippets: List<SharedSnippet>,
         val numbers: RambleStats,
         val now: Long,
@@ -181,7 +182,8 @@ class Devices(
         // joining what the others wrote.
         val answer = wordBook.exchange { words, snippets, write ->
             val here = Here(
-                words = words.map { SharedWord(it.spoken, it.written, it.inflects, it.noAcousticBoost, it.allowsPhoneticMatching) },
+                words = words.map { SharedWord(it.spoken, it.written, it.inflects, it.noAcousticBoost, it.allowsPhoneticMatching) }
+                    .takeUnless { wordBook.isUnreadable },
                 snippets = snippets.map { SharedSnippet(it.trigger, it.expansion) },
                 numbers = stats.stats.value,
                 now = System.currentTimeMillis(),

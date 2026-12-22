@@ -240,6 +240,51 @@ The dependency is pinned immutably:
 
 - Sparkle: `b6496a74a087257ef5e6da1c5b29a447a60f5bd7`
 
+The connection between a person's own devices on Windows, Linux and Android uses
+these Rust crates (`core/ramble-sync` and `apps/desktop/src-tauri`):
+
+| Component | Version | License | Purpose |
+|---|---|---|---|
+| [x25519-dalek](https://github.com/dalek-cryptography/curve25519-dalek), curve25519-dalek | 2.0.1, 4.1.3 | BSD 3-Clause | Agreeing on a key |
+| [subtle](https://github.com/dalek-cryptography/subtle) | 2.6.1 | BSD 3-Clause | Comparing keys in constant time |
+| [RustCrypto](https://github.com/RustCrypto): chacha20poly1305, hkdf, hmac, sha2 | 0.10.1, 0.12.4, 0.12.1, 0.10.9 | MIT or Apache 2.0 | Sealing what is sent |
+| [getrandom](https://github.com/rust-random/getrandom) | see `Cargo.lock` | MIT or Apache 2.0 | Random keys |
+| [mdns-sd](https://github.com/keepsimple1/mdns-sd) | 0.23.1 | MIT or Apache 2.0 | Finding the devices on Windows and Linux |
+
+x25519-dalek: Copyright (c) 2017-2021 isis agora lovecruft; Copyright (c)
+2019-2021 DebugSteven. curve25519-dalek: Copyright (c) 2016-2021 isis agora
+lovecruft; Copyright (c) 2016-2021 Henry de Valence; portions Copyright (c) 2012
+The Go Authors. subtle: Copyright (c) 2016-2017 Isis Agora Lovecruft, Henry de
+Valence; Copyright (c) 2016-2024 Isis Agora Lovecruft. All rights reserved. Each
+of them comes under these terms:
+
+> Redistribution and use in source and binary forms, with or without
+> modification, are permitted provided that the following conditions are
+> met:
+>
+> 1. Redistributions of source code must retain the above copyright
+> notice, this list of conditions and the following disclaimer.
+>
+> 2. Redistributions in binary form must reproduce the above copyright
+> notice, this list of conditions and the following disclaimer in the
+> documentation and/or other materials provided with the distribution.
+>
+> 3. Neither the name of the copyright holder nor the names of its
+> contributors may be used to endorse or promote products derived from
+> this software without specific prior written permission.
+>
+> THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS
+> IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED
+> TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
+> PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+> HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+> SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED
+> TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+> PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
+> LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
+> NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+> SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
 All platforms (Apple silicon Macs on Metal, Intel Macs, iPhone, Windows, Linux
 and the Linux server) recognize speech with OpenRamble's own engine in
 `engine/`. It follows transcribe.cpp and ggml closely in the places
@@ -265,21 +310,26 @@ Android apps embed the same file through `core/ramble-text`. The license text
 travels with it in `YO-ATTRIBUTION.md` and is kept as
 `licenses/eyo-kernel-MIT.txt`.
 
+`ru-words.bloom`, beside it, says which words are ordinary Russian, so that a
+taught Latin name never replaces one. It holds hashed word stems and no text:
+`scripts/build_ru_words.py` makes it from the word counts of the Russian parts
+of YODAS (CC BY 3.0), Common Voice 22 (CC0 1.0), Google FLEURS (CC BY 4.0) and
+Russian LibriSpeech, OpenSLR 96 (US Public Domain).
+
 ## Fonts bundled with the applications
 
 | Component | Version | License | Purpose |
 |---|---|---|---|
-| [Geologica](https://github.com/googlefonts/geologica) | 1.010 | SIL Open Font License 1.1 | The label face |
+| [Onest](https://github.com/googlefonts/onest) | Variable and static | SIL Open Font License 1.1 | Interface typeface |
+| [Geologica](https://github.com/googlefonts/geologica) | 1.010 | SIL Open Font License 1.1 | Legacy design assets |
 
-Copyright 2020 The Geologica Project Authors. The Mac app, the iPhone app and
-its extensions carry two static instances made from the variable font by
-`design/fonts/make.py`: `GeologicaBauspiel-Bold.ttf` (weight 700) and
-`GeologicaBauspiel-ExtraBold.ttf` (weight 800), each with the round forms on,
-no sharpness and upright, with Latin and its extensions, Greek and Cyrillic. The Windows
-and Linux app carries the same two as WOFF2. They are renamed "Geologica
-Bauspiel", as the license asks of modified versions. The license text travels
-with them as `Geologica-OFL.txt` (`licenses/Geologica-OFL.txt`) and, in the
-desktop app, as `fonts/OFL.txt`.
+Copyright 2021 The Onest Project Authors. The Apple apps and extensions use
+the variable font. Android uses static TrueType faces. Windows and Linux use
+WOFF2. The Onest license ships as `Onest-OFL.txt`.
+
+Copyright 2020 The Geologica Project Authors. The legacy Geologica Bauspiel
+fonts are licensed under the SIL Open Font License 1.1. See
+`licenses/Geologica-OFL.txt` and `apps/desktop/ui/fonts/OFL.txt`.
 
 ## Not covered by the source license
 

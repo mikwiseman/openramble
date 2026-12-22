@@ -1,9 +1,5 @@
 package com.waiwai.openramble
 
-import com.waiwai.openramble.model.DictionaryException
-import com.waiwai.openramble.model.DictionaryProblem
-import com.waiwai.openramble.model.DictionarySyncLink
-import com.waiwai.openramble.model.DictionaryTransfer
 import com.waiwai.openramble.model.LabelCase
 import com.waiwai.openramble.model.TakeFailure
 import com.waiwai.openramble.model.TextFlow
@@ -14,7 +10,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Assert.fail
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -157,26 +152,5 @@ class LanguageTest {
             TakeFailure.FILE_UNREADABLE,
             AudioImportException.failureOf(IOException("This file has no sound in it.")),
         )
-    }
-
-    @Test
-    fun aRefusedDictionaryIsToldByItsKind() {
-        assertEquals(DictionaryProblem.NOT_A_DICTIONARY, problemOf { DictionaryTransfer.readBundle("{}") })
-        assertEquals(
-            DictionaryProblem.NOT_A_SYNC_LINK,
-            problemOf { DictionarySyncLink.decode("https://example.com/dictionary") },
-        )
-        val newer = problemOf { DictionaryTransfer.readBundle("""{"openRambleDictionary": 99}""") }
-        assertEquals(DictionaryProblem.FILE_NEEDS_NEWER_APP, newer)
-    }
-
-    private fun problemOf(block: () -> Unit): DictionaryProblem {
-        try {
-            block()
-        } catch (error: DictionaryException) {
-            return error.problem
-        }
-        fail("the dictionary was taken")
-        throw AssertionError()
     }
 }

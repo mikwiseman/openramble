@@ -1,6 +1,6 @@
 # How your devices stay the same
 
-Add a second device in Settings, Dictionary, Your devices. From then on both keep one dictionary and one set of numbers. They talk to each other over your own network. There is no server, no account and no internet in between.
+Add a second device in Settings, under Your devices. From then on both keep one dictionary and one set of numbers. They talk to each other over your own network. There is no server, no account and no internet in between.
 
 Your dictations, recordings and their sound are never part of it.
 

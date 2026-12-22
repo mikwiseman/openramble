@@ -85,6 +85,8 @@ fun SettingsScreen(
     modelSetup: ModelSetup,
     dictation: DictationController,
     onOpenWords: () -> Unit,
+    deviceCount: Int,
+    onOpenDevices: () -> Unit,
     onOpenLanguage: () -> Unit,
     onOpenGuide: () -> Unit,
     onOpenVoiceLockTeaching: (Boolean) -> Unit,
@@ -255,6 +257,11 @@ fun SettingsScreen(
                     title = stringResource(R.string.words_title),
                     trailing = (words.size + snippets.size).takeIf { it > 0 }?.toString(),
                     onClick = onOpenWords,
+                )
+                NavRow(
+                    title = stringResource(R.string.devices_title),
+                    trailing = deviceCount.takeIf { it > 0 }?.toString(),
+                    onClick = onOpenDevices,
                 )
                 Row(
                     verticalAlignment = Alignment.CenterVertically,

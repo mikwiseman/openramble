@@ -229,15 +229,12 @@
     <!-- Under the Download button, which includes the file size. -->
     <string name="first_run_download_note">One %1$d MB download. No account.</string>
 
-
     <!-- Under a button that cannot be pressed yet: why. -->
     <string name="first_run_reason_busy">Finish or cancel the current dictation first.</string>
 
     <!-- Title of the try-out. -->
     <string name="first_run_try_title">Try it.</string>
     <string name="first_run_try_gesture">Hold the red button and talk. Let go to pause, tap to stop.</string>
-
-
 
     <!-- Beside the listening sign: a short label. -->
     <string name="first_run_sign_listening">Listening</string>
@@ -267,28 +264,28 @@
     <string name="words_snippet_phrase">“%1$s”</string>
     <!-- Read by TalkBack. %1$s is a word or phrase from the dictionary. -->
     <string name="words_remove">Remove %1$s</string>
-    <!-- After an import that changed nothing. -->
-    <string name="dictionary_nothing_new">Nothing new. Every phrase is already in your dictionary.</string>
-    <!-- After an import. %1$d is how many words and snippets were added. -->
-    <plurals name="dictionary_added">
-        <item quantity="one">%1$d phrase added.</item>
-        <item quantity="other">%1$d phrases added.</item>
-    </plurals>
-    <!-- After an import. %1$d is how many words and snippets were changed. -->
-    <plurals name="dictionary_changed">
-        <item quantity="one">%1$d phrase changed.</item>
-        <item quantity="other">%1$d phrases changed.</item>
-    </plurals>
-    <!-- After an import. Both are counts of words and snippets; word it so it is right for any numbers. -->
-    <string name="dictionary_added_and_changed">Added: %1$d. Changed: %2$d.</string>
-    <string name="dictionary_not_a_dictionary">This file is not a Ramble dictionary.</string>
-    <!-- %1$d is a format number. -->
-    <string name="dictionary_file_needs_newer">This dictionary file needs a newer version of Ramble (format %1$d).</string>
-    <string name="dictionary_not_a_link">This is not a Ramble dictionary sync link.</string>
-    <string name="dictionary_link_unreadable">The dictionary sync link could not be read.</string>
-    <!-- %1$d is a format number. -->
-    <string name="dictionary_link_needs_newer">This dictionary link needs a newer version of Ramble (format %1$d).</string>
-    <string name="dictionary_link_too_large">The dictionary sync link is too large.</string>
+
+    <!-- ===== Your devices ===== -->
+    <string name="devices_title">Your devices</string>
+    <string name="devices_note">The dictionary and your numbers stay the same on all of them, over your own network, without the internet.</string>
+    <string name="devices_add">Add a device</string>
+    <!-- %1$s is the name of the button “Add a device”, the same on both devices. -->
+    <string name="devices_looking">Open Ramble on the other device and choose “%1$s” in its settings too. Both have to be on the same network.</string>
+    <string name="devices_connect">Connect</string>
+    <!-- Six digits stand under this question on both screens. %1$s is the name of the other device. -->
+    <string name="devices_compare">Does %1$s show the same number?</string>
+    <string name="devices_same">Yes, the same</string>
+    <string name="devices_different">No</string>
+    <!-- After saying yes here. %1$s is the name of the other device. -->
+    <string name="devices_waiting">Now answer on %1$s.</string>
+    <!-- Under the name of a device. %1$s is a date and a time. -->
+    <string name="devices_synced">Last synced: %1$s</string>
+    <string name="devices_forget">Forget</string>
+    <string name="devices_no_network">Ramble can’t see your network. Connect both devices to the same Wi-Fi and try again.</string>
+    <string name="devices_differed">The numbers were not the same, so nothing was shared. Try again.</string>
+    <!-- The other device speaks a newer or older version. -->
+    <string name="devices_needs_update">Update Ramble on both devices, then try again.</string>
+    <string name="devices_lost">The connection was lost. Try again.</string>
 
     <!-- ===== The voice keyboard ===== -->
     <!-- Next to the record button. Short: there is room for two short lines. -->

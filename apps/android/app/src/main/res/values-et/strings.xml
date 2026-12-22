@@ -152,22 +152,22 @@
     <string name="words_heard_as">Kõlab nagu „%1$s“</string>
     <string name="words_snippet_phrase">„%1$s“</string>
     <string name="words_remove">Eemalda %1$s</string>
-    <string name="dictionary_nothing_new">Midagi uut pole. Iga fraas on juba teie sõnastikus.</string>
-    <plurals name="dictionary_added">
-        <item quantity="one">Lisati %1$d fraas.</item>
-        <item quantity="other">Lisati %1$d fraasi.</item>
-    </plurals>
-    <plurals name="dictionary_changed">
-        <item quantity="one">Muudeti %1$d fraas.</item>
-        <item quantity="other">Muudeti %1$d fraasi.</item>
-    </plurals>
-    <string name="dictionary_added_and_changed">Lisatud: %1$d. Muudetud: %2$d.</string>
-    <string name="dictionary_not_a_dictionary">See fail pole Ramble\'i sõnastik.</string>
-    <string name="dictionary_file_needs_newer">Selle sõnastikufaili jaoks on vaja Ramble\'i uuemat versiooni (vorming %1$d).</string>
-    <string name="dictionary_not_a_link">See pole Ramble\'i sõnastiku sünkroonimislink.</string>
-    <string name="dictionary_link_unreadable">Sõnastiku sünkroonimislinki ei õnnestunud lugeda.</string>
-    <string name="dictionary_link_needs_newer">Selle sõnastikulingi jaoks on vaja Ramble\'i uuemat versiooni (vorming %1$d).</string>
-    <string name="dictionary_link_too_large">Sõnastiku sünkroonimislink on liiga suur.</string>
+
+    <string name="devices_title">Sinu seadmed</string>
+    <string name="devices_note">Sõnastik ja sinu arvud on kõigis ühesugused, sinu enda võrgu kaudu ja ilma internetita.</string>
+    <string name="devices_add">Lisa seade</string>
+    <string name="devices_looking">Ava teises seadmes Ramble ja vali ka seal seadetes „%1$s“. Mõlemad peavad olema samas võrgus.</string>
+    <string name="devices_connect">Ühenda</string>
+    <string name="devices_compare">Kas %1$s näitab sama arvu?</string>
+    <string name="devices_same">Jah, sama</string>
+    <string name="devices_different">Ei</string>
+    <string name="devices_waiting">Nüüd vasta seadmes %1$s.</string>
+    <string name="devices_synced">Viimati sünkroonitud: %1$s</string>
+    <string name="devices_forget">Unusta</string>
+    <string name="devices_no_network">Ramble ei näe sinu võrku. Ühenda mõlemad seadmed samasse WiFi-võrku ja proovi uuesti.</string>
+    <string name="devices_differed">Arvud ei olnud samad, seega ei jagatud midagi. Proovi uuesti.</string>
+    <string name="devices_needs_update">Uuenda Ramble mõlemas seadmes ja proovi uuesti.</string>
+    <string name="devices_lost">Ühendus katkes. Proovi uuesti.</string>
 
     <!-- ===== The voice keyboard ===== -->
     <string name="ime_tap_to_speak">Puuduta ja räägi</string>

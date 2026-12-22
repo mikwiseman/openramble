@@ -6,15 +6,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
-import java.io.ByteArrayOutputStream
 import java.io.File
-import java.net.URI
-import java.net.URLDecoder
-import java.net.URLEncoder
-import java.util.Base64
 import java.util.UUID
-import java.util.zip.Deflater
-import java.util.zip.Inflater
 
 @Serializable
 data class DictionaryReplacement(
@@ -45,9 +38,7 @@ data class DictionaryMergeResult(
     val updated: Int,
 )
 
-/**
- * Exact `DictionaryTransfer` v1 JSON envelope compatible with OpenRamble on Mac and iPhone.
- */
+/** The file of the dictionary: the `DictionaryTransfer` v1 envelope, as on the Mac and iPhone. */
 object DictionaryTransfer {
     const val CURRENT_VERSION = 1
 
@@ -73,14 +64,8 @@ object DictionaryTransfer {
         val expansion: String,
     )
 
-    private val prettyJson = Json {
+    private val json = Json {
         prettyPrint = true
-        encodeDefaults = false
-        ignoreUnknownKeys = true
-    }
-
-    private val compactJson = Json {
-        prettyPrint = false
         encodeDefaults = false
         ignoreUnknownKeys = true
     }
@@ -88,7 +73,6 @@ object DictionaryTransfer {
     fun export(
         replacements: List<DictionaryReplacement>,
         snippets: List<VoiceSnippet> = emptyList(),
-        compact: Boolean = false,
     ): String {
         val env = Envelope(
             openRambleDictionary = CURRENT_VERSION,
@@ -105,18 +89,13 @@ object DictionaryTransfer {
                 SnippetEntry(trigger = it.trigger, expansion = it.expansion)
             },
         )
-        return (if (compact) compactJson else prettyJson).encodeToString(env)
+        return json.encodeToString(env)
     }
 
+    /** Throws when [rawJson] is something else, or was written by a newer Ramble. */
     fun readBundle(rawJson: String): DictionaryBundle {
-        val env = try {
-            prettyJson.decodeFromString<Envelope>(rawJson)
-        } catch (e: Exception) {
-            throw DictionaryException(DictionaryProblem.NOT_A_DICTIONARY)
-        }
-        if (env.openRambleDictionary > CURRENT_VERSION) {
-            throw DictionaryException(DictionaryProblem.FILE_NEEDS_NEWER_APP, env.openRambleDictionary)
-        }
+        val env = json.decodeFromString<Envelope>(rawJson)
+        require(env.openRambleDictionary <= CURRENT_VERSION) { "a newer dictionary" }
         val replacements = env.replacements.mapNotNull { e ->
             val spoken = e.spoken.trim()
             val written = e.written.trim()
@@ -203,6 +182,10 @@ class WordBook(
     private val _snippets = MutableStateFlow<List<VoiceSnippet>>(emptyList())
     val snippets: StateFlow<List<VoiceSnippet>> = _snippets.asStateFlow()
 
+    /** Whether there is a file that could not be read, which is not the same as no words. */
+    var isUnreadable = false
+        private set
+
     init {
         file.parentFile?.mkdirs()
         load()
@@ -269,7 +252,7 @@ class WordBook(
             val bundle = DictionaryTransfer.readBundle(file.readText())
             _entries.value = bundle.replacements
             _snippets.value = bundle.snippets
-        }
+        }.onFailure { isUnreadable = true }
     }
 
     private fun commit(words: List<DictionaryReplacement>, snips: List<VoiceSnippet>) {
@@ -282,6 +265,7 @@ class WordBook(
             file.writeText(tmp.readText())
             tmp.delete()
         }
+        isUnreadable = false
         onChange?.invoke(words, snips)
     }
 }

@@ -43,6 +43,11 @@
       "icons/icon.png",
       "icons/icon.ico"
     ],
+    "resources": {
+      "../../../LICENSE": "LICENSE.txt",
+      "../../../THIRD_PARTY_LICENSES.md": "THIRD_PARTY_LICENSES.md",
+      "../../../engine/NOTICE.md": "ore-NOTICE.md"
+    },
     "category": "Productivity",
     "shortDescription": "Dictation for noisy rooms",
     "longDescription": "Hold a key, speak, let go. Ramble follows your voice, leaves out the room, and runs on this computer."

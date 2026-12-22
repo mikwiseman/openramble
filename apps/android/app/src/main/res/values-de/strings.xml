@@ -152,22 +152,22 @@
     <string name="words_heard_as">Erkannt als „%1$s“</string>
     <string name="words_snippet_phrase">„%1$s“</string>
     <string name="words_remove">%1$s entfernen</string>
-    <string name="dictionary_nothing_new">Nichts Neues. Alle Einträge sind schon in deinem Wörterbuch.</string>
-    <plurals name="dictionary_added">
-        <item quantity="one">%1$d Eintrag hinzugefügt.</item>
-        <item quantity="other">%1$d Einträge hinzugefügt.</item>
-    </plurals>
-    <plurals name="dictionary_changed">
-        <item quantity="one">%1$d Eintrag geändert.</item>
-        <item quantity="other">%1$d Einträge geändert.</item>
-    </plurals>
-    <string name="dictionary_added_and_changed">Hinzugefügt: %1$d. Geändert: %2$d.</string>
-    <string name="dictionary_not_a_dictionary">Diese Datei ist kein Ramble-Wörterbuch.</string>
-    <string name="dictionary_file_needs_newer">Für diese Wörterbuchdatei brauchst du eine neuere Version von Ramble (Format %1$d).</string>
-    <string name="dictionary_not_a_link">Das ist kein Sync-Link für ein Ramble-Wörterbuch.</string>
-    <string name="dictionary_link_unreadable">Der Sync-Link des Wörterbuchs konnte nicht gelesen werden.</string>
-    <string name="dictionary_link_needs_newer">Für diesen Wörterbuch-Link brauchst du eine neuere Version von Ramble (Format %1$d).</string>
-    <string name="dictionary_link_too_large">Der Sync-Link des Wörterbuchs ist zu groß.</string>
+
+    <string name="devices_title">Deine Geräte</string>
+    <string name="devices_note">Wörterbuch und Zahlen sind auf allen gleich, über dein eigenes Netzwerk und ohne Internet.</string>
+    <string name="devices_add">Gerät hinzufügen</string>
+    <string name="devices_looking">Öffne Ramble auf dem anderen Gerät und wähle dort in den Einstellungen auch „%1$s“. Beide müssen im selben Netzwerk sein.</string>
+    <string name="devices_connect">Verbinden</string>
+    <string name="devices_compare">Zeigt %1$s dieselbe Zahl?</string>
+    <string name="devices_same">Ja, dieselbe</string>
+    <string name="devices_different">Nein</string>
+    <string name="devices_waiting">Antworte jetzt auf %1$s.</string>
+    <string name="devices_synced">Zuletzt abgeglichen: %1$s</string>
+    <string name="devices_forget">Vergessen</string>
+    <string name="devices_no_network">Ramble sieht dein Netzwerk nicht. Verbinde beide Geräte mit demselben WLAN und versuche es noch einmal.</string>
+    <string name="devices_differed">Die Zahlen waren nicht gleich, deshalb wurde nichts geteilt. Versuche es noch einmal.</string>
+    <string name="devices_needs_update">Aktualisiere Ramble auf beiden Geräten und versuche es dann noch einmal.</string>
+    <string name="devices_lost">Die Verbindung ist abgebrochen. Versuche es noch einmal.</string>
 
     <!-- ===== The voice keyboard ===== -->
     <string name="ime_tap_to_speak">Tippen und sprechen</string>

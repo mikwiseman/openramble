@@ -156,26 +156,22 @@
     <string name="words_heard_as">Звучить як «%1$s»</string>
     <string name="words_snippet_phrase">«%1$s»</string>
     <string name="words_remove">Вилучити %1$s</string>
-    <string name="dictionary_nothing_new">Нічого нового: усі фрази вже є у вашому словнику.</string>
-    <plurals name="dictionary_added">
-        <item quantity="one">Додано %1$d фразу.</item>
-        <item quantity="few">Додано %1$d фрази.</item>
-        <item quantity="many">Додано %1$d фраз.</item>
-        <item quantity="other">Додано %1$d фрази.</item>
-    </plurals>
-    <plurals name="dictionary_changed">
-        <item quantity="one">Змінено %1$d фразу.</item>
-        <item quantity="few">Змінено %1$d фрази.</item>
-        <item quantity="many">Змінено %1$d фраз.</item>
-        <item quantity="other">Змінено %1$d фрази.</item>
-    </plurals>
-    <string name="dictionary_added_and_changed">Додано: %1$d. Змінено: %2$d.</string>
-    <string name="dictionary_not_a_dictionary">Це не файл словника Ramble.</string>
-    <string name="dictionary_file_needs_newer">Для цього файлу словника потрібна новіша версія Ramble (формат %1$d).</string>
-    <string name="dictionary_not_a_link">Це не посилання для синхронізації словника Ramble.</string>
-    <string name="dictionary_link_unreadable">Не вдалося прочитати посилання для синхронізації словника.</string>
-    <string name="dictionary_link_needs_newer">Для цього посилання потрібна новіша версія Ramble (формат %1$d).</string>
-    <string name="dictionary_link_too_large">Посилання для синхронізації словника задовге.</string>
+
+    <string name="devices_title">Ваші пристрої</string>
+    <string name="devices_note">Словник і ваші цифри однакові на всіх, через вашу власну мережу й без інтернету.</string>
+    <string name="devices_add">Додати пристрій</string>
+    <string name="devices_looking">На іншому пристрої відкрийте Ramble і там теж виберіть «%1$s» у налаштуваннях. Обидва мають бути в одній мережі.</string>
+    <string name="devices_connect">Під’єднати</string>
+    <string name="devices_compare">%1$s показує те саме число?</string>
+    <string name="devices_same">Так, те саме</string>
+    <string name="devices_different">Ні</string>
+    <string name="devices_waiting">Тепер дайте відповідь на %1$s.</string>
+    <string name="devices_synced">Остання синхронізація: %1$s</string>
+    <string name="devices_forget">Забути</string>
+    <string name="devices_no_network">Ramble не бачить вашої мережі. Під’єднайте обидва пристрої до одного Wi-Fi і спробуйте ще раз.</string>
+    <string name="devices_differed">Числа не збіглися, тому нічого не передано. Спробуйте ще раз.</string>
+    <string name="devices_needs_update">Оновіть Ramble на обох пристроях і спробуйте ще раз.</string>
+    <string name="devices_lost">Зв’язок перервався. Спробуйте ще раз.</string>
 
     <!-- ===== The voice keyboard ===== -->
     <string name="ime_tap_to_speak">Натисніть і говоріть</string>

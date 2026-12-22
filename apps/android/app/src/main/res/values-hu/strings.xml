@@ -152,22 +152,22 @@
     <string name="words_heard_as">Hallott alak: „%1$s”</string>
     <string name="words_snippet_phrase">„%1$s”</string>
     <string name="words_remove">Eltávolítás: %1$s</string>
-    <string name="dictionary_nothing_new">Nincs semmi új. Minden kifejezés szerepel már a szótárban.</string>
-    <plurals name="dictionary_added">
-        <item quantity="one">%1$d kifejezés hozzáadva.</item>
-        <item quantity="other">%1$d kifejezés hozzáadva.</item>
-    </plurals>
-    <plurals name="dictionary_changed">
-        <item quantity="one">%1$d kifejezés módosítva.</item>
-        <item quantity="other">%1$d kifejezés módosítva.</item>
-    </plurals>
-    <string name="dictionary_added_and_changed">Hozzáadva: %1$d. Módosítva: %2$d.</string>
-    <string name="dictionary_not_a_dictionary">Ez a fájl nem Ramble-szótár.</string>
-    <string name="dictionary_file_needs_newer">Ehhez a szótárfájlhoz az Ramble újabb verziója kell (formátum: %1$d).</string>
-    <string name="dictionary_not_a_link">Ez a link nem Ramble-szótár szinkronizálására szolgál.</string>
-    <string name="dictionary_link_unreadable">Nem sikerült beolvasni a szótár szinkronizálási linkjét.</string>
-    <string name="dictionary_link_needs_newer">Ehhez a szótárlinkhez az Ramble újabb verziója kell (formátum: %1$d).</string>
-    <string name="dictionary_link_too_large">A szótár szinkronizálási linkje túl nagy.</string>
+
+    <string name="devices_title">Az eszközeid</string>
+    <string name="devices_note">A szótár és a számaid mindegyiken ugyanazok, a saját hálózatodon át, internet nélkül.</string>
+    <string name="devices_add">Eszköz hozzáadása</string>
+    <string name="devices_looking">A másik eszközön nyisd meg a Ramble-t, és ott is válaszd a beállításokban: „%1$s”. Mindkettőnek ugyanazon a hálózaton kell lennie.</string>
+    <string name="devices_connect">Csatlakozás</string>
+    <string name="devices_compare">Ugyanaz a szám látszik itt: %1$s?</string>
+    <string name="devices_same">Igen, ugyanaz</string>
+    <string name="devices_different">Nem</string>
+    <string name="devices_waiting">Most válaszolj itt: %1$s.</string>
+    <string name="devices_synced">Utoljára szinkronizálva: %1$s</string>
+    <string name="devices_forget">Elfelejtés</string>
+    <string name="devices_no_network">A Ramble nem látja a hálózatodat. Csatlakoztasd mindkét eszközt ugyanahhoz a Wi-Fi-hez, és próbáld újra.</string>
+    <string name="devices_differed">A számok nem egyeztek, ezért semmi sem lett megosztva. Próbáld újra.</string>
+    <string name="devices_needs_update">Frissítsd a Ramble-t mindkét eszközön, majd próbáld újra.</string>
+    <string name="devices_lost">A kapcsolat megszakadt. Próbáld újra.</string>
 
     <!-- ===== The voice keyboard ===== -->
     <string name="ime_tap_to_speak">Koppints és beszélj</string>

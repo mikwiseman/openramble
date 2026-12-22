@@ -38,6 +38,16 @@ data class RambleStats(
         )
     }
 
+    /** The numbers of two devices of one person, together. */
+    operator fun plus(other: RambleStats): RambleStats = RambleStats(
+        totalWords = totalWords + other.totalWords,
+        totalSpeakingSeconds = totalSpeakingSeconds + other.totalSpeakingSeconds,
+        totalTakes = totalTakes + other.totalTakes,
+        dailyActivity = (dailyActivity + other.dailyActivity).groupBy { it.day }.toSortedMap().map { (day, all) ->
+            DailyActivity(day, words = all.sumOf { it.words }, takes = all.sumOf { it.takes })
+        },
+    )
+
     /** What the page of numbers says when it is opened on [today]. */
     fun numbers(today: LocalDate): Numbers {
         // How many days ago, and how much was said. A clock that was wrong for

@@ -12,9 +12,12 @@ fi
 
 ./scripts/generate-tokens.py --check
 ./scripts/check-network-surface.sh
+cmp THIRD_PARTY_LICENSES.md apps/android/app/src/main/assets/THIRD_PARTY_LICENSES.md
 
 (
   cd apps/android/native
+  # DevicesTest.kt loads the library that `cargo build` leaves for this computer.
+  cargo build
   cargo test
 )
 

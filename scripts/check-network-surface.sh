@@ -521,23 +521,47 @@ if [[ -d apps/cli/src ]]; then
 fi
 
 # --- Android app (apps/android) --------------------------------------------
-# One network area: apps/android/app/src/main/java/com/waiwai/openramble/system/ModelDownload.kt.
+# Two network areas, both in apps/android/app/src/main/java/com/waiwai/openramble/system:
+# • ModelDownload.kt — the model a person explicitly asked for
+# • Nearby.kt — the person's own devices on the local network, once they have
+#   added one; held to that network below
 # Everything else (UI, IME, recorder, decoder, native Rust/C library) is strictly offline.
 if [[ -d apps/android/app/src/main ]]; then
   echo "Checking the Android app..."
-  ANDROID_ALLOWED='^apps/android/app/src/main/java/com/waiwai/openramble/system/ModelDownload\.kt$'
-  ANDROID_FORBIDDEN='HttpURLConnection|HttpsURLConnection|\.openConnection\(|URL\(|OkHttp|Retrofit|Ktor|WebView|SpeechRecognizer|DownloadManager|Cronet|ServerSocket|DatagramSocket|java\.net\.Socket|firebase|analytics|crashlytics'
+  ANDROID_ALLOWED='^apps/android/app/src/main/java/com/waiwai/openramble/system/(ModelDownload|Nearby)\.kt$'
+  ANDROID_FORBIDDEN='HttpURLConnection|HttpsURLConnection|\.openConnection\(|URL\(|OkHttp|Retrofit|Ktor|WebView|SpeechRecognizer|DownloadManager|Cronet|ServerSocket|DatagramSocket|MulticastSocket|java\.net\.Socket|java\.nio\.channels\.Socket|NsdManager|firebase|analytics|crashlytics'
   while IFS= read -r hit; do
     file="${hit%%:*}"
     [[ "$file" =~ $ANDROID_ALLOWED ]] && continue
     if [[ $status -eq 0 ]]; then
       echo ""
-      echo "VIOLATION: Android network/cloud API outside ModelDownload.kt."
+      echo "VIOLATION: Android network/cloud API outside ModelDownload.kt and Nearby.kt."
       status=1
     fi
     echo "  $hit"
   done < <(grep -rnE "$ANDROID_FORBIDDEN" apps/android/app/src/main/java apps/android/native/src 2>/dev/null \
     | grep -vE ':[0-9]+:[[:space:]]*(//|\*)' || true)
+
+  # As on Windows and Linux: no HTTP, no name to look up, and both the call and
+  # the answer ask first whether the address is a local one.
+  ANDROID_NEARBY=apps/android/app/src/main/java/com/waiwai/openramble/system/Nearby.kt
+  android_nearby_violation() {
+    if [[ $status -eq 0 ]]; then
+      echo ""
+      echo "VIOLATION: the Android connection to nearby devices could leave the local network."
+      status=1
+    fi
+    echo "  $ANDROID_NEARBY: $1"
+  }
+  while IFS= read -r hit; do
+    android_nearby_violation "names a way to the internet: $hit"
+  done < <(grep -nE 'https?:|HttpURL|openConnection|URL\(|getByName|getAllByName|DatagramSocket|MulticastSocket|java\.nio\.channels|InetSocketAddress\("' "$ANDROID_NEARBY" \
+    | grep -vE '^[0-9]+:[[:space:]]*(//|\*)' || true)
+  for required in \
+    'addresses.filter { isLocal(it.address) }' \
+    'if (!isLocal(visitor.inetAddress) ||'; do
+    grep -qF -- "$required" "$ANDROID_NEARBY" || android_nearby_violation "no longer has the line '$required'"
+  done
 
   if ! grep -q 'EXTRA_IS_SENSITIVE' apps/android/app/src/main/java/com/waiwai/openramble/system/Clipboard.kt 2>/dev/null; then
     echo ""
@@ -548,6 +572,6 @@ fi
 
 if [[ $status -eq 0 ]]; then
   echo ""
-  echo "Network source surface is limited to model downloads, update checks and, on Windows and Linux, the person's own devices on the local network; the inference runtime, the recognition engine and the shared Rust core cannot reach the network at all; the Linux server only accepts connections, in apps/cli/src/listen.rs, and makes none; Android network use stays inside ModelDownload.kt."
+  echo "Network source surface is limited to model downloads, update checks and, on Windows, Linux and Android, the person's own devices on the local network; the inference runtime, the recognition engine and the shared Rust core cannot reach the network at all; the Linux server only accepts connections, in apps/cli/src/listen.rs, and makes none; Android network use stays inside ModelDownload.kt and Nearby.kt."
 fi
 exit $status

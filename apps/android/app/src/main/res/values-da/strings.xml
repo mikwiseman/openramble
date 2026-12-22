@@ -152,22 +152,22 @@
     <string name="words_heard_as">Høres som »%1$s«</string>
     <string name="words_snippet_phrase">»%1$s«</string>
     <string name="words_remove">Fjern %1$s</string>
-    <string name="dictionary_nothing_new">Intet nyt. Alle udtryk er allerede i din ordbog.</string>
-    <plurals name="dictionary_added">
-        <item quantity="one">%1$d udtryk tilføjet.</item>
-        <item quantity="other">%1$d udtryk tilføjet.</item>
-    </plurals>
-    <plurals name="dictionary_changed">
-        <item quantity="one">%1$d udtryk ændret.</item>
-        <item quantity="other">%1$d udtryk ændret.</item>
-    </plurals>
-    <string name="dictionary_added_and_changed">Tilføjet: %1$d. Ændret: %2$d.</string>
-    <string name="dictionary_not_a_dictionary">Denne fil er ikke en Ramble-ordbog.</string>
-    <string name="dictionary_file_needs_newer">Denne ordbogsfil kræver en nyere version af Ramble (format %1$d).</string>
-    <string name="dictionary_not_a_link">Dette er ikke et synkroniseringslink til en Ramble-ordbog.</string>
-    <string name="dictionary_link_unreadable">Ordbogens synkroniseringslink kunne ikke læses.</string>
-    <string name="dictionary_link_needs_newer">Dette ordbogslink kræver en nyere version af Ramble (format %1$d).</string>
-    <string name="dictionary_link_too_large">Ordbogens synkroniseringslink er for stort.</string>
+
+    <string name="devices_title">Dine enheder</string>
+    <string name="devices_note">Ordbogen og dine tal er ens på dem alle, over dit eget netværk og uden internet.</string>
+    <string name="devices_add">Tilføj en enhed</string>
+    <string name="devices_looking">Åbn Ramble på den anden enhed, og vælg også »%1$s« i indstillingerne. Begge skal være på samme netværk.</string>
+    <string name="devices_connect">Forbind</string>
+    <string name="devices_compare">Viser %1$s det samme tal?</string>
+    <string name="devices_same">Ja, det samme</string>
+    <string name="devices_different">Nej</string>
+    <string name="devices_waiting">Svar nu på %1$s.</string>
+    <string name="devices_synced">Sidst synkroniseret: %1$s</string>
+    <string name="devices_forget">Glem</string>
+    <string name="devices_no_network">Ramble kan ikke se dit netværk. Forbind begge enheder til samme wi-fi, og prøv igen.</string>
+    <string name="devices_differed">Tallene var ikke ens, så intet blev delt. Prøv igen.</string>
+    <string name="devices_needs_update">Opdater Ramble på begge enheder, og prøv igen.</string>
+    <string name="devices_lost">Forbindelsen blev afbrudt. Prøv igen.</string>
 
     <!-- ===== The voice keyboard ===== -->
     <string name="ime_tap_to_speak">Tryk og tal</string>

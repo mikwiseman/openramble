@@ -154,24 +154,22 @@
     <string name="words_heard_as">Auzit ca „%1$s”</string>
     <string name="words_snippet_phrase">„%1$s”</string>
     <string name="words_remove">Eliminați %1$s</string>
-    <string name="dictionary_nothing_new">Nimic nou. Fiecare frază este deja în dicționar.</string>
-    <plurals name="dictionary_added">
-        <item quantity="one">%1$d frază adăugată.</item>
-        <item quantity="few">%1$d fraze adăugate.</item>
-        <item quantity="other">%1$d de fraze adăugate.</item>
-    </plurals>
-    <plurals name="dictionary_changed">
-        <item quantity="one">%1$d frază modificată.</item>
-        <item quantity="few">%1$d fraze modificate.</item>
-        <item quantity="other">%1$d de fraze modificate.</item>
-    </plurals>
-    <string name="dictionary_added_and_changed">Adăugate: %1$d. Modificate: %2$d.</string>
-    <string name="dictionary_not_a_dictionary">Acest fișier nu este un dicționar Ramble.</string>
-    <string name="dictionary_file_needs_newer">Acest fișier de dicționar necesită o versiune mai nouă de Ramble (formatul %1$d).</string>
-    <string name="dictionary_not_a_link">Acesta nu este un link de sincronizare a dicționarului Ramble.</string>
-    <string name="dictionary_link_unreadable">Linkul de sincronizare a dicționarului nu a putut fi citit.</string>
-    <string name="dictionary_link_needs_newer">Acest link de dicționar necesită o versiune mai nouă de Ramble (formatul %1$d).</string>
-    <string name="dictionary_link_too_large">Linkul de sincronizare a dicționarului este prea mare.</string>
+
+    <string name="devices_title">Dispozitivele tale</string>
+    <string name="devices_note">Dicționarul și cifrele tale sunt aceleași pe toate, prin rețeaua ta și fără internet.</string>
+    <string name="devices_add">Adaugă un dispozitiv</string>
+    <string name="devices_looking">Pe celălalt dispozitiv, deschide Ramble și alege și acolo „%1$s” în setări. Ambele trebuie să fie în aceeași rețea.</string>
+    <string name="devices_connect">Conectează</string>
+    <string name="devices_compare">%1$s arată același număr?</string>
+    <string name="devices_same">Da, același</string>
+    <string name="devices_different">Nu</string>
+    <string name="devices_waiting">Acum răspunde pe %1$s.</string>
+    <string name="devices_synced">Ultima sincronizare: %1$s</string>
+    <string name="devices_forget">Uită</string>
+    <string name="devices_no_network">Ramble nu vede rețeaua ta. Conectează ambele dispozitive la același Wi-Fi și încearcă din nou.</string>
+    <string name="devices_differed">Numerele nu au fost aceleași, așa că nu s-a partajat nimic. Încearcă din nou.</string>
+    <string name="devices_needs_update">Actualizează Ramble pe ambele dispozitive, apoi încearcă din nou.</string>
+    <string name="devices_lost">Conexiunea s-a pierdut. Încearcă din nou.</string>
 
     <!-- ===== The voice keyboard ===== -->
     <string name="ime_tap_to_speak">Atinge și vorbește</string>

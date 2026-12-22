@@ -21,8 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.view.WindowCompat
-import com.waiwai.openramble.model.DictionarySyncLink
-import com.waiwai.openramble.model.Wording
+import com.waiwai.openramble.model.DeviceEvent
 import com.waiwai.openramble.system.AppLanguage
 import com.waiwai.openramble.ui.screens.RootScreen
 import com.waiwai.openramble.ui.theme.BauspielTheme
@@ -153,6 +152,17 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** The other devices are looked for only while the app is on the screen. */
+    override fun onStart() {
+        super.onStart()
+        container.devices.tell(DeviceEvent.Start)
+    }
+
+    override fun onStop() {
+        container.devices.tell(DeviceEvent.Stop)
+        super.onStop()
+    }
+
     private fun applyScreenshotPolicy(block: Boolean) {
         if (block) {
             window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
@@ -226,23 +236,9 @@ class MainActivity : ComponentActivity() {
             }
             Intent.ACTION_VIEW -> {
                 val uri = intent.data ?: return
-                val raw = uri.toString()
-                when {
-                    DictionarySyncLink.isDictionaryUrl(raw) -> {
-                        pendingRoute.value = ROUTE_HISTORY
-                        runCatching {
-                            val result = container.wordBook.mergeSyncLink(raw)
-                            container.dictation.showMessage(Wording.dictionarySummary(resources, result))
-                        }.onFailure { err ->
-                            container.dictation.showMessage(
-                                Wording.dictionaryProblem(resources, err, R.string.dictionary_link_unreadable),
-                            )
-                        }
-                    }
-                    intent.type?.startsWith("audio/") == true || intent.type?.startsWith("video/") == true -> {
-                        pendingRoute.value = ROUTE_HISTORY
-                        container.importAudioUri(uri)
-                    }
+                if (intent.type?.startsWith("audio/") == true || intent.type?.startsWith("video/") == true) {
+                    pendingRoute.value = ROUTE_HISTORY
+                    container.importAudioUri(uri)
                 }
             }
             Intent.ACTION_SEND -> {

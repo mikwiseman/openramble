@@ -3,19 +3,30 @@ package com.waiwai.openramble
 import android.app.Application
 import android.content.ComponentCallbacks2
 import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import com.waiwai.openramble.engine.SpeechEngine
 import com.waiwai.openramble.model.AppSettings
+import com.waiwai.openramble.model.Devices
 import com.waiwai.openramble.model.DictationController
 import com.waiwai.openramble.model.ModelManifest
 import com.waiwai.openramble.model.ModelSetup
+import com.waiwai.openramble.model.RambleStats
 import com.waiwai.openramble.model.RambleStatsStore
 import com.waiwai.openramble.model.TakeStore
 import com.waiwai.openramble.model.WordBook
 import com.waiwai.openramble.system.AppLanguage
+import com.waiwai.openramble.system.Nearby
+import com.waiwai.openramble.system.SystemBonjour
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -31,8 +42,21 @@ class AppContainer(app: Application) {
     val wordBook: WordBook = WordBook(File(app.filesDir, "words/words.json")) { _, _ ->
         if (::dictation.isInitialized) {
             dictation.syncVocabulary()
+            devices.touched()
         }
     }
+
+    /** The person's other devices, with the same dictionary and numbers. */
+    val devices = Devices(
+        file = File(app.filesDir, "devices/devices.json"),
+        name = Settings.Global.getString(app.contentResolver, Settings.Global.DEVICE_NAME) ?: Build.MODEL,
+        wordBook = wordBook,
+        stats = statsStore,
+    ) { tell -> Nearby({ lines -> SystemBonjour(app, lines) }, tell) }
+
+    /** What was said on all devices of this person. */
+    val numbers: StateFlow<RambleStats> = combine(statsStore.stats, devices.others) { own, others -> own + others }
+        .stateIn(scope, SharingStarted.Eagerly, statsStore.stats.value)
 
     val manifest: ModelManifest = app.assets.open("model-manifest.json").bufferedReader().use {
         ModelManifest.parse(it.readText())
@@ -70,6 +94,7 @@ class AppContainer(app: Application) {
             previousManifests = previousManifests,
         )
         startup = scope.launch { modelSetup.refresh() }
+        scope.launch { statsStore.stats.drop(1).collect { devices.touched() } }
     }
 
     fun importAudioUri(uri: Uri) {

@@ -156,26 +156,22 @@
     <string name="words_heard_as">Słyszane jako „%1$s”</string>
     <string name="words_snippet_phrase">„%1$s”</string>
     <string name="words_remove">Usuń %1$s</string>
-    <string name="dictionary_nothing_new">Nic nowego. Wszystkie frazy są już w Twoim słowniku.</string>
-    <plurals name="dictionary_added">
-        <item quantity="one">Dodano %1$d frazę.</item>
-        <item quantity="few">Dodano %1$d frazy.</item>
-        <item quantity="many">Dodano %1$d fraz.</item>
-        <item quantity="other">Dodano %1$d frazy.</item>
-    </plurals>
-    <plurals name="dictionary_changed">
-        <item quantity="one">Zmieniono %1$d frazę.</item>
-        <item quantity="few">Zmieniono %1$d frazy.</item>
-        <item quantity="many">Zmieniono %1$d fraz.</item>
-        <item quantity="other">Zmieniono %1$d frazy.</item>
-    </plurals>
-    <string name="dictionary_added_and_changed">Dodano: %1$d. Zmieniono: %2$d.</string>
-    <string name="dictionary_not_a_dictionary">Ten plik nie jest słownikiem Ramble.</string>
-    <string name="dictionary_file_needs_newer">Ten plik słownika wymaga nowszej wersji Ramble (format %1$d).</string>
-    <string name="dictionary_not_a_link">To nie jest link synchronizacji słownika Ramble.</string>
-    <string name="dictionary_link_unreadable">Nie udało się odczytać linku synchronizacji słownika.</string>
-    <string name="dictionary_link_needs_newer">Ten link słownika wymaga nowszej wersji Ramble (format %1$d).</string>
-    <string name="dictionary_link_too_large">Link synchronizacji słownika jest za duży.</string>
+
+    <string name="devices_title">Twoje urządzenia</string>
+    <string name="devices_note">Słownik i twoje liczby są na wszystkich takie same, przez twoją własną sieć i bez internetu.</string>
+    <string name="devices_add">Dodaj urządzenie</string>
+    <string name="devices_looking">Na drugim urządzeniu otwórz Ramble i tam też wybierz „%1$s” w ustawieniach. Oba muszą być w tej samej sieci.</string>
+    <string name="devices_connect">Połącz</string>
+    <string name="devices_compare">Czy %1$s pokazuje tę samą liczbę?</string>
+    <string name="devices_same">Tak, tę samą</string>
+    <string name="devices_different">Nie</string>
+    <string name="devices_waiting">Teraz odpowiedz na urządzeniu %1$s.</string>
+    <string name="devices_synced">Ostatnia synchronizacja: %1$s</string>
+    <string name="devices_forget">Zapomnij</string>
+    <string name="devices_no_network">Ramble nie widzi twojej sieci. Połącz oba urządzenia z tą samą siecią Wi-Fi i spróbuj ponownie.</string>
+    <string name="devices_differed">Liczby nie były takie same, więc nic nie udostępniono. Spróbuj ponownie.</string>
+    <string name="devices_needs_update">Zaktualizuj Ramble na obu urządzeniach i spróbuj ponownie.</string>
+    <string name="devices_lost">Połączenie zostało przerwane. Spróbuj ponownie.</string>
 
     <!-- ===== The voice keyboard ===== -->
     <string name="ime_tap_to_speak">Dotknij i mów</string>

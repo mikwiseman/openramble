@@ -54,11 +54,13 @@ The Linux server has one, inbound only:
 5. `apps/cli/src/listen.rs`. ffmpeg is spawned only from
    `apps/cli/src/decode.rs` with a file-only protocol whitelist.
 
-The Android app (`apps/android`) has one:
+The Android app (`apps/android`) has two:
 
 6. The explicit model download through
-   `apps/android/app/src/main/java/com/waiwai/openramble/system/ModelDownload.kt`.
-   Its voice keyboard IME, widget, Quick Settings tile, audio decoder, and
+   `apps/android/app/src/main/java/com/waiwai/openramble/system/ModelDownload.kt`,
+   and the person's own devices on the local network through `Nearby.kt` beside
+   it, with the same rules as on Windows and Linux and only while the app is on
+   the screen. Its voice keyboard IME, widget, Quick Settings tile, audio decoder, and
    native library (`apps/android/native`) have none.
 
 No other shipping code may access the network. The complete denied API list is

@@ -154,24 +154,22 @@
     <string name="words_heard_as">Dzirdēts kā „%1$s”</string>
     <string name="words_snippet_phrase">„%1$s”</string>
     <string name="words_remove">Noņemt %1$s</string>
-    <string name="dictionary_nothing_new">Nekā jauna. Visas frāzes jau ir jūsu vārdnīcā.</string>
-    <plurals name="dictionary_added">
-        <item quantity="zero">Pievienotas %1$d frāzes.</item>
-        <item quantity="one">Pievienota %1$d frāze.</item>
-        <item quantity="other">Pievienotas %1$d frāzes.</item>
-    </plurals>
-    <plurals name="dictionary_changed">
-        <item quantity="zero">Mainītas %1$d frāzes.</item>
-        <item quantity="one">Mainīta %1$d frāze.</item>
-        <item quantity="other">Mainītas %1$d frāzes.</item>
-    </plurals>
-    <string name="dictionary_added_and_changed">Pievienotas: %1$d. Mainītas: %2$d.</string>
-    <string name="dictionary_not_a_dictionary">Šis nav Ramble vārdnīcas fails.</string>
-    <string name="dictionary_file_needs_newer">Šim vārdnīcas failam vajadzīga jaunāka Ramble versija (formāts %1$d).</string>
-    <string name="dictionary_not_a_link">Šī nav Ramble vārdnīcas sinhronizācijas saite.</string>
-    <string name="dictionary_link_unreadable">Vārdnīcas sinhronizācijas saiti neizdevās nolasīt.</string>
-    <string name="dictionary_link_needs_newer">Šai vārdnīcas saitei vajadzīga jaunāka Ramble versija (formāts %1$d).</string>
-    <string name="dictionary_link_too_large">Vārdnīcas sinhronizācijas saite ir pārāk liela.</string>
+
+    <string name="devices_title">Jūsu ierīces</string>
+    <string name="devices_note">Vārdnīca un jūsu skaitļi visās ir vienādi, jūsu pašu tīklā un bez interneta.</string>
+    <string name="devices_add">Pievienot ierīci</string>
+    <string name="devices_looking">Otrā ierīcē atveriet Ramble un arī tur iestatījumos izvēlieties „%1$s”. Abām jābūt vienā tīklā.</string>
+    <string name="devices_connect">Savienot</string>
+    <string name="devices_compare">Vai %1$s rāda to pašu skaitli?</string>
+    <string name="devices_same">Jā, to pašu</string>
+    <string name="devices_different">Nē</string>
+    <string name="devices_waiting">Tagad atbildiet ierīcē %1$s.</string>
+    <string name="devices_synced">Pēdējoreiz sinhronizēts: %1$s</string>
+    <string name="devices_forget">Aizmirst</string>
+    <string name="devices_no_network">Ramble neredz jūsu tīklu. Savienojiet abas ierīces ar vienu Wi-Fi un mēģiniet vēlreiz.</string>
+    <string name="devices_differed">Skaitļi nesakrita, tāpēc nekas netika kopīgots. Mēģiniet vēlreiz.</string>
+    <string name="devices_needs_update">Atjauniniet Ramble abās ierīcēs un mēģiniet vēlreiz.</string>
+    <string name="devices_lost">Savienojums pārtrūka. Mēģiniet vēlreiz.</string>
 
     <!-- ===== The voice keyboard ===== -->
     <string name="ime_tap_to_speak">Pieskarieties un runājiet</string>

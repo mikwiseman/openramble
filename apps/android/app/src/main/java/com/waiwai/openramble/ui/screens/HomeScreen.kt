@@ -114,6 +114,7 @@ fun HomeScreen(
     onOpenSettings: () -> Unit,
     onOpenVoiceLockTeaching: () -> Unit,
     onOpenWalkMode: () -> Unit,
+    totalWords: Long,
     onOpenStats: () -> Unit,
 ) {
     val palette = BauspielPaletteCurrent
@@ -184,6 +185,7 @@ fun HomeScreen(
                         flaggedOnly = flaggedOnly,
                         onToggleFlaggedOnly = { flaggedOnly = !flaggedOnly },
                         onOpenTake = onOpenTake,
+                        totalWords = totalWords,
                         onOpenStats = onOpenStats,
                         state = listState,
                         bottomRoom = if (searching) 24.dp else DOCK_HEIGHT,
