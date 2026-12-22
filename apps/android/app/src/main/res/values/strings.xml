@@ -99,11 +99,11 @@
     <string name="failure_file_not_on_phone">Only files stored on this phone can be opened.</string>
     <!-- Why an opened file gave no words. -->
     <string name="failure_file_unreadable">Ramble could not open that file.</string>
-    <string name="failure_no_space">There is not enough free space on this phone.</string>
+    <string name="failure_no_space">There isn’t enough free space on this phone.</string>
 
     <!-- ===== Short messages at the bottom of the first screen ===== -->
     <!-- The app has no permission to use the microphone. -->
-    <string name="notice_microphone_off">Microphone is off</string>
+    <string name="notice_microphone_off">The microphone is off</string>
     <string name="notice_model_getting_ready">The speech model is still getting ready.</string>
     <!-- The recording lasted a fraction of a second. -->
     <string name="notice_too_short">Too short to hear anything.</string>
@@ -131,7 +131,7 @@
     </plurals>
     <!-- Shown while the downloaded file is verified. -->
     <string name="setup_checking">Checking the download</string>
-    <string name="setup_failed_stopped">The download stopped. Check the connection and try again.</string>
+    <string name="setup_failed_stopped">The download stopped. Check your connection and try again.</string>
     <string name="setup_failed_damaged">The speech model is damaged. Download it again.</string>
 
     <!-- ===== One take on its own page ===== -->
@@ -176,7 +176,7 @@
     <string name="settings_clear_all">Delete all</string>
     <!-- Title of a confirmation. -->
     <string name="settings_clear_title">Delete all dictations?</string>
-    <string name="settings_clear_body">All saved dictations and audio will be permanently deleted from this phone.</string>
+    <string name="settings_clear_body">This permanently deletes every dictation and its audio.</string>
     <!-- Title of a confirmation. -->
     <string name="settings_remove_model_title">Delete the speech model?</string>
     <!-- %1$d is the size of the speech model in megabytes. -->
@@ -203,11 +203,11 @@
     <string name="guide_on_phone_body">Ramble turns speech into text on this phone. After the one-time download it works in airplane mode.</string>
     <!-- Card title. -->
     <string name="guide_keyboard_title">Voice keyboard in any app</string>
-    <string name="guide_keyboard_body">Turn on Ramble keyboard in Android keyboard settings. Switch to it whenever you want to dictate straight into Telegram, WhatsApp, Slack, Gmail or Notes.</string>
+    <string name="guide_keyboard_body">Turn on the Ramble keyboard in Android’s keyboard settings. Switch to it whenever you want to dictate straight into Telegram, WhatsApp, Slack, Gmail or Notes.</string>
     <!-- Card title. Clean Verbatim is a feature name: keep it in English. -->
     <string name="guide_clean_title">Fillers removed, commands understood</string>
     <!-- The spoken phrases are what the person must say, in English or in Russian. Keep every one of them exactly as written and add no others; use your language's quotation marks around them. -->
-    <string name="guide_clean_body">Fillers and repeats are removed. Nothing is reworded. Say “scratch that” to take back the last sentence, “new paragraph” for a new paragraph, or “bullet point” for a list item. In Russian, say «отмени последнее», «новый абзац» or «новый пункт».</string>
+    <string name="guide_clean_body">When you speak English or Russian, fillers and repeats are removed and nothing is reworded. Say “scratch that” to take back the last sentence, “new paragraph” for a new paragraph, or “bullet point” for a list item. In Russian, say “отмени последнее”, “новый абзац” or “новый пункт”. A long pause after a sentence starts a new paragraph in any language.</string>
     <!-- Card title. -->
     <string name="guide_words_title">Tap a word to hear it or fix it</string>
     <string name="guide_words_body">The audio of a dictation stays on this phone for as long as you choose in Settings.</string>
@@ -258,7 +258,7 @@
     <string name="words_expansion_placeholder">Insert this exact text or link</string>
     <!-- Button. -->
     <string name="words_add_snippet">Add snippet</string>
-    <string name="words_empty_words">Names, acronyms and project terms you add here stay on this phone and help Ramble spell them right.</string>
+    <string name="words_empty_words">Save names and terms the way you want them written.</string>
     <string name="words_empty_snippets">A voice snippet turns a short spoken phrase into an exact link, address or template.</string>
     <!-- %1$s is how the person says a word. -->
     <string name="words_heard_as">Heard as “%1$s”</string>
@@ -406,7 +406,7 @@
 
     <!-- ===== Walk, flags, recipes for a take, writing styles, files and statistics ===== -->
     <!-- A flag marks a moment of a recording; “moment_flag” is both the button and the mark. Walk is a full-screen page with three big buttons. In the counts the number comes last, so it fits any number. -->
-    <string name="walk_title">Walk</string>
+    <string name="walk_title">Walk Mode</string>
     <string name="walk_pause_note">Stops listening until you continue.</string>
     <string name="walk_flag_note">Marks this moment in the recording.</string>
     <string name="walk_last_flag">Last flag: %1$s</string>
@@ -432,12 +432,12 @@
     <string name="stats_speed">Words per minute</string>
     <string name="stats_time_saved">Time saved</string>
     <string name="stats_days">Days in a row</string>
-    <string name="stats_note">Counted on this phone, without your words.</string>
+    <string name="stats_note">Only numbers, kept on your own devices.</string>
     <string name="stats_typing">Time saved is compared with typing %1$s words a minute.</string>
     <string name="action_save">Save</string>
     <string name="state_paused">Paused</string>
     <string name="voice_note_title">Voice note</string>
-    <string name="shape_action_items">Action items</string>
+    <string name="shape_action_items">Tasks</string>
     <string name="tone_prose">Prose</string>
     <plurals name="stats_words">
         <item quantity="one">%1$s word</item>

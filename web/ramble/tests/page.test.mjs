@@ -309,7 +309,7 @@ test("silence is told, and changes nothing", async () => {
   silence.writeUInt32LE(silence.length - 8, 4);
   silence.writeUInt32LE(64_000, 40);
   await page.setInputFiles("#file", { name: "silence.wav", mimeType: "audio/wav", buffer: silence });
-  await page.waitForFunction(() => document.getElementById("status").textContent === "I heard no words.", null, { timeout: 60_000 });
+  await page.waitForFunction(() => document.getElementById("status").textContent === "No words were heard.", null, { timeout: 60_000 });
   assert.equal(await page.inputValue("#paper"), before);
 });
 
@@ -321,7 +321,7 @@ test("a file is read after what is already there", async () => {
   assert.equal(first, before);
   assert.match(second, SAID);
   await page.setInputFiles("#file", { name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("no sound") });
-  await page.waitForFunction(() => document.getElementById("status").textContent === "This file has no sound I can read.");
+  await page.waitForFunction(() => document.getElementById("status").textContent === "This file has no sound Ramble can read.");
 });
 
 test("a damaged model is not used, and what was said meanwhile is not lost", async () => {
@@ -341,7 +341,7 @@ test("a damaged model is not used, and what was said meanwhile is not lost", asy
   await stage("stopped");
   assert.equal(await page.textContent("#small"), "The speech model is damaged. Download it again.");
   await page.waitForSelector("#failed li");
-  assert.match(await page.textContent("#failed li"), /Your sound is still here/);
+  assert.match(await page.textContent("#failed li"), /Your recording is still here/);
 
   Object.assign(server.manner, { damaged: false, patience: Infinity });
   await page.click("#again");
