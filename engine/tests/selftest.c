@@ -1578,7 +1578,7 @@ static int always_abort_cb(void * user) {
 
 // Words without marks: thirteen or so at four frames each, on a joint network
 // that passes its input through, so a frame's values are the tokens' scores.
-enum { MK_BLANK = 20, MK_NT = 21, MK_ND = 5, MK_J = MK_NT + MK_ND, MK_STEP = 4, MK_MAX = 20 };
+enum { MK_BLANK = 24, MK_NT = 25, MK_ND = 5, MK_J = MK_NT + MK_ND, MK_STEP = 4, MK_MAX = 20 };
 
 typedef struct {
     struct ore_model   m;
@@ -1610,7 +1610,7 @@ static void marks_near(marks_case * c, int i, int id, float score) { c->frames[i
 static const char * marks_text(marks_case * c) {
     static char text[512];
     size_t      n = 0;
-    for (int i = 0; i < c->s.dec.n_raw; ++i) n += ore_piece_text(&c->m, c->s.dec.raw[i].id, text + n);
+    for (int i = 0; i < c->s.dec.n_raw; ++i) n += ore_raw_text(&c->m, c->s.dec.raw, c->s.dec.n_raw, i, text + n);
     text[n] = 0;
     return text;
 }
@@ -1619,12 +1619,13 @@ static const char * marks_text(marks_case * c) {
     CHECK(strcmp(marks_text(&c), want) == 0, "marks: %s: \"%s\"", what, marks_text(&c))
 
 static void test_marks(void) {
-    enum { COMMA, STOP, ASK, I_, BIG_I, THINK, THE, AND, OF, BIG_O, F, KIT, BIG_KIT, IS, X, DAS, IST, M };
+    enum { COMMA, STOP, ASK, I_, BIG_I, THINK, THE, AND, OF, BIG_O, F, KIT, BIG_KIT, IS, X, DAS, IST, M, K_, KI_, UNK, T_, DON, LONG };
     static const char * pieces[MK_NT] = {
         ",",  ".",  "?",      "\xE2\x96\x81i",   "\xE2\x96\x81I",   "\xE2\x96\x81think", "\xE2\x96\x81the",
         "\xE2\x96\x81" "and", "\xE2\x96\x81of",  "\xE2\x96\x81O",   "f",                 "\xE2\x96\x81kit",
         "\xE2\x96\x81Kit",    "\xE2\x96\x81is",  "\xE2\x96\x81x",   "\xE2\x96\x81" "das", "\xE2\x96\x81ist",
-        "'m",                 "\xE2\x96\x81k",   "\xE2\x96\x81ki",  "<blank>",
+        "'m",                 "\xE2\x96\x81k",   "\xE2\x96\x81ki",  "<unk>",             "t",
+        "\xE2\x96\x81" "don", "abcdefghijabcdefghijabcdefghijabcdefghij", "<blank>",
     };
     enum { H = 4 };
     uint32_t     lens[MK_NT];
@@ -1632,7 +1633,7 @@ static void test_marks(void) {
     static float zeros[MK_J * MK_J], eye[MK_J * MK_J];
     for (int i = 0; i < MK_NT; ++i) {
         lens[i]  = (uint32_t) strlen(pieces[i]);
-        types[i] = i == MK_BLANK ? 3 : 1;
+        types[i] = i == MK_BLANK ? 3 : i == UNK ? 2 : 1;
     }
     for (int i = 0; i < MK_J; ++i) eye[i * MK_J + i] = 1.0f;
     static marks_case c;
@@ -1710,12 +1711,65 @@ static void test_marks(void) {
     ore_restore_marks(&c.s, 1);
     MARKS_ARE(" and i think the kit. of the kit, and I think the kit is of the kit", "a bare end");
 
-    // Untouched: short text, text that ends in a mark, other languages, a
-    // vocabulary without marks, and everything once it is switched off.
-    marks_say(&c, bare, 11);
-    marks_near(&c, 2, COMMA, 9.0f);
+    // Five words are enough, in a whole take and after a mark.
+    marks_say(&c, bare, 6);
+    marks_near(&c, 5, STOP, 8.5f);
+    marks_near(&c, 5, COMMA, 9.5f);
     ore_restore_marks(&c.s, 1);
-    MARKS_ARE(" and i think the kit is of the kit and the", "short text");
+    MARKS_ARE(" and I think the kit is.", "a short take");
+    marks_say(&c, bare, 4);
+    marks_near(&c, 3, STOP, 9.5f);
+    ore_restore_marks(&c.s, 1);
+    MARKS_ARE(" and i think the", "four words");
+    marks_say(&c, bare, 1);
+    marks_near(&c, 0, STOP, 9.5f);
+    ore_restore_marks(&c.s, 1);
+    MARKS_ARE(" and", "one word");
+    marks_say(&c, half, 11);
+    marks_near(&c, 10, STOP, 9.5f);
+    ore_restore_marks(&c.s, 1);
+    MARKS_ARE(" and i think the kit. of the kit and I.", "a short end after a mark");
+    marks_say(&c, half, 10);
+    marks_near(&c, 9, STOP, 9.5f);
+    ore_restore_marks(&c.s, 1);
+    MARKS_ARE(" and i think the kit. of the kit and", "four words after a mark");
+    const int few[6] = { KIT, OF, KIT, OF, KIT, IS };
+    marks_say(&c, few, 6);
+    marks_near(&c, 5, STOP, 9.5f);
+    ore_restore_marks(&c.s, 1);
+    MARKS_ARE(" kit of kit of kit is", "one common word is too few");
+
+    // "i" as the name of a thing keeps its size unless the model says otherwise.
+    const int index[8] = { THE, I_, OF, THE, KIT, AND, I_, IS };
+    marks_say(&c, index, 8);
+    marks_near(&c, 6, STOP, 9.5f);
+    ore_restore_marks(&c.s, 1);
+    MARKS_ARE(" the i of the kit and i is", "a letter, not the speaker");
+
+    // Letters the alphabet lacks count as written: "don't" is English, a "ς" is not,
+    // and no mark comes between a word and its letter.
+    const int unknown[8] = { I_, DON, UNK, T_, THINK, OF, KIT, UNK };
+    marks_say(&c, unknown, 8);
+    marks_near(&c, 1, STOP, 9.5f);
+    marks_near(&c, 2, COMMA, 9.5f);
+    marks_near(&c, 3, COMMA, 9.5f);
+    marks_near(&c, 7, STOP, 9.5f);
+    ore_restore_marks(&c.s, 1);
+    MARKS_ARE(" I don't, think of kit.", "a letter the alphabet lacks");
+
+    // A word longer than any in English: nothing is read past the buffer.
+    const int longest[10] = { AND, I_, THINK, THE, KIT, LONG, LONG, LONG, LONG, IS };
+    marks_say(&c, longest, 10);
+    marks_near(&c, 9, STOP, 9.5f);
+    ore_restore_marks(&c.s, 1);
+    CHECK(c.s.dec.n_raw == 10, "marks: a text with an endless word was changed");
+    c.s.dec.n_raw = 0;
+    ore_restore_marks(&c.s, 1);
+    CHECK(c.s.dec.n_raw == 0, "marks: an empty take was changed");
+
+    // Untouched: text that ends in a mark, other languages, a vocabulary
+    // without marks, a take whose frames are gone, and everything once it is
+    // switched off.
     const int read[14] = { AND, I_, THINK, THE, KIT, IS, OF, THE, KIT, AND, THE, KIT, IS, STOP };
     marks_say(&c, read, 14);
     marks_near(&c, 2, COMMA, 9.0f);
@@ -1726,6 +1780,11 @@ static void test_marks(void) {
     marks_near(&c, 2, COMMA, 9.0f);
     ore_restore_marks(&c.s, 1);
     MARKS_ARE(" das ist das kit das ist das kit das ist das kit ist", "another language");
+    marks_say(&c, bare, 13);
+    marks_near(&c, 2, COMMA, 9.0f);
+    c.s.dec.last_proj = NULL;
+    ore_restore_marks(&c.s, 1);
+    MARKS_ARE(" and i think the kit is of the kit and the kit is", "no frames");
     marks_say(&c, bare, 13);
     marks_near(&c, 2, COMMA, 9.0f);
     ore_session_set_marks(&c.s, 0);

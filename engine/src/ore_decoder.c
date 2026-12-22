@@ -2618,12 +2618,13 @@ int ore_decode_onset_rescue(struct ore_session * s, const float * enc, int T, fl
 // little less than usual to win. The words are given, not guessed again, which
 // is why this pass can add marks and capitals and nothing else.
 //
-// It runs only on English that ends without a mark and has had none for a
-// dozen words. Read text ends with a full stop, so it never gets here, and
-// neither does a model that writes its own marks. The numbers come from
-// research/marks-2026-12.
+// It runs only on English that ends in five or more words without a mark. Read
+// text ends with a full stop, so it rarely gets here, and neither does a model
+// that writes its own marks. A take left in the middle of a sentence gets a
+// wrong full stop no more often than the model writes one itself. The numbers
+// come from research/marks-2026-12.
 
-#define ORE_BARE_WORDS 12
+#define ORE_BARE_WORDS 5
 #define ORE_COMMA_LIFT 4.0f  // nats
 #define ORE_STOP_LIFT  2.0f
 
@@ -2632,22 +2633,46 @@ typedef struct {
     uint8_t marked;      // a mark or a dash follows already
     uint8_t fixed;       // taught, or spelled with a capital: keeps its letters
     uint8_t is_i;        // "i", "i'm", "i've", ...
-    uint8_t letter;      // one letter of a name spelled out, as in "x m l"
+    uint8_t letter;      // one letter, as in "x m l"; 2 when it can be the article
 } mark_word;
 
 static int is_mark(char c) { return c == '.' || c == ',' || c == '?' || c == '!' || c == ':' || c == ';'; }
 static int is_lower(char c) { return c >= 'a' && c <= 'z'; }
 static int is_ascii_alnum(char c) { return is_lower(c) || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9'); }
 
-// Words that English is full of and other languages in Latin letters lack.
-// Left out for that reason: "to", "is", "in", "was", "we", "of", "are".
-static int is_english_word(const char * w) {
+// Words that English is full of. The short forms, which no other language has,
+// come first and are enough alone. A few of the others are words elsewhere too,
+// so a text needs two different ones. Left out because two of them do meet in
+// another language: "to", "in", "was", "we", "of", "are", "do", "me", "also".
+#define ORE_ENGLISH_ALONE 18
+
+static int english_word(const char * w) {
     static const char * const k_words[] = {
-        "the", "and", "that", "this", "with", "you", "they", "there", "what", "which", "because", "would",
-        "could", "should", "about", "think", "know", "just", "from", "your", "our", "it", "it's", "that's",
-        "but", "were", "when", "yeah", "not", "then", "some", "been", "into", "than", "now", "where", "how",
-        "we're", "i'm", "don't", "very", "also",
+        "i'm",   "i'd",   "i've",  "i'll",   "it's",  "that's", "what's", "let's", "can't", "don't", "doesn't",
+        "didn't", "isn't", "won't", "we're",  "we've", "you're", "they're",
+        "the",   "and",   "that",  "this",   "with",  "you",    "they",   "there", "what",  "which", "because",
+        "would", "could", "should", "about", "think", "know",   "just",   "from",  "your",  "our",   "it",
+        "but",   "were",  "when",  "yeah",   "not",   "then",   "some",   "been",  "into",  "than",  "now",
+        "where", "how",   "very",  "i",      "my",    "is",     "can",    "have",  "need",  "want",  "please",
     };
+    for (int i = 0; i < (int) (sizeof(k_words) / sizeof(k_words[0])); ++i) {
+        if (strcmp(w, k_words[i]) == 0) return i;
+    }
+    return -1;
+}
+
+// Where "i" is a letter and not the speaker, as EnglishPronoun.swift has it.
+static int names_a_letter(const char * w) {
+    static const char * const k_words[] = { "variable", "index", "letter", "counter", "column",   "row",
+                                            "the",      "a",     "an",     "small",   "lowercase" };
+    for (size_t i = 0; i < sizeof(k_words) / sizeof(k_words[0]); ++i) {
+        if (strcmp(w, k_words[i]) == 0) return 1;
+    }
+    return 0;
+}
+
+static int follows_a_letter(const char * w) {
+    static const char * const k_words[] = { "in", "equals", "plus", "minus", "is", "from", "to" };
     for (size_t i = 0; i < sizeof(k_words) / sizeof(k_words[0]); ++i) {
         if (strcmp(w, k_words[i]) == 0) return 1;
     }
@@ -2660,17 +2685,17 @@ static int is_english_word(const char * w) {
 static int find_bare_words(const struct ore_session * s, const ore_raw_token * raw, int n_raw, mark_word * words,
                            int * first_bare) {
     const struct ore_model * m = s->m;
-    int                      n = 0, english = 0;
+    int                      n = 0, english = 0, different = 0;
+    uint8_t                  met[128] = { 0 };
+    char                     before[128] = { 0 };  // the last word, in small letters
     for (int i = 0; i < n_raw;) {
-        char   buf[64];
+        char   buf[sizeof(before)];
         size_t len = 0;
         int    j   = i;
         do {
-            if (!ore_piece_is_special(m, raw[j].id)) {
-                const size_t room = (size_t) m->vocab.piece_len[raw[j].id] + 4;
-                if (len + room < sizeof(buf)) len += ore_piece_text(m, raw[j].id, buf + len);
-            }
-            ++j;
+            // Longer than any word of plain English: an address or a slip.
+            if (len + (size_t) m->vocab.piece_len[raw[j].id] + 8 > sizeof(buf)) return 0;
+            len += ore_raw_text(m, raw, n_raw, j++, buf + len);
         } while (j < n_raw && !ore_piece_starts_word(m, raw[j].id));
         buf[len]     = 0;
         char * word  = buf;
@@ -2703,12 +2728,25 @@ static int find_bare_words(const struct ore_session * s, const ore_raw_token * r
         w->fixed      = capital > 0;
         w->is_i       = word[0] == 'i' && (word[1] == '\'' || !is_ascii_alnum(word[1]));
         while (len > 0 && is_mark(word[len - 1])) word[--len] = 0;
-        w->letter = len == 1 && !w->is_i;
         utf8_case_copy(word, word, 0);
-        english += is_english_word(word);
+        // "The index i", "for i in range": a name, and the model may decide.
+        const int joined = n > 1 && !w[-1].marked;
+        if (len == 1 && w->is_i && joined && names_a_letter(before)) w->is_i = 0;
+        if (joined && w[-1].is_i && strcmp(before, "i") == 0 && follows_a_letter(word)) {
+            w[-1].is_i   = 0;
+            w[-1].letter = 1;
+        }
+        w->letter = len != 1 || !is_lower(word[0]) || w->is_i ? 0 : word[0] == 'a' ? 2 : 1;
+        memcpy(before, word, len + 1);
+        const int common = english_word(word);
+        if (common >= 0) {
+            ++english;
+            if (!met[common]) different += common < ORE_ENGLISH_ALONE ? 2 : 1;
+            met[common] = 1;
+        }
         i = j;
     }
-    if (english < 2 || english * 12 < n) return 0;
+    if (different < 2 || english * 12 < n) return 0;
     int bare = n;
     while (bare > 0 && !words[bare - 1].marked) --bare;
     if (n - bare < ORE_BARE_WORDS) return 0;
@@ -2791,8 +2829,8 @@ static int only_marks_differ(const struct ore_model * m, const ore_raw_token * a
     int    i = 0, j = 0;
     for (;;) {
         while (ia == la && i < na) {
-            if (m->vocab.piece_len[a[i].id] >= sizeof(ta)) return 0;
-            la = ore_piece_text(m, a[i++].id, ta);
+            if (m->vocab.piece_len[a[i].id] + 8 > sizeof(ta)) return 0;
+            la = ore_raw_text(m, a, na, i++, ta);
             ia = 0;
         }
         while (ib == lb && j < nb) {
@@ -2803,8 +2841,8 @@ static int only_marks_differ(const struct ore_model * m, const ore_raw_token * a
                 ++j;
                 continue;
             }
-            if (m->vocab.piece_len[id] >= sizeof(tb)) return 0;
-            lb = ore_piece_text(m, b[j++].id, tb);
+            if (m->vocab.piece_len[id] + 8 > sizeof(tb)) return 0;
+            lb = ore_raw_text(m, b, nb, j++, tb);
             ib = 0;
         }
         if (ia == la || ib == lb) return ia == la && ib == lb;
@@ -2870,6 +2908,8 @@ void ore_restore_marks(struct ore_session * s, int opens_text) {
         if (w->marked) continue;
 
         while (fed < n_out) feed_token(s, &cur, &nxt, out[fed++].id);
+        // No sentence ends between the letters of a name spelled out: "the at m".
+        const int spelled = w->letter || (i + 1 < n && words[i + 1].letter == 1);
         // Every frame the model looks at from this word's end to the next word.
         const ore_raw_token tail = d->raw[w->end - 1];
         const int           next = i + 1 < n ? d->raw[words[i + 1].first].id : -1;
@@ -2882,7 +2922,7 @@ void ore_restore_marks(struct ore_session * s, int opens_text) {
             if (next >= 0 && logits[next] > rest) rest = logits[next];
             // Nothing follows the last word, so no comma does either.
             const int   stop       = logits[marks[2]] > logits[marks[1]] ? marks[2] : marks[1];
-            const float stop_lead  = w->letter ? -1.f : logits[stop] + ORE_STOP_LIFT - rest;
+            const float stop_lead  = spelled ? -1.f : logits[stop] + ORE_STOP_LIFT - rest;
             const float comma_lead = next < 0 ? -1.f : logits[marks[0]] + ORE_COMMA_LIFT - rest;
             if (stop_lead > 0.f || comma_lead > 0.f) {
                 stopped = stop_lead >= comma_lead;
