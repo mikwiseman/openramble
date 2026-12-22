@@ -3,4 +3,4 @@
 "NSCameraUsageDescription" = "Ramble naudoja kamerą tik tada, kai įrašydami ekraną įjungiate kameros langelį. Vaizdo įrašas lieka šiame Mac kompiuteryje.";
 "NSScreenCaptureUsageDescription" = "Ramble įrašo ekraną, kurį pasirenkate pradėdami ekrano įrašymą. Vaizdo įrašas lieka šiame Mac kompiuteryje.";
 "NSLocalNetworkUsageDescription" = "Ramble ieško jūsų įrenginių, kad žodynas ir skaičiai visuose būtų vienodi. Internetu niekas nesiunčiama.";
-"NSDownloadsFolderUsageDescription" = "Kai iš įrašo sukuriate puslapį, „Ramble“ jį įdeda į jūsų atsisiuntimų aplanką.";
+"NSDownloadsFolderUsageDescription" = "Kai iš įrašo sukuriate puslapį, Ramble jį įdeda į jūsų atsisiuntimų aplanką.";

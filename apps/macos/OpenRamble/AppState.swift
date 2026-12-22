@@ -744,11 +744,10 @@ public final class AppState: ObservableObject {
         voiceLockProfiles[VoiceLockProfileStore.deviceKey(for: activeVoiceLockDeviceUID)]
     }
 
-    /// True when Voice Lock is on, the speaker model is here, and the voice is
-    /// known: taught once, it counts on every microphone.
-    public var isVoiceLockActiveForCurrentMicrophone: Bool {
-        voiceLockEnabled && diarizationModelState.isReady && knowsVoice
-    }
+    /// Whether only the person's own words are written: Voice Lock is on and
+    /// knows the voice, on every microphone. Without its small model it cannot
+    /// tell voices apart, and then it holds every dictation back.
+    public var isVoiceLockActive: Bool { voiceLockEnabled && knowsVoice }
 
     /// Whether the person has taught Ramble their voice.
     var knowsVoice: Bool { voiceLockProfiles.values.contains { $0.isReady } }
@@ -971,6 +970,9 @@ public final class AppState: ObservableObject {
     private var screenRecordingDirectory: URL?
     private var screenRecordingHUD: ScreenRecordingHUD?
     private var liveDurationTimer: Timer?
+    private var hasPiecesNobodyCompared = false
+    /// Voice Lock could not say whose the running take is.
+    private var lockCouldNotCompareTake = false
     private var audioCompactionInFlight = Set<UUID>()
     /// ⌘Q is waiting for the recording to end before the app may quit.
     private var terminationPending = false
@@ -2536,15 +2538,16 @@ public final class AppState: ObservableObject {
             }
             controller.onTakeFinished = { [weak self] text, audio, target, leftOutByLock, microphone in
                 guard let self else { return false }
+                defer { self.lockCouldNotCompareTake = false }
                 self.finishRambleSessionTracking()
 
                 // With History off, a take of another voice has nowhere to
                 // stay and nobody to be told about it: it goes, as asked.
-                // Without its model the lock cannot say whose take it was, and
-                // the person was just told so: that one stays for recovery.
+                // When the lock could not say whose take it was, the person was
+                // just told so: that one stays for recovery.
                 if leftOutByLock, text.isEmpty, self.historyRetention == .never {
                     self.continuingHistoryEntryID = nil
-                    return self.diarizationModelState.isReady
+                    return !self.lockCouldNotCompareTake
                 }
 
                 // Rolling Ramble: append onto the armed recent History take instead of creating a new one.
@@ -2573,7 +2576,7 @@ public final class AppState: ObservableObject {
 
                 // Nothing heard while the lock was on counts too: a second
                 // look may find words, and they may be somebody else's.
-                let locked = leftOutByLock || (text.isEmpty && self.requiresSpeakerMatch)
+                let locked = leftOutByLock || (text.isEmpty && self.isVoiceLockActive)
                 guard self.archive(
                           text: text,
                           audio: audio,
@@ -2622,10 +2625,12 @@ public final class AppState: ObservableObject {
                     words: words,
                     samplesProvider: samplesProvider
                 )
-                guard self.requiresSpeakerMatch, case .passThrough(let reason) = decision else { return decision }
+                guard self.isVoiceLockActive, case .passThrough(let reason) = decision else { return decision }
                 switch reason {
                 case .speakerMatched: return decision
-                case .similarityUnavailable: return .unavailable
+                case .similarityUnavailable:
+                    self.lockCouldNotCompareTake = true
+                    return .unavailable
                 default: return .suppressAll(score: 0)
                 }
             }
@@ -4829,7 +4834,7 @@ public final class AppState: ObservableObject {
         silentSystemProbeAt = nil
         liveCaptureHealth = includingSystemAudio ? .verifying : .notRequested
         liveMicrophoneHealth = .verifying
-        beginTranscription(for: metadata.id, directory: directory, filterSolo: solo && requiresSpeakerMatch)
+        beginTranscription(for: metadata.id, directory: directory, filterSolo: solo && isVoiceLockActive)
         Task { [weak self] in
             do {
                 try await capture.start()
@@ -5232,7 +5237,7 @@ public final class AppState: ObservableObject {
         case .live, .complete, .waitingForModel: return false
         }
         guard importer != nil, !recording.isMeeting,
-              recording.isImported || !requiresSpeakerMatch,
+              recording.isImported || !isVoiceLockActive,
               transcribingRecordingID != recording.id,
               RecordingsPlaceholder.importing(recording.id, activity: importActivity) == nil
         else { return false }
@@ -5286,6 +5291,8 @@ public final class AppState: ObservableObject {
             importer?.cancel(id)
             if (try? meetingStore.trash(id)) != nil { gone.append(id) }
         }
+        // Its words have nowhere to go any more.
+        if let id = transcribingRecordingID, gone.contains(id) { abandonTranscription() }
         SpotlightIndexer.remove(identifiers: gone.map { SpotlightIndexer.recordingIdentifier(for: $0) })
         reloadRecordings()
         if gone.count < ids.count {
@@ -5401,7 +5408,7 @@ public final class AppState: ObservableObject {
         do {
             try copyText(markdown)
         } catch {
-            notify(DictationNotice(kind: .failure, message: L10n.tr("Couldn't copy for agent."), reason: .clipboard))
+            notify(DictationNotice(kind: .failure, message: L10n.tr("Couldn't copy for AI agent."), reason: .clipboard))
         }
     }
 
@@ -5758,6 +5765,11 @@ public final class AppState: ObservableObject {
         Task { await queue.resume() }
     }
 
+    /// A piece of a voice note Voice Lock had to compare and could not.
+    private struct VoiceNotCompared: Error {}
+
+    private func markPieceNotCompared() { hasPiecesNobodyCompared = true }
+
     private func beginTranscription(for id: UUID, directory: URL, filterSolo: Bool = false) {
         guard let meetingStore else { return }
         closedUtterances = []
@@ -5765,6 +5777,7 @@ public final class AppState: ObservableObject {
         liveTranscript = []
         transcriptBacklogSeconds = 0
         isTranscriptionPaused = false
+        hasPiecesNobodyCompared = false
         transcriptWriteFailureReported = false
         transcribingRecordingID = id
         let incompleteAudio = directory.appending(path: MeetingWriter.audioFileName, directoryHint: .notDirectory)
@@ -5797,6 +5810,9 @@ public final class AppState: ObservableObject {
                 )
                 if filterSolo {
                     guard let self else { return "" }
+                    // Switched off while the note runs: from here on everyone
+                    // is written.
+                    guard await self.isVoiceLockActive else { return pipeline.run(result.text).output.text }
                     let decision = await self.evaluateVoiceLockWordsForCurrentTake(
                         words: result.words, samplesProvider: { samples }
                     )
@@ -5805,7 +5821,10 @@ public final class AppState: ObservableObject {
                     case let .keepSubset(indices):
                         let words = indices.compactMap { result.words.indices.contains($0) ? result.words[$0].text : nil }
                         return pipeline.run(words.joined(separator: " ")).output.text
-                    case .suppressAll, .passThrough, .unavailable: return ""
+                    case .unavailable, .passThrough(.similarityUnavailable):
+                        await self.markPieceNotCompared()
+                        throw VoiceNotCompared()
+                    case .suppressAll, .passThrough: return ""
                     }
                 }
                 // The same dictionary and typography as dictation; the
@@ -5898,8 +5917,10 @@ public final class AppState: ObservableObject {
         guard let queue = transcriptionQueue, let meetingStore else { return }
         Task { [weak self] in
             await queue.drain()
-            let paused = await queue.isPaused
+            var paused = await queue.isPaused
             guard let self, self.transcribingRecordingID == id else { return }
+            // Its sound stays, so that it can be read when the lock can compare.
+            paused = paused || self.hasPiecesNobodyCompared
             self.closedUtterances += self.utteranceAssembler.flush()
             self.publishLiveTranscript()
             if var metadata = meetingStore.metadata(for: id) {
@@ -7294,16 +7315,12 @@ public final class AppState: ObservableObject {
         return true
     }
 
-    private var requiresSpeakerMatch: Bool {
-        voiceLockEnabled && knowsVoice
-    }
-
     /// The setting that keeps the words of a running dictation off the screen
     /// although "Show words while I talk" is on. Its row names it, because a
     /// switch that is on and shows nothing looks broken.
     var livePreviewCover: LivePreviewCover? {
         if coverHistoryText { return .coveredText }
-        return requiresSpeakerMatch ? .voiceLock : nil
+        return isVoiceLockActive ? .voiceLock : nil
     }
 
     /// How the words of the take that starts now reach the capsule, or nil when

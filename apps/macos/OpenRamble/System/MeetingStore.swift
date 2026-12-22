@@ -136,7 +136,10 @@ public struct MeetingStore: Sendable {
             startedAt: (try? audio.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? .now,
             duration: raw.map { Double(MeetingWriter.frameCount(at: $0)) / Double(MeetingWriter.sampleRate) }
                 ?? compressed.map { Double($0.length) / $0.fileFormat.sampleRate } ?? 0,
-            systemAudio: SystemAudioSummary(wasRequested: false),
+            // Read as one voice, a call would lose the other side's words.
+            systemAudio: SystemAudioSummary(
+                wasRequested: transcript(for: id)?.utterances.contains { $0.channel == .system } ?? false
+            ),
             endReason: .stoppedByUser,
             // The raw sound goes once its transcript is complete.
             transcriptionState: transcript(for: id) == nil ? .none : raw == nil ? .complete : .partial,

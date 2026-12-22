@@ -64,6 +64,9 @@ final class ModelSetup {
     private var install: Task<Void, Never>?
     var isInstalling: Bool { install != nil }
     private var cancelRequested = false
+    /// iOS started the app before the iPhone was first unlocked: a model is
+    /// here and could not be opened.
+    private var startedLocked = false
 
     init(
         store: ModelStore?,
@@ -185,13 +188,15 @@ final class ModelSetup {
         let pendingDownload = pendingDownload
         observation = Task { [weak self] in
             let found = await store.refreshState()
+            let locked = await store.isLocked
+            self?.startedLocked = locked
             await self?.refreshFallbacks(currentState: found)
             // Reconnecting on every launch is what lets the system hand over
             // a download that went on while the app was not running. If the
             // app was ended during a download the person started, carry on
             // with it, or install the file that arrived meanwhile.
             let pending = await pendingDownload()
-            if !found.isReady, pending { self?.download() }
+            if !found.isReady, !locked, pending { self?.download() }
             for await state in await store.states() {
                 guard let self else { return }
                 await self.apply(storeState: state, onChange: onChange)
@@ -199,10 +204,25 @@ final class ModelSetup {
         }
     }
 
+    /// Looks again when the person opens an app that iOS had started before
+    /// the first unlock. Until then the model only looked missing.
+    func lookAgain() {
+        guard startedLocked, install == nil, let onChange else { return }
+        startedLocked = false
+        observation?.cancel()
+        observation = nil
+        phase = .checking
+        start(onChange: onChange)
+    }
+
     private func refreshFallbacks(currentState: ModelState) async {
         var matched: FallbackSlot?
         for slot in fallbacks {
             let previousState = await slot.store.refreshState()
+            if await slot.store.isLocked {
+                startedLocked = true
+                continue
+            }
             if previousState.isReady, matched == nil {
                 matched = slot
                 continue

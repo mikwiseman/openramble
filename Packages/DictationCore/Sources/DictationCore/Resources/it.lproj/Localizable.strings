@@ -171,7 +171,6 @@
 "No recordings kept yet." = "Ancora nessuna registrazione salvata.";
 "No sound arrived last time" = "L'ultima volta non è arrivato alcun suono";
 "No speech was heard in this recording." = "In questa registrazione non si sente nessuno parlare.";
-"None" = "Nessuno";
 "Not available on this macOS" = "Non disponibile in questa versione di macOS";
 "Not checked yet" = "Non ancora controllato";
 "Not dictating" = "Nessuna dettatura in corso";
@@ -186,6 +185,7 @@
 "Notices your dictation key and types the finished text at your cursor." = "Rileva il tasto di dettatura e scrive il testo finito nel punto del cursore.";
 "OK" = "OK";
 "Off" = "Disattivato";
+"On" = "Attivato";
 "On an external keyboard without a 🌐 key, dictation won't start at all." = "Su una tastiera esterna senza tasto 🌐 la dettatura non partirà affatto.";
 "Only in hands-free mode. While you hold the key, a pause is never treated as the end." = "Solo in modalità mani libere. Mentre tieni premuto il tasto, una pausa non viene mai considerata la fine.";
 "Only your microphone is being recorded" = "Viene registrato solo il tuo microfono";
@@ -209,7 +209,7 @@
 "Position" = "Posizione";
 "Preparing the audio" = "Preparazione dell'audio";
 "Press keys" = "Premi i tasti";
-"Press the keys you want. Escape cancels, Delete removes it." = "Premi i tasti che vuoi. Escape annulla, Delete la rimuove.";
+"Press the keys you want. Escape cancels, Delete removes it." = "Premi i tasti che vuoi. Esc annulla, Delete rimuove la scorciatoia.";
 "Press this shortcut to start or stop a recording" = "Premi questa scorciatoia per avviare o fermare una registrazione";
 "Pressing 🌐 already triggers %@ — dictation and that action will fire together. To change this: System Settings → Keyboard → “Press 🌐 key”. %@" = "Premere 🌐 attiva già %@: la dettatura e quell'azione partiranno insieme. Per cambiarlo: Impostazioni di Sistema → Tastiera → “Premi il tasto 🌐 per”. %@";
 "Privacy" = "Privacy";
@@ -247,7 +247,7 @@
 "Repairing Accessibility access" = "Riparazione dell'accesso ad Accessibilità";
 "Repairing the permission" = "Riparazione del permesso";
 "Reset to default" = "Ripristina predefinito";
-"Restart" = "Ricomincia";
+"Restart" = "Riapri";
 "Restarts the model download from the beginning." = "Ricomincia il download del modello dall'inizio.";
 "Restricted" = "Limitato";
 "Resume recording" = "Riprendi la registrazione";
@@ -546,7 +546,7 @@
 "Summary" = "Riassunto";
 "Decisions" = "Decisioni";
 "Couldn't identify speakers: %@" = "Impossibile riconoscere le voci: %@";
-"Remove saved Voiceprint" = "Rimuovi l'impronta vocale salvata";
+"Remove saved voice" = "Rimuovi la voce salvata";
 "Name this speaker" = "Dai un nome a questa voce";
 "Remember this voice locally" = "Ricorda questa voce in locale";
 "Identifying speakers" = "Riconoscimento delle voci";
@@ -560,7 +560,7 @@
 "Offers a quiet floating Record button when a calling app is using the microphone." = "Mostra un discreto pulsante Registra fluttuante quando un'app di chiamata usa il microfono.";
 "Index transcripts in Spotlight" = "Indicizza le trascrizioni in Spotlight";
 "Lets you find recordings and dictations from macOS Spotlight on this Mac only. Turning this off clears Spotlight immediately." = "Ti permette di trovare registrazioni e dettature con Spotlight, solo su questo Mac. Se lo disattivi, l'indice di Spotlight viene svuotato subito.";
-"Couldn't copy for agent." = "Impossibile copiare per l'agente.";
+"Couldn't copy for AI agent." = "Impossibile copiare per l'agente IA.";
 
 "Active" = "Attivo";
 "Previous" = "Precedente";
@@ -574,8 +574,8 @@
 "Verifying %@" = "Verifica di %@";
 "%@ update failed" = "Aggiornamento a %@ non riuscito";
 "Update to %@…" = "Aggiorna a %@…";
-"Updating Voice · %@" = "Aggiornamento del modello vocale · %@";
-"Finishing Voice update" = "Completamento dell'aggiornamento del modello vocale";
+"Updating speech model · %@" = "Aggiornamento del modello vocale · %@";
+"Finishing speech model update" = "Completamento dell'aggiornamento del modello vocale";
 "Retry %@ update" = "Riprova l'aggiornamento a %@";
 "Downloads %@ MB in the background while your current model keeps working. Switches automatically when verified, then removes the old copy." = "Scarica %@ MB in background mentre il modello attuale continua a funzionare. Dopo la verifica passa al nuovo da solo e rimuove la vecchia copia.";
 "Downloads about %@ MB in the background. Dictation keeps working meanwhile." = "Scarica circa %@ MB in background. Nel frattempo la dettatura continua a funzionare.";
@@ -658,7 +658,6 @@
 "Could not update AI workflow settings." = "Impossibile aggiornare le impostazioni del plugin IA.";
 "Connect Antigravity, Claude, and Codex" = "Collega Antigravity, Claude e Codex";
 "Reconnect" = "Ricollega";
-"Set Up Automatically" = "Configura automaticamente";
 "Prompt copied" = "Prompt copiato";
 "Auto-publish finished recordings" = "Pubblica automaticamente le registrazioni finite";
 "Personalize automatically with AI" = "Personalizza automaticamente con l'IA";
@@ -713,7 +712,7 @@
 "Copy last dictation" = "Copia ultima dettatura";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Incolla l'ultima dettatura nell'app in primo piano. Tieni premuto Option per copiarla.";
 " The recording couldn’t be kept." = " Impossibile conservare l'audio.";
-" Your audio is saved, and Ramble will try again when it next opens." = " Il tuo audio è salvato e Ramble riproverà alla prossima apertura.";
+" Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings." = " Il tuo audio è salvato. Alla prossima apertura di Ramble lo trovi nel menu, in “Registrazioni recuperate”.";
 "%@ is blocking paste" = "%@ non permette di incollare";
 "> Recorded with Ramble. This transcript was produced on this Mac." = "> Registrato con Ramble. Questa trascrizione è stata creata su questo Mac.";
 "Action items" = "Cose da fare";
@@ -737,7 +736,7 @@
 "Command-line tool" = "Strumento da riga di comando";
 "Connect" = "Collega";
 "Copied. %@ is blocking paste. Press ⌘V to paste." = "Copiato. %@ non permette di incollare. Premi ⌘V.";
-"Copy for agent" = "Copia per agente";
+"Copy for AI agent" = "Copia per un agente IA";
 "Copy prompt" = "Copia prompt";
 "Copy summary" = "Copia riassunto";
 "Copy transcript" = "Copia trascrizione";
@@ -802,8 +801,8 @@
 "Press %@ from any app, or choose Start recording in the menu bar, to capture your microphone and what your Mac plays. Ramble transcribes while you record and labels You and Others." = "Premi %@ da qualsiasi app, o scegli “Avvia registrazione” nella barra dei menu, per registrare il tuo microfono e l'audio riprodotto dal Mac. Ramble trascrive mentre registri e distingue Tu e Altri.";
 "Press %@ to record a display with optional audio and a movable camera bubble. Ramble saves a local MP4 video alongside the audio and transcript with zero uploads." = "Premi %@ per registrare uno schermo con audio opzionale e una bolla della fotocamera spostabile. Ramble salva un video MP4 in locale accanto all'audio e alla trascrizione, senza caricare nulla.";
 "Press %@ twice for hands-free." = "Premi %@ due volte per dettare a mani libere.";
-"Press %@ twice for hands-free. Press it once more to finish. In Settings you can also stop automatically after a pause." = "Premi %@ due volte per dettare a mani libere e ancora una volta per finire. In Impostazioni puoi anche fermarti automaticamente dopo una pausa.";
-"Press Escape while listening or transcribing to discard the current dictation without pasting anything." = "Premi Escape durante l'ascolto o la trascrizione per scartare la dettatura in corso senza incollare nulla.";
+"Press %@ twice for hands-free. Press it once more to finish. In Settings you can also stop automatically after a pause." = "Premi %@ due volte per dettare a mani libere e ancora una volta per finire. In Impostazioni puoi anche attivare l'arresto automatico dopo una pausa.";
+"Press Escape while listening or transcribing to discard the current dictation without pasting anything." = "Premi Esc durante l'ascolto o la trascrizione per scartare la dettatura in corso senza incollare nulla.";
 "Press this shortcut to paste the last dictation into the app in front" = "Premi questa scorciatoia per incollare l'ultima dettatura nell'app in primo piano";
 "Quit Ramble" = "Esci da Ramble";
 "Ramble Dictionary" = "Dizionario Ramble";
@@ -837,7 +836,7 @@
 "Removing the old entry and relaunching Ramble." = "Rimozione del vecchio elemento e riapertura di Ramble.";
 "Rename speaker or remember this voice locally" = "Rinomina la voce o ricordala in locale";
 "Reset Ramble’s access and relaunch" = "Reimposta l'accesso di Ramble e riapri";
-"Right after pasting, Ramble restores whatever was on your clipboard, images included. Dictated text stays off Universal Clipboard and clipboard managers." = "Subito dopo aver incollato, Ramble ripristina quello che c'era negli Appunti, immagini comprese. Il testo dettato resta fuori da Appunti universali e dai gestori degli appunti.";
+"Right after pasting, Ramble restores whatever was on your clipboard, images included. Dictated text stays off Universal Clipboard and clipboard managers." = "Subito dopo aver incollato, Ramble ripristina quello che c'era negli Appunti, immagini comprese. Il testo dettato resta fuori dagli Appunti condivisi e dai gestori degli appunti.";
 "Rule-based Clean-up, never AI rewriting" = "Pulizia basata su regole, mai riscritture dell'IA";
 "Save audio…" = "Salva audio…";
 "Save error report…" = "Salva rapporto errori…";
@@ -871,7 +870,7 @@
 "Stop and quit" = "Ferma ed esci";
 "Stopped when Ramble quit." = "Interrotta alla chiusura di Ramble.";
 "Summarize on-device" = "Riassumi sul dispositivo";
-"That dictation failed. Your audio is saved, and Ramble will try again when it next opens." = "La dettatura non è riuscita. L’audio è salvato e Ramble riproverà alla prossima apertura.";
+"That dictation failed. Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings." = "La dettatura non è riuscita. Il tuo audio è salvato. Alla prossima apertura di Ramble lo trovi nel menu, in “Registrazioni recuperate”.";
 "That’s it. Ramble lives in the menu bar." = "Ecco fatto. Trovi Ramble nella barra dei menu.";
 "The dictations and their audio are removed from this Mac." = "Le dettature e il loro audio vengono rimossi da questo Mac.";
 "The last recording heard nothing from what this Mac plays. Allow Ramble under Screen & System Audio Recording, then relaunch the app." = "L'ultima registrazione non ha sentito nulla dell'audio riprodotto da questo Mac. Consenti Ramble in “Registrazione schermo e audio di sistema”, poi riapri l'app.";
@@ -1033,7 +1032,7 @@
 "Does %@ show the same number?" = "%@ mostra lo stesso numero?";
 "The numbers were not the same, so nothing was shared. Try again." = "I numeri non erano uguali, quindi non è stato condiviso nulla. Riprova.";
 "No" = "No";
-"Forget" = "Dimentica";
+"Forget" = "Dissocia";
 "Open Ramble on the other device and choose “%@” in its settings too. Both have to be on the same network." = "Sull’altro dispositivo apri Ramble e scegli anche lì “%@” nelle impostazioni. Devono essere entrambi sulla stessa rete.";
 "The connection was lost. Try again." = "La connessione si è interrotta. Riprova.";
 "Update Ramble on both devices, then try again." = "Aggiorna Ramble su entrambi i dispositivi, poi riprova.";
@@ -1065,10 +1064,10 @@
 "Every microphone" = "Ogni microfono";
 "Teach your voice once. Voice Lock knows it on every microphone." = "Insegna la tua voce a Ramble una volta sola. Voice Lock la riconosce su ogni microfono.";
 "Switch between your Mac microphone, AirPods, or a USB microphone directly from the menu bar without opening Settings." = "Passa dal microfono del Mac agli AirPods o a un microfono USB direttamente dalla barra dei menu, senza aprire Impostazioni.";
-"Presses Return after pasting in terminals. You can turn on other apps in Settings under Integrations." = "Preme Return dopo aver incollato nelle app di terminale. Puoi attivare altre app in Impostazioni, nella sezione Integrazioni.";
+"Presses Return after pasting in terminals. You can turn on other apps in Settings under Integrations." = "Preme Invio dopo aver incollato nelle app di terminale. Puoi attivare altre app in Impostazioni, nella sezione Integrazioni.";
 "Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline." = "Collega una breve frase come “il mio calendario” o “indirizzo di spedizione” a un link, un indirizzo email o un blocco di testo esatto. I testi rapidi si espandono offline.";
 " (Settings → Privacy → Show support folder)." = " (Impostazioni → Privacy → Mostra cartella di supporto).";
-"More accurate in noisy rooms (%@ MB). Downloads in the background while your current model keeps dictating." = "Più preciso nelle stanze rumorose (%@ MB). Si scarica in background mentre continui a dettare con il modello attuale.";
+"More accurate in noisy rooms (%@ MB). Downloads in the background while your current model keeps dictating." = "Più preciso negli ambienti rumorosi (%@ MB). Si scarica in background mentre continui a dettare con il modello attuale.";
 "Press %@ from any app to paste the newest dictation." = "Premi %@ da qualsiasi app per incollare la dettatura più recente.";
 "Recognition runs offline on Ramble’s own local engine. There is no account, no analytics, no telemetry, and no cloud sync. The app uses the internet only for model downloads you start and update checks you can disable in Settings." = "Il riconoscimento funziona offline con il motore locale di Ramble. Nessun account, nessuna statistica d'uso, nessuna telemetria e nessuna sincronizzazione nel cloud. L'app usa internet solo per i download dei modelli che avvii tu e per cercare aggiornamenti, cosa che puoi disattivare in Impostazioni.";
 "Turn on \"Learn from your edits\" in Settings if you want Ramble to notice when you fix a word after pasting and add it to your dictionary. It stays off until you enable it." = "Attiva “Impara dalle tue correzioni” in Impostazioni se vuoi che Ramble noti quando correggi una parola dopo averla incollata e la aggiunga al dizionario. Resta disattivato finché non lo attivi.";
@@ -1091,5 +1090,6 @@
 "Words stay hidden while “%@” is on." = "Le parole restano nascoste finché “%@” è attivo.";
 "Connected" = "Collegato";
 "Until it is here, dictations wait in History." = "Fino ad allora le dettature aspettano in Cronologia.";
+"Until it is here, dictations wait under Recovered Recordings in the menu." = "Fino ad allora le dettature aspettano nel menu, in “Registrazioni recuperate”.";
 "Your voice couldn't be saved on this Mac." = "Impossibile salvare la tua voce su questo Mac.";
 "Voice Lock is unavailable. Check Voice Lock in Settings." = "Voice Lock non è disponibile. Controllalo in Impostazioni.";

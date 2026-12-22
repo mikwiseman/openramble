@@ -171,7 +171,6 @@
 "No recordings kept yet." = "Ingen gemte optagelser endnu.";
 "No sound arrived last time" = "Der kom ingen lyd sidste gang";
 "No speech was heard in this recording." = "Der blev ikke hørt nogen tale i denne optagelse.";
-"None" = "Ingen";
 "Not available on this macOS" = "Ikke tilgængelig i denne version af macOS";
 "Not checked yet" = "Ikke tjekket endnu";
 "Not dictating" = "Dikterer ikke";
@@ -186,6 +185,7 @@
 "Notices your dictation key and types the finished text at your cursor." = "Registrerer din dikteringstast og skriver den færdige tekst ved markøren.";
 "OK" = "OK";
 "Off" = "Fra";
+"On" = "Til";
 "On an external keyboard without a 🌐 key, dictation won't start at all." = "På et eksternt tastatur uden 🌐-tast starter diktering slet ikke.";
 "Only in hands-free mode. While you hold the key, a pause is never treated as the end." = "Kun i håndfri tilstand. Mens du holder tasten nede, regnes en pause aldrig som afslutningen.";
 "Only your microphone is being recorded" = "Kun din mikrofon optages";
@@ -546,7 +546,7 @@
 "Summary" = "Resumé";
 "Decisions" = "Beslutninger";
 "Couldn't identify speakers: %@" = "Talerne kunne ikke identificeres: %@";
-"Remove saved Voiceprint" = "Fjern gemt stemmeaftryk";
+"Remove saved voice" = "Fjern den gemte stemme";
 "Name this speaker" = "Navngiv taleren";
 "Remember this voice locally" = "Husk stemmen lokalt";
 "Identifying speakers" = "Identificerer talere";
@@ -560,7 +560,7 @@
 "Offers a quiet floating Record button when a calling app is using the microphone." = "Viser en diskret, svævende Optag-knap, når en opkaldsapp bruger mikrofonen.";
 "Index transcripts in Spotlight" = "Indekser transskriptioner i Spotlight";
 "Lets you find recordings and dictations from macOS Spotlight on this Mac only. Turning this off clears Spotlight immediately." = "Lader dig finde optagelser og dikteringer med Spotlight, men kun på denne Mac. Slår du det fra, ryddes Spotlight med det samme.";
-"Couldn't copy for agent." = "Kunne ikke kopiere til agent.";
+"Couldn't copy for AI agent." = "Kunne ikke kopiere til AI-agent.";
 
 "Active" = "Aktiv";
 "Previous" = "Tidligere";
@@ -574,8 +574,8 @@
 "Verifying %@" = "Kontrollerer %@";
 "%@ update failed" = "Opdatering til %@ mislykkedes";
 "Update to %@…" = "Opdater til %@…";
-"Updating Voice · %@" = "Opdaterer talemodellen · %@";
-"Finishing Voice update" = "Afslutter opdateringen af talemodellen";
+"Updating speech model · %@" = "Opdaterer talemodellen · %@";
+"Finishing speech model update" = "Afslutter opdateringen af talemodellen";
 "Retry %@ update" = "Prøv opdatering til %@ igen";
 "Downloads %@ MB in the background while your current model keeps working. Switches automatically when verified, then removes the old copy." = "Henter %@ MB i baggrunden, mens din nuværende model fortsat virker. Skifter automatisk, når den er kontrolleret, og fjerner derefter den gamle kopi.";
 "Downloads about %@ MB in the background. Dictation keeps working meanwhile." = "Henter ca. %@ MB i baggrunden. Diktering virker imens.";
@@ -658,7 +658,6 @@
 "Could not update AI workflow settings." = "Indstillingerne for AI-arbejdsgangen kunne ikke opdateres.";
 "Connect Antigravity, Claude, and Codex" = "Forbind Antigravity, Claude og Codex";
 "Reconnect" = "Forbind igen";
-"Set Up Automatically" = "Indstil automatisk";
 "Prompt copied" = "Prompt kopieret";
 "Auto-publish finished recordings" = "Udgiv færdige optagelser automatisk";
 "Personalize automatically with AI" = "Tilpas automatisk med AI";
@@ -713,7 +712,7 @@
 "Copy last dictation" = "Kopier seneste diktering";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Indsætter den seneste diktering i den aktive app. Hold Option nede for at kopiere i stedet.";
 " The recording couldn’t be kept." = " Lydoptagelsen kunne ikke gemmes.";
-" Your audio is saved, and Ramble will try again when it next opens." = " Din lyd er gemt, og Ramble prøver igen, næste gang appen åbnes.";
+" Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings." = " Din lyd er gemt. Næste gang Ramble åbnes, finder du den i menuen under »Gendannede optagelser«.";
 "%@ is blocking paste" = "%@ blokerer indsætning";
 "> Recorded with Ramble. This transcript was produced on this Mac." = "> Optaget med Ramble. Denne transskription er lavet på denne Mac.";
 "Action items" = "Opgaver";
@@ -736,8 +735,8 @@
 "Clean-up deletes filler words, stutters, restarts, and spoken corrections without rewording you." = "Oprydning fjerner fyldord, stammen, sætninger, du starter forfra på, og rettelser, du siger højt, uden at ændre dine formuleringer.";
 "Command-line tool" = "Kommandolinjeværktøj";
 "Connect" = "Forbind";
-"Copied. %@ is blocking paste. Press ⌘V to paste." = "Kopieret. %@ blokerer indsætning. Tryk på ⌘V.";
-"Copy for agent" = "Kopier til agent";
+"Copied. %@ is blocking paste. Press ⌘V to paste." = "Kopieret. %@ blokerer indsætning. Tryk på ⌘V for at indsætte.";
+"Copy for AI agent" = "Kopier til AI-agent";
 "Copy prompt" = "Kopier prompt";
 "Copy summary" = "Kopier resumé";
 "Copy transcript" = "Kopier transskription";
@@ -825,7 +824,7 @@
 "Ramble: turning on the microphone" = "Ramble: slår mikrofonen til";
 "Ramble: words waiting" = "Ramble: ord venter";
 "Ramble: writing" = "Ramble: skriver";
-"Ready. It loads when you next dictate." = "Klar. Indlæses næste gang du dikterer.";
+"Ready. It loads when you next dictate." = "Klar. Indlæses, næste gang du dikterer.";
 "Record screen…" = "Optag skærm…";
 "Recording details" = "Oplysninger om optagelsen";
 "Recording details…" = "Oplysninger om optagelsen…";
@@ -835,7 +834,7 @@
 "Relaunch Ramble" = "Genstart Ramble";
 "Removes Ramble’s old Accessibility entry and relaunches the app." = "Fjerner Rambles gamle post under Tilgængelighed og genstarter appen.";
 "Removing the old entry and relaunching Ramble." = "Fjerner den gamle post og genstarter Ramble.";
-"Rename speaker or remember this voice locally" = "Omdøb taler, eller gem stemmeaftryk lokalt";
+"Rename speaker or remember this voice locally" = "Omdøb taleren, eller husk stemmen lokalt";
 "Reset Ramble’s access and relaunch" = "Nulstil Rambles adgang, og genstart";
 "Right after pasting, Ramble restores whatever was on your clipboard, images included. Dictated text stays off Universal Clipboard and clipboard managers." = "Lige efter indsættelsen gendanner Ramble det, der lå i udklipsholderen, også billeder. Dikteret tekst holdes uden for Universel udklipsholder og programmer til udklipsholderen.";
 "Rule-based Clean-up, never AI rewriting" = "Oprydning efter regler, aldrig omskrivning med AI";
@@ -853,7 +852,7 @@
 "Show Ramble in" = "Vis Ramble i";
 "Show Welcome again…" = "Start introduktionen forfra…";
 "Show support folder" = "Vis supportmappe";
-"Shows Welcome again from the beginning" = "Starter den interaktive introduktion forfra";
+"Shows Welcome again from the beginning" = "Starter introduktionen forfra";
 "Speaker identification and saved speakers" = "Identifikation af talere og gemte talere";
 "Speech is recognized on this Mac. Ramble goes online only to download the speech model and to check for updates." = "Tale genkendes på denne Mac. Ramble går kun på nettet for at hente talemodellen og søge efter opdateringer.";
 "Speech model installation failed" = "Installation af talemodellen mislykkedes";
@@ -871,7 +870,7 @@
 "Stop and quit" = "Stop og slut";
 "Stopped when Ramble quit." = "Stoppet, da Ramble blev afsluttet.";
 "Summarize on-device" = "Opsummer på enheden";
-"That dictation failed. Your audio is saved, and Ramble will try again when it next opens." = "Dikteringen mislykkedes. Din lyd er gemt, og Ramble prøver igen, næste gang appen åbnes.";
+"That dictation failed. Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings." = "Dikteringen mislykkedes. Din lyd er gemt. Næste gang Ramble åbnes, finder du den i menuen under »Gendannede optagelser«.";
 "That’s it. Ramble lives in the menu bar." = "Det var det. Ramble bor i menulinjen.";
 "The dictations and their audio are removed from this Mac." = "Dikteringerne og deres lyd fjernes fra denne Mac.";
 "The last recording heard nothing from what this Mac plays. Allow Ramble under Screen & System Audio Recording, then relaunch the app." = "Den seneste optagelse fik ingen lyd fra det, denne Mac afspiller. Tillad Ramble under »Optagelse af skærm og systemlyd«, og genstart appen.";
@@ -912,7 +911,7 @@
 "7 days" = "7 dage";
 "24 hours" = "24 timer";
 "Never" = "Aldrig";
-"Ready · Voice Lock on · Hold %@" = "Klar · Voice Lock til · Hold %@";
+"Ready · Voice Lock on · Hold %@" = "Klar · Voice Lock til · Hold %@ nede";
 "Covered dictation" = "Skjult diktering";
 
 "Teach Ramble your voice." = "Lær Ramble din stemme.";
@@ -945,7 +944,7 @@
 "Change key" = "Skift tast";
 "Ramble can type for you" = "Ramble kan skrive for dig";
 "Not in the list?" = "Ikke på listen?";
-"See everything Ramble can do" = "Se alt hvad Ramble kan";
+"See everything Ramble can do" = "Se alt, hvad Ramble kan";
 "Still recording?" = "Optager du stadig?";
 "Keep going" = "Fortsæt";
 "Recording stopped after a quiet stretch" = "Optagelsen stoppede efter lang tids stilhed";
@@ -1076,7 +1075,7 @@
 "Turn on \"Show words while I talk\" in Settings to see your words in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Slå »Vis ord, mens jeg taler« til i Indstillinger for at se ordene i det svævende dikteringspanel, mens du taler. Panelet er skjult på skærmbilleder og ved skærmdeling, mens der vises ord. I Indstillinger kan du placere det øverst, under kameraet på din MacBook eller nederst.";
 "macOS calls this Accessibility. Ramble puts text at your cursor." = "macOS kalder dette Tilgængelighed. Ramble sætter tekst ved markøren.";
 "Accessibility is on. Ramble puts text at your cursor." = "Tilgængelighed er slået til. Ramble indsætter tekst ved markøren.";
-"Unpin" = "Behold ikke længere";
+"Unpin" = "Frigør";
 "Couldn’t save the change." = "Ændringen kunne ikke gemmes.";
 "Couldn’t delete the dictation." = "Dikteringen kunne ikke slettes.";
 "Couldn’t delete the history." = "Historikken kunne ikke slettes.";
@@ -1091,5 +1090,6 @@
 "Words stay hidden while “%@” is on." = "Ordene forbliver skjult, så længe »%@« er slået til.";
 "Connected" = "Forbundet";
 "Until it is here, dictations wait in History." = "Indtil da venter dikteringerne i Historik.";
+"Until it is here, dictations wait under Recovered Recordings in the menu." = "Indtil da venter dikteringerne i menuen under »Gendannede optagelser«.";
 "Your voice couldn't be saved on this Mac." = "Din stemme kunne ikke gemmes på denne Mac.";
 "Voice Lock is unavailable. Check Voice Lock in Settings." = "Voice Lock er ikke tilgængelig. Tjek den i Indstillinger.";

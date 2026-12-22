@@ -187,6 +187,13 @@ public actor ModelStore {
         inspectInstalledState(maintenance: false)
     }
 
+    /// The model is marked as ready, and the mark cannot be opened. On an
+    /// iPhone that has not been unlocked since it started this is no damage.
+    public var isLocked: Bool {
+        fileManager.fileExists(atPath: layout.readyMarker.path)
+            && fileManager.contents(atPath: layout.readyMarker.path) == nil
+    }
+
     private func inspectInstalledState(maintenance: Bool) -> ModelState {
 
         guard fileManager.fileExists(atPath: layout.readyMarker.path) else {

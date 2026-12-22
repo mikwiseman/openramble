@@ -171,7 +171,6 @@
 "No recordings kept yet." = "Még nincs megtartott felvétel.";
 "No sound arrived last time" = "Legutóbb nem érkezett hang";
 "No speech was heard in this recording." = "A felvételen nem hallható beszéd.";
-"None" = "Nincs";
 "Not available on this macOS" = "Ezen a macOS-verzión nem érhető el";
 "Not checked yet" = "Még nincs ellenőrizve";
 "Not dictating" = "Nincs diktálás";
@@ -186,6 +185,7 @@
 "Notices your dictation key and types the finished text at your cursor." = "Észleli a diktálóbillentyűt, és a kurzor helyére írja a kész szöveget.";
 "OK" = "OK";
 "Off" = "Ki";
+"On" = "Be";
 "On an external keyboard without a 🌐 key, dictation won't start at all." = "🌐 billentyű nélküli külső billentyűzeten a diktálás egyáltalán nem indul el.";
 "Only in hands-free mode. While you hold the key, a pause is never treated as the end." = "Csak szabadkezes módban. Amíg nyomva tartja a billentyűt, a szünet sosem számít befejezésnek.";
 "Only your microphone is being recorded" = "Csak a mikrofonja rögzül";
@@ -480,7 +480,7 @@
 "Removing Hebrew" = "Héber modell eltávolítása";
 "Hebrew" = "Héber";
 "Remove" = "Eltávolítás";
-"Downloads about %@ MB. Dictation keeps working meanwhile." = "Kb. %@ MB-ot tölt le. A diktálás közben is működik.";
+"Downloads about %@ MB. Dictation keeps working meanwhile." = "Kb. %@ MB-ot tölt le. A diktálás eközben is működik.";
 "Frees up disk space. Dictation in other languages is not affected." = "Helyet szabadít fel a lemezen. Ez nem érinti a más nyelvű diktálást.";
 "The optional Hebrew model is Parakeet TDT 0.6B v3 Hebrew © Yakov Kolani, licensed under CC BY 4.0, trained on ivrit.ai audio. GGUF conversion by vladkens." = "Az opcionális héber modell a Parakeet TDT 0.6B v3 Hebrew © Yakov Kolani, CC BY 4.0 licenc alatt, az ivrit.ai hanganyagán tanítva. GGUF-konverzió: vladkens.";
 "Remove Hebrew?" = "Eltávolítja a héber modellt?";
@@ -546,7 +546,7 @@
 "Summary" = "Összefoglaló";
 "Decisions" = "Döntések";
 "Couldn't identify speakers: %@" = "Nem sikerült azonosítani a beszélőket: %@";
-"Remove saved Voiceprint" = "Mentett hanglenyomat eltávolítása";
+"Remove saved voice" = "Mentett hang eltávolítása";
 "Name this speaker" = "Beszélő elnevezése";
 "Remember this voice locally" = "Hang megjegyzése ezen a Macen";
 "Identifying speakers" = "Beszélők azonosítása";
@@ -560,7 +560,7 @@
 "Offers a quiet floating Record button when a calling app is using the microphone." = "Egy diszkrét, lebegő Felvétel gombot kínál fel, amikor egy hívásalkalmazás használja a mikrofont.";
 "Index transcripts in Spotlight" = "Átiratok indexelése a Spotlightban";
 "Lets you find recordings and dictations from macOS Spotlight on this Mac only. Turning this off clears Spotlight immediately." = "A felvételek és diktálások a Spotlightban is kereshetők, csak ezen a Macen. Kikapcsoláskor azonnal törlődnek a Spotlightból.";
-"Couldn't copy for agent." = "Nem sikerült másolni az MI-ügynöknek.";
+"Couldn't copy for AI agent." = "Nem sikerült másolni az MI-ügynöknek.";
 
 "Active" = "Aktív";
 "Previous" = "Előző";
@@ -574,11 +574,11 @@
 "Verifying %@" = "Ellenőrzés: %@";
 "%@ update failed" = "Sikertelen frissítés: %@";
 "Update to %@…" = "Frissítés erre: %@…";
-"Updating Voice · %@" = "Beszédmodell frissítése · %@";
-"Finishing Voice update" = "Beszédmodell frissítésének befejezése";
+"Updating speech model · %@" = "Beszédmodell frissítése · %@";
+"Finishing speech model update" = "Beszédmodell frissítésének befejezése";
 "Retry %@ update" = "Frissítés újra: %@";
 "Downloads %@ MB in the background while your current model keeps working. Switches automatically when verified, then removes the old copy." = "%@ MB-ot tölt le a háttérben, miközben a jelenlegi modell tovább működik. Ellenőrzés után automatikusan átvált, majd törli a régi példányt.";
-"Downloads about %@ MB in the background. Dictation keeps working meanwhile." = "Kb. %@ MB-ot tölt le a háttérben. A diktálás közben is működik.";
+"Downloads about %@ MB in the background. Dictation keeps working meanwhile." = "Kb. %@ MB-ot tölt le a háttérben. A diktálás eközben is működik.";
 "Dictation keeps using the current model until verification finishes." = "Az ellenőrzés végéig a diktálás a jelenlegi modellt használja.";
 "Dictation keeps working without it." = "A diktálás nélküle is működik.";
 "Speaker identification uses pyannote segmentation (MIT) and WeSpeaker ResNet34 (CC BY 4.0), CoreML conversions by FluidInference." = "A beszélőazonosítás a pyannote segmentation (MIT) és a WeSpeaker ResNet34 (CC BY 4.0) modelleket használja, CoreML-konverzió: FluidInference.";
@@ -608,7 +608,7 @@
 "Correction" = "Javítás";
 "Um, so the deploy failed, uh, scratch that, the deploy passed." = "Um, so the deploy failed, uh, scratch that, the deploy passed.";
 "The deploy passed." = "The deploy passed.";
-"Fillers and hedges" = "Töltelékszavak és ismétlések";
+"Fillers and hedges" = "Töltelékszavak és hezitálás";
 "So, I think we, we should, like, roll back the release." = "So, I think we, we should, like, roll back the release.";
 "I think we should roll back the release." = "I think we should roll back the release.";
 "Email and links" = "E-mail-címek és hivatkozások";
@@ -658,7 +658,6 @@
 "Could not update AI workflow settings." = "Nem sikerült frissíteni az MI-munkafolyamat beállításait.";
 "Connect Antigravity, Claude, and Codex" = "Antigravity, Claude és Codex csatlakoztatása";
 "Reconnect" = "Újracsatlakoztatás";
-"Set Up Automatically" = "Automatikus beállítás";
 "Prompt copied" = "Utasítás kimásolva";
 "Auto-publish finished recordings" = "Befejezett felvételek automatikus közzététele";
 "Personalize automatically with AI" = "Automatikus személyre szabás MI-vel";
@@ -713,7 +712,7 @@
 "Copy last dictation" = "Legutóbbi diktálás másolása";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Beilleszti a legutóbbi diktálást az aktív alkalmazásba. Az Option nyomva tartásával másolhatja.";
 " The recording couldn’t be kept." = " Nem sikerült megőrizni a felvételt.";
-" Your audio is saved, and Ramble will try again when it next opens." = " A hangfelvétel mentve van, a Ramble a következő megnyitáskor újra megpróbálja.";
+" Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings." = " A hangfelvétel mentve van. A Ramble következő megnyitásakor a menüben, a „Helyreállított felvételek” alatt találja.";
 "%@ is blocking paste" = "%@ blokkolja a beillesztést";
 "> Recorded with Ramble. This transcript was produced on this Mac." = "> A Ramble-lel rögzítve. Az átirat ezen a Macen készült.";
 "Action items" = "Teendők";
@@ -737,7 +736,7 @@
 "Command-line tool" = "Parancssori eszköz";
 "Connect" = "Csatlakoztatás";
 "Copied. %@ is blocking paste. Press ⌘V to paste." = "Kimásolva. %@ blokkolja a beillesztést. Beillesztés: ⌘V.";
-"Copy for agent" = "Másolás MI-ügynöknek";
+"Copy for AI agent" = "Másolás MI-ügynöknek";
 "Copy prompt" = "Utasítás másolása";
 "Copy summary" = "Összefoglaló másolása";
 "Copy transcript" = "Átirat másolása";
@@ -871,7 +870,7 @@
 "Stop and quit" = "Leállítás és kilépés";
 "Stopped when Ramble quit." = "Leállt, amikor a Ramble kilépett.";
 "Summarize on-device" = "Helyi összefoglalás";
-"That dictation failed. Your audio is saved, and Ramble will try again when it next opens." = "A diktálás sikertelen volt. A hang mentve van, a Ramble a következő megnyitáskor újra megpróbálja.";
+"That dictation failed. Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings." = "A diktálás sikertelen volt. A hangfelvétel mentve van. A Ramble következő megnyitásakor a menüben, a „Helyreállított felvételek” alatt találja.";
 "That’s it. Ramble lives in the menu bar." = "Ennyi. A Ramble a menüsorban lakik.";
 "The dictations and their audio are removed from this Mac." = "A diktálások és a hangjuk törlődnek erről a Macről.";
 "The last recording heard nothing from what this Mac plays. Allow Ramble under Screen & System Audio Recording, then relaunch the app." = "A legutóbbi felvételbe semmi sem jutott abból, amit ez a Mac lejátszik. Engedélyezze a Ramble-t a Képernyő- és rendszerhangfelvétel részben, majd indítsa újra az alkalmazást.";
@@ -1075,8 +1074,8 @@
 "A call banner appears when Zoom, Meet, Teams, or Slack opens your microphone. You can turn it off in Settings. Ramble never joins calls and never reads your calendar. On macOS 26, click Summarize on any recording to get decisions and action items on this Mac." = "Amikor a Zoom, a Meet, a Teams vagy a Slack bekapcsolja a mikrofont, egy kis Felvétel gomb jelenik meg. A Beállításokban kikapcsolhatja. A Ramble sosem csatlakozik hívásokhoz, és nem olvassa a naptárát. macOS 26 rendszeren bármely felvételnél kattintson az Összefoglalás gombra, és helyben megkapja a döntéseket és a teendőket.";
 "Turn on \"Show words while I talk\" in Settings to see your words in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Kapcsolja be a Beállításokban a „Szavak megjelenítése beszéd közben” lehetőséget, és beszéd közben látja a szavakat a lebegő diktálópanelen. Amíg szavak látszanak rajta, a panel rejtve marad a képernyőképeken és a képernyőmegosztáson. A Beállításokban a képernyő tetejére, a MacBook kivágása alá vagy az aljára helyezheti.";
 "macOS calls this Accessibility. Ramble puts text at your cursor." = "A macOS ezt Kisegítő lehetőségeknek nevezi. A Ramble a kurzorhoz ír.";
-"Accessibility is on. Ramble puts text at your cursor." = "A kisegítő lehetőségek be vannak kapcsolva. A Ramble a kurzorhoz ír.";
-"Unpin" = "Megtartás visszavonása";
+"Accessibility is on. Ramble puts text at your cursor." = "A Kisegítő lehetőségek be vannak kapcsolva. A Ramble a kurzorhoz ír.";
+"Unpin" = "Kitűzés levétele";
 "Couldn’t save the change." = "Nem sikerült menteni a módosítást.";
 "Couldn’t delete the dictation." = "Nem sikerült törölni a diktálást.";
 "Couldn’t delete the history." = "Nem sikerült törölni az előzményeket.";
@@ -1091,5 +1090,6 @@
 "Words stay hidden while “%@” is on." = "A szavak rejtve maradnak, amíg a(z) „%@” be van kapcsolva.";
 "Connected" = "Csatlakoztatva";
 "Until it is here, dictations wait in History." = "Addig a diktálások az Előzményekben várnak.";
+"Until it is here, dictations wait under Recovered Recordings in the menu." = "Addig a diktálások a menüben, a „Helyreállított felvételek” alatt várnak.";
 "Your voice couldn't be saved on this Mac." = "Nem sikerült menteni az Ön hangját ezen a Macen.";
 "Voice Lock is unavailable. Check Voice Lock in Settings." = "A Voice Lock nem érhető el. Ellenőrizze a Beállításokban.";

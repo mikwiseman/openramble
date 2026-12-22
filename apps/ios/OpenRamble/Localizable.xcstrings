@@ -12,7 +12,7 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mikrofon %@"
+            "value": "Mikrofon (%@)"
           }
         },
         "da": {
@@ -78,7 +78,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ mikrofon"
+            "value": "%@-mikrofon"
           }
         },
         "it": {
@@ -102,7 +102,7 @@
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mikrofonu ta’ %@"
+            "value": "Mikrofonu tal-%@"
           }
         },
         "nl": {
@@ -114,7 +114,7 @@
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mikrofon %@"
+            "value": "Mikrofon (%@)"
           }
         },
         "pt": {
@@ -138,7 +138,7 @@
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mikrofón %@"
+            "value": "Mikrofón (%@)"
           }
         },
         "sl": {
@@ -5220,7 +5220,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Väike mudel, mis laaditakse alla koos kõnemudeliga, eristab hääli mitme inimesega salvestustes."
+            "value": "Väike mudel, mis laaditakse alla koos kõnemudeliga, eristab hääli mitme inimesega salvestistes."
           }
         },
         "fi": {
@@ -7856,7 +7856,7 @@
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kaikki näppäimistösi näkevät näkevät ne."
+            "value": "Jokainen, joka näkee näppäimistösi, näkee ne."
           }
         },
         "fr": {
@@ -8040,7 +8040,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lingua dell’app"
+            "value": "Lingua dell'app"
           }
         },
         "lt": {
@@ -8508,7 +8508,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Audio salvato, non ancora scritto."
+            "value": "Audio salvato, non ancora trascritto."
           }
         },
         "lt": {
@@ -8538,7 +8538,7 @@
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dźwięk zapisany, jeszcze nieprzepisany."
+            "value": "Dźwięk zapisany, jeszcze bez transkrypcji."
           }
         },
         "pt": {
@@ -8958,7 +8958,7 @@
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Poništi"
+            "value": "Odustani"
           }
         },
         "hu": {
@@ -11026,7 +11026,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Continui"
+            "value": "Se continuă"
           }
         },
         "ru": {
@@ -11446,7 +11446,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "La copia non appena è pronta. Gli appunti restano su questo %@."
+            "value": "La copia non appena è pronta. Gli Appunti restano su questo %@."
           }
         },
         "lt": {
@@ -11500,7 +11500,7 @@
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Skopíruje ho, hneď ako je hotový. Schránka zostáva v tomto %@."
+            "value": "Skopíruje ho, hneď ako je hotový. Schránka zostáva v tomto zariadení (%@)."
           }
         },
         "sl": {
@@ -12352,7 +12352,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "לא ניתן לשמור את פרופיל הקול שלך."
+            "value": "לא ניתן היה לשמור את פרופיל הקול שלך."
           }
         },
         "hr": {
@@ -12678,7 +12678,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Impossibile scrivere questa dettatura"
+            "value": "Impossibile trascrivere questa dettatura"
           }
         },
         "lt": {
@@ -16736,7 +16736,7 @@
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atmest jauno ierakstu?"
+            "value": "Vai atmest jauno ierakstu?"
           }
         },
         "mt": {
@@ -16772,7 +16772,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Удалить новый звук?"
+            "value": "Удалить новую запись?"
           }
         },
         "sk": {
@@ -17388,7 +17388,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Готово. Вернитесь в приложение — текст уже на клавиатуре."
+            "value": "Готово. Вернитесь в приложение — текст уже на клавиатуре."
           }
         },
         "sk": {
@@ -17412,7 +17412,7 @@
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Готово. Поверніться у свою програму — текст уже на клавіатурі."
+            "value": "Готово. Поверніться у свою програму — текст уже на клавіатурі."
           }
         }
       }
@@ -18198,7 +18198,7 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stahování řečového modelu · %lld%%"
+            "value": "Stahování řečového modelu · %lld %%"
           }
         },
         "da": {
@@ -18324,7 +18324,7 @@
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sťahovanie rečového modelu · %lld%%"
+            "value": "Sťahovanie rečového modelu · %lld %%"
           }
         },
         "sl": {
@@ -19046,7 +19046,7 @@
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kiekvienas diktavimas išsaugo savo garsą. Palieskite bet kurį žodį, kad išgirstumėte tą vietą."
+            "value": "Kiekvienas diktavimas išsaugo savo garsą. Bakstelėkite bet kurį žodį, kad išgirstumėte tą vietą."
           }
         },
         "lv": {
@@ -19070,7 +19070,7 @@
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Każde dyktowanie zachowuje nagranie. Stuknij dowolne słowo, aby usłyszeć ten moment."
+            "value": "Każde dyktowanie zachowuje nagranie. Stuknij w dowolne słowo, aby usłyszeć ten moment."
           }
         },
         "pt": {
@@ -19088,7 +19088,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Каждая запись хранит свой звук. Нажмите на любое слово, чтобы услышать этот момент."
+            "value": "Каждая диктовка хранит свой звук. Нажмите на любое слово, чтобы услышать этот момент."
           }
         },
         "sk": {
@@ -19710,7 +19710,7 @@
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Všetko zostáva v tomto %@"
+            "value": "Všetko zostáva v tomto zariadení (%@)"
           }
         },
         "sl": {
@@ -19804,7 +19804,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nem része az iCloud-mentésnek"
+            "value": "Nem része az iCloud biztonsági mentésnek"
           }
         },
         "it": {
@@ -21214,7 +21214,7 @@
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ilgus pranešimus bendrinkite kaip .txt failą, kad išliktų visas tekstas."
+            "value": "Ilgas žinutes bendrinkite kaip .txt failą, kad išliktų visas tekstas."
           }
         },
         "lv": {
@@ -21522,7 +21522,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dimentica"
+            "value": "Dissocia"
           }
         },
         "lt": {
@@ -22192,7 +22192,7 @@
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Plný prístup umožňuje klávesnici použiť rečový model na tomto %@. Nič sa nikam neposiela."
+            "value": "Plný prístup umožňuje klávesnici použiť rečový model na tomto zariadení (%@). Nič sa nikam neposiela."
           }
         },
         "sl": {
@@ -23494,7 +23494,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Peidetud, kuni ekraani salvestatakse või jagatakse."
+            "value": "Peidetud, kui ekraani salvestatakse või jagatakse."
           }
         },
         "fi": {
@@ -24140,7 +24140,7 @@
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Držite i govorite, pa pustite. Ili pritisnite jednom za početak i još jednom za kraj."
+            "value": "Držite i govorite pa pustite. Ili pritisnite jednom za početak i još jednom za kraj."
           }
         },
         "hu": {
@@ -24514,7 +24514,7 @@
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ako Ramble funguje v tomto %@."
+            "value": "Ako Ramble funguje v tomto zariadení (%@)."
           }
         },
         "sl": {
@@ -24602,7 +24602,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "אני מדבר, Ramble מקליד, והרעש בחדר נשאר בחוץ."
+            "value": "הדיבור שלי, ההקלדה של Ramble, והרעש בחדר נשאר בחוץ."
           }
         },
         "hr": {
@@ -25414,7 +25414,7 @@
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hawn storbju hawn. Erġa’ pprova jew mur f’post aktar kwiet."
+            "value": "Hawn ħafna storbju. Erġa’ pprova jew mur f’post aktar kwiet."
           }
         },
         "nl": {
@@ -25740,7 +25740,7 @@
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dalej"
+            "value": "Kontynuuj"
           }
         },
         "pt": {
@@ -26462,7 +26462,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "השאירו הכתבה פתוחה כאן, ו-Ramble יופיע ב-Dock של ה-Mac. לחצו עליו והמילים שם. Handoff צריך להיות מופעל."
+            "value": "משאירים הכתבה פתוחה כאן, ו-Ramble מופיע ב-Dock של ה-Mac. לוחצים עליו והמילים שם. Handoff צריך להיות מופעל."
           }
         },
         "hr": {
@@ -26486,7 +26486,7 @@
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Palikite diktavimą atvertą čia, ir „Ramble“ atsiras jūsų „Mac“ kompiuterio „Dock“ juostoje. Spustelėkite, ir žodžiai jau ten. „Handoff“ turi būti įjungta."
+            "value": "Palikite diktavimą atvertą čia, ir Ramble atsiras jūsų Mac kompiuterio Dock juostoje. Spustelėkite, ir žodžiai jau ten. Handoff turi būti įjungta."
           }
         },
         "lv": {
@@ -26504,7 +26504,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Laat hier een dictaat open staan en Ramble verschijnt in het Dock van je Mac. Klik erop en de woorden staan er. Handoff moet aan staan."
+            "value": "Laat hier een dictaat openstaan en Ramble verschijnt in het Dock van je Mac. Klik erop en de woorden staan er. Handoff moet aanstaan."
           }
         },
         "pl": {
@@ -27150,7 +27150,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Live Activity показывает только состояние записи и число слов. Сказанное никогда не появляется на экране блокировки."
+            "value": "Эфир активности показывает только состояние записи и число слов. Сказанное никогда не появляется на экране блокировки."
           }
         },
         "sk": {
@@ -27724,13 +27724,13 @@
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pažymi šią akimirką"
+            "value": "Pažymėti šią akimirką"
           }
         },
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atzīmē šo brīdi"
+            "value": "Atzīmēt šo brīdi"
           }
         },
         "mt": {
@@ -28014,7 +28014,7 @@
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Glazba i podcasti se stišaju, pa se vrate."
+            "value": "Glazba i podcasti se stišaju pa se vrate."
           }
         },
         "hu": {
@@ -28494,7 +28494,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nuova parte salvata, non ancora scritta."
+            "value": "Nuova parte salvata, non ancora trascritta."
           }
         },
         "lt": {
@@ -28524,7 +28524,7 @@
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nowa część zapisana, jeszcze nieprzepisana."
+            "value": "Nowa część zapisana, jeszcze bez transkrypcji."
           }
         },
         "pt": {
@@ -29892,7 +29892,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ancora nessuna"
+            "value": "Ancora niente"
           }
         },
         "lt": {
@@ -29928,7 +29928,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nenhuma ainda"
+            "value": "Nada ainda"
           }
         },
         "ro": {
@@ -30716,7 +30716,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Одна загрузка %@. Без аккаунта."
+            "value": "Одна загрузка, %@. Без аккаунта."
           }
         },
         "sk": {
@@ -31148,7 +31148,7 @@
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hawn jinżammu biss numri, qatt il-kliem tiegħek. Il-ħin iffrankat huwa stima, b’ittajpjar ta’ 53 kelma fil-minuta."
+            "value": "Hawn jinżammu biss numri, qatt il-kliem tiegħek. Il-ħin iffrankat huwa stima, b’tajpjar ta’ 53 kelma fil-minuta."
           }
         },
         "nl": {
@@ -31202,7 +31202,7 @@
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Тут зберігаються лише числа, а не ваші слова. Заощаджений час — приблизна оцінка порівняно з набором 53 слів за хвилину."
+            "value": "Тут зберігаються лише числа, а не ваші слова. Заощаджений час — приблизна оцінка порівняно з набором 53 слів за хвилину."
           }
         }
       }
@@ -31948,7 +31948,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Открыть настройки"
+            "value": "Открыть Настройки"
           }
         },
         "sk": {
@@ -32108,7 +32108,7 @@
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Na tomto %@ otvorte Nastavenia."
+            "value": "Na tomto zariadení (%@) otvorte Nastavenia."
           }
         },
         "sl": {
@@ -32148,7 +32148,7 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Åbn Indstillinger, tryk på Handlingsknap, vælg Betjening, og vælg Dikter, så starter du en diktering med ét tryk."
+            "value": "Åbn Indstillinger, tryk på Handlingsknap, vælg Betjeningsmuligheder, og vælg Dikter, så starter du en diktering med ét tryk."
           }
         },
         "de": {
@@ -32196,7 +32196,7 @@
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Otvorite Postavke, dodirnite „Tipka postupka”, odaberite „Kontrole” i zatim „Diktiraj” kako biste diktat pokretali jednim pritiskom."
+            "value": "Otvorite Postavke, dodirnite „Tipka postupka”, odaberite „Naredbe” i zatim „Diktiraj” kako biste diktat pokretali jednim pritiskom."
           }
         },
         "hu": {
@@ -32262,7 +32262,7 @@
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Otvorte Nastavenia, klepnite na „Akčné tlačidlo“, vyberte „Ovládacie prvky“ a nakoniec „Diktovať“. Nahrávanie tak spustíte jedným stlačením."
+            "value": "Otvorte Nastavenia, klepnite na „Akčné tlačidlo“, vyberte „Ovládanie“ a nakoniec „Diktovať“. Nahrávanie tak spustíte jedným stlačením."
           }
         },
         "sl": {
@@ -33162,7 +33162,7 @@
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wstrzymano · stuknij Wznów lub Zatrzymaj"
+            "value": "Wstrzymano · stuknij w „Wznów” lub „Zatrzymaj”"
           }
         },
         "pt": {
@@ -33836,7 +33836,7 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Použít mikrofon %@ místo AirPods"
+            "value": "Použít mikrofon zařízení (%@) místo AirPods"
           }
         },
         "da": {
@@ -33932,7 +33932,7 @@
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Używaj mikrofonu %@ zamiast AirPodsów"
+            "value": "Używaj mikrofonu urządzenia (%@) zamiast AirPodsów"
           }
         },
         "pt": {
@@ -33956,7 +33956,7 @@
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Použiť mikrofón %@ namiesto AirPods"
+            "value": "Použiť mikrofón zariadenia (%@) namiesto AirPods"
           }
         },
         "sl": {
@@ -37836,7 +37836,7 @@
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Beží na tomto %@. Pripojenie nie je potrebné."
+            "value": "Beží na tomto zariadení (%@). Pripojenie nie je potrebné."
           }
         },
         "sl": {
@@ -38428,7 +38428,7 @@
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zapisz nazwy i terminy tak, jak mają być pisane, lub stuknij słowo w dyktowaniu, aby je usłyszeć i poprawić."
+            "value": "Zapisz nazwy i terminy tak, jak mają być pisane, lub stuknij w słowo w dyktowaniu, aby je usłyszeć i poprawić."
           }
         },
         "pt": {
@@ -38848,7 +38848,7 @@
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pretražite povijest i Spotlight"
+            "value": "Pretražite Povijest i Spotlight"
           }
         },
         "hu": {
@@ -38896,7 +38896,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Busca no histórico e no Spotlight"
+            "value": "Busca no Histórico e no Spotlight"
           }
         },
         "ro": {
@@ -38908,7 +38908,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Поиск по истории и в Spotlight"
+            "value": "Поиск по Истории и в Spotlight"
           }
         },
         "sk": {
@@ -38920,7 +38920,7 @@
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Iskanje po zgodovini in v Spotlightu"
+            "value": "Iskanje po Zgodovini in v Spotlightu"
           }
         },
         "sv": {
@@ -39416,7 +39416,7 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se alt hvad Ramble kan"
+            "value": "Se alt, hvad Ramble kan"
           }
         },
         "de": {
@@ -39446,7 +39446,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vaata kõike, mida Ramble suudab"
+            "value": "Vaadake kõike, mida Ramble suudab"
           }
         },
         "fi": {
@@ -39488,7 +39488,7 @@
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Peržiūrėkite viską, ką gali Ramble"
+            "value": "Peržiūrėti viską, ką gali Ramble"
           }
         },
         "lv": {
@@ -41572,7 +41572,7 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zobrazovat poslední diktování na klávesnici"
+            "value": "Zobrazovat nedávná diktování na klávesnici"
           }
         },
         "da": {
@@ -41698,7 +41698,7 @@
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zobrazovať posledné diktáty na klávesnici"
+            "value": "Zobrazovať nedávne diktáty na klávesnici"
           }
         },
         "sl": {
@@ -42100,7 +42100,7 @@
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "דומים"
+            "value": "דומות"
           }
         },
         "hr": {
@@ -43564,7 +43564,7 @@
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rozpoznávanie reči, mená hovoriacich, hlasové skratky aj preformulovanie bežia v tomto %@. Žiadny účet, analytika ani telemetria."
+            "value": "Rozpoznávanie reči, mená hovoriacich, hlasové skratky aj preformulovanie bežia v tomto zariadení (%@). Žiadny účet, analytika ani telemetria."
           }
         },
         "sl": {
@@ -44181,7 +44181,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Начинает новый абзац или переносит строку. По-английски: “new paragraph” и “new line”."
+            "value": "Начинает новый абзац или переносит строку. По-английски: «new paragraph» и «new line»."
           }
         },
         "sk": {
@@ -44205,7 +44205,7 @@
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Починає новий абзац або розриває рядок. Російською це «новый абзац» і «новая строка»."
+            "value": "Починає новий абзац або переходить на новий рядок. Російською це «новый абзац» і «новая строка»."
           }
         }
       }
@@ -45889,7 +45889,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Нажмите «Новые клавиатуры» и выберите Ramble."
+            "value": "Нажмите «Новая клавиатура» и выберите Ramble."
           }
         },
         "sk": {
@@ -46143,7 +46143,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Koppintson és beszéljen."
+            "value": "Koppintson, és beszéljen."
           }
         },
         "it": {
@@ -46333,7 +46333,7 @@
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stuknij dowolne słowo, aby je usłyszeć"
+            "value": "Stuknij w dowolne słowo, aby je usłyszeć"
           }
         },
         "pt": {
@@ -47049,7 +47049,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Õpetage Ramble'ile oma hääl."
+            "value": "Õpetage Ramble'ile oma häält."
           }
         },
         "fi": {
@@ -47351,7 +47351,7 @@
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Δίδαξε τη φωνή σου μία φορά. Το Voice Lock την αναγνωρίζει σε κάθε μικρόφωνο."
+            "value": "Μάθετε στο Ramble τη φωνή σας μία φορά. Το Voice Lock την αναγνωρίζει σε κάθε μικρόφωνο."
           }
         },
         "es": {
@@ -47363,7 +47363,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Õpetage Ramble’ile oma häält üks kord. Voice Lock tunneb selle ära igas mikrofonis."
+            "value": "Õpetage Ramble'ile oma häält üks kord. Voice Lock tunneb selle ära igas mikrofonis."
           }
         },
         "fi": {
@@ -47387,7 +47387,7 @@
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nauči Ramble svoj glas jednom. Voice Lock ga prepoznaje na svakom mikrofonu."
+            "value": "Naučite Ramble svoj glas samo jednom. Voice Lock ga prepoznaje na svakom mikrofonu."
           }
         },
         "hu": {
@@ -47405,19 +47405,19 @@
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Išmokyk Ramble savo balso vieną kartą. Voice Lock jį atpažins per bet kurį mikrofoną."
+            "value": "Išmokykite Ramble atpažinti jūsų balsą vieną kartą. Voice Lock jį atpažins per bet kurį mikrofoną."
           }
         },
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Iemāci Ramble savu balsi vienreiz. Voice Lock to pazīst jebkurā mikrofonā."
+            "value": "Iemāciet Ramble savu balsi vienreiz. Voice Lock to pazīst jebkurā mikrofonā."
           }
         },
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Għallem leħnek lil Ramble darba biss. Voice Lock jagħrfu fuq kull mikrofonu."
+            "value": "Għallem lil Ramble leħnek darba biss. Voice Lock jagħrfu fuq kull mikrofonu."
           }
         },
         "nl": {
@@ -47441,7 +47441,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Învață-l pe Ramble vocea ta o singură dată. Voice Lock o recunoaște la orice microfon."
+            "value": "Învățați-l pe Ramble vocea dvs. o singură dată. Voice Lock o recunoaște la orice microfon."
           }
         },
         "ru": {
@@ -47459,7 +47459,7 @@
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ramble nauči svojega glasu enkrat. Voice Lock ga prepozna na vsakem mikrofonu."
+            "value": "Naučite Ramble svojega glasu samo enkrat. Voice Lock ga prepozna na vsakem mikrofonu."
           }
         },
         "sv": {
@@ -48051,7 +48051,7 @@
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tekst jest zakryty. Stuknij dyktowanie, aby je przeczytać, lub oko, aby pokazać wszystkie."
+            "value": "Tekst jest zakryty. Stuknij w dyktowanie, aby je przeczytać, lub w oko, aby pokazać wszystkie."
           }
         },
         "pt": {
@@ -49401,7 +49401,7 @@
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Preuzimanje je poništeno."
+            "value": "Preuzimanje je otkazano."
           }
         },
         "hu": {
@@ -50947,7 +50947,7 @@
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Brojevi nisu bili isti, pa ništa nije podijeljeno. Pokušajte ponovno."
+            "value": "Brojevi nisu bili isti pa ništa nije podijeljeno. Pokušajte ponovno."
           }
         },
         "hu": {
@@ -51439,7 +51439,7 @@
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il-mudell tad-diskors ma setax jinfetaħ. Neħħih fl-Issettjar u erġa' niżżlu."
+            "value": "Il-mudell tad-diskors ma setax jinfetaħ. Ħassru fl-Issettjar u erġa' niżżlu."
           }
         },
         "nl": {
@@ -52587,7 +52587,7 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Není dost volného místa. Řečový model potřebuje %1$@ a tento %2$@ má volno %3$@."
+            "value": "Není dost volného místa. Řečový model potřebuje %1$@ a tento %2$@ má volných %3$@."
           }
         },
         "da": {
@@ -52713,7 +52713,7 @@
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nie je dosť voľného miesta. Model potrebuje %1$@ a v tomto %2$@ je voľných %3$@."
+            "value": "Nie je dosť voľného miesta. Model potrebuje %1$@ a v tomto zariadení (%2$@) je voľných %3$@."
           }
         },
         "sl": {
@@ -52885,7 +52885,7 @@
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Думайте вголос навіть у шумній кімнаті."
+            "value": "Думайте вголос у шумній кімнаті."
           }
         }
       }
@@ -54181,13 +54181,13 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tuvasta uuesti"
+            "value": "Tekstista uuesti"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tunnista uudelleen"
+            "value": "Muunna uudelleen tekstiksi"
           }
         },
         "fr": {
@@ -54335,13 +54335,13 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kas tuvastada see dikteerimine uuesti?"
+            "value": "Kas tekstistada see dikteerimine uuesti?"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tunnistetaanko tämä sanelu uudelleen?"
+            "value": "Muunnetaanko tämä sanelu uudelleen tekstiksi?"
           }
         },
         "fr": {
@@ -54951,7 +54951,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Proovige."
+            "value": "Proovige järele."
           }
         },
         "fi": {
@@ -55289,7 +55289,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Um, let's meet Tuesday, scratch that, let's meet Wednesday."
+            "value": "Um, let’s meet Tuesday, scratch that, let’s meet Wednesday."
           }
         },
         "it": {
@@ -55301,19 +55301,19 @@
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Um, let's meet Tuesday, scratch that, let's meet Wednesday."
+            "value": "Um, let’s meet Tuesday, scratch that, let’s meet Wednesday."
           }
         },
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Um, let's meet Tuesday, scratch that, let's meet Wednesday."
+            "value": "Um, let’s meet Tuesday, scratch that, let’s meet Wednesday."
           }
         },
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Um, let's meet Tuesday, scratch that, let's meet Wednesday."
+            "value": "Um, let’s meet Tuesday, scratch that, let’s meet Wednesday."
           }
         },
         "nl": {
@@ -55337,7 +55337,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Um, let's meet Tuesday, scratch that, let's meet Wednesday."
+            "value": "Um, let’s meet Tuesday, scratch that, let’s meet Wednesday."
           }
         },
         "ru": {
@@ -57463,7 +57463,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quando “Copia ogni dettatura” è attivo, le parole copiate restano solo su questo %@ e non finiscono mai negli Appunti universali degli altri dispositivi."
+            "value": "Quando “Copia ogni dettatura” è attivo, le parole copiate restano solo su questo %@ e non finiscono mai negli Appunti condivisi degli altri dispositivi."
           }
         },
         "lt": {
@@ -57517,7 +57517,7 @@
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keď je zapnuté „Kopírovať každý diktát“, skopírované slová zostanú len v tomto %@ a nikdy sa neodošlú do Univerzálnej schránky na iných zariadeniach."
+            "value": "Keď je zapnuté „Kopírovať každý diktát“, skopírované slová zostanú len v tomto zariadení (%@) a nikdy sa neodošlú do Univerzálnej schránky na iných zariadeniach."
           }
         },
         "sl": {
@@ -57979,7 +57979,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Когда вы говорите по-английски или по-русски, чистка по правилам убирает запинки, повторы и устные поправки, сохраняя ваши слова."
+            "value": "Когда вы говорите по-английски или по-русски, очистка речи по правилам убирает запинки, повторы и голосовые исправления, сохраняя ваши слова."
           }
         },
         "sk": {
@@ -58755,7 +58755,7 @@
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pracujem v tomto %@"
+            "value": "Pracujem v tomto zariadení (%@)"
           }
         },
         "sl": {
@@ -60697,7 +60697,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A diktálások, hangfelvételek, szavak és modellek kimaradnak az iCloud-mentésből, és törlődnek, ha törli őket, vagy eltávolítja az alkalmazást."
+            "value": "A diktálások, hangfelvételek, szavak és modellek kimaradnak az iCloud biztonsági mentésből, és törlődnek, ha törli őket, vagy eltávolítja az alkalmazást."
           }
         },
         "it": {
@@ -62787,7 +62787,7 @@
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "“Bullet point” или “новый пункт”"
+            "value": "„Bullet point“ или „новый пункт“"
           }
         },
         "cs": {
@@ -62823,13 +62823,13 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "“Bullet point” või “новый пункт”"
+            "value": "„Bullet point“ või „новый пункт“"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "“Bullet point” tai “новый пункт”"
+            "value": "”Bullet point” tai ”новый пункт”"
           }
         },
         "fr": {
@@ -62907,7 +62907,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "«Новый пункт», «буллет» или “Bullet point”"
+            "value": "«Новый пункт», «буллет» или «Bullet point»"
           }
         },
         "sk": {
@@ -62931,7 +62931,7 @@
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "“Bullet point” або “новый пункт”"
+            "value": "«Bullet point» або «новый пункт»"
           }
         }
       }
@@ -62941,7 +62941,7 @@
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "“New paragraph” и “new line”"
+            "value": "„New paragraph“ и „new line“"
           }
         },
         "cs": {
@@ -62977,13 +62977,13 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "“New paragraph” ja “new line”"
+            "value": "„New paragraph“ ja „new line“"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "“New paragraph” ja “new line”"
+            "value": "”New paragraph” ja ”new line”"
           }
         },
         "fr": {
@@ -63085,7 +63085,7 @@
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "“New paragraph” і “new line”"
+            "value": "«New paragraph» і «new line»"
           }
         }
       }
@@ -63095,7 +63095,7 @@
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "“Scratch that” или “отмени последнее”"
+            "value": "„Scratch that“ или „отмени последнее“"
           }
         },
         "cs": {
@@ -63131,13 +63131,13 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "“Scratch that” või “отмени последнее”"
+            "value": "„Scratch that“ või „отмени последнее“"
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "“Scratch that” tai “отмени последнее”"
+            "value": "”Scratch that” tai ”отмени последнее”"
           }
         },
         "fr": {
@@ -63215,7 +63215,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "«Отмени последнее» или “Scratch that”"
+            "value": "«Отмени последнее» или «Scratch that»"
           }
         },
         "sk": {
@@ -63239,7 +63239,7 @@
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "“Scratch that” або “отмени последнее”"
+            "value": "«Scratch that» або «отмени последнее»"
           }
         }
       }

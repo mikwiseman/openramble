@@ -296,12 +296,21 @@ final class DictationHistoryStoreTests: XCTestCase {
     func testACopyOfADamagedListGoesWithTheAgeOfItsWords() throws {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         try Data("[{ words".utf8).write(to: directory.appending(path: "history.json", directoryHint: .notDirectory))
-        _ = try store.record(text: "the next take", audio: nil, limit: 0)
+        let orphan = directory.appending(path: "\(UUID().uuidString).wav", directoryHint: .notDirectory)
+        try Data("sound".utf8).write(to: orphan)
+        let now = Date()
+        let next = try XCTUnwrap(store.record(
+            text: "the next take", audio: makeAudio("source.wav"), limit: 0, date: now.addingTimeInterval(1.5 * 86_400)
+        ).first)
         XCTAssertEqual(setAside.count, 1)
         _ = try store.prune(olderThan: 86_400)
         XCTAssertEqual(setAside.count, 1)
-        _ = try store.prune(olderThan: 86_400, now: Date().addingTimeInterval(2 * 86_400))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: orphan.path))
+        _ = try store.prune(olderThan: 86_400, now: now.addingTimeInterval(2 * 86_400))
         XCTAssertEqual(setAside, [])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: orphan.path), "no list names it any more")
+        let sound = try XCTUnwrap(store.audioURL(for: next))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: sound.path), "a dictation that is still listed keeps its sound")
     }
 
     private var setAside: [String] {

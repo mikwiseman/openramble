@@ -523,4 +523,39 @@ private actor SelectiveEngine: ASREngineAdapting {
     func transcribe(samples: [Float]) async throws -> ASRResult {
         ASRResult(text: "ready", audioDuration: 1, processingDuration: 0)
     }
+
+    /// iOS can start the app before the iPhone is first unlocked. A model that
+    /// cannot be opened then is not missing, and none of it is deleted.
+    func testAModelLockedAtStartIsFoundAfterTheFirstUnlock() async throws {
+        let old = Data("GGUF-ios-old-weights".utf8), new = Data("GGUF-ios-new-weights".utf8)
+        let previous = makeManifest(
+            modelID: "voice-old", revision: String(repeating: "1", count: 40), fileName: "old.gguf", bytes: old
+        )
+        let current = makeManifest(
+            modelID: "voice-new", revision: String(repeating: "2", count: 40), fileName: "new.gguf", bytes: new
+        )
+        let (oldStore, oldLayout) = try await installVerified(manifest: previous, bytes: old, into: root)
+        let newLayout = try ModelInstallLayout(manifest: current, root: root)
+        let downloader = ControlledModelDownloader(failure: .network("offline"))
+        let setup = ModelSetup(
+            store: ModelStore(manifest: current, layout: newLayout, downloader: downloader, retryDelay: .zero),
+            manifest: current, modelName: current.displayName, byteCount: current.totalByteCount,
+            engineDirectory: newLayout.engineDirectory,
+            fallbacks: [ModelSetup.FallbackSlot(
+                manifest: previous, store: oldStore,
+                engineDirectory: oldLayout.engineDirectory, installedDirectory: oldLayout.installedDirectory
+            )]
+        )
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: oldLayout.readyMarker.path)
+        setup.start { _ in }
+        try await waitUntil { setup.phase == .absent }
+        XCTAssertEqual(setup.phase, .absent)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: oldLayout.engineDirectory.appending(path: "old.gguf").path))
+
+        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: oldLayout.readyMarker.path)
+        setup.lookAgain()
+        try await waitUntil { setup.isReady }
+        XCTAssertEqual(setup.phase, .ready(oldLayout.engineDirectory))
+        XCTAssertTrue(setup.isUsingPreviousModel)
+    }
 }

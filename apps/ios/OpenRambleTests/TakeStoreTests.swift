@@ -182,4 +182,35 @@ final class TakeStoreTests: XCTestCase {
 
         XCTAssertTrue(store.takes.isEmpty)
     }
+
+    /// A damaged list set aside holds words, and under "Never" none are kept.
+    func testNeverTakesADamagedListWithIt() throws {
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        try Data("not json".utf8).write(to: root.appending(path: "takes.json"))
+        let app = Dictation(
+            store: TakeStore(root: root), writer: Writer(transcriber: LocalTranscriber(engine: FakeEngine())),
+            recorder: FakeRecorder(), liveActivity: nil,
+            defaults: try XCTUnwrap(UserDefaults(suiteName: "aside-\(UUID().uuidString)")),
+            keyboardContainer: root.appending(path: "group"), autoCopy: { _ in }
+        )
+        func aside() throws -> [String] {
+            try FileManager.default.contentsOfDirectory(atPath: root.path).filter { $0.hasPrefix("takes-unreadable-") }
+        }
+        XCTAssertEqual(try aside().count, 1)
+        app.keepDictations = .never
+        XCTAssertEqual(try aside(), [])
+    }
+
+    /// After a damaged list only the file says where a sound came from. The
+    /// watch records AAC, and Voice Lock counts for it as for the iPhone.
+    func testASoundFromTheWatchIsStillADictationAfterADamagedList() throws {
+        let store = TakeStore(root: root)
+        let watch = UUID(), file = UUID()
+        try Data([1]).write(to: store.newAudioURL(for: watch, extension: "aac"))
+        try Data([1]).write(to: store.newAudioURL(for: file, extension: "m4a"))
+        try Data("not json".utf8).write(to: root.appending(path: "takes.json"))
+        let again = TakeStore(root: root)
+        XCTAssertEqual(again.take(watch)?.source, .microphone)
+        XCTAssertEqual(again.take(file)?.source, .file)
+    }
 }

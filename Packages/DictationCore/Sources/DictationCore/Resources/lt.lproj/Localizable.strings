@@ -171,7 +171,6 @@
 "No recordings kept yet." = "Išsaugotų įrašų dar nėra.";
 "No sound arrived last time" = "Praėjusį kartą garsas negautas";
 "No speech was heard in this recording." = "Šiame įraše kalbos neaptikta.";
-"None" = "Nėra";
 "Not available on this macOS" = "Nepasiekiama šioje macOS versijoje";
 "Not checked yet" = "Dar netikrinta";
 "Not dictating" = "Diktavimas nevyksta";
@@ -186,6 +185,7 @@
 "Notices your dictation key and types the finished text at your cursor." = "Reaguoja į diktavimo klavišą ir įveda baigtą tekstą ties žymekliu.";
 "OK" = "Gerai";
 "Off" = "Išjungta";
+"On" = "Įjungta";
 "On an external keyboard without a 🌐 key, dictation won't start at all." = "Išorinėje klaviatūroje be klavišo 🌐 diktavimas visai nepasileis.";
 "Only in hands-free mode. While you hold the key, a pause is never treated as the end." = "Tik laisvų rankų režimu. Kol laikote klavišą, pauzė diktavimo nebaigia.";
 "Only your microphone is being recorded" = "Įrašomas tik jūsų mikrofonas";
@@ -546,7 +546,7 @@
 "Summary" = "Santrauka";
 "Decisions" = "Sprendimai";
 "Couldn't identify speakers: %@" = "Nepavyko atpažinti kalbėtojų: %@";
-"Remove saved Voiceprint" = "Pašalinti išsaugotą balso atspaudą";
+"Remove saved voice" = "Pašalinti išsaugotą balsą";
 "Name this speaker" = "Kalbėtojo vardas";
 "Remember this voice locally" = "Įsiminti šį balsą šiame įrenginyje";
 "Identifying speakers" = "Atpažįstami kalbėtojai";
@@ -557,10 +557,10 @@
 "Meetings" = "Susitikimai";
 "Watches locally for active conferencing calls without joining them or reading your calendar. Nothing is recorded until you click Record." = "Aptinka vykstančius vaizdo skambučius šiame Mac kompiuteryje. Prie jų neprisijungia ir kalendoriaus neskaito. Niekas neįrašoma, kol nespustelėsite „Įrašyti“.";
 "Notify when a call starts" = "Pranešti, kai prasideda skambutis";
-"Offers a quiet floating Record button when a calling app is using the microphone." = "Kai skambučių programa naudoja mikrofoną, pasiūlo neįkyrų plaukiojantį mygtuką „Įrašyti“.";
+"Offers a quiet floating Record button when a calling app is using the microphone." = "Kai skambučių programa naudoja mikrofoną, parodomas neįkyrus plaukiojantis mygtukas „Įrašyti“.";
 "Index transcripts in Spotlight" = "Indeksuoti transkripcijas Spotlight paieškoje";
 "Lets you find recordings and dictations from macOS Spotlight on this Mac only. Turning this off clears Spotlight immediately." = "Leidžia rasti įrašus ir diktavimus per macOS Spotlight, tik šiame Mac kompiuteryje. Išjungus Spotlight indeksas iškart išvalomas.";
-"Couldn't copy for agent." = "Nepavyko nukopijuoti agentui.";
+"Couldn't copy for AI agent." = "Nepavyko nukopijuoti DI agentui.";
 
 "Active" = "Aktyvus";
 "Previous" = "Ankstesnis";
@@ -574,8 +574,8 @@
 "Verifying %@" = "Tikrinama: %@";
 "%@ update failed" = "Nepavyko atnaujinti į %@";
 "Update to %@…" = "Atnaujinti į %@…";
-"Updating Voice · %@" = "Atnaujinamas kalbos modelis · %@";
-"Finishing Voice update" = "Baigiamas kalbos modelio atnaujinimas";
+"Updating speech model · %@" = "Atnaujinamas kalbos modelis · %@";
+"Finishing speech model update" = "Baigiamas kalbos modelio atnaujinimas";
 "Retry %@ update" = "Kartoti atnaujinimą į %@";
 "Downloads %@ MB in the background while your current model keeps working. Switches automatically when verified, then removes the old copy." = "Fone atsisiunčia %@ MB, kol dabartinis modelis toliau veikia. Patikrinus persijungia automatiškai ir pašalina seną kopiją.";
 "Downloads about %@ MB in the background. Dictation keeps working meanwhile." = "Fone atsisiunčia apie %@ MB. Diktavimas tuo metu veikia.";
@@ -658,7 +658,6 @@
 "Could not update AI workflow settings." = "Nepavyko atnaujinti DI darbo eigos nustatymų.";
 "Connect Antigravity, Claude, and Codex" = "Prijungti Antigravity, Claude ir Codex";
 "Reconnect" = "Prijungti iš naujo";
-"Set Up Automatically" = "Nustatyti automatiškai";
 "Prompt copied" = "Užklausa nukopijuota";
 "Auto-publish finished recordings" = "Automatiškai publikuoti baigtus įrašus";
 "Personalize automatically with AI" = "Automatinis pritaikymas su DI";
@@ -713,7 +712,7 @@
 "Copy last dictation" = "Kopijuoti paskutinį diktavimą";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Įklijuoja paskutinį diktavimą į aktyvią programą. Laikykite Option, kad nukopijuotumėte.";
 " The recording couldn’t be kept." = " Įrašo išsaugoti nepavyko.";
-" Your audio is saved, and Ramble will try again when it next opens." = " Jūsų garsas išsaugotas, ir Ramble bandys dar kartą kitą kartą atidarius.";
+" Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings." = " Jūsų garsas išsaugotas. Kitą kartą atidarę Ramble, rasite jį meniu punkte „Atkurti įrašai“.";
 "%@ is blocking paste" = "%@ blokuoja įklijavimą";
 "> Recorded with Ramble. This transcript was produced on this Mac." = "> Įrašyta su Ramble. Ši transkripcija sukurta šiame Mac kompiuteryje.";
 "Action items" = "Užduotys";
@@ -737,7 +736,7 @@
 "Command-line tool" = "Komandų eilutės įrankis";
 "Connect" = "Prijungti";
 "Copied. %@ is blocking paste. Press ⌘V to paste." = "Nukopijuota. %@ blokuoja įklijavimą. Spauskite ⌘V.";
-"Copy for agent" = "Kopijuoti agentui";
+"Copy for AI agent" = "Kopijuoti DI agentui";
 "Copy prompt" = "Kopijuoti užklausą";
 "Copy summary" = "Kopijuoti santrauką";
 "Copy transcript" = "Kopijuoti transkripciją";
@@ -781,7 +780,7 @@
 "Let Ramble type for you" = "Leiskite Ramble rašyti už jus";
 "Lets Ramble record the other people in a call. Used only while you are recording." = "Leidžia Ramble įrašyti pašnekovus skambučio metu. Naudojama tik tada, kai įrašote.";
 "Move Ramble to Applications first: the link would point at a location that disappears." = "Pirmiausia perkelkite Ramble į aplanką „Applications“: kitaip nuoroda rodytų į vietą, kuri išnyks.";
-"No account, no analytics, no cloud. Reports hold technical events only, never your speech, and are sent only if you send them." = "Be paskyros, be analitikos, be debesies. Ataskaitose tik techniniai įvykiai, niekada ne jūsų kalba, ir jos siunčiamos tik jei patys jas siunčiate.";
+"No account, no analytics, no cloud. Reports hold technical events only, never your speech, and are sent only if you send them." = "Be paskyros, be analitikos, be debesies. Ataskaitose tik techniniai įvykiai, niekada ne jūsų kalba, ir jos siunčiamos, tik jei patys jas siunčiate.";
 "No dictations yet" = "Diktavimų dar nėra";
 "Noisy rooms" = "Triukšmingos patalpos";
 "Not now" = "Vėliau";
@@ -834,7 +833,7 @@
 "Reinstall" = "Įdiegti iš naujo";
 "Relaunch Ramble" = "Iš naujo paleisti Ramble";
 "Removes Ramble’s old Accessibility entry and relaunches the app." = "Pašalina seną Ramble įrašą „Accessibility“ sąraše ir iš naujo paleidžia programą.";
-"Removing the old entry and relaunching Ramble." = "Šalinamas senas leidimas ir iš naujo paleidžiama Ramble.";
+"Removing the old entry and relaunching Ramble." = "Šalinamas senas leidimas ir iš naujo paleidžiamas Ramble.";
 "Rename speaker or remember this voice locally" = "Pervardyti kalbėtoją arba įsiminti šį balsą šiame įrenginyje";
 "Reset Ramble’s access and relaunch" = "Panaikinti Ramble prieigą ir paleisti iš naujo";
 "Right after pasting, Ramble restores whatever was on your clipboard, images included. Dictated text stays off Universal Clipboard and clipboard managers." = "Iškart po įklijavimo Ramble atkuria tai, kas buvo iškarpinėje, įskaitant paveikslėlius. Padiktuotas tekstas nepatenka į universaliąją iškarpinę ir iškarpinės tvarkykles.";
@@ -871,7 +870,7 @@
 "Stop and quit" = "Stabdyti ir išeiti";
 "Stopped when Ramble quit." = "Sustabdyta išėjus iš Ramble.";
 "Summarize on-device" = "Apibendrinti įrenginyje";
-"That dictation failed. Your audio is saved, and Ramble will try again when it next opens." = "Diktavimas nepavyko. Garsas išsaugotas, ir Ramble bandys dar kartą kitą kartą atidarius.";
+"That dictation failed. Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings." = "Diktavimas nepavyko. Jūsų garsas išsaugotas. Kitą kartą atidarę Ramble, rasite jį meniu punkte „Atkurti įrašai“.";
 "That’s it. Ramble lives in the menu bar." = "Štai ir viskas. Ramble gyvena meniu juostoje.";
 "The dictations and their audio are removed from this Mac." = "Diktavimai ir jų garsas bus ištrinti iš šio Mac kompiuterio.";
 "The last recording heard nothing from what this Mac plays. Allow Ramble under Screen & System Audio Recording, then relaunch the app." = "Paskutiniame įraše negirdėti nieko, ką grojo šis Mac. Leiskite Ramble skiltyje „Screen & System Audio Recording“ ir paleiskite programą iš naujo.";
@@ -945,7 +944,7 @@
 "Change key" = "Keisti klavišą";
 "Ramble can type for you" = "Ramble gali rašyti už jus";
 "Not in the list?" = "Nėra sąraše?";
-"See everything Ramble can do" = "Peržiūrėkite viską, ką gali Ramble";
+"See everything Ramble can do" = "Peržiūrėti viską, ką gali Ramble";
 "Still recording?" = "Vis dar įrašote?";
 "Keep going" = "Tęsti";
 "Recording stopped after a quiet stretch" = "Įrašymas sustabdytas po ilgos tylos";
@@ -1063,20 +1062,20 @@
 "Download Hebrew in Settings under About. When your Mac keyboard is set to Hebrew, Ramble automatically listens in Hebrew and switches back when you change keyboards." = "Atsisiųskite hebrajų kalbą Nustatymų skiltyje „Apie“. Kai Mac klaviatūra perjungta į hebrajų, Ramble automatiškai pereina prie hebrajų kalbos, o pakeitus klaviatūrą – grįžta atgal.";
 "In Settings under Integrations, install the command-line tool to transcribe audio files into plain text, JSON with word timestamps, SRT, or VTT subtitles, or run --diarize for speaker labels." = "Nustatymų skiltyje „Integracijos“ įdiekite komandų eilutės įrankį, kad galėtumėte transkribuoti garso failus į paprastą tekstą, JSON su žodžių laiko žymomis, SRT ar VTT subtitrus, arba paleiskite su --diarize, kad būtų pažymėti kalbėtojai.";
 "Every microphone" = "Kiekvienas mikrofonas";
-"Teach your voice once. Voice Lock knows it on every microphone." = "Išmokyk Ramble savo balso vieną kartą. Voice Lock jį atpažins per bet kurį mikrofoną.";
+"Teach your voice once. Voice Lock knows it on every microphone." = "Išmokykite Ramble atpažinti jūsų balsą vieną kartą. Voice Lock jį atpažins per bet kurį mikrofoną.";
 "Switch between your Mac microphone, AirPods, or a USB microphone directly from the menu bar without opening Settings." = "Perjunkite Mac mikrofoną, AirPods ar USB mikrofoną tiesiai meniu juostoje, neatidarant Nustatymų.";
 "Presses Return after pasting in terminals. You can turn on other apps in Settings under Integrations." = "Po įklijavimo terminaluose paspaudžia Return. Kitas programas galite įjungti Nustatymų skiltyje „Integracijos“.";
 "Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline." = "Susiekite trumpą frazę, pvz., „mano kalendorius“ ar „pristatymo adresas“, su tikslia nuoroda, el. pašto adresu ar teksto bloku. Trumpiniai išskleidžiami be interneto.";
 " (Settings → Privacy → Show support folder)." = " (Nustatymai → Privatumas → Rodyti duomenų aplanką).";
 "More accurate in noisy rooms (%@ MB). Downloads in the background while your current model keeps dictating." = "Tiksliau triukšmingose patalpose (%@ MB). Atsisiunčiama fone, kol dabartinis modelis toliau veikia.";
 "Press %@ from any app to paste the newest dictation." = "Bet kurioje programoje paspauskite %@, kad įklijuotumėte naujausią diktavimą.";
-"Recognition runs offline on Ramble’s own local engine. There is no account, no analytics, no telemetry, and no cloud sync. The app uses the internet only for model downloads you start and update checks you can disable in Settings." = "Kalbą be interneto atpažįsta paties Ramble vietinis variklis. Jokios paskyros, analizės, telemetrijos ir sinchronizavimo debesyje. Internetu programa naudojasi tik jūsų pradėtiems modelių atsisiuntimams ir naujinių tikrinimui, kurį galite išjungti Nustatymuose.";
+"Recognition runs offline on Ramble’s own local engine. There is no account, no analytics, no telemetry, and no cloud sync. The app uses the internet only for model downloads you start and update checks you can disable in Settings." = "Kalbą be interneto atpažįsta paties Ramble vietinis variklis. Jokios paskyros, analitikos, telemetrijos ir sinchronizavimo debesyje. Internetu programa naudojasi tik jūsų pradėtiems modelių atsisiuntimams ir naujinių tikrinimui, kurį galite išjungti Nustatymuose.";
 "Turn on \"Learn from your edits\" in Settings if you want Ramble to notice when you fix a word after pasting and add it to your dictionary. It stays off until you enable it." = "Nustatymuose įjunkite „Mokytis iš jūsų pataisymų“, jei norite, kad Ramble pastebėtų, kai po įklijavimo pataisote žodį, ir įtrauktų jį į žodyną. Kol neįjungsite, ši funkcija išjungta.";
 "A call banner appears when Zoom, Meet, Teams, or Slack opens your microphone. You can turn it off in Settings. Ramble never joins calls and never reads your calendar. On macOS 26, click Summarize on any recording to get decisions and action items on this Mac." = "Kai Zoom, Meet, Teams ar Slack įjungia mikrofoną, atsiranda mažas mygtukas „Įrašyti“. Jį galite išjungti Nustatymuose. Ramble niekada neprisijungia prie skambučių ir neskaito kalendoriaus. macOS 26 sistemoje spustelėkite „Apibendrinti“ prie bet kurio įrašo ir gaukite sprendimus bei užduotis, sukurtus įrenginyje.";
 "Turn on \"Show words while I talk\" in Settings to see your words in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "Nustatymuose įjunkite „Rodyti žodžius kalbant“, kad kalbėdami matytumėte žodžius plaukiojančiame diktavimo skydelyje. Kol žodžiai matomi, skydelis nerodomas ekrano kopijose ir bendrinant ekraną. Nustatymuose galite jį padėti viršuje, po MacBook išpjova arba apačioje.";
 "macOS calls this Accessibility. Ramble puts text at your cursor." = "macOS tai vadina „Accessibility“. Ramble įrašo tekstą prie žymeklio.";
 "Accessibility is on. Ramble puts text at your cursor." = "„Accessibility“ leidimas suteiktas. Ramble įrašo tekstą ties žymekliu.";
-"Unpin" = "Nebesaugoti";
+"Unpin" = "Atsegti";
 "Couldn’t save the change." = "Nepavyko išsaugoti pakeitimo.";
 "Couldn’t delete the dictation." = "Nepavyko ištrinti diktavimo.";
 "Couldn’t delete the history." = "Nepavyko ištrinti istorijos.";
@@ -1085,11 +1084,12 @@
 "Reads back the field it pasted into, to learn words you fix by hand." = "Po įklijavimo nuskaito lauką, kad išmoktų žodžius, kuriuos pataisote rankiniu būdu.";
 "Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation." = "Diktavimo pradžioje nuskaito lauką, į kurį diktuojate, kad jame esantys vardai ir kodo terminai tame diktavime būtų parašyti teisingai.";
 "Select text, press this shortcut, and say how to rewrite it on-device." = "Pažymėkite tekstą, paspauskite šį derinį ir pasakykite, kaip jį perrašyti – viskas vyksta įrenginyje.";
-"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Kopijuoti užklausą DI programai, kad ji pritaikytų jūsų Mac ir iPhone žodyną.";
+"Copy a prompt to paste into your AI app so it personalizes your Mac and iPhone dictionary." = "Nukopijuokite užklausą ir įklijuokite ją į savo DI programą, kad ji pritaikytų jūsų Mac ir iPhone žodyną.";
 "Voice Lock needs one more small download." = "Voice Lock reikia dar vieno mažo atsisiuntimo.";
 "Marks this moment in a dictation or a recording." = "Pažymi šią akimirką diktavime arba įraše.";
 "Words stay hidden while “%@” is on." = "Žodžiai lieka paslėpti, kol įjungta „%@“.";
 "Connected" = "Prijungta";
 "Until it is here, dictations wait in History." = "Iki tol diktavimai laukia istorijoje.";
-"Your voice couldn't be saved on this Mac." = "Nepavyko išsaugoti jūsų balso šiame „Mac“.";
+"Until it is here, dictations wait under Recovered Recordings in the menu." = "Iki tol diktavimai laukia meniu punkte „Atkurti įrašai“.";
+"Your voice couldn't be saved on this Mac." = "Nepavyko išsaugoti jūsų balso šiame Mac kompiuteryje.";
 "Voice Lock is unavailable. Check Voice Lock in Settings." = "Voice Lock nepasiekiamas. Patikrinkite jį Nustatymuose.";

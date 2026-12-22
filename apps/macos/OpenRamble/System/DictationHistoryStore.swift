@@ -291,7 +291,7 @@ public struct DictationHistoryStore: Sendable {
         do {
             try write(kept)
         } catch {
-            if let words = wordsURL(besideAudio: storedName) { try? fileManager.removeItem(at: words) }
+            if let storedName { removeAudio(named: storedName) }
             throw error
         }
         removeAudio(of: entries, except: kept)
@@ -377,12 +377,17 @@ public struct DictationHistoryStore: Sendable {
     public func prune(olderThan maxAge: TimeInterval, now: Date = Date()) throws -> [HistoryEntry] {
         let entries = try loadToChange()
         let cutoff = now.addingTimeInterval(-maxAge)
-        // A damaged list set aside holds words too. Its copy keeps the time of
-        // the last one.
-        for name in (try? fileManager.contentsOfDirectory(atPath: directory.path)) ?? [] where name.hasPrefix(Self.asidePrefix) {
-            let copy = directory.appending(path: name, directoryHint: .notDirectory)
-            let written = try? fileManager.attributesOfItem(atPath: copy.path)[.modificationDate] as? Date
-            if let written, written < cutoff { try? fileManager.removeItem(at: copy) }
+        // A damaged list set aside holds words too, and so does what no list
+        // names any more. Each keeps the time it was last written.
+        let named = Set(entries.compactMap(\.audioFileName).flatMap {
+            [$0, wordsURL(besideAudio: $0)?.lastPathComponent ?? $0]
+        })
+        for name in (try? fileManager.contentsOfDirectory(atPath: directory.path)) ?? []
+        where name.hasPrefix(Self.asidePrefix)
+            || (!named.contains(name) && (name.hasSuffix(".wav") || name.hasSuffix(Self.wordsSuffix))) {
+            let file = directory.appending(path: name, directoryHint: .notDirectory)
+            let written = try? fileManager.attributesOfItem(atPath: file.path)[.modificationDate] as? Date
+            if let written, written < cutoff { try? fileManager.removeItem(at: file) }
         }
         let kept = entries.filter { $0.isKept || $0.agesFrom >= cutoff }
         guard kept.count != entries.count else { return entries }

@@ -552,4 +552,38 @@ final class SharedModelTests: XCTestCase {
         XCTAssertEqual(ModelSetup.root(for: manifest, own: own, shared: shared), shared, "a new install goes to the shared folder")
         XCTAssertEqual(ModelSetup.root(for: manifest, own: own, shared: nil), own, "without a shared container, as before")
     }
+
+    func testUnderNeverAKeyboardDictationIsNotKept() async throws {
+        let rig = await Rig(autoCopy: { _ in })
+        defer { rig.clean() }
+        rig.dictation.keepDictations = .never
+        let folder = try XCTUnwrap(KeyboardTakes.folder(container: rig.group))
+        let id = UUID()
+        try writeTone(to: KeyboardTakes.audioURL(for: id, in: folder), seconds: 2)
+        try KeyboardTakes.save(note(id), in: folder)
+        await rig.dictation.importKeyboardTakes()
+        XCTAssertTrue(rig.store.takes.isEmpty)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: rig.store.audioFolder.path), [])
+        XCTAssertEqual(KeyboardTakes.waiting(in: folder, now: .distantFuture), [])
+    }
+
+    /// On a full disk the list cannot be saved. The dictation waits where it
+    /// was, and arrives once there is room.
+    func testAKeyboardDictationThatCannotBeSavedWaits() async throws {
+        let rig = await Rig(autoCopy: { _ in })
+        defer { rig.clean() }
+        let folder = try XCTUnwrap(KeyboardTakes.folder(container: rig.group))
+        let id = UUID()
+        try writeTone(to: KeyboardTakes.audioURL(for: id, in: folder), seconds: 2)
+        try KeyboardTakes.save(note(id), in: folder)
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: rig.root.path)
+        await rig.dictation.importKeyboardTakes()
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: rig.root.path)
+        XCTAssertNil(rig.store.take(id))
+        XCTAssertEqual(KeyboardTakes.waiting(in: folder).map(\.note), [note(id)])
+
+        await rig.dictation.importKeyboardTakes()
+        XCTAssertEqual(rig.store.take(id)?.text, "Hello there.")
+        XCTAssertNotNil(rig.store.take(id).flatMap(rig.store.audioURL))
+    }
 }

@@ -415,7 +415,9 @@ struct SettingsView: View {
 
     private var voiceLockFooter: String? {
         if case .downloading = diarization.phase { return String(localized: "Getting Voice Lock ready…") }
-        guard diarization.isReady, dictation.voiceLockEnabled, !dictation.knowsVoice else { return nil }
+        guard diarization.isReady, dictation.voiceLockEnabled, !dictation.knowsVoice, !dictation.voiceIsUnreadable else {
+            return nil
+        }
         let learned = Int((dictation.voiceLockProfileForActiveDevice?.enrolledSeconds ?? 0).rounded(.down))
         return String(localized: "Learning your voice: \(learned) of 12 seconds.")
     }

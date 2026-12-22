@@ -171,6 +171,8 @@ final class AppModel {
         lifecycleObservers = [
             center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated {
+                    self?.diarization.lookAgain()
+                    self?.setup.lookAgain()
                     self?.dictation.handleApplicationState(active: true)
                     self?.refreshComputePolicy()
                     self?.words.readAgain()

@@ -449,7 +449,7 @@ struct RecordingsWindow: View {
 
     /// Who is heard, in words. A click changes it, or teaches the voice first.
     private var whoIsHeard: some View {
-        let onlyMe = state.isVoiceLockActiveForCurrentMicrophone
+        let onlyMe = state.isVoiceLockActive
         return Button {
             state.showsHistoryVoiceTeaching = state.writeOnlyMe(!onlyMe)
         } label: {

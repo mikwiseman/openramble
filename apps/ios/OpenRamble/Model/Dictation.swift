@@ -272,7 +272,7 @@ final class Dictation {
     var keepDictations: KeepDictations {
         didSet {
             defaults.set(keepDictations.rawValue, forKey: Self.keepDictationsKey)
-            applyRetention()
+            if !readsAgain { applyRetention() }
         }
     }
 
@@ -408,6 +408,9 @@ final class Dictation {
     private var voiceLockEnrollmentTask: Task<Void, Never>?
     private var voiceLockTeachingTask: Task<Void, Never>?
     private var takeDeviceUIDs: [Take.ID: String] = [:]
+    /// iOS started the app before the iPhone was first unlocked.
+    private var startedLocked = false
+    private var readsAgain = false
     static let copiesKey = "copiesEachTake"
     static let voiceLockKey = "voiceLockEnabled"
     static let keyboardRecentKey = "showRecentDictationsOnKeyboard"
@@ -417,6 +420,25 @@ final class Dictation {
     static let spotlightKey = "spotlightIndexingEnabled"
     /// Shorter than this is a tap, not a take.
     static let shortestTake: TimeInterval = 0.5
+
+    /// What the person has chosen in Settings, as it is saved.
+    @MainActor private struct SavedChoices {
+        let copiesEachTake, voiceLockEnabled, showRecentDictationsOnKeyboard, coverHistoryText: Bool
+        let showWordsWhileTalking, preferBuiltInMicOverAirPods, duckBackgroundAudio, spotlightIndexingEnabled: Bool
+        let keepDictations: KeepDictations
+
+        init(_ defaults: UserDefaults) {
+            copiesEachTake = defaults.object(forKey: Dictation.copiesKey) as? Bool ?? true
+            voiceLockEnabled = defaults.bool(forKey: Dictation.voiceLockKey)
+            showRecentDictationsOnKeyboard = defaults.bool(forKey: Dictation.keyboardRecentKey)
+            coverHistoryText = defaults.bool(forKey: Dictation.coverHistoryKey)
+            showWordsWhileTalking = defaults.object(forKey: Dictation.showWordsKey) as? Bool ?? true
+            keepDictations = KeepDictations(rawValue: defaults.string(forKey: Dictation.keepDictationsKey) ?? "") ?? .forever
+            preferBuiltInMicOverAirPods = defaults.object(forKey: Dictation.preferBuiltInMicKey) as? Bool ?? true
+            duckBackgroundAudio = defaults.object(forKey: Dictation.duckBackgroundAudioKey) as? Bool ?? true
+            spotlightIndexingEnabled = defaults.bool(forKey: Dictation.spotlightKey)
+        }
+    }
 
     init(
         store: TakeStore,
@@ -452,18 +474,19 @@ final class Dictation {
             fileURL: store.root.appending(path: "ramble-stats.json", directoryHint: .notDirectory)
         )
         self.statsSnapshot = statsStore.load()
-        copiesEachTake = defaults.object(forKey: Self.copiesKey) as? Bool ?? true
-        voiceLockEnabled = defaults.bool(forKey: Self.voiceLockKey)
-        showRecentDictationsOnKeyboard = defaults.bool(forKey: Self.keyboardRecentKey)
-        coverHistoryText = defaults.bool(forKey: Self.coverHistoryKey)
-        showWordsWhileTalking = defaults.object(forKey: Self.showWordsKey) as? Bool ?? true
-        keepDictations = KeepDictations(
-            rawValue: defaults.string(forKey: Self.keepDictationsKey) ?? ""
-        ) ?? .forever
-        preferBuiltInMicOverAirPods = defaults.object(forKey: Self.preferBuiltInMicKey) as? Bool ?? true
-        duckBackgroundAudio = defaults.object(forKey: Self.duckBackgroundAudioKey) as? Bool ?? true
-        readVoiceAgain()
-        spotlightIndexingEnabled = defaults.bool(forKey: Self.spotlightKey)
+        let saved = SavedChoices(defaults)
+        copiesEachTake = saved.copiesEachTake
+        voiceLockEnabled = saved.voiceLockEnabled
+        showRecentDictationsOnKeyboard = saved.showRecentDictationsOnKeyboard
+        coverHistoryText = saved.coverHistoryText
+        showWordsWhileTalking = saved.showWordsWhileTalking
+        keepDictations = saved.keepDictations
+        preferBuiltInMicOverAirPods = saved.preferBuiltInMicOverAirPods
+        duckBackgroundAudio = saved.duckBackgroundAudio
+        voiceLockProfiles = resolvedStore.loadAll()
+        voiceLockProfile = resolvedStore.load()
+        spotlightIndexingEnabled = saved.spotlightIndexingEnabled
+        startedLocked = store.isUnread || resolvedStore.isUnreadable
         recorder.preferBuiltInMicOverAirPods = preferBuiltInMicOverAirPods
         recorder.duckBackgroundAudio = duckBackgroundAudio
         self.recorder.onInterruption = { [weak self] in
@@ -513,9 +536,15 @@ final class Dictation {
     func deletesDictations(keeping choice: KeepDictations, now: Date = .now) -> Bool {
         guard choice != keepDictations, let maxAge = choice.maxAgeSeconds else { return false }
         return store.takes.contains {
-            $0.state != .writing && $0.pendingContinuation == nil && $0.id != current?.id
+            $0.state != .writing && ($0.pendingContinuation == nil || choice == .never) && $0.id != current?.id
                 && $0.agesFrom < now.addingTimeInterval(-maxAge)
         }
+    }
+
+    /// Under "Never" a dictation goes at once. One from the watch stays a
+    /// while after it was shown, or after something was added to it.
+    private func isOver(_ take: Take, now: Date = .now) -> Bool {
+        take.countsFrom == nil || take.agesFrom.addingTimeInterval(Self.watchGrace) < now
     }
 
     /// At launch "Never" leaves alone what still has no words: the person was
@@ -523,10 +552,10 @@ final class Dictation {
     func applyRetention(now: Date = .now, atLaunch: Bool = false) {
         if keepDictations == .never {
             let completed = store.takes.filter {
-                $0.state != .writing && $0.id != current?.id && !(atLaunch && $0.lacksWords)
-                    && $0.countsFrom.map { $0.addingTimeInterval(Self.watchGrace) < now } ?? true
+                $0.state != .writing && $0.id != current?.id && !(atLaunch && $0.lacksWords) && isOver($0, now: now)
             }
-            for take in completed { store.delete(take.id) }
+            for take in completed { delete(take.id) }
+            store.removeAside()
             try? crashRecoveryStore.removeAll()
             syncKeyboardSnapshot()
             return
@@ -550,9 +579,9 @@ final class Dictation {
         lastDictationSummary = nil
         // One that is still being written goes with the others, and so does
         // what the Lock Screen says about it.
+        if let cardTake { card(for: cardTake)?.cancel() }
         for (id, work) in activeWrites {
             work.cancel()
-            card(for: id)?.cancel()
             progress[id] = nil
             drafts[id] = nil
         }
@@ -829,17 +858,14 @@ final class Dictation {
     /// active in the foreground; background takes run on NEON CPU).
     func handleApplicationState(active: Bool) {
         writer.setGPUEnabledImmediately(active)
-        if active { readVoiceAgain() }
-        if active, store.readAgain() {
-            takeUpInterrupted()
+        if active, startedLocked {
+            readAgain(unlocked: true)
             if isModelOpen { Task { await writeUnfinished() } }
         }
         // iOS keeps the app in memory for days: what expired meanwhile goes now.
         guard active, phase == .idle, writing.isEmpty else { return }
         if keepDictations != .never { return applyRetention() }
-        for take in store.takes where take.state == .written || take.state == .silent {
-            if let shown = take.countsFrom, shown.addingTimeInterval(Self.watchGrace) < .now { store.delete(take.id) }
-        }
+        for take in store.takes where take.countsFrom != nil && !take.lacksWords && isOver(take) { delete(take.id) }
     }
 
     /// Cuts off Metal immediately, waits for any in-flight GPU chunk to finish
@@ -1142,7 +1168,7 @@ final class Dictation {
         for take in store.unfinished {
             if let sound = store.pendingAudioURL(for: take) ?? store.audioURL(for: take) { try? WaveFileWriter.mend(sound) }
         }
-        for draft in crashRecoveryStore.pendingRecoveryDrafts() {
+        for draft in crashRecoveryStore.pendingRecoveryDrafts() where draft.id != current?.id {
             let id = draft.id
             if let take = store.take(id) {
                 guard take.state == .writing || take.pendingContinuation != nil else {
@@ -1234,6 +1260,7 @@ final class Dictation {
 
     func start() async {
         guard phase == .idle, voiceLockTeachingTask == nil else { return }
+        readAgain()
         beginVoiceLockCapture()
         stopOnStart = false
         pauseOnStart = false
@@ -1293,6 +1320,7 @@ final class Dictation {
     func continueRecording(_ id: Take.ID) async {
         guard phase == .idle, voiceLockTeachingTask == nil,
               let existing = store.take(id), canContinue(existing) else { return }
+        readAgain()
         beginVoiceLockCapture()
         stopOnStart = false
         pauseOnStart = false
@@ -1692,7 +1720,7 @@ final class Dictation {
         }
         defer { background.end() }
 
-        readVoiceAgain()
+        readAgain()
         let lockedKey = take.voiceLockDeviceKey
         let recordedDeviceUID = takeDeviceUIDs.removeValue(forKey: id) ?? (capture == nil ? lockedKey : nil)
         let onProgress: @Sendable (FileTranscriptionProgress) -> Void = { [weak self] update in
@@ -1725,14 +1753,17 @@ final class Dictation {
             guard case let .accepted(finalText, finalHeard) = verdict else {
                 // The lock can miss its own person, so a new recording keeps
                 // its sound and none of the words. A rewrite must leave the
-                // saved text, audio and timestamps exactly as they were.
-                if before.state == .writing && !before.hasWords {
-                    current.state = .silent
+                // saved text, audio and timestamps exactly as they were. One
+                // the lock could not compare says why, and can be tried again.
+                var reason: String?
+                if case let .refused(why) = verdict { reason = why }
+                if !before.hasWords {
+                    current.state = reason.map { .failed($0) } ?? .silent
                     current.voiceLockDeviceKey = current.voiceLockDeviceKey ?? lockedKey ?? VoiceLockProfileStore.deviceKey(for: recordedDeviceUID)
                     if current.duration == 0 { current.duration = words.audioDuration }
                     store.update(current)
-                    tellWatch(current)
-                    if keepDictations == .never, case .refused(nil) = verdict {
+                    if before.state == .writing, reason == nil { tellWatch(current) }
+                    if keepDictations == .never, reason == nil {
                         letGo(current)
                         show(.message(String(localized: "Your voice wasn’t heard")), for: 3)
                     }
@@ -1742,7 +1773,7 @@ final class Dictation {
                 if keyboardTake?.id == id { keyboardTake = nil }
                 if heldTakeID == id { endHoldSession() }
                 syncKeyboardSnapshot()
-                card(for: id)?.cancel()
+                if reason == nil { card(for: id)?.cancel() } else { card(for: id)?.failed(duration: current.duration) }
                 return
             }
             current.text = finalText
@@ -1950,6 +1981,15 @@ final class Dictation {
         }
         let take = Take(id: takeID, duration: 0, state: .writing, audioFileName: stagedName, source: .file)
         store.insert(take)
+        // Not in the saved list, nothing would lead to its sound after a
+        // restart. What was shared goes back to where it waited.
+        if store.saveFailure != nil {
+            if !FileManager.default.fileExists(atPath: file.path) {
+                try? FileManager.default.moveItem(at: audioFolder.appending(path: stagedName), to: file)
+            }
+            store.delete(take.id)
+            return nil
+        }
         // A file shared on cold launch can arrive before the model finishes
         // opening. Leave it queued as `.writing` so `modelBecameReady` picks
         // it up automatically instead of failing immediately.
@@ -2008,24 +2048,33 @@ final class Dictation {
             try? FileManager.default.removeItem(at: audio)
             // A recording that cannot be moved stays where it is, for next time.
             guard (try? FileManager.default.moveItem(at: waiting.audio, to: audio)) != nil else { continue }
-            KeyboardTakes.remove(waiting.id, in: folder)
             var take = Take(
                 id: waiting.id, recordedAt: waiting.recordedAt, duration: waiting.note?.duration ?? 0,
                 audioFileName: audio.lastPathComponent
             )
             take.fromKeyboard = true
-            guard let note = waiting.note else {
+            if let note = waiting.note {
+                take.text = note.text
+                take.state = note.text.isEmpty ? .silent : .written
+                take.writtenIn = note.writtenIn
+            } else {
                 // The keyboard was ended before it could finish the file.
                 try? WaveFileWriter.mend(audio)
-                store.insert(take)
-                unwritten.append(take.id)
+            }
+            store.insert(take)
+            // Not in the saved list, nothing would lead to it after a restart:
+            // it goes back and waits for next time.
+            if store.saveFailure != nil, (try? FileManager.default.moveItem(at: audio, to: waiting.audio)) != nil {
+                store.delete(take.id)
                 continue
             }
-            take.text = note.text
-            take.state = note.text.isEmpty ? .silent : .written
-            take.writtenIn = note.writtenIn
-            store.insert(take)
-            store.setTimes(note.heard, for: take.id)
+            KeyboardTakes.remove(waiting.id, in: folder)
+            if let note = waiting.note {
+                store.setTimes(note.heard, for: take.id)
+                if keepDictations == .never { letGo(take) }
+            } else {
+                unwritten.append(take.id)
+            }
         }
         syncKeyboardSnapshot()
         // Without the model they wait as `.writing`, and are written when it opens.
@@ -2118,7 +2167,12 @@ final class Dictation {
             let verdict = await acceptedWords(
                 added, audio: partURL, deviceUID: recordedDeviceUID, capture: capture, locked: lockedKey != nil
             )
-            if case let .refused(reason?) = verdict { show(.message(reason), for: 3) }
+            if case let .refused(reason?) = verdict {
+                // Nobody can say whose words these are: the addition waits.
+                card(for: id)?.failed(duration: take.duration)
+                show(.message(reason), for: 3)
+                return
+            }
             guard case let .accepted(accepted, addedHeard) = verdict else {
                 // The addition's sound stays as a recording of its own. If
                 // that cannot be saved, it stays the addition it was.
@@ -2295,13 +2349,42 @@ final class Dictation {
     }
 
     /// The watch can start the app before the iPhone is first unlocked, and
-    /// then no file can be read yet. Without this the lock would let everyone
-    /// through until the next start.
-    private func readVoiceAgain() {
-        guard voiceLockProfiles.isEmpty else { return }
+    /// then neither a file nor a setting can be read. Without this Voice Lock
+    /// would let everyone through, and "Never" would keep everything, until
+    /// the next start. `unlocked` is for when the person looks at the app: a
+    /// file that still cannot be read then is damaged.
+    private func readAgain(unlocked: Bool = false) {
+        guard startedLocked else { return }
+        store.readAgain()
+        guard unlocked || !(store.isUnread || voiceLockStore.isUnreadable) else { return }
+        startedLocked = store.isUnread
+        defaults.synchronize()
         voiceLockProfiles = voiceLockStore.loadAll()
         voiceLockProfile = voiceLockStore.load()
+        statsSnapshot = statsStore.load()
+        let saved = SavedChoices(defaults)
+        readsAgain = true
+        adopt(\.copiesEachTake, saved.copiesEachTake)
+        adopt(\.voiceLockEnabled, saved.voiceLockEnabled)
+        adopt(\.showRecentDictationsOnKeyboard, saved.showRecentDictationsOnKeyboard)
+        adopt(\.coverHistoryText, saved.coverHistoryText)
+        adopt(\.showWordsWhileTalking, saved.showWordsWhileTalking)
+        adopt(\.keepDictations, saved.keepDictations)
+        adopt(\.preferBuiltInMicOverAirPods, saved.preferBuiltInMicOverAirPods)
+        adopt(\.duckBackgroundAudio, saved.duckBackgroundAudio)
+        adopt(\.spotlightIndexingEnabled, saved.spotlightIndexingEnabled)
+        readsAgain = false
+        applyRetention(atLaunch: true)
+        takeUpInterrupted()
+        syncKeyboardSnapshot()
     }
+
+    private func adopt<Value: Equatable>(_ setting: ReferenceWritableKeyPath<Dictation, Value>, _ value: Value) {
+        if self[keyPath: setting] != value { self[keyPath: setting] = value }
+    }
+
+    /// The voice is kept here and cannot be read, so nothing is learned over it.
+    var voiceIsUnreadable: Bool { voiceLockStore.isUnreadable }
 
     private var hasEnrolledVoice: Bool {
         voiceLockEnabled && knowsVoice
@@ -2628,10 +2711,10 @@ final class Dictation {
 
     /// Says how something ended to whoever uses VoiceOver: after the button that
     /// was pressed has said its own name, and never into an open microphone.
-    private func say(_ words: String) {
+    func say(_ words: String) {
         Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(150))
-            guard let self else { return }
+            guard let self, self.voiceLockTeachingTask == nil else { return }
             switch self.phase {
             case .starting, .recording: return
             case .idle, .paused: break

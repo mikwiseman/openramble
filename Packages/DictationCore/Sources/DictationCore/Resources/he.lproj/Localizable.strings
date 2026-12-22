@@ -171,7 +171,6 @@
 "No recordings kept yet." = "עדיין אין הקלטות שמורות.";
 "No sound arrived last time" = "בפעם הקודמת לא התקבל שמע";
 "No speech was heard in this recording." = "לא נשמע דיבור בהקלטה הזו.";
-"None" = "ללא";
 "Not available on this macOS" = "לא זמין בגרסת macOS הזו";
 "Not checked yet" = "עדיין לא נבדק";
 "Not dictating" = "אין הכתבה פעילה";
@@ -186,6 +185,7 @@
 "Notices your dictation key and types the finished text at your cursor." = "מזהה לחיצה על מקש ההכתבה ומקליד את הטקסט המוכן במקום הסמן.";
 "OK" = "אישור";
 "Off" = "כבוי";
+"On" = "פעיל";
 "On an external keyboard without a 🌐 key, dictation won't start at all." = "במקלדת חיצונית בלי מקש 🌐 ההכתבה לא תתחיל בכלל.";
 "Only in hands-free mode. While you hold the key, a pause is never treated as the end." = "רק במצב ללא ידיים. כל עוד מחזיקים את המקש, הפסקה בדיבור לא נחשבת לסיום.";
 "Only your microphone is being recorded" = "רק המיקרופון שלך מוקלט";
@@ -466,7 +466,7 @@
 "Delete selected items" = "מחיקת הפריטים שנבחרו";
 "History keeps" = "ההיסטוריה שומרת";
 "Dictations and their audio" = "הכתבות והשמע שלהן";
-"To stop this, turn off Secure Keyboard Entry in %@'s menu." = "כדי שזה לא יקרה שוב, יש לכבות את ״קלט מקלדת מאובטח״ בתפריט של %@.";
+"To stop this, turn off Secure Keyboard Entry in %@'s menu." = "כדי שזה לא יקרה שוב, יש לכבות את ״כניסת מקלדת מאובטחת״ בתפריט של %@.";
 "Shortcuts" = "קיצורי מקלדת";
 "History" = "היסטוריה";
 "Downloads about %@ MB. This is the only download the app needs." = "תתבצע הורדה של כ-%@ מ״ב. זו ההורדה היחידה שהיישום צריך.";
@@ -546,7 +546,7 @@
 "Summary" = "סיכום";
 "Decisions" = "החלטות";
 "Couldn't identify speakers: %@" = "לא ניתן היה לזהות דוברים: %@";
-"Remove saved Voiceprint" = "הסרת טביעת הקול השמורה";
+"Remove saved voice" = "הסרת הקול השמור";
 "Name this speaker" = "שם הדובר";
 "Remember this voice locally" = "לזכור את הקול הזה מקומית";
 "Identifying speakers" = "מזהה דוברים";
@@ -560,7 +560,7 @@
 "Offers a quiet floating Record button when a calling app is using the microphone." = "מציג כפתור הקלטה צף ולא מפריע כשיישום שיחות משתמש במיקרופון.";
 "Index transcripts in Spotlight" = "הוספת תמלילים לאינדקס של Spotlight";
 "Lets you find recordings and dictations from macOS Spotlight on this Mac only. Turning this off clears Spotlight immediately." = "מאפשר למצוא הקלטות והכתבות דרך Spotlight, רק ב-Mac זה. כיבוי האפשרות מנקה מיד את Spotlight.";
-"Couldn't copy for agent." = "לא ניתן היה להעתיק לסוכן AI.";
+"Couldn't copy for AI agent." = "לא ניתן היה להעתיק לסוכן AI.";
 
 "Active" = "פעיל";
 "Previous" = "קודם";
@@ -574,8 +574,8 @@
 "Verifying %@" = "בודק את %@";
 "%@ update failed" = "העדכון ל-%@ נכשל";
 "Update to %@…" = "עדכון ל-%@…";
-"Updating Voice · %@" = "מעדכן את מודל הדיבור · %@";
-"Finishing Voice update" = "מסיים את עדכון מודל הדיבור";
+"Updating speech model · %@" = "מעדכן את מודל הדיבור · %@";
+"Finishing speech model update" = "מסיים את עדכון מודל הדיבור";
 "Retry %@ update" = "ניסיון חוזר: עדכון ל-%@";
 "Downloads %@ MB in the background while your current model keeps working. Switches automatically when verified, then removes the old copy." = "מוריד %@ מ״ב ברקע, והמודל הנוכחי ממשיך לעבוד. אחרי הבדיקה עובר אליו אוטומטית ומסיר את העותק הישן.";
 "Downloads about %@ MB in the background. Dictation keeps working meanwhile." = "מוריד כ-%@ מ״ב ברקע. בינתיים ההכתבה ממשיכה לעבוד.";
@@ -624,7 +624,7 @@
 "Spoken" = "נאמר";
 "Formatting adapts to the app in front" = "העיצוב מתאים את עצמו ליישום הפעיל";
 "Code editors and terminals" = "עורכי קוד וטרמינלים";
-"Terminal, iTerm2, Warp, Ghostty, Cursor, VS Code, and Xcode stay in Verbatim mode on one line so an unexpected line break never runs a command. Text in backticks, file paths, and code identifiers is left alone." = "Terminal, iTerm2, Warp, Ghostty, Cursor, VS Code ו-Xcode נשארים במצב ״מילולי״ בשורה אחת, כדי שמעבר שורה לא צפוי לא יריץ פקודה. טקסט בין גרשים הפוכים, נתיבי קבצים ומזהי קוד נשארים כמו שהם.";
+"Terminal, iTerm2, Warp, Ghostty, Cursor, VS Code, and Xcode stay in Verbatim mode on one line so an unexpected line break never runs a command. Text in backticks, file paths, and code identifiers is left alone." = "״המסוף״, iTerm2, Warp, Ghostty, Cursor, VS Code ו-Xcode נשארים במצב ״מילולי״ בשורה אחת, כדי שמעבר שורה לא צפוי לא יריץ פקודה. טקסט בין גרשים הפוכים, נתיבי קבצים ומזהי קוד נשארים כמו שהם.";
 "Writing and chat apps" = "יישומי כתיבה וצ׳אט";
 "Send prompts to Claude Code or Codex by voice" = "שליחת הנחיות ל-Claude Code או ל-Codex בקול";
 "In a terminal app, end your sentence with \"Send it\" or \"Press enter\" to paste and press Return automatically. Saying \"send it\" in the middle of a sentence keeps it as ordinary text." = "בטרמינל, מסיימים את המשפט ב-״Send it״ או ״Press enter״ כדי להדביק וללחוץ על Return אוטומטית. ״send it״ באמצע משפט נשאר טקסט רגיל.";
@@ -658,7 +658,6 @@
 "Could not update AI workflow settings." = "לא ניתן היה לעדכן את הגדרות ה-AI.";
 "Connect Antigravity, Claude, and Codex" = "חיבור Antigravity, Claude ו-Codex";
 "Reconnect" = "חיבור מחדש";
-"Set Up Automatically" = "הגדרה אוטומטית";
 "Prompt copied" = "ההנחיה הועתקה";
 "Auto-publish finished recordings" = "פרסום אוטומטי של הקלטות שהסתיימו";
 "Personalize automatically with AI" = "התאמה אוטומטית עם AI";
@@ -713,7 +712,7 @@
 "Copy last dictation" = "העתקת ההכתבה האחרונה";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "מדביק את ההכתבה האחרונה ביישום הפעיל. כדי להעתיק אותה במקום להדביק, מחזיקים את Option.";
 " The recording couldn’t be kept." = " לא ניתן היה לשמור את ההקלטה.";
-" Your audio is saved, and Ramble will try again when it next opens." = " השמע שלך נשמר, ו-Ramble ינסה שוב בפתיחה הבאה.";
+" Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings." = " השמע שלך נשמר. בפתיחה הבאה של Ramble הוא יופיע בתפריט, תחת ״הקלטות ששוחזרו״.";
 "%@ is blocking paste" = "%@ חוסם הדבקה";
 "> Recorded with Ramble. This transcript was produced on this Mac." = "> הוקלט ב-Ramble. התמליל הזה נוצר ב-Mac זה.";
 "Action items" = "משימות";
@@ -737,7 +736,7 @@
 "Command-line tool" = "כלי שורת פקודה";
 "Connect" = "חיבור";
 "Copied. %@ is blocking paste. Press ⌘V to paste." = "הועתק. %@ חוסם הדבקה. להדבקה יש ללחוץ על ‎⌘V.";
-"Copy for agent" = "העתקה לסוכן AI";
+"Copy for AI agent" = "העתקה לסוכן AI";
 "Copy prompt" = "העתקת ההנחיה";
 "Copy summary" = "העתקת הסיכום";
 "Copy transcript" = "העתקת התמליל";
@@ -871,7 +870,7 @@
 "Stop and quit" = "עצירה ויציאה";
 "Stopped when Ramble quit." = "נעצרה ביציאה מ-Ramble.";
 "Summarize on-device" = "סיכום במכשיר";
-"That dictation failed. Your audio is saved, and Ramble will try again when it next opens." = "ההכתבה נכשלה. השמע שלך נשמר, ו-Ramble ינסה שוב בפתיחה הבאה.";
+"That dictation failed. Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings." = "ההכתבה נכשלה. השמע שלך נשמר. בפתיחה הבאה של Ramble הוא יופיע בתפריט, תחת ״הקלטות ששוחזרו״.";
 "That’s it. Ramble lives in the menu bar." = "זה הכול. Ramble נמצא בשורת התפריטים.";
 "The dictations and their audio are removed from this Mac." = "ההכתבות והשמע שלהן יוסרו מ-Mac זה.";
 "The last recording heard nothing from what this Mac plays. Allow Ramble under Screen & System Audio Recording, then relaunch the app." = "בהקלטה האחרונה לא נשמע דבר ממה שמתנגן ב-Mac. יש לאשר את Ramble תחת ״הקלטת המסך ושמע המערכת״ ולהפעיל מחדש את היישום.";
@@ -921,7 +920,7 @@
 "%@ of 12 s" = "%@ מתוך 12 שנ׳";
 "Voice Lock is on." = "Voice Lock פעיל.";
 "Coffee machines, open offices and trains are all fine by me." = "מכונות קפה, משרדים פתוחים ורכבות לא מפריעים לי בכלל.";
-"I talk, Ramble types, and the room stays out of it." = "אני מדבר, Ramble מקליד, והרעש בחדר נשאר בחוץ.";
+"I talk, Ramble types, and the room stays out of it." = "הדיבור שלי, ההקלדה של Ramble, והרעש בחדר נשאר בחוץ.";
 "This is my voice on an ordinary day, at an ordinary pace." = "זה הקול שלי ביום רגיל, בקצב רגיל.";
 "When someone else speaks, leave their words where they are." = "כשמישהו אחר מדבר, השאר את המילים שלו בצד.";
 "A little louder, or closer to the microphone." = "קצת יותר חזק, או קרוב יותר למיקרופון.";
@@ -1021,7 +1020,7 @@
 "Turn off" = "כיבוי";
 "Couldn’t save the file" = "לא ניתן היה לשמור את הקובץ";
 "Connect your AI app below. Then ask it to find something you said, to learn the names you use, or to publish a recording as a page. Nothing is published unless you ask." = "אפשר לחבר כאן למטה את יישום ה-AI שלך, ואז לבקש ממנו למצוא משהו שאמרת, ללמוד את השמות שלך או לפרסם הקלטה כדף. שום דבר לא מתפרסם בלי בקשה שלך.";
-"Similar" = "דומים";
+"Similar" = "דומות";
 "Shape" = "עיצוב";
 "Couldn’t shape this dictation. Your words are unchanged." = "לא ניתן היה לעצב את ההכתבה הזו. המילים שלך לא השתנו.";
 "Words per minute" = "מילים בדקה";
@@ -1066,21 +1065,21 @@
 "Teach your voice once. Voice Lock knows it on every microphone." = "מלמדים את Ramble את הקול שלך פעם אחת. Voice Lock מזהה אותו בכל מיקרופון.";
 "Switch between your Mac microphone, AirPods, or a USB microphone directly from the menu bar without opening Settings." = "אפשר לעבור בין המיקרופון של ה-Mac, AirPods או מיקרופון USB ישירות משורת התפריטים, בלי לפתוח את ההגדרות.";
 "Presses Return after pasting in terminals. You can turn on other apps in Settings under Integrations." = "לוחץ על Return אחרי ההדבקה בטרמינלים. אפשר להפעיל יישומים נוספים בהגדרות, תחת ״שילובים״.";
-"Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline." = "מקשרים ביטוי קצר, כמו ״היומן שלי״ או ״כתובת למשלוח״, לקישור, לכתובת דוא״ל או לקטע טקסט מדויקים. הקטעים המוכנים מוכנסים בלי אינטרנט.";
-" (Settings → Privacy → Show support folder)." = " (הגדרות → פרטיות → הצגת תיקיית התמיכה).";
+"Bind a short phrase such as \"my calendar\" or \"shipping address\" to an exact link, email address, or text block. Snippets expand offline." = "מקשרים ביטוי קצר, כמו ״היומן שלי״ או ״כתובת למשלוח״, לקישור, לכתובת אימייל או לקטע טקסט מדויקים. הקטעים המוכנים מוכנסים בלי אינטרנט.";
+" (Settings → Privacy → Show support folder)." = " (הגדרות ← פרטיות ← הצגת תיקיית התמיכה).";
 "More accurate in noisy rooms (%@ MB). Downloads in the background while your current model keeps dictating." = "מדויק יותר בחדרים רועשים (%@ מ״ב). ההורדה מתבצעת ברקע, והמודל הנוכחי ממשיך לעבוד.";
 "Press %@ from any app to paste the newest dictation." = "לחיצה על %@ בכל יישום מדביקה את ההכתבה האחרונה.";
 "Recognition runs offline on Ramble’s own local engine. There is no account, no analytics, no telemetry, and no cloud sync. The app uses the internet only for model downloads you start and update checks you can disable in Settings." = "הזיהוי פועל בלי אינטרנט, במנוע המקומי של Ramble עצמו. אין חשבון, אין ניתוח נתונים, אין טלמטריה ואין סנכרון בענן. היישום משתמש באינטרנט רק להורדות מודלים שהתחלת ולבדיקת עדכונים, שאפשר לכבות בהגדרות.";
 "Turn on \"Learn from your edits\" in Settings if you want Ramble to notice when you fix a word after pasting and add it to your dictionary. It stays off until you enable it." = "אפשר להפעיל את ״למידה מהתיקונים שלך״ בהגדרות, כדי ש-Ramble ישים לב כשמתקנים מילה אחרי ההדבקה ויוסיף אותה למילון. האפשרות כבויה עד שמפעילים אותה.";
-"A call banner appears when Zoom, Meet, Teams, or Slack opens your microphone. You can turn it off in Settings. Ramble never joins calls and never reads your calendar. On macOS 26, click Summarize on any recording to get decisions and action items on this Mac." = "כש-Zoom, Meet, Teams או Slack פותחים את המיקרופון, מופיע כפתור הקלטה קטן. אפשר לכבות אותו בהגדרות. Ramble אף פעם לא מצטרף לשיחות ולא קורא את היומן שלך. ב-macOS 26, לחיצה על ״סיכום״ בכל הקלטה מפיקה החלטות ומשימות במכשיר.";
+"A call banner appears when Zoom, Meet, Teams, or Slack opens your microphone. You can turn it off in Settings. Ramble never joins calls and never reads your calendar. On macOS 26, click Summarize on any recording to get decisions and action items on this Mac." = "כש-Zoom, Meet, Teams או Slack פותחים את המיקרופון, מופיע כפתור הקלטה קטן. אפשר לכבות אותו בהגדרות. Ramble אף פעם לא מצטרף לשיחות ולא קורא את היומן שלך. ב-macOS 26, לחיצה על ״סיכום״ בכל הקלטה מפיקה החלטות ומשימות ב-Mac זה.";
 "Turn on \"Show words while I talk\" in Settings to see your words in the dictation pill as you speak. The pill stays hidden from screenshots and screen shares while words are visible. You can place it at the top, under the MacBook notch, or at the bottom in Settings." = "אפשר להפעיל את ״הצגת מילים בזמן הדיבור״ בהגדרות כדי לראות את המילים בחלונית ההכתבה הצפה תוך כדי דיבור. כל עוד רואים בה מילים, החלונית מוסתרת מצילומי מסך ומשיתופי מסך. בהגדרות אפשר למקם אותה למעלה, מתחת למגרעת של ה-MacBook או למטה.";
-"macOS calls this Accessibility. Ramble puts text at your cursor." = "macOS קורא לזה נגישות. Ramble מניח טקסט בסמן.";
-"Accessibility is on. Ramble puts text at your cursor." = "נגישות מופעלת. Ramble מכניס טקסט בסמן.";
-"Unpin" = "ביטול השמירה";
+"macOS calls this Accessibility. Ramble puts text at your cursor." = "macOS קוראת לזה ״נגישות״. Ramble מכניס טקסט במקום הסמן.";
+"Accessibility is on. Ramble puts text at your cursor." = "הרשאת ״נגישות״ מופעלת. Ramble מכניס טקסט במקום הסמן.";
+"Unpin" = "ביטול ההצמדה";
 "Couldn’t save the change." = "לא ניתן היה לשמור את השינוי.";
 "Couldn’t delete the dictation." = "לא ניתן היה למחוק את ההכתבה.";
 "Couldn’t delete the history." = "לא ניתן היה למחוק את ההיסטוריה.";
-"The model is damaged or incomplete: %@. Download it again." = "המודל פגום או חסר: %@. יש להוריד אותו מחדש.";
+"The model is damaged or incomplete: %@. Download it again." = "המודל פגום או לא שלם: %@. יש להוריד אותו מחדש.";
 "Speak English, Russian, German, French, Spanish, Italian, Polish, Ukrainian, and 17 more European languages, one language per dictation. Ramble detects the language by itself." = "אפשר לדבר אנגלית, רוסית, גרמנית, צרפתית, ספרדית, איטלקית, פולנית, אוקראינית ועוד 17 שפות אירופיות, שפה אחת בכל הכתבה. Ramble מזהה את השפה לבד.";
 "Reads back the field it pasted into, to learn words you fix by hand." = "קורא שוב את השדה שאליו הדביק, כדי ללמוד מילים שתיקנת ידנית.";
 "Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation." = "קורא את השדה שאליו מכתיבים בתחילת ההכתבה, כדי ששמות ומונחי קוד שמופיעים בו ייכתבו נכון באותה הכתבה.";
@@ -1091,5 +1090,6 @@
 "Words stay hidden while “%@” is on." = "המילים מוסתרות כל עוד ״%@״ פועל.";
 "Connected" = "מחובר";
 "Until it is here, dictations wait in History." = "עד אז ההכתבות ממתינות בהיסטוריה.";
+"Until it is here, dictations wait under Recovered Recordings in the menu." = "עד אז ההכתבות ממתינות בתפריט, תחת ״הקלטות ששוחזרו״.";
 "Your voice couldn't be saved on this Mac." = "לא ניתן היה לשמור את הקול שלך ב-Mac הזה.";
 "Voice Lock is unavailable. Check Voice Lock in Settings." = "‏Voice Lock לא זמין. כדאי לבדוק אותו בהגדרות.";

@@ -154,13 +154,20 @@ final class TakeStore {
     func deleteAll() {
         if isUnread { load() }
         for take in takes { removeFiles(for: take) }
-        // A damaged list that was set aside holds the same words.
-        for name in (try? FileManager.default.contentsOfDirectory(atPath: root.path)) ?? []
-        where name.hasPrefix(Self.asidePrefix) {
-            try? FileManager.default.removeItem(at: root.appending(path: name))
-        }
+        removeAside()
         takes = []
         save()
+    }
+
+    /// A damaged list that was set aside holds words too. Its copy keeps the
+    /// time of the last one.
+    func removeAside(olderThan cutoff: Date = .distantFuture) {
+        for name in (try? FileManager.default.contentsOfDirectory(atPath: root.path)) ?? []
+        where name.hasPrefix(Self.asidePrefix) {
+            let copy = root.appending(path: name)
+            let written = (try? FileManager.default.attributesOfItem(atPath: copy.path))?[.modificationDate] as? Date
+            if let written, written < cutoff { try? FileManager.default.removeItem(at: copy) }
+        }
     }
 
     /// Removes completed takes older than `maxAge` relative to `now`, and says
@@ -169,14 +176,7 @@ final class TakeStore {
     @discardableResult
     func prune(olderThan maxAge: TimeInterval, now: Date = .now) -> Set<Take.ID> {
         let cutoff = now.addingTimeInterval(-maxAge)
-        // A damaged list set aside holds words too. Its copy keeps the time of
-        // the last one.
-        for name in (try? FileManager.default.contentsOfDirectory(atPath: root.path)) ?? []
-        where name.hasPrefix(Self.asidePrefix) {
-            let copy = root.appending(path: name)
-            let written = (try? FileManager.default.attributesOfItem(atPath: copy.path))?[.modificationDate] as? Date
-            if let written, written < cutoff { try? FileManager.default.removeItem(at: copy) }
-        }
+        removeAside(olderThan: cutoff)
         let expired = takes.filter {
             $0.state != .writing && $0.pendingContinuation == nil && $0.agesFrom < cutoff
         }
@@ -275,7 +275,8 @@ final class TakeStore {
             let made = (try? FileManager.default.attributesOfItem(atPath: file.path))?[.creationDate] as? Date
             return Take(
                 id: id, recordedAt: made ?? .now, duration: 0, audioFileName: name,
-                source: file.pathExtension == "wav" ? .microphone : .file
+                // A dictation from the watch is AAC, and Voice Lock counts for it.
+                source: ["wav", "aac"].contains(file.pathExtension) ? .microphone : .file
             )
         }
     }
