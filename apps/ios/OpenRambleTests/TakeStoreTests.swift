@@ -1,3 +1,4 @@
+import DictationCore
 import LocalASR
 import XCTest
 @testable import OpenRamble

@@ -1097,15 +1097,16 @@ final class Dictation {
     /// opens, and Home opens the newest of them.
     private func takeUpInterrupted() {
         guard !store.isUnread else { return }
+        // Under "Never" there is no draft that leads to them.
+        for take in store.unfinished {
+            if let sound = store.pendingAudioURL(for: take) ?? store.audioURL(for: take) { try? WaveFileWriter.mend(sound) }
+        }
         for draft in crashRecoveryStore.pendingRecoveryDrafts() {
             let id = draft.id
             if let take = store.take(id) {
                 guard take.state == .writing || take.pendingContinuation != nil else {
                     dismissCrashDraft(id)
                     continue
-                }
-                if let sound = store.pendingAudioURL(for: take) ?? store.audioURL(for: take) {
-                    try? WaveFileWriter.mend(sound)
                 }
             } else if let name = draft.audioRelativePath,
                       FileManager.default.fileExists(atPath: store.audioFolder.appending(path: name).path) {
