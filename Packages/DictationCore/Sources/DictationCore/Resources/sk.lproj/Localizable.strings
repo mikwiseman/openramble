@@ -291,7 +291,7 @@
 "Private dictation and recording for your Mac" = "Súkromné diktovanie a nahrávanie pre váš Mac";
 "Quit OpenRamble" = "Ukončiť OpenRamble";
 "Reads back the field it pasted into, to learn words you fix by hand" = "Po vložení znova prečíta pole a naučí sa slová, ktoré ručne opravíte";
-"Reads the active text field at dictation start to bias names and code terms for that take only" = "Na začiatku diktovania prečíta aktívne textové pole a len v danom diktáte uprednostní mená a výrazy z kódu";
+"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation" = "Na začiatku diktovania prečíta aktívne textové pole a len v danom diktáte uprednostní mená a výrazy z kódu";
 "Ready to dictate" = "Môžete diktovať";
 "Ready to record" = "Môžete nahrávať";
 "Recognize this recording again" = "Znova rozpoznať túto nahrávku";
@@ -487,7 +487,7 @@
 "Updates" = "Aktualizácie";
 "Updates are not working" = "Aktualizácie nefungujú";
 "Updates are not working. %@" = "Aktualizácie nefungujú. %@";
-"Use focused field context" = "Využívať obsah aktívneho poľa";
+"Use the text already in the field" = "Využívať obsah aktívneho poľa";
 "Verifying download" = "Overujú sa stiahnuté súbory";
 "Version %@ (%@)" = "Verzia %@ (%@)";
 "Video unavailable" = "Video nie je k dispozícii";

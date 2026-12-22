@@ -291,7 +291,7 @@
 "Private dictation and recording for your Mac" = "Privat diktering och inspelning för din Mac";
 "Quit OpenRamble" = "Avsluta OpenRamble";
 "Reads back the field it pasted into, to learn words you fix by hand" = "Läser fältet där texten klistrades in för att lära sig ord som du rättar för hand";
-"Reads the active text field at dictation start to bias names and code terms for that take only" = "Läser det aktiva textfältet när dikteringen startar, för att känna igen namn och kodtermer bättre i just den dikteringen";
+"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation" = "Läser det aktiva textfältet när dikteringen startar, för att känna igen namn och kodtermer bättre i just den dikteringen";
 "Ready to dictate" = "Redo att diktera";
 "Ready to record" = "Redo att spela in";
 "Recognize this recording again" = "Transkribera inspelningen igen";
@@ -487,7 +487,7 @@
 "Updates" = "Uppdateringar";
 "Updates are not working" = "Uppdateringar fungerar inte";
 "Updates are not working. %@" = "Uppdateringar fungerar inte. %@";
-"Use focused field context" = "Använd sammanhang från aktivt fält";
+"Use the text already in the field" = "Använd sammanhang från aktivt fält";
 "Verifying download" = "Verifierar hämtningen";
 "Version %@ (%@)" = "Version %@ (%@)";
 "Video unavailable" = "Videon är inte tillgänglig";

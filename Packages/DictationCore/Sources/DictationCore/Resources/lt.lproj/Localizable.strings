@@ -291,7 +291,7 @@
 "Private dictation and recording for your Mac" = "Privatus diktavimas ir įrašymas jūsų Mac kompiuteriui";
 "Quit OpenRamble" = "Išeiti iš OpenRamble";
 "Reads back the field it pasted into, to learn words you fix by hand" = "Po įklijavimo nuskaito lauką, kad išmoktų žodžius, kuriuos pataisote rankiniu būdu";
-"Reads the active text field at dictation start to bias names and code terms for that take only" = "Diktavimo pradžioje nuskaito aktyvų teksto lauką, kad tiksliau atpažintų vardus ir kodo terminus – tik tame diktavime";
+"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation" = "Diktavimo pradžioje nuskaito aktyvų teksto lauką, kad tiksliau atpažintų vardus ir kodo terminus – tik tame diktavime";
 "Ready to dictate" = "Galima diktuoti";
 "Ready to record" = "Galima įrašyti";
 "Recognize this recording again" = "Atpažinti šį įrašą iš naujo";
@@ -487,7 +487,7 @@
 "Updates" = "Naujiniai";
 "Updates are not working" = "Naujiniai neveikia";
 "Updates are not working. %@" = "Naujiniai neveikia. %@";
-"Use focused field context" = "Naudoti aktyvaus lauko kontekstą";
+"Use the text already in the field" = "Naudoti aktyvaus lauko kontekstą";
 "Verifying download" = "Tikrinamas atsisiuntimas";
 "Version %@ (%@)" = "Versija %@ (%@)";
 "Video unavailable" = "Vaizdo įrašas nepasiekiamas";

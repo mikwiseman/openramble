@@ -66,7 +66,6 @@ public struct AppEnvironment {
     public var mediaTransportDriver: any MediaTransportDriving
     /// Active-only Spacebar interceptor while hands-free dictation is running.
     public var spacebarPauseInterceptor: any SpacebarPauseIntercepting
-    /// Minimal caret-anchored cursor landing indicator.
     /// Resolves an A2DP-safe non-Bluetooth input device when Bluetooth audio protection is on.
     public var protectedInputDevice: @Sendable (AudioRoutingPolicy) -> AudioDeviceID?
     /// Strictly on-device Apple Foundation Models service for Edit Mode & summaries.

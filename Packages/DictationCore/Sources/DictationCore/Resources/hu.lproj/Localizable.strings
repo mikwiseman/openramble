@@ -291,7 +291,7 @@
 "Private dictation and recording for your Mac" = "Privát diktálás és felvétel Macre";
 "Quit OpenRamble" = "Kilépés az OpenRamble-ből";
 "Reads back the field it pasted into, to learn words you fix by hand" = "Visszaolvassa a mezőt, ahová beillesztett, hogy megtanulja a kézzel javított szavakat";
-"Reads the active text field at dictation start to bias names and code terms for that take only" = "A diktálás elején beolvassa az aktív szövegmezőt, hogy csak abban a diktálásban jobban felismerje a neveket és a kódkifejezéseket";
+"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation" = "A diktálás elején beolvassa az aktív szövegmezőt, hogy csak abban a diktálásban jobban felismerje a neveket és a kódkifejezéseket";
 "Ready to dictate" = "Diktálásra kész";
 "Ready to record" = "Felvételre kész";
 "Recognize this recording again" = "Felvétel újbóli felismerése";
@@ -487,7 +487,7 @@
 "Updates" = "Frissítések";
 "Updates are not working" = "A frissítések nem működnek";
 "Updates are not working. %@" = "A frissítések nem működnek. %@";
-"Use focused field context" = "Az aktív mező figyelembevétele";
+"Use the text already in the field" = "Az aktív mező figyelembevétele";
 "Verifying download" = "Letöltés ellenőrzése";
 "Version %@ (%@)" = "Verzió: %@ (%@)";
 "Video unavailable" = "A videó nem érhető el";

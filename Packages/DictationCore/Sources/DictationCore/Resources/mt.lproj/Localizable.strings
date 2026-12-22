@@ -291,7 +291,7 @@
 "Private dictation and recording for your Mac" = "Dettatura u reġistrazzjoni privati għall-Mac tiegħek";
 "Quit OpenRamble" = "Oħroġ minn OpenRamble";
 "Reads back the field it pasted into, to learn words you fix by hand" = "Jerġa' jaqra l-qasam fejn waħħal, biex jitgħallem il-kliem li tikkoreġi int";
-"Reads the active text field at dictation start to bias names and code terms for that take only" = "Jaqra l-qasam tat-test attiv fil-bidu tad-dettatura biex jagħraf aħjar ismijiet u termini tal-kodiċi għal dik id-dettatura biss";
+"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation" = "Jaqra l-qasam tat-test attiv fil-bidu tad-dettatura biex jagħraf aħjar ismijiet u termini tal-kodiċi għal dik id-dettatura biss";
 "Ready to dictate" = "Lest għad-dettatura";
 "Ready to record" = "Lest biex jirreġistra";
 "Recognize this recording again" = "Agħraf din ir-reġistrazzjoni mill-ġdid";
@@ -487,7 +487,7 @@
 "Updates" = "Aġġornamenti";
 "Updates are not working" = "L-aġġornamenti mhux qed jaħdmu";
 "Updates are not working. %@" = "L-aġġornamenti mhux qed jaħdmu. %@";
-"Use focused field context" = "Uża l-kuntest tal-qasam attiv";
+"Use the text already in the field" = "Uża l-kuntest tal-qasam attiv";
 "Verifying download" = "Qed jiġi vverifikat it-tniżżil";
 "Version %@ (%@)" = "Verżjoni %@ (%@)";
 "Video unavailable" = "Vidjo mhux disponibbli";

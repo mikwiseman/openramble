@@ -291,7 +291,7 @@
 "Private dictation and recording for your Mac" = "Zasebno narekovanje in snemanje za vaš Mac";
 "Quit OpenRamble" = "Končaj OpenRamble";
 "Reads back the field it pasted into, to learn words you fix by hand" = "Po lepljenju prebere polje, da se nauči besed, ki jih popravite ročno";
-"Reads the active text field at dictation start to bias names and code terms for that take only" = "Ob začetku nareka prebere aktivno besedilno polje, da samo v tem nareku bolje prepozna imena in izraze iz kode";
+"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation" = "Ob začetku nareka prebere aktivno besedilno polje, da samo v tem nareku bolje prepozna imena in izraze iz kode";
 "Ready to dictate" = "Pripravljeno za narekovanje";
 "Ready to record" = "Pripravljeno za snemanje";
 "Recognize this recording again" = "Znova prepoznaj ta posnetek";
@@ -487,7 +487,7 @@
 "Updates" = "Posodobitve";
 "Updates are not working" = "Posodobitve ne delujejo";
 "Updates are not working. %@" = "Posodobitve ne delujejo. %@";
-"Use focused field context" = "Uporabi vsebino aktivnega polja";
+"Use the text already in the field" = "Uporabi vsebino aktivnega polja";
 "Verifying download" = "Preverjanje prenosa";
 "Version %@ (%@)" = "Različica %@ (%@)";
 "Video unavailable" = "Video ni na voljo";

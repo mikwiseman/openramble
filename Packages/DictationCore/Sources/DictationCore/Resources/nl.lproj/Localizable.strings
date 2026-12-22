@@ -291,7 +291,7 @@
 "Private dictation and recording for your Mac" = "Privé dicteren en opnemen op je Mac";
 "Quit OpenRamble" = "Stop OpenRamble";
 "Reads back the field it pasted into, to learn words you fix by hand" = "Leest het veld na het plakken opnieuw, om woorden te leren die je zelf verbetert";
-"Reads the active text field at dictation start to bias names and code terms for that take only" = "Leest bij het begin van een dictaat het actieve tekstveld, zodat namen en codetermen in dat ene dictaat beter worden herkend";
+"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation" = "Leest bij het begin van een dictaat het actieve tekstveld, zodat namen en codetermen in dat ene dictaat beter worden herkend";
 "Ready to dictate" = "Klaar om te dicteren";
 "Ready to record" = "Klaar om op te nemen";
 "Recognize this recording again" = "Herken deze opname opnieuw";
@@ -487,7 +487,7 @@
 "Updates" = "Updates";
 "Updates are not working" = "Updates werken niet";
 "Updates are not working. %@" = "Updates werken niet. %@";
-"Use focused field context" = "Gebruik context van actief veld";
+"Use the text already in the field" = "Gebruik context van actief veld";
 "Verifying download" = "Download controleren";
 "Version %@ (%@)" = "Versie %@ (%@)";
 "Video unavailable" = "Video niet beschikbaar";

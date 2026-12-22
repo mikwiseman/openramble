@@ -291,7 +291,7 @@
 "Private dictation and recording for your Mac" = "Privaatne dikteerimine ja salvestamine teie Macile";
 "Quit OpenRamble" = "Sulge OpenRamble";
 "Reads back the field it pasted into, to learn words you fix by hand" = "Loeb pärast kleepimist välja uuesti, et õppida sõnu, mida käsitsi parandate";
-"Reads the active text field at dictation start to bias names and code terms for that take only" = "Loeb dikteerimise alguses aktiivset tekstivälja, et ainult selles dikteerimises nimesid ja koodi termineid paremini tuvastada";
+"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation" = "Loeb dikteerimise alguses aktiivset tekstivälja, et ainult selles dikteerimises nimesid ja koodi termineid paremini tuvastada";
 "Ready to dictate" = "Valmis dikteerimiseks";
 "Ready to record" = "Valmis salvestamiseks";
 "Recognize this recording again" = "Tuvasta see salvestis uuesti";
@@ -487,7 +487,7 @@
 "Updates" = "Värskendused";
 "Updates are not working" = "Värskendused ei tööta";
 "Updates are not working. %@" = "Värskendused ei tööta. %@";
-"Use focused field context" = "Kasuta aktiivse välja konteksti";
+"Use the text already in the field" = "Kasuta aktiivse välja konteksti";
 "Verifying download" = "Allalaaditu kontrollimine";
 "Version %@ (%@)" = "Versioon %@ (%@)";
 "Video unavailable" = "Video pole saadaval";

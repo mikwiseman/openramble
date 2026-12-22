@@ -291,7 +291,7 @@
 "Private dictation and recording for your Mac" = "Private dictation and recording for your Mac";
 "Quit OpenRamble" = "Quit OpenRamble";
 "Reads back the field it pasted into, to learn words you fix by hand" = "Reads back the field it pasted into, to learn words you fix by hand";
-"Reads the active text field at dictation start to bias names and code terms for that take only" = "Reads the active text field at dictation start to bias names and code terms for that take only";
+"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation" = "Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation";
 "Ready to dictate" = "Ready to dictate";
 "Ready to record" = "Ready to record";
 "Recognize this recording again" = "Recognize this recording again";
@@ -487,7 +487,7 @@
 "Updates" = "Updates";
 "Updates are not working" = "Updates are not working";
 "Updates are not working. %@" = "Updates are not working. %@";
-"Use focused field context" = "Use focused field context";
+"Use the text already in the field" = "Use the text already in the field";
 "Verifying download" = "Verifying download";
 "Version %@ (%@)" = "Version %@ (%@)";
 "Video unavailable" = "Video unavailable";

@@ -291,7 +291,7 @@
 "Private dictation and recording for your Mac" = "Yksityinen sanelu ja tallennus Macillesi";
 "Quit OpenRamble" = "Lopeta OpenRamble";
 "Reads back the field it pasted into, to learn words you fix by hand" = "Lukee kentän sijoittamisen jälkeen ja oppii sanat, jotka korjaat käsin";
-"Reads the active text field at dictation start to bias names and code terms for that take only" = "Lukee aktiivisen tekstikentän sanelun alussa ja painottaa nimiä ja koodin termejä vain siinä sanelussa";
+"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation" = "Lukee aktiivisen tekstikentän sanelun alussa ja painottaa nimiä ja koodin termejä vain siinä sanelussa";
 "Ready to dictate" = "Valmis saneluun";
 "Ready to record" = "Valmis tallentamaan";
 "Recognize this recording again" = "Tunnista tämä tallenne uudelleen";
@@ -487,7 +487,7 @@
 "Updates" = "Päivitykset";
 "Updates are not working" = "Päivitykset eivät toimi";
 "Updates are not working. %@" = "Päivitykset eivät toimi. %@";
-"Use focused field context" = "Käytä aktiivisen kentän sisältöä";
+"Use the text already in the field" = "Käytä aktiivisen kentän sisältöä";
 "Verifying download" = "Tarkistetaan latausta";
 "Version %@ (%@)" = "Versio %@ (%@)";
 "Video unavailable" = "Video ei ole käytettävissä";

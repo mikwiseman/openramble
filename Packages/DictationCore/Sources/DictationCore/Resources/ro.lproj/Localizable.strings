@@ -291,7 +291,7 @@
 "Private dictation and recording for your Mac" = "Dictare și înregistrare private pentru Mac-ul dvs.";
 "Quit OpenRamble" = "Ieșiți din OpenRamble";
 "Reads back the field it pasted into, to learn words you fix by hand" = "Recitește câmpul în care a lipit, pentru a învăța cuvintele pe care le corectați manual";
-"Reads the active text field at dictation start to bias names and code terms for that take only" = "Citește câmpul de text activ la începutul dictării, pentru a favoriza numele și termenii de cod doar în acea dictare";
+"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation" = "Citește câmpul de text activ la începutul dictării, pentru a favoriza numele și termenii de cod doar în acea dictare";
 "Ready to dictate" = "Gata de dictare";
 "Ready to record" = "Gata de înregistrare";
 "Recognize this recording again" = "Recunoașteți din nou această înregistrare";
@@ -487,7 +487,7 @@
 "Updates" = "Actualizări";
 "Updates are not working" = "Actualizările nu funcționează";
 "Updates are not working. %@" = "Actualizările nu funcționează. %@";
-"Use focused field context" = "Folosiți contextul câmpului activ";
+"Use the text already in the field" = "Folosiți contextul câmpului activ";
 "Verifying download" = "Se verifică descărcarea";
 "Version %@ (%@)" = "Versiunea %@ (%@)";
 "Video unavailable" = "Videoclip indisponibil";

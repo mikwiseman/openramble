@@ -291,7 +291,7 @@
 "Private dictation and recording for your Mac" = "Ιδιωτική υπαγόρευση και εγγραφή για το Mac σας";
 "Quit OpenRamble" = "Έξοδος από OpenRamble";
 "Reads back the field it pasted into, to learn words you fix by hand" = "Ξαναδιαβάζει το πεδίο όπου έγινε η επικόλληση, για να μάθει τις λέξεις που διορθώνετε με το χέρι";
-"Reads the active text field at dictation start to bias names and code terms for that take only" = "Διαβάζει το ενεργό πεδίο κειμένου στην αρχή της υπαγόρευσης, για να αναγνωρίζει καλύτερα ονόματα και όρους κώδικα μόνο σε αυτή την υπαγόρευση";
+"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation" = "Διαβάζει το ενεργό πεδίο κειμένου στην αρχή της υπαγόρευσης, για να αναγνωρίζει καλύτερα ονόματα και όρους κώδικα μόνο σε αυτή την υπαγόρευση";
 "Ready to dictate" = "Έτοιμο για υπαγόρευση";
 "Ready to record" = "Έτοιμο για εγγραφή";
 "Recognize this recording again" = "Νέα αναγνώριση αυτής της εγγραφής";
@@ -487,7 +487,7 @@
 "Updates" = "Ενημερώσεις";
 "Updates are not working" = "Οι ενημερώσεις δεν λειτουργούν";
 "Updates are not working. %@" = "Οι ενημερώσεις δεν λειτουργούν. %@";
-"Use focused field context" = "Χρήση περιεχομένου του ενεργού πεδίου";
+"Use the text already in the field" = "Χρήση περιεχομένου του ενεργού πεδίου";
 "Verifying download" = "Επαλήθευση λήψης";
 "Version %@ (%@)" = "Έκδοση %@ (%@)";
 "Video unavailable" = "Το βίντεο δεν είναι διαθέσιμο";

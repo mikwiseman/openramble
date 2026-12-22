@@ -291,7 +291,7 @@
 "Private dictation and recording for your Mac" = "Приватне диктування й запис для вашого Mac";
 "Quit OpenRamble" = "Вийти з OpenRamble";
 "Reads back the field it pasted into, to learn words you fix by hand" = "Перечитує поле після вставлення, щоб запам’ятати слова, які ви виправили вручну";
-"Reads the active text field at dictation start to bias names and code terms for that take only" = "Читає активне текстове поле на початку диктування, щоб краще розпізнати імена й терміни коду лише в цьому диктуванні";
+"Reads the field you dictate into when you start, so that names and code terms in it are spelled right in that dictation" = "Читає активне текстове поле на початку диктування, щоб краще розпізнати імена й терміни коду лише в цьому диктуванні";
 "Ready to dictate" = "Можна диктувати";
 "Ready to record" = "Можна записувати";
 "Recognize this recording again" = "Розпізнати цей запис ще раз";
@@ -487,7 +487,7 @@
 "Updates" = "Оновлення";
 "Updates are not working" = "Оновлення не працюють";
 "Updates are not working. %@" = "Оновлення не працюють. %@";
-"Use focused field context" = "Враховувати вміст активного поля";
+"Use the text already in the field" = "Враховувати вміст активного поля";
 "Verifying download" = "Перевірка викачаних файлів";
 "Version %@ (%@)" = "Версія %@ (%@)";
 "Video unavailable" = "Відео недоступне";
