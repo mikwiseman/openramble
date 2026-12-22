@@ -1408,7 +1408,6 @@
 "Not in the list?" = "לא ברשימה?";
 "See everything Ramble can do" = "לראות כל מה ש-Ramble יודע לעשות";
 "you" = "אתם";
-"around you" = "סביבכם";
 "Still recording?" = "עדיין מקליטים?";
 "Keep going" = "המשך";
 "Recording stopped after a quiet stretch" = "ההקלטה נעצרה אחרי שקט ארוך";
@@ -1429,18 +1428,8 @@
 "Connecting adds a plugin on this Mac. Your AI app can then search your dictations and recordings, learn your names, and publish the recordings you choose. Ramble itself still sends nothing." = "החיבור מוסיף תוסף ב-Mac הזה. יישום ה-AI שלך יוכל לחפש בהכתבות ובהקלטות, ללמוד את השמות שלך ולפרסם הקלטות נבחרות. Ramble עצמו עדיין לא שולח דבר.";
 "Your numbers" = "המספרים שלך";
 "Close" = "סגירה";
-"Copy picture" = "העתקת התמונה";
-"Save picture…" = "שמירת התמונה…";
-"Reset" = "איפוס";
-"Reset your numbers?" = "לאפס את המספרים שלך?";
-"Every number goes back to zero. Your dictations stay." = "כל המספרים חוזרים לאפס. ההכתבות נשארות.";
-"words a minute" = "מילים בדקה";
-"%@× typing speed" = "%@× ממהירות ההקלדה";
 "Time saved" = "זמן שנחסך";
-"Longest dictation" = "ההכתבה הארוכה ביותר";
-"Voice Lock helped" = "Voice Lock עזר";
 "Days in a row" = "ימים ברצף";
-"Recognized on this Mac, offline" = "זוהה ב-Mac הזה, ללא אינטרנט";
 "The command and the plugin’s MCP server (openramble-mcp) run only on this Mac and open no network ports." = "הפקודה ושרת ה-MCP של התוסף (openramble-mcp) פועלים רק ב-Mac הזה ולא פותחים יציאות רשת.";
 "Original" = "מקור";
 "Bullets" = "רשימה";
@@ -1504,7 +1493,6 @@
 "“Send it” in other apps" = "״Send it״ ביישומים אחרים";
 "Terminals always send when you end with “Send it.” Turn on other apps here. In the middle of a sentence it stays ordinary text." = "בטרמינלים הטקסט נשלח תמיד כשמסיימים ב״Send it״. כאן אפשר להפעיל יישומים נוספים. באמצע משפט זה נשאר טקסט רגיל.";
 "“Send it” in %@" = "״Send it״ ב-%@";
-"Your speaking speed, the time you saved, and a picture to share." = "מהירות הדיבור שלך, הזמן שנחסך ותמונה לשיתוף.";
 "Licenses" = "רישיונות";
 "More accurate in noisy rooms." = "מדויק יותר בחדרים רועשים.";
 "Stronger recognition in Russian." = "זיהוי טוב יותר של רוסית.";
@@ -1525,3 +1513,5 @@
 "Similar" = "דומים";
 "Shape" = "עיצוב";
 "Couldn’t shape this dictation. Your words are unchanged." = "לא ניתן היה לעצב את ההכתבה הזו. המילים שלך לא השתנו.";
+"Words per minute" = "מילים בדקה";
+"Time saved is compared with typing %@ words a minute." = "הזמן שנחסך הוא בהשוואה להקלדה של %@ מילים בדקה.";

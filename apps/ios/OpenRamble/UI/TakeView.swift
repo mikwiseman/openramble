@@ -440,11 +440,7 @@ struct TakeView: View {
                                         .foregroundStyle(Bauspiel.Palette.grey)
                                         Spacer(minLength: 0)
                                     }
-                                    Text(shaped)
-                                        .typeset(WordsSize.for(shaped).role)
-                                        .foregroundStyle(Bauspiel.Palette.ink)
-                                        .inItsOwnDirection(shaped)
-                                        .textSelection(.enabled)
+                                    ShapedText(text: shaped, role: WordsSize.for(shaped).role)
                                     notesSection(for: take)
                                 }
                                 .frame(maxWidth: 680, alignment: .leading)

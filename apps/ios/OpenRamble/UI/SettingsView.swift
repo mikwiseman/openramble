@@ -184,25 +184,7 @@ struct SettingsView: View {
                     note("Copies it when it is ready. The clipboard stays on this \(DeviceName.current).")
                 }
 
-                // Numbers, counted on this device
-                Section {
-                    BauspielStatsSectionCard(
-                        snapshot: dictation.statsSnapshot,
-                        onShare: {
-                            if let pngURL = BauspielStatsCardRenderer.stageSharePNG(snapshot: dictation.statsSnapshot) {
-                                ShareSheetPresenter.present(items: [pngURL])
-                            }
-                        },
-                        onReset: {
-                            dictation.resetStats()
-                        }
-                    )
-                } header: {
-                    header("Your numbers")
-                } footer: {
-                    note("Only numbers are kept here, never your words. Time saved is an estimate, with typing at 53 words a minute.")
-                }
-
+                // Privacy
                 // Privacy
                 Section {
                     Toggle(isOn: $dictation.coverHistoryText) {

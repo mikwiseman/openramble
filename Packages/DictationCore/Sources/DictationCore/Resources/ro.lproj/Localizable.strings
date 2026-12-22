@@ -1408,7 +1408,6 @@
 "Not in the list?" = "Nu este în listă?";
 "See everything Ramble can do" = "Vezi tot ce poate face Ramble";
 "you" = "tu";
-"around you" = "în jurul tău";
 "Still recording?" = "Încă înregistrați?";
 "Keep going" = "Continuați";
 "Recording stopped after a quiet stretch" = "Înregistrarea s-a oprit după o tăcere lungă";
@@ -1429,18 +1428,8 @@
 "Connecting adds a plugin on this Mac. Your AI app can then search your dictations and recordings, learn your names, and publish the recordings you choose. Ramble itself still sends nothing." = "Conectarea adaugă un plugin pe acest Mac. Aplicația dvs. AI poate apoi să caute în dictările și înregistrările dvs., să învețe numele și să publice înregistrările alese. Ramble în sine nu trimite nimic.";
 "Your numbers" = "Cifrele dvs.";
 "Close" = "Închideți";
-"Copy picture" = "Copiați imaginea";
-"Save picture…" = "Salvați imaginea…";
-"Reset" = "Resetați";
-"Reset your numbers?" = "Resetați cifrele?";
-"Every number goes back to zero. Your dictations stay." = "Toate cifrele revin la zero. Dictările rămân.";
-"words a minute" = "cuvinte pe minut";
-"%@× typing speed" = "%@× viteza de tastare";
 "Time saved" = "Timp economisit";
-"Longest dictation" = "Cea mai lungă dictare";
-"Voice Lock helped" = "Voice Lock a ajutat";
 "Days in a row" = "Zile la rând";
-"Recognized on this Mac, offline" = "Recunoscut pe acest Mac, offline";
 "The command and the plugin’s MCP server (openramble-mcp) run only on this Mac and open no network ports." = "Comanda și serverul MCP al pluginului (openramble-mcp) rulează doar pe acest Mac și nu deschid porturi de rețea.";
 "Original" = "Original";
 "Bullets" = "Listă";
@@ -1504,7 +1493,6 @@
 "“Send it” in other apps" = "„Send it” în alte aplicații";
 "Terminals always send when you end with “Send it.” Turn on other apps here. In the middle of a sentence it stays ordinary text." = "Terminalele trimit întotdeauna când încheiați cu „Send it”. Activați aici alte aplicații. În mijlocul unei fraze rămâne text obișnuit.";
 "“Send it” in %@" = "„Send it” în %@";
-"Your speaking speed, the time you saved, and a picture to share." = "Viteza vorbirii, timpul economisit și o imagine de partajat.";
 "Licenses" = "Licențe";
 "More accurate in noisy rooms." = "Mai precis în încăperi zgomotoase.";
 "Stronger recognition in Russian." = "Recunoaștere mai bună a limbii ruse.";
@@ -1525,3 +1513,5 @@
 "Similar" = "Asemănătoare";
 "Shape" = "Transformă";
 "Couldn’t shape this dictation. Your words are unchanged." = "Această dictare nu a putut fi transformată. Cuvintele dvs. au rămas neschimbate.";
+"Words per minute" = "Cuvinte pe minut";
+"Time saved is compared with typing %@ words a minute." = "Timp economisit față de tastarea a %@ de cuvinte pe minut.";

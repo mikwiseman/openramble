@@ -643,26 +643,19 @@ final class RoadmapMacFeaturesTests: XCTestCase {
         XCTAssertEqual(state.shapeProblem?.message, OfflineTranslationAvailability.languagePackRequired.userMessage)
     }
 
-    // MARK: - 13. #20 Local Ramble Telemetry & Shareable Bauspiel Stats Card
+    // MARK: - 13. Your numbers
 
-    func testRambleStatsStoreSculptureLayoutAndHostOnlyCardCopy() throws {
+    func testADictationIsCountedAndItsWordsAreNot() throws {
         let state = harness.makeState()
-        state.recordRambleStats(text: "One two three four five six seven eight nine ten", audioSeconds: 4.0, wasNoisyVoiceLockRescue: true)
-        XCTAssertEqual(state.rambleStats.totalTakes, 1)
+        state.countDictation(text: "One two three four five six seven eight nine ten", audioSeconds: 4)
+        state.countDictation(text: "…", audioSeconds: 4)
+        XCTAssertEqual(state.rambleStats.totalTakes, 1, "nothing was said in the second one")
         XCTAssertEqual(state.rambleStats.totalWords, 10)
-        XCTAssertEqual(state.rambleStats.noisyVoiceLockRescues, 1)
-        XCTAssertGreaterThan(state.rambleStats.averageWPM, 100)
-
-        let blocks = BauspielSculptureLayout.generate(from: state.rambleStats)
-        XCTAssertFalse(blocks.isEmpty)
-
-        // Render Bauspiel PNG card offline
-        let pngData = BauspielStatsCardExporter.renderPNG(stats: state.rambleStats)
-        XCTAssertNotNil(pngData)
-        XCTAssertGreaterThan(pngData?.count ?? 0, 100)
+        let kept = try LocalFile.read(XCTUnwrap(state.rambleStatsStore).fileURL)
+        XCTAssertFalse(String(decoding: kept, as: UTF8.self).contains("seven"))
     }
 
-    // MARK: - 14. #21 Moment Flags (⌘M + Waveform Markers)
+    // MARK: - 14.    // MARK: - 14. #21 Moment Flags (⌘M + Waveform Markers)
 
     func testMomentFlagsShortcutWaveformPositionsAndRecordingFilter() throws {
         let state = harness.makeState()

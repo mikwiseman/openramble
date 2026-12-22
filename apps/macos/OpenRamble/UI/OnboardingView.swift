@@ -74,6 +74,14 @@ struct OnboardingView: View {
                 .padding(.bottom, 18)
         }
         .frame(width: Self.windowSize.width, height: height)
+        // Along the foot of the window, under nothing.
+        .background(alignment: .bottom) {
+            if step == .welcome {
+                QuietReeds()
+                    .frame(height: 250)
+                    .transition(.opacity)
+            }
+        }
         .background { NeutralSurface() }
         .tint(Bauspiel.Palette.ink)
         .onChange(of: state.onboardingLaunchRequest, initial: true) { _, request in
@@ -129,17 +137,11 @@ struct OnboardingView: View {
 
     private var welcome: some View {
         VStack(spacing: 0) {
-            Spacer(minLength: 4)
-
-            WelcomeWaveformPicture()
-                .accessibilityHidden(true)
-
             LabelText(L10n.mac("Think out loud in a loud room."), role: Bauspiel.Typography.display)
                 .foregroundStyle(Bauspiel.Palette.ink)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
-                .padding(.top, 16)
 
             Text(L10n.mac("Runs on this Mac. No connection needed."))
                 .bauspiel(Bauspiel.Typography.wordsSmall)
@@ -174,10 +176,10 @@ struct OnboardingView: View {
                 }
             }
             .padding(.top, 22)
-
-            Spacer(minLength: 8)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .frame(maxWidth: .infinity)
+        // The words stand in the air over the reeds.
+        .padding(.top, 44)
     }
 
     // MARK: - Screen 2: Your voice
@@ -458,13 +460,15 @@ struct OnboardingView: View {
             }
 
             ZStack {
-                OnboardingProgressBlocks(
-                    currentStep: step,
-                    canJumpTo: { target in
-                        OnboardingGate.canJump(from: step, to: target, conditions: currentConditions)
-                    },
-                    onSelect: jump(to:)
-                )
+                if step != .welcome {
+                    OnboardingProgressBlocks(
+                        currentStep: step,
+                        canJumpTo: { target in
+                            OnboardingGate.canJump(from: step, to: target, conditions: currentConditions)
+                        },
+                        onSelect: jump(to:)
+                    )
+                }
 
                 HStack(spacing: 10) {
                     if step.hasPrevious {
@@ -603,54 +607,6 @@ struct OnboardingView: View {
         UserDefaults.standard.removeObject(forKey: AppState.onboardingSavedStepKey)
         onFinish()
         dismiss()
-    }
-}
-
-/// Centered level-bar picture on Screen 1 ("around you" · "you" · "around you").
-private struct WelcomeWaveformPicture: View {
-    private static let heights: [(CGFloat, Bool)] = [
-        (14, false), (22, false), (12, false), (26, false), (16, false),
-        (10, false), (20, false), (14, false), (24, false), (16, false),
-        (36, true), (56, true), (42, true), (26, true), (66, true), (50, true), (22, true), (60, true), (44, true),
-        (16, false), (24, false), (14, false), (20, false), (12, false),
-        (26, false), (16, false), (22, false), (12, false), (16, false),
-    ]
-
-    var body: some View {
-        VStack(spacing: 10) {
-            ZStack {
-                RadialGradient(
-                    colors: [Bauspiel.Palette.live.opacity(0.12), .clear],
-                    center: .center,
-                    startRadius: 8,
-                    endRadius: 96
-                )
-                .frame(width: 220, height: 84)
-
-                HStack(spacing: 4) {
-                    ForEach(Array(Self.heights.enumerated()), id: \.offset) { _, bar in
-                        Capsule()
-                            .fill(bar.1 ? Bauspiel.Palette.live : Bauspiel.Palette.soft3)
-                            .frame(width: 3, height: bar.0)
-                    }
-                }
-            }
-
-            HStack {
-                Text(L10n.tr("around you"))
-                    .bauspiel(Bauspiel.Typography.meta)
-                    .foregroundStyle(Bauspiel.Palette.grey)
-                Spacer()
-                Text(L10n.tr("you"))
-                    .bauspiel(Bauspiel.Typography.smallLabel)
-                    .foregroundStyle(Bauspiel.Palette.live)
-                Spacer()
-                Text(L10n.tr("around you"))
-                    .bauspiel(Bauspiel.Typography.meta)
-                    .foregroundStyle(Bauspiel.Palette.grey)
-            }
-            .frame(width: 280)
-        }
     }
 }
 

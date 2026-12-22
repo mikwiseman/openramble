@@ -1408,7 +1408,6 @@
 "Not in the list?" = "Nincs a listán?";
 "See everything Ramble can do" = "Nézd meg, mire képes a Ramble";
 "you" = "te";
-"around you" = "körülötted";
 "Still recording?" = "Még folyik a felvétel?";
 "Keep going" = "Folytatás";
 "Recording stopped after a quiet stretch" = "A felvétel hosszú csend után leállt";
@@ -1429,18 +1428,8 @@
 "Connecting adds a plugin on this Mac. Your AI app can then search your dictations and recordings, learn your names, and publish the recordings you choose. Ramble itself still sends nothing." = "A csatlakoztatás egy bővítményt ad ehhez a Machez. Az AI-app így kereshet a diktálásokban és felvételekben, megtanulhatja a neveket, és közzéteheti a választott felvételeket. Maga a Ramble továbbra sem küld semmit.";
 "Your numbers" = "Az Ön számai";
 "Close" = "Bezárás";
-"Copy picture" = "Kép másolása";
-"Save picture…" = "Kép mentése…";
-"Reset" = "Nullázás";
-"Reset your numbers?" = "Nullázza a számait?";
-"Every number goes back to zero. Your dictations stay." = "Minden szám visszaáll nullára. A diktálások megmaradnak.";
-"words a minute" = "szó percenként";
-"%@× typing speed" = "%@× gépelési sebesség";
 "Time saved" = "Megtakarított idő";
-"Longest dictation" = "Leghosszabb diktálás";
-"Voice Lock helped" = "A Voice Lock segített";
 "Days in a row" = "Egymást követő napok";
-"Recognized on this Mac, offline" = "Ezen a Macen felismerve, internet nélkül";
 "The command and the plugin’s MCP server (openramble-mcp) run only on this Mac and open no network ports." = "A parancs és a bővítmény MCP-szervere (openramble-mcp) csak ezen a Macen fut, és nem nyit hálózati portokat.";
 "Original" = "Eredeti";
 "Bullets" = "Felsorolás";
@@ -1504,7 +1493,6 @@
 "“Send it” in other apps" = "„Send it” más appokban";
 "Terminals always send when you end with “Send it.” Turn on other apps here. In the middle of a sentence it stays ordinary text." = "A terminálok mindig elküldik a szöveget, ha a „Send it” szavakkal zárja. Itt kapcsolhat be más appokat. Mondat közben egyszerű szöveg marad.";
 "“Send it” in %@" = "„Send it” itt: %@";
-"Your speaking speed, the time you saved, and a picture to share." = "A beszédsebessége, a megtakarított idő és egy megosztható kép.";
 "Licenses" = "Licencek";
 "More accurate in noisy rooms." = "Pontosabb zajos helyeken.";
 "Stronger recognition in Russian." = "Jobb orosz nyelvű felismerés.";
@@ -1525,3 +1513,5 @@
 "Similar" = "Hasonlók";
 "Shape" = "Átalakítás";
 "Couldn’t shape this dictation. Your words are unchanged." = "Ezt a diktálást nem sikerült átalakítani. A szavai változatlanok.";
+"Words per minute" = "Szó percenként";
+"Time saved is compared with typing %@ words a minute." = "A megtakarított idő percenként %@ szó begépeléséhez képest.";

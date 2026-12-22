@@ -141,4 +141,31 @@ final class ReedMotionTests: XCTestCase {
     private func furthest(_ motion: ReedMotion) throws -> Double {
         try XCTUnwrap(try XCTUnwrap(motion.field).reeds.map { abs($0.lean) }.max())
     }
+
+    func testAFieldThatHearsNothingHasNoSunAndALightBreeze() throws {
+        let motion = ReedMotion(size: .stage, hears: false)
+        XCTAssertFalse(motion.hasSun)
+        XCTAssertEqual(motion.sky, 0)
+        motion.turn(to: .listening)
+        motion.level = 1
+        run(motion, 1.2, width: 390)
+        XCTAssertLessThan(try XCTUnwrap(motion.field).level, 0.06, "it does not listen, whatever it is told")
+        var strongest = 0.0
+        for _ in 0..<8 {
+            run(motion, 1, width: 390)
+            strongest = max(strongest, try XCTUnwrap(motion.field).level)
+        }
+        XCTAssertGreaterThan(strongest, 0.15)
+        XCTAssertLessThan(strongest, 0.35)
+        XCTAssertEqual(motion.pace(still: true), .none, "Reduce Motion: they stand")
+    }
+
+    func testAHandMovesReedsThatStand() {
+        let motion = ReedMotion(size: .stage, hears: false)
+        motion.turn(to: .listening)
+        run(motion, 1.5, width: 390)
+        XCTAssertEqual(motion.pace(), .slow)
+        motion.brush(at: 200, speed: 900)
+        XCTAssertEqual(motion.pace(), .full)
+    }
 }

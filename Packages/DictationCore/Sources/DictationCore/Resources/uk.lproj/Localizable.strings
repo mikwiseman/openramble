@@ -1408,7 +1408,6 @@
 "Not in the list?" = "Немає у списку?";
 "See everything Ramble can do" = "Побачити все, що вміє Ramble";
 "you" = "ви";
-"around you" = "навколо вас";
 "Still recording?" = "Ще записуєте?";
 "Keep going" = "Продовжити";
 "Recording stopped after a quiet stretch" = "Запис зупинено після довгої тиші";
@@ -1429,18 +1428,8 @@
 "Connecting adds a plugin on this Mac. Your AI app can then search your dictations and recordings, learn your names, and publish the recordings you choose. Ramble itself still sends nothing." = "Підключення додає плагін на цей Mac. Ваша ШІ-програма зможе шукати у ваших диктуваннях і записах, вивчати імена та публікувати обрані вами записи. Сам Ramble і надалі нічого не надсилає.";
 "Your numbers" = "Ваші цифри";
 "Close" = "Закрити";
-"Copy picture" = "Копіювати картинку";
-"Save picture…" = "Зберегти картинку…";
-"Reset" = "Скинути";
-"Reset your numbers?" = "Скинути ваші цифри?";
-"Every number goes back to zero. Your dictations stay." = "Усі числа повернуться до нуля. Диктування залишаться.";
-"words a minute" = "слів за хвилину";
-"%@× typing speed" = "%@× від швидкості друку";
 "Time saved" = "Заощаджено";
-"Longest dictation" = "Найдовше диктування";
-"Voice Lock helped" = "Voice Lock допоміг";
 "Days in a row" = "Днів поспіль";
-"Recognized on this Mac, offline" = "Розпізнано на цьому Mac, без інтернету";
 "The command and the plugin’s MCP server (openramble-mcp) run only on this Mac and open no network ports." = "Команда та MCP-сервер плагіна (openramble-mcp) працюють лише на цьому Mac і не відкривають мережевих портів.";
 "Original" = "Оригінал";
 "Bullets" = "Список";
@@ -1504,7 +1493,6 @@
 "“Send it” in other apps" = "«Send it» в інших програмах";
 "Terminals always send when you end with “Send it.” Turn on other apps here. In the middle of a sentence it stays ordinary text." = "У терміналах текст надсилається завжди, якщо закінчити словами «Send it». Тут можна ввімкнути інші програми. Посеред речення це звичайний текст.";
 "“Send it” in %@" = "«Send it» у %@";
-"Your speaking speed, the time you saved, and a picture to share." = "Швидкість вашої мови, заощаджений час і картинка, якою можна поділитися.";
 "Licenses" = "Ліцензії";
 "More accurate in noisy rooms." = "Точніше в шумних місцях.";
 "Stronger recognition in Russian." = "Краще розуміє російську.";
@@ -1525,3 +1513,5 @@
 "Similar" = "Схожі";
 "Shape" = "Оформити";
 "Couldn’t shape this dictation. Your words are unchanged." = "Не вдалося оформити цю диктовку. Ваші слова не змінилися.";
+"Words per minute" = "Слів за хвилину";
+"Time saved is compared with typing %@ words a minute." = "Час заощаджено порівняно з набором зі швидкістю %@ слова за хвилину.";

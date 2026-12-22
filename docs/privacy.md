@@ -43,7 +43,7 @@ On macOS, OpenRamble stores audio and transcripts only on your Mac in `~/Library
 - **Voiceprints, Voice Lock, and Spotlight.** Local Voiceprints (`voiceprints.json`) are created only when you choose "Remember this voice locally", and the optional Voice Lock profile (`voice-lock-profile.json`, ~1 KB vector) is learned only when Voice Lock is turned on; both stay on this Mac, are excluded from backups, and can be deleted in one click. Optional local Spotlight indexing is off by default and clears immediately when turned off.
 - **Error reports.** Choosing Settings, About, Save Error Report writes a local ZIP with technical events, timings, error codes, and scrubbed crash reports. It never contains audio, transcripts, or clipboard contents, and OpenRamble never uploads it. See [docs/diagnostics.md](diagnostics.md).
 - **Local numbers and recovery.**
-  - **Your numbers (local stats)** stores only numeric counters and calendar dates (`YYYY-MM-DD`) — never a single spoken word — and can be reset in one click.
+  - **Your numbers (local stats)** stores only numeric counters and calendar dates (`YYYY-MM-DD`), never a single spoken word. The file stays on the device.
   - **Crash recovery drafts** keep local checkpoints of in-progress or Esc-canceled takes until cleared or recovered, until your History setting says that a take of that age goes, or until you choose Delete all in History.
   - **Beside a take** History keeps when each word was said, and any moments you flagged with their labels. Deleting the take deletes them too. A recording's folder also keeps the notes you typed.
   - **Zero-config repo context** reads repository filenames and documentation into ephemeral RAM for the active take only and never writes paths or symbols to disk or logs.

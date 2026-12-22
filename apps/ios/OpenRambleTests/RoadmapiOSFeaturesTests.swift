@@ -3,6 +3,7 @@ import DictationCore
 import LocalASR
 import OpenRambleKit
 import UIKit
+import SwiftUI
 import XCTest
 @testable import OpenRamble
 
@@ -673,33 +674,35 @@ final class RoadmapiOSFeaturesTests: XCTestCase {
         )
     }
 
-    // MARK: - #20 Local Ramble Telemetry & Shareable Bauspiel Stats Card
+    // MARK: - Your numbers
 
-    func testRambleStatsRecordsNumericMetricsOnlyAndRendersBauspielShareCardPNG() async throws {
+    func testTheNumbersKeepNoWords() async throws {
         let rig = await Rig(autoCopy: { _ in })
         defer { rig.clean() }
         await rig.engine.say("secret unicorn passphrase alpha beta gamma")
-
         await rig.dictation.start()
         await rig.dictation.finish()
 
         XCTAssertEqual(rig.dictation.statsSnapshot.totalTakes, 1)
-        XCTAssertGreaterThanOrEqual(rig.dictation.statsSnapshot.totalWords, 5)
+        XCTAssertEqual(rig.dictation.statsSnapshot.totalWords, 6)
         XCTAssertGreaterThan(rig.dictation.statsSnapshot.totalAudioSeconds, 0)
+        let kept = String(decoding: try LocalFile.read(rig.dictation.statsStore.fileURL), as: UTF8.self)
+        XCTAssertFalse(kept.contains("unicorn"))
+        XCTAssertFalse(kept.contains("passphrase"))
+    }
 
-        // Verify zero words are persisted in the stats JSON file on disk.
-        let statsData = try LocalFile.read(rig.dictation.statsStore.fileURL)
-        let rawJSON = String(decoding: statsData, as: UTF8.self)
-        XCTAssertFalse(rawJSON.contains("unicorn"))
-        XCTAssertFalse(rawJSON.contains("passphrase"))
-
-        // Verify deterministic Bauspiel sculpture + rendered PNG export.
-        let blocks = BauspielSculptureLayout.generate(from: rig.dictation.statsSnapshot)
-        XCTAssertGreaterThanOrEqual(blocks.count, 4)
-
-        let pngData = BauspielStatsCardRenderer.renderPNG(snapshot: rig.dictation.statsSnapshot, scale: 2)
-        XCTAssertNotNil(pngData)
-        XCTAssertGreaterThan(pngData?.count ?? 0, 512)
+    @MainActor
+    func testTheNumbersAreSharedAsAPicture() throws {
+        var stats = RambleStatsSnapshot()
+        for ago in 0..<12 {
+            stats.add(.init(wordCount: 100 + ago * 40, audioSeconds: 60, recordedAt: .now.addingTimeInterval(Double(-ago) * 86_400)))
+        }
+        let file = try XCTUnwrap(NumbersView.picture(of: RambleNumbers(stats), in: EnvironmentValues()))
+        let picture = try XCTUnwrap(UIImage(contentsOfFile: file.path))
+        XCTAssertEqual(picture.size.width * picture.scale, 390 * 3)
+        let attached = XCTAttachment(contentsOfFile: file)
+        attached.lifetime = .keepAlways
+        add(attached)
     }
 
     // MARK: - #21 Moment Flags + Eyes-Free Pocket Walk Mode

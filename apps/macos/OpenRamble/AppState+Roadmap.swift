@@ -539,32 +539,17 @@ extension AppState {
         shapeProblem = nil
     }
 
-    // MARK: - #20 Local Ramble Telemetry
+    // MARK: - Your numbers
 
-    public func recordRambleStats(
-        text: String,
-        audioSeconds: TimeInterval,
-        wasNoisyVoiceLockRescue: Bool = false
-    ) {
+    /// Counts one dictation: how many words, how long. Never which.
+    func countDictation(text: String, audioSeconds: TimeInterval) {
         guard let store = rambleStatsStore else { return }
-        let words = RambleTakeMetrics.countWords(in: text)
-        guard words > 0 || audioSeconds > 0 else { return }
-        let metrics = RambleTakeMetrics(
-            wordCount: words,
-            audioSeconds: max(0, audioSeconds),
-            wasNoisyVoiceLockRescue: wasNoisyVoiceLockRescue
-        )
-        if let updated = try? store.record(metrics) {
-            rambleStats = updated
-        }
+        let take = RambleTakeMetrics(wordCount: RambleTakeMetrics.countWords(in: text), audioSeconds: audioSeconds)
+        guard take.wordCount > 0, let updated = try? store.record(take) else { return }
+        rambleStats = updated
     }
 
-    public func resetRambleStats() {
-        try? rambleStatsStore?.reset()
-        rambleStats = RambleStatsSnapshot()
-    }
-
-    // MARK: - #21 Moment flags in recordings
+    // MARK: - #21 Moment flags    // MARK: - #21 Moment flags in recordings
 
     public func momentFlags(for id: UUID) -> [MomentFlag] {
         momentFlagsByItemID[id]?.flags ?? []

@@ -1089,11 +1089,6 @@ final class Dictation {
         try? crashRecoveryStore.remove(id: id)
     }
 
-    func resetStats() {
-        try? statsStore.reset()
-        statsSnapshot = statsStore.load()
-    }
-
     /// Everything written here as one Markdown file, for the share sheet.
     /// Nothing when there are no words to take along.
     func dictationsAsMarkdown() -> URL? {
@@ -1155,17 +1150,11 @@ final class Dictation {
 
     private func recordStatsIfAllowed(for take: Take) {
         guard take.hasWords, take.voiceLockSuppressed != true else { return }
-        let words = RambleTakeMetrics.countWords(in: take.text)
-        guard words > 0 else { return }
         let metrics = RambleTakeMetrics(
-            wordCount: words,
-            audioSeconds: take.duration,
-            wasNoisyVoiceLockRescue: take.voiceLockPartialFiltered == true,
-            recordedAt: take.recordedAt
+            wordCount: RambleTakeMetrics.countWords(in: take.text), audioSeconds: take.duration, recordedAt: take.recordedAt
         )
-        if let updated = try? statsStore.record(metrics) {
-            statsSnapshot = updated
-        }
+        guard metrics.wordCount > 0, let updated = try? statsStore.record(metrics) else { return }
+        statsSnapshot = updated
     }
 
     func start() async {

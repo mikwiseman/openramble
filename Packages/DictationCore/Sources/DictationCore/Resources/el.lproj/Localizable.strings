@@ -1408,7 +1408,6 @@
 "Not in the list?" = "Δεν είναι στη λίστα;";
 "See everything Ramble can do" = "Δείτε όλα όσα μπορεί να κάνει το Ramble";
 "you" = "εσείς";
-"around you" = "γύρω σας";
 "Still recording?" = "Γίνεται ακόμα εγγραφή;";
 "Keep going" = "Συνέχεια";
 "Recording stopped after a quiet stretch" = "Η εγγραφή σταμάτησε μετά από μεγάλη σιωπή";
@@ -1429,18 +1428,8 @@
 "Connecting adds a plugin on this Mac. Your AI app can then search your dictations and recordings, learn your names, and publish the recordings you choose. Ramble itself still sends nothing." = "Η σύνδεση προσθέτει ένα πρόσθετο σε αυτό το Mac. Η εφαρμογή AI μπορεί τότε να αναζητά στις υπαγορεύσεις και τις εγγραφές σας, να μάθει τα ονόματά σας και να δημοσιεύσει τις εγγραφές που επιλέγετε. Το ίδιο το Ramble δεν στέλνει τίποτα.";
 "Your numbers" = "Οι αριθμοί σας";
 "Close" = "Κλείσιμο";
-"Copy picture" = "Αντιγραφή εικόνας";
-"Save picture…" = "Αποθήκευση εικόνας…";
-"Reset" = "Μηδενισμός";
-"Reset your numbers?" = "Μηδενισμός των αριθμών σας;";
-"Every number goes back to zero. Your dictations stay." = "Όλοι οι αριθμοί επιστρέφουν στο μηδέν. Οι υπαγορεύσεις σας μένουν.";
-"words a minute" = "λέξεις το λεπτό";
-"%@× typing speed" = "%@× της πληκτρολόγησης";
 "Time saved" = "Χρόνος που κερδίσατε";
-"Longest dictation" = "Μεγαλύτερη υπαγόρευση";
-"Voice Lock helped" = "Το Voice Lock βοήθησε";
 "Days in a row" = "Συνεχόμενες ημέρες";
-"Recognized on this Mac, offline" = "Αναγνωρίστηκε σε αυτό το Mac, χωρίς σύνδεση";
 "The command and the plugin’s MCP server (openramble-mcp) run only on this Mac and open no network ports." = "Η εντολή και ο διακομιστής MCP του πρόσθετου (openramble-mcp) λειτουργούν μόνο σε αυτό το Mac και δεν ανοίγουν θύρες δικτύου.";
 "Original" = "Αρχικό";
 "Bullets" = "Λίστα";
@@ -1504,7 +1493,6 @@
 "“Send it” in other apps" = "«Send it» σε άλλες εφαρμογές";
 "Terminals always send when you end with “Send it.” Turn on other apps here. In the middle of a sentence it stays ordinary text." = "Τα τερματικά στέλνουν πάντα όταν τελειώνετε με «Send it». Ενεργοποιήστε εδώ άλλες εφαρμογές. Στη μέση μιας πρότασης παραμένει απλό κείμενο.";
 "“Send it” in %@" = "«Send it» στην εφαρμογή %@";
-"Your speaking speed, the time you saved, and a picture to share." = "Η ταχύτητα της ομιλίας σας, ο χρόνος που κερδίσατε και μια εικόνα για κοινή χρήση.";
 "Licenses" = "Άδειες χρήσης";
 "More accurate in noisy rooms." = "Πιο ακριβές σε θορυβώδεις χώρους.";
 "Stronger recognition in Russian." = "Καλύτερη αναγνώριση ρωσικών.";
@@ -1525,3 +1513,5 @@
 "Similar" = "Παρόμοια";
 "Shape" = "Μορφοποίηση";
 "Couldn’t shape this dictation. Your words are unchanged." = "Δεν ήταν δυνατή η μορφοποίηση αυτής της υπαγόρευσης. Τα λόγια σας δεν άλλαξαν.";
+"Words per minute" = "Λέξεις ανά λεπτό";
+"Time saved is compared with typing %@ words a minute." = "Ο χρόνος που κερδίσατε, σε σύγκριση με πληκτρολόγηση %@ λέξεων το λεπτό.";

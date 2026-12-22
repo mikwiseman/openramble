@@ -1408,7 +1408,6 @@
 "Not in the list?" = "Pas dans la liste ?";
 "See everything Ramble can do" = "Voir tout ce que Ramble sait faire";
 "you" = "vous";
-"around you" = "autour de vous";
 "Still recording?" = "Vous enregistrez toujours ?";
 "Keep going" = "Continuer";
 "Recording stopped after a quiet stretch" = "Enregistrement arrêté après un long silence";
@@ -1429,18 +1428,8 @@
 "Connecting adds a plugin on this Mac. Your AI app can then search your dictations and recordings, learn your names, and publish the recordings you choose. Ramble itself still sends nothing." = "La connexion ajoute un module sur ce Mac. Votre app d’IA peut alors chercher dans vos dictées et enregistrements, apprendre vos noms et publier les enregistrements choisis. Ramble lui-même n’envoie toujours rien.";
 "Your numbers" = "Vos chiffres";
 "Close" = "Fermer";
-"Copy picture" = "Copier l’image";
-"Save picture…" = "Enregistrer l’image…";
-"Reset" = "Réinitialiser";
-"Reset your numbers?" = "Réinitialiser vos chiffres ?";
-"Every number goes back to zero. Your dictations stay." = "Tous les chiffres reviennent à zéro. Vos dictées restent.";
-"words a minute" = "mots par minute";
-"%@× typing speed" = "%@× la vitesse de frappe";
 "Time saved" = "Temps gagné";
-"Longest dictation" = "Dictée la plus longue";
-"Voice Lock helped" = "Voice Lock a aidé";
 "Days in a row" = "Jours d’affilée";
-"Recognized on this Mac, offline" = "Reconnu sur ce Mac, hors ligne";
 "The command and the plugin’s MCP server (openramble-mcp) run only on this Mac and open no network ports." = "La commande et le serveur MCP du module (openramble-mcp) fonctionnent uniquement sur ce Mac et n’ouvrent aucun port réseau.";
 "Original" = "Original";
 "Bullets" = "Puces";
@@ -1504,7 +1493,6 @@
 "“Send it” in other apps" = "« Send it » dans d’autres apps";
 "Terminals always send when you end with “Send it.” Turn on other apps here. In the middle of a sentence it stays ordinary text." = "Les terminaux envoient toujours quand vous terminez par « Send it ». Activez d’autres apps ici. Au milieu d’une phrase, cela reste du texte ordinaire.";
 "“Send it” in %@" = "« Send it » dans %@";
-"Your speaking speed, the time you saved, and a picture to share." = "Votre vitesse de parole, le temps gagné et une image à partager.";
 "Licenses" = "Licences";
 "More accurate in noisy rooms." = "Plus précis dans les pièces bruyantes.";
 "Stronger recognition in Russian." = "Meilleure reconnaissance du russe.";
@@ -1525,3 +1513,5 @@
 "Similar" = "Résultats proches";
 "Shape" = "Mettre en forme";
 "Couldn’t shape this dictation. Your words are unchanged." = "Impossible de mettre en forme cette dictée. Vos mots sont inchangés.";
+"Words per minute" = "Mots par minute";
+"Time saved is compared with typing %@ words a minute." = "Temps gagné par rapport à une frappe de %@ mots par minute.";

@@ -1408,7 +1408,6 @@
 "Not in the list?" = "Nav sarakstā?";
 "See everything Ramble can do" = "Skatīt visu, ko prot Ramble";
 "you" = "jūs";
-"around you" = "ap jums";
 "Still recording?" = "Vai joprojām ierakstāt?";
 "Keep going" = "Turpināt";
 "Recording stopped after a quiet stretch" = "Ieraksts apturēts pēc ilga klusuma";
@@ -1429,18 +1428,8 @@
 "Connecting adds a plugin on this Mac. Your AI app can then search your dictations and recordings, learn your names, and publish the recordings you choose. Ramble itself still sends nothing." = "Savienošana pievieno spraudni šajā Mac. Jūsu MI lietotne pēc tam var meklēt jūsu diktātos un ierakstos, iemācīties jūsu vārdus un publicēt izvēlētos ierakstus. Pats Ramble neko nesūta.";
 "Your numbers" = "Jūsu skaitļi";
 "Close" = "Aizvērt";
-"Copy picture" = "Kopēt attēlu";
-"Save picture…" = "Saglabāt attēlu…";
-"Reset" = "Atiestatīt";
-"Reset your numbers?" = "Vai atiestatīt jūsu skaitļus?";
-"Every number goes back to zero. Your dictations stay." = "Visi skaitļi atgriežas pie nulles. Diktāti paliek.";
-"words a minute" = "vārdi minūtē";
-"%@× typing speed" = "%@× rakstīšanas ātrums";
 "Time saved" = "Ietaupītais laiks";
-"Longest dictation" = "Garākais diktāts";
-"Voice Lock helped" = "Voice Lock palīdzēja";
 "Days in a row" = "Dienas pēc kārtas";
-"Recognized on this Mac, offline" = "Atpazīts šajā Mac, bezsaistē";
 "The command and the plugin’s MCP server (openramble-mcp) run only on this Mac and open no network ports." = "Komanda un spraudņa MCP serveris (openramble-mcp) darbojas tikai šajā Mac un neatver tīkla portus.";
 "Original" = "Oriģināls";
 "Bullets" = "Saraksts";
@@ -1504,7 +1493,6 @@
 "“Send it” in other apps" = "„Send it” citās lietotnēs";
 "Terminals always send when you end with “Send it.” Turn on other apps here. In the middle of a sentence it stays ordinary text." = "Termināļi vienmēr nosūta, ja beidzat ar „Send it”. Citas lietotnes ieslēdziet šeit. Teikuma vidū tas paliek parasts teksts.";
 "“Send it” in %@" = "„Send it” lietotnē %@";
-"Your speaking speed, the time you saved, and a picture to share." = "Jūsu runas ātrums, ietaupītais laiks un attēls, ar ko dalīties.";
 "Licenses" = "Licences";
 "More accurate in noisy rooms." = "Precīzāk trokšņainās telpās.";
 "Stronger recognition in Russian." = "Labāka krievu valodas atpazīšana.";
@@ -1525,3 +1513,5 @@
 "Similar" = "Līdzīgi";
 "Shape" = "Pārveidot";
 "Couldn’t shape this dictation. Your words are unchanged." = "Neizdevās pārveidot šo diktējumu. Jūsu vārdi nav mainīti.";
+"Words per minute" = "Vārdi minūtē";
+"Time saved is compared with typing %@ words a minute." = "Ietaupītais laiks salīdzinājumā ar rakstīšanu %@ vārdu minūtē.";

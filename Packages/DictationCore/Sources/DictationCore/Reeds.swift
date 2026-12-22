@@ -252,7 +252,10 @@ extension ReedField {
         self.level = phase == .listening ? clamped(level) : 0
     }
 
-    /// A hand moves through the days at `x`, `speed` points a second: the reeds
+    /// The wind on a field that hears nothing: a light gust every eight seconds.
+    static func breeze(at time: Double) -> Double { 0.34 * pow(max(0, sin(time * 0.8 - 0.6)), 6) }
+
+    /// A hand moves through the reeds at `x`, `speed` points a second: the reeds
     /// there give way.
     public mutating func brush(at x: Double, speed: Double) {
         let push = min(3, max(-3, speed / width)) * 2.2
@@ -310,10 +313,12 @@ extension ReedField {
 // MARK: - Drawing
 
 extension ReedField {
-    /// The reeds' colour, and the sun's: its lower edge and its bright top.
+    /// The reeds' colour, and the sun's: its lower edge and its bright top. A
+    /// field that no microphone hears has no sun.
     public struct Paint {
-        public var ink, sun, sunHigh: CGColor
-        public init(ink: CGColor, sun: CGColor, sunHigh: CGColor) {
+        public var ink: CGColor
+        public var sun, sunHigh: CGColor?
+        public init(ink: CGColor, sun: CGColor? = nil, sunHigh: CGColor? = nil) {
             self.ink = ink
             self.sun = sun
             self.sunHigh = sunHigh
@@ -326,7 +331,7 @@ extension ReedField {
         // A layer of its own, because the mist takes away from what is drawn.
         let misty = stage && lying < 1
         if misty { context.beginTransparencyLayer(auxiliaryInfo: nil) }
-        if stage { drawSun(in: context, paint: paint) }
+        if stage, let sun = paint.sun, let sunHigh = paint.sunHigh { drawSun(in: context, sun: sun, sunHigh: sunHigh) }
         // Reeds of one shade are filled together: a field of hundreds is then a
         // few dozen shapes for the processor.
         var shades: [Int: CGMutablePath] = [:]
@@ -436,20 +441,20 @@ extension ReedField {
     public static let sky = 0.19
 
     /// The sun is the recording light: up while the microphone is open.
-    private func drawSun(in context: CGContext, paint: Paint) {
+    private func drawSun(in context: CGContext, sun: CGColor, sunHigh: CGColor) {
         let up = eased(grown) * (1 - eased(down))
         guard up > 0 else { return }
         let radius = min(width * 0.8, height) * 0.145 * (1 + level * 0.06)
         let middle = CGPoint(x: width * 0.5, y: mix(height * 0.86, height * 0.4, up))
         let reach = radius * (2.3 + level * 1.5)
         func shaded(_ colour: CGColor, _ alpha: Double) -> CGColor { colour.copy(alpha: alpha) ?? colour }
-        if let glow = gradient(shaded(paint.sunHigh, (0.16 + 0.14 * level) * up), shaded(paint.sunHigh, 0)) {
+        if let glow = gradient(shaded(sunHigh, (0.16 + 0.14 * level) * up), shaded(sunHigh, 0)) {
             context.drawRadialGradient(
                 glow, startCenter: middle, startRadius: radius * 0.7, endCenter: middle, endRadius: reach,
                 options: .drawsBeforeStartLocation
             )
         }
-        guard let face = gradient(shaded(paint.sunHigh, up), shaded(paint.sun, up)) else { return }
+        guard let face = gradient(shaded(sunHigh, up), shaded(sun, up)) else { return }
         context.saveGState()
         context.addEllipse(in: CGRect(x: middle.x - radius, y: middle.y - radius, width: radius * 2, height: radius * 2))
         context.clip()

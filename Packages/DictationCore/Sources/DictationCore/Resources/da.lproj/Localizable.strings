@@ -1408,7 +1408,6 @@
 "Not in the list?" = "Ikke på listen?";
 "See everything Ramble can do" = "Se alt hvad Ramble kan";
 "you" = "dig";
-"around you" = "omkring dig";
 "Still recording?" = "Optager du stadig?";
 "Keep going" = "Fortsæt";
 "Recording stopped after a quiet stretch" = "Optagelsen stoppede efter lang tids stilhed";
@@ -1429,18 +1428,8 @@
 "Connecting adds a plugin on this Mac. Your AI app can then search your dictations and recordings, learn your names, and publish the recordings you choose. Ramble itself still sends nothing." = "Tilslutning tilføjer et plugin på denne Mac. Din AI-app kan derefter søge i dine dikteringer og optagelser, lære dine navne og udgive de optagelser, du vælger. Ramble selv sender intet.";
 "Your numbers" = "Dine tal";
 "Close" = "Luk";
-"Copy picture" = "Kopier billede";
-"Save picture…" = "Gem billede…";
-"Reset" = "Nulstil";
-"Reset your numbers?" = "Nulstil dine tal?";
-"Every number goes back to zero. Your dictations stay." = "Alle tal går tilbage til nul. Dine dikteringer bliver.";
-"words a minute" = "ord i minuttet";
-"%@× typing speed" = "%@× skrivehastighed";
 "Time saved" = "Sparet tid";
-"Longest dictation" = "Længste diktering";
-"Voice Lock helped" = "Voice Lock hjalp";
 "Days in a row" = "Dage i træk";
-"Recognized on this Mac, offline" = "Genkendt på denne Mac, offline";
 "The command and the plugin’s MCP server (openramble-mcp) run only on this Mac and open no network ports." = "Kommandoen og pluginets MCP-server (openramble-mcp) kører kun på denne Mac og åbner ingen netværksporte.";
 "Original" = "Original";
 "Bullets" = "Punkter";
@@ -1504,7 +1493,6 @@
 "“Send it” in other apps" = "»Send it« i andre apps";
 "Terminals always send when you end with “Send it.” Turn on other apps here. In the middle of a sentence it stays ordinary text." = "Terminaler sender altid, når du slutter med »Send it«. Slå andre apps til her. Midt i en sætning forbliver det almindelig tekst.";
 "“Send it” in %@" = "»Send it« i %@";
-"Your speaking speed, the time you saved, and a picture to share." = "Din talehastighed, den tid, du sparede, og et billede til deling.";
 "Licenses" = "Licenser";
 "More accurate in noisy rooms." = "Mere præcis i støjende rum.";
 "Stronger recognition in Russian." = "Bedre genkendelse af russisk.";
@@ -1525,3 +1513,5 @@
 "Similar" = "Lignende";
 "Shape" = "Omform";
 "Couldn’t shape this dictation. Your words are unchanged." = "Kunne ikke omforme denne diktering. Dine ord er uændrede.";
+"Words per minute" = "Ord pr. minut";
+"Time saved is compared with typing %@ words a minute." = "Sparet tid er sammenlignet med at taste %@ ord i minuttet.";

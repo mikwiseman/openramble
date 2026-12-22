@@ -22,6 +22,7 @@ struct HomeView: View {
     @State private var searching = false
     @State private var flaggedOnly = false
     @State private var showsSettings = false
+    @State private var showsNumbers = false
     @State private var showsWalkMode = false
     @State private var teachesVoice = false
     @State private var choosesFile = false
@@ -94,6 +95,7 @@ struct HomeView: View {
             .accessibilityHidden(true)
         }
         .sheet(isPresented: $showsSettings) { SettingsView() }
+        .sheet(isPresented: $showsNumbers) { NumbersView(stats: dictation.statsSnapshot) }
         .fullScreenCover(isPresented: $showsWalkMode) { WalkModeView() }
         .sheet(isPresented: $teachesVoice) {
             VoiceLockTeachingView(fresh: false, onSkip: { teachesVoice = false },
@@ -175,6 +177,7 @@ struct HomeView: View {
         guard let page = dictation.livePage else { return }
         closeSearch()
         showsSettings = false
+        showsNumbers = false
         teachesVoice = false
         choosesFile = false
         shareItem = nil
@@ -237,7 +240,8 @@ struct HomeView: View {
             ToolbarItem(placement: .topBarLeading) {
                 voiceLock
             }
-            if !wide { visibilityButton }
+            // Nothing said yet is nothing to cover or to search.
+            if !wide && !allVisibleTakes.isEmpty { visibilityButton }
             ToolbarItem(placement: .topBarTrailing) {
                 Button { showsSettings = true } label: {
                     Label("Settings", systemImage: "slider.horizontal.3")
@@ -261,7 +265,7 @@ struct HomeView: View {
                 .padding(16)
             } else {
                 RecordingDock(
-                    search: search,
+                    search: allVisibleTakes.isEmpty ? nil : { search() },
                     openFile: { choosesFile = true },
                     openWalkMode: { showsWalkMode = true }
                 )
@@ -277,6 +281,22 @@ struct HomeView: View {
             } label: {
                 Label(hidden ? "Show text" : "Cover text", systemImage: hidden ? "eye" : "eye.slash")
             }
+        }
+    }
+
+    /// How much was dictated altogether, and the way to the days it was said on.
+    @ViewBuilder private var numbers: some View {
+        if dictation.statsSnapshot.totalWords > 0 {
+            Button { showsNumbers = true } label: {
+                Text(verbatim: NumbersPage.count(dictation.statsSnapshot.totalWords))
+                    .typeset(Bauspiel.Typography.note)
+                    .foregroundStyle(Bauspiel.Palette.secondary)
+                    .monospacedDigit()
+                    .frame(minHeight: 44)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.borderless)
+            .accessibilityHint(Text("Your numbers"))
         }
     }
 
@@ -341,13 +361,17 @@ struct HomeView: View {
                         // The day is a row of its own: a pinned heading would
                         // lie over the words that scroll under it.
                         Section {
-                            Text(TakeList.title(for: group.day))
-                                .onest("Onest-SemiBold", size: 34, relativeTo: .largeTitle)
-                                .foregroundStyle(Bauspiel.Palette.ink)
-                                .accessibilityAddTraits(.isHeader)
-                                .listRowInsets(EdgeInsets(top: 28, leading: 16, bottom: 4, trailing: 16))
-                                .listRowBackground(Color.clear)
-                                .listRowSeparator(.hidden)
+                            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                                Text(TakeList.title(for: group.day))
+                                    .onest("Onest-SemiBold", size: 34, relativeTo: .largeTitle)
+                                    .foregroundStyle(Bauspiel.Palette.ink)
+                                    .accessibilityAddTraits(.isHeader)
+                                Spacer(minLength: 0)
+                                if group.takes.last?.id == takes.last?.id { numbers }
+                            }
+                            .listRowInsets(EdgeInsets(top: 28, leading: 16, bottom: 4, trailing: 16))
+                            .listRowBackground(Color.clear)
+                            .listRowSeparator(.hidden)
                             ForEach(group.takes.reversed()) { take in
                                 historyRow(take, featured: !wide && take.id == store.takes.last?.id)
                                     .id(take.id)
@@ -429,19 +453,13 @@ struct HomeView: View {
 
     private var empty: some View {
         ScrollView {
-            VStack(spacing: 18) {
-                IOSWelcomeWaveformPicture()
-                Text("Tap and talk.")
-                    .typeset(Bauspiel.Typography.display)
-                    .accessibilityAddTraits(.isHeader)
-                Text("Hold to speak and let go, or press once to start and again to stop.")
-                    .typeset(Bauspiel.Typography.body)
-                    .foregroundStyle(Bauspiel.Palette.secondary)
-                    .frame(maxWidth: 310)
-            }
-            .multilineTextAlignment(.center)
-            .frame(maxWidth: .infinity)
-            .padding(20)
+            Text("Tap and talk.")
+                .typeset(Bauspiel.Typography.display)
+                .foregroundStyle(Bauspiel.Palette.ink)
+                .accessibilityAddTraits(.isHeader)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+                .padding(20)
         }
         .defaultScrollAnchor(.center, for: .alignment)
         .scrollBounceBehavior(.basedOnSize)
@@ -687,15 +705,6 @@ enum TakeList {
         return day.formatted((sameYear
             ? Date.FormatStyle.dateTime.weekday(.wide).day().month(.wide)
             : .dateTime.day().month(.wide).year()).locale(locale).startingALine)
-    }
-}
-
-extension Date.FormatStyle {
-    /// For a date that stands first, with nothing before it.
-    var startingALine: Self {
-        var style = self
-        style.capitalizationContext = .beginningOfSentence
-        return style
     }
 }
 

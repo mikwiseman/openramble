@@ -1408,7 +1408,6 @@
 "Not in the list?" = "¿No está en la lista?";
 "See everything Ramble can do" = "Ver todo lo que Ramble puede hacer";
 "you" = "tú";
-"around you" = "a tu alrededor";
 "Still recording?" = "¿Sigues grabando?";
 "Keep going" = "Continuar";
 "Recording stopped after a quiet stretch" = "Grabación detenida tras un largo silencio";
@@ -1429,18 +1428,8 @@
 "Connecting adds a plugin on this Mac. Your AI app can then search your dictations and recordings, learn your names, and publish the recordings you choose. Ramble itself still sends nothing." = "Conectar añade un complemento en este Mac. Tu app de IA podrá buscar en tus dictados y grabaciones, aprender tus nombres y publicar las grabaciones que elijas. Ramble en sí sigue sin enviar nada.";
 "Your numbers" = "Tus cifras";
 "Close" = "Cerrar";
-"Copy picture" = "Copiar imagen";
-"Save picture…" = "Guardar imagen…";
-"Reset" = "Restablecer";
-"Reset your numbers?" = "¿Restablecer tus cifras?";
-"Every number goes back to zero. Your dictations stay." = "Todos los números vuelven a cero. Tus dictados se quedan.";
-"words a minute" = "palabras por minuto";
-"%@× typing speed" = "%@× que al teclear";
 "Time saved" = "Tiempo ahorrado";
-"Longest dictation" = "Dictado más largo";
-"Voice Lock helped" = "Voice Lock ayudó";
 "Days in a row" = "Días seguidos";
-"Recognized on this Mac, offline" = "Reconocido en este Mac, sin conexión";
 "The command and the plugin’s MCP server (openramble-mcp) run only on this Mac and open no network ports." = "El comando y el servidor MCP del complemento (openramble-mcp) funcionan solo en este Mac y no abren puertos de red.";
 "Original" = "Original";
 "Bullets" = "Viñetas";
@@ -1504,7 +1493,6 @@
 "“Send it” in other apps" = "«Send it» en otras apps";
 "Terminals always send when you end with “Send it.” Turn on other apps here. In the middle of a sentence it stays ordinary text." = "Los terminales siempre envían cuando terminas con «Send it». Activa otras apps aquí. En medio de una frase sigue siendo texto normal.";
 "“Send it” in %@" = "«Send it» en %@";
-"Your speaking speed, the time you saved, and a picture to share." = "Tu velocidad al hablar, el tiempo que ahorraste y una imagen para compartir.";
 "Licenses" = "Licencias";
 "More accurate in noisy rooms." = "Más preciso en salas ruidosas.";
 "Stronger recognition in Russian." = "Mejor reconocimiento del ruso.";
@@ -1525,3 +1513,5 @@
 "Similar" = "Parecidos";
 "Shape" = "Dar forma";
 "Couldn’t shape this dictation. Your words are unchanged." = "No se pudo dar forma a este dictado. Tus palabras no han cambiado.";
+"Words per minute" = "Palabras por minuto";
+"Time saved is compared with typing %@ words a minute." = "Tiempo ahorrado frente a teclear %@ palabras por minuto.";

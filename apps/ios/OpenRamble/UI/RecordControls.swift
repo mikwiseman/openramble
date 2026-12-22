@@ -134,6 +134,9 @@ struct RecordingDock: View {
                             .disabled(!dictation.isRecording && !dictation.isPaused)
                     } else if let search {
                         GlassCircle(tool: "il-search", label: "Search", action: search)
+                    } else {
+                        // The button stays in the middle.
+                        Color.clear.frame(height: 1)
                     }
                 }
                 .frame(maxWidth: .infinity)

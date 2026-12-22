@@ -1408,7 +1408,6 @@
 "Not in the list?" = "Nie je v zozname?";
 "See everything Ramble can do" = "Zobraziť všetko, čo Ramble dokáže";
 "you" = "vy";
-"around you" = "okolo vás";
 "Still recording?" = "Ešte nahrávate?";
 "Keep going" = "Pokračovať";
 "Recording stopped after a quiet stretch" = "Nahrávanie sa zastavilo po dlhom tichu";
@@ -1429,18 +1428,8 @@
 "Connecting adds a plugin on this Mac. Your AI app can then search your dictations and recordings, learn your names, and publish the recordings you choose. Ramble itself still sends nothing." = "Pripojenie pridá plugin na tento Mac. Vaša AI aplikácia potom môže hľadať vo vašich diktátoch a nahrávkach, naučiť sa vaše mená a publikovať vybrané nahrávky. Samotný Ramble nič neodosiela.";
 "Your numbers" = "Vaše čísla";
 "Close" = "Zavrieť";
-"Copy picture" = "Kopírovať obrázok";
-"Save picture…" = "Uložiť obrázok…";
-"Reset" = "Vynulovať";
-"Reset your numbers?" = "Vynulovať vaše čísla?";
-"Every number goes back to zero. Your dictations stay." = "Všetky čísla sa vrátia na nulu. Diktáty zostanú.";
-"words a minute" = "slov za minútu";
-"%@× typing speed" = "%@× rýchlosť písania";
 "Time saved" = "Ušetrený čas";
-"Longest dictation" = "Najdlhší diktát";
-"Voice Lock helped" = "Voice Lock pomohol";
 "Days in a row" = "Dni po sebe";
-"Recognized on this Mac, offline" = "Rozpoznané na tomto Macu, offline";
 "The command and the plugin’s MCP server (openramble-mcp) run only on this Mac and open no network ports." = "Príkaz aj MCP server pluginu (openramble-mcp) bežia len na tomto Macu a neotvárajú žiadne sieťové porty.";
 "Original" = "Originál";
 "Bullets" = "Odrážky";
@@ -1504,7 +1493,6 @@
 "“Send it” in other apps" = "„Send it“ v ďalších aplikáciách";
 "Terminals always send when you end with “Send it.” Turn on other apps here. In the middle of a sentence it stays ordinary text." = "Terminály odošlú text vždy, keď skončíte slovami „Send it“. Ďalšie aplikácie zapnete tu. Uprostred vety to zostane bežný text.";
 "“Send it” in %@" = "„Send it“ v aplikácii %@";
-"Your speaking speed, the time you saved, and a picture to share." = "Vaša rýchlosť reči, ušetrený čas a obrázok na zdieľanie.";
 "Licenses" = "Licencie";
 "More accurate in noisy rooms." = "Presnejšie v hlučných miestnostiach.";
 "Stronger recognition in Russian." = "Lepšie rozpoznávanie ruštiny.";
@@ -1525,3 +1513,5 @@
 "Similar" = "Podobné";
 "Shape" = "Pretvoriť";
 "Couldn’t shape this dictation. Your words are unchanged." = "Toto diktovanie sa nepodarilo pretvoriť. Vaše slová zostali nezmenené.";
+"Words per minute" = "Slová za minútu";
+"Time saved is compared with typing %@ words a minute." = "Ušetrený čas v porovnaní s písaním rýchlosťou %@ slov za minútu.";

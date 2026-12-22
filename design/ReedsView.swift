@@ -12,6 +12,9 @@ import SwiftUI
 /// picture, so a voice never makes the page around the reeds compose itself
 /// again. It says nothing to a screen reader: the words beside it do.
 struct ReedsView: View {
+    /// The field in the capsule and beside a name.
+    static let small = CGSize(width: 72, height: 28)
+
     let motion: ReedMotion
     let phase: ReedField.Phase
     var ink = Bauspiel.Palette.ink
@@ -22,7 +25,7 @@ struct ReedsView: View {
 
     var body: some View {
         GeometryReader { place in
-            FieldSurface(ink: ink, sky: motion.sky) {
+            FieldSurface(ink: ink, sky: motion.sky, hasSun: motion.hasSun) {
                 motion.turn(to: phase)
                 return motion.pace(still: still).picturesPerSecond
             } picture: { width, height, time in
@@ -36,6 +39,79 @@ struct ReedsView: View {
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+}
+
+/// The field of the first page. No microphone is open, so it has no sun and
+/// only a light breeze, and a hand that moves over the reeds strokes them.
+struct QuietReeds: View {
+    @State private var motion = ReedMotion(size: .stage, hears: false)
+    /// Where the hand is. A new place is a new picture.
+    @State private var hand: CGFloat?
+    @Environment(\.accessibilityReduceMotion) private var still
+
+    var body: some View {
+        FieldSurface(ink: Bauspiel.Palette.ink) {
+            motion.turn(to: .listening)
+            return motion.pace(still: still).picturesPerSecond
+        } picture: { [hand] width, height, time in
+            _ = hand
+            motion.move(width: width, height: height, at: time, still: still)
+            return motion.field
+        }
+        .contentShape(.rect)
+        .modifier(Strokes { stroke in
+            if let stroke, !still { motion.brush(at: stroke.x, speed: stroke.speed) }
+            hand = stroke?.x
+        })
+        .accessibilityHidden(true)
+    }
+}
+
+/// A finger or a pointer that moves over reeds, as a hand in the grass.
+struct Strokes: ViewModifier {
+    struct Stroke {
+        /// Points from the side where writing begins.
+        let x: CGFloat
+        /// Points a second.
+        let speed: Double
+    }
+
+    /// The hand at a new place, and `nil` when it is gone.
+    let act: (Stroke?) -> Void
+
+    @State private var width: CGFloat = 0
+    @State private var last: (x: CGFloat, time: TimeInterval)?
+    @Environment(\.layoutDirection) private var direction
+
+    func body(content: Content) -> some View {
+        content
+            .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
+            #if os(macOS)
+            .onContinuousHover { hover in
+                if case let .active(place) = hover { move(to: place.x) } else { leave() }
+            }
+            #else
+            // The page under it can still be scrolled.
+            .simultaneousGesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { move(to: $0.location.x) }
+                    .onEnded { _ in leave() }
+            )
+            #endif
+    }
+
+    private func move(to place: CGFloat) {
+        guard width > 0 else { return }
+        let x = min(max(0, direction == .rightToLeft ? width - place : place), width)
+        let now = ProcessInfo.processInfo.systemUptime
+        act(Stroke(x: x, speed: last.map { Double(x - $0.x) / max(0.008, now - $0.time) } ?? 0))
+        last = (x, now)
+    }
+
+    private func leave() {
+        last = nil
+        act(nil)
     }
 }
 
@@ -54,6 +130,10 @@ struct FieldSurface: FieldRepresentable {
     let ink: Color
     /// The part of the field's height left free above it.
     var sky = 0.0
+    /// Points left free at either side, where a bent reed reaches.
+    var sides = 0.0
+    /// The sun is the recording light, so only a page that records has one.
+    var hasSun = false
     /// Pictures a second that are needed now, none while nothing moves.
     let rate: @MainActor () -> Int
     /// The field as it is at a moment.
@@ -61,13 +141,14 @@ struct FieldSurface: FieldRepresentable {
 
     private func show(on surface: FieldLayer, in environment: EnvironmentValues) {
         surface.sky = sky
+        surface.sides = sides
         surface.rate = rate
         surface.picture = picture
         surface.isMirrored = environment.layoutDirection == .rightToLeft
         surface.paint = ReedField.Paint(
             ink: ink.resolve(in: environment).cgColor,
-            sun: Bauspiel.Palette.live.resolve(in: environment).cgColor,
-            sunHigh: Bauspiel.Brand.dot.resolve(in: environment).cgColor
+            sun: hasSun ? Bauspiel.Palette.live.resolve(in: environment).cgColor : nil,
+            sunHigh: hasSun ? Bauspiel.Brand.dot.resolve(in: environment).cgColor : nil
         )
         surface.redraw()
     }
@@ -84,6 +165,7 @@ struct FieldSurface: FieldRepresentable {
 final class FieldLayer: FieldPlatformView {
     fileprivate var paint: ReedField.Paint?
     fileprivate var sky = 0.0
+    fileprivate var sides = 0.0
     /// Writing begins where the reader's lines do, and so does the wind.
     fileprivate var isMirrored = false
     fileprivate var rate: @MainActor () -> Int = { 0 }
@@ -173,8 +255,8 @@ final class FieldLayer: FieldPlatformView {
 
     private func paint(on canvas: CGContext) {
         let height = bounds.height / (1 + sky)
-        guard let paint, let field = picture(bounds.width, height, CACurrentMediaTime()) else { return }
-        canvas.translateBy(x: isMirrored ? bounds.width : 0, y: bounds.height - height)
+        guard let paint, let field = picture(bounds.width - sides * 2, height, CACurrentMediaTime()) else { return }
+        canvas.translateBy(x: isMirrored ? bounds.width - sides : sides, y: bounds.height - height)
         if isMirrored { canvas.scaleBy(x: -1, y: 1) }
         field.draw(in: canvas, paint: paint)
     }

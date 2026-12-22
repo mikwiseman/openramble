@@ -925,7 +925,7 @@ struct OverlayView: View {
             motion: model.reeds, phase: content.reeds,
             ink: content.hearsYou ? Bauspiel.Palette.live : Bauspiel.Palette.ink
         ) { [model] in model.loudness }
-            .frame(width: Bauspiel.Size.reeds.width, height: Bauspiel.Size.reeds.height)
+            .frame(width: ReedsView.small.width, height: ReedsView.small.height)
     }
 
     private func take(_ content: OverlayContent) -> some View {

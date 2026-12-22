@@ -2137,7 +2137,6 @@ private struct AboutView: View {
     @State private var showDeleteConfirmation = false
     @State private var showHebrewRemovalConfirmation = false
     @State private var showsCredits = false
-    @State private var showsStats = false
     @State private var versionCopied = false
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -2290,17 +2289,6 @@ private struct AboutView: View {
 
             BlockSection(L10n.tr("Guide")) {
                 BlockRow(
-                    title: L10n.tr("Your numbers"),
-                    detail: L10n.tr("Your speaking speed, the time you saved, and a picture to share."),
-                    symbol: "chart.bar.xaxis"
-                ) {
-                    Button(L10n.tr("Show")) {
-                        showsStats = true
-                    }
-                    .buttonStyle(SoftButtonStyle())
-                }
-                BlockDivider(inset: 54)
-                BlockRow(
                     title: L10n.tr("How Ramble works"),
                     detail: L10n.tr("Shortcuts, voice commands, Clean-up, and meeting tools."),
                     symbol: "book.pages"
@@ -2394,8 +2382,5 @@ private struct AboutView: View {
             }
         }
         .task { await state.refreshModelState() }
-        .sheet(isPresented: $showsStats) {
-            BauspielStatsSheet(state: state)
-        }
     }
 }

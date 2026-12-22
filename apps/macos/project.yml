@@ -78,6 +78,8 @@ targets:
       - path: OpenRamble
       - path: ../../design/Neutral.swift
       - path: ../../design/ReedsView.swift
+      - path: ../../design/DayField.swift
+      - path: ../../design/ShapedText.swift
       - path: ../../design/OnestCascade.swift
       - path: ../../design/fonts/Onest.ttf
         buildPhase: resources
@@ -268,6 +270,8 @@ targets:
       - path: OpenRambleTests
       - path: ../../design/Neutral.swift
       - path: ../../design/ReedsView.swift
+      - path: ../../design/DayField.swift
+      - path: ../../design/ShapedText.swift
       - path: ../../design/OnestCascade.swift
       - path: OpenRamble
         excludes:

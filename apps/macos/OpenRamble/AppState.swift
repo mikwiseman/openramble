@@ -1416,7 +1416,6 @@ public final class AppState: ObservableObject {
             applyMomentFlagShortcut()
         }
     }
-    @Published public var showsStatsSheet = false
 
     public let rollingRamblePolicy = RollingRamblePolicy()
     public let hardwareTriggers: HardwareTriggerController
@@ -2647,7 +2646,7 @@ public final class AppState: ObservableObject {
                         voiceLockDeviceKey: leftOutByLock ? microphone : nil
                     )
                     if joined {
-                        self.recordRambleStats(text: text, audioSeconds: duration, wasNoisyVoiceLockRescue: leftOutByLock)
+                        self.countDictation(text: text, audioSeconds: duration)
                         return true
                     }
                     // It could not be joined, so it is kept as a take of its own.
@@ -2677,11 +2676,7 @@ public final class AppState: ObservableObject {
                         DictationHistoryStore.wavDurationSeconds(at: audio) ?? 0,
                         self.controller?.lastTakeWords.last?.end ?? 0
                     )
-                    self.recordRambleStats(
-                        text: text,
-                        audioSeconds: duration,
-                        wasNoisyVoiceLockRescue: leftOutByLock
-                    )
+                    self.countDictation(text: text, audioSeconds: duration)
                 }
                 // Counted, never described: a take kept with no words, once
                 // History really holds it.

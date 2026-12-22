@@ -601,7 +601,7 @@ struct LiveLevelMeters: View {
                 .foregroundStyle(Bauspiel.Palette.ink)
                 .fixedSize()
             ReedsView(motion: reeds, phase: isPaused ? .paused : .listening, ink: ink) { ReedField.loudness(peak: peak()) }
-                .frame(width: Bauspiel.Size.reeds.width, height: Bauspiel.Size.reeds.height)
+                .frame(width: ReedsView.small.width, height: ReedsView.small.height)
         }
     }
 }

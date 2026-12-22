@@ -1408,7 +1408,6 @@
 "Not in the list?" = "Niet in de lijst?";
 "See everything Ramble can do" = "Bekijk alles wat Ramble kan";
 "you" = "jij";
-"around you" = "om je heen";
 "Still recording?" = "Neem je nog op?";
 "Keep going" = "Ga door";
 "Recording stopped after a quiet stretch" = "Opname gestopt na een lange stilte";
@@ -1429,18 +1428,8 @@
 "Connecting adds a plugin on this Mac. Your AI app can then search your dictations and recordings, learn your names, and publish the recordings you choose. Ramble itself still sends nothing." = "Verbinden voegt een plug-in toe op deze Mac. Je AI-app kan dan je dictaten en opnamen doorzoeken, je namen leren en gekozen opnamen publiceren. Ramble zelf verstuurt nog steeds niets.";
 "Your numbers" = "Jouw cijfers";
 "Close" = "Sluit";
-"Copy picture" = "Kopieer afbeelding";
-"Save picture…" = "Bewaar afbeelding…";
-"Reset" = "Zet op nul";
-"Reset your numbers?" = "Je cijfers op nul zetten?";
-"Every number goes back to zero. Your dictations stay." = "Alle cijfers gaan terug naar nul. Je dictaten blijven.";
-"words a minute" = "woorden per minuut";
-"%@× typing speed" = "%@× typsnelheid";
 "Time saved" = "Tijd bespaard";
-"Longest dictation" = "Langste dictaat";
-"Voice Lock helped" = "Voice Lock hielp";
 "Days in a row" = "Dagen op rij";
-"Recognized on this Mac, offline" = "Herkend op deze Mac, offline";
 "The command and the plugin’s MCP server (openramble-mcp) run only on this Mac and open no network ports." = "De opdracht en de MCP-server van de plug-in (openramble-mcp) draaien alleen op deze Mac en openen geen netwerkpoorten.";
 "Original" = "Origineel";
 "Bullets" = "Opsomming";
@@ -1504,7 +1493,6 @@
 "“Send it” in other apps" = "“Send it” in andere apps";
 "Terminals always send when you end with “Send it.” Turn on other apps here. In the middle of a sentence it stays ordinary text." = "Terminals versturen altijd als je eindigt met “Send it”. Zet hier andere apps aan. Midden in een zin blijft het gewone tekst.";
 "“Send it” in %@" = "“Send it” in %@";
-"Your speaking speed, the time you saved, and a picture to share." = "Je spreeksnelheid, de tijd die je bespaarde en een afbeelding om te delen.";
 "Licenses" = "Licenties";
 "More accurate in noisy rooms." = "Nauwkeuriger in lawaaiige ruimtes.";
 "Stronger recognition in Russian." = "Betere herkenning van Russisch.";
@@ -1525,3 +1513,5 @@
 "Similar" = "Vergelijkbaar";
 "Shape" = "Omvormen";
 "Couldn’t shape this dictation. Your words are unchanged." = "Kon dit dictaat niet omvormen. Je woorden zijn ongewijzigd.";
+"Words per minute" = "Woorden per minuut";
+"Time saved is compared with typing %@ words a minute." = "Tijd bespaard vergeleken met %@ woorden per minuut typen.";

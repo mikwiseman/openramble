@@ -1408,7 +1408,6 @@
 "Not in the list?" = "Ei listalla?";
 "See everything Ramble can do" = "Katso kaikki, mitä Ramble osaa";
 "you" = "sinä";
-"around you" = "ympärilläsi";
 "Still recording?" = "Tallennetaanko vielä?";
 "Keep going" = "Jatka";
 "Recording stopped after a quiet stretch" = "Tallennus pysähtyi pitkän hiljaisuuden jälkeen";
@@ -1429,18 +1428,8 @@
 "Connecting adds a plugin on this Mac. Your AI app can then search your dictations and recordings, learn your names, and publish the recordings you choose. Ramble itself still sends nothing." = "Yhdistäminen lisää laajennuksen tähän Maciin. Tekoälysovelluksesi voi sitten hakea saneluistasi ja tallenteistasi, oppia nimesi ja julkaista valitsemasi tallenteet. Ramble itse ei lähetä mitään.";
 "Your numbers" = "Lukusi";
 "Close" = "Sulje";
-"Copy picture" = "Kopioi kuva";
-"Save picture…" = "Tallenna kuva…";
-"Reset" = "Nollaa";
-"Reset your numbers?" = "Nollataanko lukusi?";
-"Every number goes back to zero. Your dictations stay." = "Kaikki luvut palaavat nollaan. Sanelut säilyvät.";
-"words a minute" = "sanaa minuutissa";
-"%@× typing speed" = "%@× kirjoitusnopeus";
 "Time saved" = "Säästetty aika";
-"Longest dictation" = "Pisin sanelu";
-"Voice Lock helped" = "Voice Lock auttoi";
 "Days in a row" = "Päivää peräkkäin";
-"Recognized on this Mac, offline" = "Tunnistettu tällä Macilla ilman verkkoa";
 "The command and the plugin’s MCP server (openramble-mcp) run only on this Mac and open no network ports." = "Komento ja laajennuksen MCP-palvelin (openramble-mcp) toimivat vain tällä Macilla eivätkä avaa verkkoportteja.";
 "Original" = "Alkuperäinen";
 "Bullets" = "Luettelo";
@@ -1504,7 +1493,6 @@
 "“Send it” in other apps" = "”Send it” muissa apeissa";
 "Terminals always send when you end with “Send it.” Turn on other apps here. In the middle of a sentence it stays ordinary text." = "Päätteet lähettävät aina, kun lopetat sanoihin ”Send it”. Ota muita appeja käyttöön tässä. Keskellä lausetta se on tavallista tekstiä.";
 "“Send it” in %@" = "”Send it” apissa %@";
-"Your speaking speed, the time you saved, and a picture to share." = "Puhenopeutesi, säästämäsi aika ja jaettava kuva.";
 "Licenses" = "Lisenssit";
 "More accurate in noisy rooms." = "Tarkempi meluisissa tiloissa.";
 "Stronger recognition in Russian." = "Tunnistaa venäjää paremmin.";
@@ -1525,3 +1513,5 @@
 "Similar" = "Samankaltaiset";
 "Shape" = "Muotoile";
 "Couldn’t shape this dictation. Your words are unchanged." = "Tätä sanelua ei voitu muotoilla. Sanasi ovat ennallaan.";
+"Words per minute" = "Sanaa minuutissa";
+"Time saved is compared with typing %@ words a minute." = "Säästetty aika verrattuna näppäilyyn, %@ sanaa minuutissa.";

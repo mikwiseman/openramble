@@ -1408,7 +1408,6 @@
 "Not in the list?" = "Not in the list?";
 "See everything Ramble can do" = "See everything Ramble can do";
 "you" = "you";
-"around you" = "around you";
 "Still recording?" = "Still recording?";
 "Keep going" = "Keep going";
 "Recording stopped after a quiet stretch" = "Recording stopped after a quiet stretch";
@@ -1429,18 +1428,8 @@
 "Connecting adds a plugin on this Mac. Your AI app can then search your dictations and recordings, learn your names, and publish the recordings you choose. Ramble itself still sends nothing." = "Connecting adds a plugin on this Mac. Your AI app can then search your dictations and recordings, learn your names, and publish the recordings you choose. Ramble itself still sends nothing.";
 "Your numbers" = "Your numbers";
 "Close" = "Close";
-"Copy picture" = "Copy picture";
-"Save picture…" = "Save picture…";
-"Reset" = "Reset";
-"Reset your numbers?" = "Reset your numbers?";
-"Every number goes back to zero. Your dictations stay." = "Every number goes back to zero. Your dictations stay.";
-"words a minute" = "words a minute";
-"%@× typing speed" = "%@× typing speed";
 "Time saved" = "Time saved";
-"Longest dictation" = "Longest dictation";
-"Voice Lock helped" = "Voice Lock helped";
 "Days in a row" = "Days in a row";
-"Recognized on this Mac, offline" = "Recognized on this Mac, offline";
 "The command and the plugin’s MCP server (openramble-mcp) run only on this Mac and open no network ports." = "The command and the plugin’s MCP server (openramble-mcp) run only on this Mac and open no network ports.";
 "Original" = "Original";
 "Bullets" = "Bullets";
@@ -1504,7 +1493,6 @@
 "“Send it” in other apps" = "“Send it” in other apps";
 "Terminals always send when you end with “Send it.” Turn on other apps here. In the middle of a sentence it stays ordinary text." = "Terminals always send when you end with “Send it.” Turn on other apps here. In the middle of a sentence it stays ordinary text.";
 "“Send it” in %@" = "“Send it” in %@";
-"Your speaking speed, the time you saved, and a picture to share." = "Your speaking speed, the time you saved, and a picture to share.";
 "Licenses" = "Licenses";
 "More accurate in noisy rooms." = "More accurate in noisy rooms.";
 "Stronger recognition in Russian." = "Stronger recognition in Russian.";
@@ -1525,3 +1513,5 @@
 "Similar" = "Similar";
 "Shape" = "Shape";
 "Couldn’t shape this dictation. Your words are unchanged." = "Couldn’t shape this dictation. Your words are unchanged.";
+"Words per minute" = "Words per minute";
+"Time saved is compared with typing %@ words a minute." = "Time saved is compared with typing %@ words a minute.";

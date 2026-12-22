@@ -1408,7 +1408,6 @@
 "Not in the list?" = "Ni na seznamu?";
 "See everything Ramble can do" = "Oglejte si vse, kar Ramble zmore";
 "you" = "vi";
-"around you" = "okoli vas";
 "Still recording?" = "Še snemate?";
 "Keep going" = "Nadaljuj";
 "Recording stopped after a quiet stretch" = "Snemanje se je ustavilo po dolgi tišini";
@@ -1429,18 +1428,8 @@
 "Connecting adds a plugin on this Mac. Your AI app can then search your dictations and recordings, learn your names, and publish the recordings you choose. Ramble itself still sends nothing." = "Povezovanje doda vtičnik na ta Mac. Vaša AI-aplikacija lahko nato išče po vaših narekih in posnetkih, se nauči vaših imen in objavi izbrane posnetke. Sam Ramble še vedno ne pošilja ničesar.";
 "Your numbers" = "Vaše številke";
 "Close" = "Zapri";
-"Copy picture" = "Kopiraj sliko";
-"Save picture…" = "Shrani sliko…";
-"Reset" = "Ponastavi";
-"Reset your numbers?" = "Želite ponastaviti svoje številke?";
-"Every number goes back to zero. Your dictations stay." = "Vse številke se vrnejo na nič. Nareki ostanejo.";
-"words a minute" = "besed na minuto";
-"%@× typing speed" = "%@× hitrost tipkanja";
 "Time saved" = "Prihranjen čas";
-"Longest dictation" = "Najdaljši narek";
-"Voice Lock helped" = "Voice Lock je pomagal";
 "Days in a row" = "Dni zapored";
-"Recognized on this Mac, offline" = "Prepoznano na tem Macu, brez povezave";
 "The command and the plugin’s MCP server (openramble-mcp) run only on this Mac and open no network ports." = "Ukaz in strežnik MCP vtičnika (openramble-mcp) delujeta samo na tem Macu in ne odpirata omrežnih vrat.";
 "Original" = "Izvirnik";
 "Bullets" = "Seznam";
@@ -1504,7 +1493,6 @@
 "“Send it” in other apps" = "„Send it“ v drugih aplikacijah";
 "Terminals always send when you end with “Send it.” Turn on other apps here. In the middle of a sentence it stays ordinary text." = "Terminali vedno pošljejo, ko končate s „Send it“. Druge aplikacije vklopite tukaj. Sredi stavka ostane običajno besedilo.";
 "“Send it” in %@" = "„Send it“ v %@";
-"Your speaking speed, the time you saved, and a picture to share." = "Vaša hitrost govora, prihranjen čas in slika za deljenje.";
 "Licenses" = "Licence";
 "More accurate in noisy rooms." = "Natančneje v hrupnih prostorih.";
 "Stronger recognition in Russian." = "Boljše prepoznavanje ruščine.";
@@ -1525,3 +1513,5 @@
 "Similar" = "Podobno";
 "Shape" = "Preoblikuj";
 "Couldn’t shape this dictation. Your words are unchanged." = "Tega nareka ni bilo mogoče preoblikovati. Vaše besede so nespremenjene.";
+"Words per minute" = "Besede na minuto";
+"Time saved is compared with typing %@ words a minute." = "Prihranjen čas v primerjavi s tipkanjem %@ besed na minuto.";

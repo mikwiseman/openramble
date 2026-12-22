@@ -38,6 +38,25 @@ final class LocalizationResourceTests: XCTestCase {
         }
     }
 
+    /// "87,290 words": the number is grouped as the language writes it, and the
+    /// word takes the form that goes with it.
+    func testWordsAreCountedInTheLanguage() throws {
+        func words(_ count: Int, _ language: AppLanguage) -> String {
+            // Languages group with spaces that do not break; any space will do here.
+            L10n.tr("%lld words", count, language: language).replacing(/\s/, with: " ")
+        }
+        XCTAssertEqual(words(1, .english), "1 word")
+        XCTAssertEqual(words(87_290, .english), "87,290 words")
+        XCTAssertEqual(words(21, .russian), "21 слово")
+        XCTAssertEqual(words(3, .russian), "3 слова")
+        XCTAssertEqual(words(87_290, .russian), "87 290 слов")
+        XCTAssertEqual(words(1_234, .german), "1.234 Wörter")
+        XCTAssertTrue(words(1_234, .hebrew).contains("1,234 מילים"))
+        for language in AppLanguage.allCases where language != .english {
+            XCTAssertFalse(words(5, language).contains("words"), "\(language)")
+        }
+    }
+
     /// A catalog that is only a copy of the English one would pass the test
     /// above. One everyday word settles that each language is really there.
     func testEveryLanguageIsItsOwn() {

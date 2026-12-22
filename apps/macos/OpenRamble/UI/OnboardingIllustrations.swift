@@ -182,7 +182,7 @@ struct ReedsPicture: View {
             var field = ReedField.planted(width: size.width, height: size.height, size: .capsule, seed: 3)
             field.stand(level: 0, phase: .listening)
             let color = ink.resolve(in: context.environment).cgColor
-            context.withCGContext { field.draw(in: $0, paint: .init(ink: color, sun: color, sunHigh: color)) }
+            context.withCGContext { field.draw(in: $0, paint: .init(ink: color)) }
         }
         .frame(width: width, height: height)
         .accessibilityHidden(true)

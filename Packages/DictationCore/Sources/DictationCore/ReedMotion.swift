@@ -16,13 +16,20 @@ public final class ReedMotion {
     public var level = 0.0
 
     public let size: ReedField.Size
-    /// Only the stage has a sun, so only it needs room above the field.
-    public var sky: Double { size == .stage ? ReedField.sky : 0 }
+    /// Whether a microphone stands behind this field. Without one it is only a
+    /// picture: no sun, because the sun says that the microphone is open, and a
+    /// light breeze in place of a voice.
+    public let hears: Bool
+    /// Only the stage of a recording has a sun, and its glow needs room above
+    /// the field.
+    public var hasSun: Bool { size == .stage && hears }
+    public var sky: Double { hasSun ? ReedField.sky : 0 }
     private let seed: UInt32
     private var last: TimeInterval?
 
-    public init(size: ReedField.Size, seed: UInt32 = 7) {
+    public init(size: ReedField.Size, seed: UInt32 = 7, hears: Bool = true) {
         self.size = size
+        self.hears = hears
         self.seed = seed
     }
 
@@ -57,7 +64,7 @@ public final class ReedMotion {
     /// stand, and only a sun has something to show.
     public func pace(still: Bool = false) -> Pace {
         guard isMoving else { return .none }
-        if still, field != nil { return size == .stage && phase == .listening ? .slow : .none }
+        if still, field != nil { return hasSun && phase == .listening ? .slow : .none }
         return field?.isBreathing(phase) == true ? .slow : .full
     }
 
@@ -86,12 +93,16 @@ public final class ReedMotion {
                 ?? .planted(width: width, height: height, size: size, seed: seed)
         }
         if still {
-            field?.stand(level: level, phase: phase)
+            field?.stand(level: hears ? level : 0, phase: phase)
         } else {
-            field?.step(max(0, time - (last ?? time)), level: level, phase: phase)
+            let wind = hears ? level : ReedField.breeze(at: field?.time ?? 0)
+            field?.step(max(0, time - (last ?? time)), level: wind, phase: phase)
         }
         last = time
     }
+
+    /// A hand moves over the reeds at `x`, `speed` points a second.
+    public func brush(at x: Double, speed: Double) { field?.brush(at: x, speed: speed) }
 }
 
 extension ReedField {

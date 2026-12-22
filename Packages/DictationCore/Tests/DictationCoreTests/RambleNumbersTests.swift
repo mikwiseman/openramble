@@ -1,0 +1,118 @@
+import XCTest
+@testable import DictationCore
+
+/// The same numbers and sentences as in `core/ramble-history/src/stats.rs` and
+/// the Android tests.
+final class RambleNumbersTests: XCTestCase {
+    private let utc = TimeZone.gmt
+
+    private func day(_ key: String) -> Date { RambleDay(key: key)!.noon(timeZone: utc) }
+
+    private func said(_ days: [(String, Int)]) -> RambleStatsSnapshot {
+        var stats = RambleStatsSnapshot()
+        for (key, words) in days {
+            stats.add(RambleTakeMetrics(wordCount: words, audioSeconds: 30, recordedAt: day(key)), timeZone: utc)
+        }
+        return stats
+    }
+
+    private func numbers(_ stats: RambleStatsSnapshot, _ today: String) -> RambleNumbers {
+        RambleNumbers(stats, today: day(today), timeZone: utc)
+    }
+
+    func testANewYearDoesNotBreakTheRowAndSpeedIsMeasuredOverEverything() {
+        var stats = RambleStatsSnapshot()
+        for (words, seconds, key) in [(159, 60.0, "2026-12-30"), (106, 60, "2026-12-31"), (200, 90, "2027-01-01"), (65, 30, "2027-01-01")] {
+            stats.add(RambleTakeMetrics(wordCount: words, audioSeconds: seconds, recordedAt: day(key)), timeZone: utc)
+        }
+        let page = numbers(stats, "2027-01-01")
+        XCTAssertEqual(page.words, 530)
+        XCTAssertEqual(page.daysInARow, 3)
+        XCTAssertEqual(page.wordsPerMinute, 132.5, accuracy: 1e-9)
+        XCTAssertEqual(page.minutesSaved, 6, accuracy: 1e-9)
+        XCTAssertEqual(page.days.count, 28)
+        XCTAssertEqual(page.days.suffix(3), [159, 106, 265])
+        XCTAssertEqual(stats.totalTakes, 4)
+        XCTAssertEqual(stats.dailyCounts.count, 3)
+        XCTAssertEqual(page.date(of: 27, timeZone: utc), day("2027-01-01"))
+        XCTAssertEqual(page.date(of: 25, timeZone: utc), day("2026-12-30"))
+    }
+
+    func testARowWaitsForTodayAndEndsTheDayAfter() {
+        let stats = said([("2026-02-27", 5), ("2026-02-28", 5), ("2026-03-01", 5)])
+        XCTAssertEqual(numbers(stats, "2026-03-01").daysInARow, 3)
+        XCTAssertEqual(numbers(stats, "2026-03-02").daysInARow, 3)
+        XCTAssertEqual(numbers(stats, "2026-03-03").daysInARow, 0)
+        XCTAssertEqual(numbers(said([("2026-02-27", 5), ("2026-03-01", 5)]), "2026-03-01").daysInARow, 1)
+    }
+
+    func testTheFieldGrowsFromFourWeeksToTwelve() {
+        func field(_ first: String) -> [Int] {
+            let days = numbers(said([(first, 7), ("2026-12-22", 3)]), "2026-12-22").days
+            return [days.count, days[0], days.last!]
+        }
+        XCTAssertEqual(field("2026-11-25"), [28, 7, 3])
+        XCTAssertEqual(field("2026-11-24"), [56, 0, 3])
+        XCTAssertEqual(field("2026-10-28"), [56, 7, 3])
+        XCTAssertEqual(field("2026-09-30"), [84, 7, 3])
+        XCTAssertEqual(field("2025-01-01"), [84, 0, 3])
+    }
+
+    func testNothingSaidYetIsAnEmptyField() {
+        let page = numbers(RambleStatsSnapshot(), "2026-12-22")
+        XCTAssertEqual(page.days, Array(repeating: 0, count: 28))
+        XCTAssertEqual([page.words, page.daysInARow], [0, 0])
+        XCTAssertEqual([page.wordsPerMinute, page.minutesSaved], [0, 0])
+    }
+
+    func testADayThatHasNotComeYetWaits() {
+        let stats = said([("2026-12-22", 3), ("2027-03-01", 9)])
+        XCTAssertEqual(numbers(stats, "2026-12-22").daysInARow, 1)
+        XCTAssertEqual(numbers(stats, "2026-12-22").days.reduce(0, +), 3)
+        XCTAssertEqual(numbers(stats, "2027-03-01").days.last, 9)
+    }
+
+    func testWordsAreCountedAsAPersonCountsThem() {
+        for (text, count) in [
+            ("", 0), (" - — … ", 0), ("Don't stop, it’s a well-known trick.", 6), ("Привет — это я.", 3),
+            ("Встретимся в 9:30.", 4), ("שלום עולם", 2), ("cafe\u{301}s", 1),
+        ] {
+            XCTAssertEqual(RambleTakeMetrics.countWords(in: text), count, text)
+        }
+    }
+
+    func testAFileFrom0_64OpensAndGoesOn() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let file = folder.appending(path: "stats.json")
+        try Data("""
+        {"schemaVersion":1,"totalTakes":2,"totalWords":265,"totalAudioSeconds":120,"longestRambleSeconds":60,
+         "longestRambleWords":159,"noisyVoiceLockRescues":1,"dailyCounts":[
+         {"dayKey":"2026-12-21","takeCount":1,"wordCount":159,"audioSeconds":60,"noisyRescues":1},
+         {"dayKey":"2026-12-22","takeCount":1,"wordCount":106,"audioSeconds":60,"noisyRescues":0}]}
+        """.utf8).write(to: file)
+        let store = RambleStatsStore(fileURL: file)
+        XCTAssertEqual(numbers(store.load(), "2026-12-22").days.suffix(2), [159, 106])
+
+        try store.record(RambleTakeMetrics(wordCount: 10, audioSeconds: 5, recordedAt: day("2026-12-22")), timeZone: utc)
+        XCTAssertEqual(numbers(store.load(), "2026-12-22").days.suffix(2), [159, 116])
+        XCTAssertEqual(store.load().totalWords, 275)
+    }
+
+    func testTheDayIsTheOneWhereThePersonIs() {
+        // 23:30 in New York is already the next day in London.
+        let late = ISO8601DateFormatter().date(from: "2026-12-23T04:30:00Z")!
+        var stats = RambleStatsSnapshot()
+        stats.add(RambleTakeMetrics(wordCount: 5, audioSeconds: 2, recordedAt: late), timeZone: TimeZone(identifier: "America/New_York")!)
+        XCTAssertEqual(stats.dailyCounts.map(\.dayKey), ["2026-12-22"])
+    }
+
+    func testTimeSavedIsSaidInTheUnitThatSaysItBest() {
+        let english = Locale(identifier: "en_US")
+        XCTAssertEqual(RambleNumbers.span(minutes: 0.66, locale: english), "40 sec")
+        XCTAssertEqual(RambleNumbers.span(minutes: 12.4, locale: english), "12 min")
+        XCTAssertEqual(RambleNumbers.span(minutes: 1_578, locale: english), "26.3 hr")
+        XCTAssertEqual(RambleNumbers.span(minutes: 1_578, locale: Locale(identifier: "ru_RU")), "26,3 ч")
+    }
+}

@@ -1408,7 +1408,6 @@
 "Not in the list?" = "Mhux fil-lista?";
 "See everything Ramble can do" = "Ara dak kollu li jista’ jagħmel Ramble";
 "you" = "int";
-"around you" = "madwarek";
 "Still recording?" = "Għadek qed tirreġistra?";
 "Keep going" = "Kompli";
 "Recording stopped after a quiet stretch" = "Ir-reġistrazzjoni waqfet wara skiet twil";
@@ -1429,18 +1428,8 @@
 "Connecting adds a plugin on this Mac. Your AI app can then search your dictations and recordings, learn your names, and publish the recordings you choose. Ramble itself still sends nothing." = "Il-konnessjoni żżid plugin fuq dan il-Mac. L-app tal-AI tiegħek tkun tista' tfittex fid-dettaturi u r-reġistrazzjonijiet tiegħek, titgħallem l-ismijiet tiegħek u tippubblika r-reġistrazzjonijiet li tagħżel. Ramble innifsu xorta ma jibgħat xejn.";
 "Your numbers" = "In-numri tiegħek";
 "Close" = "Agħlaq";
-"Copy picture" = "Ikkopja l-istampa";
-"Save picture…" = "Issejvja l-istampa…";
-"Reset" = "Irrisettja";
-"Reset your numbers?" = "Tirrisettja n-numri tiegħek?";
-"Every number goes back to zero. Your dictations stay." = "In-numri kollha jerġgħu għal żero. Id-dettaturi jibqgħu.";
-"words a minute" = "kelma fil-minuta";
-"%@× typing speed" = "%@× il-veloċità tat-tajpjar";
 "Time saved" = "Ħin iffrankat";
-"Longest dictation" = "L-itwal dettatura";
-"Voice Lock helped" = "Voice Lock għen";
 "Days in a row" = "Jiem wara xulxin";
-"Recognized on this Mac, offline" = "Magħruf fuq dan il-Mac, offline";
 "The command and the plugin’s MCP server (openramble-mcp) run only on this Mac and open no network ports." = "Il-kmand u s-server MCP tal-plugin (openramble-mcp) jaħdmu fuq dan il-Mac biss u ma jiftħux ports tan-network.";
 "Original" = "Oriġinali";
 "Bullets" = "Lista";
@@ -1504,7 +1493,6 @@
 "“Send it” in other apps" = "“Send it” f'apps oħra";
 "Terminals always send when you end with “Send it.” Turn on other apps here. In the middle of a sentence it stays ordinary text." = "It-terminals dejjem jibagħtu meta tispiċċa b'“Send it”. Ixgħel apps oħra hawn. F'nofs sentenza jibqa' test normali.";
 "“Send it” in %@" = "“Send it” f'%@";
-"Your speaking speed, the time you saved, and a picture to share." = "Il-veloċità li titkellem biha, il-ħin li ffrankajt u stampa x'taqsam.";
 "Licenses" = "Liċenzji";
 "More accurate in noisy rooms." = "Aktar preċiż fi kmamar storbjużi.";
 "Stronger recognition in Russian." = "Rikonoxximent aħjar tar-Russu.";
@@ -1525,3 +1513,5 @@
 "Similar" = "Jixxiebħu";
 "Shape" = "Agħti forma";
 "Couldn’t shape this dictation. Your words are unchanged." = "Ma stajniex nagħtu forma lil din id-dettatura. Kliemek ma nbidilx.";
+"Words per minute" = "Kliem fil-minuta";
+"Time saved is compared with typing %@ words a minute." = "Il-ħin iffrankat huwa mqabbel ma’ tajpjar ta’ %@ kelma fil-minuta.";
