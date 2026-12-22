@@ -58,6 +58,30 @@ final class TakeStoreTests: XCTestCase {
         XCTAssertTrue(names.contains { $0.hasPrefix("takes-unreadable-") }, "the old index is kept for recovery")
     }
 
+    /// iOS can start the app before the iPhone is unlocked for the first time
+    /// after a restart: the list is there and cannot be read yet.
+    func testALockedListIsReadAgainAndNeverWrittenOver() throws {
+        let before = Take(recordedAt: .now.addingTimeInterval(-60), duration: 2, text: "Yesterday", state: .written)
+        TakeStore(root: root).insert(before)
+        let index = root.appending(path: "takes.json")
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: index.path)
+
+        let store = TakeStore(root: root)
+        XCTAssertTrue(store.isUnread)
+        let now = Take(duration: 1, text: "Today", state: .written)
+        store.insert(now)
+        XCTAssertNotNil(store.saveFailure, "the person is told while it cannot be saved")
+        XCTAssertFalse(store.readAgain())
+
+        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: index.path)
+        XCTAssertEqual(TakeStore(root: root).takes.map(\.id), [before.id], "the old list is as it was")
+        XCTAssertTrue(store.readAgain())
+        XCTAssertNil(store.saveFailure)
+        XCTAssertEqual(store.takes.map(\.id), [before.id, now.id])
+        XCTAssertEqual(TakeStore(root: root).takes.map(\.id), [before.id, now.id])
+        XCTAssertFalse(store.readAgain(), "once")
+    }
+
     func testLatestWrittenSkipsTakesWithoutWords() {
         let store = TakeStore(root: root)
         let written = Take(recordedAt: .now.addingTimeInterval(-10), duration: 1, text: "Hello.", state: .written)

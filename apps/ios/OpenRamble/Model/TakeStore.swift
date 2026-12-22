@@ -16,6 +16,9 @@ final class TakeStore {
     @ObservationIgnored var onChange: (() -> Void)?
     /// The last failure to save, shown to the person rather than swallowed.
     private(set) var saveFailure: String?
+    /// The list is on the disk and could not be read: the app was started
+    /// before the person unlocked the iPhone for the first time.
+    private(set) var isUnread = false
 
     let root: URL
     private let indexURL: URL
@@ -83,6 +86,15 @@ final class TakeStore {
         audioFolder.appending(path: "\(id.uuidString).\(ext)")
     }
 
+    /// Reads a list again that was locked away when the app was started. What
+    /// was recorded meanwhile joins it. True when the list has now been read.
+    @discardableResult
+    func readAgain() -> Bool {
+        guard isUnread else { return false }
+        save()
+        return !isUnread
+    }
+
     // MARK: - Writing
 
     func insert(_ take: Take) {
@@ -113,6 +125,7 @@ final class TakeStore {
     /// `part` is an addition that became a recording of its own. Both change
     /// in one save, so the addition's sound always belongs to one of them.
     func commitContinuation(_ take: Take, separating part: Take? = nil) throws {
+        if isUnread { load() }
         guard let index = takes.firstIndex(where: { $0.id == take.id }) else { throw CocoaError(.fileNoSuchFile) }
         var updated = takes
         updated[index] = Self.withoutOldShape(take, was: takes[index])
@@ -134,6 +147,7 @@ final class TakeStore {
 
     /// Removes every take and its audio and timing files from this device.
     func deleteAll() {
+        if isUnread { load() }
         for take in takes { removeFiles(for: take) }
         takes = []
         save()
@@ -195,10 +209,13 @@ final class TakeStore {
     }
 
     private func load() {
-        guard let data = FileManager.default.contents(atPath: indexURL.path) else { return }
+        isUnread = FileManager.default.fileExists(atPath: indexURL.path)
+        guard isUnread, let data = FileManager.default.contents(atPath: indexURL.path) else { return }
+        isUnread = false
         do {
-            takes = try JSONDecoder.takes.decode([Take].self, from: data)
-                .sorted { $0.recordedAt < $1.recordedAt }
+            let here = Set(takes.map(\.id))
+            let listed = try JSONDecoder.takes.decode([Take].self, from: data)
+            takes = (takes + listed.filter { !here.contains($0.id) }).sorted { $0.recordedAt < $1.recordedAt }
         } catch {
             // An index that cannot be read is moved aside, never overwritten:
             // the audio files are still there and the index can be recovered.
@@ -209,12 +226,15 @@ final class TakeStore {
     }
 
     private func persist(_ updated: [Take]) throws {
+        // A list that could not be read is not an empty one: never write over it.
+        guard !isUnread else { throw CocoaError(.fileReadNoPermission) }
         let data = try JSONEncoder.takes.encode(updated)
         try data.write(to: indexURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
         saveFailure = nil
     }
 
     private func save() {
+        if isUnread { load() }
         do {
             try persist(takes)
         } catch {

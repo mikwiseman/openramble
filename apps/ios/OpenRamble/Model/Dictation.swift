@@ -785,6 +785,10 @@ final class Dictation {
     /// active in the foreground; background takes run on NEON CPU).
     func handleApplicationState(active: Bool) {
         writer.setGPUEnabledImmediately(active)
+        if active, store.readAgain() {
+            takeUpInterrupted()
+            if isModelOpen { Task { await writeUnfinished() } }
+        }
         // iOS keeps the app in memory for days: what expired meanwhile goes now.
         guard active, phase == .idle, writing.isEmpty else { return }
         if keepDictations != .never { return applyRetention() }
@@ -1082,6 +1086,7 @@ final class Dictation {
     /// closed. The sound is on disk; the words are written when the model
     /// opens, and Home opens the newest of them.
     private func takeUpInterrupted() {
+        guard !store.isUnread else { return }
         for draft in crashRecoveryStore.pendingRecoveryDrafts() {
             let id = draft.id
             if let take = store.take(id) {
