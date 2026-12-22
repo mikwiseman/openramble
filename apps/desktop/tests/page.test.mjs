@@ -48,7 +48,7 @@ async function open(query, { width = 800, height = 590 } = {}) {
   const page = await context.newPage();
   page.on("pageerror", (error) => troubles.push(`${query}: ${error.message}`));
   page.on("console", (line) => { if (["error", "warning"].includes(line.type())) troubles.push(`${query}: ${line.text()}`); });
-  await page.goto(`${home}?platform=win11&voicelock=on&${query}`);
+  await page.goto(`${home}?platform=win11&${query}&voicelock=on`);
   return page;
 }
 
@@ -65,6 +65,60 @@ test("the microphone does not stay open behind another page", { skip }, async ()
   await phase(page, "live");
   await page.click("#nav-history");
   await phase(page, "paused");
+  await page.context().close();
+});
+
+const voiceSettings = async (page) => {
+  await page.click("#nav-settings");
+  await page.click("#tab-settings-voiceLock");
+};
+const says = (page, node, text) => page.waitForFunction(([id, wanted]) => document.getElementById(id).textContent === wanted, [node, text]);
+
+test("a known voice stays until the new one is whole", { skip }, async () => {
+  const page = await open("model=ready");
+  await voiceSettings(page);
+  await says(page, "voice-lock-detail", "Knows your voice");
+  await says(page, "voice-lock-teach", "Teach again");
+  await page.click("#voice-lock-teach");
+  await page.click("#teach-start");
+  await says(page, "teach-counter", "0 of 12 s");
+  await says(page, "teach-counter", "4 of 12 s");
+  await page.click("#teach-skip");
+  await says(page, "voice-lock-detail", "Knows your voice");
+  await page.click("#nav-stage");
+  await says(page, "stage-voice-lock-label", "Only me");
+  await page.context().close();
+});
+
+test("a voice that cannot be read or saved is said, and can be taught", { skip }, async () => {
+  const page = await open("model=ready&voicelock=unreadable&teach=fails");
+  await says(page, "stage-voice-lock-label", "Everyone here");
+  await voiceSettings(page);
+  await says(page, "voice-lock-detail", "Ramble cannot read your voice profile. Teach it your voice again.");
+  assert.ok(await page.isVisible("#voice-lock-reset"));
+  await page.click("#nav-stage");
+  await page.click("#stage-voice-lock");
+  await page.click("#teach-start");
+  await page.waitForSelector("#teach-feedback:not([hidden])");
+  assert.match(await page.textContent("#teach-feedback"), /not enough space/);
+  assert.ok(await page.isEnabled("#teach-start"));
+  await page.context().close();
+});
+
+test("a voice that is not taught yet goes on where the last lesson stopped", { skip }, async () => {
+  const page = await open("model=ready&voicelock=off");
+  await voiceSettings(page);
+  await says(page, "voice-lock-detail", "Teach your voice once. Voice Lock knows it on every microphone.");
+  await page.click("#voice-lock-teach");
+  await page.click("#teach-start");
+  await says(page, "teach-counter", "4 of 12 s");
+  await page.click("#teach-skip");
+  await page.click("#voice-lock-teach");
+  await page.click("#teach-start");
+  await says(page, "teach-counter", "4 of 12 s");
+  await page.waitForSelector("#settings-voiceLock:not([hidden])", { state: "visible" });
+  await says(page, "voice-lock-detail", "Knows your voice");
+  assert.ok(await page.isChecked("#voice-lock"));
   await page.context().close();
 });
 
