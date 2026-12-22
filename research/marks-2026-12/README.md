@@ -166,9 +166,9 @@ The same pass reads Russian since 23 December. Only three things are different: 
 words by which a text counts as Russian, and a full stop that is lifted by 3 nats, not by 2.
 
 **Real requests.** The 539 Russian ones of MInDS-14, people who speak to a bank in their own words. Of the
-first 501, 46 have five words or more and no mark at the end, one of them English. The settings were
-chosen on 25. The numbers are from 19 others. The marks were written by hand, by one reader, before the
-result was seen. Precision / recall / F1 in percent.
+first 501, 46 have five words or more and no mark at the end. One of these is English and one lacks only
+its last mark. The settings were chosen on 25, and the numbers are from the 19 others. The marks were
+written by hand, by one reader, before the result was seen. Precision / recall / F1 in percent.
 
 | 19 held-out requests | No mark at all | Sentence ends | Commas | Capitals |
 |---|---|---|---|---|
