@@ -82,6 +82,16 @@ struct TranscriptView: View {
                 }
             }
             .onPreferenceChange(TranscriptHeightKey.self) { contentHeight = $0 }
+            .background {
+                // A notice below takes some of the height: the newest words
+                // stay in sight, not only when the next ones arrive.
+                GeometryReader { place in
+                    Color.clear.onChange(of: place.size.height) { _, _ in
+                        guard followsLive, follow.followsLatest else { return }
+                        proxy.scrollTo(bottomID, anchor: .bottom)
+                    }
+                }
+            }
             .modifier(TranscriptScrollTracking { distance in
                 if followsLive { follow.userScrolled(distanceFromBottom: distance) }
             })
