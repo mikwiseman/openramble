@@ -72,6 +72,7 @@ runcmd:
             "boot_disk": {"attach_mode": "READ_WRITE", "managed_disk": {"name": m["name"] + "-boot", "spec": {
                 "size_gibibytes": str(s.get("disk_gb", 60)), "type": "NETWORK_SSD",
                 "source_image_family": {"image_family": s.get("image", "ubuntu24.04-cuda13.0"), "parent_id": s["images"]}, "disk_encryption": {}}}},
+            # Nebius cannot attach a shared disk for reading only (23 Dec 2026), so run.sh mounts it that way and checks it
             "filesystems": [{"attach_mode": "READ_WRITE", "mount_tag": "shared", "existing_filesystem": {"id": s["filesystem"]}}],
             "cloud_init_user_data": init, "recovery_policy": "FAIL"}
     if m.get("spot"):

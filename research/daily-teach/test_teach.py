@@ -796,7 +796,8 @@ class Whole(unittest.TestCase):
                                   "print(sys.argv[1:], flush=True)\nThreadingHTTPServer(('127.0.0.1', int(sys.argv[sys.argv.index('--port') + 1])), H).serve_forever()\n")
         (pretend / "sudo").write_text('#!/bin/sh\necho "$@" >> "$MOUNTS"\n')
         (pretend / "mountpoint").write_text("#!/bin/sh\nexit 1\n")
-        for f in (env / "vllm", pretend / "sudo", pretend / "mountpoint"):
+        (pretend / "findmnt").write_text('#!/bin/sh\necho "${DISK:-ro}"\n')
+        for f in (env / "vllm", pretend / "sudo", pretend / "mountpoint", pretend / "findmnt"):
             f.chmod(0o700)
         for f in ("run.sh", "ask.py"):
             shutil.copy(HERE / "server" / f, far / f)
@@ -816,7 +817,9 @@ class Whole(unittest.TestCase):
         self.assertEqual(len(head["version"]), 12)
         self.assertIn("mount -t virtiofs -o ro shared /one", (self.d / "mounts").read_text())
         self.assertIn("mount --bind /one /two", (self.d / "mounts").read_text())
-        self.assertIn("'--host', '127.0.0.1'", (far / "server.log").read_text())
+        log = (far / "server.log").read_text()
+        self.assertIn("'--host', '127.0.0.1'", log)
+        self.assertNotIn("flashinfer", log, "an L40S cannot run it")
         with socket.socket() as s:
             self.assertNotEqual(s.connect_ex(("127.0.0.1", port)), 0, "the teacher is still on")
 
@@ -827,16 +830,18 @@ class Whole(unittest.TestCase):
         (env / "python").write_text('#!/bin/sh\necho "$@ $HF_HUB_OFFLINE $HF_MODULES_CACHE"; echo "a word" >&2; exit $LEAVES\n')
         (pretend / "sudo").write_text("#!/bin/sh\n")
         (pretend / "mountpoint").write_text("#!/bin/sh\nexit 1\n")
-        for f in (env / "python", pretend / "sudo", pretend / "mountpoint"):
+        (pretend / "findmnt").write_text('#!/bin/sh\necho "${DISK:-ro}"\n')
+        for f in (env / "python", pretend / "sudo", pretend / "mountpoint", pretend / "findmnt"):
             f.chmod(0o700)
         shutil.copy(HERE / "server/run.sh", far / "run.sh")
-        run = lambda env_dir, leaves=0: subprocess.run(["/bin/bash", str(far / "run.sh"), "small", str(env_dir), "/one"], capture_output=True, text=True,
-                                                       env={**os.environ, "LEAVES": str(leaves), "PATH": f"{pretend}:{os.environ['PATH']}"})
+        run = lambda env_dir, leaves=0, disk="ro,dax": subprocess.run(["/bin/bash", str(far / "run.sh"), "small", str(env_dir), "/one"], capture_output=True, text=True,
+                                                       env={**os.environ, "DISK": disk, "LEAVES": str(leaves), "PATH": f"{pretend}:{os.environ['PATH']}"})
         self.assertEqual(run(self.d / "nothing").returncode, 13)
         r = run(self.d / "env")
         there = str(far.resolve()) if str(far.resolve()) in r.stdout else str(far)
         self.assertEqual((r.returncode, r.stdout, r.stderr), (0, f"{there}/small.py {there} 1 {there}/tmp/modules\n", ""))
         self.assertEqual(run(self.d / "env", 12).returncode, 12)
+        self.assertEqual(run(self.d / "env", disk="rw").returncode, 11, "a shared disk that could be written to stops the run")
 
     def test_places_of_the_weights_with_a_star(self):
         for n, name in enumerate(("old", "new", "empty")):
