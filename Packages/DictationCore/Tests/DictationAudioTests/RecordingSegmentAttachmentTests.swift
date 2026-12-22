@@ -222,7 +222,7 @@ final class RecordingSegmentAttachmentTests: XCTestCase {
         attachment.setLiveSink { events.append($0) }
         for _ in 0..<30 {
             feed(attachment, 0.01, seconds: 0.4)
-            feed(attachment, 0.001, seconds: 0.1)
+            feed(attachment, 0.001, seconds: 0.3)
         }
         XCTAssertEqual(attachment.drainConsumedSampleCount(), 0, "and is cut nowhere, as before")
         XCTAssertGreaterThan(events.events.map(trace).filter { $0.hasPrefix("look") }.count, 4)
