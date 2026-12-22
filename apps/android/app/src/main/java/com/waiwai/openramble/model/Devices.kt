@@ -103,6 +103,9 @@ enum class Fate {
 
     /** Something can still become of them, and nothing else is sent meanwhile. */
     val isOpen: Boolean get() = this == SENDING || this == ASKS
+
+    /** The computer has them. */
+    val hasArrived: Boolean get() = this == WRITTEN || this == WAITS
 }
 
 @Serializable

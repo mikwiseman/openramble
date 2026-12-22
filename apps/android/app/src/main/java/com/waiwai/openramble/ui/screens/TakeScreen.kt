@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
@@ -177,8 +178,6 @@ fun TakeScreen(
     var draftText by rememberSaveable(take.id) { mutableStateOf(take.text) }
     var moreOpen by remember { mutableStateOf(false) }
     var copied by remember { mutableStateOf(false) }
-    // What became of the words is said on the page they were sent from.
-    var sentFromHere by rememberSaveable(take.id) { mutableStateOf(false) }
     var selectedRecipeKey by rememberSaveable(take.id) { mutableStateOf(ShapeRecipe.ORIGINAL.key) }
     // The word being heard and fixed, counted in the text as it is read.
     var selectedWordIndex by remember(take.id, take.text) { mutableStateOf<Int?>(null) }
@@ -190,6 +189,9 @@ fun TakeScreen(
     val shapedText = remember(take.text, take.rawVerbatimText, selectedRecipe) {
         if (selectedRecipe == ShapeRecipe.ORIGINAL) take.text else selectedRecipe.of(take.cleanVerbatimText())
     }
+    // What became of the words is said on the page they were sent from, as long as they are the same ones.
+    var sentFromHere by rememberSaveable(take.id, shapedText) { mutableStateOf(false) }
+    val sent = devices.sent?.takeIf { sentFromHere }
     val shownWords = remember(take.text) { ShownWord.of(take.text) }
     val timeline = remember(take.text, take.words) { WordTimeline.of(shownWords.map { it.text }, take.words) }
 
@@ -330,7 +332,7 @@ fun TakeScreen(
                             if (recipe != ShapeRecipe.ORIGINAL) selectedWordIndex = null
                         },
                     )
-                    if (devices.sent?.fate?.isOpen != true) {
+                    if (devices.sent?.fate?.isOpen != true && sent?.fate?.hasArrived != true) {
                         devices.computersNear.forEach { computer ->
                             SoftButton(
                                 text = stringResource(R.string.take_write_on, computer.name),
@@ -341,16 +343,19 @@ fun TakeScreen(
                             )
                         }
                     }
-                }
-                devices.sent?.takeIf { sentFromHere }?.let { sent ->
-                    Text(
-                        text = stringResource(Wording.sent(sent.fate), sent.name),
-                        style = Bauspiel.Typography.meta.textStyle(),
-                        color = palette.ink,
-                        modifier = Modifier
-                            .padding(horizontal = PAGE_EDGE, vertical = 4.dp)
-                            .semantics { liveRegion = LiveRegionMode.Polite },
-                    )
+                    if (sent != null) {
+                        // In the place of the button, and as high, so the words below stay where they are.
+                        Text(
+                            text = stringResource(Wording.sent(sent.fate), sent.name),
+                            style = Bauspiel.Typography.body.textStyle(),
+                            color = palette.ink,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = Bauspiel.Size.target)
+                                .wrapContentHeight()
+                                .semantics { liveRegion = LiveRegionMode.Polite },
+                        )
+                    }
                 }
             }
 

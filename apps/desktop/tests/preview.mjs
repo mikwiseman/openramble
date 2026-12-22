@@ -34,7 +34,8 @@
 //             &othervoice=1          Voice Lock holds a take recorded here
 //             &emptied=1             clean-up takes back all of a take
 //                                    recorded here
-//             &devices=known         two devices that were added (adding,
+//             &devices=known         two devices that were added (writes: one of
+//                                    them may write here; adding,
 //                                    comparing, waiting: steps of adding one;
 //                                    lost, noNetwork, needsUpdate: what goes
 //                                    wrong)
@@ -235,10 +236,11 @@ function standIn(languages, tables, manifestTotalBytes) {
     const met = Date.now() - 12 * 60_000;
     const near = [{ id: "near", name: "Pixel 9", kind: "android" }];
     const asking = { name: "Pixel 9", digits: "482913", waits: asked.get("devices") === "waiting" };
-    if (asked.get("devices") === "known") {
+    if (["known", "writes"].includes(asked.get("devices"))) {
+      const writes = asked.get("devices") === "writes" ? true : null;
       mine.devices = [
-        { id: "mac", name: "MacBook Pro", kind: "mac", met },
-        { id: "pixel", name: "Pixel 9", kind: "android", met: met - 86_400_000 },
+        { id: "mac", name: "MacBook Pro", kind: "mac", met, writes: null },
+        { id: "pixel", name: "Pixel 9", kind: "android", met: met - 86_400_000, writes },
       ];
     } else if (asked.get("devices") === "adding") mine = { ...mine, adding: true, nearby: near };
     else if (["lost", "noNetwork", "needsUpdate"].includes(asked.get("devices"))) mine.problem = asked.get("devices");
@@ -505,6 +507,8 @@ function standIn(languages, tables, manifestTotalBytes) {
           ? { asking: null, adding: false, nearby: [], devices: [...mine.devices, { id: "pixel", name: "Pixel 9", kind: "android", met: Date.now() }] }
           : { asking: null, problem: "differed" },
       ),
+    let_device_write: ({ id, allow }) =>
+      step({ devices: mine.devices.map((one) => (one.id === id ? { ...one, writes: allow } : one)) }),
     forget_device: ({ id }) => step({ devices: mine.devices.filter((one) => one.id !== id) }),
     library_record: ({ action, continuing: id }) => {
       const kept = prefs.keepDictations !== "never";

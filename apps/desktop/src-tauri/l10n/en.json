@@ -242,7 +242,7 @@
   "take.failed": "That dictation failed. Your audio is saved, and Ramble will try again when it next opens.",
   "take.failedHeld": "That dictation failed. Its audio is in History until you quit Ramble.",
   "take.from": "From {name}",
-  "take.fromWaits": "{name} sent words, and no text field was open.",
+  "take.fromWaits": "Words from {name} were not pasted.",
   "take.handsFree": "Hands-free · press key to finish",
   "take.kept": "Saved to History.",
   "take.later": "Not now",

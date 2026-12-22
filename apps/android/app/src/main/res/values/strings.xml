@@ -297,7 +297,7 @@
     <string name="sent_sending">Sending to %1$s</string>
     <string name="sent_asks">Now allow it on %1$s.</string>
     <string name="sent_written">Written on %1$s.</string>
-    <string name="sent_waits">No text field was open on %1$s. Your words wait on its screen.</string>
+    <string name="sent_waits">Your words wait on the screen of %1$s.</string>
     <string name="sent_refused">%1$s doesn’t let this phone write there. You can change that in its settings.</string>
     <string name="sent_busy">%1$s is in the middle of something else. Try again in a moment.</string>
     <string name="sent_not_reached">%1$s could not be reached. Nothing was sent.</string>
