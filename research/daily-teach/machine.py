@@ -135,7 +135,8 @@ def work(s, m, pack, known, until, say, sleep=time.sleep):
         sleep(s.get("wait", 10))
     else:
         raise Stop("the machine did not answer")
-    if ssh(s, address, known, "systemctl is-active teach-off.timer", 30).stdout.strip() != b"active":
+    # a new machine answers before its first set-up is over, and the timer runs only after that
+    if ssh(s, address, known, "cloud-init status --wait > /dev/null; systemctl is-active teach-off.timer", 300).stdout.strip() != b"active":
         raise Stop("the machine's own switch-off timer is not running, so nothing was sent")
     try:
         with subprocess.Popen(["/usr/bin/tar", "-C", str(pack), "-cf", "-", "."], stdout=subprocess.PIPE) as tar:
@@ -153,7 +154,8 @@ def work(s, m, pack, known, until, say, sleep=time.sleep):
         rows = [json.loads(line) for line in body.splitlines()]
         return {r["id"]: r for r in rows[1:]}, rows[0]["version"]
     finally:
-        gone = ssh(s, address, known, f"pkill -f 'vllm serve'; sleep 1; rm -rf {THERE}; test ! -e {THERE} && echo gone", 60).stdout.strip() == b"gone"
+        # [v]llm finds the teacher's server, but not this command itself: that would stop it before it deletes anything
+        gone = ssh(s, address, known, f"pkill -f '[v]llm serve'; sleep 1; rm -rf {THERE}; test ! -e {THERE} && echo gone", 60).stdout.strip() == b"gone"
         say("Sound and texts on the machine: deleted, checked" if gone else "Sound and texts on the machine: not confirmed deleted; they were only in its memory, which switching off clears")
 
 

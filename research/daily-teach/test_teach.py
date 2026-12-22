@@ -58,12 +58,16 @@ if a[2] == "stop":
 SSH = '''#!/bin/bash
 cmd="${@: -1}"; cmd="${cmd//\\/dev\\/shm\\/teach/$FAR}"; echo "$cmd" >> "$FAR.log"
 case "$cmd" in
-  *is-active*) echo "${TIMER:-active}" ;;
   bash*) [ -z "$BROKEN" ] || exit 14; /usr/bin/python3 "$FAR/ask.py" "$FAR" "$WEIGHTS" "$URL" ;;
-  *pkill*) rm -rf "$FAR"; [ -n "$DIRTY" ] || echo gone ;;
+  *pkill*) PATH="$BIN:$PATH" bash -c "$cmd" | { [ -z "$DIRTY" ] || exec > /dev/null; cat; } ;;
   *) PATH="$BIN:$PATH" bash -c "$cmd" ;;
 esac
 '''
+# Like the real one, it also stops the shell that called it, if the pattern is found in that shell's own command.
+PKILL = '#!/bin/bash\nif ps -o command= -p $PPID | grep -q -- "$2"; then kill -9 $PPID; fi\n'
+# A new machine answers before its first set-up is over. Its timer runs only after that.
+FIRST = '#!/bin/bash\ntouch "$FAR.set-up"\n'
+TIMER = '#!/bin/bash\n[ -e "$FAR.set-up" ] && echo "${TIMER:-active}" || echo inactive\n'
 SHASUM = '#!/bin/bash\nif [ "$1" = -c ]; then exec /usr/bin/shasum -a 256 -c "$3" > /dev/null; else exec /usr/bin/shasum -a 256; fi\n'
 
 
@@ -105,7 +109,7 @@ class Whole(unittest.TestCase):
         self.addCleanup(setattr, rules, "MIN_MINUTES", rules.MIN_MINUTES)
         rules.MIN_MINUTES = 4       # half an hour of made-up sound in every test would take long
         (self.d / "bin").mkdir()
-        for name, text in (("voice", VOICE), ("cloud", CLOUD), ("ssh", SSH), ("sha256sum", SHASUM)):
+        for name, text in (("voice", VOICE), ("cloud", CLOUD), ("ssh", SSH), ("sha256sum", SHASUM), ("pkill", PKILL), ("cloud-init", FIRST), ("systemctl", TIMER)):
             (self.d / "bin" / name).write_text(text)
             (self.d / "bin" / name).chmod(stat.S_IRWXU)
         (self.d / "weights").mkdir()
