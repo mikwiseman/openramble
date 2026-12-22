@@ -186,6 +186,7 @@
 "Notices your dictation key and types the finished text at your cursor." = "Rileva il tasto di dettatura e scrive il testo finito nel punto del cursore.";
 "OK" = "OK";
 "Off" = "Disattivato";
+"On" = "Attivato";
 "On an external keyboard without a 🌐 key, dictation won't start at all." = "Su una tastiera esterna senza tasto 🌐 la dettatura non partirà affatto.";
 "Only in hands-free mode. While you hold the key, a pause is never treated as the end." = "Solo in modalità mani libere. Mentre tieni premuto il tasto, una pausa non viene mai considerata la fine.";
 "Only your microphone is being recorded" = "Viene registrato solo il tuo microfono";

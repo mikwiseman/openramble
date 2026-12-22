@@ -186,6 +186,7 @@
 "Notices your dictation key and types the finished text at your cursor." = "Reaguje na klawisz dyktowania i wpisuje gotowy tekst w miejscu kursora.";
 "OK" = "OK";
 "Off" = "Wył.";
+"On" = "Wł.";
 "On an external keyboard without a 🌐 key, dictation won't start at all." = "Na klawiaturze zewnętrznej bez klawisza 🌐 dyktowanie w ogóle się nie uruchomi.";
 "Only in hands-free mode. While you hold the key, a pause is never treated as the end." = "Tylko w trybie bez przytrzymywania. Gdy przytrzymujesz klawisz, pauza nigdy nie kończy dyktowania.";
 "Only your microphone is being recorded" = "Nagrywany jest tylko Twój mikrofon";

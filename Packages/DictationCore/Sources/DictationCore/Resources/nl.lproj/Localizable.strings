@@ -186,6 +186,7 @@
 "Notices your dictation key and types the finished text at your cursor." = "Herkent je dicteertoets en typt de afgeronde tekst bij je cursor.";
 "OK" = "OK";
 "Off" = "Uit";
+"On" = "Aan";
 "On an external keyboard without a 🌐 key, dictation won't start at all." = "Op een extern toetsenbord zonder 🌐-toets start het dicteren helemaal niet.";
 "Only in hands-free mode. While you hold the key, a pause is never treated as the end." = "Alleen in handsfreemodus. Zolang je de toets ingedrukt houdt, geldt een pauze nooit als einde.";
 "Only your microphone is being recorded" = "Alleen je microfoon wordt opgenomen";

@@ -186,6 +186,7 @@
 "Notices your dictation key and types the finished text at your cursor." = "Märker när du använder dikteringstangenten och skriver den färdiga texten vid markören.";
 "OK" = "OK";
 "Off" = "Av";
+"On" = "På";
 "On an external keyboard without a 🌐 key, dictation won't start at all." = "På ett externt tangentbord utan 🌐-tangent startar dikteringen inte alls.";
 "Only in hands-free mode. While you hold the key, a pause is never treated as the end." = "Bara i handsfreeläge. Medan du håller ned tangenten räknas en paus aldrig som slutet.";
 "Only your microphone is being recorded" = "Bara din mikrofon spelas in";

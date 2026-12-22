@@ -186,6 +186,7 @@
 "Notices your dictation key and types the finished text at your cursor." = "Εντοπίζει πότε πατάτε το πλήκτρο υπαγόρευσης και γράφει το τελικό κείμενο στη θέση του δρομέα.";
 "OK" = "OK";
 "Off" = "Ανενεργό";
+"On" = "Ενεργό";
 "On an external keyboard without a 🌐 key, dictation won't start at all." = "Σε εξωτερικό πληκτρολόγιο χωρίς πλήκτρο 🌐, η υπαγόρευση δεν θα ξεκινά καθόλου.";
 "Only in hands-free mode. While you hold the key, a pause is never treated as the end." = "Μόνο στη λειτουργία χωρίς κράτημα. Όσο κρατάτε πατημένο το πλήκτρο, μια παύση δεν θεωρείται ποτέ τέλος.";
 "Only your microphone is being recorded" = "Καταγράφεται μόνο το μικρόφωνό σας";

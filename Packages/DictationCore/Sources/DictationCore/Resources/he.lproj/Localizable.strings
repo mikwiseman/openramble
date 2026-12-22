@@ -186,6 +186,7 @@
 "Notices your dictation key and types the finished text at your cursor." = "מזהה לחיצה על מקש ההכתבה ומקליד את הטקסט המוכן במקום הסמן.";
 "OK" = "אישור";
 "Off" = "כבוי";
+"On" = "פעיל";
 "On an external keyboard without a 🌐 key, dictation won't start at all." = "במקלדת חיצונית בלי מקש 🌐 ההכתבה לא תתחיל בכלל.";
 "Only in hands-free mode. While you hold the key, a pause is never treated as the end." = "רק במצב ללא ידיים. כל עוד מחזיקים את המקש, הפסקה בדיבור לא נחשבת לסיום.";
 "Only your microphone is being recorded" = "רק המיקרופון שלך מוקלט";
