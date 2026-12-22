@@ -191,7 +191,7 @@
           "stringSet": {
             "state": "translated",
             "values": [
-              "Nadaljuj moj zadnji narek v ${applicationName}"
+              "Nadaljuj moj zadnji narek v aplikaciji ${applicationName}"
             ]
           }
         },
@@ -229,7 +229,7 @@
           "stringSet": {
             "state": "translated",
             "values": [
-              "Diktovat v ${applicationName}",
+              "Diktuj v ${applicationName}",
               "Spusť ${applicationName}"
             ]
           }
@@ -418,8 +418,8 @@
           "stringSet": {
             "state": "translated",
             "values": [
-              "Diktovať v ${applicationName}",
-              "Spustiť ${applicationName}"
+              "Diktuj v ${applicationName}",
+              "Spusti ${applicationName}"
             ]
           }
         },
@@ -427,7 +427,7 @@
           "stringSet": {
             "state": "translated",
             "values": [
-              "Narekuj z ${applicationName}",
+              "Narekuj z aplikacijo ${applicationName}",
               "Zaženi ${applicationName}"
             ]
           }
@@ -643,7 +643,7 @@
           "stringSet": {
             "state": "translated",
             "values": [
-              "Pridobi moj zadnji narek v ${applicationName}"
+              "Pridobi moj zadnji narek v aplikaciji ${applicationName}"
             ]
           }
         },
@@ -772,7 +772,7 @@
             "state": "translated",
             "values": [
               "Zaustavi ${applicationName}",
-              "Završi diktiranje u aplikaciji ${applicationName}"
+              "Završi diktat u aplikaciji ${applicationName}"
             ]
           }
         },
@@ -870,8 +870,8 @@
           "stringSet": {
             "state": "translated",
             "values": [
-              "Zastaviť ${applicationName}",
-              "Ukončiť diktovanie v ${applicationName}"
+              "Zastav ${applicationName}",
+              "Ukonči diktovanie v ${applicationName}"
             ]
           }
         },
@@ -880,7 +880,7 @@
             "state": "translated",
             "values": [
               "Ustavi ${applicationName}",
-              "Končaj narekovanje z ${applicationName}"
+              "Končaj narekovanje z aplikacijo ${applicationName}"
             ]
           }
         },
@@ -919,7 +919,7 @@
           "stringSet": {
             "state": "translated",
             "values": [
-              "Zapsat zvuk jako text v ${applicationName}"
+              "Zapiš zvuk jako text v ${applicationName}"
             ]
           }
         },
@@ -1087,7 +1087,7 @@
           "stringSet": {
             "state": "translated",
             "values": [
-              "Zapísať zvuk ako text v ${applicationName}"
+              "Zapíš zvuk ako text v ${applicationName}"
             ]
           }
         },
@@ -1095,7 +1095,7 @@
           "stringSet": {
             "state": "translated",
             "values": [
-              "Zapiši zvok kot besedilo z ${applicationName}"
+              "Zapiši zvok kot besedilo z aplikacijo ${applicationName}"
             ]
           }
         },

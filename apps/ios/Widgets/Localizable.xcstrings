@@ -984,7 +984,7 @@
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Toto diktovanie sa nepodarilo zapísať"
+            "value": "Tento diktát sa nepodarilo zapísať"
           }
         },
         "sl": {
@@ -1298,7 +1298,7 @@
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Končano"
+            "value": "Dokončano"
           }
         },
         "sv": {
@@ -2458,7 +2458,7 @@
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pokrenite ili zaustavite diktiranje na ovom uređaju."
+            "value": "Pokrenite ili zaustavite diktat na ovom uređaju."
           }
         },
         "hu": {

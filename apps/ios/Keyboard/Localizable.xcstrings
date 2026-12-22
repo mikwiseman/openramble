@@ -594,13 +594,13 @@
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sem sa nepodarilo napísať. Diktovanie je uložené v Ramble."
+            "value": "Sem sa nepodarilo napísať. Diktát je uložený v Ramble."
           }
         },
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sem ni bilo mogoče zapisati. Narek je shranjen v Ramble."
+            "value": "Sem ni bilo mogoče zapisati. Narek je shranjen v Ramblu."
           }
         },
         "sv": {
@@ -1068,7 +1068,7 @@
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enkrat narekuj brez Voice Lock"
+            "value": "Enkrat narekuj brez Voice Locka"
           }
         },
         "sv": {
@@ -1222,7 +1222,7 @@
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Narekuj z Ramble"
+            "value": "Narekuj z Ramblom"
           }
         },
         "sv": {
@@ -1524,7 +1524,7 @@
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Podržte, hovorte a pustite. Alebo raz stlačte na začiatok a znova na koniec."
+            "value": "Podržte, hovorte a pustite, alebo jedným stlačením začnite a ďalším skončite."
           }
         },
         "sl": {
@@ -1558,7 +1558,7 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vložit diktát"
+            "value": "Vložit diktování"
           }
         },
         "da": {
@@ -1654,7 +1654,7 @@
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wstaw dyktando"
+            "value": "Wstaw dyktowanie"
           }
         },
         "pt": {
@@ -2542,7 +2542,7 @@
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Govor nije prepoznat"
+            "value": "Govor nije otkriven"
           }
         },
         "hu": {
@@ -2768,7 +2768,7 @@
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Málo pamäte. Zatvorte iné apky a skúste to znova."
+            "value": "Málo pamäte. Zatvorte iné aplikácie a skúste to znova."
           }
         },
         "sl": {
@@ -3544,7 +3544,7 @@
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vrnitev"
+            "value": "Vračalka"
           }
         },
         "sv": {
@@ -4592,7 +4592,7 @@
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dotknij i mów"
+            "value": "Stuknij i mów"
           }
         },
         "pt": {
@@ -4616,7 +4616,7 @@
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ťuknite a hovorte"
+            "value": "Klepnite a hovorte"
           }
         },
         "sl": {
@@ -4804,7 +4804,7 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zapněte Povolit plný přístup pro Ramble v Nastavení iOS pod Klávesnice."
+            "value": "V Nastavení iOS v části „Klávesnice“ zapněte pro Ramble „Povolit plný přístup“."
           }
         },
         "da": {
@@ -4858,7 +4858,7 @@
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Uključite Dopusti potpuni pristup za Ramble u postavkama iOS-a pod Tipkovnice."
+            "value": "U postavkama iOS-a, pod Tipkovnice, uključite „Dozvoli puni pristup” za Ramble."
           }
         },
         "hu": {
@@ -4900,7 +4900,7 @@
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Włącz Pozwalaj na pełny dostęp dla Ramble w Ustawieniach iOS w sekcji Klawiatury."
+            "value": "Włącz „Pełny dostęp” dla Ramble w Ustawieniach iOS, w sekcji „Klawiatury”."
           }
         },
         "pt": {
@@ -4924,7 +4924,7 @@
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zapnite Povoliť úplný prístup pre Ramble v Nastaveniach iOS v časti Klávesnice."
+            "value": "V Nastaveniach iOS v časti „Klávesnice“ zapnite pre Ramble „Povoliť plný prístup“."
           }
         },
         "sl": {

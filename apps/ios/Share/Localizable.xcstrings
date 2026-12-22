@@ -836,7 +836,7 @@
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nije pronađena nijedna zvučna ni video datoteka."
+            "value": "Nije pronađena nijedna zvučna datoteka ni videodatoteka."
           }
         },
         "hu": {
@@ -908,7 +908,7 @@
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ni zvočne ali video datoteke."
+            "value": "Zvočne datoteke ali videodatoteke ni bilo mogoče najti."
           }
         },
         "sv": {
@@ -1056,7 +1056,7 @@
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "V tomto zázname nebolo počuť žiadne slová."
+            "value": "V tejto nahrávke nebolo počuť žiadne slová."
           }
         },
         "sl": {
@@ -1216,7 +1216,7 @@
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Odpri v Ramble"
+            "value": "Odpri v Ramblu"
           }
         },
         "sv": {
@@ -1370,7 +1370,7 @@
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Odpiranje v Ramble"
+            "value": "Odpiranje v Ramblu"
           }
         },
         "sv": {
@@ -1706,7 +1706,7 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Uložit do Historie"
+            "value": "Uložit do historie"
           }
         },
         "da": {
@@ -1826,7 +1826,7 @@
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Uložiť do Histórie"
+            "value": "Uložiť do histórie"
           }
         },
         "sl": {
@@ -2476,7 +2476,7 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Na tomto %@ není dostatek volného místa."
+            "value": "Tento %@ nemá dost volného místa."
           }
         },
         "da": {
@@ -2530,7 +2530,7 @@
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nema dovoljno slobodnog prostora na ovom %@."
+            "value": "Nema dovoljno slobodnog prostora na ovom %@u."
           }
         },
         "hu": {
@@ -2572,7 +2572,7 @@
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Na tym %@ nie ma wystarczająco wolnego miejsca."
+            "value": "Ten %@ ma za mało wolnego miejsca."
           }
         },
         "pt": {
@@ -2596,13 +2596,13 @@
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Na tomto %@ nie je dostatok voľného miesta."
+            "value": "Tento %@ nemá dosť voľného miesta."
           }
         },
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "V tem %@ ni dovolj prostega prostora."
+            "value": "V napravi %@ ni dovolj prostega prostora."
           }
         },
         "sv": {
