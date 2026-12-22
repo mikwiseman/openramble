@@ -402,6 +402,7 @@
 "Heard only silence from %@." = "Hørte kun stilhed fra %@.";
 "Still nothing recognized." = "Stadig intet genkendt.";
 "Nothing was recognized. The recording is in History." = "Intet blev genkendt. Lydoptagelsen ligger i Historik.";
+"Nothing was recognized. The recording stays in History only until you quit Ramble." = "Intet blev genkendt. Lydoptagelsen ligger kun i Historik, indtil du afslutter Ramble.";
 "The text was inserted, but pressing Return failed." = "Teksten blev indsat, men tryk på Return mislykkedes.";
 "Couldn't record audio." = "Der kunne ikke optages lyd.";
 "Couldn't transcribe speech." = "Talen kunne ikke transskriberes.";

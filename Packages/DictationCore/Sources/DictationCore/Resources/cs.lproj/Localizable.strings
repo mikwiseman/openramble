@@ -402,6 +402,7 @@
 "Heard only silence from %@." = "Ze zařízení „%@“ přicházelo jen ticho.";
 "Still nothing recognized." = "Stále nic nerozpoznáno.";
 "Nothing was recognized. The recording is in History." = "Nic se nerozpoznalo. Nahrávka je v historii.";
+"Nothing was recognized. The recording stays in History only until you quit Ramble." = "Nic se nerozpoznalo. Nahrávka zůstane v historii jen do ukončení Ramble.";
 "The text was inserted, but pressing Return failed." = "Text se vložil, ale stisknutí klávesy Return se nezdařilo.";
 "Couldn't record audio." = "Zvuk se nepodařilo nahrát.";
 "Couldn't transcribe speech." = "Řeč se nepodařilo přepsat.";

@@ -402,6 +402,7 @@
 "Heard only silence from %@." = "Minn %@ instema' biss silenzju.";
 "Still nothing recognized." = "Għadu ma ngħaraf xejn.";
 "Nothing was recognized. The recording is in History." = "Ma ngħaraf xejn. Ir-reġistrazzjoni tinsab fl-Istorja.";
+"Nothing was recognized. The recording stays in History only until you quit Ramble." = "Ma ngħaraf xejn. Ir-reġistrazzjoni tibqa’ fl-Istorja biss sakemm toħroġ minn Ramble.";
 "The text was inserted, but pressing Return failed." = "It-test iddaħħal, imma ma rnexxiex jingħafas Return.";
 "Couldn't record audio." = "L-awdjo ma setax jiġi rreġistrat.";
 "Couldn't transcribe speech." = "It-taħdit ma setax jiġi traskritt.";

@@ -279,6 +279,9 @@ public final class DictationController {
     /// The name of the microphone the takes are recorded from, for the one
     /// message that needs it: a take that heard only silence.
     public var microphoneName: (@MainActor () -> String?)?
+    /// Whether a take History holds now is let go when the app quits, which a
+    /// person who is sent there has to know.
+    public var historyEndsWithApp: (@MainActor () -> Bool)?
     /// The take is finished and the model is not resident yet, so the words are
     /// waiting for a load rather than for recognition.
     ///
@@ -1216,7 +1219,9 @@ public final class DictationController {
             let message: String
             switch kept {
             case true? where !lockCouldNotCheck:
-                message = L10n.tr("Nothing was recognized. The recording is in History.")
+                message = historyEndsWithApp?() == true
+                    ? L10n.tr("Nothing was recognized. The recording stays in History only until you quit Ramble.")
+                    : L10n.tr("Nothing was recognized. The recording is in History.")
             case false?:
                 message = why + L10n.tr(" Your audio is saved. The next time Ramble opens, you find it in the menu under Recovered Recordings.")
             case true?, nil:

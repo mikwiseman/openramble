@@ -402,6 +402,7 @@
 "Heard only silence from %@." = "Csak csend érkezett innen: %@.";
 "Still nothing recognized." = "Továbbra sincs felismert beszéd.";
 "Nothing was recognized. The recording is in History." = "Semmit sem sikerült felismerni. A felvétel az Előzményekben van.";
+"Nothing was recognized. The recording stays in History only until you quit Ramble." = "Semmit sem sikerült felismerni. A felvétel csak addig marad az Előzményekben, amíg ki nem lép a Ramble-ből.";
 "The text was inserted, but pressing Return failed." = "A szöveg bekerült, de a Return lenyomása nem sikerült.";
 "Couldn't record audio." = "Nem sikerült hangot rögzíteni.";
 "Couldn't transcribe speech." = "Nem sikerült átírni a beszédet.";

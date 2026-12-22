@@ -402,6 +402,7 @@
 "Heard only silence from %@." = "Seadmest „%@“ tuli ainult vaikus.";
 "Still nothing recognized." = "Endiselt ei tuvastatud midagi.";
 "Nothing was recognized. The recording is in History." = "Midagi ei tuvastatud. Salvestis on ajaloos.";
+"Nothing was recognized. The recording stays in History only until you quit Ramble." = "Midagi ei tuvastatud. Salvestis on ajaloos ainult seni, kuni sulgete Ramble’i.";
 "The text was inserted, but pressing Return failed." = "Tekst sisestati, kuid Returni vajutamine nurjus.";
 "Couldn't record audio." = "Heli ei õnnestunud salvestada.";
 "Couldn't transcribe speech." = "Kõnet ei õnnestunud tekstistada.";

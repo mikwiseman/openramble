@@ -402,6 +402,7 @@
 "Heard only silence from %@." = "No ierīces „%@” bija dzirdams tikai klusums.";
 "Still nothing recognized." = "Joprojām nekas nav atpazīts.";
 "Nothing was recognized. The recording is in History." = "Nekas netika atpazīts. Ieraksts ir vēsturē.";
+"Nothing was recognized. The recording stays in History only until you quit Ramble." = "Nekas netika atpazīts. Ieraksts paliks vēsturē tikai līdz brīdim, kad iziesiet no Ramble.";
 "The text was inserted, but pressing Return failed." = "Teksts ievietots, bet taustiņu Return neizdevās nospiest.";
 "Couldn't record audio." = "Neizdevās ierakstīt skaņu.";
 "Couldn't transcribe speech." = "Neizdevās atpazīt runu.";

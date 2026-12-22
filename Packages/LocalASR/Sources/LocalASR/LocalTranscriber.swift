@@ -244,18 +244,37 @@ public actor LocalTranscriber {
         )
     }
 
+    /// Recognize a dictation from its recording: one too long to hold in
+    /// memory, or one from History once more. A quiet voice is raised as it
+    /// is while a dictation is spoken (`QuietTake`).
+    public func transcribe(
+        dictationURL: URL,
+        speakerConditioning: SpeakerConditioning?
+    ) async throws -> ASRResult {
+        try await transcribe(
+            fileURL: dictationURL,
+            timed: false,
+            isDictation: true,
+            speakerConditioning: speakerConditioning,
+            onProgress: nil
+        )
+    }
+
     /// Recognize the recorded file and say when each word was spoken. A file
     /// longer than 30 seconds always comes back with its word times; this asks
     /// for them at every length. `speakerConditioning` is the optional native
-    /// `TS-FastConformer` conditioning on one voice.
+    /// `TS-FastConformer` conditioning on one voice, and `isDictation` raises
+    /// a quiet voice as `transcribe(dictationURL:)` does.
     public func transcribeTimed(
         fileURL: URL,
+        isDictation: Bool = false,
         speakerConditioning: SpeakerConditioning? = nil,
         onProgress: (@Sendable (FileTranscriptionProgress) -> Void)? = nil
     ) async throws -> ASRResult {
         try await transcribe(
             fileURL: fileURL,
             timed: true,
+            isDictation: isDictation,
             speakerConditioning: speakerConditioning,
             onProgress: onProgress
         )
@@ -264,12 +283,14 @@ public actor LocalTranscriber {
     private func transcribe(
         fileURL: URL,
         timed: Bool,
+        isDictation: Bool = false,
         speakerConditioning: SpeakerConditioning?,
         onProgress: (@Sendable (FileTranscriptionProgress) -> Void)?
     ) async throws -> ASRResult {
         let arrived = ContinuousClock.now
         let supportsTimedChunks = engine is any BatchASREngineAdapting
         let reader = reader
+        let quiet = isDictation ? QuietTake() : nil
         do {
             return try await withPreparedModel { generation in
                 let decodeStarted = ContinuousClock.now
@@ -280,6 +301,7 @@ public actor LocalTranscriber {
                             chunks: chunks,
                             generation: generation,
                             speakerConditioning: speakerConditioning,
+                            quiet: quiet,
                             onUpdate: onProgress
                         )
                     return Self.result(transcript, since: arrived)
@@ -289,12 +311,13 @@ public actor LocalTranscriber {
                         fraction: 0, audioDuration: chunks.duration, text: "", words: []
                     ))
                 }
-                let samples: [Float]
+                var samples: [Float]
                 if let chunks {
                     samples = try await chunks.next()?.samples ?? []
                 } else {
                     samples = try await reader.samplesOnDiskQueue(from: fileURL)
                 }
+                if let quiet { samples = quiet.raised(samples) }
                 let decoded = Self.seconds(decodeStarted.duration(to: .now))
                 let result: ASRResult
                 if timed {

@@ -1695,7 +1695,11 @@ final class Dictation {
         guard var take = store.take(id), !writing.contains(id), take.voiceLockSuppressed != true,
               take.pendingContinuation == nil else { return }
         let before = take
+        // Words it had before stay whatever comes of this: only new words may
+        // take their place.
+        let hadWords = !before.text.isEmpty
         guard let audio = store.audioURL(for: take) else {
+            if hadWords { return keepWords(of: id) }
             take.state = .failed(String(localized: "The recording is missing."))
             store.update(take)
             card(for: id)?.failed(duration: take.duration)
@@ -1730,6 +1734,7 @@ final class Dictation {
         }
         let work = recognition(
             of: audio, heard: heard, duration: take.duration, deviceUID: recordedDeviceUID,
+            isDictation: take.source == .microphone,
             isMicrophone: take.source == .microphone && take.fromKeyboard != true, onProgress: onProgress
         )
         activeWrites[id] = work
@@ -1757,7 +1762,7 @@ final class Dictation {
                 // the lock could not compare says why, and can be tried again.
                 var reason: String?
                 if case let .refused(why) = verdict { reason = why }
-                if !before.hasWords {
+                if !hadWords {
                     current.state = reason.map { .failed($0) } ?? .silent
                     current.voiceLockDeviceKey = current.voiceLockDeviceKey ?? lockedKey ?? VoiceLockProfileStore.deviceKey(for: recordedDeviceUID)
                     if current.duration == 0 { current.duration = words.audioDuration }
@@ -1768,12 +1773,19 @@ final class Dictation {
                         show(.message(String(localized: "Your voice wasn’t heard")), for: 3)
                     }
                 } else {
-                    store.update(before)
+                    keepWords(of: id, says: reason == nil)
                 }
                 if keyboardTake?.id == id { keyboardTake = nil }
                 if heldTakeID == id { endHoldSession() }
                 syncKeyboardSnapshot()
                 if reason == nil { card(for: id)?.cancel() } else { card(for: id)?.failed(duration: current.duration) }
+                return
+            }
+            if finalText.isEmpty, hadWords {
+                keepWords(of: id)
+                if keyboardTake?.id == id { keyboardTake = nil }
+                syncKeyboardSnapshot()
+                card(for: id)?.cancel()
                 return
             }
             current.text = finalText
@@ -1828,13 +1840,27 @@ final class Dictation {
                 return
             }
             let message = Self.describe(error)
-            current.state = .failed(message)
-            store.update(current)
+            if hadWords {
+                keepWords(of: id)
+            } else {
+                current.state = .failed(message)
+                store.update(current)
+            }
             if capture == voiceLockCaptureNumber, phase == .idle {
                 show(.message(message), for: 4)
             }
             card(for: id)?.failed(duration: current.duration)
         }
+    }
+
+    /// A take could not be written again: it is as it was, words, times and
+    /// edits.
+    private func keepWords(of id: Take.ID, says: Bool = true) {
+        guard var take = store.take(id) else { return }
+        take.state = .written
+        store.update(take)
+        guard says else { return }
+        show(.message(String(localized: "The dictation could not be written again. Its words are as they were.")), for: 3)
     }
 
     /// The watch lets its copy go on any answer, so it gets one only when
@@ -1870,7 +1896,7 @@ final class Dictation {
     /// both begin here and go on to `acceptedWords`.
     private func recognition(
         of audio: URL, heard: LiveWriting.Heard?, duration: TimeInterval, deviceUID: String?,
-        isMicrophone: Bool = true, onProgress: @escaping @Sendable (FileTranscriptionProgress) -> Void = { _ in }
+        isDictation: Bool = true, isMicrophone: Bool = true, onProgress: @escaping @Sendable (FileTranscriptionProgress) -> Void = { _ in }
     ) -> Task<Writer.Words, any Error> {
         let polish = polish
         let writer = writer
@@ -1887,7 +1913,8 @@ final class Dictation {
                 ? await prepareSpeakerConditioning(audioURL: audio, deviceUID: deviceUID) : nil
             try Task.checkCancellation()
             return try await writer.write(
-                fileURL: audio, polish: polish, speakerConditioning: conditioning, onProgress: onProgress
+                fileURL: audio, isDictation: isDictation, polish: polish, speakerConditioning: conditioning,
+                onProgress: onProgress
             )
         }
     }
@@ -1957,13 +1984,10 @@ final class Dictation {
     /// Recognizes a take's recording once more: its words came out wrong, or
     /// the person has taught the app a word since. The new words replace the
     /// old ones, edits included, which is why the page asks first. The
-    /// clipboard is left alone. If it fails, the take keeps the words it had.
+    /// clipboard is left alone. If no words come, the take keeps those it had.
     func writeAgain(_ id: Take.ID) async {
-        guard let before = store.take(id), before.state != .writing, before.pendingContinuation == nil else { return }
+        guard let take = store.take(id), take.state != .writing, take.pendingContinuation == nil else { return }
         await write(id, copies: false)
-        guard before.state == .written, case .failed = store.take(id)?.state else { return }
-        store.update(before)
-        show(.message(String(localized: "The dictation could not be written again. Its words are as they were.")), for: 3)
     }
 
     /// Opens an audio or video file the person chose or shared and writes it
@@ -2173,28 +2197,33 @@ final class Dictation {
                 show(.message(reason), for: 3)
                 return
             }
-            guard case let .accepted(accepted, addedHeard) = verdict else {
-                // The addition's sound stays as a recording of its own. If
-                // that cannot be saved, it stays the addition it was.
+            var trimmedAdded = "", addedHeard: [TimedWord] = [], isOthers = true
+            if case let .accepted(text, times) = verdict {
+                trimmedAdded = text.trimmingCharacters(in: .whitespacesAndNewlines)
+                addedHeard = times
+                isOthers = false
+            }
+            guard !trimmedAdded.isEmpty else {
+                // Without words the addition's sound stays as a recording of
+                // its own, as it would had it not been an addition. If that
+                // cannot be saved, it stays the addition it was.
                 guard var latest = store.take(id), latest.pendingContinuation == take.pendingContinuation else { return }
                 if keepDictations == .never {
                     clearPendingContinuation(for: id, removeFile: true)
-                    show(.message(String(localized: "Your voice wasn’t heard")), for: 3)
                 } else {
                     var part = Take(duration: added.audioDuration, state: .silent, audioFileName: partURL.lastPathComponent)
-                    part.voiceLockDeviceKey = lockedKey ?? VoiceLockProfileStore.deviceKey(for: recordedDeviceUID)
+                    part.voiceLockDeviceKey = lockedKey
+                        ?? (isOthers ? VoiceLockProfileStore.deviceKey(for: recordedDeviceUID) : nil)
                     latest.pendingContinuation = nil
                     try store.commitContinuation(latest, separating: part)
                     dismissCrashDraft(id)
                 }
+                if !isOthers {
+                    show(.message(String(localized: "Nothing new heard.")))
+                } else if keepDictations == .never {
+                    show(.message(String(localized: "Your voice wasn’t heard")), for: 3)
+                }
                 card(for: id)?.cancel()
-                return
-            }
-            let trimmedAdded = accepted.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !trimmedAdded.isEmpty else {
-                clearPendingContinuation(for: id, removeFile: true)
-                card(for: id)?.cancel()
-                show(.message(String(localized: "Nothing new heard.")))
                 return
             }
 
