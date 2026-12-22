@@ -94,7 +94,7 @@ function troubles() {
       if (style.overflowX !== "visible" && (box.left < edge.left - hang || box.right > edge.right + hang)) found.add(`${name(owner)} ${short(text)} is cut by ${name(clip)}`);
       scrolls ||= ["auto", "scroll"].includes(style.overflowY);
       if (!scrolls && style.overflowY !== "visible" && (box.top < edge.top - 2 || box.bottom > edge.bottom + 2)) found.add(`${name(owner)} ${short(text)} is cut by ${name(clip)}`);
-      // A button's word stays off its edge, and off the bar of the chosen one.
+      // A button's word stays off its edge.
       if (clip.matches("button, .key") && parseFloat(style.paddingInlineStart) > 0) {
         const room = clip.matches(".rail-btn") ? 7 : 1;
         if (box.left < edge.left + room || box.right > edge.right - room) found.add(`${name(clip)} ${short(text)} reaches the edge`);
@@ -199,6 +199,7 @@ const screens = [
   }],
   ["history", "model=ready&failed=1&never=1&window=20", (page) => page.click("#nav-history")],
   ["history, empty", "model=ready&empty=1", (page) => page.click("#nav-history")],
+  ["history, a damaged file", "model=ready&notices=notice.historyDamaged", (page) => page.click("#nav-history")],
   ["history, open recording", "model=ready", recording],
   ["history, failed recording", "model=ready&recording=failed", recording],
   ["history, partial recording", "model=ready&recording=partial", recording],
@@ -212,6 +213,7 @@ const screens = [
   ["settings, Voice Lock on", "model=ready&voicelock=on", tab("voiceLock")],
   ["settings, Voice Lock unreadable", "model=ready&voicelock=unreadable", tab("voiceLock")],
   ["settings, dictionary", "model=ready&devices=known", tab("dictionary")],
+  ["settings, damaged files", "model=ready&notices=notice.settingsDamaged,notice.dictionaryDamaged,notice.devicesDamaged", tab("dictionary")],
   ["settings, adding a device", "model=ready&devices=comparing", tab("dictionary")],
   ["settings, a device that is lost", "model=ready&devices=lost", tab("dictionary")],
   ["settings, history", "model=ready", tab("history")],

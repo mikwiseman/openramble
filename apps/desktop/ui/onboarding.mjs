@@ -138,7 +138,7 @@ export function trialShows({ phase, succeeded }) {
 
 /** Notices shown on Screen 3 (excluding notice.noKey, which gets its own Wayland card). */
 export function tryNotices(notices) {
-  return notices.filter((notice) => notice !== "notice.noKey");
+  return notices.filter((notice) => notice !== "notice.noKey" && !notice.endsWith("Damaged"));
 }
 
 /** Step index (1-based) for screen readers and counters ("2 of 3"). */

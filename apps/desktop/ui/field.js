@@ -49,7 +49,8 @@ function sharpen(canvas, context) {
 const breeze = (time) => 0.34 * Math.max(0, Math.sin(time * 0.8 - 0.6)) ** 6;
 
 /**
- * A living field on `canvas`. `ink` names the CSS colour of the reeds.
+ * A living field on `canvas`. `ink` names the CSS colour of the reeds while the
+ * microphone is open; after that they are writing, in the colour of words.
  * `phase` is resting, listening, paused or writing; `level` is loudness 0...1.
  * With `hears` false it is only a picture: no sun, because the sun says that
  * the microphone is open, and a light breeze in place of a voice.
@@ -58,6 +59,7 @@ export function grow(canvas, { size, seed, ink = "--ink", hears = true }) {
   const context = canvas.getContext("2d");
   let field = null;
   let phase = "resting";
+  let isLive = false;
   let level = 0;
   let last = 0;
   let frame = 0;
@@ -100,7 +102,7 @@ export function grow(canvas, { size, seed, ink = "--ink", hears = true }) {
     frame ||= requestAnimationFrame(turn);
   };
   function colour() {
-    paint = paintOf(canvas, ink);
+    paint = paintOf(canvas, isLive ? ink : "--ink");
     if (!hears) paint.sun = null;
   }
   // A field that has come to rest is painted again for a window of another
@@ -113,15 +115,17 @@ export function grow(canvas, { size, seed, ink = "--ink", hears = true }) {
   });
 
   return {
-    phase(next) {
-      if (next === phase) return;
+    /** `live` is false while the reeds already grow and the microphone still opens. */
+    phase(next, live = next === "listening") {
+      if (next === phase && live === isLive) return;
       if (phase === "resting") {
         // The last field is gone: a new recording starts from bare ground.
         field = null;
         last = 0;
-        colour();
       }
       phase = next;
+      isLive = live;
+      colour();
       if (next !== "listening") level = 0;
       move();
     },

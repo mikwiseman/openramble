@@ -139,6 +139,7 @@ test("the try-out pad shows live state first, then Done", () => {
 test("Wayland noKey is rendered in its own panel; other notices remain in the list", () => {
   assert.deepEqual(tryNotices(["notice.noKey"]), []);
   assert.deepEqual(tryNotices(["notice.clipboardOnly", "notice.slowProcessor"]), ["notice.clipboardOnly", "notice.slowProcessor"]);
+  assert.deepEqual(tryNotices(["notice.historyDamaged"]), [], "that is said in History");
 });
 
 test("every string the first run names is in the English table", () => {

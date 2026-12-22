@@ -106,8 +106,8 @@ pub struct KeyWatch {
 /// A processor too old for the recognizer's fast kernels is not refused: it
 /// recognizes, more slowly, and that sentence is listed here.
 ///
-/// A file of the person's that was damaged is said here too, until Ramble is
-/// started again.
+/// A file of the person's that was damaged is said here too, until the person
+/// puts it away or Ramble is started again.
 ///
 /// Each notice is the id of its sentence in the language tables.
 #[tauri::command]
@@ -129,12 +129,17 @@ pub fn session_notices(
     if key.stopped.load(Ordering::SeqCst) {
         notices.push("notice.keyStopped");
     }
-    let mut damaged = crate::roadmap::damaged_files();
-    if dictation.history().was_damaged() && !damaged.contains(&"notice.historyDamaged") {
-        damaged.push("notice.historyDamaged");
+    if dictation.history().was_damaged() {
+        crate::roadmap::say_damaged("notice.historyDamaged");
     }
-    notices.extend(damaged);
+    notices.extend(crate::roadmap::damaged_files());
     notices
+}
+
+/// The person has read that a file was damaged.
+#[tauri::command]
+pub fn put_notice_away(notice: String) {
+    crate::roadmap::put_away(&notice);
 }
 
 /// Can the app hear? The first run asks when it reaches the microphone, and

@@ -3,26 +3,13 @@
    Five parts: a lens at the rim (lens.js sets --lens), a light blur, a thin tint, a rim that is bright
    where light enters and leaves, and a darkened inner edge with a soft shadow. */
 
-:root {
-  --glass: rgba(255, 255, 255, .24);        /* lower stop of the fill */
-  --glass-hi: rgba(255, 255, 255, .52);     /* upper stop of the fill */
-  --glass-thick: rgba(255, 255, 255, .68);  /* large glass that carries text */
-  --glass-rim: rgba(255, 255, 255, 1);      /* bright part of the rim */
-  --glass-rim-lo: rgba(27, 25, 22, .13);    /* the rim between the highlights */
-  --glass-edge: rgba(27, 25, 22, .13);      /* darkened inner edge, near shadow */
-  --glass-shade: rgba(27, 25, 22, .20);     /* drop shadow, inner weight */
-  --glass-press: rgba(27, 25, 22, .075);    /* selected lozenge, fills on glass */
-}
-:root.dark {
-  --glass: rgba(44, 41, 38, .46);
-  --glass-hi: rgba(84, 79, 74, .44);
-  --glass-thick: rgba(44, 41, 38, .74);
-  --glass-rim: rgba(255, 255, 255, .56);
-  --glass-rim-lo: rgba(255, 255, 255, .07);
-  --glass-edge: rgba(0, 0, 0, .42);
-  --glass-shade: rgba(0, 0, 0, .58);
-  --glass-press: rgba(255, 255, 255, .12);
-}
+/* Its colours are the glass tokens of tokens.css:
+   --glass, --glass-hi    lower and upper stop of the fill
+   --glass-thick          large glass that carries text
+   --glass-rim, -rim-lo   the bright part of the rim, and what is between
+   --glass-edge           darkened inner edge, near shadow
+   --glass-shade          drop shadow, inner weight
+   --glass-press          a fill on glass: hover, press, the chosen one */
 
 .glass {
   --lens: ;                                  /* lens.js writes url(#lens-…) here */
@@ -72,8 +59,8 @@
   box-shadow:
     inset 0 1.5px 2px -1px rgba(255, 255, 255, .5),
     inset 0 -6px 9px -6px rgba(0, 0, 0, .55),
-    0 12px 24px -12px rgba(27, 25, 22, .6),
-    0 3px 7px -3px rgba(27, 25, 22, .35);
+    0 12px 24px -12px color-mix(in srgb, var(--ink) 60%, transparent),
+    0 3px 7px -3px color-mix(in srgb, var(--ink) 35%, transparent);
 }
 :root.dark .prom {
   --glass-rim: rgba(255, 255, 255, 1);
@@ -82,7 +69,17 @@
   box-shadow: inset 0 -6px 9px -6px rgba(0, 0, 0, .25), 0 12px 24px -12px rgba(0, 0, 0, .7);
 }
 
-/* Content softens as it passes under floating glass. One per edge. Never a solid bar or a divider. */
+/* Under the pointer glass takes a fill and stays glass; the primary one turns as any other does. */
+:root button.glass:hover {
+  background: linear-gradient(var(--glass-press) 0 0), linear-gradient(180deg, var(--glass-hi), var(--glass));
+}
+:root button.glass:active {
+  scale: .97;
+  background: linear-gradient(var(--glass-press) 0 0), linear-gradient(var(--glass-press) 0 0), linear-gradient(180deg, var(--glass-hi), var(--glass));
+}
+:root button.prom:not(:disabled):hover { background: var(--ink-2); }
+:root button.prom:not(:disabled):active { background: var(--ink-3); }
+
 /* The solid version. It is complete on its own: same shapes, a hairline in place of the rim.
    Linux always. Windows 10 always. Windows 11 when "Transparency effects" is off, on Battery Saver,
    or when the person turns on Settings > Dictation > Solid surfaces. */
@@ -93,9 +90,13 @@
 }
 :root.is-linux .glass::before, :root.is-win10 .glass::before, :root.solid .glass::before,
 :root.is-linux .prom::before, :root.is-win10 .prom::before, :root.solid .prom::before { display: none; }
+:root:is(.is-linux, .is-win10, .solid) button.glass:hover { background: var(--soft-2); }
+:root:is(.is-linux, .is-win10, .solid) button.glass:active { background: var(--soft-3); }
 :root.is-linux .prom, :root.is-win10 .prom, :root.solid .prom { background: var(--ink); box-shadow: none; }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
   .glass { background: var(--soft); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 0 0 1px var(--edge); }
   .glass::before, .prom::before { display: none; }
+  :root button.glass:hover { background: var(--soft-2); }
+  :root button.glass:active { background: var(--soft-3); }
   .prom { background: var(--ink); box-shadow: none; }
 }
