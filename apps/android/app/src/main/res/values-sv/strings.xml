@@ -165,6 +165,8 @@
     <string name="devices_waiting">Svara nu på %1$s.</string>
     <string name="devices_synced">Senast synkad: %1$s</string>
     <string name="devices_forget">Glöm</string>
+    <string name="devices_network_asks">Android frågar om Ramble får hitta dina andra enheter i det här nätverket.</string>
+    <string name="devices_network_denied">Ramble får inte hitta dina andra enheter. Du kan ändra det i inställningarna.</string>
     <string name="devices_no_network">Ramble ser inte ditt nätverk. Anslut båda enheterna till samma Wi-Fi-nätverk och försök igen.</string>
     <string name="devices_differed">Numren stämde inte överens, så inget delades. Försök igen.</string>
     <string name="devices_needs_update">Uppdatera Ramble på båda enheterna och försök igen.</string>

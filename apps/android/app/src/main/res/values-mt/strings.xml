@@ -171,6 +171,8 @@
     <string name="devices_waiting">Issa wieġeb fuq %1$s.</string>
     <string name="devices_synced">L-aħħar sinkronizzazzjoni: %1$s</string>
     <string name="devices_forget">Insa</string>
+    <string name="devices_network_asks">Android se jistaqsi jekk Ramble jistax isib l-apparati l-oħra tiegħek fuq dan in-netwerk.</string>
+    <string name="devices_network_denied">Ramble m’għandux permess isib l-apparati l-oħra tiegħek. Tista’ tbiddel dan fl-issettjar.</string>
     <string name="devices_no_network">Ramble ma jistax jara n-netwerk tiegħek. Qabbad iż-żewġ apparati mal-istess Wi-Fi u erġa’ pprova.</string>
     <string name="devices_differed">In-numri ma kinux l-istess, għalhekk ma nqasam xejn. Erġa’ pprova.</string>
     <string name="devices_needs_update">Aġġorna Ramble fuq iż-żewġ apparati, imbagħad erġa’ pprova.</string>

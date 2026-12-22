@@ -165,6 +165,8 @@
     <string name="devices_waiting">Vastaa nyt laitteessa %1$s.</string>
     <string name="devices_synced">Synkronoitu viimeksi: %1$s</string>
     <string name="devices_forget">Unohda</string>
+    <string name="devices_network_asks">Android kysyy, saako Ramble etsiä muita laitteitasi tästä verkosta.</string>
+    <string name="devices_network_denied">Ramblella ei ole lupaa etsiä muita laitteitasi. Voit muuttaa sen asetuksissa.</string>
     <string name="devices_no_network">Ramble ei näe verkkoasi. Yhdistä molemmat laitteet samaan Wi-Fi-verkkoon ja yritä uudelleen.</string>
     <string name="devices_differed">Numerot eivät olleet samat, joten mitään ei jaettu. Yritä uudelleen.</string>
     <string name="devices_needs_update">Päivitä Ramble molemmissa laitteissa ja yritä uudelleen.</string>

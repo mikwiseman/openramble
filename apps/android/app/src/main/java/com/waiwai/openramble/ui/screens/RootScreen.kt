@@ -30,6 +30,7 @@ import com.waiwai.openramble.model.FirstRun
 import com.waiwai.openramble.model.FirstRunStep
 import com.waiwai.openramble.model.ModelPhase
 import com.waiwai.openramble.model.Notice
+import com.waiwai.openramble.system.NetworkAccess
 import com.waiwai.openramble.ui.components.NoticeCapsule
 import com.waiwai.openramble.ui.components.PAGE_WIDTH
 import com.waiwai.openramble.ui.theme.BauspielPaletteCurrent
@@ -100,7 +101,9 @@ fun RootScreen(
     onRequestContinueTake: (String) -> Unit = {},
     onRequestMicPermission: () -> Unit,
     onPickAudioFile: () -> Unit,
-    onOpenMicSettings: () -> Unit,
+    onOpenAppSettings: () -> Unit,
+    networkAccess: NetworkAccess,
+    onAskForNetwork: () -> Unit,
     onChooseLanguage: (String) -> Unit,
 ) {
     val speakerDownloading by container.modelSetup.speakerDownloading.collectAsState()
@@ -171,7 +174,7 @@ fun RootScreen(
                     onConsumeRequestedStep = { requestedFirstRunStep = null },
                     onStepChanged = { step -> container.settings.setFirstRunStep(step.name) },
                     onRequestRecordToggle = onRequestRecordToggle,
-                    onOpenAppSettings = onOpenMicSettings,
+                    onOpenAppSettings = onOpenAppSettings,
                     onFinish = {
                         container.settings.setFirstRunStep(null)
                         container.settings.setOnboardingCompleted(true)
@@ -221,7 +224,7 @@ fun RootScreen(
                             container = container,
                             isReplay = true,
                             onRequestRecordToggle = onRequestRecordToggle,
-                            onOpenAppSettings = onOpenMicSettings,
+                            onOpenAppSettings = onOpenAppSettings,
                             onFinish = { screen = Screen.Settings },
                         )
                         Screen.Home -> HomeScreen(
@@ -278,14 +281,21 @@ fun RootScreen(
                             speakerDownloading = speakerDownloading,
                             speakerFailure = container.modelSetup.speakerFailure.collectAsState().value,
                             onDownloadSpeakerModel = { container.modelSetup.downloadSpeakerModel() },
-                            onOpenMicSettings = onOpenMicSettings,
+                            onOpenMicSettings = onOpenAppSettings,
                             onBack = { screen = if (current.returnToSettings) Screen.Settings else Screen.Home },
                             onSkip = { screen = if (current.returnToSettings) Screen.Settings else Screen.Home },
                             onCompleted = { screen = if (current.returnToSettings) Screen.Settings else Screen.Home },
                         )
                         Screen.Devices -> {
                             val view by container.devices.view.collectAsState()
-                            DevicesScreen(view, tell = container.devices::tell, onBack = { screen = Screen.Settings })
+                            DevicesScreen(
+                                view = view,
+                                access = networkAccess,
+                                tell = container.devices::tell,
+                                onAskForNetwork = onAskForNetwork,
+                                onOpenAppSettings = onOpenAppSettings,
+                                onBack = { screen = Screen.Settings },
+                            )
                         }
                         Screen.Words -> WordsScreen(
                             wordBook = container.wordBook,
@@ -328,7 +338,7 @@ fun RootScreen(
         // Undo appear regardless of which screen is open.
         ui.notice?.let { notice ->
             val (action, actionLabel) = when (notice) {
-                Notice.MicrophoneDenied -> onOpenMicSettings to stringResource(R.string.action_allow)
+                Notice.MicrophoneDenied -> onOpenAppSettings to stringResource(R.string.action_allow)
                 Notice.DiscardUndo -> ({ container.dictation.undoDiscard() }) to stringResource(R.string.ime_undo)
                 Notice.DeleteUndo -> ({ container.dictation.undoDelete() }) to stringResource(R.string.ime_undo)
                 else -> null to null

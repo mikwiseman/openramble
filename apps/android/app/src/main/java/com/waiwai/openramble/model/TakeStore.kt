@@ -139,17 +139,17 @@ class TakeStore(
 
     /**
      * Puts recordings that were cut off before they were written down back in the list, to be tried again.
-     * Without [keep] they are deleted. Nothing is deleted when the list itself could not be read.
+     * Nothing is deleted when the list itself could not be read.
      */
     @Synchronized
-    fun recoverUnlisted(keep: Boolean) {
+    fun recoverUnlisted() {
         load()
         val listed = _takes.value.mapNotNullTo(HashSet()) { it.audioFileName }
         val lost = rootDir.listFiles { file -> file.extension == "wav" && file.name !in listed && isLeftover(file) }.orEmpty()
         val recovered = lost.mapNotNull { file ->
             // A longer name is two joined parts, and each part has a take of its own.
             val id = file.nameWithoutExtension
-            val own = keep && (listUnreadable || (id.length == ID_LENGTH && take(id) == null))
+            val own = listUnreadable || (id.length == ID_LENGTH && take(id) == null)
             val seconds = if (own) WavFile.repair(file) else null
             if (seconds == null || seconds < SHORTEST_SEC) {
                 if (!listUnreadable) file.delete()

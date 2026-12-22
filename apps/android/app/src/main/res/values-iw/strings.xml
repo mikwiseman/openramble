@@ -167,6 +167,8 @@
     <string name="devices_waiting">עכשיו צריך לענות ב-%1$s.</string>
     <string name="devices_synced">סנכרון אחרון: %1$s</string>
     <string name="devices_forget">הסרת המכשיר</string>
+    <string name="devices_network_asks">מערכת Android תשאל אם Ramble יכול למצוא את המכשירים האחרים שלך ברשת הזו.</string>
+    <string name="devices_network_denied">אין ל־Ramble הרשאה למצוא את המכשירים האחרים שלך. אפשר לשנות את זה בהגדרות.</string>
     <string name="devices_no_network">Ramble לא רואה את הרשת שלך. צריך לחבר את שני המכשירים לאותה רשת Wi-Fi ולנסות שוב.</string>
     <string name="devices_differed">המספרים לא היו זהים, ולכן שום דבר לא שותף. אפשר לנסות שוב.</string>
     <string name="devices_needs_update">צריך לעדכן את Ramble בשני המכשירים ולנסות שוב.</string>

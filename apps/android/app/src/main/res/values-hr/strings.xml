@@ -167,6 +167,8 @@
     <string name="devices_waiting">Sada odgovorite na uređaju %1$s.</string>
     <string name="devices_synced">Zadnja sinkronizacija: %1$s</string>
     <string name="devices_forget">Zaboravi</string>
+    <string name="devices_network_asks">Android će pitati smije li Ramble pronaći vaše druge uređaje na ovoj mreži.</string>
+    <string name="devices_network_denied">Ramble ne smije tražiti vaše druge uređaje. To možete promijeniti u postavkama.</string>
     <string name="devices_no_network">Ramble ne vidi vašu mrežu. Povežite oba uređaja na isti Wi-Fi i pokušajte ponovno.</string>
     <string name="devices_differed">Brojevi nisu bili isti, pa ništa nije podijeljeno. Pokušajte ponovno.</string>
     <string name="devices_needs_update">Ažurirajte Ramble na oba uređaja pa pokušajte ponovno.</string>

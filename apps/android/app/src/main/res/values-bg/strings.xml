@@ -165,6 +165,8 @@
     <string name="devices_waiting">Сега отговорете на %1$s.</string>
     <string name="devices_synced">Последна синхронизация: %1$s</string>
     <string name="devices_forget">Забрави</string>
+    <string name="devices_network_asks">Android ще попита дали Ramble може да намира другите ви устройства в тази мрежа.</string>
+    <string name="devices_network_denied">Ramble няма разрешение да намира другите ви устройства. Можете да промените това в настройките.</string>
     <string name="devices_no_network">Ramble не вижда мрежата ви. Свържете двете устройства към една и съща Wi-Fi мрежа и опитайте отново.</string>
     <string name="devices_differed">Числата не съвпаднаха, затова нищо не беше споделено. Опитайте отново.</string>
     <string name="devices_needs_update">Актуализирайте Ramble и на двете устройства, после опитайте отново.</string>

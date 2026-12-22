@@ -48,6 +48,7 @@ import com.waiwai.openramble.ui.components.InkButton
 import com.waiwai.openramble.ui.components.PAGE_WIDTH
 import com.waiwai.openramble.ui.components.QuietButton
 import com.waiwai.openramble.ui.components.SoftButton
+import com.waiwai.openramble.ui.components.WholeWords
 import com.waiwai.openramble.ui.components.WritingDots
 import com.waiwai.openramble.ui.components.labelResource
 import com.waiwai.openramble.ui.theme.Bauspiel
@@ -110,7 +111,7 @@ fun VoiceNoteSheet(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
+                    WholeWords(
                         text = stringResource(R.string.voice_note_title),
                         style = Bauspiel.Typography.heading.textStyle(),
                         color = palette.ink,

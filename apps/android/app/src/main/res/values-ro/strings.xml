@@ -167,6 +167,8 @@
     <string name="devices_waiting">Acum răspundeți pe %1$s.</string>
     <string name="devices_synced">Ultima sincronizare: %1$s</string>
     <string name="devices_forget">Ignorați</string>
+    <string name="devices_network_asks">Android va întreba dacă Ramble poate găsi celelalte dispozitive ale dvs. în această rețea.</string>
+    <string name="devices_network_denied">Ramble nu are permisiunea să găsească celelalte dispozitive ale dvs. Puteți schimba asta în setări.</string>
     <string name="devices_no_network">Ramble nu vede rețeaua dvs. Conectați ambele dispozitive la același Wi-Fi și încercați din nou.</string>
     <string name="devices_differed">Numerele nu au fost aceleași, așa că nu s-a partajat nimic. Încercați din nou.</string>
     <string name="devices_needs_update">Actualizați Ramble pe ambele dispozitive, apoi încercați din nou.</string>

@@ -66,6 +66,7 @@ import com.waiwai.openramble.ui.components.QuietButton
 import com.waiwai.openramble.ui.components.QuietReeds
 import com.waiwai.openramble.ui.components.RecordBlock
 import com.waiwai.openramble.ui.components.SoftButton
+import com.waiwai.openramble.ui.components.WholeWords
 import com.waiwai.openramble.ui.components.pageEdge
 import com.waiwai.openramble.ui.theme.Bauspiel
 import com.waiwai.openramble.ui.theme.BauspielPaletteCurrent
@@ -231,7 +232,7 @@ private fun WelcomeStep(
                 .fillMaxWidth()
                 .padding(start = 24.dp, end = 24.dp, top = if (low) 32.dp else 64.dp),
         ) {
-            Text(
+            WholeWords(
                 text = stringResource(R.string.first_run_motto),
                 style = Bauspiel.Typography.display.textStyle(),
                 color = palette.ink,
@@ -336,7 +337,7 @@ private fun TryItStep(
                 .fillMaxWidth()
                 .padding(top = 12.dp),
         ) {
-            Text(
+            WholeWords(
                 text = stringResource(R.string.first_run_try_title),
                 style = Bauspiel.Typography.display.textStyle(),
                 color = palette.ink,

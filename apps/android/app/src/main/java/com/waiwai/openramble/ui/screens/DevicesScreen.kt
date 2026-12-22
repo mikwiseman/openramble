@@ -34,6 +34,7 @@ import com.waiwai.openramble.model.DevicesTrouble
 import com.waiwai.openramble.model.DevicesView
 import com.waiwai.openramble.model.OtherDevice
 import com.waiwai.openramble.model.Wording
+import com.waiwai.openramble.system.NetworkAccess
 import com.waiwai.openramble.ui.components.BauspielSign
 import com.waiwai.openramble.ui.components.Beside
 import com.waiwai.openramble.ui.components.IconBlock
@@ -54,7 +55,10 @@ import com.waiwai.openramble.ui.theme.textStyle
 @Composable
 fun DevicesScreen(
     view: DevicesView,
+    access: NetworkAccess,
     tell: (DeviceEvent) -> Unit,
+    onAskForNetwork: () -> Unit,
+    onOpenAppSettings: () -> Unit,
     onBack: () -> Unit,
 ) {
     val palette = BauspielPaletteCurrent
@@ -117,11 +121,25 @@ fun DevicesScreen(
                     under = { it.met?.let { met -> stringResource(R.string.devices_synced, Wording.moment(context, met)) } },
                 ) { tell(DeviceEvent.Forget(it.id)) }
             }
-            view.problem?.let { Problem(it) }
+            when (access) {
+                NetworkAccess.ALLOWED -> view.problem?.let { Problem(wordsFor(it)) }
+                NetworkAccess.NOT_ASKED -> Text(
+                    text = stringResource(R.string.devices_network_asks),
+                    style = Bauspiel.Typography.note.textStyle(),
+                    color = palette.grey,
+                )
+                NetworkAccess.DENIED -> {
+                    Problem(R.string.devices_network_denied)
+                    SoftButton(text = stringResource(R.string.action_allow), onClick = onOpenAppSettings)
+                }
+            }
             if (view.adding) {
                 SoftButton(text = stringResource(R.string.action_cancel), onClick = { tell(DeviceEvent.Adding(false)) })
             } else {
-                InkButton(text = add, onClick = { tell(DeviceEvent.Adding(true)) })
+                InkButton(
+                    text = add,
+                    onClick = { if (access == NetworkAccess.ALLOWED) tell(DeviceEvent.Adding(true)) else onAskForNetwork() },
+                )
             }
         }
     }
@@ -203,22 +221,23 @@ private fun Question(asking: Asking, onAnswer: (Boolean) -> Unit) {
     }
 }
 
+@StringRes
+private fun wordsFor(trouble: DevicesTrouble): Int = when (trouble) {
+    DevicesTrouble.NO_NETWORK -> R.string.devices_no_network
+    DevicesTrouble.DIFFERED -> R.string.devices_differed
+    DevicesTrouble.NEEDS_UPDATE -> R.string.devices_needs_update
+    DevicesTrouble.LOST -> R.string.devices_lost
+}
+
 @Composable
-private fun Problem(trouble: DevicesTrouble) {
+private fun Problem(@StringRes words: Int) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
     ) {
         SignView(BauspielSign.NEEDS_YOU, size = 18.dp)
         Text(
-            text = stringResource(
-                when (trouble) {
-                    DevicesTrouble.NO_NETWORK -> R.string.devices_no_network
-                    DevicesTrouble.DIFFERED -> R.string.devices_differed
-                    DevicesTrouble.NEEDS_UPDATE -> R.string.devices_needs_update
-                    DevicesTrouble.LOST -> R.string.devices_lost
-                },
-            ),
+            text = stringResource(words),
             style = Bauspiel.Typography.body.textStyle(),
             color = BauspielPaletteCurrent.ink,
         )
