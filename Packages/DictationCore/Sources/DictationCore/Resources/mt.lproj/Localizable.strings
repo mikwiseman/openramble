@@ -188,7 +188,6 @@
 "Notices your dictation key and types the finished text at your cursor." = "Jinduna bit-tasta tad-dettatura u jikteb it-test lest fejn hemm il-kursur.";
 "OK" = "OK";
 "Off" = "Mitfi";
-"On" = "Mixgħul";
 "On an external keyboard without a 🌐 key, dictation won't start at all." = "Fuq tastiera esterna mingħajr tasta 🌐, id-dettatura ma tibda xejn.";
 "Only in hands-free mode. While you hold the key, a pause is never treated as the end." = "Fil-modalità mingħajr idejn biss. Waqt li żżomm it-tasta, pawża qatt ma titqies bħala t-tmiem.";
 "Only your microphone is being recorded" = "Qed jiġi rreġistrat il-mikrofonu tiegħek biss";
@@ -268,7 +267,6 @@
 "Settings" = "Issettjar";
 "Settings…" = "Issettjar…";
 "Setup needed" = "Jeħtieġ tħejjija";
-"Shortcut" = "Shortcut";
 "Show camera bubble" = "Uri l-bużżieqa tal-kamera";
 "Show in Finder" = "Uri f'Finder";
 "Skip back 15 seconds" = "Mur lura 15-il sekonda";
@@ -355,7 +353,6 @@
 "Try saying" = "Ipprova għid";
 "Turned off" = "Mitfi";
 "Turning on the microphone" = "Qed jinxtegħel il-mikrofonu";
-"Unavailable" = "Mhux disponibbli";
 "Unavailable on this Mac" = "Mhux disponibbli fuq dan il-Mac";
 "Updated %@ from the file." = "Aġġornati mill-fajl (%@).";
 "Updates" = "Aġġornamenti";
@@ -696,7 +693,6 @@
 "Words" = "Kliem";
 "No personal words yet" = "Għad m'hemmx kliem personali";
 "Word or name" = "Kelma jew isem";
-"Heard as (optional)" = "Tinstema' bħala (opzjonali)";
 "Add word" = "Żid kelma";
 "Adds this word to future dictations" = "Iżid din il-kelma għad-dettaturi li ġejjin";
 "Enter a word or name" = "Daħħal kelma jew isem";

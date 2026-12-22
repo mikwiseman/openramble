@@ -188,7 +188,6 @@
 "Notices your dictation key and types the finished text at your cursor." = "Märkab dikteerimisklahvi ja sisestab valmis teksti kursori kohale.";
 "OK" = "OK";
 "Off" = "Väljas";
-"On" = "Sees";
 "On an external keyboard without a 🌐 key, dictation won't start at all." = "Ilma 🌐 klahvita välisklaviatuuril dikteerimine üldse ei käivitu.";
 "Only in hands-free mode. While you hold the key, a pause is never treated as the end." = "Ainult vabakäerežiimis. Kui hoiate klahvi all, ei loeta pausi kunagi lõpuks.";
 "Only your microphone is being recorded" = "Salvestatakse ainult teie mikrofoni";
@@ -268,7 +267,6 @@
 "Settings" = "Seaded";
 "Settings…" = "Seaded…";
 "Setup needed" = "Vaja häälestada";
-"Shortcut" = "Kiirklahv";
 "Show camera bubble" = "Näita kaameramulli";
 "Show in Finder" = "Näita Finderis";
 "Skip back 15 seconds" = "15 sekundit tagasi";
@@ -355,7 +353,6 @@
 "Try saying" = "Öelge näiteks";
 "Turned off" = "Välja lülitatud";
 "Turning on the microphone" = "Mikrofoni sisselülitamine";
-"Unavailable" = "Pole saadaval";
 "Unavailable on this Mac" = "Selles Macis pole saadaval";
 "Updated %@ from the file." = "Failist värskendatud: %@.";
 "Updates" = "Värskendused";
@@ -696,7 +693,6 @@
 "Words" = "Sõnad";
 "No personal words yet" = "Isiklikke sõnu veel pole";
 "Word or name" = "Sõna või nimi";
-"Heard as (optional)" = "Kõlab nagu (valikuline)";
 "Add word" = "Lisa sõna";
 "Adds this word to future dictations" = "Lisab selle sõna edaspidistesse dikteerimistesse";
 "Enter a word or name" = "Sisestage sõna või nimi";

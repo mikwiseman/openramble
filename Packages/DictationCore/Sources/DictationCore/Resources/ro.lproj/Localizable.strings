@@ -188,7 +188,6 @@
 "Notices your dictation key and types the finished text at your cursor." = "Observă tasta de dictare și scrie textul final la cursor.";
 "OK" = "OK";
 "Off" = "Dezactivat";
-"On" = "Activat";
 "On an external keyboard without a 🌐 key, dictation won't start at all." = "Pe o tastatură externă fără tasta 🌐, dictarea nu va porni deloc.";
 "Only in hands-free mode. While you hold the key, a pause is never treated as the end." = "Doar în modul mâini libere. Cât timp țineți tasta apăsată, o pauză nu încheie niciodată dictarea.";
 "Only your microphone is being recorded" = "Se înregistrează doar microfonul dvs.";
@@ -268,7 +267,6 @@
 "Settings" = "Configurări";
 "Settings…" = "Configurări…";
 "Setup needed" = "Necesită configurare";
-"Shortcut" = "Scurtătură";
 "Show camera bubble" = "Afișați bula camerei";
 "Show in Finder" = "Afișați în Finder";
 "Skip back 15 seconds" = "Înapoi 15 secunde";
@@ -355,7 +353,6 @@
 "Try saying" = "Încercați să spuneți";
 "Turned off" = "Dezactivat";
 "Turning on the microphone" = "Se pornește microfonul";
-"Unavailable" = "Indisponibil";
 "Unavailable on this Mac" = "Indisponibil pe acest Mac";
 "Updated %@ from the file." = "Actualizate din fișier (%@).";
 "Updates" = "Actualizări";
@@ -696,7 +693,6 @@
 "Words" = "Cuvinte";
 "No personal words yet" = "Încă nu aveți cuvinte personale";
 "Word or name" = "Cuvânt sau nume";
-"Heard as (optional)" = "Auzit ca (opțional)";
 "Add word" = "Adăugați cuvântul";
 "Adds this word to future dictations" = "Adaugă acest cuvânt pentru dictările viitoare";
 "Enter a word or name" = "Introduceți un cuvânt sau un nume";

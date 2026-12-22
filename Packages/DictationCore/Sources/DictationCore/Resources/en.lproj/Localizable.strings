@@ -188,7 +188,6 @@
 "Notices your dictation key and types the finished text at your cursor." = "Notices your dictation key and types the finished text at your cursor.";
 "OK" = "OK";
 "Off" = "Off";
-"On" = "On";
 "On an external keyboard without a 🌐 key, dictation won't start at all." = "On an external keyboard without a 🌐 key, dictation won't start at all.";
 "Only in hands-free mode. While you hold the key, a pause is never treated as the end." = "Only in hands-free mode. While you hold the key, a pause is never treated as the end.";
 "Only your microphone is being recorded" = "Only your microphone is being recorded";
@@ -268,7 +267,6 @@
 "Settings" = "Settings";
 "Settings…" = "Settings…";
 "Setup needed" = "Setup needed";
-"Shortcut" = "Shortcut";
 "Show camera bubble" = "Show camera bubble";
 "Show in Finder" = "Show in Finder";
 "Skip back 15 seconds" = "Skip back 15 seconds";
@@ -355,7 +353,6 @@
 "Try saying" = "Try saying";
 "Turned off" = "Turned off";
 "Turning on the microphone" = "Turning on the microphone";
-"Unavailable" = "Unavailable";
 "Unavailable on this Mac" = "Unavailable on this Mac";
 "Updated %@ from the file." = "Updated %@ from the file.";
 "Updates" = "Updates";
@@ -696,7 +693,6 @@
 "Words" = "Words";
 "No personal words yet" = "No personal words yet";
 "Word or name" = "Word or name";
-"Heard as (optional)" = "Heard as (optional)";
 "Add word" = "Add word";
 "Adds this word to future dictations" = "Adds this word to future dictations";
 "Enter a word or name" = "Enter a word or name";

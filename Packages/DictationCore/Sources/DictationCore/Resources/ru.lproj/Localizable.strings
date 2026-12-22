@@ -188,7 +188,6 @@
 "Notices your dictation key and types the finished text at your cursor." = "Реагирует на клавишу диктовки и вставляет готовый текст у курсора.";
 "OK" = "ОК";
 "Off" = "Выкл.";
-"On" = "Вкл.";
 "On an external keyboard without a 🌐 key, dictation won't start at all." = "На внешней клавиатуре без клавиши 🌐 диктовка не запустится.";
 "Only in hands-free mode. While you hold the key, a pause is never treated as the end." = "Только в режиме без удержания клавиши. Пока клавиша нажата, пауза не завершает диктовку.";
 "Only your microphone is being recorded" = "Записывается только ваш микрофон";
@@ -268,7 +267,6 @@
 "Settings" = "Настройки";
 "Settings…" = "Настройки…";
 "Setup needed" = "Нужна настройка";
-"Shortcut" = "Горячие клавиши";
 "Show camera bubble" = "Показать камеру";
 "Show in Finder" = "Показать в Finder";
 "Skip back 15 seconds" = "Назад на 15 секунд";
@@ -355,7 +353,6 @@
 "Try saying" = "Скажите, например";
 "Turned off" = "Выключено";
 "Turning on the microphone" = "Включение микрофона";
-"Unavailable" = "Недоступно";
 "Unavailable on this Mac" = "Недоступно на этом Mac";
 "Updated %@ from the file." = "Обновлено из файла: %@.";
 "Updates" = "Обновления";
@@ -696,7 +693,6 @@
 "Words" = "Слова";
 "No personal words yet" = "Личных слов пока нет";
 "Word or name" = "Слово или имя";
-"Heard as (optional)" = "Слышится как (необязательно)";
 "Add word" = "Добавить слово";
 "Adds this word to future dictations" = "Добавляет это слово для будущих диктовок";
 "Enter a word or name" = "Введите слово или имя";

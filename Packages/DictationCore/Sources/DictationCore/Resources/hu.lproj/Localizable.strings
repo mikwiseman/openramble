@@ -188,7 +188,6 @@
 "Notices your dictation key and types the finished text at your cursor." = "Észleli a diktálóbillentyűt, és a kurzor helyére írja a kész szöveget.";
 "OK" = "OK";
 "Off" = "Ki";
-"On" = "Be";
 "On an external keyboard without a 🌐 key, dictation won't start at all." = "🌐 billentyű nélküli külső billentyűzeten a diktálás egyáltalán nem indul el.";
 "Only in hands-free mode. While you hold the key, a pause is never treated as the end." = "Csak szabadkezes módban. Amíg nyomva tartja a billentyűt, a szünet sosem számít befejezésnek.";
 "Only your microphone is being recorded" = "Csak a mikrofonja rögzül";
@@ -268,7 +267,6 @@
 "Settings" = "Beállítások";
 "Settings…" = "Beállítások…";
 "Setup needed" = "Beállítás szükséges";
-"Shortcut" = "Billentyűparancs";
 "Show camera bubble" = "Kamerabuborék megjelenítése";
 "Show in Finder" = "Megjelenítés a Finderben";
 "Skip back 15 seconds" = "Vissza 15 másodperccel";
@@ -355,7 +353,6 @@
 "Try saying" = "Mondja például ezt";
 "Turned off" = "Kikapcsolva";
 "Turning on the microphone" = "Mikrofon bekapcsolása";
-"Unavailable" = "Nem érhető el";
 "Unavailable on this Mac" = "Ezen a Macen nem érhető el";
 "Updated %@ from the file." = "Frissítve a fájlból: %@.";
 "Updates" = "Frissítések";
@@ -696,7 +693,6 @@
 "Words" = "Szavak";
 "No personal words yet" = "Még nincsenek saját szavak";
 "Word or name" = "Szó vagy név";
-"Heard as (optional)" = "Hallott alak (nem kötelező)";
 "Add word" = "Szó hozzáadása";
 "Adds this word to future dictations" = "Hozzáadja a szót a további diktálásokhoz";
 "Enter a word or name" = "Adjon meg egy szót vagy nevet";

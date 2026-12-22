@@ -188,7 +188,6 @@
 "Notices your dictation key and types the finished text at your cursor." = "Следи клавиша за диктовка и въвежда готовия текст при курсора.";
 "OK" = "OK";
 "Off" = "Изкл.";
-"On" = "Вкл.";
 "On an external keyboard without a 🌐 key, dictation won't start at all." = "На външна клавиатура без клавиш 🌐 диктовката изобщо няма да стартира.";
 "Only in hands-free mode. While you hold the key, a pause is never treated as the end." = "Само в режим без задържане. Докато държите клавиша, паузата никога не се приема за край.";
 "Only your microphone is being recorded" = "Записва се само микрофонът ви";
@@ -268,7 +267,6 @@
 "Settings" = "Настройки";
 "Settings…" = "Настройки…";
 "Setup needed" = "Нужно е настройване";
-"Shortcut" = "Клавишна комбинация";
 "Show camera bubble" = "Покажи кръгчето с камерата";
 "Show in Finder" = "Покажи във Finder";
 "Skip back 15 seconds" = "15 секунди назад";
@@ -355,7 +353,6 @@
 "Try saying" = "Кажете например";
 "Turned off" = "Изключено";
 "Turning on the microphone" = "Включване на микрофона";
-"Unavailable" = "Недостъпно";
 "Unavailable on this Mac" = "Недостъпно на този Mac";
 "Updated %@ from the file." = "Обновени от файла: %@.";
 "Updates" = "Актуализации";
@@ -696,7 +693,6 @@
 "Words" = "Думи";
 "No personal words yet" = "Още няма лични думи";
 "Word or name" = "Дума или име";
-"Heard as (optional)" = "Чува се като (по желание)";
 "Add word" = "Добави дума";
 "Adds this word to future dictations" = "Добавя думата за следващите диктовки";
 "Enter a word or name" = "Въведете дума или име";

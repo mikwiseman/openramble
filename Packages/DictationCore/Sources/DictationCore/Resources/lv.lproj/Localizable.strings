@@ -188,7 +188,6 @@
 "Notices your dictation key and types the finished text at your cursor." = "Pamana diktēšanas taustiņu un ievada gatavo tekstu kursora vietā.";
 "OK" = "Labi";
 "Off" = "Izslēgts";
-"On" = "Ieslēgts";
 "On an external keyboard without a 🌐 key, dictation won't start at all." = "Ārējā tastatūrā bez taustiņa 🌐 diktēšana nesāksies vispār.";
 "Only in hands-free mode. While you hold the key, a pause is never treated as the end." = "Tikai brīvroku režīmā. Kamēr turat taustiņu, pauze nekad netiek uzskatīta par beigām.";
 "Only your microphone is being recorded" = "Tiek ierakstīts tikai jūsu mikrofons";
@@ -268,7 +267,6 @@
 "Settings" = "Iestatījumi";
 "Settings…" = "Iestatījumi…";
 "Setup needed" = "Jāpabeidz iestatīšana";
-"Shortcut" = "Īsinājumtaustiņš";
 "Show camera bubble" = "Rādīt kameras apli";
 "Show in Finder" = "Rādīt Finder logā";
 "Skip back 15 seconds" = "Atpakaļ par 15 sekundēm";
@@ -355,7 +353,6 @@
 "Try saying" = "Pasakiet, piemēram";
 "Turned off" = "Izslēgts";
 "Turning on the microphone" = "Ieslēdz mikrofonu";
-"Unavailable" = "Nav pieejams";
 "Unavailable on this Mac" = "Šajā Mac nav pieejams";
 "Updated %@ from the file." = "No faila atjauninātas frāzes: %@.";
 "Updates" = "Atjauninājumi";
@@ -696,7 +693,6 @@
 "Words" = "Vārdi";
 "No personal words yet" = "Vēl nav personisku vārdu";
 "Word or name" = "Vārds vai nosaukums";
-"Heard as (optional)" = "Dzirdēts kā (nav obligāti)";
 "Add word" = "Pievienot vārdu";
 "Adds this word to future dictations" = "Pievieno šo vārdu turpmākajiem diktātiem";
 "Enter a word or name" = "Ievadiet vārdu vai nosaukumu";

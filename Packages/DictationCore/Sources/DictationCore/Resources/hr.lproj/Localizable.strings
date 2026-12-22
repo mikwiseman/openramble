@@ -188,7 +188,6 @@
 "Notices your dictation key and types the finished text at your cursor." = "Prepoznaje tipku za diktat i upisuje gotov tekst na mjestu kursora.";
 "OK" = "U redu";
 "Off" = "Isključeno";
-"On" = "Uključeno";
 "On an external keyboard without a 🌐 key, dictation won't start at all." = "Na vanjskoj tipkovnici bez tipke 🌐 diktat se uopće neće pokrenuti.";
 "Only in hands-free mode. While you hold the key, a pause is never treated as the end." = "Samo u načinu bez držanja. Dok držite tipku, stanka nikad ne završava diktat.";
 "Only your microphone is being recorded" = "Snima se samo vaš mikrofon";
@@ -268,7 +267,6 @@
 "Settings" = "Postavke";
 "Settings…" = "Postavke…";
 "Setup needed" = "Potrebno je postavljanje";
-"Shortcut" = "Prečac";
 "Show camera bubble" = "Prikaži kružić kamere";
 "Show in Finder" = "Prikaži u Finderu";
 "Skip back 15 seconds" = "15 sekundi unatrag";
@@ -355,7 +353,6 @@
 "Try saying" = "Recite, na primjer";
 "Turned off" = "Isključeno";
 "Turning on the microphone" = "Uključivanje mikrofona";
-"Unavailable" = "Nije dostupno";
 "Unavailable on this Mac" = "Nije dostupno na ovom Macu";
 "Updated %@ from the file." = "Broj fraza ažuriranih iz datoteke: %@.";
 "Updates" = "Ažuriranja";
@@ -696,7 +693,6 @@
 "Words" = "Riječi";
 "No personal words yet" = "Još nema osobnih riječi";
 "Word or name" = "Riječ ili ime";
-"Heard as (optional)" = "Čuje se kao (neobavezno)";
 "Add word" = "Dodaj riječ";
 "Adds this word to future dictations" = "Dodaje ovu riječ za buduće diktate";
 "Enter a word or name" = "Unesite riječ ili ime";

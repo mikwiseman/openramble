@@ -188,7 +188,6 @@
 "Notices your dictation key and types the finished text at your cursor." = "Registrerer din dikteringstast og skriver den færdige tekst ved markøren.";
 "OK" = "OK";
 "Off" = "Fra";
-"On" = "Til";
 "On an external keyboard without a 🌐 key, dictation won't start at all." = "På et eksternt tastatur uden 🌐-tast starter diktering slet ikke.";
 "Only in hands-free mode. While you hold the key, a pause is never treated as the end." = "Kun i håndfri tilstand. Mens du holder tasten nede, regnes en pause aldrig som afslutningen.";
 "Only your microphone is being recorded" = "Kun din mikrofon optages";
@@ -268,7 +267,6 @@
 "Settings" = "Indstillinger";
 "Settings…" = "Indstillinger…";
 "Setup needed" = "Kræver opsætning";
-"Shortcut" = "Genvej";
 "Show camera bubble" = "Vis kameraboble";
 "Show in Finder" = "Vis i Finder";
 "Skip back 15 seconds" = "Spring 15 sekunder tilbage";
@@ -355,7 +353,6 @@
 "Try saying" = "Prøv at sige";
 "Turned off" = "Slået fra";
 "Turning on the microphone" = "Slår mikrofonen til";
-"Unavailable" = "Ikke tilgængelig";
 "Unavailable on this Mac" = "Ikke tilgængelig på denne Mac";
 "Updated %@ from the file." = "Opdateret fra filen: %@.";
 "Updates" = "Opdateringer";
@@ -696,7 +693,6 @@
 "Words" = "Ord";
 "No personal words yet" = "Ingen personlige ord endnu";
 "Word or name" = "Ord eller navn";
-"Heard as (optional)" = "Høres som (valgfrit)";
 "Add word" = "Tilføj ord";
 "Adds this word to future dictations" = "Føjer ordet til fremtidige dikteringer";
 "Enter a word or name" = "Skriv et ord eller navn";

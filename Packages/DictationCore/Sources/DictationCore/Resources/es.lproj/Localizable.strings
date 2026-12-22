@@ -188,7 +188,6 @@
 "Notices your dictation key and types the finished text at your cursor." = "Detecta tu tecla de dictado y escribe el texto terminado donde está el cursor.";
 "OK" = "Aceptar";
 "Off" = "Desactivado";
-"On" = "Activado";
 "On an external keyboard without a 🌐 key, dictation won't start at all." = "En un teclado externo sin tecla 🌐, el dictado no se iniciará.";
 "Only in hands-free mode. While you hold the key, a pause is never treated as the end." = "Solo en modo manos libres. Mientras mantienes pulsada la tecla, una pausa nunca se toma como el final.";
 "Only your microphone is being recorded" = "Solo se está grabando tu micrófono";
@@ -268,7 +267,6 @@
 "Settings" = "Ajustes";
 "Settings…" = "Ajustes…";
 "Setup needed" = "Falta configurar";
-"Shortcut" = "Atajo";
 "Show camera bubble" = "Mostrar burbuja de cámara";
 "Show in Finder" = "Mostrar en Finder";
 "Skip back 15 seconds" = "Retroceder 15 segundos";
@@ -355,7 +353,6 @@
 "Try saying" = "Di, por ejemplo";
 "Turned off" = "Desactivado";
 "Turning on the microphone" = "Activando el micrófono";
-"Unavailable" = "No disponible";
 "Unavailable on this Mac" = "No disponible en este Mac";
 "Updated %@ from the file." = "Actualizadas desde el archivo: %@.";
 "Updates" = "Actualizaciones";
@@ -696,7 +693,6 @@
 "Words" = "Palabras";
 "No personal words yet" = "Aún no hay palabras personales";
 "Word or name" = "Palabra o nombre";
-"Heard as (optional)" = "Se oye como (opcional)";
 "Add word" = "Añadir palabra";
 "Adds this word to future dictations" = "Añade esta palabra a los próximos dictados";
 "Enter a word or name" = "Escribe una palabra o un nombre";

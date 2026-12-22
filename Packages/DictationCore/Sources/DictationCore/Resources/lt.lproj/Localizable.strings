@@ -188,7 +188,6 @@
 "Notices your dictation key and types the finished text at your cursor." = "Reaguoja į diktavimo klavišą ir įveda baigtą tekstą ties žymekliu.";
 "OK" = "Gerai";
 "Off" = "Išjungta";
-"On" = "Įjungta";
 "On an external keyboard without a 🌐 key, dictation won't start at all." = "Išorinėje klaviatūroje be klavišo 🌐 diktavimas visai nepasileis.";
 "Only in hands-free mode. While you hold the key, a pause is never treated as the end." = "Tik laisvų rankų režimu. Kol laikote klavišą, pauzė diktavimo nebaigia.";
 "Only your microphone is being recorded" = "Įrašomas tik jūsų mikrofonas";
@@ -268,7 +267,6 @@
 "Settings" = "Nustatymai";
 "Settings…" = "Nustatymai…";
 "Setup needed" = "Reikia sąrankos";
-"Shortcut" = "Spartusis klavišas";
 "Show camera bubble" = "Rodyti kameros langelį";
 "Show in Finder" = "Rodyti Finder lange";
 "Skip back 15 seconds" = "Atgal 15 sekundžių";
@@ -355,7 +353,6 @@
 "Try saying" = "Pabandykite pasakyti";
 "Turned off" = "Išjungta";
 "Turning on the microphone" = "Įjungiamas mikrofonas";
-"Unavailable" = "Nepasiekiama";
 "Unavailable on this Mac" = "Nepasiekiama šiame Mac kompiuteryje";
 "Updated %@ from the file." = "Iš failo atnaujinta: %@.";
 "Updates" = "Naujiniai";
@@ -696,7 +693,6 @@
 "Words" = "Žodžiai";
 "No personal words yet" = "Asmeninių žodžių dar nėra";
 "Word or name" = "Žodis ar vardas";
-"Heard as (optional)" = "Girdima kaip (neprivaloma)";
 "Add word" = "Pridėti žodį";
 "Adds this word to future dictations" = "Prideda šį žodį būsimiems diktavimams";
 "Enter a word or name" = "Įveskite žodį ar vardą";

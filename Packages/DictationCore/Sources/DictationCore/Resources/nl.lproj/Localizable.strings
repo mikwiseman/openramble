@@ -188,7 +188,6 @@
 "Notices your dictation key and types the finished text at your cursor." = "Herkent je dicteertoets en typt de afgeronde tekst bij je cursor.";
 "OK" = "OK";
 "Off" = "Uit";
-"On" = "Aan";
 "On an external keyboard without a 🌐 key, dictation won't start at all." = "Op een extern toetsenbord zonder 🌐-toets start het dicteren helemaal niet.";
 "Only in hands-free mode. While you hold the key, a pause is never treated as the end." = "Alleen in handsfreemodus. Zolang je de toets ingedrukt houdt, geldt een pauze nooit als einde.";
 "Only your microphone is being recorded" = "Alleen je microfoon wordt opgenomen";
@@ -268,7 +267,6 @@
 "Settings" = "Instellingen";
 "Settings…" = "Instellingen…";
 "Setup needed" = "Configuratie nodig";
-"Shortcut" = "Toetscombinatie";
 "Show camera bubble" = "Toon camerabubbel";
 "Show in Finder" = "Toon in Finder";
 "Skip back 15 seconds" = "Spoel 15 seconden terug";
@@ -355,7 +353,6 @@
 "Try saying" = "Zeg bijvoorbeeld";
 "Turned off" = "Uitgeschakeld";
 "Turning on the microphone" = "Microfoon aanzetten";
-"Unavailable" = "Niet beschikbaar";
 "Unavailable on this Mac" = "Niet beschikbaar op deze Mac";
 "Updated %@ from the file." = "%@ bijgewerkt vanuit het bestand.";
 "Updates" = "Updates";
@@ -696,7 +693,6 @@
 "Words" = "Woorden";
 "No personal words yet" = "Nog geen eigen woorden";
 "Word or name" = "Woord of naam";
-"Heard as (optional)" = "Gehoord als (optioneel)";
 "Add word" = "Voeg woord toe";
 "Adds this word to future dictations" = "Voegt dit woord toe voor volgende dictaten";
 "Enter a word or name" = "Voer een woord of naam in";

@@ -188,7 +188,6 @@
 "Notices your dictation key and types the finished text at your cursor." = "Zaznamená stisk klávesy pro diktování a napíše hotový text na místo kurzoru.";
 "OK" = "OK";
 "Off" = "Vypnuto";
-"On" = "Zapnuto";
 "On an external keyboard without a 🌐 key, dictation won't start at all." = "Na externí klávesnici bez klávesy 🌐 se diktování vůbec nespustí.";
 "Only in hands-free mode. While you hold the key, a pause is never treated as the end." = "Jen v režimu bez držení. Když klávesu držíte, pauza diktování nikdy neukončí.";
 "Only your microphone is being recorded" = "Nahrává se jen váš mikrofon";
@@ -268,7 +267,6 @@
 "Settings" = "Nastavení";
 "Settings…" = "Nastavení…";
 "Setup needed" = "Je třeba dokončit přípravu";
-"Shortcut" = "Klávesová zkratka";
 "Show camera bubble" = "Zobrazit kolečko kamery";
 "Show in Finder" = "Zobrazit ve Finderu";
 "Skip back 15 seconds" = "O 15 sekund zpět";
@@ -355,7 +353,6 @@
 "Try saying" = "Zkuste říct";
 "Turned off" = "Vypnuto";
 "Turning on the microphone" = "Zapínání mikrofonu";
-"Unavailable" = "Nedostupné";
 "Unavailable on this Mac" = "Na tomto Macu není k dispozici";
 "Updated %@ from the file." = "Aktualizováno ze souboru: %@.";
 "Updates" = "Aktualizace";
@@ -696,7 +693,6 @@
 "Words" = "Slova";
 "No personal words yet" = "Zatím žádná vlastní slova";
 "Word or name" = "Slovo nebo jméno";
-"Heard as (optional)" = "Slyšeno jako (volitelné)";
 "Add word" = "Přidat slovo";
 "Adds this word to future dictations" = "Přidá toto slovo pro další diktování";
 "Enter a word or name" = "Zadejte slovo nebo jméno";
