@@ -11,7 +11,6 @@ struct VoiceLockTeachingView: View {
     let onCompleted: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var scheduledCompletion = false
 
     static let readAloudLines: [String] = [
         "Coffee machines, open offices and trains are all fine by me.",
@@ -104,15 +103,13 @@ struct VoiceLockTeachingView: View {
         .onDisappear {
             state.resetVoiceLockTeachingUI()
         }
-        .onChange(of: state.voiceLockTeachingState) { _, newValue in
-            if case .completed = newValue, !scheduledCompletion {
-                scheduledCompletion = true
-                Task { @MainActor in
-                    try? await Task.sleep(for: .milliseconds(900))
-                    state.resetVoiceLockTeachingUI()
-                    onCompleted()
-                }
-            }
+        // The full ring stays until the page is gone, and a page that was left
+        // in this moment does not move the next one on.
+        .task(id: isCompleted) {
+            guard isCompleted else { return }
+            try? await Task.sleep(for: .milliseconds(900))
+            guard !Task.isCancelled else { return }
+            onCompleted()
         }
     }
 
