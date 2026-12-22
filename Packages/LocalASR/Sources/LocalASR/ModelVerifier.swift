@@ -43,21 +43,6 @@ public struct ModelVerifier: Sendable {
         }
     }
 
-    /// Check the entire set. Stops at the first problem: there is no point in continuing
-    /// no, the installation will still not take place.
-    public func verifyAll(
-        manifest: ModelManifest,
-        inside directory: URL,
-        layout: ModelInstallLayout,
-        progress: (@Sendable (Int, Int) -> Void)? = nil
-    ) throws {
-        for (index, file) in manifest.files.enumerated() {
-            let destination = try layout.destination(for: file, inside: directory)
-            try verify(file: file, at: destination)
-            progress?(index + 1, manifest.files.count)
-        }
-    }
-
     /// Streaming SHA-256.
     public func sha256(of url: URL, path: String) throws -> String {
         let handle: FileHandle

@@ -788,13 +788,9 @@ public final class DictationController {
     /// unavailable. Finish the complete retained take through the ordinary
     /// transcription path, independent of hotkey/hands-free gesture policy.
     /// This is a graceful capacity stop, not a capture failure.
-    public func stopAtCaptureMemoryLimit() {
-        guard let session = currentSession else { return }
-        stopAtCaptureMemoryLimit(session: session)
-    }
-
-    /// Token-scoped form used by the asynchronously delivered capture limit
-    /// observer. A late N callback can never stop N+1.
+    ///
+    /// Scoped to one take because the capture limit arrives asynchronously: a
+    /// late callback of one take can never stop the next.
     @discardableResult
     public func stopAtCaptureMemoryLimit(session: DictationSessionID) -> Bool {
         guard isCurrent(session) else { return false }

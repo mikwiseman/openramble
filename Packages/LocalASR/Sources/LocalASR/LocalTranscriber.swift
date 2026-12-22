@@ -246,24 +246,11 @@ public actor LocalTranscriber {
 
     /// Recognize the recorded file and say when each word was spoken. A file
     /// longer than 30 seconds always comes back with its word times; this asks
-    /// for them at every length.
+    /// for them at every length. `speakerConditioning` is the optional native
+    /// `TS-FastConformer` conditioning on one voice.
     public func transcribeTimed(
         fileURL: URL,
-        onProgress: (@Sendable (FileTranscriptionProgress) -> Void)? = nil
-    ) async throws -> ASRResult {
-        try await transcribe(
-            fileURL: fileURL,
-            timed: true,
-            speakerConditioning: nil,
-            onProgress: onProgress
-        )
-    }
-
-    /// Recognize the recorded file with word timings and optional native
-    /// `TS-FastConformer` speaker conditioning.
-    public func transcribeTimed(
-        fileURL: URL,
-        speakerConditioning: SpeakerConditioning?,
+        speakerConditioning: SpeakerConditioning? = nil,
         onProgress: (@Sendable (FileTranscriptionProgress) -> Void)? = nil
     ) async throws -> ASRResult {
         try await transcribe(
