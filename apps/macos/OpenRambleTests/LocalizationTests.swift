@@ -168,15 +168,17 @@ final class LocalizationTests: XCTestCase {
         XCTAssertGreaterThan(shared.count, 1_000, "the source was not read")
 
         for language in AppLanguage.allCases {
-            let folder = "Packages/DictationCore/Sources/DictationCore/Resources/\(language.rawValue).lproj/Localizable.strings"
-            let data = try Data(contentsOf: root.appendingPathComponent(folder))
-            let catalog = try XCTUnwrap(
-                PropertyListSerialization.propertyList(from: data, format: nil) as? [String: String]
-            )
+            let folder = root.appending(path: "Packages/DictationCore/Sources/DictationCore/Resources/\(language.rawValue).lproj")
+            // Strings with a count keep their forms in a file of their own.
+            let known = try ["Localizable.strings", "Localizable.stringsdict"].flatMap { file in
+                let data = try Data(contentsOf: folder.appending(path: file))
+                return try XCTUnwrap(PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any]).keys
+            }
+            let catalog = Set(known)
             // The Mac's own words are written in English in the source.
             let glossary = try strings("Glossary", in: language)
-            let missing = shared.filter { catalog[$0] == nil }
-                + macOnly.filter { catalog[$0] == nil && glossary[$0] == nil && language != .english }
+            let missing = shared.filter { !catalog.contains($0) }
+                + macOnly.filter { !catalog.contains($0) && glossary[$0] == nil && language != .english }
             XCTAssertEqual(missing.sorted(), [], "\(language) has no words for these")
         }
     }

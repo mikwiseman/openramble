@@ -1,5 +1,6 @@
 import DictationCore
 import OpenRambleKit
+import RambleDevices
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -14,6 +15,7 @@ struct TakeNavigationTarget: Hashable {
 struct HomeView: View {
     @Environment(Dictation.self) private var dictation
     @Environment(TakeStore.self) private var store
+    @Environment(Devices.self) private var devices
     @Environment(DiarizationSetup.self) private var diarization
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -22,17 +24,23 @@ struct HomeView: View {
     @State private var searching = false
     @State private var flaggedOnly = false
     @State private var showsSettings = false
+    @State private var showsNumbers = false
     @State private var showsWalkMode = false
     @State private var teachesVoice = false
     @State private var choosesFile = false
     @State private var finder = RecallSearch()
     @State private var shareItem: TakeShareItem?
     @State private var columns: NavigationSplitViewVisibility = .all
+    /// The dictation that has just stopped. Its page stays while the reeds lie
+    /// down as lines and the words are written.
+    @State private var settling: Take.ID?
+    @State private var liesDown = false
     @FocusState private var searchFocused: Bool
 
     @Environment(\.accessibilityReduceMotion) private var still
     private var wide: Bool { horizontalSizeClass == .regular }
     private var active: Bool { dictation.phase != .idle }
+    private var settles: Bool { settling.flatMap { store.take($0) }.map { liesDown || $0.state == .writing } ?? false }
     private var hidden: Bool { dictation.coverHistoryText }
     private var allVisibleTakes: [Take] { store.takes.filter { $0.id != dictation.recordingID && $0.voiceLockSuppressed != true } }
     private var takes: [Take] { flaggedOnly ? TakeList.flagged(allVisibleTakes) : allVisibleTakes }
@@ -89,6 +97,7 @@ struct HomeView: View {
             .accessibilityHidden(true)
         }
         .sheet(isPresented: $showsSettings) { SettingsView() }
+        .sheet(isPresented: $showsNumbers) { NumbersView(stats: allNumbers) }
         .fullScreenCover(isPresented: $showsWalkMode) { WalkModeView() }
         .sheet(isPresented: $teachesVoice) {
             VoiceLockTeachingView(fresh: false, onSkip: { teachesVoice = false },
@@ -120,6 +129,17 @@ struct HomeView: View {
         .onAppear { if finder.find == nil { startSearchOver() } }
         .onChange(of: dictation.isRecording) { _, recording in
             if recording { showLive() }
+        }
+        .onChange(of: dictation.recordingID) { stopped, running in
+            settling = running == nil && dictation.continuingID == nil ? stopped : nil
+            liesDown = settling != nil && !still
+        }
+        // A long one is written in the list, where its progress is.
+        .task(id: settling) {
+            guard settling != nil, (try? await Task.sleep(for: .seconds(ReedField.settling))) != nil else { return }
+            liesDown = false
+            guard (try? await Task.sleep(for: .seconds(2 - ReedField.settling))) != nil else { return }
+            settling = nil
         }
         .onChange(of: dictation.interruptedToOpen, initial: true) { _, id in
             guard let id else { return }
@@ -159,6 +179,7 @@ struct HomeView: View {
         guard let page = dictation.livePage else { return }
         closeSearch()
         showsSettings = false
+        showsNumbers = false
         teachesVoice = false
         choosesFile = false
         shareItem = nil
@@ -184,8 +205,8 @@ struct HomeView: View {
 
     private var recorder: some View {
         ZStack {
-            if active {
-                ListeningPage()
+            if active || settles {
+                ListeningPage(stopped: settling)
                     .transition(still ? .identity : .opacity.combined(with: .offset(y: 8)))
             } else if let result = dictation.stageResult, !searching, !hidden || !result.hasWords {
                 EphemeralResult(take: result, share: { openShare(result) })
@@ -214,14 +235,15 @@ struct HomeView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .animation(still || hidden ? nil : .smooth(duration: 0.24), value: active)
+        .animation(still || hidden ? nil : .smooth(duration: 0.24), value: active || settles)
         .background { NeutralSurface() }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
-                voiceLock
+                whoIsHeard
             }
-            if !wide { visibilityButton }
+            // Nothing said yet is nothing to cover or to search.
+            if !wide && !allVisibleTakes.isEmpty { visibilityButton }
             ToolbarItem(placement: .topBarTrailing) {
                 Button { showsSettings = true } label: {
                     Label("Settings", systemImage: "slider.horizontal.3")
@@ -245,7 +267,7 @@ struct HomeView: View {
                 .padding(16)
             } else {
                 RecordingDock(
-                    search: search,
+                    search: allVisibleTakes.isEmpty ? nil : { search() },
                     openFile: { choosesFile = true },
                     openWalkMode: { showsWalkMode = true }
                 )
@@ -264,26 +286,43 @@ struct HomeView: View {
         }
     }
 
-    private var voiceLock: some View {
-        let action = VoiceLockShortcut(
-            enabled: dictation.voiceLockEnabled, modelReady: diarization.isReady,
-            profileReady: dictation.voiceLockProfileForActiveDevice?.isReady == true
-        )
-        let value: LocalizedStringKey = dictation.isVoiceLockActiveForCurrentMicrophone
-            ? "Voice Lock is on." : (dictation.voiceLockEnabled ? "Learning your voice" : "Voice Lock off")
+    /// What was dictated on all of the person's devices.
+    private var allNumbers: RambleStatsSnapshot { dictation.statsSnapshot + devices.others }
+
+    /// How much was dictated altogether, and the way to the days it was said on.
+    @ViewBuilder private var numbers: some View {
+        if allNumbers.totalWords > 0 {
+            Button { showsNumbers = true } label: {
+                Text(verbatim: NumbersPage.count(allNumbers.totalWords))
+                    .typeset(Bauspiel.Typography.note)
+                    .foregroundStyle(Bauspiel.Palette.secondary)
+                    .monospacedDigit()
+                    .frame(minHeight: 44)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.borderless)
+            .accessibilityHint(Text("Your numbers"))
+        }
+    }
+
+    /// Who is heard, in words. A tap changes it, or teaches the voice first.
+    private var whoIsHeard: some View {
+        let onlyMe = dictation.isVoiceLockActiveForCurrentMicrophone
         return Button {
-            switch action {
-            case .turnOff: dictation.voiceLockEnabled = false
-            case .turnOn: dictation.voiceLockEnabled = true
-            case .teach: teachesVoice = true
+            if onlyMe {
+                dictation.voiceLockEnabled = false
+            } else if diarization.isReady, dictation.voiceLockProfileForActiveDevice?.isReady == true {
+                dictation.voiceLockEnabled = true
+            } else {
+                teachesVoice = true
             }
         } label: {
-            Image(systemName: dictation.isVoiceLockActiveForCurrentMicrophone ? "lock.fill" :
-                    (dictation.voiceLockEnabled ? "lock" : "lock.open"))
+            Text(onlyMe ? "Only me" : "Everyone here")
+                .typeset(Bauspiel.Typography.label)
         }
         .disabled(active)
         .accessibilityLabel("Voice Lock")
-        .accessibilityValue(Text(value))
+        .accessibilityValue(Text(onlyMe ? "Only me" : "Everyone here"))
         .accessibilityIdentifier("voice-lock")
     }
 
@@ -325,13 +364,17 @@ struct HomeView: View {
                         // The day is a row of its own: a pinned heading would
                         // lie over the words that scroll under it.
                         Section {
-                            Text(TakeList.title(for: group.day))
-                                .onest("Onest-SemiBold", size: 34, relativeTo: .largeTitle)
-                                .foregroundStyle(Bauspiel.Palette.ink)
-                                .accessibilityAddTraits(.isHeader)
-                                .listRowInsets(EdgeInsets(top: 28, leading: 16, bottom: 4, trailing: 16))
-                                .listRowBackground(Color.clear)
-                                .listRowSeparator(.hidden)
+                            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                                Text(TakeList.title(for: group.day))
+                                    .onest("Onest-SemiBold", size: 34, relativeTo: .largeTitle)
+                                    .foregroundStyle(Bauspiel.Palette.ink)
+                                    .accessibilityAddTraits(.isHeader)
+                                Spacer(minLength: 0)
+                                if group.takes.last?.id == takes.last?.id { numbers }
+                            }
+                            .listRowInsets(EdgeInsets(top: 28, leading: 16, bottom: 4, trailing: 16))
+                            .listRowBackground(Color.clear)
+                            .listRowSeparator(.hidden)
                             ForEach(group.takes.reversed()) { take in
                                 historyRow(take, featured: !wide && take.id == store.takes.last?.id)
                                     .id(take.id)
@@ -413,19 +456,13 @@ struct HomeView: View {
 
     private var empty: some View {
         ScrollView {
-            VStack(spacing: 18) {
-                IOSWelcomeWaveformPicture()
-                Text("Tap and talk.")
-                    .typeset(Bauspiel.Typography.display)
-                    .accessibilityAddTraits(.isHeader)
-                Text("Hold to speak and let go, or press once to start and again to stop.")
-                    .typeset(Bauspiel.Typography.body)
-                    .foregroundStyle(Bauspiel.Palette.secondary)
-                    .frame(maxWidth: 310)
-            }
-            .multilineTextAlignment(.center)
-            .frame(maxWidth: .infinity)
-            .padding(20)
+            Text("Tap and talk.")
+                .typeset(Bauspiel.Typography.display)
+                .foregroundStyle(Bauspiel.Palette.ink)
+                .accessibilityAddTraits(.isHeader)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+                .padding(20)
         }
         .defaultScrollAnchor(.center, for: .alignment)
         .scrollBounceBehavior(.basedOnSize)
@@ -453,66 +490,93 @@ struct HomeView: View {
     }
 }
 
+/// The page of a dictation while it is spoken: the words as they are heard,
+/// over the field that hears them.
 struct ListeningPage: View {
+    /// The take that has just stopped, while its reeds lie down.
+    var stopped: Take.ID?
+
     @Environment(Dictation.self) private var dictation
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var reeds = ReedMotion(size: .stage)
+    /// The last words heard: they stay until the written ones take their place.
+    @State private var heard = Words()
+
+    private struct Words: Equatable {
+        var settled = ""
+        var tentative = ""
+        var isEmpty: Bool { settled.isEmpty && tentative.isEmpty }
+    }
+
+    /// The field's part of the page.
+    private static let share = 0.6
+    /// The field's feet stand behind the buttons under the page.
+    private static let under: CGFloat = 44
+
+    private var phase: ReedField.Phase {
+        switch dictation.phase {
+        case .starting, .recording: .listening
+        case .paused: .paused
+        case .idle: .writing
+        }
+    }
 
     var body: some View {
-        let live = dictation.live
-        let settled = live?.settled ?? ""
-        let tentative = live?.tentative ?? ""
-        let previous = dictation.continuingID.flatMap { dictation.store.take($0)?.text } ?? ""
-        let hasText = !dictation.coverHistoryText && dictation.showWordsWhileTalking && !(previous + settled + tentative).isEmpty
-        VStack(spacing: 20) {
-            if dictation.whisperModeEnabled || dictation.isPaused {
-                HStack(spacing: 8) {
-                    if dictation.whisperModeEnabled {
-                        Text("Whisper")
-                            .typeset(Bauspiel.Typography.smallLabel)
-                            .foregroundStyle(Bauspiel.Palette.ink)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 4)
-                            .background(Bauspiel.Palette.soft, in: Capsule())
-                    }
-                    if dictation.isPaused {
-                        Text("Paused")
-                            .typeset(Bauspiel.Typography.smallLabel)
-                            .foregroundStyle(Bauspiel.Palette.ink)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 4)
-                            .background(Bauspiel.Palette.soft, in: Capsule())
-                    }
-                }
+        GeometryReader { page in
+            VStack(spacing: 0) {
+                words
+                    .frame(maxWidth: 680)
+                    .padding(.horizontal, 22)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                ReedsView(motion: reeds, phase: phase) { [dictation] in dictation.loudness }
+                    .frame(height: page.size.height * Self.share)
             }
-            if hasText {
-                ScrollView {
-                    Text(LivePage.words(settled: TakeContinuation.joinText(existing: previous, addition: settled), tentative: tentative))
-                        .typeset(Bauspiel.Typography.words)
-                        .inItsOwnDirection(previous + settled + tentative)
-                        .privacySensitive()
-                        .padding(.vertical, 20)
-                }
-                .defaultScrollAnchor(.bottom)
-                .defaultScrollAnchor(.center, for: .alignment)
-                .scrollBounceBehavior(.basedOnSize)
-            } else {
-                Text(dictation.isPaused ? "Paused" : dictation.phase == .starting ? "Getting ready" : dictation.isVoiceLockActiveForCurrentMicrophone ? "Following your voice" : "Listening")
-                    .typeset(Bauspiel.Typography.title)
-                    .foregroundStyle(Bauspiel.Palette.secondary)
-            }
-            HStack(spacing: 3) {
-                ForEach(Array(dictation.levels.suffix(36).enumerated()), id: \.offset) { _, sample in
-                    Capsule()
-                        .fill(Bauspiel.Brand.dot)
-                        .frame(width: 4, height: 5 + 61 * CGFloat(min(1, max(0, sample))))
-                }
-            }
-            .frame(height: 66)
-            .animation(reduceMotion ? nil : .linear(duration: 0.08), value: dictation.levels)
-            .accessibilityHidden(true)
+            .frame(height: page.size.height + Self.under)
         }
-        .frame(maxWidth: 680)
-        .padding(.horizontal, 22)
+        .onChange(of: said) { _, words in if dictation.phase != .idle { heard = words } }
+    }
+
+    @ViewBuilder private var words: some View {
+        let words = current
+        if !dictation.coverHistoryText && dictation.showWordsWhileTalking && !words.isEmpty {
+            ScrollView {
+                Text(LivePage.words(settled: words.settled, tentative: words.tentative))
+                    .typeset(Bauspiel.Typography.words)
+                    .inItsOwnDirection(words.settled + words.tentative)
+                    .privacySensitive()
+                    .padding(.vertical, 20)
+            }
+            .defaultScrollAnchor(.bottom)
+            .defaultScrollAnchor(.center, for: .alignment)
+            .scrollBounceBehavior(.basedOnSize)
+        } else {
+            Text(title)
+                .typeset(Bauspiel.Typography.title)
+                .foregroundStyle(Bauspiel.Palette.secondary)
+                .multilineTextAlignment(.center)
+        }
+    }
+
+    private var current: Words {
+        guard dictation.phase == .idle else { return said }
+        let written = stopped.flatMap { dictation.store.take($0) }?.text ?? ""
+        return written.isEmpty ? heard : Words(settled: written)
+    }
+
+    private var said: Words {
+        let previous = dictation.continuingID.flatMap { dictation.store.take($0)?.text } ?? ""
+        return Words(
+            settled: TakeContinuation.joinText(existing: previous, addition: dictation.live?.settled ?? ""),
+            tentative: dictation.live?.tentative ?? ""
+        )
+    }
+
+    private var title: LocalizedStringKey {
+        switch dictation.phase {
+        case .idle: "Writing"
+        case .paused: "Paused"
+        case .starting: "Getting ready"
+        case .recording: dictation.isVoiceLockActiveForCurrentMicrophone ? "Following your voice" : "Listening"
+        }
     }
 }
 
@@ -644,15 +708,6 @@ enum TakeList {
         return day.formatted((sameYear
             ? Date.FormatStyle.dateTime.weekday(.wide).day().month(.wide)
             : .dateTime.day().month(.wide).year()).locale(locale).startingALine)
-    }
-}
-
-extension Date.FormatStyle {
-    /// For a date that stands first, with nothing before it.
-    var startingALine: Self {
-        var style = self
-        style.capitalizationContext = .beginningOfSentence
-        return style
     }
 }
 

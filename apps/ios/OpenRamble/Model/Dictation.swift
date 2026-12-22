@@ -38,8 +38,6 @@ final class Dictation {
     }
 
     private(set) var phase: Phase = .idle
-    /// The voice's loudness, newest last, sampled twenty times a second.
-    private(set) var levels: [Float] = Array(repeating: 0, count: Dictation.levelCount)
     /// Takes whose words are being written right now.
     private(set) var writing: Set<Take.ID> = []
     /// Progress (0...1) for long files being written chunk by chunk.
@@ -286,14 +284,6 @@ final class Dictation {
         }
     }
 
-    /// True Whisper Mode: lowers quiet-speech VAD floor and applies safe
-    /// adaptive whisper gain (`WhisperCalibration.whisper`).
-    var whisperModeEnabled: Bool {
-        didSet {
-            defaults.set(whisperModeEnabled, forKey: Self.whisperModeKey)
-        }
-    }
-
     /// Pure pause/resume state machine tracking active speech duration.
     private(set) var pauseState = RamblePauseState()
     var pauseCount: Int { pauseState.pauseSpans.count }
@@ -317,17 +307,15 @@ final class Dictation {
     /// Strictly numeric local dictation stats store (zero words ever stored).
     let statsStore: RambleStatsStore
     private(set) var statsSnapshot: RambleStatsSnapshot
+    /// Told when one more dictation is counted.
+    @ObservationIgnored var onCounted: (() -> Void)?
 
     static let rollingPolicy = RollingRamblePolicy(
         continuationWindow: RollingRamblePolicy.defaultContinuationWindow,
         joinStyle: .paragraph
     )
-    /// Loudness that counts as sound in True Whisper Mode, in decibels: under
-    /// a whisper close to the microphone, over the hiss of the microphone.
-    static let whisperQuietThreshold: Float = -62
     static let preferBuiltInMicKey = "preferBuiltInMicOverAirPods"
     static let duckBackgroundAudioKey = "duckBackgroundAudio"
-    static let whisperModeKey = "whisperModeEnabled"
 
     private var continuationBaseDuration: TimeInterval = 0
     private var pendingFlagsByTake: [Take.ID: [MomentFlag]] = [:]
@@ -357,9 +345,18 @@ final class Dictation {
     /// over a quiet room. Low on purpose; cutting words is the worse mistake.
     static let quietThreshold: Float = -48
 
+    /// The least that counts in a take that is whispered: over the hiss of the
+    /// microphone.
+    static let faintestThreshold: Float = -62
+
+    static func quietVoice() -> QuietVoice {
+        QuietVoice(ordinary: pow(10, quietThreshold / 20), faintest: pow(10, faintestThreshold / 20))
+    }
+
     /// Whether a second whose loudest moment was `decibels` had a voice in it.
-    static func hears(_ decibels: Float, whispering: Bool) -> Bool {
-        decibels >= (whispering ? whisperQuietThreshold : quietThreshold)
+    static func hears(_ decibels: Float, by voice: inout QuietVoice) -> Bool {
+        let level = pow(10, decibels / 20)
+        return level >= voice.limit(hearing: level, for: 1)
     }
 
     private var noticeToken = 0
@@ -383,8 +380,6 @@ final class Dictation {
     private var voiceLockEnrollmentTask: Task<Void, Never>?
     private var voiceLockTeachingTask: Task<Void, Never>?
     private var takeDeviceUIDs: [Take.ID: String] = [:]
-
-    static let levelCount = 56
     static let copiesKey = "copiesEachTake"
     static let voiceLockKey = "voiceLockEnabled"
     static let keyboardRecentKey = "showRecentDictationsOnKeyboard"
@@ -439,7 +434,6 @@ final class Dictation {
         ) ?? .forever
         preferBuiltInMicOverAirPods = defaults.object(forKey: Self.preferBuiltInMicKey) as? Bool ?? true
         duckBackgroundAudio = defaults.object(forKey: Self.duckBackgroundAudioKey) as? Bool ?? true
-        whisperModeEnabled = defaults.bool(forKey: Self.whisperModeKey)
         voiceLockProfiles = resolvedStore.loadAll()
         voiceLockProfile = resolvedStore.load()
         spotlightIndexingEnabled = defaults.bool(forKey: Self.spotlightKey)
@@ -612,7 +606,7 @@ final class Dictation {
         func update() {
             voiceLockTeachingState = .listening(
                 enrolledSeconds: min(required, profile?.enrolledSeconds ?? 0),
-                requiredSeconds: required, level: recorder.level(), promptIndex: prompt % 4, feedback: feedback
+                requiredSeconds: required, level: Float(ReedField.loudness(decibels: Double(recorder.decibels()))), promptIndex: prompt % 4, feedback: feedback
             )
         }
         update()
@@ -688,6 +682,12 @@ final class Dictation {
 
     /// The take being recorded, which the list does not show yet.
     var recordingID: Take.ID? { current?.id }
+
+    /// How loud the voice is now, 0 to 1, for the reeds. They ask for it with
+    /// every picture; nothing observes it.
+    var loudness: Double {
+        isRecording ? ReedField.loudness(decibels: Double(recorder.decibels())) : 0
+    }
 
     /// The page a dictation that is going on, or paused, is on.
     enum LivePage: Equatable {
@@ -912,7 +912,6 @@ final class Dictation {
         let elapsed = continuationBaseDuration + pauseState.activeSpeechDuration(asOf: now)
         phase = .paused(elapsed: elapsed)
         liveActivity?.paused(duration: elapsed)
-        levels = Array(repeating: 0, count: Self.levelCount)
         if notice == .stillRecording { notice = nil }
         saveCrashRecoveryCheckpoint(at: now)
     }
@@ -1088,11 +1087,6 @@ final class Dictation {
         try? crashRecoveryStore.remove(id: id)
     }
 
-    func resetStats() {
-        try? statsStore.reset()
-        statsSnapshot = statsStore.load()
-    }
-
     /// Everything written here as one Markdown file, for the share sheet.
     /// Nothing when there are no words to take along.
     func dictationsAsMarkdown() -> URL? {
@@ -1154,17 +1148,12 @@ final class Dictation {
 
     private func recordStatsIfAllowed(for take: Take) {
         guard take.hasWords, take.voiceLockSuppressed != true else { return }
-        let words = RambleTakeMetrics.countWords(in: take.text)
-        guard words > 0 else { return }
         let metrics = RambleTakeMetrics(
-            wordCount: words,
-            audioSeconds: take.duration,
-            wasNoisyVoiceLockRescue: take.voiceLockPartialFiltered == true,
-            recordedAt: take.recordedAt
+            wordCount: RambleTakeMetrics.countWords(in: take.text), audioSeconds: take.duration, recordedAt: take.recordedAt
         )
-        if let updated = try? statsStore.record(metrics) {
-            statsSnapshot = updated
-        }
+        guard metrics.wordCount > 0, let updated = try? statsStore.record(metrics) else { return }
+        statsSnapshot = updated
+        onCounted?()
     }
 
     func start() async {
@@ -1210,31 +1199,7 @@ final class Dictation {
         saveCrashRecoveryCheckpoint(at: since)
         startMetering()
         Task { await writer.warmUp() }
-        let activeDeviceUID = recorder.activeInputDeviceUID
-        let whisperEnabled = whisperModeEnabled
-        let live = LiveWriting(
-            listen: { [weak self, writer] samples, shouldYield in
-                let prepared = WhisperAudioPreprocessor.apply(samples, enabled: whisperEnabled).samples
-                let speakerCond: SpeakerConditioning?
-                if writer.hasSpeakerConditioning, let self {
-                    speakerCond = await self.prepareSpeakerConditioning(
-                        samples: prepared,
-                        deviceUID: activeDeviceUID
-                    )
-                } else {
-                    speakerCond = nil
-                }
-                return try await writer.hear(
-                    prepared,
-                    speakerConditioning: speakerCond,
-                    shouldYield: shouldYield
-                )
-            },
-            polish: polish,
-            rule: LiveTake(parameters: whisperEnabled ? .whisper : LiveTake.Parameters())
-        )
-        checkLiveSpeaker(live, deviceUID: activeDeviceUID)
-        live.hasReader = hasReader
+        let live = listener(on: recorder.activeInputDeviceUID)
         self.live = live
         listening = Task {
             for await samples in heard { live.hear(samples) }
@@ -1304,31 +1269,7 @@ final class Dictation {
         saveCrashRecoveryCheckpoint(at: now)
         startMetering()
         Task { await writer.warmUp() }
-        let activeDeviceUID = recorder.activeInputDeviceUID
-        let whisperEnabled = whisperModeEnabled
-        let live = LiveWriting(
-            listen: { [weak self, writer] samples, shouldYield in
-                let prepared = WhisperAudioPreprocessor.apply(samples, enabled: whisperEnabled).samples
-                let speakerCond: SpeakerConditioning?
-                if writer.hasSpeakerConditioning, let self {
-                    speakerCond = await self.prepareSpeakerConditioning(
-                        samples: prepared,
-                        deviceUID: activeDeviceUID
-                    )
-                } else {
-                    speakerCond = nil
-                }
-                return try await writer.hear(
-                    prepared,
-                    speakerConditioning: speakerCond,
-                    shouldYield: shouldYield
-                )
-            },
-            polish: polish,
-            rule: LiveTake(parameters: whisperEnabled ? .whisper : LiveTake.Parameters())
-        )
-        checkLiveSpeaker(live, deviceUID: activeDeviceUID)
-        live.hasReader = hasReader
+        let live = listener(on: recorder.activeInputDeviceUID)
         self.live = live
         listening = Task {
             for await samples in heard { live.hear(samples) }
@@ -2222,6 +2163,27 @@ final class Dictation {
         voiceLockEnabled && voiceLockProfiles.values.contains { $0.isReady }
     }
 
+    /// What writes the words of one take while it is spoken.
+    private func listener(on deviceUID: String?) -> LiveWriting {
+        let quiet = QuietTake()
+        let live = LiveWriting(
+            listen: { [weak self, writer] samples, shouldYield in
+                // Voice Lock knows the voice as the microphone hears it.
+                var speaker: SpeakerConditioning?
+                if writer.hasSpeakerConditioning, let self {
+                    speaker = await self.prepareSpeakerConditioning(samples: samples, deviceUID: deviceUID)
+                }
+                return try await writer.hear(
+                    quiet.raised(samples), speakerConditioning: speaker, shouldYield: shouldYield
+                )
+            },
+            polish: polish
+        )
+        checkLiveSpeaker(live, deviceUID: deviceUID)
+        live.hasReader = hasReader
+        return live
+    }
+
     private func checkLiveSpeaker(_ live: LiveWriting, deviceUID: String?) {
         guard hasEnrolledVoice else { return }
         live.previewCheck = { [weak self] samples, words in
@@ -2443,6 +2405,7 @@ final class Dictation {
         metering = Task { [weak self] in
             let began = ContinuousClock.now
             var loudest: Float = -.infinity
+            var voice = Self.quietVoice()
             var ticks = 0
             while !Task.isCancelled {
                 guard let self else { return }
@@ -2456,10 +2419,6 @@ final class Dictation {
                     self.show(.message(String(localized: "Microphone changed. Check Voice Lock.")))
                     return
                 }
-                var levels = self.levels
-                levels.removeFirst()
-                levels.append(self.recorder.level())
-                self.levels = levels
                 loudest = max(loudest, self.recorder.decibels())
                 ticks += 1
                 if ticks % 200 == 0 {
@@ -2470,7 +2429,7 @@ final class Dictation {
                 }
                 if ticks % 20 == 0, self.watchesQuietWhileRecording {
                     let seconds = (ContinuousClock.now - began) / .seconds(1)
-                    let heard = Self.hears(loudest, whispering: self.whisperModeEnabled)
+                    let heard = Self.hears(loudest, by: &voice)
                     loudest = -.infinity
                     await self.observeQuiet(at: seconds, heard: heard)
                     if !self.isRecording && !self.isPaused { return }
@@ -2485,7 +2444,6 @@ final class Dictation {
         metering = nil
         quietWatch = nil
         if notice == .stillRecording { notice = nil }
-        levels = Array(repeating: 0, count: Self.levelCount)
     }
 
     /// One look a second at the take being recorded, `at` seconds into it.

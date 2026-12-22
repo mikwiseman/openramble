@@ -162,6 +162,166 @@
         }
       }
     },
+    "NSLocalNetworkUsageDescription": {
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble търси вашите устройства, за да са еднакви речникът и числата ви. Нищо не минава през интернет."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble hledá vaše zařízení, aby na všech byl stejný slovník a stejná čísla. Přes internet nejde nic."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble leder efter dine egne enheder, så ordbogen og dine tal er ens på dem alle. Intet går over internettet."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble sucht deine eigenen Geräte, damit Wörterbuch und Zahlen auf allen gleich sind. Nichts geht über das Internet."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Το Ramble αναζητά τις δικές σας συσκευές, ώστε το λεξικό και οι αριθμοί σας να είναι ίδιοι σε όλες. Τίποτα δεν περνά από το ίντερνετ."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble looks for your own devices, to keep your dictionary and your numbers the same. Nothing goes over the internet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble busca tus propios dispositivos para que el diccionario y tus números sean iguales en todos. Nada pasa por internet."
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble otsib teie seadmeid, et sõnastik ja arvud oleksid kõigis ühesugused. Interneti kaudu ei liigu midagi."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble etsii omia laitteitasi, jotta sanakirja ja lukusi ovat samat kaikissa. Mitään ei kulje internetin kautta."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble cherche vos propres appareils pour que votre dictionnaire et vos chiffres soient les mêmes sur tous. Rien ne passe par internet."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble מחפש את המכשירים שלך, כדי שהמילון והמספרים יהיו זהים בכולם. שום דבר לא עובר דרך האינטרנט."
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble traži vaše uređaje kako bi rječnik i brojke na svima bili isti. Ništa ne ide preko interneta."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A Ramble a saját eszközeit keresi, hogy a szótára és a számai mindegyiken ugyanazok legyenek. Semmi nem megy át az interneten."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble cerca i tuoi dispositivi, così il dizionario e i tuoi numeri sono uguali su tutti. Niente passa da internet."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble ieško jūsų įrenginių, kad žodynas ir skaičiai visuose būtų vienodi. Internetu niekas nesiunčiama."
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble meklē jūsu ierīces, lai vārdnīca un skaitļi visās būtu vienādi. Internetā nekas netiek sūtīts."
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble jfittex l-apparati tiegħek, biex id-dizzjunarju u n-numri tiegħek ikunu l-istess fuq kollha. Xejn ma jgħaddi mill-internet."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble zoekt je eigen apparaten, zodat je woordenboek en je cijfers overal gelijk zijn. Er gaat niets over het internet."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble szuka Twoich urządzeń, żeby słownik i liczby były na wszystkich takie same. Nic nie idzie przez internet."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Ramble procura seus próprios dispositivos, para que o dicionário e os seus números sejam iguais em todos. Nada passa pela internet."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble caută propriile dvs. dispozitive, pentru ca dicționarul și cifrele să fie aceleași pe toate. Nimic nu trece prin internet."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble ищет ваши устройства, чтобы словарь и цифры были на всех одинаковыми. Через интернет ничего не передаётся."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble hľadá vaše zariadenia, aby bol na všetkých rovnaký slovník a rovnaké čísla. Cez internet nejde nič."
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble išče vaše naprave, da so slovar in številke na vseh enaki. Prek interneta ne gre nič."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble letar efter dina egna enheter, så att ordlistan och dina siffror är likadana på alla. Inget går över internet."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble шукає ваші пристрої, щоб словник і цифри були однаковими на всіх. Через інтернет нічого не передається."
+          }
+        }
+      }
+    },
     "NSMicrophoneUsageDescription": {
       "localizations": {
         "bg": {

@@ -669,8 +669,25 @@ struct RecordingDetail: View {
 /// the words as they arrive, with a flag for a moment to come back to.
 struct LiveRecordingDetail: View {
     @ObservedObject var state: AppState
+    @State private var reeds = ReedMotion(size: .stage)
+
+    private var phase: ReedField.Phase {
+        switch state.meetingState {
+        case .starting, .recording: return .listening
+        case .paused: return .paused
+        case .stopping: return .writing
+        case .idle: return .resting
+        }
+    }
+    /// The field's part of the page: most of it until there are words to read.
+    private var share: CGFloat { state.liveTranscript.isEmpty ? 0.6 : 0.3 }
+    @Environment(\.accessibilityReduceMotion) private var still
 
     var body: some View {
+        GeometryReader { place in page(height: place.size.height) }
+    }
+
+    private func page(height: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             if let live = state.liveRecording {
                 HStack(spacing: 8) {
@@ -696,14 +713,11 @@ struct LiveRecordingDetail: View {
 
             Group {
                 if state.liveTranscript.isEmpty {
-                    VStack(spacing: 10) {
-                        StateGlyphView(glyph: state.meetingState == .paused ? .silent : .listening, size: 28)
-                        Text(RecordingsPlaceholder.listening.detail)
-                            .bauspiel(Bauspiel.Typography.words)
-                            .foregroundStyle(Bauspiel.Palette.grey)
-                            .multilineTextAlignment(.center)
-                    }
-                    .padding((7 * Bauspiel.grid))
+                    Text(RecordingsPlaceholder.listening.detail)
+                        .bauspiel(Bauspiel.Typography.words)
+                        .foregroundStyle(Bauspiel.Palette.grey)
+                        .multilineTextAlignment(.center)
+                    .padding((4 * Bauspiel.grid))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(state.meetingState == .paused ? L10n.tr("Recording paused") : RecordingsPlaceholder.listening.title)
@@ -714,7 +728,13 @@ struct LiveRecordingDetail: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             TranscriptStatusLine(state: state)
+            // The wind is everybody who talks: you and the others.
+            ReedsView(motion: reeds, phase: phase) { [state] in
+                ReedField.loudness(peak: max(state.liveLevels.microphone, state.liveLevels.system))
+            }
+            .frame(height: height * share)
+            // With the first words the field sinks to make room for them.
+            .animation(still ? nil : .smooth(duration: 0.5), value: share)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }

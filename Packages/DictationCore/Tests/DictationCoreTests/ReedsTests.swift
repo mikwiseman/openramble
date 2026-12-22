@@ -112,6 +112,17 @@ final class ReedsTests: XCTestCase {
         XCTAssertEqual(wider.level, field.level)
     }
 
+    /// The buttons under a page come and go while the reeds are bent: they must
+    /// not snap upright.
+    func testAResizedFieldStaysBent() {
+        var field = ReedField.planted(width: 400, height: 380)
+        for _ in 0..<60 { field.step(1 / 60, level: 0.9) }
+        XCTAssertGreaterThan(field.reeds.map(\.lean).max()!, 0.4)
+        XCTAssertEqual(field.replanted(width: 400, height: 420).reeds.map(\.lean), field.reeds.map(\.lean))
+        func mean(_ field: ReedField) -> Double { field.reeds.map(\.lean).reduce(0, +) / Double(field.reeds.count) }
+        XCTAssertEqual(mean(field.replanted(width: 700, height: 380)), mean(field), accuracy: 0.05)
+    }
+
     /// A field far too small or without days must not fail.
     func testAFieldWithNoRoomIsEmpty() {
         var tiny = ReedField.planted(width: 4, height: 4, size: .capsule)
@@ -119,6 +130,33 @@ final class ReedsTests: XCTestCase {
         var none = ReedField.planted(days: [], width: 300, height: 100)
         none.step(0.1, level: 1)
         XCTAssertTrue(none.reeds.isEmpty)
+    }
+
+    /// The seed head and its reed are filled together, and none cuts a hole in
+    /// the other.
+    func testASeedHeadIsSolid() throws {
+        var field = ReedField.planted(days: [100], width: 40, height: 100)
+        field.stand(level: 0, phase: .listening)
+        let black = CGColor(gray: 0, alpha: 1)
+        let context = try XCTUnwrap(CGContext(
+            data: nil, width: 40, height: 100, bitsPerComponent: 8, bytesPerRow: 40, space: CGColorSpaceCreateDeviceGray(),
+            bitmapInfo: CGImageAlphaInfo.none.rawValue
+        ))
+        context.setFillColor(gray: 1, alpha: 1)
+        context.fill(CGRect(x: 0, y: 0, width: 40, height: 100))
+        context.translateBy(x: 0, y: 100)
+        context.scaleBy(x: 1, y: -1)
+        field.draw(in: context, paint: .init(ink: black, sun: black, sunHigh: black))
+        let pixels = try XCTUnwrap(context.data).assumingMemoryBound(to: UInt8.self)
+        for x in 19...20 { XCTAssertLessThan(pixels[18 * 40 + x], 60, "the middle of the seed head") }
+    }
+
+    /// Reduce Motion: the days are there at once.
+    func testStandingDaysAreFullyGrown() {
+        var field = ReedField.planted(days: [120, 0, 300], width: 200, height: 100)
+        field.stand(level: 0, phase: .listening)
+        XCTAssertEqual(field.grown, 1)
+        XCTAssertTrue(field.isStill)
     }
 
     /// The page of numbers draws nothing more once the days stand.

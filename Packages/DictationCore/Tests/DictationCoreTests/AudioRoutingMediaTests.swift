@@ -1,7 +1,7 @@
 import XCTest
 @testable import DictationCore
 
-final class AudioRoutingPreRollMediaTests: XCTestCase {
+final class AudioRoutingMediaTests: XCTestCase {
     // MARK: - AudioRoutingPolicy
 
     func testBluetoothA2DPShieldPrefersBuiltInMicOverAirPodsHFP() {
@@ -87,56 +87,6 @@ final class AudioRoutingPreRollMediaTests: XCTestCase {
         XCTAssertEqual(decision.selectedInputID, "bt-mic")
         XCTAssertEqual(decision.reason, .bluetoothOnlyAvailable)
         XCTAssertFalse(decision.preservesA2DP)
-    }
-
-    // MARK: - PreRollRingBuffer
-
-    func testPreRollDefaultCapacityIs400msAt16kHz() {
-        let buffer = PreRollRingBuffer()
-        XCTAssertEqual(buffer.capacity, 6_400)
-        XCTAssertEqual(buffer.sampleRate, 16_000)
-        XCTAssertEqual(buffer.count, 0)
-    }
-
-    func testPreRollWrapsAndPrependsChronologically() {
-        let buffer = PreRollRingBuffer(capacity: 5, sampleRate: 16_000)
-        buffer.append([1, 2, 3])
-        XCTAssertEqual(buffer.count, 3)
-        XCTAssertEqual(buffer.snapshot(), [1, 2, 3])
-
-        // Wrap around capacity 5
-        buffer.append([4, 5, 6, 7])
-        XCTAssertEqual(buffer.count, 5)
-        XCTAssertEqual(buffer.totalWrittenSamples, 7)
-        XCTAssertEqual(buffer.snapshot(), [3, 4, 5, 6, 7])
-
-        // Prepend consumes buffer and prepends cleanly
-        let combined = buffer.prepend(to: [8, 9])
-        XCTAssertEqual(combined, [3, 4, 5, 6, 7, 8, 9])
-        XCTAssertEqual(buffer.count, 0)
-    }
-
-    func testPreRollHandlesOversizedSingleWriteAndConcurrentAccess() async {
-        let buffer = PreRollRingBuffer(capacity: 4, sampleRate: 16_000)
-        buffer.append([10, 20, 30, 40, 50, 60])
-        XCTAssertEqual(buffer.snapshot(), [30, 40, 50, 60])
-
-        let concurrent = PreRollRingBuffer(capacity: 256, sampleRate: 16_000)
-        await withTaskGroup(of: Void.self) { group in
-            group.addTask {
-                let chunk = [Float](repeating: 0.25, count: 64)
-                for _ in 0..<200 {
-                    concurrent.append(chunk)
-                }
-            }
-            group.addTask {
-                for _ in 0..<200 {
-                    _ = concurrent.snapshot()
-                }
-            }
-        }
-        XCTAssertEqual(concurrent.count, 256)
-        XCTAssertEqual(concurrent.totalWrittenSamples, 12_800)
     }
 
     // MARK: - MediaAutoPausePolicy

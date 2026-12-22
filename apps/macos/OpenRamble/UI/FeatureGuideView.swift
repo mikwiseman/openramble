@@ -386,7 +386,7 @@ struct FeatureGuideView: View {
                 GuideFeatureRow(
                     symbol: "doc.plaintext",
                     title: L10n.tr("Writing and chat apps"),
-                    detail: L10n.tr("Mail, Notes, Slack, browsers, and document editors use Prose mode with spoken paragraphs, pauses for new paragraphs, and bullet lists. You can override the mode for any app in Settings.")
+                    detail: L10n.tr("Mail, Notes, Slack, browsers, and document editors use Prose mode with spoken paragraphs, pauses for new paragraphs, and bullet lists.")
                 )
                 BlockDivider(inset: 44)
                 GuideFeatureRow(
@@ -460,15 +460,15 @@ struct FeatureGuideView: View {
                 )
                 BlockDivider(inset: 44)
                 GuideFeatureRow(
-                    symbol: "square.and.arrow.up",
-                    title: L10n.tr("Move your list between Mac and iPhone"),
-                    detail: L10n.tr("Open Settings under Dictionary and click Sync to iPhone to transfer words and snippets offline with a QR code, AirDrop file, or Apple Continuity Handoff. Nothing goes through a cloud account.")
+                    symbol: "arrow.triangle.2.circlepath",
+                    title: L10n.tr("Your devices"),
+                    detail: L10n.tr("The dictionary and your numbers stay the same on all of them, over your own network, without the internet.")
                 )
                 BlockDivider(inset: 44)
                 GuideFeatureRow(
                     symbol: "sparkles",
                     title: L10n.tr("Personalize automatically with AI"),
-                    detail: L10n.tr("Connect Antigravity, Claude, or Codex in one click from Settings under Setup. Ask it to personalize Ramble and it scans your projects and contacts for names and companies, loads them live on Mac, and shows a QR code for your iPhone.")
+                    detail: L10n.tr("Connect Antigravity, Claude, or Codex in one click in Settings under Integrations. Ask it to personalize Ramble: it looks for names and companies in your projects and contacts and adds them to your dictionary.")
                 )
             }
         }

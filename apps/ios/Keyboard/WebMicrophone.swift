@@ -18,6 +18,10 @@ import WebKit
 /// file to this.
 @MainActor
 final class WebMicrophone: NSObject {
+    /// How much quieter a voice arrives here than in the app, in decibels: the
+    /// page gets the sound without the system's voice processing.
+    static let quieter = 22.0
+
     enum Failure: Error, Equatable {
         /// The page could not have the microphone. The reason is the system's
         /// name for it, such as "NotAllowedError".

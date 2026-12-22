@@ -157,35 +157,35 @@ struct IOSOnboardingFlowView: View {
     // MARK: - Screen 1: Welcome
 
     private var welcomeScreen: some View {
-        ScrollView {
-            VStack(spacing: 20) {
-                Spacer(minLength: 16)
-
-                IOSWelcomeWaveformPicture()
-                    .accessibilityHidden(true)
-
-                VStack(spacing: 12) {
-                    Text("Think out loud in a loud room.")
-                        .typeset(Bauspiel.Typography.display)
-                        .foregroundStyle(Bauspiel.Palette.ink)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityAddTraits(.isHeader)
-
-                    Text("Runs on this \(DeviceName.current). No connection needed.")
-                        .typeset(Bauspiel.Typography.body)
-                        .foregroundStyle(Bauspiel.Palette.grey)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: 520)
-
-                Spacer(minLength: 12)
+        ViewThatFits(in: .vertical) {
+            VStack(spacing: 0) {
+                welcomeWords
+                QuietReeds()
+                    .frame(minHeight: 180, maxHeight: .infinity)
             }
-            .padding(.horizontal, Page.margin)
-            .frame(maxWidth: .infinity)
+            // Large type leaves the reeds no room.
+            ScrollView { welcomeWords }
         }
-        .defaultScrollAnchor(.center, for: .alignment)
-        .scrollBounceBehavior(.basedOnSize)
+    }
+
+    private var welcomeWords: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Think out loud in a loud room.")
+                .typeset(Bauspiel.Typography.display)
+                .foregroundStyle(Bauspiel.Palette.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+
+            Text("Runs on this \(DeviceName.current). No connection needed.")
+                .typeset(Bauspiel.Typography.body)
+                .foregroundStyle(Bauspiel.Palette.grey)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: 520, alignment: .leading)
+        .padding(.horizontal, Page.margin)
+        .padding(.top, 44)
+        .padding(.bottom, 12)
+        .frame(maxWidth: .infinity)
     }
 
     // MARK: - Screen 2: Your voice
@@ -350,16 +350,17 @@ struct IOSOnboardingFlowView: View {
                 .frame(maxWidth: 520)
             }
 
-            // Three step dots
-            HStack(spacing: 6) {
-                ForEach(IOSOnboardingStep.allCases, id: \.self) { candidate in
-                    Capsule()
-                        .fill(candidate == step ? Bauspiel.Palette.ink : Bauspiel.Palette.soft3)
-                        .frame(width: candidate == step ? 20 : 6, height: 6)
+            if step != .welcome {
+                HStack(spacing: 6) {
+                    ForEach(IOSOnboardingStep.allCases, id: \.self) { candidate in
+                        Capsule()
+                            .fill(candidate == step ? Bauspiel.Palette.ink : Bauspiel.Palette.soft3)
+                            .frame(width: candidate == step ? 20 : 6, height: 6)
+                    }
                 }
+                .accessibilityHidden(true)
+                .padding(.top, 2)
             }
-            .accessibilityHidden(true)
-            .padding(.top, 2)
         }
         .padding(.horizontal, Page.margin)
         .padding(.top, 8)
@@ -408,54 +409,6 @@ struct IOSOnboardingFlowView: View {
         dictation.endHoldSession()
         savedStepRaw = -1
         onFinish()
-    }
-}
-
-/// Centered level-bar picture on Screen 1 ("around you" · "you" · "around you").
-struct IOSWelcomeWaveformPicture: View {
-    private static let heights: [(CGFloat, Bool)] = [
-        (14, false), (22, false), (12, false), (26, false), (16, false),
-        (10, false), (20, false), (14, false), (24, false), (16, false),
-        (36, true), (56, true), (42, true), (26, true), (66, true), (50, true), (22, true), (60, true), (44, true),
-        (16, false), (24, false), (14, false), (20, false), (12, false),
-        (26, false), (16, false), (22, false), (12, false), (16, false),
-    ]
-
-    var body: some View {
-        VStack(spacing: 12) {
-            ZStack {
-                RadialGradient(
-                    colors: [Bauspiel.Palette.aura, .clear],
-                    center: .center,
-                    startRadius: 8,
-                    endRadius: 70
-                )
-                .frame(width: 220, height: 148)
-
-                HStack(spacing: 4) {
-                    ForEach(Array(Self.heights.enumerated()), id: \.offset) { _, bar in
-                        Capsule()
-                            .fill(bar.1 ? Bauspiel.Palette.live : Bauspiel.Palette.soft3)
-                            .frame(width: 3, height: bar.0)
-                    }
-                }
-            }
-
-            HStack {
-                Text("around you")
-                    .typeset(Bauspiel.Typography.meta)
-                    .foregroundStyle(Bauspiel.Palette.grey)
-                Spacer()
-                Text("you")
-                    .typeset(Bauspiel.Typography.smallLabel)
-                    .foregroundStyle(Bauspiel.Palette.live)
-                Spacer()
-                Text("around you")
-                    .typeset(Bauspiel.Typography.meta)
-                    .foregroundStyle(Bauspiel.Palette.grey)
-            }
-            .frame(maxWidth: 280)
-        }
     }
 }
 
@@ -706,7 +659,11 @@ struct IOSFeatureGuideContent: View {
             IOSGuideCard(title: "Dictionary and Mac") {
                 IOSGuideRow(
                     title: "Words and voice snippets",
-                    detail: "Add names and snippets in Settings, under Dictionary. Bring them over from your Mac with a QR code, AirDrop or Handoff."
+                    detail: "Save names and terms the way you want them written, or tap any word in a dictation to hear and fix it."
+                )
+                IOSGuideRow(
+                    title: "Your devices",
+                    detail: "The dictionary and your numbers stay the same on all of them, over your own network, without the internet."
                 )
                 IOSGuideRow(
                     title: "Continue a dictation on your Mac",

@@ -227,31 +227,14 @@ extension AppState {
         recoveryCheckpointTask = nil
     }
 
-    // MARK: - #4 Audio Routing Policy (A2DP Shield) & #5 Whisper Mode DSP
+    // MARK: - #4 Audio Routing Policy
 
     public var audioRoutingPolicy: AudioRoutingPolicy {
         AudioRoutingPolicy(
-            protectBluetoothA2DP: protectBluetoothA2DP,
+            protectBluetoothA2DP: true,
             preferExternalMicOverBuiltIn: true,
             pinnedInputDeviceID: inputDeviceUID
         )
-    }
-
-    public var activeWhisperCalibration: WhisperCalibration {
-        whisperModeEnabled ? .whisper : .standard
-    }
-
-    /// Applies pre-roll prepending (when enabled) and `WhisperGainProcessor`
-    /// (when Whisper Mode is enabled) directly before on-device recognition.
-    public func preprocessAudioForRecognition(_ samples: [Float]) -> [Float] {
-        let withPreRoll = preRollCoordinator.prependToTake(samples)
-        guard whisperModeEnabled else {
-            lastWhisperReport = nil
-            return withPreRoll
-        }
-        let processed = WhisperGainProcessor.process(withPreRoll, calibration: .whisper)
-        lastWhisperReport = processed.report
-        return processed.samples
     }
 
     // MARK: - #6 Zero-Config Git Repo Context (`@file` + Spoken Shell Idioms)
@@ -260,7 +243,7 @@ extension AppState {
     /// personal dictionary → active repo context → focused field context.
     public var effectiveRecognitionVocabulary: [String] {
         let userTerms = Self.vocabularyTerms(from: replacements)
-        let repoTerms = useRepoContext ? (activeRepoContext?.allBoostTerms ?? []) : []
+        let repoTerms = activeRepoContext?.allBoostTerms ?? []
         return DynamicVocabularyPriority.merge(
             userDictionary: userTerms,
             repoContext: repoTerms,
@@ -280,7 +263,7 @@ extension AppState {
         for target: TargetApplication?,
         workingDirectory: URL? = nil
     ) -> Task<Void, Never>? {
-        guard useRepoContext, RepoContextResolver.isCodingTarget(target),
+        guard RepoContextResolver.isCodingTarget(target),
               let directory = workingDirectory ?? RepoContextResolver.focusedDocumentDirectory(for: target)
         else {
             clearRepoContext()
@@ -305,23 +288,6 @@ extension AppState {
         guard activeRepoContext != nil else { return }
         activeRepoContext = nil
         publishVocabulary()
-    }
-
-    /// Applies deterministic coding/roadmap post-processing (`SpokenShellIdioms` +
-    /// `RepoAtFileFormatter`) for a given target without touching non-coding apps.
-    public func applyRoadmapPostProcessing(to text: String, target: TargetApplication?) -> String {
-        guard toneProfilePolicy.profile(for: target) != .literal else { return text }
-        let category = PromptModePolicy.category(for: target)
-        var working = text
-        if formatSpokenShellIdioms {
-            working = SpokenShellIdioms.normalize(working, category: category)
-        }
-        if useRepoContext,
-           (category == .terminal || category == .codeEditor),
-           let snapshot = activeRepoContext {
-            working = RepoAtFileFormatter.format(working, snapshot: snapshot)
-        }
-        return working
     }
 
     // MARK: - #8 Rolling Ramble ('Continue / Append to Last Take')
@@ -539,29 +505,15 @@ extension AppState {
         shapeProblem = nil
     }
 
-    // MARK: - #20 Local Ramble Telemetry
+    // MARK: - Your numbers
 
-    public func recordRambleStats(
-        text: String,
-        audioSeconds: TimeInterval,
-        wasNoisyVoiceLockRescue: Bool = false
-    ) {
+    /// Counts one dictation: how many words, how long. Never which.
+    func countDictation(text: String, audioSeconds: TimeInterval) {
         guard let store = rambleStatsStore else { return }
-        let words = RambleTakeMetrics.countWords(in: text)
-        guard words > 0 || audioSeconds > 0 else { return }
-        let metrics = RambleTakeMetrics(
-            wordCount: words,
-            audioSeconds: max(0, audioSeconds),
-            wasNoisyVoiceLockRescue: wasNoisyVoiceLockRescue
-        )
-        if let updated = try? store.record(metrics) {
-            rambleStats = updated
-        }
-    }
-
-    public func resetRambleStats() {
-        try? rambleStatsStore?.reset()
-        rambleStats = RambleStatsSnapshot()
+        let take = RambleTakeMetrics(wordCount: RambleTakeMetrics.countWords(in: text), audioSeconds: audioSeconds)
+        guard take.wordCount > 0, let updated = try? store.record(take) else { return }
+        rambleStats = updated
+        devices?.touched()
     }
 
     // MARK: - #21 Moment flags in recordings
@@ -691,12 +643,7 @@ extension AppState {
 }
 
 enum RoadmapKeys {
-    static let protectBluetoothA2DP = "protectBluetoothA2DP"
     static let autoPauseMedia = "autoPauseMedia"
-    static let preRollEnabled = "preRollEnabled"
-    static let whisperModeEnabled = "whisperModeEnabled"
-    static let useRepoContext = "useRepoContext"
-    static let formatSpokenShellIdioms = "formatSpokenShellIdioms"
     static let targetAppLockEnabled = "targetAppLockEnabled"
     static let translateTargetLanguage = "translateTargetLanguage"
     static let sendItPolicy = "sendItPolicy"

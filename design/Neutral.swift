@@ -46,15 +46,6 @@ enum RambleAppearance: String, CaseIterable {
     #endif
 }
 
-/// Turning off must still work after switching microphones or losing the model.
-enum VoiceLockShortcut {
-    case turnOff, turnOn, teach
-
-    init(enabled: Bool, modelReady: Bool, profileReady: Bool) {
-        self = enabled ? .turnOff : (modelReady && profileReady ? .turnOn : .teach)
-    }
-}
-
 /// The live shape changes without replacing the view tracking the press.
 struct RecordDisc: View {
     let active: Bool

@@ -58,7 +58,6 @@ final class FakeRecorder: VoiceRecording {
         onDiscard?()
     }
 
-    func level() -> Float { 0.5 }
     func decibels() -> Float { -25 }
 }
 

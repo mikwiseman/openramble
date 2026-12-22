@@ -77,6 +77,9 @@ targets:
         buildPhase: resources
       - path: OpenRamble
       - path: ../../design/Neutral.swift
+      - path: ../../design/ReedsView.swift
+      - path: ../../design/DayField.swift
+      - path: ../../design/ShapedText.swift
       - path: ../../design/OnestCascade.swift
       - path: ../../design/fonts/Onest.ttf
         buildPhase: resources
@@ -120,6 +123,8 @@ targets:
         product: LocalASR
       - package: RambleCoreFFI
         product: RambleCore
+      - package: RambleCoreFFI
+        product: RambleDevices
       - package: Sparkle
         product: Sparkle
     settings:
@@ -171,7 +176,7 @@ targets:
         CFBundleURLTypes:
           - CFBundleURLName: is.waiwai.dictation.open
             CFBundleURLSchemes: [openramble]
-        NSUserActivityTypes: [is.waiwai.dictation.take, is.waiwai.dictation.dictionary]
+        NSUserActivityTypes: [is.waiwai.dictation.take]
         # System permission prompts also have Russian InfoPlist.strings.
         NSMicrophoneUsageDescription: >-
           Ramble uses the microphone to turn your speech into text.
@@ -188,6 +193,11 @@ targets:
         NSScreenCaptureUsageDescription: >-
           Ramble records the display you choose when you start a screen
           recording. The video stays on this Mac.
+        # Asked when the person adds a device in Settings, never before.
+        NSBonjourServices: [_ramble-sync._tcp]
+        NSLocalNetworkUsageDescription: >-
+          Ramble looks for your own devices, to keep your dictionary and your
+          numbers the same. Nothing goes over the internet.
         NSHumanReadableCopyright: "© 2026 Mik Wiseman. MIT."
 
         # --- Updates (Sparkle) ---
@@ -266,6 +276,9 @@ targets:
     sources:
       - path: OpenRambleTests
       - path: ../../design/Neutral.swift
+      - path: ../../design/ReedsView.swift
+      - path: ../../design/DayField.swift
+      - path: ../../design/ShapedText.swift
       - path: ../../design/OnestCascade.swift
       - path: OpenRamble
         excludes:
@@ -298,6 +311,8 @@ targets:
         product: LocalASR
       - package: RambleCoreFFI
         product: RambleCore
+      - package: RambleCoreFFI
+        product: RambleDevices
       - package: Sparkle
         product: Sparkle
     settings:

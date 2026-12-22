@@ -819,7 +819,8 @@ final class AppHarness {
                 importRecognizer: importEngine,
                 focusedFieldReader: focusedField,
                 cleanupLegacyAgentStaging: cleanupLegacyAgentStaging,
-                makeMeetingCapture: { [meetingCapture] directory, _, includeSystemAudio, _, onSegment, _ in
+                makeMeetingCapture: { [meetingCapture] directory, _, includeSystemAudio, onLevels, onSegment, _ in
+                    meetingCapture.onLevels = onLevels
                     meetingCapture.prepare(directory: directory, includeSystemAudio: includeSystemAudio, onSegment: onSegment)
                     return meetingCapture
                 },
@@ -1358,6 +1359,8 @@ final class FakeMeetingCapture: MeetingCapturing, @unchecked Sendable {
     private(set) var directory: URL?
     private(set) var includeSystemAudio: Bool?
     private var onSegment: (@Sendable (MeetingSegmentRef) -> Void)?
+    /// Where the app wants to hear how loud both sides are.
+    var onLevels: (@Sendable (MeetingCapture.Levels) -> Void)?
     /// What `health(of: .system)` reports.
     var systemHealth = MeetingCapture.ChannelHealth.none
     /// What `health(of: .microphone)` reports. Default is a working mic so

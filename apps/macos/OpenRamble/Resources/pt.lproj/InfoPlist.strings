@@ -2,3 +2,4 @@
 "NSAudioCaptureUsageDescription" = "O Ramble grava o áudio que o Mac reproduz para que as outras pessoas da reunião apareçam na transcrição. A gravação fica neste Mac e nunca é enviada para lugar nenhum.";
 "NSCameraUsageDescription" = "O Ramble só usa a câmera quando você ativa a bolha da câmera em uma gravação de tela. O vídeo fica neste Mac.";
 "NSScreenCaptureUsageDescription" = "O Ramble grava a tela que você escolhe ao iniciar uma gravação de tela. O vídeo fica neste Mac.";
+"NSLocalNetworkUsageDescription" = "O Ramble procura seus próprios dispositivos, para que o dicionário e os seus números sejam iguais em todos. Nada passa pela internet.";

@@ -230,6 +230,12 @@ public enum Permissions {
         NSWorkspace.shared.open(url)
     }
 
+    /// Where macOS asks whether an app may look for other devices nearby.
+    public static func openLocalNetworkSettings() {
+        let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_LocalNetwork")!
+        NSWorkspace.shared.open(url)
+    }
+
     /// Keyboard, where input sources are added.
     public static func openKeyboardSettings() {
         let url = URL(string: "x-apple.systempreferences:com.apple.Keyboard-Settings.extension")!

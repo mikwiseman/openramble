@@ -21,6 +21,8 @@ packages:
     path: ../../Packages/DictationCore
   LocalASR:
     path: ../../Packages/LocalASR
+  RambleCoreFFI:
+    path: ../../Packages/RambleCoreFFI
   OpenRambleKit:
     path: Kit
 
@@ -53,6 +55,9 @@ targets:
         buildPhase: resources
       - path: OpenRamble
       - path: ../../design/Neutral.swift
+      - path: ../../design/ReedsView.swift
+      - path: ../../design/DayField.swift
+      - path: ../../design/ShapedText.swift
       - path: ../../design/OnestCascade.swift
       - path: ../../design/fonts/Onest.ttf
         buildPhase: resources
@@ -74,6 +79,8 @@ targets:
         product: DictationCore
       - package: LocalASR
         product: LocalASR
+      - package: RambleCoreFFI
+        product: RambleDevices
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: is.waiwai.dictation
@@ -113,7 +120,13 @@ targets:
         NSMicrophoneUsageDescription: >-
           Ramble listens while you dictate and turns your speech into text on
           this device. The audio is never sent anywhere.
-        # HTTPS to Hugging Face and GitHub for the model, and nothing else.
+        # Asked when the person adds a device in Settings, never before.
+        NSBonjourServices: [_ramble-sync._tcp]
+        NSLocalNetworkUsageDescription: >-
+          Ramble looks for your own devices, to keep your dictionary and your
+          numbers the same. Nothing goes over the internet.
+        # HTTPS to Hugging Face and GitHub for the model, and the encrypted
+        # talk between the person's own devices.
         ITSAppUsesNonExemptEncryption: false
         # Audio and video files can be opened in OpenRamble from Files or another
         # app's share sheet, and are written down like a take.
@@ -130,7 +143,7 @@ targets:
         CFBundleURLTypes:
           - CFBundleURLName: is.waiwai.dictation.open
             CFBundleURLSchemes: [openramble]
-        NSUserActivityTypes: [is.waiwai.dictation.take, is.waiwai.dictation.dictionary]
+        NSUserActivityTypes: [is.waiwai.dictation.take]
 
   OpenRambleKeyboard:
     type: app-extension
@@ -142,6 +155,7 @@ targets:
       - path: OpenRamble/UI/Tokens.swift
       - path: OpenRamble/UI/Signs.swift
       - path: ../../design/Neutral.swift
+      - path: ../../design/ReedsView.swift
       - path: ../../design/OnestCascade.swift
       - path: ../../design/fonts/Onest.ttf
         buildPhase: resources
@@ -155,6 +169,7 @@ targets:
       - path: OpenRamble/Model/KeyboardTakes.swift
       - path: OpenRamble/Model/LiveTake.swift
       - path: OpenRamble/Model/LiveWriting.swift
+      - path: OpenRamble/Model/QuietVoice.swift
       - path: OpenRamble/Model/TakeContinuation.swift
       - path: OpenRamble/Model/WordTimeline.swift
       - path: OpenRamble/System/AudioSink.swift
@@ -314,6 +329,8 @@ targets:
         product: DictationCore
       - package: LocalASR
         product: LocalASR
+      - package: RambleCoreFFI
+        product: RambleDevices
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: is.waiwai.dictation.tests

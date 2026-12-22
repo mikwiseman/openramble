@@ -5,8 +5,7 @@ import UniformTypeIdentifiers
 /// The person's own words and voice snippets: names the model should spell your
 /// way, and short spoken triggers that expand into links, addresses, or templates.
 ///
-/// Kept in the Mac's dictionary file format so both words and snippets move
-/// cleanly between Mac and iPhone via AirDrop or Files.
+/// Kept in the Mac's dictionary file format, so both can move as one file.
 struct WordsView: View {
     @Environment(WordBook.self) private var book
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -106,16 +105,6 @@ struct WordsView: View {
         .fileImporter(isPresented: $choosesFile, allowedContentTypes: [.json]) { result in
             guard case let .success(url) = result else { return }
             read(url)
-        }
-        .userActivity(
-            DictionarySyncLink.handoffActivityType,
-            isActive: !book.entries.isEmpty || !book.snippets.isEmpty
-        ) { activity in
-            activity.title = String(localized: "Ramble dictionary")
-            activity.isEligibleForHandoff = true
-            if let payload = try? DictionarySyncLink.handoffPayload(book.entries, snippets: book.snippets) {
-                activity.userInfo = ["bundle": payload]
-            }
         }
         .animation(reduceMotion ? nil : Bauspiel.Motion.quick, value: book.entries)
         .animation(reduceMotion ? nil : Bauspiel.Motion.quick, value: book.snippets)

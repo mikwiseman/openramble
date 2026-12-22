@@ -102,6 +102,12 @@
 	<string>public.app-category.productivity</string>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<true/>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_ramble-sync._tcp</string>
+	</array>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Ramble looks for your own devices, to keep your dictionary and your numbers the same. Nothing goes over the internet.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Ramble listens while you dictate and turns your speech into text on this device. The audio is never sent anywhere.</string>
 	<key>NSSupportsLiveActivities</key>
@@ -109,7 +115,6 @@
 	<key>NSUserActivityTypes</key>
 	<array>
 		<string>is.waiwai.dictation.take</string>
-		<string>is.waiwai.dictation.dictionary</string>
 	</array>
 	<key>UIAppFonts</key>
 	<array>

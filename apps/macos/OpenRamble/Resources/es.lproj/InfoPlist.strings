@@ -2,3 +2,4 @@
 "NSAudioCaptureUsageDescription" = "Ramble graba el audio que suena en tu Mac para que las demás personas de una reunión aparezcan en la transcripción. La grabación se queda en este Mac y nunca se envía a ninguna parte.";
 "NSCameraUsageDescription" = "Ramble solo usa la cámara cuando activas la burbuja de cámara en una grabación de pantalla. El vídeo se queda en este Mac.";
 "NSScreenCaptureUsageDescription" = "Ramble graba la pantalla que elijas al empezar la grabación. El vídeo se queda en este Mac.";
+"NSLocalNetworkUsageDescription" = "Ramble busca tus propios dispositivos para que el diccionario y tus números sean iguales en todos. Nada pasa por internet.";
