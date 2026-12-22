@@ -202,6 +202,12 @@ final class MicrophoneRecorder: VoiceRecording {
             guard began else { return }
             MainActor.assumeIsolated { self?.onInterruption?() }
         })
+        // The system's audio was started afresh: no more sound arrives here.
+        observers.append(center.addObserver(
+            forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.onInterruption?() }
+        })
         // Headphones were plugged in or taken out: the microphone changed
         // under the engine, which stops. Carry on with the new one; if that
         // is not possible, end the take with what was heard.
