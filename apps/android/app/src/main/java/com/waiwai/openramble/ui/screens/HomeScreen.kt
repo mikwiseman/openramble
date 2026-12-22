@@ -5,6 +5,7 @@ import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -45,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -84,6 +86,7 @@ import com.waiwai.openramble.ui.components.RecordBlock
 import com.waiwai.openramble.ui.components.Reeds
 import com.waiwai.openramble.ui.components.SoftButton
 import com.waiwai.openramble.ui.components.WholeWords
+import com.waiwai.openramble.ui.components.endsAtEdge
 import com.waiwai.openramble.ui.components.floatingGlass
 import com.waiwai.openramble.ui.components.pageEdge
 import com.waiwai.openramble.ui.components.rememberGlassAccessibility
@@ -176,13 +179,14 @@ fun HomeScreen(
                 coversText = covers,
             )
             val shown = if (liesDown(dictation, ui)) StageContent.WRITING else content
-            Crossfade(shown == StageContent.HISTORY, Modifier.weight(1f), label = "page") { isList ->
+            Crossfade(shown == StageContent.HISTORY, Modifier.weight(1f), tween(Bauspiel.Motion.Ms.move), "page") { isList ->
                 if (isList) {
                     HistoryList(
                         dictation = dictation,
                         ui = ui,
                         takes = takes,
                         covers = covers,
+                        searching = searching,
                         query = if (searching) query else "",
                         flaggedOnly = flaggedOnly,
                         onToggleFlaggedOnly = { flaggedOnly = !flaggedOnly },
@@ -239,16 +243,19 @@ private fun Aura(listening: Boolean) {
     val palette = BauspielPaletteCurrent
     val a11y = rememberGlassAccessibility()
     if (a11y.reduceMotion || a11y.increaseContrast || a11y.reduceTransparency) return
+    // It comes from the record button, on every size of screen.
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.radialGradient(
-                    colors = listOf(palette.aura.copy(alpha = if (listening) 0.28f else 0.18f), Color.Transparent),
-                    center = Offset(540f, 1950f),
-                    radius = 960f,
-                ),
-            ),
+            .drawBehind {
+                drawRect(
+                    Brush.radialGradient(
+                        colors = listOf(palette.aura.copy(alpha = if (listening) 0.28f else 0.18f), Color.Transparent),
+                        center = Offset(size.width / 2, size.height - 120.dp.toPx()),
+                        radius = 366.dp.toPx(),
+                    ),
+                )
+            },
     )
 }
 
@@ -267,17 +274,11 @@ private fun HomeBar(
     val voiceLockName = stringResource(R.string.settings_voice_lock)
     BarRow {
         Box(Modifier.weight(1f).padding(end = 8.dp)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .height(48.dp)
-                    .floatingGlass(CircleShape)
-                    .clip(CircleShape)
-                    .clickable(role = Role.Button) {
-                        if (knowsVoice) dictation.settings.setVoiceLockEnabled(!onlyMe) else onOpenVoiceLockTeaching()
-                    }
-                    .semantics { contentDescription = voiceLockName }
-                    .padding(horizontal = 16.dp),
+            StagePill(
+                onClick = {
+                    if (knowsVoice) dictation.settings.setVoiceLockEnabled(!onlyMe) else onOpenVoiceLockTeaching()
+                },
+                modifier = Modifier.semantics { contentDescription = voiceLockName },
             ) {
                 WhoIsHeard(onlyMe)
             }
@@ -341,12 +342,11 @@ private fun ListeningBar(
             // A short dictation needs no marks in it.
             if (ui.elapsedSec >= FLAGS_FROM_SEC || ui.activeFlags.isNotEmpty()) {
                 val flags = ui.activeFlags.size
-                StagePill(
-                    text = stringResource(R.string.moment_flag) + if (flags == 0) "" else " ($flags)",
-                    onClick = { dictation.dropMomentFlag() },
-                )
+                StagePill(onClick = { dictation.dropMomentFlag() }) {
+                    PillText(stringResource(R.string.moment_flag) + if (flags == 0) "" else " ($flags)")
+                }
             }
-            StagePill(text = stringResource(R.string.walk_title), onClick = onOpenWalkMode)
+            StagePill(onClick = onOpenWalkMode) { PillText(stringResource(R.string.walk_title)) }
         }
     }
 }
@@ -367,6 +367,7 @@ private fun SearchBar(query: String, onQueryChange: (String) -> Unit, onClose: (
             iconRes = R.drawable.bs_il_close,
             contentDesc = stringResource(R.string.home_close_search),
             onClick = onClose,
+            modifier = Modifier.endsAtEdge(),
         )
     }
 }
@@ -377,7 +378,7 @@ private fun BarRow(content: @Composable RowScope.() -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = pageEdge(20.dp), end = pageEdge(20.dp), top = 12.dp, bottom = 8.dp)
+            .padding(start = pageEdge(), end = pageEdge(), top = 12.dp, bottom = 8.dp)
             .heightIn(min = 48.dp),
         content = content,
     )
@@ -395,31 +396,31 @@ private fun WhoIsHeard(onlyMe: Boolean) {
             painter = painterResource(if (onlyMe) R.drawable.bs_ic_voice_lock else R.drawable.bs_ic_voice_lock_open),
             contentDescription = null,
             tint = palette.ink,
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.size(Bauspiel.Size.icon),
         )
-        FittingText(
-            text = stringResource(if (onlyMe) R.string.stage_only_me else R.string.stage_everyone),
-            style = Bauspiel.Typography.smallLabel.textStyle(),
-            color = palette.ink,
-        )
+        PillText(stringResource(if (onlyMe) R.string.stage_only_me else R.string.stage_everyone))
     }
 }
 
+/** The one shape of what floats at the top of the page. */
 @Composable
-private fun StagePill(text: String, onClick: () -> Unit) {
-    val palette = BauspielPaletteCurrent
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier
-            .height(40.dp)
-            .clip(CircleShape)
-            .background(palette.soft)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 14.dp),
-    ) {
-        FittingText(text = text, style = Bauspiel.Typography.smallLabel.textStyle(), color = palette.ink)
-    }
-}
+private fun StagePill(onClick: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) = Box(
+    contentAlignment = Alignment.Center,
+    modifier = Modifier
+        .height(48.dp)
+        .floatingGlass(CircleShape)
+        .clip(CircleShape)
+        .clickable(role = Role.Button, onClick = onClick)
+        .then(modifier)
+        .padding(horizontal = 16.dp),
+) { content() }
+
+@Composable
+private fun PillText(text: String) = FittingText(
+    text = text,
+    style = Bauspiel.Typography.smallLabel.textStyle(),
+    color = BauspielPaletteCurrent.ink,
+)
 
 /** What stands above the record button when it is not the list: words, and below them the reeds. */
 @Composable
@@ -452,7 +453,7 @@ private fun Stage(
             modifier = Modifier
                 .fillMaxWidth()
                 .fillMaxHeight(if (hasField) 1 - FIELD_SHARE else 1f)
-                .padding(start = pageEdge(20.dp), end = pageEdge(20.dp), bottom = if (hasField) 0.dp else DOCK_HEIGHT),
+                .padding(start = pageEdge(), end = pageEdge(), bottom = if (hasField) 0.dp else DOCK_HEIGHT),
         ) {
             when (content) {
                 StageContent.HISTORY -> Unit
@@ -544,7 +545,7 @@ private fun StageResult(
                     if (settingsState.autoCopy) R.string.stage_copied_seconds else R.string.stage_done_seconds,
                     secs,
                 ),
-                style = Bauspiel.Typography.meta.textStyle(),
+                style = Bauspiel.Typography.note.textStyle(),
                 color = palette.grey,
             )
             if (result.voiceLockPartialFiltered) {
@@ -555,7 +556,7 @@ private fun StageResult(
                 )
             }
             Row(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 InkButton(
@@ -606,7 +607,7 @@ private fun Dock(
             // The list fades out under the button.
             .background(Brush.verticalGradient(0f to palette.tone.copy(alpha = 0f), 0.3f to palette.tone))
             .navigationBarsPadding()
-            .padding(start = pageEdge(20.dp), end = pageEdge(20.dp), top = 52.dp, bottom = 8.dp),
+            .padding(start = pageEdge(), end = pageEdge(), top = 52.dp, bottom = 8.dp),
     ) {
         // The record button stays one and the same view as the microphone opens and closes.
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
