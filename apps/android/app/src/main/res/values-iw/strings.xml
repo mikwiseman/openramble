@@ -17,7 +17,7 @@
     <string name="action_play">הפעלה</string>
     <string name="action_pause">השהיה</string>
     <string name="action_stop">עצירה</string>
-    <string name="action_allow">פתח הגדרות</string>
+    <string name="action_allow">פתיחת ההגדרות</string>
     <string name="action_discard">ביטול ההקלטה</string>
     <string name="record_start">הכתבה</string>
     <string name="record_stop">סיום</string>
@@ -28,7 +28,7 @@
     <string name="home_close_search">סגירת החיפוש</string>
     <string name="home_no_matches">אין הכתבות תואמות.</string>
     <string name="history_similar">דומים</string>
-    <string name="home_menu_open_file">הוסף שמע או וידאו</string>
+    <string name="home_menu_open_file">הוספת שמע או וידאו</string>
     <string name="guide_title">איך Ramble עובד</string>
     <string name="settings_title">הגדרות</string>
     <string name="day_today">היום</string>
@@ -92,11 +92,11 @@
     <string name="settings_keyboard_off">כדי להכתיב בכל אפליקציה, יש להפעיל אותה בהגדרות המקלדת של Android.</string>
     <string name="words_title">מילון</string>
     <string name="settings_section_dictation">הכתבה</string>
-    <string name="settings_auto_copy">העתק כל הכתבה</string>
+    <string name="settings_auto_copy">העתקת כל הכתבה</string>
     <string name="settings_auto_copy_note">מעתיק אותה ברגע שהיא מוכנה. הלוח נשאר בטלפון הזה.</string>
     <string name="settings_section_model">מודל הדיבור</string>
     <string name="model_name_and_size">%1$s · %2$d מ״ב</string>
-    <string name="settings_remove_model">מחק את מודל הדיבור…</string>
+    <string name="settings_remove_model">מחיקת מודל הדיבור…</string>
     <plurals name="settings_takes_saved">
         <item quantity="one">הכתבות שמורות בטלפון הזה: %1$d</item>
         <item quantity="two">הכתבות שמורות בטלפון הזה: %1$d</item>
@@ -110,14 +110,14 @@
     <string name="settings_remove_model_body">יתפנו %1$d מ״ב. אפשר להוריד אותו שוב בכל רגע.</string>
     <string name="settings_section_language">שפת האפליקציה</string>
     <string name="language_note">זו השפה של האפליקציה עצמה. היא לא משנה את השפה שבה מכתיבים.</string>
-    <string name="settings_walkthrough">הצג שוב את מסך הפתיחה…</string>
+    <string name="settings_walkthrough">הצגת מסך הפתיחה שוב…</string>
     <string name="settings_privacy_policy">מדיניות הפרטיות</string>
     <string name="settings_licences">רישיונות קוד פתוח</string>
     <string name="licences_title">רישיונות</string>
 
     <!-- ===== How it works ===== -->
     <string name="guide_noisy_title">מקומות רועשים</string>
-    <string name="guide_noisy_body">שיחה עם אחרים? כדאי להשאיר את Voice Lock כבוי. להכתבה לבד, אפשר ללמד אותו את הקול שלך עם 12 שניות של דיבור.</string>
+    <string name="guide_noisy_body">שיחה עם אחרים? כדאי להשאיר את Voice Lock כבוי. להכתבה לבד, אפשר ללמד אותו את הקול שלכם עם 12 שניות של דיבור.</string>
     <string name="guide_on_phone_title">הכול קורה בטלפון הזה</string>
     <string name="guide_on_phone_body">Ramble הופך דיבור לטקסט בטלפון הזה. אחרי ההורדה החד-פעמית הוא עובד גם במצב טיסה.</string>
     <string name="guide_keyboard_title">מקלדת קולית בכל אפליקציה</string>
@@ -146,7 +146,7 @@
     <!-- ===== Your words: the dictionary and voice snippets ===== -->
     <string name="words_tab_words">מילים</string>
     <string name="words_tab_snippets">קטעים</string>
-    <string name="words_written_placeholder">כתוב כך (למשל Kubernetes)</string>
+    <string name="words_written_placeholder">לכתוב כך (למשל Kubernetes)</string>
     <string name="words_spoken_placeholder">נשמע כמו (לא חובה)</string>
     <string name="words_add_word">הוספת מילה</string>
     <string name="words_trigger_placeholder">כשאומרים (למשל my calendar)</string>
@@ -195,9 +195,9 @@
 
     <string name="notice_voice_lock_ignored">Voice Lock השמיט קול אחר.</string>
     <string name="settings_voice_lock">Voice Lock</string>
-    <string name="settings_voice_lock_note">מתמקד בקול שלך. לשיחה עם אחרים, יש לכבות אותו.</string>
+    <string name="settings_voice_lock_note">מתמקד בקול שלכם. לשיחה עם אחרים, יש לכבות אותו.</string>
     <string name="settings_voice_lock_learning">לומד את הקול שלכם: %1$d מתוך 12 שניות.</string>
-    <string name="settings_voice_lock_reset">מחק פרופיל קול</string>
+    <string name="settings_voice_lock_reset">מחיקת פרופיל הקול</string>
     <string name="settings_voice_lock_reset_title">למחוק את פרופיל הקול שלכם?</string>
     <string name="settings_voice_lock_reset_body">Voice Lock יכבה עד שתלמדו את Ramble שוב.</string>
     <string name="settings_block_screenshots">חסימת צילומי מסך</string>
@@ -213,8 +213,8 @@
     <string name="stage_voice_lock_partial">Voice Lock השמיט קול אחר.</string>
     <string name="history_title">היסטוריה</string>
     <string name="history_cover_note">הטקסט מכוסה. הקישו על הכתבה כדי לקרוא אותה, או על העין כדי להציג הכול.</string>
-    <string name="history_show_text">הצג טקסט</string>
-    <string name="history_cover_text">הסתר טקסט</string>
+    <string name="history_show_text">הצגת הטקסט</string>
+    <string name="history_cover_text">הסתרת הטקסט</string>
     <string name="history_covered_label">הכתבה מכוסה</string>
     <string name="history_another_voice">קול אחר</string>
     <string name="settings_show_words">הצגת מילים בזמן הדיבור</string>
@@ -229,10 +229,10 @@
     <string name="keep_never">אף פעם</string>
 
     <!-- Step 4: Voice Lock teaching -->
-    <string name="teach_title">למד את Ramble את הקול שלך.</string>
+    <string name="teach_title">למדו את Ramble את הקול שלכם.</string>
     <string name="teach_body">במקום שקט, יש לקרוא בקול עד שיוקלטו 12 שניות של דיבור.</string>
-    <string name="teach_start">התחל</string>
-    <string name="teach_read_aloud">קרא בקול</string>
+    <string name="teach_start">התחלה</string>
+    <string name="teach_read_aloud">קראו בקול</string>
     <string name="teach_skip">מאוחר יותר</string>
     <string name="teach_done">Voice Lock פעיל.</string>
     <string name="teach_line_1">מכונות קפה, משרדים פתוחים ורכבות לא מפריעים לי בכלל.</string>
@@ -240,19 +240,19 @@
     <string name="teach_line_3">זה הקול שלי ביום רגיל, בקצב רגיל.</string>
     <string name="teach_line_4">כשמישהו אחר מדבר, השאר את המילים שלו בצד.</string>
     <string name="teach_too_quiet">קצת יותר חזק, או קרוב יותר למיקרופון.</string>
-    <string name="teach_too_noisy">רועש כאן. נסה שוב או עבור למקום שקט יותר.</string>
-    <string name="teach_another_voice">Ramble שמע גם מישהו אחר. קרא את השורה לבד.</string>
-    <string name="teach_silence">Ramble לא שומע אותך. בדוק את המיקרופון.</string>
+    <string name="teach_too_noisy">רועש כאן. נסו שוב או עברו למקום שקט יותר.</string>
+    <string name="teach_another_voice">Ramble שמע גם קול אחר. קראו את השורה כשאחרים לא מדברים.</string>
+    <string name="teach_silence">Ramble לא שומע אתכם. בדקו את המיקרופון.</string>
     <string name="teach_mic_denied">המיקרופון כבוי עבור Ramble.</string>
     <string name="teach_mic_missing">Ramble לא מוצא מיקרופון.</string>
     <string name="settings_voice_lock_teach">לימוד</string>
-    <string name="settings_voice_lock_teach_again">למד שוב</string>
+    <string name="settings_voice_lock_teach_again">לימוד חוזר</string>
     <string name="settings_voice_lock_getting_ready">מכין את Voice Lock…</string>
     <string name="teach_counter">%1$d מתוך 12 שנ׳</string>
-    <string name="settings_voice_lock_active_mic">פעיל. עוקב אחרי הקול שלך ב-%1$s.</string>
+    <string name="settings_voice_lock_active_mic">פעיל. עוקב אחרי הקול שלכם ב-%1$s.</string>
     <string name="teach_phone_mic">מיקרופון הטלפון</string>
-    <string name="teach_privacy">פרופיל הקול שלך הוא בערך 1 KB. הוא נשמר רק בטלפון הזה ואפשר למחוק אותו בהגדרות.</string>
-    <string name="action_download">הורד</string>
+    <string name="teach_privacy">פרופיל הקול שלכם הוא בערך 1 KB. הוא נשמר רק בטלפון הזה ואפשר למחוק אותו בהגדרות.</string>
+    <string name="action_download">הורדה</string>
     <string name="first_run_almost_ready">כמעט מוכן</string>
     <string name="first_run_see_all">לראות כל מה ש-Ramble יודע לעשות</string>
     <string name="first_run_downloading_pct">מוריד את מודל הדיבור · %1$d%%</string>
@@ -277,7 +277,7 @@
     <string name="moment_flag">סימון</string>
     <string name="flags_count">סימונים: %1$d</string>
     <string name="history_flagged">עם סימון</string>
-    <string name="stats_title">המספרים שלך</string>
+    <string name="stats_title">המספרים שלכם</string>
     <string name="take_parts">חלקים: %1$d</string>
     <string name="shape_note">הטקסט המקורי לא משתנה.</string>
     <string name="shape_title">עיצוב</string>

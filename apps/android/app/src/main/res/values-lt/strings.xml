@@ -231,10 +231,10 @@
     <string name="keep_never">Niekada</string>
 
     <!-- Step 4: Voice Lock teaching -->
-    <string name="teach_title">Išmokyk Ramble savo balso.</string>
+    <string name="teach_title">Išmokykite Ramble savo balso.</string>
     <string name="teach_body">Ramioje vietoje skaitykite garsiai, kol įrašysite 12 sekundžių kalbos.</string>
     <string name="teach_start">Pradėti</string>
-    <string name="teach_read_aloud">Perskaityk garsiai</string>
+    <string name="teach_read_aloud">Perskaitykite garsiai</string>
     <string name="teach_skip">Vėliau</string>
     <string name="teach_done">Voice Lock įjungtas.</string>
     <string name="teach_line_1">Kavos aparatai, atviri biurai ir traukiniai man visai netrukdo.</string>
@@ -242,9 +242,9 @@
     <string name="teach_line_3">Tai mano balsas paprastą dieną, įprastu tempu.</string>
     <string name="teach_line_4">Kai kalba kas nors kitas, palik jo žodžius ten, kur jie yra.</string>
     <string name="teach_too_quiet">Šiek tiek garsiau arba arčiau mikrofono.</string>
-    <string name="teach_too_noisy">Čia triukšminga. Pabandyk dar kartą arba nueik į tylesnę vietą.</string>
-    <string name="teach_another_voice">Ramble išgirdo ir kažką kitą. Perskaityk eilutę vienas.</string>
-    <string name="teach_silence">Ramble tavęs negirdi. Patikrink mikrofoną.</string>
+    <string name="teach_too_noisy">Čia triukšminga. Pabandykite dar kartą arba nueikite į tylesnę vietą.</string>
+    <string name="teach_another_voice">Ramble išgirdo ir kitą balsą. Perskaitykite eilutę, kai nekalba kiti.</string>
+    <string name="teach_silence">Ramble jūsų negirdi. Patikrinkite mikrofoną.</string>
     <string name="teach_mic_denied">Mikrofonas išjungtas Ramble programai.</string>
     <string name="teach_mic_missing">Ramble neranda mikrofono.</string>
     <string name="settings_voice_lock_teach">Mokyti</string>
@@ -253,7 +253,7 @@
     <string name="teach_counter">%1$d iš 12 s</string>
     <string name="settings_voice_lock_active_mic">Įjungta. Seka tavo balsą per %1$s.</string>
     <string name="teach_phone_mic">Telefono mikrofonas</string>
-    <string name="teach_privacy">Tavo balso profilis užima apie 1 KB. Jis lieka šiame telefone ir jį gali ištrinti Nustatymuose.</string>
+    <string name="teach_privacy">Jūsų balso profilis užima apie 1 KB. Jis lieka šiame telefone ir jį galite ištrinti Nustatymuose.</string>
     <string name="action_download">Atsisiųsti</string>
     <string name="first_run_almost_ready">Beveik paruošta</string>
     <string name="first_run_see_all">Peržiūrėkite viską, ką gali Ramble</string>

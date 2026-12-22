@@ -231,10 +231,10 @@
     <string name="keep_never">Nikoli</string>
 
     <!-- Step 4: Voice Lock teaching -->
-    <string name="teach_title">Nauči Ramble svojega glasu.</string>
+    <string name="teach_title">Naučite Ramble svojega glasu.</string>
     <string name="teach_body">Na mirnem mestu berite na glas, dokler ne posnamete 12 sekund govora.</string>
     <string name="teach_start">Začni</string>
-    <string name="teach_read_aloud">Preberi na glas</string>
+    <string name="teach_read_aloud">Preberite na glas</string>
     <string name="teach_skip">Pozneje</string>
     <string name="teach_done">Voice Lock je vklopljen.</string>
     <string name="teach_line_1">Kavni aparati, odprte pisarne in vlaki me sploh ne motijo.</string>
@@ -242,9 +242,9 @@
     <string name="teach_line_3">To je moj glas na običajen dan, v običajnem tempu.</string>
     <string name="teach_line_4">Ko govori nekdo drug, pusti njegove besede pri miru.</string>
     <string name="teach_too_quiet">Malo glasneje ali bližje mikrofonu.</string>
-    <string name="teach_too_noisy">Tukaj je glasno. Poskusi še enkrat ali pojdi v tišji prostor.</string>
-    <string name="teach_another_voice">Ramble je slišal še nekoga. Preberi vrstico sam.</string>
-    <string name="teach_silence">Ramble te ne sliši. Preveri mikrofon.</string>
+    <string name="teach_too_noisy">Tukaj je glasno. Poskusite še enkrat ali pojdite v tišji prostor.</string>
+    <string name="teach_another_voice">Ramble je slišal še en glas. Preberite vrstico, ko drugi ne govorijo.</string>
+    <string name="teach_silence">Ramble vas ne sliši. Preverite mikrofon.</string>
     <string name="teach_mic_denied">Mikrofon je izklopljen za Ramble.</string>
     <string name="teach_mic_missing">Ramble ne najde mikrofona.</string>
     <string name="settings_voice_lock_teach">Nauči</string>
@@ -253,7 +253,7 @@
     <string name="teach_counter">%1$d od 12 s</string>
     <string name="settings_voice_lock_active_mic">Vklopljeno. Sledi vašemu glasu na %1$s.</string>
     <string name="teach_phone_mic">Mikrofon telefona</string>
-    <string name="teach_privacy">Tvoj glasovni profil je velik približno 1 KB. Ostane na tem telefonu in ga lahko izbrišeš v Nastavitvah.</string>
+    <string name="teach_privacy">Vaš glasovni profil je velik približno 1 KB. Ostane na tem telefonu in ga lahko izbrišete v Nastavitvah.</string>
     <string name="action_download">Prenesi</string>
     <string name="first_run_almost_ready">Skoraj pripravljeno</string>
     <string name="first_run_see_all">Oglejte si vse, kar Ramble zmore</string>

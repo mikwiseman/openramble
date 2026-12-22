@@ -227,10 +227,10 @@
     <string name="keep_never">Ποτέ</string>
 
     <!-- Step 4: Voice Lock teaching -->
-    <string name="teach_title">Μάθε στο Ramble τη φωνή σου.</string>
+    <string name="teach_title">Μάθετε στο Ramble τη φωνή σας.</string>
     <string name="teach_body">Σε ήσυχο μέρος, διαβάστε δυνατά μέχρι να ηχογραφηθούν 12 δευτερόλεπτα ομιλίας.</string>
     <string name="teach_start">Έναρξη</string>
-    <string name="teach_read_aloud">Διάβασε δυνατά</string>
+    <string name="teach_read_aloud">Διαβάστε δυνατά</string>
     <string name="teach_skip">Αργότερα</string>
     <string name="teach_done">Το Voice Lock είναι ενεργό.</string>
     <string name="teach_line_1">Οι καφετιέρες, τα ανοιχτά γραφεία και τα τρένα δεν με ενοχλούν καθόλου.</string>
@@ -238,9 +238,9 @@
     <string name="teach_line_3">Αυτή είναι η φωνή μου σε μια συνηθισμένη μέρα, σε κανονικό ρυθμό.</string>
     <string name="teach_line_4">Όταν μιλάει κάποιος άλλος, άφησε τα λόγια του εκεί που είναι.</string>
     <string name="teach_too_quiet">Λίγο πιο δυνατά ή πιο κοντά στο μικρόφωνο.</string>
-    <string name="teach_too_noisy">Έχει θόρυβο εδώ. Δοκίμασε ξανά ή πήγαινε κάπου πιο ήσυχα.</string>
-    <string name="teach_another_voice">Το Ramble άκουσε κι άλλον. Διάβασε τη γραμμή μόνος σου.</string>
-    <string name="teach_silence">Το Ramble δεν σε ακούει. Έλεγξε το μικρόφωνο.</string>
+    <string name="teach_too_noisy">Έχει θόρυβο εδώ. Δοκιμάστε ξανά ή πηγαίνετε κάπου πιο ήσυχα.</string>
+    <string name="teach_another_voice">Το Ramble άκουσε κι άλλη φωνή. Διαβάστε τη γραμμή χωρίς να μιλάει άλλος.</string>
+    <string name="teach_silence">Το Ramble δεν σας ακούει. Ελέγξτε το μικρόφωνο.</string>
     <string name="teach_mic_denied">Το μικρόφωνο είναι απενεργοποιημένο για το Ramble.</string>
     <string name="teach_mic_missing">Το Ramble δεν βρίσκει μικρόφωνο.</string>
     <string name="settings_voice_lock_teach">Εκμάθηση</string>
@@ -249,7 +249,7 @@
     <string name="teach_counter">%1$d από 12 δ.</string>
     <string name="settings_voice_lock_active_mic">Ενεργό. Ακολουθεί τη φωνή σας στο %1$s.</string>
     <string name="teach_phone_mic">Μικρόφωνο τηλεφώνου</string>
-    <string name="teach_privacy">Το φωνητικό σου προφίλ είναι περίπου 1 KB. Μένει σε αυτό το τηλέφωνο και μπορείς να το διαγράψεις στις Ρυθμίσεις.</string>
+    <string name="teach_privacy">Το φωνητικό σας προφίλ είναι περίπου 1 KB. Μένει σε αυτό το τηλέφωνο και μπορείτε να το διαγράψετε στις Ρυθμίσεις.</string>
     <string name="action_download">Λήψη</string>
     <string name="first_run_almost_ready">Σχεδόν έτοιμο</string>
     <string name="first_run_see_all">Δείτε όλα όσα μπορεί να κάνει το Ramble</string>
