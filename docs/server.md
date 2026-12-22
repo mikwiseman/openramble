@@ -1,8 +1,8 @@
 # The OpenRamble transcription server
 
-`openramble serve` turns audio files into text for other applications on a Linux server with no graphics card. It speaks the same request and response shape as ElevenLabs Scribe, so a caller written for Scribe needs a new address and key and little else. It runs Parakeet Ultra through transcribe.cpp on every core, keeps nothing, and makes no outbound connections.
+`openramble serve` turns audio files into text for other applications on a Linux server with no graphics card. It speaks the same request and response shape as ElevenLabs Scribe, so a caller written for Scribe needs a new address and key and little else. It runs OpenRamble's own engine on every core, keeps nothing, and makes no outbound connections.
 
-This page describes the API, how to install and run the server, what the callers must change, and what to check on the day it goes live.
+This page describes the API and how to install and run the server. [How our own server is run](server-operations.md) has the ssh path and the checks before a new version goes live.
 
 ## How it works
 
@@ -19,6 +19,7 @@ This page describes the API, how to install and run the server, what the callers
 ### Routes
 
 - `POST /v1/speech-to-text`, with the key in the `xi-api-key` header. The body is either `multipart/form-data` with the audio in the field `file` (its file name and content type are ignored), or the raw audio with the parameters in the query string.
+- `GET /v1/realtime`, only when the server was started with `--realtime`: a WebSocket for live speech, [described below](#live-speech).
 - `GET /health` needs no key and returns `{"draining":false,"engines":4,"jobs":0,"queued_seconds":0.0}`. `jobs` counts requests in progress, uploads included. `queued_seconds` is the speech still waiting or being recognized. While the engines load it answers 503 `starting`.
 - Any other path gets 404 `not_found`, and a wrong method gets 405 `method_not_allowed`.
 
@@ -52,7 +53,7 @@ Booleans accept `true`, `false`, `1`, `0`, `yes` and `no` in any case. Anything 
 
 - Times are seconds from the start of the file, with at most three decimals, and they never go backwards.
 - Words alternate with spacing entries, so joining the `text` of every entry gives `text` exactly.
-- `language_code`, `language_probability` and `speaker_id` are null, because the model does not detect the language or the speaker. There is no `logprob`.
+- `language_code`, `language_probability` and `speaker_id` are null, because the server does not report the language or the speaker. There is no `logprob`.
 - With `timestamps_granularity=none`, `words` is empty and `text` is the same.
 - Silence gives `"text":""` and `"words":[]`.
 - The `request-id` response header equals `transcription_id`.
@@ -60,8 +61,18 @@ Booleans accept `true`, `false`, `1`, `0`, `yes` and `no` in any case. Anything 
 With `output_format=openramble`:
 
 ```json
-{"duration":61.2,"elapsed":7.9,"model":"parakeet-ultra-Q4_K_M","segments":[{"end":14.1,"label":null,"start":0.0,"text":"…"}],"text":"…"}
+{"duration":61.2,"elapsed":7.9,"model":"openramble-voice-v5-Q8_0","segments":[{"end":14.1,"label":null,"start":0.0,"text":"…"}],"text":"…"}
 ```
+
+### Live speech
+
+`GET /v1/realtime` opens a WebSocket that follows the event names of the OpenAI Realtime API. The key goes in `xi-api-key`, in `Authorization: Bearer`, or in the `api_key` parameter of the address.
+
+1. Send `input_audio_buffer.append` with 16-bit mono PCM as base64 in `audio`. The rate is 24 kHz. `session.update` with `sample_rate` 16000 changes it.
+2. Send `input_audio_buffer.commit` when the person has finished. There is no turn detection.
+3. The server answers with `conversation.item.input_audio_transcription.delta` for each word and then `.completed`.
+
+A turn holds up to 5 minutes of speech. `input_audio_buffer.clear` drops what was sent. A turn counts as interactive, so it does not wait behind files.
 
 ### Errors
 
@@ -116,18 +127,20 @@ openstrudel 5f0c…e1 170
 
 After editing the file, restart the service.
 
+`--vocabulary FILE` gives the server a list of names to favour, one per line, for every caller.
+
 The `ssh` key goes in `/etc/openramble/ssh.header` as the line `xi-api-key: <key>`. The ssh forced commands run as their login user (`stt` on wai-stt) and curl reads the key file itself, so the file belongs to root and to that user's group, with mode 0640. `install.sh` sets this, for the user named by `SSH_USER` (default `stt`), and refuses to start if that user does not exist.
 
 ## Install
 
-On the server, as root, with Rust, ffmpeg and curl installed and the model at `/opt/openramble/models/parakeet-ultra-gguf/`:
+On the server, as root, with Rust, ffmpeg and curl installed. The model is one `.gguf` file in `/opt/openramble/models/parakeet-ultra-gguf/`. The folder kept its old name; [any of our models](guide.md#speech-models) can be in it.
 
 ```bash
 git clone https://github.com/mikwiseman/openramble.git && cd openramble
 apps/cli/deploy/install.sh
 ```
 
-`install.sh` builds on the machine itself, checks the model's size and SHA-256 with the new binary before replacing the old one, keeps the previous binary as `.prev`, installs and enables `openramble.service`, restarts it only once no job is running, waits for `/health`, and only then switches the ssh path (below).
+`install.sh` builds on the machine itself, checks the model's size and SHA-256 with the new binary before replacing the old one, keeps the previous binary as `.prev`, installs and enables `openramble.service`, restarts it only once no job is running, waits for `/health`, and only then switches the [ssh path](server-operations.md#the-ssh-path).
 
 The server is the only process on the machine that keeps engines loaded. A second set, such as a command-line run with `--workers 3`, would compete with its four for the same cores and slow every job, voice notes past their callers' deadlines. `install.sh` creates `/var/lib/openramble/engines.lock` for that: the server holds it while its engines are loaded, a file-mode run of the command-line tool refuses to start while the server holds it, and a server that starts while a file-mode run is going waits for it to finish, answering 429 `starting` meanwhile. Send files to the server instead, as `transcribe-stdin` does.
 
@@ -149,34 +162,11 @@ ufw enable
 
 Caddy needs port 80 or 443 reachable once from Let's Encrypt to get its certificate; open port 80 for that moment, or use the DNS challenge. If the callers share a private network with this machine, WireGuard is the simpler alternative to HTTPS.
 
-### The ssh path
-
-WaiWeb reaches the server with ssh and the forced command `/opt/openramble/bin/transcribe-stdin`: one audio file on standard input, OpenRamble JSON on standard output. That script is now a client of the local server ([`apps/cli/deploy/transcribe-stdin`](../apps/cli/deploy/transcribe-stdin), Python 3 and curl), so the ssh path shares the server's engines instead of loading its own copies next to them. Nothing changes for WaiWeb.
-
-When an ssh session without a terminal ends, sshd closes its pipes and sends the command no signal, so `transcribe-stdin` watches for that itself, as the school's `stt-ssh` does. It reads the whole upload into a file with no name before it sends anything, so a session that ends mid-upload sends nothing. While the server works, it notices within a fifth of a second that sshd has closed its end of the output, or that its parent has gone, and stops curl; the connection closes and the server cancels the job. Its exit status follows `stt-ssh`'s: 0 done, 64 bad arguments, 65 no audio, 75 busy, starting or stopping (try again later), 129 the session ended, 1 anything else.
-
-The school reaches the same machine through its own forced command, `stt-ssh` (waiwai `deploy/openramble-stt`), which takes `/var/lib/stt/engine.lock` around each job and ran the command-line tool with three engines of its own. `transcribe-stdin` also accepts the command-line tool's arguments (`--output-dir DIR FILE`, the rest ignored), so `stt-ssh` can run it in place of the tool: `install.sh` sets `BIN=/opt/openramble/bin/transcribe-stdin` in `/etc/openramble-stt.env` (the old file is kept as `.prev`; a `BIN` it does not recognise is left alone). `stt-ssh` keeps its lock, limits, exit codes and clean-up, and its jobs run on the server's engines.
-
-`install.sh` holds `/var/lib/stt/engine.lock` from before the restart until the ssh path is switched, so an ssh job that is running finishes first and none starts in between. Before it replaces `transcribe-stdin`, it sends a second of silence through the new script as the ssh user and expects JSON back, which proves the key, its permissions, curl and the server together; if that fails, nothing on the ssh path changes. An ssh job that was already waiting for the lock with the old command runs afterwards, finds the server holding the engines, and fails with a message instead of loading engines next to them; its caller sends it again.
-
-## What the callers change
-
-**Meetings (waiwai `meeting-stt-scribe.service.ts`). Required before switching.**
-
-- Read the URL and the timeout from the environment: `SCRIBE_URL`, and a timeout of 4 hours.
-- Node's fetch gives up after 300 seconds without response headers, and the server answers only when the transcript is ready. Pass an undici `Agent` with `headersTimeout` and `bodyTimeout` equal to that timeout. Without it, any track with more than about 45 minutes of speech fails on the client and locks the meeting for 24 hours.
-- Send `deadline_s` equal to the timeout in seconds.
-- Label the model `openramble-parakeet-ultra`.
-- Stop sending `diarize=true` for single mixed files: it now gets 400.
-- Clear the pending receipt after any response from this server, 5xx included, and after a dropped connection. Today only some 4xx and 429 clear it, and anything else locks the track for 24 hours as an outcome that cannot be confirmed. This server never bills, so there is nothing to confirm: a 500 or a crash would otherwise lock the track for a day for no reason.
-
-**OpenStrudel.** Point speech-to-text at the server with its own key, which carries the 170-second wait (see Keys), and keep text-to-speech and key checks on ElevenLabs. A note that the queue of other notes would make late gets 429 at once instead of a timeout. Telegram voice notes (Ogg Opus), m4a and mp4 video notes work as they are. A 30-second note takes about 7 seconds on 4 engines.
-
 ## Capacity
 
-Defaults for a 4-core, 8 GB machine (Hetzner CAX21): 4 engines with Q4_K_M, pieces of up to 20 seconds, callers who wait up to 600 s treated as interactive, 8 jobs, 32 connections, uploads up to 2 GiB and audio up to 12 hours. transcribe.cpp 0.4.1 maps the model file into memory, so the engines share its 464 MB and each adds about 390 MB of its own: four take about 1.6 GB after loading and 2 GB at a job's peak, plus the shared file (measured in an arm64 container of this size, `research/model-upgrade-2026-10/h16-server`; on 0.2.0 it was 3.4 and 3.9 GB). Resident set size counts the shared file once per engine, so read the anonymous memory instead. Disk use per job is the upload until it is decoded, plus 230 MB per hour of audio.
+Defaults for a 4-core, 8 GB machine (Hetzner CAX21): 4 engines with Q4_K_M, pieces of up to 20 seconds, callers who wait up to 600 s treated as interactive, 8 jobs, 32 connections, uploads up to 2 GiB and audio up to 12 hours. The engines share one copy of the model file. Resident set size counts that file once per engine, so read the anonymous memory instead. Disk use per job is the upload until it is decoded, plus 230 MB per hour of audio.
 
-Estimates at 4 engines and 0.44 engine seconds per audio second, from the 20.8-minute track that took 184 s on 3 engines:
+These estimates are from October 2026, with the engine before this one (0.44 engine seconds per second of audio on 4 engines). The server measures its own speed while it works and uses that for its promises:
 
 | Work | About |
 |---|---|
@@ -187,23 +177,4 @@ Estimates at 4 engines and 0.44 engine seconds per audio second, from the 20.8-m
 | 1-hour participant track | 3.3 min |
 | 9.2-hour track, the speaker talking a third of the time | 24 min |
 
-Meeting time and long notes scale with 1/engines; a single piece still takes about 7 seconds, so a short note does not get faster. Use one engine per core: memory is no longer the limit.
-
-## Deploy-day checks
-
-These are for the operator after review, on the real server:
-
-1. With the service stopped (file mode refuses to run next to it), `/usr/bin/time -v openramble --workers 3` and `--workers 4` on the 20.8-minute track, with Q4_K_M and with Q8_0. Choose the engine count and quantization from the wall time and the anonymous memory (`/proc/<pid>/smaps_rollup`).
-2. Compare the server with today's command-line run on that track: word differences and wall time.
-3. Three real Zoom tracks with `--no-gate` and without it: the gate must keep at least 99% of the words.
-4. 30-second, 60-second and 4-minute Opus notes, on an idle server and with a 9-hour job running.
-5. A client that disconnects through Caddy cancels its job, and so does an ssh client killed during a job (`kill -9` on WaiWeb's side): the server logs `client_left` within a second.
-6. A school lesson through `stt-ssh` after the switch: the server logs it under the `ssh` label, and `ps` shows no `openramble --workers` process.
-7. `kill -9` during a job: the service is back within 10 seconds and no disk space is left behind.
-8. `systemctl show -p IPAddressDeny,IPAddressAllow openramble`, and an outbound `curl` from inside the sandbox that must fail: `systemd-run -p IPAddressDeny=any -p IPAddressAllow=localhost --wait --pty curl -sS https://example.com`.
-9. `systemctl restart openramble` during a job: the job finishes, then the service restarts.
-
-## Not done yet
-
-- Speaker separation (Sortformer) for `diarize=true`.
-- `/v1/models`, only if a caller turns out to need it.
+Meeting time and long notes scale with 1/engines; a single piece still takes about 7 seconds, so a short note does not get faster. Use one engine per core.
